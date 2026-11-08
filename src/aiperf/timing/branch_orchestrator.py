@@ -315,6 +315,10 @@ class BranchOrchestrator:
         # turn 0 credit returns.
         self._pre_dispatched_branches: set[tuple[str, str]] = set()
         self._overlap_dispatched_branches: set[tuple[str, str, str]] = set()
+        # Same membership indexed by root. close_replay_root runs every time a
+        # session tree drains; rebuilding a set sized by every live tree is
+        # O(live lanes) per drain, which is O(50k) at the 50k target.
+        self._overlap_by_root: dict[str, set[tuple[str, str, str]]] = {}
         self._fail_fast = Environment.DAG.FAIL_FAST
         self._cleaning_up: bool = False
         # Pulsed (set, then replaced) by cleanup() and at the sending cutoff
@@ -394,11 +398,18 @@ class BranchOrchestrator:
 
     def close_replay_root(self, root_correlation_id: str) -> None:
         """Discard per-instance overlap markers after a tree drains."""
-        self._overlap_dispatched_branches = {
-            item
-            for item in self._overlap_dispatched_branches
-            if item[0] != root_correlation_id
+        self._overlap_dispatched_branches.difference_update(
+            self._overlap_by_root.pop(root_correlation_id, ())
+        )
+
+    def _mark_overlap_dispatched(self, credit, branch_ids: list[str]) -> None:
+        root_corr = credit.effective_root_correlation_id
+        markers = {
+            (root_corr, credit.x_correlation_id, branch_id) for branch_id in branch_ids
         }
+        if markers:
+            self._overlap_dispatched_branches.update(markers)
+            self._overlap_by_root.setdefault(root_corr, set()).update(markers)
 
     def snapshot_annotations(
         self,
@@ -501,10 +512,7 @@ class BranchOrchestrator:
                 overlapping,
                 dispatch_origin_ms=parent_start_ms,
             )
-            self._overlap_dispatched_branches.update(
-                (credit.effective_root_correlation_id, parent_corr, branch_id)
-                for branch_id in overlapping
-            )
+            self._mark_overlap_dispatched(credit, overlapping)
 
     async def on_transport_dispatched(self, credit) -> None:
         if self._cleaning_up or not credit.finite_replay:
@@ -536,10 +544,7 @@ class BranchOrchestrator:
                 overlapping,
                 dispatch_origin_ms=parent_start_ms,
             )
-            self._overlap_dispatched_branches.update(
-                (credit.effective_root_correlation_id, parent_corr, branch_id)
-                for branch_id in overlapping
-            )
+            self._mark_overlap_dispatched(credit, overlapping)
 
     def _overlapping_spawn_branch_ids(self, credit) -> list[str]:
         parent_meta = self._cs.get_metadata(credit.conversation_id)
@@ -980,9 +985,8 @@ class BranchOrchestrator:
             if branch_ids:
                 await self._spawn_children_and_register_gates(credit, branch_ids)
                 if credit.finite_replay:
-                    self._overlap_dispatched_branches.update(
-                        (credit.effective_root_correlation_id, parent_corr, branch_id)
-                        for branch_id in self._overlapping_spawn_branch_ids(credit)
+                    self._mark_overlap_dispatched(
+                        credit, self._overlapping_spawn_branch_ids(credit)
                     )
 
             # Breeze-through: the parent's next turn is a gate whose children
@@ -2388,6 +2392,7 @@ class BranchOrchestrator:
         self._parent_locks.clear()
         self._pre_dispatched_branches.clear()
         self._overlap_dispatched_branches.clear()
+        self._overlap_by_root.clear()
 
 
 class ChildJoinIndex(dict[str, list[ChildJoinEntry]]):
