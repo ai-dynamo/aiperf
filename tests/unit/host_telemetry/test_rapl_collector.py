@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import threading
 from pathlib import Path
 from unittest.mock import patch
 
@@ -330,6 +331,32 @@ class TestCollector:
                 await RAPLTelemetryCollector(tmp_path / "absent").is_url_reachable()
                 is False
             )
+
+    @pytest.mark.asyncio
+    async def test_overlapping_scrapes_do_not_enter_collect_together(
+        self, tmp_path: Path
+    ) -> None:
+        first_in, second_in, release = (threading.Event() for _ in range(3))
+
+        def blocking_collect() -> list[HostTelemetryRecord]:
+            if first_in.is_set():
+                second_in.set()
+            else:
+                first_in.set()
+            release.wait(timeout=5.0)
+            return []
+
+        c = RAPLTelemetryCollector(tmp_path / "absent")
+        with patch.object(c, "collect", side_effect=blocking_collect):
+            first = asyncio.create_task(c.collect_and_process_metrics())
+            assert await asyncio.to_thread(first_in.wait, 5.0)
+            second = asyncio.create_task(c.collect_and_process_metrics())
+            try:
+                assert not await asyncio.to_thread(second_in.wait, 0.2)
+            finally:
+                release.set()
+                await asyncio.gather(first, second)
+        assert second_in.is_set()
 
 
 class TestProtocolConformance:
