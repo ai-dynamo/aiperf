@@ -17,6 +17,7 @@ from aiperf.common.base_component_service import BaseComponentService
 from aiperf.common.constants import BYTES_PER_MIB
 from aiperf.common.control_structs import Command
 from aiperf.common.enums import (
+    AgenticReplayLifecycle,
     CacheBustTarget,
     CommAddress,
     CommandType,
@@ -36,6 +37,7 @@ from aiperf.common.hooks import (
     on_stop,
 )
 from aiperf.common.messages import (
+    BaseServiceErrorMessage,
     DatasetConfiguredNotification,
     DatasetDownloadedNotification,
     ErrorMessage,
@@ -55,6 +57,7 @@ from aiperf.common.models import (
     DatasetMetadata,
     ErrorDetails,
     ExitErrorInfo,
+    Image,
     MemoryMapClientMetadata,
     ModelEndpointInfo,
     ParsedResponse,
@@ -94,6 +97,7 @@ from aiperf.credit.messages import (
     FirstToken,
     RouterToWorkerMessage,
     TimePong,
+    TransportDispatched,
     WorkerConnected,
     WorkerDispatchable,
     WorkerShutdown,
@@ -106,7 +110,9 @@ from aiperf.dataset.memory_map_utils import (
 from aiperf.dataset.protocols import DatasetClientStoreProtocol
 from aiperf.plugin import plugins
 from aiperf.plugin.enums import PluginType, ServiceRunType
+from aiperf.records.dataset_gate import DatasetConfigCatchUp
 from aiperf.records.payload_retention import resolve_strip_record_payload_bytes
+from aiperf.timing.strategies.cache_bust import rid_digest
 from aiperf.workers.clock_offset_tracker import ClockOffsetTracker
 from aiperf.workers.inference_client import InferenceClient
 from aiperf.workers.return_channel_probe import probe_return_channel
@@ -114,7 +120,10 @@ from aiperf.workers.session_manager import UserSession, UserSessionManager
 
 if TYPE_CHECKING:
     from aiperf.config.resolution.plan import BenchmarkRun
-    from aiperf.transports.base_transports import FirstTokenCallback
+    from aiperf.transports.base_transports import (
+        FirstTokenCallback,
+        TransportBoundaryCallback,
+    )
 
 
 def _phase_needs_first_token_callback(phase) -> bool:
@@ -138,6 +147,18 @@ def _credit_task_key(credit: Credit) -> tuple[str, int | None, int]:
     ``StickyCreditRouter.WorkerLoad.active_credit_ids``.
     """
     return (credit.phase, credit.phase_index, credit.id)
+
+
+def _clear_transport_eof_on_error(
+    record: RequestRecord, context: CreditContext
+) -> None:
+    if record.error is None:
+        return
+    record.response_body_eof_perf_ns = None
+    context.transport_eof_wall_ns = None
+    context.transport_eof_perf_ns = None
+    context.transport_eof_correction_ns = None
+    context.transport_eof_clock_offset_spread_ns = None
 
 
 def _error_message(error: str | ErrorDetails | None) -> str | None:
@@ -423,17 +444,76 @@ def _inject_marker_at_first_user(
         _inject_marker_into_first_user_text(user_turn, marker, is_prefix=is_prefix)
 
 
+def _suffix_media_uuids(turn_list: list[Turn], digest: str) -> None:
+    """Append ``-<digest>`` to every media ``uuid`` in ``turn_list``.
+
+    vLLM keys its multimodal processor and encoder caches (and the media part
+    of its prefix-cache block hashes) on a content part's ``uuid`` when the
+    request carries one, so the text marker alone leaves a replayed trajectory
+    free to reuse the media entries its earlier play filled. The digest is
+    constant per trajectory, so all of a session's turns send the same uuid for
+    the same media and keep reusing each other's entries. Covers OpenAI content
+    parts in ``raw_messages`` (any role, any media type) and ``Image.uuids``.
+
+    Message, part and ``Image`` objects are replaced, never edited, like the
+    marker injection helpers. A turn's list is rewritten only when one of its
+    items changes, so already-suffixed turns are not written to. Idempotent.
+    """
+    suffix = f"-{digest}"
+    for turn in turn_list:
+        if turn.raw_messages:
+            messages = [_suffix_message_uuids(m, suffix) for m in turn.raw_messages]
+            if _any_replaced(messages, turn.raw_messages):
+                turn.raw_messages[:] = messages
+        if turn.images:
+            images = [_suffix_image_uuids(image, suffix) for image in turn.images]
+            if _any_replaced(images, turn.images):
+                turn.images[:] = images
+
+
+def _any_replaced(new: list, old: list) -> bool:
+    return any(item is not before for item, before in zip(new, old, strict=True))
+
+
+def _suffix_message_uuids(message: dict, suffix: str) -> dict:
+    content = message.get("content") if isinstance(message, dict) else None
+    if not isinstance(content, list):
+        return message
+    parts = [_suffix_part_uuid(part, suffix) for part in content]
+    if not _any_replaced(parts, content):
+        return message
+    return {**message, "content": parts}
+
+
+def _suffix_part_uuid(part: object, suffix: str) -> object:
+    uuid = part.get("uuid") if isinstance(part, dict) else None
+    if not isinstance(uuid, str) or not uuid or uuid.endswith(suffix):
+        return part
+    return {**part, "uuid": uuid + suffix}
+
+
+def _suffix_image_uuids(image: Image, suffix: str) -> Image:
+    if all(uuid.endswith(suffix) for uuid in image.uuids):
+        return image
+    uuids = [uuid if uuid.endswith(suffix) else uuid + suffix for uuid in image.uuids]
+    return image.model_copy(update={"uuids": uuids})
+
+
 def _apply_cache_bust(
     session: UserSession,
     credit: Credit,
     system_message: str | None,
+    *,
+    media_uuids: bool = False,
 ) -> str | None:
     """Dispatch cache-bust marker injection for a single credit.
 
     Mutates the appropriate turn's ``raw_messages`` (or ``texts``) in-place
     when the marker attaches to the trace's pre-rendered messages. Returns
     the (possibly modified) ``system_message`` string for the caller to
-    forward into request building.
+    forward into request building. With ``media_uuids``, also suffixes the
+    media uuids of the wire prefix with the marker's digest
+    (:func:`_suffix_media_uuids`).
 
     The system / first-user lookups walk ``turn_list`` forward rather than
     indexing ``[-1]``, so this works under both ``MESSAGE_ARRAY_WITH_RESPONSES``
@@ -458,13 +538,21 @@ def _apply_cache_bust(
     if not marker or target == CacheBustTarget.NONE:
         return system_message
 
+    prefix_turns = _effective_prefix_turns(session)
+    # Before the FORK return below: the marker belongs to the trajectory tree,
+    # so a FORK child suffixes with its parent's digest. The inherited parent
+    # turns already carry it and are left as they are; media in the child's
+    # own turns gets it too.
+    if media_uuids and (digest := rid_digest(marker)):
+        _suffix_media_uuids(prefix_turns, digest)
+
     # FORK children share the parent's KV cache by design: they seed turn_list
     # from the parent (the SAME Turn objects) and must send the parent's exact
     # prefix to hit its cache. The parent already injected its marker into those
     # shared turns, so the child inherits it for free — re-busting here would
     # diverge the child's prefix from the parent's (cache miss) AND mutate the
-    # parent's shared, read-only Turn objects (stacking markers). So cache-bust
-    # is a no-op for FORK children. SPAWN children start fresh (no shared turns)
+    # parent's shared, read-only Turn objects (stacking markers). So the marker
+    # is not injected for FORK children. SPAWN children start fresh (no shared turns)
     # and root sessions own their prefix, so both are busted normally.
     if (
         session.parent_correlation_id is not None
@@ -478,7 +566,6 @@ def _apply_cache_bust(
         CacheBustTarget.WARMUP_ISOLATION_SYSTEM,
         CacheBustTarget.WARMUP_ISOLATION_FIRST_TURN,
     )
-    prefix_turns = _effective_prefix_turns(session)
 
     if target in (
         CacheBustTarget.SYSTEM_PREFIX,
@@ -668,16 +755,24 @@ class Worker(BaseComponentService, ProcessHealthMixin):
         # the same bare id recurs while the prior phase is still draining.
         # Mirrors StickyCreditRouter.WorkerLoad.active_credit_ids.
         self.credit_tasks: dict[tuple[str, int | None, int], asyncio.Task] = {}
+        self._transport_start_tasks: dict[
+            tuple[str, int | None, int], asyncio.Task
+        ] = {}
 
         # Worker clocks are not the controller's clock once workers live in
         # their own pods; every credit receipt is an offset sample.
+        self._is_kubernetes = (
+            self.run.cfg.runtime.service_run_type == ServiceRunType.KUBERNETES
+        )
+        self._finite_replay_enabled = any(
+            phase.agentic_replay_lifecycle == AgenticReplayLifecycle.FINITE
+            for phase in self.run.cfg.get_profiling_phases()
+        )
         self.clock_offset_tracker = ClockOffsetTracker(
             logger_name=self.service_id,
             window_size=Environment.WORKER.CLOCK_OFFSET_WINDOW_SIZE,
             min_samples=Environment.WORKER.CLOCK_OFFSET_MIN_SAMPLES,
-        )
-        self._is_kubernetes = (
-            self.run.cfg.runtime.service_run_type == ServiceRunType.KUBERNETES
+            observe_router_pongs=self._finite_replay_enabled and self._is_kubernetes,
         )
         self._tracks_clock_offset = self._is_kubernetes
         self._clock_probe_lock = asyncio.Lock()
@@ -772,19 +867,8 @@ class Worker(BaseComponentService, ProcessHealthMixin):
         self._dataset_client: DatasetClientStoreProtocol | None = None
         self._dataset_configured_event = asyncio.Event()
 
-        # Dispatchability gate. The worker announces WorkerConnected as soon as
-        # its return path is up. In group-managed (Kubernetes) mode it defers
-        # WorkerDispatchable until a pod-local dataset is actually open: the
-        # dataset arrives via two one-shot broadcasts (DATASET_CONFIGURED then
-        # DATASET_DOWNLOADED), and a pod whose containers subscribe after those
-        # fire would otherwise sit in the routing pool failing every credit.
-        # _dataset_state_retry_task polls the pod's WorkerGroupManager so a
-        # missed broadcast self-heals instead of wedging the run.
-        #
-        # Locally there is no such deferral -- both announcements go out at
-        # @on_start, because credits cannot arrive before PROFILE_CONFIGURE,
-        # which itself blocks on _dataset_configured_event. The event below
-        # exists so the transition is sent exactly once on either path.
+        # Keep initializing workers out of routing and stale-worker eviction.
+        # Group-managed workers also poll for missed dataset broadcasts.
         self._worker_ready_event = asyncio.Event()
         self._worker_ready_lock = asyncio.Lock()
         self._dataset_state_retry_task: asyncio.Task[None] | None = None
@@ -802,6 +886,9 @@ class Worker(BaseComponentService, ProcessHealthMixin):
         # One-shot warning gate so cache-bust diagnostics don't spam logs at
         # high concurrency — the misconfiguration is the same for every credit.
         self._cache_bust_warning_shown: bool = False
+        self._cache_bust_media_uuids_enabled: bool = (
+            self.run.cfg.is_cache_bust_media_uuids_enabled()
+        )
 
         self._end_conversation_on_truncation: bool = (
             end_conversation_on_truncation_enabled(self.run.cfg.get_default_dataset())
@@ -825,19 +912,14 @@ class Worker(BaseComponentService, ProcessHealthMixin):
         to distinguish "worker pod still coming up" from "worker pod wedged";
         in single-node mode they are two extra bus publishes at startup.
 
-        WorkerConnected and WorkerDispatchable are separate messages so the
-        router can distinguish "identity registered" from "in the routing
-        pool". In group-managed (Kubernetes) mode the pod-local dataset does
-        not exist yet at this point, and a worker without a dataset fails
-        every credit routed to it, so dispatchability is deferred until the
-        dataset opens. Locally both are sent here, because credits cannot
-        reach a worker before PROFILE_CONFIGURE, which itself blocks on
-        ``_dataset_configured_event``.
+        WorkerConnected announces connectivity. WorkerDispatchable is deferred
+        until the dataset opens in every mode, so dataset initialization cannot
+        make an idle worker look stale to the credit router.
         """
         await self._publish_startup_state(WorkerStartupState.STARTING)
         await self.credit_dealer_client.send(WorkerConnected(worker_id=self.service_id))
 
-        if self._tracks_clock_offset:
+        if self._tracks_clock_offset and not self._finite_replay_enabled:
             # Fire-and-forget: the baseline RTT is a diagnostic, so it must never
             # sit on the readiness path. It previously ran before the worker
             # announced itself, to keep pings from queueing behind real credits
@@ -870,7 +952,26 @@ class Worker(BaseComponentService, ProcessHealthMixin):
             )
             return
 
-        await self._mark_worker_ready()
+        if self._dataset_configured_event.is_set():
+            await self._mark_worker_ready()
+        else:
+            await self._publish_startup_state(WorkerStartupState.WAITING_FOR_DATASET)
+
+            async def catch_up_dataset() -> None:
+                while (
+                    not self.stop_requested
+                    and not self._dataset_configured_event.is_set()
+                ):
+                    # Each poll needs a fresh one-shot query.
+                    await DatasetConfigCatchUp(
+                        self.conversation_request_client,
+                        self._on_dataset_configured,
+                        self.service_id,
+                    ).try_once(self._dataset_configured_event)
+                    if not self._dataset_configured_event.is_set():
+                        await asyncio.sleep(Environment.DATASET.STATE_POLL_INTERVAL)
+
+            self.start_background_task(catch_up_dataset, stop_on_error=True)
 
     def _is_group_managed_mode(self) -> bool:
         """Check if a WorkerGroupManager owns this worker's startup lifecycle."""
@@ -1049,6 +1150,20 @@ class Worker(BaseComponentService, ProcessHealthMixin):
         if self._worker_ready_event.is_set():
             return
         await self._await_return_channel_ready()
+        if self._finite_replay_enabled and self._tracks_clock_offset:
+            await self._measure_baseline_rtt(
+                probe_count=max(
+                    Environment.WORKER.CLOCK_PROBE_COUNT,
+                    Environment.WORKER.CLOCK_OFFSET_MIN_SAMPLES,
+                )
+            )
+            if (
+                not self.clock_offset_tracker.is_currently_calibrated
+                or self.clock_offset_tracker.baseline_rtt_ns is None
+            ):
+                raise RuntimeError(
+                    "Finite replay clock calibration did not converge before readiness"
+                )
         await self.credit_dealer_client.send(
             WorkerDispatchable(worker_id=self.service_id)
         )
@@ -1112,22 +1227,21 @@ class Worker(BaseComponentService, ProcessHealthMixin):
             )
         )
 
-    async def _measure_baseline_rtt(self) -> None:
+    async def _measure_baseline_rtt(self, probe_count: int | None = None) -> None:
         """Probe credit-channel RTT under a hard total time budget.
 
-        Launched fire-and-forget from the startup path, so it runs concurrently
-        with the dispatchability handshake and its pings can end up queued
-        behind real credits, slightly inflating the baseline. The ROUTER learns
-        this DEALER's identity from the ping itself, so no prior registration
-        is needed.
+        In steady-state mode, the startup probe runs in the background and may
+        overlap with dispatchability. In finite mode, startup awaits the probe
+        before readiness and requires a calibrated clock. The ROUTER learns
+        this DEALER's identity from the ping, so no prior registration is needed.
 
         The budget bounds the whole sequence, so a router that never echoes
         cannot outlive the service registration window. Within the budget the
         probes retry on a short per-probe timeout, because on a real cluster the
         credit ROUTER is routinely not echoing yet when the worker container
         starts; a single long probe would burn the budget before it is. On
-        expiry the worker proceeds with whatever RTTs already landed (possibly
-        none), which costs a diagnostic, not correctness.
+        expiry steady-state mode continues; finite mode checks calibration and
+        fails readiness if it is unavailable.
 
         Serialized against itself: the periodic re-measurement can fire while a
         startup probe is still burning its budget, and two concurrent rounds
@@ -1136,24 +1250,37 @@ class Worker(BaseComponentService, ProcessHealthMixin):
         """
         budget = Environment.WORKER.CLOCK_PROBE_BUDGET
         probe_timeout = Environment.WORKER.CLOCK_PROBE_TIMEOUT
+        required_probes = probe_count or Environment.WORKER.CLOCK_PROBE_COUNT
+        max_attempts = max(1, int(budget / probe_timeout))
+        if self._finite_replay_enabled:
+            max_attempts = max(
+                max_attempts,
+                required_probes,
+                2 * Environment.WORKER.CLOCK_OFFSET_MIN_SAMPLES,
+            )
         async with self._clock_probe_lock:
             try:
                 await asyncio.wait_for(
                     self.clock_offset_tracker.measure_baseline_rtt(
                         send_ping=self.credit_dealer_client.send,
-                        probe_count=Environment.WORKER.CLOCK_PROBE_COUNT,
+                        probe_count=required_probes,
                         timeout=probe_timeout,
-                        max_attempts=max(1, int(budget / probe_timeout)),
+                        max_attempts=max_attempts,
                     ),
                     timeout=budget,
                 )
             except TimeoutError:
-                self.warning(
-                    f"Clock-offset RTT probe exceeded its "
-                    f"{Environment.WORKER.CLOCK_PROBE_BUDGET}s budget; announcing "
-                    "readiness without a baseline RTT (offset tracking still runs "
-                    "off credit receipts)"
-                )
+                if self._finite_replay_enabled:
+                    self.warning(
+                        "Finite replay clock-offset RTT probe exceeded its "
+                        f"{budget}s budget; calibration is required before readiness"
+                    )
+                else:
+                    self.warning(
+                        f"Clock-offset RTT probe exceeded its {budget}s budget; "
+                        "announcing readiness without a baseline RTT "
+                        "(offset tracking still runs off credit receipts)"
+                    )
 
     @background_task(
         immediate=False,
@@ -1172,10 +1299,63 @@ class Worker(BaseComponentService, ProcessHealthMixin):
         Skipped outside Kubernetes, where both clocks are the same clock and no
         correction is meaningful. Failures are inert: the previous baseline
         stays in place.
+
+        In finite replay mode, a failed re-measurement is terminal: the worker
+        invalidates its calibration, publishes a service error, and transitions
+        to FAILED so the run aborts rather than emitting TransportDispatched
+        with stale timestamps.
         """
         if not self._tracks_clock_offset:
             return
-        await self._measure_baseline_rtt()
+
+        if not self._finite_replay_enabled:
+            await self._measure_baseline_rtt()
+            return
+
+        previous_measurement_count = (
+            self.clock_offset_tracker.baseline_measurement_count
+        )
+        try:
+            await self._measure_baseline_rtt()
+        except Exception as exc:
+            await self._handle_finite_clock_calibration_failure(exc)
+            return
+        if (
+            not self.clock_offset_tracker.is_currently_calibrated
+            or self.clock_offset_tracker.baseline_rtt_ns is None
+            or self.clock_offset_tracker.baseline_measurement_count
+            == previous_measurement_count
+        ):
+            await self._handle_finite_clock_calibration_failure()
+
+    async def _handle_finite_clock_calibration_failure(
+        self, cause: Exception | None = None
+    ) -> None:
+        """Terminate the worker after unrecoverable finite replay clock calibration loss"""
+        self.clock_offset_tracker.baseline_rtt_ns = None
+        self.clock_offset_tracker.estimated_one_way_ns = None
+
+        message = "Finite replay clock calibration was lost"
+        if cause is not None:
+            message = f"{message}: {cause}"
+        error = RuntimeError(message)
+        self.error(str(error))
+
+        try:
+            await self.publish(
+                BaseServiceErrorMessage(
+                    service_id=self.service_id,
+                    error=ErrorDetails.from_exception(error),
+                )
+            )
+        except Exception as publish_error:
+            self.debug(
+                lambda e=publish_error: (
+                    f"Failed to publish calibration-loss error: {e!r}"
+                )
+            )
+
+        await self._fail(error)
 
     async def _publish_startup_state(self, state: WorkerStartupState) -> None:
         """Publish a worker startup-state transition, skipping repeats."""
@@ -1235,7 +1415,10 @@ class Worker(BaseComponentService, ProcessHealthMixin):
                 "Kubernetes mode: deferring dataset open until pod-local download"
             )
             return
-        await self._open_dataset_client(msg.client_metadata)
+        async with self._worker_ready_lock:
+            if not self._dataset_configured_event.is_set():
+                await self._open_dataset_client(msg.client_metadata, mark_ready=False)
+            await self._mark_worker_ready_locked()
 
     async def _open_dataset_client(
         self, client_metadata: DatasetClientMetadata, mark_ready: bool = True
@@ -1272,12 +1455,7 @@ class Worker(BaseComponentService, ProcessHealthMixin):
         self.debug(
             lambda: f"Dataset client initialized: type={client_metadata.client_type}"
         )
-        # A worker in group-managed mode is held out of the routing pool until
-        # a dataset is open. This is the broadcast path reaching that point;
-        # the poll in _retry_group_dataset_state_until_ready is the fallback
-        # for when the broadcast was missed. Both converge on the same latch,
-        # which is idempotent.
-        if self._is_group_managed_mode() and mark_ready:
+        if mark_ready:
             await self._mark_worker_ready()
 
     @on_stop
@@ -1404,24 +1582,7 @@ class Worker(BaseComponentService, ProcessHealthMixin):
         # Update credit_context with cancellation status
         credit_context.cancelled = credit_context.cancelled or task.cancelled()
 
-        # Build and send return message (synchronous context, need to schedule send)
-        credit_return = CreditReturn(
-            credit=credit_context.credit,
-            cancelled=credit_context.cancelled,
-            first_token_sent=credit_context.first_token_sent,
-            error=str(credit_context.error) if credit_context.error else None,
-            request_latency_ns=credit_context.request_latency_ns,
-            inter_token_latency_ns=credit_context.inter_token_latency_ns,
-            output_sequence_length=credit_context.output_sequence_length,
-            ended_on_truncation=credit_context.ended_on_truncation,
-            worker_id=self.service_id,
-        )
-        self.execute_async(self.credit_return_push_client.send(credit_return))
-        credit_context.returned = True
-
-        # Explicitly clear references to help refcounting (GC is disabled on workers)
-        credit_context.credit = None
-        credit_context.error = None
+        self.execute_async(self._send_ordered_credit_return(credit_context))
 
     async def _on_cancel_credits_message(self, message: CancelCredits) -> None:
         """Handle incoming cancel credits message from TimingManager via StickyCreditRouter."""
@@ -1506,24 +1667,7 @@ class Worker(BaseComponentService, ProcessHealthMixin):
                         f"{credit_context.credit.id}: {e!r}"
                     )
             # ALWAYS return the credit here to ensure accurate tracking
-            credit_return = CreditReturn(
-                credit=credit_context.credit,
-                cancelled=credit_context.cancelled,
-                first_token_sent=credit_context.first_token_sent,
-                error=str(credit_context.error) if credit_context.error else None,
-                request_latency_ns=credit_context.request_latency_ns,
-                inter_token_latency_ns=credit_context.inter_token_latency_ns,
-                output_sequence_length=credit_context.output_sequence_length,
-                ended_on_truncation=credit_context.ended_on_truncation,
-                worker_id=self.service_id,
-            )
-            await self.credit_return_push_client.send(credit_return)
-            # Mark as returned AFTER send succeeds
-            # If send fails/cancelled, done callback will retry
-            # Router idempotency guard handles duplicates
-            credit_context.returned = True
-            # Note: Don't null credit_context.credit here - done callback needs
-            # credit.id for cleanup. Done callback handles all reference clearing.
+            await self._send_ordered_credit_return(credit_context)
 
     async def _emit_credit_failure_record(self, credit_context: CreditContext) -> None:
         """Forward an error record for a credit whose processing failed before
@@ -1638,6 +1782,7 @@ class Worker(BaseComponentService, ProcessHealthMixin):
             if parsed is None or parsed.data is None:
                 return False
 
+            await self._await_transport_start(credit_context)
             await self.credit_return_push_client.send(
                 FirstToken(
                     credit_id=credit.id,
@@ -1650,6 +1795,129 @@ class Worker(BaseComponentService, ProcessHealthMixin):
             return True
 
         return on_first_token
+
+    def _snapshot_finite_clock_state(
+        self, *, error_message: str = "Finite replay worker clock is not calibrated"
+    ) -> tuple[int, int]:
+        """Validate and snapshot clock offset correction and spread for finite replay."""
+        correction = (
+            self.clock_offset_tracker.correction_ns if self._tracks_clock_offset else 0
+        )
+        if correction is None or (
+            self._tracks_clock_offset
+            and (
+                not self.clock_offset_tracker.is_currently_calibrated
+                or self.clock_offset_tracker.baseline_rtt_ns is None
+            )
+        ):
+            raise RuntimeError(error_message)
+        spread = (
+            self.clock_offset_tracker.offset_range_ns
+            if self._tracks_clock_offset
+            else 0
+        )
+        if spread is None:
+            raise RuntimeError("Finite replay worker clock spread is unavailable")
+        return correction, spread
+
+    def _make_transport_start_callback(
+        self, context: CreditContext
+    ) -> TransportBoundaryCallback | None:
+        credit = context.credit
+        if not credit.finite_replay or credit.no_request:
+            return None
+        key = _credit_task_key(credit)
+
+        def on_start(perf_ns: int) -> None:
+            correction, spread = self._snapshot_finite_clock_state()
+            event = TransportDispatched(
+                credit_id=credit.id,
+                phase=credit.phase,
+                phase_index=credit.phase_index,
+                worker_id=self.service_id,
+                transport_start_wall_ns=self.clock_offset_tracker.wall_ns_at(perf_ns),
+                clock_offset_ns=correction,
+                clock_offset_spread_ns=spread,
+                transport_start_perf_ns=(
+                    perf_ns if not self._tracks_clock_offset else None
+                ),
+            )
+            task = asyncio.create_task(self.credit_return_push_client.send(event))
+            self._transport_start_tasks[key] = task
+            context.transport_start_sent = True
+
+        return on_start
+
+    def _make_transport_eof_callback(
+        self, context: CreditContext
+    ) -> TransportBoundaryCallback | None:
+        credit = context.credit
+        if not credit.finite_replay or credit.no_request:
+            return None
+
+        def on_eof(perf_ns: int) -> None:
+            correction, spread = self._snapshot_finite_clock_state(
+                error_message="Finite replay worker clock lost calibration"
+            )
+            context.transport_eof_wall_ns = self.clock_offset_tracker.wall_ns_at(
+                perf_ns
+            )
+            context.transport_eof_perf_ns = (
+                perf_ns if not self._tracks_clock_offset else None
+            )
+            context.transport_eof_correction_ns = correction
+            context.transport_eof_clock_offset_spread_ns = spread
+
+        return on_eof
+
+    async def _await_transport_start(self, context: CreditContext) -> None:
+        task = self._transport_start_tasks.get(_credit_task_key(context.credit))
+        if task is not None:
+            await task
+
+    async def _send_ordered_credit_return(self, context: CreditContext) -> None:
+        credit = context.credit
+        key = _credit_task_key(credit)
+        start_task = self._transport_start_tasks.pop(key, None)
+        if (
+            credit.finite_replay
+            and not credit.no_request
+            and not context.transport_start_sent
+            and context.error is None
+        ):
+            context.error = "Finite transport-start notification was not queued"
+        if start_task is not None:
+            try:
+                await start_task
+            except Exception as exc:
+                if context.error is None:
+                    context.error = f"Finite transport-start notification failed: {exc}"
+        successful_eof = context.error is None and not context.cancelled
+        credit_return = CreditReturn(
+            credit=credit,
+            cancelled=context.cancelled,
+            first_token_sent=context.first_token_sent,
+            error=str(context.error) if context.error else None,
+            request_latency_ns=context.request_latency_ns,
+            inter_token_latency_ns=context.inter_token_latency_ns,
+            output_sequence_length=context.output_sequence_length,
+            ended_on_truncation=context.ended_on_truncation,
+            worker_id=self.service_id,
+            transport_eof_wall_ns=(
+                context.transport_eof_wall_ns if successful_eof else None
+            ),
+            transport_eof_perf_ns=(
+                context.transport_eof_perf_ns if successful_eof else None
+            ),
+            clock_offset_ns=(
+                context.transport_eof_correction_ns if successful_eof else None
+            ),
+            clock_offset_spread_ns=(
+                context.transport_eof_clock_offset_spread_ns if successful_eof else None
+            ),
+        )
+        await self.credit_return_push_client.send(credit_return)
+        context.returned = True
 
     async def _process_credit_with_session(
         self,
@@ -1696,6 +1964,7 @@ class Worker(BaseComponentService, ProcessHealthMixin):
             session,
             credit,
             session.conversation.system_message,
+            media_uuids=self._cache_bust_media_uuids_enabled,
         )
         self._maybe_warn_cache_bust_silent_drop(session, credit)
 
@@ -1768,9 +2037,16 @@ class Worker(BaseComponentService, ProcessHealthMixin):
                 )
             ],
         )
+        request_info.num_choices = payload_turn.num_choices
         record = await self.inference_client.send_request(
-            request_info, first_token_callback=first_token_callback
+            request_info,
+            first_token_callback=first_token_callback,
+            transport_start_callback=self._make_transport_start_callback(
+                credit_context
+            ),
+            transport_eof_callback=self._make_transport_eof_callback(credit_context),
         )
+        _clear_transport_eof_on_error(record, credit_context)
         self._populate_response_metrics(credit_context, record)
         self._detect_ended_on_truncation(credit_context, record)
         await self._send_inference_result_message(record)
@@ -2105,8 +2381,14 @@ class Worker(BaseComponentService, ProcessHealthMixin):
         """
         self.task_stats.total += 1
         record = await self.inference_client.send_request(
-            request_info, first_token_callback=first_token_callback
+            request_info,
+            first_token_callback=first_token_callback,
+            transport_start_callback=self._make_transport_start_callback(
+                credit_context
+            ),
+            transport_eof_callback=self._make_transport_eof_callback(credit_context),
         )
+        _clear_transport_eof_on_error(record, credit_context)
         await self._send_inference_result_message(record)
         credit_context.record_emitted = True
         if record.error is not None:
@@ -2378,8 +2660,14 @@ class Worker(BaseComponentService, ProcessHealthMixin):
     async def _on_profile_configure_command(self, message: Command) -> None:
         """Configure the worker."""
         self.debug("Waiting for dataset to be configured before starting profiling")
+        # Locally, the dataset opens before WorkerDispatchable is sent; acking
+        # in between lets the router pin sessions to earlier workers only.
         await asyncio.wait_for(
-            self._dataset_configured_event.wait(),
+            (
+                self._dataset_configured_event
+                if self._is_kubernetes
+                else self._worker_ready_event
+            ).wait(),
             timeout=Environment.DATASET.CONFIGURATION_TIMEOUT,
         )
         if self.is_debug_enabled:
