@@ -63,6 +63,13 @@ class LiveToolsConfig(BaseConfig):
             "the model works: pause keeps its memory, release frees it.",
         ),
     ]
+    network: Annotated[
+        Literal["all", "none"],
+        Field(
+            default="all",
+            description="Network of the sessions' sandboxes: all, or none.",
+        ),
+    ]
     repos: Annotated[
         str | None,
         Field(

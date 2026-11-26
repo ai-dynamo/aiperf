@@ -112,6 +112,7 @@ class DynamoSandboxExecutor:
                 platform=f"linux/{arch}",
                 tool_timeout_s=self.config.timeout,
                 suspend=self.config.suspend,
+                network=self.config.network,
             ),
             run_id=f"aiperf-{self.worker_id}",
         )

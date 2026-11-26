@@ -1557,6 +1557,20 @@ class CLIConfig(BaseConfig):
         ),
     ] = None
 
+    live_tools_network: Annotated[
+        Literal["all", "none"] | None,
+        Field(
+            default=None,
+            description="Network of the sessions' sandboxes (default all): none "
+            "cuts them off, as Shed's sandboxes are by default. Maps to "
+            "`live_tools.network`.",
+        ),
+        CLIParameter(
+            name=("--live-tools-network",),
+            group=Groups.LIVE_TOOLS,
+        ),
+    ] = None
+
     live_tools_repos: Annotated[
         str | None,
         Field(

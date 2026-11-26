@@ -94,6 +94,7 @@ datasets:
 | `image` | `--live-tools-image` | Image template; `{repo}`, `{repo_lower}` and `{id}` (the conversation ID) are filled in. `dir:` root filesystems need no image daemon and are shared by all workers. |
 | `suspend` | `--live-tools-suspend` | `pause` or `release` the sandbox after each tool phase, while the model works; `none` by default. |
 | `timeout` | `--live-tools-timeout` | Timeout of one call in seconds (default 120). A bash call's own recorded timeout wins, up to 600 s. |
+| `network` | `--live-tools-network` | `all` (default) or `none`: the sessions' sandboxes get no network. |
 | `repos` | `--live-tools-repos` | JSON file mapping a conversation ID to the `{repo}` of its image, for sessions whose working directory names no `/home/user/<repo>` (the AgentPerf v2 SWE-bench sessions work in `/testbed`). |
 
 ## What the records show

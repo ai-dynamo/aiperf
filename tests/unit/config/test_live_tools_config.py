@@ -84,6 +84,19 @@ def test_live_tools_repos_routes_onto_the_file_dataset(v2_file: Path) -> None:
     assert live is not None and live.repos == "/stage/repos.json"
 
 
+def test_live_tools_network_routes_onto_the_file_dataset(v2_file: Path) -> None:
+    cli = _file_cli(
+        v2_file,
+        live_tools_driver="docker-agent",
+        live_tools_image="dsbx/{repo_lower}:v1",
+        live_tools_network="none",
+    )
+
+    live = live_tools_config(convert_cli_to_aiperf(cli).benchmark.get_default_dataset())
+
+    assert live is not None and live.network == "none"
+
+
 def test_live_tools_off_without_flags(v2_file: Path) -> None:
     dataset = convert_cli_to_aiperf(_file_cli(v2_file)).benchmark.get_default_dataset()
 
