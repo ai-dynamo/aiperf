@@ -158,3 +158,30 @@ def test_load_dataset_duplicate_index_raises(tmp_path: Path) -> None:
 
 def test_can_load_never_claims_rows() -> None:
     assert not AgentPerfTrajectoryLoader.can_load(data=_session("a", [0])[0])
+
+
+def test_convert_asks_for_the_recorded_response_length(tmp_path: Path) -> None:
+    # Each recorded response is one tool call with arguments '{"command": "ls"}'.
+    path = _write(tmp_path / "v2.jsonl", _session("a", [0, 700, 900]))
+
+    (conversation,) = _load(path)
+
+    assert [t.max_tokens for t in conversation.turns] == [4, 4, None]
+
+
+def test_recorded_response_length_counts_content_and_reasoning(tmp_path: Path) -> None:
+    first = [SYSTEM, {"role": "user", "content": "fix it"}]
+    reply = {"role": "assistant", "content": "x" * 400, "reasoning_content": "y" * 400}
+    rows = [
+        {"conversation_id": "a", "conversation_idx": 0, "messages": first},
+        {
+            "conversation_id": "a",
+            "conversation_idx": 1,
+            "messages": [*first, reply, {"role": "user", "content": "go on"}],
+        },
+    ]
+    path = _write(tmp_path / "v2.jsonl", rows)
+
+    (conversation,) = _load(path)
+
+    assert [t.max_tokens for t in conversation.turns] == [200, None]

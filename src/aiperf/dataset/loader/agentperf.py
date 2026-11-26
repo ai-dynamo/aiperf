@@ -14,6 +14,11 @@ row's ``tool_call_delay_ms`` is the time the agent spent running the tools
 whose results that row carries, so it is waited before the row is sent. The
 first row of a session carries no tool results and has delay 0.
 
+Each turn asks for as many tokens as the recorded response to it had, at four
+characters a token over its content, reasoning and tool-call arguments (the
+response is the assistant message that follows the row's messages in the next
+row). A session's last row has no recorded response and keeps no limit.
+
 In live-tool mode (``live_tools`` on the dataset) the delays are not waited:
 the worker runs those tool calls in a sandbox instead, and the recorded delay
 travels on ``Turn.recorded_delay_ms`` for the records.
@@ -77,12 +82,15 @@ class AgentPerfTrajectoryLoader(BaseFileLoader):
         conversations = []
         for conversation_id, rows in data.items():
             turns = []
-            for row in rows:
+            for i, row in enumerate(rows):
                 recorded = float(row.get("tool_call_delay_ms") or 0)
                 turns.append(
                     Turn(
                         raw_messages=row["messages"],
                         raw_tools=row.get("tools") or None,
+                        max_tokens=_recorded_output_tokens(row, rows[i + 1])
+                        if i + 1 < len(rows)
+                        else None,
                         delay=None if live else recorded,
                         recorded_delay_ms=recorded,
                         source_trace_id=conversation_id,
@@ -98,6 +106,35 @@ class AgentPerfTrajectoryLoader(BaseFileLoader):
                 )
             )
         return conversations
+
+
+def _recorded_output_tokens(
+    row: dict[str, Any], following: dict[str, Any]
+) -> int | None:
+    """Tokens of the recorded response to ``row``: the assistant message the
+    next row carries right after ``row``'s messages."""
+    messages = following["messages"]
+    position = len(row["messages"])
+    if position >= len(messages) or messages[position].get("role") != "assistant":
+        return None
+    response = messages[position]
+    chars = _text_length(response.get("content")) + _text_length(
+        response.get("reasoning_content")
+    )
+    for call in response.get("tool_calls") or []:
+        arguments = (call.get("function") or {}).get("arguments") or ""
+        chars += len(arguments if isinstance(arguments, str) else str(arguments))
+    return max(1, round(chars / 4))
+
+
+def _text_length(content: object) -> int:
+    if isinstance(content, str):
+        return len(content)
+    if isinstance(content, list):
+        return sum(
+            len(part.get("text") or "") for part in content if isinstance(part, dict)
+        )
+    return 0
 
 
 def _check_row(number: int, row: object) -> None:

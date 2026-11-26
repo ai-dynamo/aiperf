@@ -1279,6 +1279,14 @@ class LiveToolsRecord(AIPerfBaseModel):
         ge=0,
         description="Part of tool_time_ns spent waiting for the previous turn's suspend to finish.",
     )
+    create_ns: int | None = Field(
+        default=None,
+        ge=0,
+        description="How long the session's sandbox took to create, in nanoseconds. "
+        "Set on the session's first tool phase only; creation starts with the "
+        "session's first request, so start_wait_ns shows only the part the first "
+        "response did not cover.",
+    )
     calls: list[LiveToolCallRecord] = Field(
         default_factory=list, description="The calls, in recorded order."
     )

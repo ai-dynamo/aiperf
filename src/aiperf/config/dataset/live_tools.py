@@ -63,6 +63,14 @@ class LiveToolsConfig(BaseConfig):
             "the model works: pause keeps its memory, release frees it.",
         ),
     ]
+    repos: Annotated[
+        str | None,
+        Field(
+            default=None,
+            description="JSON file mapping a conversation ID to the ``{repo}`` of its "
+            "image when its working directory names no /home/user/<repo>.",
+        ),
+    ]
     timeout: Annotated[
         float,
         Field(

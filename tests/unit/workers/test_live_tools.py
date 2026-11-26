@@ -155,6 +155,18 @@ def test_image_for_names_the_repository_of_the_working_directory() -> None:
     assert image_for("img:{id}", "/testbed", "c") == "img:c"
 
 
+def test_image_for_takes_the_repository_from_the_map_when_the_workdir_names_none() -> (
+    None
+):
+    repos = {"c": "swebench/psf__requests-1376"}
+    assert (
+        image_for("dir:/stage/{repo}", "/testbed", "c", repos)
+        == "dir:/stage/swebench/psf__requests-1376"
+    )
+    assert image_for("dir:/stage/{repo}", "/home/user/r", "c", repos) == "dir:/stage/r"
+    assert image_for("dir:/stage/{repo}", "/testbed", "other", repos) is None
+
+
 async def test_run_before_runs_the_calls_and_reports_them_on_the_next_record() -> None:
     executor = FakeExecutor()
     runner = LiveToolRunner(CONFIG, executor)
@@ -181,7 +193,12 @@ async def test_run_before_runs_the_calls_and_reports_them_on_the_next_record() -
         ("bash", 0, 500_000_000),
         ("read", 0, 500_000_000),
     ]
+    assert record.create_ns is not None and record.create_ns >= 0
     assert runner.take("x1") is None
+    # The create time is reported on the session's first tool phase only.
+    await runner.run_before("x1", conversation.turns[1], 2)
+    later = runner.take("x1")
+    assert later is not None and later.create_ns is None
 
 
 async def test_a_session_without_an_image_waits_its_recorded_delay(monkeypatch) -> None:

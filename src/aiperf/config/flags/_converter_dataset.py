@@ -1638,6 +1638,7 @@ _LIVE_TOOLS_FLAGS: tuple[tuple[str, str], ...] = (
     ("live_tools_image", "image"),
     ("live_tools_suspend", "suspend"),
     ("live_tools_timeout", "timeout"),
+    ("live_tools_repos", "repos"),
 )
 
 

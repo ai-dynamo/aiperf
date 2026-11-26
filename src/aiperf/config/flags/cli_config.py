@@ -1557,6 +1557,21 @@ class CLIConfig(BaseConfig):
         ),
     ] = None
 
+    live_tools_repos: Annotated[
+        str | None,
+        Field(
+            default=None,
+            description="JSON file mapping a conversation ID to the `{repo}` of its "
+            "image, for sessions whose working directory names no /home/user/<repo> "
+            "(the AgentPerf v2 SWE-bench sessions work in /testbed). Maps to "
+            "`live_tools.repos`.",
+        ),
+        CLIParameter(
+            name=("--live-tools-repos",),
+            group=Groups.LIVE_TOOLS,
+        ),
+    ] = None
+
     ##############################################################################
     # Prefix Prompt
     ##############################################################################

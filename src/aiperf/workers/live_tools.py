@@ -39,6 +39,7 @@ from aiperf.common.models import (
     LiveToolsRecord,
     Turn,
 )
+from aiperf.common.path_safety import safe_read_template_path
 from aiperf.config.dataset.live_tools import LiveToolsConfig
 
 _logger = AIPerfLogger(__name__)
@@ -133,12 +134,20 @@ def workdir_of(messages: list[dict[str, Any]]) -> str | None:
     return None
 
 
-def image_for(template: str, workdir: str | None, conversation_id: str) -> str | None:
+def image_for(
+    template: str,
+    workdir: str | None,
+    conversation_id: str,
+    repos: dict[str, str] | None = None,
+) -> str | None:
     """A session's image from the template; None when the template names a
-    repository and the session works outside /home/user/<repo>."""
+    repository, the session works outside /home/user/<repo> and ``repos``
+    names none for it."""
     repo = ""
     if workdir and workdir.startswith("/home/user/"):
         repo = workdir.split("/")[-1]
+    elif repos:
+        repo = repos.get(conversation_id, "")
     if not repo and ("{repo}" in template or "{repo_lower}" in template):
         return None
     return template.format(repo=repo, repo_lower=repo.lower(), id=conversation_id)
@@ -186,6 +195,8 @@ class _Session:
     opening: asyncio.Task | None = None
     broken: str | None = None
     pending: LiveToolsRecord | None = None
+    create_ns: int | None = None
+    create_reported: bool = False
 
 
 class LiveToolRunner:
@@ -196,6 +207,7 @@ class LiveToolRunner:
         self.executor = executor
         self._sessions: dict[str, _Session] = {}
         self._closing: set[asyncio.Task] = set()
+        self._repos = _load_repos(config.repos)
 
     async def start(self) -> None:
         await self.executor.start()
@@ -209,7 +221,9 @@ class LiveToolRunner:
         workdir = workdir_of(messages or [])
         state = _Session(
             conversation_id=conversation.session_id,
-            image=image_for(self.config.image, workdir, conversation.session_id),
+            image=image_for(
+                self.config.image, workdir, conversation.session_id, self._repos
+            ),
             workdir=workdir or "/",
         )
         self._sessions[x_correlation_id] = state
@@ -225,7 +239,7 @@ class LiveToolRunner:
         state.tools = self.executor.session(
             x_correlation_id, state.image, state.workdir
         )
-        state.opening = asyncio.ensure_future(state.tools.start())
+        state.opening = asyncio.ensure_future(_timed(state, state.tools.start()))
 
     def take(self, x_correlation_id: str) -> LiveToolsRecord | None:
         """The tool phase that ran before this session's next request."""
@@ -258,6 +272,9 @@ class LiveToolRunner:
                     f"live tools: session {state.conversation_id} {state.broken}"
                 )
         record.start_wait_ns = time.perf_counter_ns() - began
+        if state.create_ns is not None and not state.create_reported:
+            record.create_ns = state.create_ns
+            state.create_reported = True
         if state.broken is not None or state.tools is None:
             # No sandbox to spend the time in: keep the recorded pacing.
             record.error = state.broken
@@ -308,6 +325,29 @@ class LiveToolRunner:
         if self._closing:
             await asyncio.gather(*self._closing, return_exceptions=True)
         await self.executor.close()
+
+
+async def _timed(state: _Session, opening: Any) -> Any:
+    began = time.perf_counter_ns()
+    result = await opening
+    state.create_ns = time.perf_counter_ns() - began
+    return result
+
+
+def _load_repos(path: str | None) -> dict[str, str]:
+    if not path:
+        return {}
+    text = safe_read_template_path(path)
+    if text is None:
+        raise RuntimeError(f"live tools: cannot read the repos map {path!r}")
+    repos = orjson.loads(text)
+    if not isinstance(repos, dict) or not all(
+        isinstance(k, str) and isinstance(v, str) for k, v in repos.items()
+    ):
+        raise RuntimeError(
+            f"live tools: {path!r} must map conversation IDs to repository names"
+        )
+    return repos
 
 
 def _call_record(record: dict[str, Any]) -> LiveToolCallRecord:

@@ -24,6 +24,8 @@ Rows with the same `conversation_id` form a session and are sent in `conversatio
 
 A row's `tool_call_delay_ms` is the time the agent spent running the tool calls whose results that row carries, so AIPerf waits it before sending the row. In the AgentPerf v2 dataset every session's first row has delay 0 (it carries no tool results) and its last row never does.
 
+Each row asks for as many tokens as the recorded response to it had (`max_tokens`, or `max_completion_tokens` on the chat endpoint): the response is the assistant message the next row carries right after this row's messages, counted at four characters a token over its content, reasoning and tool-call arguments. A session's last row has no recorded response and asks for no limit; `--extra-inputs max_tokens:<n>` gives it one. Against a mock server that honours the limit (`ignore_eos`), the model time of a turn then follows the recorded output length.
+
 ## Which tool calls run, and when
 
 Row *k* ends with the results of the tool calls the assistant made just before it: the `tool_calls` of the last assistant message, followed by its `tool` messages. In live-tool mode those calls replace row *k*'s delay:
@@ -92,6 +94,7 @@ datasets:
 | `image` | `--live-tools-image` | Image template; `{repo}`, `{repo_lower}` and `{id}` (the conversation ID) are filled in. `dir:` root filesystems need no image daemon and are shared by all workers. |
 | `suspend` | `--live-tools-suspend` | `pause` or `release` the sandbox after each tool phase, while the model works; `none` by default. |
 | `timeout` | `--live-tools-timeout` | Timeout of one call in seconds (default 120). A bash call's own recorded timeout wins, up to 600 s. |
+| `repos` | `--live-tools-repos` | JSON file mapping a conversation ID to the `{repo}` of its image, for sessions whose working directory names no `/home/user/<repo>` (the AgentPerf v2 SWE-bench sessions work in `/testbed`). |
 
 ## What the records show
 
@@ -122,6 +125,6 @@ The cost is that the sandbox work shares the worker's event loop with the reques
 
 ## Limits
 
-- **Sessions without a repository.** A session whose working directory names no repository (for example `/testbed`) cannot get an image from a `{repo}` template. It waits its recorded delays instead, and its records say so in `live_tools.error`. The same fallback applies when a sandbox cannot be created or is lost.
+- **Sessions without a repository.** A session whose working directory names no repository (for example `/testbed`) and that `--live-tools-repos` does not map cannot get an image from a `{repo}` template. It waits its recorded delays instead, and its records say so in `live_tools.error`. The same fallback applies when a sandbox cannot be created or is lost.
 - **Sessions cut at a phase boundary.** They keep their sandbox until the worker stops.
 - **What the time stands for.** Tool time is the sandbox's real time on this host. The recorded delays in the AgentPerf v2 dataset do not depend on the tool (about 1 s for a file read and for a test run alike), so the two are not expected to match.

@@ -944,6 +944,10 @@ Suspend a session's sandbox after each tool phase, while the model works (defaul
 Timeout of one tool call in seconds (default 120). Maps to `live_tools.timeout`.
 <br/>_Constraints: > 0, ≤ 86400_
 
+#### `--live-tools-repos` `<str>`
+
+JSON file mapping a conversation ID to the `{repo}` of its image, for sessions whose working directory names no /home/user/&lt;repo> (the AgentPerf v2 SWE-bench sessions work in /testbed). Maps to `live_tools.repos`.
+
 ### Prefix Prompt
 
 #### `--system-prompt` `<str>`
@@ -2648,6 +2652,10 @@ Suspend a session's sandbox after each tool phase, while the model works (defaul
 Timeout of one tool call in seconds (default 120). Maps to `live_tools.timeout`.
 <br/>_Constraints: > 0, ≤ 86400_
 
+#### `--live-tools-repos` `<str>`
+
+JSON file mapping a conversation ID to the `{repo}` of its image, for sessions whose working directory names no /home/user/&lt;repo> (the AgentPerf v2 SWE-bench sessions work in /testbed). Maps to `live_tools.repos`.
+
 ### Prefix Prompt
 
 #### `--system-prompt` `<str>`
@@ -4346,6 +4354,10 @@ Suspend a session's sandbox after each tool phase, while the model works (defaul
 
 Timeout of one tool call in seconds (default 120). Maps to `live_tools.timeout`.
 <br/>_Constraints: > 0, ≤ 86400_
+
+#### `--live-tools-repos` `<str>`
+
+JSON file mapping a conversation ID to the `{repo}` of its image, for sessions whose working directory names no /home/user/&lt;repo> (the AgentPerf v2 SWE-bench sessions work in /testbed). Maps to `live_tools.repos`.
 
 ### Prefix Prompt
 
@@ -6552,6 +6564,10 @@ Suspend a session's sandbox after each tool phase, while the model works (defaul
 
 Timeout of one tool call in seconds (default 120). Maps to `live_tools.timeout`.
 <br/>_Constraints: > 0, ≤ 86400_
+
+#### `--live-tools-repos` `<str>`
+
+JSON file mapping a conversation ID to the `{repo}` of its image, for sessions whose working directory names no /home/user/&lt;repo> (the AgentPerf v2 SWE-bench sessions work in /testbed). Maps to `live_tools.repos`.
 
 ### Prefix Prompt
 

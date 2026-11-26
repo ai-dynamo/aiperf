@@ -71,6 +71,19 @@ def test_live_tools_flags_route_onto_the_file_dataset(v2_file: Path) -> None:
     )
 
 
+def test_live_tools_repos_routes_onto_the_file_dataset(v2_file: Path) -> None:
+    cli = _file_cli(
+        v2_file,
+        live_tools_driver="runc",
+        live_tools_image="dir:/stage/rootfs/{repo}",
+        live_tools_repos="/stage/repos.json",
+    )
+
+    live = live_tools_config(convert_cli_to_aiperf(cli).benchmark.get_default_dataset())
+
+    assert live is not None and live.repos == "/stage/repos.json"
+
+
 def test_live_tools_off_without_flags(v2_file: Path) -> None:
     dataset = convert_cli_to_aiperf(_file_cli(v2_file)).benchmark.get_default_dataset()
 
