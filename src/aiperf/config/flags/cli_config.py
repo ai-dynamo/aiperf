@@ -1479,6 +1479,85 @@ class CLIConfig(BaseConfig):
     ] = False
 
     ##############################################################################
+    # Live Tools
+    ##############################################################################
+    live_tools_driver: Annotated[
+        str | None,
+        Field(
+            default=None,
+            description="Turn on live-tool mode for `--custom-dataset-type agentperf`: "
+            "instead of waiting each turn's recorded `tool_call_delay_ms`, run the "
+            "recorded tool calls whose results the turn carries in a dynamo.sandbox "
+            "sandbox (one per session, in the worker that owns the session) and "
+            "record the measured time beside the recorded delay. The value is the "
+            "driver: runc, gvisor, docker, noop or module:Class. Needs the "
+            "dynamo-sandbox package; runc and gvisor need AIPerf to run under "
+            "rootlesskit. Maps to FileDataset `live_tools.driver`.",
+        ),
+        CLIParameter(
+            name=("--live-tools-driver",),
+            group=Groups.LIVE_TOOLS,
+        ),
+    ] = None
+
+    live_tools_driver_options: Annotated[
+        str | None,
+        Field(
+            default=None,
+            description="Driver options as a JSON object, for example "
+            '`{"state_dir": "/local/dsbx"}`; each worker gets its own '
+            "subdirectory of `state_dir`. Maps to `live_tools.driver_options`.",
+        ),
+        CLIParameter(
+            name=("--live-tools-driver-options",),
+            group=Groups.LIVE_TOOLS,
+        ),
+    ] = None
+
+    live_tools_image: Annotated[
+        str | None,
+        Field(
+            default=None,
+            description="Image template of a session's sandbox, for example "
+            "`dir:/stage/rootfs/{repo}`: `{repo}` is the repository of the "
+            "session's working directory (/home/user/<repo>), `{id}` the "
+            "conversation ID. Maps to `live_tools.image`.",
+        ),
+        CLIParameter(
+            name=("--live-tools-image",),
+            group=Groups.LIVE_TOOLS,
+        ),
+    ] = None
+
+    live_tools_suspend: Annotated[
+        Literal["none", "pause", "release"] | None,
+        Field(
+            default=None,
+            description="Suspend a session's sandbox after each tool phase, while "
+            "the model works (default none). Maps to `live_tools.suspend`.",
+        ),
+        CLIParameter(
+            name=("--live-tools-suspend",),
+            group=Groups.LIVE_TOOLS,
+        ),
+    ] = None
+
+    live_tools_timeout: Annotated[
+        float | None,
+        Field(
+            default=None,
+            gt=0,
+            le=86400,
+            description="Timeout of one tool call in seconds (default 120). Maps to "
+            "`live_tools.timeout`.",
+        ),
+        CLIParameter(
+            name=("--live-tools-timeout",),
+            group=Groups.LIVE_TOOLS,
+        ),
+    ] = None
+
+    ##############################################################################
     # Prefix Prompt
     ##############################################################################
     system_prompt: Annotated[

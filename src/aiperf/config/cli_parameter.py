@@ -41,6 +41,7 @@ class Groups:
     USER_CENTRIC = Group.create_ordered("User-Centric Rate")
     REQUEST_CANCELLATION = Group.create_ordered("Request Cancellation")
     CONVERSATION_INPUT = Group.create_ordered("Conversation Input")
+    LIVE_TOOLS = Group.create_ordered("Live Tools")
     ISL = Group.create_ordered("Input Sequence Length (ISL)")
     OSL = Group.create_ordered("Output Sequence Length (OSL)")
     PROMPT = Group.create_ordered("Prompt")

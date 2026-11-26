@@ -215,6 +215,8 @@ navigation:
     path: tutorials/baseten-trace.md
   - page: Conversation DAG Benchmarks
     path: benchmark-modes/dag.md
+  - page: Agent Sessions with Live Tool Execution
+    path: benchmark-modes/live-tool-mode.md
 
 - section: Kubernetes
   collapsed: true

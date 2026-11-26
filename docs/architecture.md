@@ -125,6 +125,8 @@ Workers are the processes that send HTTP requests to the inference server and me
 - Track conversation state for multi-turn interactions
 - Report timing measurements to Record Processors for analysis
 
+In live-tool mode ([agent sessions with live tools](benchmark-modes/live-tool-mode.md)), a worker also runs each of its sessions' recorded tool calls in a dynamo.sandbox sandbox between the session's requests, in place of the recorded delays, and reports the measured time on the next request's record.
+
 **Scalability:**
 - Run multiple workers (e.g., 10, 50, 100+) to support different workload patterns
 - No coordination between workers

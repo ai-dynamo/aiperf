@@ -1,0 +1,92 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+
+"""Live-tool mode: run a recorded agent session's tool calls in a sandbox
+instead of waiting out each turn's recorded delay.
+
+Only the ``agentperf`` file loader provides the recorded calls. Every consumer
+(the loader, the worker, the dataset cache key) resolves the setting through
+``live_tools_config`` from the serialized dataset config, so Kubernetes pods,
+which never run the CLI resolver chain, see the same value.
+"""
+
+from __future__ import annotations
+
+from typing import Annotated, Any, Literal
+
+from pydantic import ConfigDict, Field, field_validator
+
+from aiperf.config.base import BaseConfig
+
+LIVE_TOOLS_FORMAT = "agentperf"
+
+
+class LiveToolsConfig(BaseConfig):
+    """Where and how a session's recorded tool calls run."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    driver: Annotated[
+        str,
+        Field(
+            description="dynamo.sandbox driver that runs the calls: a built-in name "
+            "(runc, gvisor, docker, noop) or module:Class. Each worker runs its own "
+            "sandbox service in process; runc and gvisor need AIPerf to run under "
+            "rootlesskit.",
+        ),
+    ]
+    driver_options: Annotated[
+        dict[str, Any],
+        Field(
+            default_factory=dict,
+            description="Options passed to the driver. A ``state_dir`` gets one "
+            "subdirectory per worker, because a starting driver removes sandboxes "
+            "in its state directory that it does not hold.",
+        ),
+    ]
+    image: Annotated[
+        str,
+        Field(
+            description="Image template of a session's sandbox, for example "
+            "``dir:/stage/rootfs/{repo}``: ``{repo}`` and ``{repo_lower}`` are the "
+            "repository named by the session's working directory "
+            "(/home/user/<repo> in the system prompt), ``{id}`` the conversation ID. "
+            "A session the template cannot name an image for waits its recorded "
+            "delays instead.",
+        ),
+    ]
+    suspend: Annotated[
+        Literal["none", "pause", "release"],
+        Field(
+            default="none",
+            description="Suspend the session's sandbox after each tool phase, while "
+            "the model works: pause keeps its memory, release frees it.",
+        ),
+    ]
+    timeout: Annotated[
+        float,
+        Field(
+            default=120.0,
+            gt=0,
+            le=86400,
+            description="Timeout of one tool call in seconds. A bash call's own "
+            "recorded timeout wins, up to 600 s.",
+        ),
+    ]
+
+    @field_validator("image")
+    @classmethod
+    def _image_placeholders_are_known(cls, image: str) -> str:
+        try:
+            image.format(repo="r", repo_lower="r", id="i")
+        except (KeyError, IndexError, ValueError) as e:
+            raise ValueError(
+                f"image template {image!r}: only {{repo}}, {{repo_lower}} and {{id}} "
+                f"are filled in ({e!r})"
+            ) from e
+        return image
+
+
+def live_tools_config(dataset: object) -> LiveToolsConfig | None:
+    """The dataset's live-tool settings, or None when the mode is off."""
+    return getattr(dataset, "live_tools", None)

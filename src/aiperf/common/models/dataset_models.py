@@ -16,6 +16,7 @@ from aiperf.common.enums import (
     TurnInputKind,
 )
 from aiperf.common.enums.enums import SubagentType
+from aiperf.common.finite import FiniteFloat
 from aiperf.common.models.base_models import AIPerfBaseModel
 from aiperf.common.models.branch import ConversationBranchInfo
 from aiperf.common.models.prerequisites import TurnPrerequisite
@@ -313,6 +314,16 @@ class Turn(AIPerfBaseModel):
     delay: int | float | None = Field(
         default=None,
         description="The delay of the turn in the conversation (in milliseconds).",
+    )
+    recorded_delay_ms: FiniteFloat | None = Field(
+        default=None,
+        ge=0,
+        description=(
+            "Recorded tool-execution time before this turn in milliseconds, kept "
+            "even when ``delay`` is cleared. Set by the agentperf loader; in "
+            "live-tool mode the worker runs the turn's recorded tool calls "
+            "instead of waiting it and reports both side by side."
+        ),
     )
     api_time_ms: int | float | None = Field(
         default=None,

@@ -40,6 +40,7 @@ from aiperf.config.dataset.content import (
     PromptSelectionConfig,
     RankingsConfig,
 )
+from aiperf.config.dataset.live_tools import LIVE_TOOLS_FORMAT, LiveToolsConfig
 from aiperf.config.dataset.remote_ref import (
     RemoteFixedScheduleCheck,
     RemoteRef,
@@ -674,7 +675,28 @@ class FileDataset(SystemPromptMixin, EndOnTruncationMixin):
         ),
     ]
 
+    live_tools: Annotated[
+        LiveToolsConfig | None,
+        Field(
+            default=None,
+            description="Live-tool mode for the agentperf format: run each turn's "
+            "recorded tool calls in a dynamo.sandbox sandbox, one per session, "
+            "instead of waiting the turn's recorded tool_call_delay_ms. None "
+            "(default) waits the recorded delays.",
+        ),
+    ]
+
     _use_think_time_only_explicitly_set: bool = False
+
+    @model_validator(mode="after")
+    def _validate_live_tools_format(self) -> FileDataset:
+        """Only the agentperf loader carries the recorded tool calls."""
+        if self.live_tools is not None and str(self.format) != LIVE_TOOLS_FORMAT:
+            raise ValueError(
+                f"live_tools (--live-tools-*) needs format {LIVE_TOOLS_FORMAT} "
+                f"(--custom-dataset-type {LIVE_TOOLS_FORMAT}), not {self.format}."
+            )
+        return self
 
     @model_validator(mode="after")
     def _validate_trace_delay_exclusivity(self) -> FileDataset:

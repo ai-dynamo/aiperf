@@ -1,0 +1,127 @@
+<!--
+SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+SPDX-License-Identifier: Apache-2.0
+-->
+
+# Agent Sessions with Live Tool Execution
+
+AIPerf can replay recorded coding-agent sessions in the AgentPerf trajectory format (`--custom-dataset-type agentperf`). By default, before each request it waits the time the agent recorded for running its tools. In live-tool mode it instead runs those recorded tool calls in a sandbox, one sandbox per session, so a benchmark has real model inference and real tool execution together: the tools' CPU and I/O land on the host while the model works on other sessions.
+
+The model's output never reaches the tools and the tools' output never reaches the model. The next request is always the recorded one, so the requests are identical in both modes and only the wait between them changes.
+
+## The dataset
+
+Each JSONL row is one complete chat request of a recorded session:
+
+```json
+{"conversation_id": "session-001", "conversation_idx": 3,
+ "messages": [{"role": "system", "content": "... Working directory: /home/user/ant-design ..."},
+              "...", {"role": "assistant", "tool_calls": ["..."]}, {"role": "tool", "content": "..."}],
+ "tools": ["..."], "tool_call_delay_ms": 1185}
+```
+
+Rows with the same `conversation_id` form a session and are sent in `conversation_idx` order, each as recorded (MESSAGE_ARRAY_WITH_RESPONSES). The loader is never auto-detected, because the rows are also valid Mooncake rows; select it by name.
+
+A row's `tool_call_delay_ms` is the time the agent spent running the tool calls whose results that row carries, so AIPerf waits it before sending the row. In the AgentPerf v2 dataset every session's first row has delay 0 (it carries no tool results) and its last row never does.
+
+## Which tool calls run, and when
+
+Row *k* ends with the results of the tool calls the assistant made just before it: the `tool_calls` of the last assistant message, followed by its `tool` messages. In live-tool mode those calls replace row *k*'s delay:
+
+```mermaid
+sequenceDiagram
+    participant T as Timing Manager
+    participant W as Worker (owns the session)
+    participant S as Sandbox (one per session)
+    participant M as Model server
+    T->>W: credit for turn k-1
+    W->>M: request k-1 (as recorded)
+    M-->>W: response
+    W->>S: run the calls whose results row k carries
+    S-->>W: exit codes, durations
+    W-->>T: credit return
+    T->>W: credit for turn k (no delay)
+    W->>M: request k, its record carries the tool phase
+```
+
+- The worker that owns the session runs the calls after turn *k-1*'s response and before returning its credit. The loader clears the delays in this mode, so turn *k* is issued as soon as the credit returns.
+- Calls of one turn run concurrently, as the agent ran them.
+- opencode's `bash`, `read`, `grep`, `glob`, `edit` and `write` run in the sandbox. Tools the agent harness runs itself (`todowrite`, `task`, ...) are reported as `skipped`. A call missing a required argument is reported as `invalid`, since the harness refuses it before running anything.
+- The sandbox is created when the session's first credit arrives, while the model works on the first request, and destroyed when the session ends.
+
+## Running it
+
+Live-tool mode needs:
+
+- the `dynamo-sandbox` package in AIPerf's environment;
+- a root filesystem for each repository the sessions work in, with the repository checked out at the commit the session expects, at `/home/user/<repo>`;
+- for the `runc` and `gvisor` drivers, AIPerf itself running under `rootlesskit`.
+
+AIPerf's workers are its child processes, so they inherit the namespace. `--live-tools-image` is a template: `{repo}` is the repository named by the session's working directory.
+
+```bash
+rootlesskit --net=host --copy-up=/etc aiperf profile \
+    --model my-model --url http://127.0.0.1:8000 --endpoint-type chat --streaming \
+    --input-file sessions.jsonl --custom-dataset-type agentperf \
+    --concurrency 16 --num-sessions 16 \
+    --live-tools-driver runc \
+    --live-tools-image 'dir:/local/stage/rootfs/{repo}' \
+    --live-tools-driver-options '{"state_dir": "/local/stage/state"}'
+```
+
+The same run without the `--live-tools-*` flags (and without `rootlesskit`) waits the recorded delays instead. In a config file the options sit on the file dataset:
+
+```yaml
+datasets:
+  - name: default
+    type: file
+    path: sessions.jsonl
+    format: agentperf
+    live_tools:
+      driver: runc
+      image: dir:/local/stage/rootfs/{repo}
+      driver_options: {state_dir: /local/stage/state}
+      suspend: none
+      timeout: 120
+```
+
+| Option | Flag | Meaning |
+|---|---|---|
+| `driver` | `--live-tools-driver` | dynamo.sandbox driver: `runc`, `gvisor`, `docker`, `noop`, or `module:Class`. Setting it turns the mode on. |
+| `driver_options` | `--live-tools-driver-options` | Driver options as JSON. Each worker gets its own subdirectory of `state_dir`, because a starting driver removes sandboxes in its state directory that it does not hold. |
+| `image` | `--live-tools-image` | Image template; `{repo}`, `{repo_lower}` and `{id}` (the conversation ID) are filled in. `dir:` root filesystems need no image daemon and are shared by all workers. |
+| `suspend` | `--live-tools-suspend` | `pause` or `release` the sandbox after each tool phase, while the model works; `none` by default. |
+| `timeout` | `--live-tools-timeout` | Timeout of one call in seconds (default 120). A bash call's own recorded timeout wins, up to 600 s. |
+
+## What the records show
+
+In live-tool mode, each request after a session's first carries a `live_tools` block in `profile_export.jsonl`. The block describes the tool phase that ran in place of the request's recorded delay:
+
+```json
+"live_tools": {
+  "recorded_delay_ms": 1185.0,
+  "tool_time_ns": 12260000,
+  "start_wait_ns": 0,
+  "suspend_wait_ns": 0,
+  "calls": [{"tool": "read", "status": "exited", "exit_code": 0, "duration_ns": 9810000}]
+}
+```
+
+`tool_time_ns` is the whole phase. Two parts of it are broken out:
+
+- `start_wait_ns`: waiting for the sandbox to be created. Only a session's first phase does this.
+- `suspend_wait_ns`: waiting for the previous suspend to finish.
+
+Request metrics (TTFT, latency, throughput) are measured exactly as in the default mode. Without the flags, records carry no `live_tools` block and nothing else changes.
+
+## Where the sandboxes live
+
+Each worker runs its own dynamo.sandbox service in process. Sticky routing keeps every turn of a session on one worker, so the session's sandbox sits next to its state. This needs no other process and no Dynamo runtime, and it scales with `--workers-max`.
+
+The cost is that the sandbox work shares the worker's event loop with the requests the worker streams. Keep enough workers that tool phases do not crowd one loop.
+
+## Limits
+
+- **Sessions without a repository.** A session whose working directory names no repository (for example `/testbed`) cannot get an image from a `{repo}` template. It waits its recorded delays instead, and its records say so in `live_tools.error`. The same fallback applies when a sandbox cannot be created or is lost.
+- **Sessions cut at a phase boundary.** They keep their sandbox until the worker stops.
+- **What the time stands for.** Tool time is the sandbox's real time on this host. The recorded delays in the AgentPerf v2 dataset do not depend on the tool (about 1 s for a file read and for a test run alike), so the two are not expected to match.

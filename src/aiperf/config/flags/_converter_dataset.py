@@ -16,6 +16,8 @@ from __future__ import annotations
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
+import orjson
+
 from aiperf.config.flags._section_fields import (
     TOKENIZER_FIELDS,
 )
@@ -1608,6 +1610,7 @@ def build_dataset(
     _apply_max_context_length(d, cli)
     _apply_block_size(d, cli)
     _apply_corpus_and_cache_bust(d, cli)
+    _apply_live_tools(d, cli)
     if "random_seed" in cli.model_fields_set:
         d["random_seed"] = cli.random_seed
     if override_mode:
@@ -1627,6 +1630,46 @@ def build_dataset(
         if "custom_dataset_type" not in fields_set:
             d.pop("format", None)
     return d
+
+
+_LIVE_TOOLS_FLAGS: tuple[tuple[str, str], ...] = (
+    ("live_tools_driver", "driver"),
+    ("live_tools_driver_options", "driver_options"),
+    ("live_tools_image", "image"),
+    ("live_tools_suspend", "suspend"),
+    ("live_tools_timeout", "timeout"),
+)
+
+
+def _apply_live_tools(d: dict[str, Any], cli: CLIConfig) -> None:
+    """Route ``--live-tools-*`` onto ``FileDataset.live_tools``.
+
+    Only file datasets (format agentperf) carry recorded tool calls, so the
+    flags raise on any other dataset rather than silently no-op.
+    """
+    from aiperf.common.enums import DatasetType
+
+    s = cli.model_fields_set
+    given = {key: getattr(cli, attr) for attr, key in _LIVE_TOOLS_FLAGS if attr in s}
+    if not given:
+        return
+    if d.get("type") != DatasetType.FILE:
+        raise ValueError(
+            "--live-tools-* flags need a file dataset "
+            "(--input-file ... --custom-dataset-type agentperf)."
+        )
+    if "driver_options" in given:
+        try:
+            options = orjson.loads(given["driver_options"] or "{}")
+        except orjson.JSONDecodeError as e:
+            raise ValueError(
+                f"--live-tools-driver-options is not valid JSON: {e}"
+            ) from e
+        if not isinstance(options, dict):
+            raise ValueError("--live-tools-driver-options must be a JSON object.")
+        given["driver_options"] = options
+    live_tools = d.get("live_tools")
+    d["live_tools"] = {**(live_tools if isinstance(live_tools, dict) else {}), **given}
 
 
 def _apply_corpus_and_cache_bust(d: dict[str, Any], cli: CLIConfig) -> None:

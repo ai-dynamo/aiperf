@@ -635,6 +635,18 @@ custom_dataset_loader:
     metadata:
       is_trace: true
 
+  agentperf:
+    class: aiperf.dataset.loader.agentperf:AgentPerfTrajectoryLoader
+    description: |
+      AgentPerf trajectories (e.g. the AgentPerf v2 coding-agent dataset): one
+      complete chat request per JSONL row with conversation_id, conversation_idx,
+      messages, tools and tool_call_delay_ms. Rows of a conversation replay in
+      order as recorded, waiting each row's tool_call_delay_ms first; with
+      live_tools (--live-tools-*) the recorded tool calls run in a sandbox
+      instead. Never auto-detected (the rows are also valid Mooncake rows);
+      select it by name.
+      Usage: --input-file sessions.jsonl --custom-dataset-type agentperf
+
   raw_payload:
     class: aiperf.dataset.loader.raw_payload:RawPayloadDatasetLoader
     description: |

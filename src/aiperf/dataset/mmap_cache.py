@@ -943,6 +943,8 @@ def _settings_payload_from_run(run: BenchmarkRun) -> dict[str, object]:
         # key the cache or a warm entry silently serves the other mode.
         "ignore_trace_delays": _effective_ignore_trace_delays(cfg, dataset),
         "use_think_time_only": getattr(dataset, "use_think_time_only", False),
+        # Live-tool mode clears the agentperf loader's Turn.delay.
+        "live_tools": getattr(dataset, "live_tools", None) is not None,
         "inter_turn_delay_cap_seconds": getattr(
             dataset, "inter_turn_delay_cap_seconds", None
         ),
