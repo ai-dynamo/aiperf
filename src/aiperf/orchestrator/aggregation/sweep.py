@@ -39,6 +39,7 @@ otherwise the in-process path is simpler.
 from typing import Any, NamedTuple
 
 from aiperf.common.enums import OptimizationDirection
+from aiperf.common.finite import is_finite_value
 
 
 class ParetoObjective(NamedTuple):
@@ -173,17 +174,20 @@ def _stat_value(stats: dict[str, Any], flat_key: str) -> float | None:
     """Read a flattened ``<metric tag>_<stat>`` key from either stats layout.
 
     Repeated trials store the flattened key with a ``mean``; a single trial,
-    the default, stores the metric tag with the stat inside its block.
+    the default, stores the metric tag with the stat inside its block. A NaN
+    or infinite value counts as missing.
     """
     from aiperf.orchestrator.aggregation.sweep_sla_filter import read_metric_value
 
     block = stats.get(flat_key)
     if isinstance(block, dict) and "mean" in block:
-        return block["mean"]
-    metric_tag, stat = _split_flat_key(flat_key)
-    if not metric_tag:
-        return None
-    return read_metric_value(stats, metric_tag, stat)
+        value = block["mean"]
+    else:
+        metric_tag, stat = _split_flat_key(flat_key)
+        if not metric_tag:
+            return None
+        value = read_metric_value(stats, metric_tag, stat)
+    return value if is_finite_value(value) else None
 
 
 def _objective_values(

@@ -1540,3 +1540,24 @@ class TestSingleTrialLayout:
         ]
         pareto = identify_pareto_optimal(stats, objectives)
         assert sorted(c.parameters["concurrency"] for c in pareto) == [1, 2]
+
+    @pytest.mark.parametrize("bad", [float("nan"), float("inf")])
+    def test_a_non_finite_stat_counts_as_missing(self, bad: float):
+        """A NaN or infinite value must not win a ranking: TTFT p99 falls back
+        to request latency, and throughput is left out."""
+        stats = {
+            ParameterCombination({"concurrency": c}): {
+                "request_throughput": {"mean": thr, "avg": thr},
+                "time_to_first_token": {"mean": 1.0, "avg": 1.0, "p99": ttft},
+                "request_latency": {"mean": 1.0, "avg": 1.0, "p99": lat},
+            }
+            for c, thr, ttft, lat in [(1, bad, bad, 70.0), (4, 30.0, 60.0, 50.0)]
+        }
+        result = SweepAnalyzer.compute(
+            stats, [{"name": "concurrency", "values": [1, 4]}]
+        )
+        best = result["best_configurations"]
+        assert "best_throughput" not in best
+        assert best["best_latency_p99"]["parameters"] == {"concurrency": 4}
+        assert best["best_latency_p99"]["metric"] == 50.0
+        assert result["pareto_optimal"] == []
