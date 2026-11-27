@@ -55,6 +55,16 @@ class FakeSession:
         return FakeTurn(
             records=[
                 {"tool": c["name"], "status": "exited", "exit_code": 0, "total_s": 0.5}
+                | (
+                    {
+                        "queue_s": 0.01,
+                        "resume_s": 0.3,
+                        "run_s": 0.19,
+                        "guest_run_s": 0.18,
+                    }
+                    if c["name"] == "bash"
+                    else {}
+                )
                 for c in calls
             ],
             lost=self.lose,
@@ -193,6 +203,16 @@ async def test_run_before_runs_the_calls_and_reports_them_on_the_next_record() -
         ("bash", 0, 500_000_000),
         ("read", 0, 500_000_000),
     ]
+    # A command's time splits into its wait, the resume before it and its run;
+    # file calls carry only the total.
+    bash, read = record.calls
+    assert (bash.queue_ns, bash.resume_ns, bash.run_ns, bash.guest_run_ns) == (
+        10_000_000,
+        300_000_000,
+        190_000_000,
+        180_000_000,
+    )
+    assert (read.queue_ns, read.resume_ns, read.run_ns) == (None, None, None)
     assert record.create_ns is not None and record.create_ns >= 0
     assert runner.take("x1") is None
     # The create time is reported on the session's first tool phase only.

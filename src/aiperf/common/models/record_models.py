@@ -1250,6 +1250,30 @@ class LiveToolCallRecord(AIPerfBaseModel):
         ge=0,
         description="Wall time of the call in the sandbox in nanoseconds, when it ran.",
     )
+    queue_ns: int | None = Field(
+        default=None,
+        ge=0,
+        description="Part of duration_ns the call waited for the sandbox, behind "
+        "its other calls' lifecycle operations, in nanoseconds; commands only.",
+    )
+    resume_ns: int | None = Field(
+        default=None,
+        ge=0,
+        description="Part of duration_ns spent resuming a paused or released "
+        "sandbox before the call ran, in nanoseconds; commands only.",
+    )
+    run_ns: int | None = Field(
+        default=None,
+        ge=0,
+        description="Part of duration_ns from starting the command to its exit, "
+        "as the sandbox service saw it, in nanoseconds; commands only.",
+    )
+    guest_run_ns: int | None = Field(
+        default=None,
+        ge=0,
+        description="The command's run time measured inside the sandbox, in "
+        "nanoseconds, when the runtime reports it.",
+    )
     error: str | None = Field(
         default=None, description="Why the call failed, when it did."
     )

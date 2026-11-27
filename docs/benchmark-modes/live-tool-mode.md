@@ -107,7 +107,11 @@ In live-tool mode, each request after a session's first carries a `live_tools` b
   "tool_time_ns": 12260000,
   "start_wait_ns": 0,
   "suspend_wait_ns": 0,
-  "calls": [{"tool": "read", "status": "exited", "exit_code": 0, "duration_ns": 9810000}]
+  "calls": [
+    {"tool": "bash", "status": "exited", "exit_code": 0, "duration_ns": 412000000,
+     "queue_ns": 1000, "resume_ns": 381000000, "run_ns": 30000000, "guest_run_ns": 28000000},
+    {"tool": "read", "status": "exited", "exit_code": 0, "duration_ns": 9810000}
+  ]
 }
 ```
 
@@ -115,6 +119,8 @@ In live-tool mode, each request after a session's first carries a `live_tools` b
 
 - `start_wait_ns`: waiting for the sandbox to be created. Only a session's first phase does this.
 - `suspend_wait_ns`: waiting for the previous suspend to finish.
+
+A call's `duration_ns` is its whole time. For a command, dynamo.sandbox also reports its parts: `queue_ns` waiting behind the sandbox's other lifecycle operations, `resume_ns` resuming the sandbox when the phase found it paused or released, and `run_ns` running it, with `guest_run_ns` the run time measured inside the sandbox when the runtime gives it. File calls carry only `duration_ns`.
 
 Request metrics (TTFT, latency, throughput) are measured exactly as in the default mode. Without the flags, records carry no `live_tools` block and nothing else changes.
 

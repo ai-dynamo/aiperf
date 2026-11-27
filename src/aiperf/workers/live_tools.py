@@ -351,13 +351,20 @@ def _load_repos(path: str | None) -> dict[str, str]:
     return repos
 
 
+def _ns(seconds: Any) -> int | None:
+    return None if seconds is None else max(0, int(seconds * _NS))
+
+
 def _call_record(record: dict[str, Any]) -> LiveToolCallRecord:
-    seconds = record.get("total_s")
     return LiveToolCallRecord(
         tool=str(record.get("tool") or ""),
         status=str(record.get("status") or "error"),
         exit_code=record.get("exit_code"),
-        duration_ns=None if seconds is None else int(seconds * _NS),
+        duration_ns=_ns(record.get("total_s")),
+        queue_ns=_ns(record.get("queue_s")),
+        resume_ns=_ns(record.get("resume_s")),
+        run_ns=_ns(record.get("run_s")),
+        guest_run_ns=_ns(record.get("guest_run_s")),
         error=record.get("error"),
     )
 
