@@ -10,6 +10,7 @@ import math
 import re
 import time
 from collections.abc import Mapping
+from http import HTTPStatus
 from typing import Any
 from urllib.parse import quote, urljoin, urlsplit, urlunsplit
 
@@ -535,6 +536,8 @@ class AioHttpTransport(BaseTransport):
 
             # Release lease for sticky-user-sessions strategy if it's the final turn of the conversation,
             # or the request was cancelled (connection is now dirty/closed), or there was an error.
+            # A complete HTTP 429 response leaves the connection clean, so the lease is kept: the
+            # 429 retry (AIPERF_HTTP_RATE_LIMIT_MAX_RETRIES) or the next turn reaches the same backend.
             if (
                 reuse_strategy == ConnectionReuseStrategy.STICKY_USER_SESSIONS
                 and lease_manager is not None
@@ -542,7 +545,10 @@ class AioHttpTransport(BaseTransport):
                 should_release = (
                     request_info.is_final_turn
                     or record.cancellation_perf_ns is not None
-                    or record.error is not None
+                    or (
+                        record.error is not None
+                        and record.status != HTTPStatus.TOO_MANY_REQUESTS
+                    )
                 )
                 if should_release:
                     await lease_manager.release_lease(request_info.x_correlation_id)
