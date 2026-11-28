@@ -4,10 +4,7 @@
 from __future__ import annotations
 
 import asyncio
-import math
-import random
 import time
-from http import HTTPStatus
 from typing import TYPE_CHECKING, Any
 from urllib.parse import urlparse
 
@@ -23,6 +20,7 @@ from aiperf.common.models import (
     RequestInfo,
     RequestRecord,
 )
+from aiperf.common.rate_limit import RateLimitRetryPolicy, is_rate_limited
 from aiperf.common.redact import redact_headers
 from aiperf.endpoints.payload_extraction import count_choices
 from aiperf.plugin import plugins
@@ -114,10 +112,7 @@ class InferenceClient(AIPerfLifecycleMixin):
                 "multipart request bodies are sent unchanged."
             )
             self._request_id_field = None
-        self._rate_limit_max_retries = Environment.HTTP.RATE_LIMIT_MAX_RETRIES
-        self._rate_limit_initial_backoff = Environment.HTTP.RATE_LIMIT_INITIAL_BACKOFF
-        self._rate_limit_max_backoff = Environment.HTTP.RATE_LIMIT_MAX_BACKOFF
-        self._rate_limit_max_retry_after = Environment.HTTP.RATE_LIMIT_MAX_RETRY_AFTER
+        self._rate_limit = RateLimitRetryPolicy.from_environment()
 
         # Detect and set transport type if not explicitly set
         if not model_endpoint.transport:
@@ -274,7 +269,7 @@ class InferenceClient(AIPerfLifecycleMixin):
             transport_eof_callback,
         )
         first_start_perf_ns = record.start_perf_ns
-        if self._rate_limit_max_retries:
+        if self._rate_limit.max_retries:
             record = await self._retry_rate_limited(
                 record=record,
                 request_info=request_info,
@@ -294,29 +289,6 @@ class InferenceClient(AIPerfLifecycleMixin):
             first_start_perf_ns=first_start_perf_ns,
         )
 
-    def _rate_limit_delay(
-        self, *, retries: int, retry_after: float | None
-    ) -> float | None:
-        """Seconds to wait before the next 429 retry, or None to record the 429 instead.
-
-        Follows the OpenAI SDK: a positive server delay up to the Retry-After limit is
-        honored, a longer or non-finite one is not retried, and otherwise the wait is
-        exponential backoff with up to 25% of jitter taken off.
-        """
-        if retry_after is not None:
-            if (
-                not math.isfinite(retry_after)
-                or retry_after > self._rate_limit_max_retry_after
-            ):
-                return None
-            if retry_after > 0:
-                return retry_after
-        backoff = min(
-            self._rate_limit_initial_backoff * 2.0**retries,
-            self._rate_limit_max_backoff,
-        )
-        return backoff * (1 - 0.25 * random.random())
-
     async def _retry_rate_limited(
         self,
         *,
@@ -328,9 +300,8 @@ class InferenceClient(AIPerfLifecycleMixin):
     ) -> RequestRecord:
         """Send a request that got HTTP 429 again, up to AIPERF_HTTP_RATE_LIMIT_MAX_RETRIES times.
 
-        Only a request whose own HTTP response was 429 is retried (``record.status``). A
-        video job reports a throttled poll or download through ``record.error`` alone, and
-        sending its request again would submit another job, so video jobs are not retried.
+        Only a complete 429 response to the request itself is retried (``is_rate_limited``),
+        which leaves video jobs out. The wait follows ``RateLimitRetryPolicy.delay``.
 
         The transport start callback is not passed on: the credit was dispatched once, by
         the first attempt. ``cancel_after_ns`` applies to each attempt, as the OpenAI SDK's
@@ -341,11 +312,8 @@ class InferenceClient(AIPerfLifecycleMixin):
             update={"payload_bytes": unsent_payload_bytes}
         )
         retries = 0
-        while (
-            retries < self._rate_limit_max_retries
-            and record.status == HTTPStatus.TOO_MANY_REQUESTS
-        ):
-            delay = self._rate_limit_delay(
+        while retries < self._rate_limit.max_retries and is_rate_limited(record):
+            delay = self._rate_limit.delay(
                 retries=retries, retry_after=record._retry_after_s
             )
             if delay is None:

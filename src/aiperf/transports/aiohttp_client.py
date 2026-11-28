@@ -2,11 +2,9 @@
 # SPDX-License-Identifier: Apache-2.0
 import asyncio
 import contextlib
-import email.utils
 import errno
 import socket
 import time
-from collections.abc import Mapping
 from http import HTTPStatus
 from typing import TYPE_CHECKING, Any, ClassVar
 
@@ -25,6 +23,7 @@ from aiperf.common.models import (
     TextResponse,
 )
 from aiperf.common.monotonic_clock import process_clock
+from aiperf.common.rate_limit import parse_retry_after
 from aiperf.transports.aiohttp_trace import create_aiohttp_trace_config
 from aiperf.transports.aws.eventstream import (
     EVENTSTREAM_CONTENT_TYPE,
@@ -77,31 +76,6 @@ def _record_response_body_eof(
 
 
 VIDEO_DOWNLOAD_REDIRECT_STATUSES = frozenset({301, 302, 303, 307, 308})
-
-
-def parse_retry_after(headers: Mapping[str, str]) -> float | None:
-    """Seconds a server asks the client to wait, or None if it does not say.
-
-    Reads ``retry-after-ms``, then ``Retry-After`` as seconds or as an HTTP date, in the
-    OpenAI SDK's order. The result can be negative (a date in the past) or infinite.
-    """
-    for header, divisor in (("retry-after-ms", 1000), ("retry-after", 1)):
-        value = headers.get(header)
-        if value is None:
-            continue
-        try:
-            return float(value) / divisor
-        except ValueError:
-            continue
-    value = headers.get("retry-after")
-    date = email.utils.parsedate_tz(value) if value else None
-    if date is None:
-        return None
-    try:
-        return float(email.utils.mktime_tz(date) - time.time())
-    except (ValueError, OverflowError):
-        # Parses but is out of range (e.g. year 10000): treat as no usable delay.
-        return None
 
 
 def _is_local_port_exhaustion(e: BaseException) -> bool:

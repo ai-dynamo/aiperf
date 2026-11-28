@@ -1118,15 +1118,16 @@ class TestConnectionStrategies:
 
     @pytest.mark.asyncio
     @pytest.mark.parametrize(
-        ("status", "is_final_turn", "kept"),
+        ("status", "error_code", "is_final_turn", "kept"),
         [
-            (429, False, True),  # clean 429: the retry or next turn stays on this backend
-            (503, False, False),  # other errors may leave the connection dirty
-            (429, True, False),  # the conversation is over either way
+            (429, 429, False, True),  # clean 429: the retry or next turn stays on this backend
+            (503, 503, False, False),  # other errors may leave the connection dirty
+            (429, None, False, False),  # 429 whose body read failed: state unknown
+            (429, 429, True, False),  # the conversation is over either way
         ],
     )  # fmt: skip
     async def test_sticky_user_sessions_lease_after_an_error_response(
-        self, status: int, is_final_turn: bool, kept: bool
+        self, status: int, error_code: int | None, is_final_turn: bool, kept: bool
     ):
         model_endpoint = create_model_endpoint_info(
             connection_reuse_strategy=ConnectionReuseStrategy.STICKY_USER_SESSIONS
@@ -1135,7 +1136,7 @@ class TestConnectionStrategies:
         await transport.initialize()
         transport.aiohttp_client.post_request = AsyncMock(
             return_value=RequestRecord(
-                status=status, error=ErrorDetails(code=status, message="busy")
+                status=status, error=ErrorDetails(code=error_code, message="busy")
             )
         )
         request_info = create_request_info(

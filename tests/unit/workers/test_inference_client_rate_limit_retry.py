@@ -9,7 +9,6 @@ TTFT and latency must keep describing the attempt that answered; the retries sho
 
 from __future__ import annotations
 
-import math
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import orjson
@@ -137,7 +136,7 @@ async def _send(
     sleep = AsyncMock()
     with (
         patch("aiperf.workers.inference_client.asyncio.sleep", sleep),
-        patch("aiperf.workers.inference_client.random.random", return_value=jitter),
+        patch("aiperf.common.rate_limit.random.random", return_value=jitter),
     ):
         record = await client.send_request(info, **kwargs)
     return record, [call.args[0] for call in sleep.await_args_list]
@@ -224,61 +223,22 @@ async def test_other_errors_are_not_retried(model_endpoint, monkeypatch):
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize(
-    ("retry_after", "expected_sleeps"),
-    [
-        (3.0, [3.0]),  # server-directed delay is honored
-        (120.0, [120.0]),  # at the limit
-        (0.0, [0.5]),  # not a positive delay: backoff
-        (-4.0, [0.5]),  # HTTP date in the past: backoff
-    ],
-)
-async def test_retry_after_within_the_limit_is_honored(
-    model_endpoint, monkeypatch, retry_after, expected_sleeps
+async def test_sleeps_the_policy_delay_and_stops_when_it_refuses(
+    model_endpoint, monkeypatch
 ):
-    client = _client(model_endpoint, monkeypatch, max_retries=1)
-
-    _, sleeps = await _send(
-        client,
-        _request_info(model_endpoint),
-        [_rate_limited(10, retry_after), _served(20)],
-    )
-
-    assert sleeps == expected_sleeps
-
-
-@pytest.mark.asyncio
-@pytest.mark.parametrize("retry_after", [120.5, math.inf, math.nan])
-async def test_retry_after_past_the_limit_records_the_429(
-    model_endpoint, monkeypatch, retry_after
-):
+    # The delay rules themselves are tested in tests/unit/common/test_rate_limit.py.
     client = _client(model_endpoint, monkeypatch, max_retries=3)
 
     record, sleeps = await _send(
-        client, _request_info(model_endpoint), [_rate_limited(10, retry_after)]
-    )
-
-    assert client.transport.send_request.await_count == 1
-    assert record.error.code == 429
-    assert sleeps == []
-    assert record.rate_limit_retries == 0
-
-
-@pytest.mark.asyncio
-async def test_backoff_doubles_up_to_the_cap_with_jitter_taken_off(
-    model_endpoint, monkeypatch
-):
-    client = _client(model_endpoint, monkeypatch, max_retries=6)
-
-    _, sleeps = await _send(
         client,
         _request_info(model_endpoint),
-        [_rate_limited(t) for t in range(6)] + [_served(99)],
-        jitter=1.0,
+        [_rate_limited(10, retry_after=3.0), _rate_limited(20, retry_after=121.0)],
     )
 
-    # 0.5 x 2^n capped at 8 s, each reduced by the full 25% jitter.
-    assert sleeps == [0.375, 0.75, 1.5, 3.0, 6.0, 6.0]
+    assert sleeps == [3.0]
+    assert client.transport.send_request.await_count == 2
+    assert record.error.code == 429
+    assert record.rate_limit_retries == 1
 
 
 @pytest.mark.asyncio

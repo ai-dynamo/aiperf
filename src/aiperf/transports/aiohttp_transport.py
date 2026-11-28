@@ -10,7 +10,6 @@ import math
 import re
 import time
 from collections.abc import Mapping
-from http import HTTPStatus
 from typing import Any
 from urllib.parse import quote, urljoin, urlsplit, urlunsplit
 
@@ -36,6 +35,7 @@ from aiperf.common.models import (
     RequestRecord,
     TextResponse,
 )
+from aiperf.common.rate_limit import is_rate_limited
 from aiperf.common.redact import redact_headers
 from aiperf.common.url_origin import (
     DEFAULT_PORTS,
@@ -545,10 +545,7 @@ class AioHttpTransport(BaseTransport):
                 should_release = (
                     request_info.is_final_turn
                     or record.cancellation_perf_ns is not None
-                    or (
-                        record.error is not None
-                        and record.status != HTTPStatus.TOO_MANY_REQUESTS
-                    )
+                    or (record.error is not None and not is_rate_limited(record))
                 )
                 if should_release:
                     await lease_manager.release_lease(request_info.x_correlation_id)
