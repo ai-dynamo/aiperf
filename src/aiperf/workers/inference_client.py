@@ -3,12 +3,17 @@
 
 from __future__ import annotations
 
+import asyncio
+import math
+import random
 import time
+from http import HTTPStatus
 from typing import TYPE_CHECKING, Any
 from urllib.parse import urlparse
 
 import orjson
 
+from aiperf.common.constants import NANOS_PER_SECOND
 from aiperf.common.enums import RequestContentType
 from aiperf.common.environment import Environment
 from aiperf.common.mixins import AIPerfLifecycleMixin
@@ -110,6 +115,10 @@ class InferenceClient(AIPerfLifecycleMixin):
                 "multipart request bodies are sent unchanged."
             )
             self._request_id_field = None
+        self._rate_limit_max_retries = Environment.HTTP.RATE_LIMIT_MAX_RETRIES
+        self._rate_limit_initial_backoff = Environment.HTTP.RATE_LIMIT_INITIAL_BACKOFF
+        self._rate_limit_max_backoff = Environment.HTTP.RATE_LIMIT_MAX_BACKOFF
+        self._rate_limit_max_retry_after = Environment.HTTP.RATE_LIMIT_MAX_RETRY_AFTER
 
         # Detect and set transport type if not explicitly set
         if not model_endpoint.transport:
@@ -262,13 +271,95 @@ class InferenceClient(AIPerfLifecycleMixin):
             transport_start_callback,
             transport_eof_callback,
         )
+        first_start_perf_ns = record.start_perf_ns
+        if self._rate_limit_max_retries:
+            record = await self._retry_rate_limited(
+                record=record,
+                request_info=request_info,
+                first_token_callback=first_token_callback,
+                transport_eof_callback=transport_eof_callback,
+            )
         # Redact sensitive headers on the request_info now that the transport has
         # consumed them.  This prevents raw credentials from flowing back through
         # ZMQ messages (which are TRACE-logged as serialised JSON / repr).
         request_info.endpoint_headers = (
             redact_headers(request_info.endpoint_headers) or {}
         )
-        return self._finalize_request_record(record=record, request_info=request_info)
+        return self._finalize_request_record(
+            record=record,
+            request_info=request_info,
+            first_start_perf_ns=first_start_perf_ns,
+        )
+
+    def _rate_limit_delay(
+        self, *, retries: int, retry_after: float | None
+    ) -> float | None:
+        """Seconds to wait before the next 429 retry, or None to record the 429 instead.
+
+        Follows the OpenAI SDK: a positive server delay up to the Retry-After limit is
+        honored, a longer or non-finite one is not retried, and otherwise the wait is
+        exponential backoff with up to 25% of jitter taken off.
+        """
+        if retry_after is not None:
+            if (
+                not math.isfinite(retry_after)
+                or retry_after > self._rate_limit_max_retry_after
+            ):
+                return None
+            if retry_after > 0:
+                return retry_after
+        backoff = min(
+            self._rate_limit_initial_backoff * 2.0**retries,
+            self._rate_limit_max_backoff,
+        )
+        return backoff * (1 - 0.25 * random.random())
+
+    async def _retry_rate_limited(
+        self,
+        *,
+        record: RequestRecord,
+        request_info: RequestInfo,
+        first_token_callback: FirstTokenCallback | None,
+        transport_eof_callback: TransportBoundaryCallback | None,
+    ) -> RequestRecord:
+        """Send a request that got HTTP 429 again, up to AIPERF_HTTP_RATE_LIMIT_MAX_RETRIES times.
+
+        The transport start callback is not passed on: the credit was dispatched once, by
+        the first attempt. Retries share the request's ``cancel_after_ns`` budget, so a
+        retry whose backoff would end past it is not made and the 429 is recorded.
+        """
+        first_start_perf_ns = record.start_perf_ns
+        retries = 0
+        backoff_ns = 0
+        while (
+            retries < self._rate_limit_max_retries
+            and record.error is not None
+            and record.error.code == HTTPStatus.TOO_MANY_REQUESTS
+        ):
+            delay = self._rate_limit_delay(
+                retries=retries, retry_after=record._retry_after_s
+            )
+            if delay is None:
+                break
+            delay_ns = int(delay * NANOS_PER_SECOND)
+            attempt_info = request_info
+            if request_info.cancel_after_ns is not None:
+                elapsed_ns = time.perf_counter_ns() - first_start_perf_ns
+                budget_ns = request_info.cancel_after_ns - elapsed_ns - delay_ns
+                if budget_ns <= 0:
+                    break
+                attempt_info = request_info.model_copy(
+                    update={"cancel_after_ns": budget_ns}
+                )
+            await asyncio.sleep(delay)
+            retries += 1
+            backoff_ns += delay_ns
+            record = await self._send_request_internal(
+                attempt_info, first_token_callback, None, transport_eof_callback
+            )
+        record.rate_limit_retries = retries
+        record.rate_limit_backoff_ns = backoff_ns
+        return record
 
     @staticmethod
     def _enrich_request_record(
@@ -295,6 +386,7 @@ class InferenceClient(AIPerfLifecycleMixin):
         *,
         record: RequestRecord,
         request_info: RequestInfo,
+        first_start_perf_ns: int | None = None,
     ) -> RequestRecord:
         """Enrich a RequestRecord with the original request info, hoisting
         per-turn values (``max_tokens``, ``audio_duration_seconds``,
@@ -325,9 +417,12 @@ class InferenceClient(AIPerfLifecycleMixin):
 
         # If this is the first turn, calculate the credit drop latency
         if request_info.turn_index == 0 and request_info.drop_perf_ns is not None:
-            record.credit_drop_latency = (
-                record.start_perf_ns - request_info.drop_perf_ns
+            sent_perf_ns = (
+                record.start_perf_ns
+                if first_start_perf_ns is None
+                else first_start_perf_ns
             )
+            record.credit_drop_latency = sent_perf_ns - request_info.drop_perf_ns
 
         # Always redact at this boundary to guarantee no raw headers leak downstream,
         # even if a transport pre-populates record.request_headers.

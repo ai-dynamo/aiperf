@@ -2,9 +2,12 @@
 # SPDX-License-Identifier: Apache-2.0
 import asyncio
 import contextlib
+import email.utils
 import errno
 import socket
 import time
+from collections.abc import Mapping
+from http import HTTPStatus
 from typing import TYPE_CHECKING, Any, ClassVar
 
 import aiohttp
@@ -74,6 +77,27 @@ def _record_response_body_eof(
 
 
 VIDEO_DOWNLOAD_REDIRECT_STATUSES = frozenset({301, 302, 303, 307, 308})
+
+
+def parse_retry_after(headers: Mapping[str, str]) -> float | None:
+    """Seconds a server asks the client to wait, or None if it does not say.
+
+    Reads ``retry-after-ms``, then ``Retry-After`` as seconds or as an HTTP date, in the
+    OpenAI SDK's order. The result can be negative (a date in the past) or infinite.
+    """
+    for header, divisor in (("retry-after-ms", 1000), ("retry-after", 1)):
+        value = headers.get(header)
+        if value is None:
+            continue
+        try:
+            return float(value) / divisor
+        except ValueError:
+            continue
+    value = headers.get("retry-after")
+    date = email.utils.parsedate_tz(value) if value else None
+    if date is None:
+        return None
+    return float(email.utils.mktime_tz(date) - time.time())
 
 
 def _is_local_port_exhaustion(e: BaseException) -> bool:
@@ -235,6 +259,8 @@ class AioHttpClient(AIPerfLoggerMixin):
                             type=response.reason,
                             message=error_text,
                         )
+                        if response.status == HTTPStatus.TOO_MANY_REQUESTS:
+                            record._retry_after_s = parse_retry_after(response.headers)
                         return record
 
                     record.recv_start_perf_ns = time.perf_counter_ns()

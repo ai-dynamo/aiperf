@@ -1227,6 +1227,8 @@ class RequestRecord(AIPerfBaseModel):
     """Record of a request with its associated responses."""
 
     _redirect_locations: tuple[str, ...] = PrivateAttr(default=())
+    # Seconds from a 429's retry-after-ms / Retry-After, read by the 429 retry in InferenceClient.
+    _retry_after_s: float | None = PrivateAttr(default=None)
     """Download redirect metadata, local to the transport and never serialized."""
 
     _parsed_responses_cache: list[ParsedResponse] | None = PrivateAttr(default=None)
@@ -1300,6 +1302,19 @@ class RequestRecord(AIPerfBaseModel):
         "(InferenceX AgentX scenario, RFC section 7). Set on the worker side at "
         "response-parsing time; consumed by the ``ContextOverflowCountMetric`` "
         "aggregate counter.",
+    )
+    rate_limit_retries: int | None = Field(
+        default=None,
+        ge=0,
+        description="HTTP 429 responses this request got and retried before the attempt recorded here "
+        "(AIPERF_HTTP_RATE_LIMIT_MAX_RETRIES). None when 429 retry is off. Timing fields describe that "
+        "final attempt only.",
+    )
+    rate_limit_backoff_ns: int | None = Field(
+        default=None,
+        ge=0,
+        description="Total time in nanoseconds slept between 429 retries of this request. None when "
+        "429 retry is off.",
     )
     credit_drop_latency: int | None = Field(
         default=None,
