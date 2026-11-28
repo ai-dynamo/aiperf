@@ -229,6 +229,13 @@ class MetricRecordMetadata(AIPerfBaseModel):
         description="Wall clock timestamp (time.time_ns) when the credit was issued by the rate limiter. "
         "This is the control point for accurate rate measurement, before ZeroMQ transit to workers.",
     )
+    rate_limit_wait_ns: int | None = Field(
+        default=None,
+        ge=0,
+        description="Nanoseconds from the start of the first attempt to request_start_ns, spent on HTTP "
+        "429 responses and the backoff between them (AIPERF_HTTP_RATE_LIMIT_MAX_RETRIES). None when 429 "
+        "retry is off.",
+    )
     request_start_ns: int = Field(
         ...,
         description="The wall clock timestamp of the request start time measured as time.time_ns().",
@@ -1310,11 +1317,11 @@ class RequestRecord(AIPerfBaseModel):
         "(AIPERF_HTTP_RATE_LIMIT_MAX_RETRIES). None when 429 retry is off. Timing fields describe that "
         "final attempt only.",
     )
-    rate_limit_backoff_ns: int | None = Field(
+    rate_limit_wait_ns: int | None = Field(
         default=None,
         ge=0,
-        description="Total time in nanoseconds slept between 429 retries of this request. None when "
-        "429 retry is off.",
+        description="Nanoseconds from the start of the first attempt to the start of the attempt "
+        "recorded here: the 429 responses and the backoff between them. None when 429 retry is off.",
     )
     credit_drop_latency: int | None = Field(
         default=None,

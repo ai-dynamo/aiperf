@@ -43,6 +43,14 @@ def test_parse_retry_after(headers, expected):
     assert parse_retry_after(headers) == expected
 
 
+def test_parse_retry_after_out_of_range_date_is_no_delay():
+    # Parses as a date but cannot be converted; must not replace the 429 with an exception.
+    assert (
+        parse_retry_after(_headers(retry_after="Thu, 01 Jan 10000 00:00:00 GMT"))
+        is None
+    )
+
+
 def test_parse_retry_after_http_date():
     when = email.utils.formatdate(time.time() + 30, usegmt=True)
 

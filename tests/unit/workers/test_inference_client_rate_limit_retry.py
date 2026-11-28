@@ -4,7 +4,7 @@
 """AIPERF_HTTP_RATE_LIMIT_*: a request that gets HTTP 429 is sent again, as an OpenAI SDK client does.
 
 TTFT and latency must keep describing the attempt that answered; the retries show up only in
-``rate_limit_retries`` and ``rate_limit_backoff_ns``.
+``rate_limit_retries`` and ``rate_limit_wait_ns``.
 """
 
 from __future__ import annotations
@@ -155,7 +155,7 @@ async def test_off_by_default_records_the_429(model_endpoint, monkeypatch):
     assert record.error.code == 429
     assert sleeps == []
     assert record.rate_limit_retries is None
-    assert record.rate_limit_backoff_ns is None
+    assert record.rate_limit_wait_ns is None
 
 
 @pytest.mark.asyncio
@@ -173,9 +173,10 @@ async def test_served_after_retries_keeps_the_answering_attempts_timing(
 
     assert record.error is None
     assert sleeps == [0.5, 1.0]
-    assert record.start_perf_ns == served.start_perf_ns
+    # Scalars, not served.start_perf_ns: the returned record is the served object itself.
+    assert record.start_perf_ns == 3_000_000
     assert record.rate_limit_retries == 2
-    assert record.rate_limit_backoff_ns == int(1.5 * NANOS_PER_SECOND)
+    assert record.rate_limit_wait_ns == 3_000_000 - 10
     # Credit drop latency measures dispatch, so it stays on the first attempt.
     assert record.credit_drop_latency == 10 - 1
 
@@ -205,7 +206,7 @@ async def test_served_on_the_first_attempt_reports_zero_retries(
     record, sleeps = await _send(client, _request_info(model_endpoint), [_served(10)])
 
     assert sleeps == []
-    assert (record.rate_limit_retries, record.rate_limit_backoff_ns) == (0, 0)
+    assert (record.rate_limit_retries, record.rate_limit_wait_ns) == (0, 0)
 
 
 @pytest.mark.asyncio
@@ -302,38 +303,28 @@ async def test_transport_start_callback_fires_for_the_first_attempt_only(
 
 
 @pytest.mark.asyncio
-async def test_retries_share_the_cancel_after_budget(model_endpoint, monkeypatch):
+async def test_each_attempt_gets_the_full_cancel_after(model_endpoint, monkeypatch):
+    # NOTE: cancel_after_ns is a per-attempt client timeout, as in the OpenAI SDK; a retry
+    # must neither shrink it nor be skipped because earlier attempts used time.
     client = _client(model_endpoint, monkeypatch, max_retries=2)
-    client.transport.send_request = AsyncMock(
-        side_effect=[
+    cancel_after_ns = 2 * NANOS_PER_SECOND
+
+    record, sleeps = await _send(
+        client,
+        _request_info(model_endpoint, cancel_after_ns=cancel_after_ns),
+        [
             _rate_limited(10, retry_after=4.0),
-            _rate_limited(10, retry_after=7.0),
-        ]
+            _rate_limited(20, retry_after=7.0),
+            _served(30),
+        ],
     )
-    clock = [10]
 
-    async def sleep(seconds: float) -> None:
-        clock[0] += int(seconds * NANOS_PER_SECOND)
-
-    budget_ns = 10 * NANOS_PER_SECOND
-    with (
-        patch("aiperf.workers.inference_client.asyncio.sleep", side_effect=sleep),
-        patch(
-            "aiperf.workers.inference_client.time.perf_counter_ns",
-            side_effect=lambda: clock[0],
-        ),
-    ):
-        record = await client.send_request(
-            _request_info(model_endpoint, cancel_after_ns=budget_ns)
-        )
-
-    # The first retry fits (4 s of a 10 s budget) and gets the 6 s left; the second would
-    # sleep 7 s of those 6 s, so the 429 is recorded.
-    assert client.transport.send_request.await_count == 2
-    retry_info = client.transport.send_request.await_args_list[1].args[0]
-    assert retry_info.cancel_after_ns == budget_ns - 4 * NANOS_PER_SECOND
-    assert record.error.code == 429
-    assert record.rate_limit_retries == 1
+    assert sleeps == [4.0, 7.0]
+    assert [
+        call.args[0].cancel_after_ns
+        for call in client.transport.send_request.await_args_list
+    ] == [cancel_after_ns] * 3
+    assert record.error is None
 
 
 @pytest.mark.asyncio

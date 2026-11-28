@@ -145,6 +145,9 @@ def compute_credit_to_start_latency(
 ) -> MetricResult | None:
     """Per-record credit-queue wait — ``request_start_ns - credit_issued_ns``.
 
+    A request retried after HTTP 429 starts at its answering attempt, so its
+    ``rate_limit_wait_ns`` is taken off: the credit waited only until the first attempt.
+
     Returns ``None`` when no records have ``credit_issued_ns`` populated
     (e.g. fixed-schedule workloads that bypass the credit issuer).
     """
@@ -154,7 +157,8 @@ def compute_credit_to_start_latency(
     issued_col = store.metadata_numeric("credit_issued_ns")
     if issued_col.size == 0:
         return None
-    start_ns = store.start_ns[:n]
+    wait_ns = np.nan_to_num(store.metadata_numeric("rate_limit_wait_ns")[:n])
+    start_ns = store.start_ns[:n] - wait_ns
     issued_col = issued_col[:n]
     if mask is not None:
         start_ns = start_ns[mask[:n]]

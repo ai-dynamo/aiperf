@@ -3,8 +3,8 @@
 """HTTP 429 retries (AIPERF_HTTP_RATE_LIMIT_MAX_RETRIES).
 
 TTFT and latency describe the attempt that answered, so the cost of being rate limited
-shows here instead: how many 429s a request got before it was served, and how long it
-slept between them. Absent when 429 retry is off. A request still rate limited after its
+shows here instead: how many 429s a request got before it was served, and how long they
+held it up. Absent when 429 retry is off. A request still rate limited after its
 last retry is an error record with code 429.
 """
 
@@ -67,19 +67,20 @@ class TotalRateLimitRetriesMetric(DerivedSumMetric[int, RateLimitRetriesMetric])
     console_group = MetricConsoleGroup.NONE
 
 
-class RateLimitBackoffMetric(BaseRecordMetric[int]):
+class RateLimitWaitMetric(BaseRecordMetric[int]):
     """
-    Time a request slept between its HTTP 429 retries, not counted in its latency or TTFT.
+    Time from a request's first attempt to the attempt that answered it: its HTTP 429
+    responses and the backoff between them. Not part of its latency or TTFT.
 
     Formula:
         ```
-        Rate Limit Backoff = Sum(backoff before each 429 retry of the request)
+        Rate Limit Wait = Answering Attempt Start - First Attempt Start
         ```
     """
 
-    tag = "rate_limit_backoff"
-    header = "Rate Limit Backoff"
-    short_header = "429 Backoff"
+    tag = "rate_limit_wait"
+    header = "Rate Limit Wait"
+    short_header = "429 Wait"
     unit = MetricTimeUnit.NANOSECONDS
     display_unit = MetricTimeUnit.MILLISECONDS
     flags = MetricFlags.NONE
@@ -91,6 +92,6 @@ class RateLimitBackoffMetric(BaseRecordMetric[int]):
         record: ParsedResponseRecord,
         record_metrics: MetricRecordDict,
     ) -> int:
-        if record.request.rate_limit_backoff_ns is None:
+        if record.request.rate_limit_wait_ns is None:
             raise NoMetricValue("429 retry is off.")
-        return record.request.rate_limit_backoff_ns
+        return record.request.rate_limit_wait_ns

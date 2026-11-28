@@ -13,7 +13,6 @@ from urllib.parse import urlparse
 
 import orjson
 
-from aiperf.common.constants import NANOS_PER_SECOND
 from aiperf.common.enums import RequestContentType
 from aiperf.common.environment import Environment
 from aiperf.common.mixins import AIPerfLifecycleMixin
@@ -334,12 +333,14 @@ class InferenceClient(AIPerfLifecycleMixin):
         sending its request again would submit another job, so video jobs are not retried.
 
         The transport start callback is not passed on: the credit was dispatched once, by
-        the first attempt. Retries share the request's ``cancel_after_ns`` budget, so a
-        retry whose backoff would end past it is not made and the 429 is recorded.
+        the first attempt. ``cancel_after_ns`` applies to each attempt, as the OpenAI SDK's
+        timeout does.
         """
         first_start_perf_ns = record.start_perf_ns
+        retry_info = request_info.model_copy(
+            update={"payload_bytes": unsent_payload_bytes}
+        )
         retries = 0
-        backoff_ns = 0
         while (
             retries < self._rate_limit_max_retries
             and record.status == HTTPStatus.TOO_MANY_REQUESTS
@@ -349,23 +350,17 @@ class InferenceClient(AIPerfLifecycleMixin):
             )
             if delay is None:
                 break
-            delay_ns = int(delay * NANOS_PER_SECOND)
-            update: dict[str, Any] = {"payload_bytes": unsent_payload_bytes}
-            if request_info.cancel_after_ns is not None:
-                elapsed_ns = time.perf_counter_ns() - first_start_perf_ns
-                budget_ns = request_info.cancel_after_ns - elapsed_ns - delay_ns
-                if budget_ns <= 0:
-                    break
-                update["cancel_after_ns"] = budget_ns
-            attempt_info = request_info.model_copy(update=update)
             await asyncio.sleep(delay)
             retries += 1
-            backoff_ns += delay_ns
+            # A fresh copy per attempt: _send_request_to_transport writes the encoded body back.
             record = await self._send_request_internal(
-                attempt_info, first_token_callback, None, transport_eof_callback
+                retry_info.model_copy(),
+                first_token_callback,
+                None,
+                transport_eof_callback,
             )
         record.rate_limit_retries = retries
-        record.rate_limit_backoff_ns = backoff_ns
+        record.rate_limit_wait_ns = record.start_perf_ns - first_start_perf_ns
         return record
 
     @staticmethod

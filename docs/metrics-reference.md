@@ -111,7 +111,7 @@ This document provides a comprehensive reference of all metrics available in AIP
   - [Rate Limit Retry Metrics](#rate-limit-retry-metrics)
     - [Rate Limit Retries](#rate-limit-retries)
     - [Total Rate Limit Retries](#total-rate-limit-retries)
-    - [Rate Limit Backoff](#rate-limit-backoff)
+    - [Rate Limit Wait](#rate-limit-wait)
   - [Error Metrics](#error-metrics)
     - [Error Input Sequence Length](#error-input-sequence-length)
     - [Total Error Input Sequence Length](#total-error-input-sequence-length)
@@ -1811,23 +1811,30 @@ total_rate_limit_retries = sum(r.rate_limit_retries for r in records if r.valid)
 ```
 
 **Notes:**
-- Rate-limited attempts in the run = Total Rate Limit Retries + the error records with code 429.
+- Counts served requests only. A request still answered 429 after its last retry is an error record with code 429; the retries before that error are not in this total.
 
 ---
 
-### Rate Limit Backoff
+### Rate Limit Wait
 
 **Type:** [Record Metric](#record-metrics)
 
-The time a request slept between its HTTP 429 retries: the server's `retry-after-ms` / `Retry-After` when it is at most `AIPERF_HTTP_RATE_LIMIT_MAX_RETRY_AFTER`, otherwise exponential backoff from `AIPERF_HTTP_RATE_LIMIT_INITIAL_BACKOFF` up to `AIPERF_HTTP_RATE_LIMIT_MAX_BACKOFF` with up to 25% of jitter taken off.
+The time from a request's first attempt to the attempt that answered it: its HTTP 429 responses and the backoff between them.
+
+Before each retry the client waits:
+- the server's positive `retry-after-ms` / `Retry-After` when it is at most `AIPERF_HTTP_RATE_LIMIT_MAX_RETRY_AFTER`;
+- exponential backoff from `AIPERF_HTTP_RATE_LIMIT_INITIAL_BACKOFF` up to `AIPERF_HTTP_RATE_LIMIT_MAX_BACKOFF`, with up to 25% of jitter taken off, when the server gives no usable delay.
+
+A server delay longer than `AIPERF_HTTP_RATE_LIMIT_MAX_RETRY_AFTER` ends the retries: the 429 is recorded.
 
 **Formula:**
 ```python
-rate_limit_backoff_ns = request.rate_limit_backoff_ns  # 0 when served on the first attempt
+rate_limit_wait_ns = answering_attempt.start_perf_ns - first_attempt.start_perf_ns  # 0 when served on the first attempt
 ```
 
 **Notes:**
-- Not part of TTFT or request latency. The wait a user of an OpenAI SDK client sees before the first token is roughly TTFT + Rate Limit Backoff + the rejected attempts' round trips.
+- Not part of TTFT or request latency. A user of an OpenAI SDK client sees the first token after Rate Limit Wait + TTFT.
+- Taken off `credit_to_start_latency`, which measures the wait for the first attempt.
 
 ---
 

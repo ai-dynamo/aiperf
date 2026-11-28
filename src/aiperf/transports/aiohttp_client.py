@@ -97,7 +97,11 @@ def parse_retry_after(headers: Mapping[str, str]) -> float | None:
     date = email.utils.parsedate_tz(value) if value else None
     if date is None:
         return None
-    return float(email.utils.mktime_tz(date) - time.time())
+    try:
+        return float(email.utils.mktime_tz(date) - time.time())
+    except (ValueError, OverflowError):
+        # Parses but is out of range (e.g. year 10000): treat as no usable delay.
+        return None
 
 
 def _is_local_port_exhaustion(e: BaseException) -> bool:
