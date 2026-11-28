@@ -16,9 +16,14 @@ import orjson
 import pytest
 
 from aiperf.common.constants import NANOS_PER_SECOND
-from aiperf.common.enums import CreditPhase, ModelSelectionStrategy
+from aiperf.common.enums import (
+    CreditPhase,
+    ModelSelectionStrategy,
+    RequestContentType,
+)
 from aiperf.common.environment import Environment
 from aiperf.common.models import ErrorDetails
+from aiperf.common.models.dataset_models import Text, Turn
 from aiperf.common.models.model_endpoint_info import (
     EndpointInfo,
     ModelEndpointInfo,
@@ -49,6 +54,7 @@ def _client(
     monkeypatch: pytest.MonkeyPatch,
     *,
     max_retries: int,
+    formatted: dict | None = None,
 ) -> InferenceClient:
     monkeypatch.setattr(Environment.HTTP, "RATE_LIMIT_MAX_RETRIES", max_retries)
     transport_entry = MagicMock()
@@ -57,6 +63,7 @@ def _client(
     endpoint = MagicMock()
     endpoint.get_endpoint_headers.return_value = {}
     endpoint.get_endpoint_params.return_value = {}
+    endpoint.format_payload.return_value = formatted or {}
 
     def get_class(protocol, name):
         if protocol == "endpoint":
@@ -327,3 +334,53 @@ async def test_retries_share_the_cancel_after_budget(model_endpoint, monkeypatch
     assert retry_info.cancel_after_ns == budget_ns - 4 * NANOS_PER_SECOND
     assert record.error.code == 429
     assert record.rate_limit_retries == 1
+
+
+@pytest.mark.asyncio
+async def test_video_job_throttled_after_submission_is_not_resubmitted(
+    model_endpoint, monkeypatch
+):
+    # NOTE: a video job surfaces a 429 poll or download through record.error only;
+    # resending its request would submit a second generation job.
+    client = _client(model_endpoint, monkeypatch, max_retries=3)
+    throttled_poll = RequestRecord(
+        start_perf_ns=10,
+        error=ErrorDetails(code=429, type="Too Many Requests", message="poll"),
+    )
+
+    record, sleeps = await _send(
+        client, _request_info(model_endpoint), [throttled_poll]
+    )
+
+    assert client.transport.send_request.await_count == 1
+    assert record.error.code == 429
+    assert sleeps == []
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "content_type",
+    [RequestContentType.APPLICATION_JSON, RequestContentType.MULTIPART_FORM_DATA],
+)
+async def test_retry_sends_the_same_wire_payload_as_the_first_attempt(
+    model_endpoint, monkeypatch, content_type
+):
+    model_endpoint.endpoint.request_content_type = content_type
+    formatted = {"model": "test-model", "prompt": "a cat"}
+    client = _client(model_endpoint, monkeypatch, max_retries=1, formatted=formatted)
+    info = _request_info(model_endpoint)
+    info.payload_bytes = None
+    info.turns = [Turn(texts=[Text(contents=["a cat"])])]
+
+    await _send(client, info, [_rate_limited(10), _served(20)])
+
+    first, retry = (
+        call.kwargs["payload"] for call in client.transport.send_request.await_args_list
+    )
+    # Multipart must stay a dict so the transport builds FormData; JSON stays the same bytes.
+    expected = (
+        formatted
+        if content_type == RequestContentType.MULTIPART_FORM_DATA
+        else orjson.dumps(formatted)
+    )
+    assert first == retry == expected

@@ -265,6 +265,9 @@ class InferenceClient(AIPerfLifecycleMixin):
             )
         if self.is_trace_enabled and request_info.turns:
             self.trace(f"Calling inference API for turn: {request_info.turns[-1]}")
+        # The first attempt caches its encoded body in payload_bytes; a retry starts
+        # from this value so it builds the wire payload the same way (FormData stays FormData).
+        unsent_payload_bytes = request_info.payload_bytes
         record = await self._send_request_internal(
             request_info,
             first_token_callback,
@@ -276,6 +279,7 @@ class InferenceClient(AIPerfLifecycleMixin):
             record = await self._retry_rate_limited(
                 record=record,
                 request_info=request_info,
+                unsent_payload_bytes=unsent_payload_bytes,
                 first_token_callback=first_token_callback,
                 transport_eof_callback=transport_eof_callback,
             )
@@ -319,10 +323,15 @@ class InferenceClient(AIPerfLifecycleMixin):
         *,
         record: RequestRecord,
         request_info: RequestInfo,
+        unsent_payload_bytes: bytes | None,
         first_token_callback: FirstTokenCallback | None,
         transport_eof_callback: TransportBoundaryCallback | None,
     ) -> RequestRecord:
         """Send a request that got HTTP 429 again, up to AIPERF_HTTP_RATE_LIMIT_MAX_RETRIES times.
+
+        Only a request whose own HTTP response was 429 is retried (``record.status``). A
+        video job reports a throttled poll or download through ``record.error`` alone, and
+        sending its request again would submit another job, so video jobs are not retried.
 
         The transport start callback is not passed on: the credit was dispatched once, by
         the first attempt. Retries share the request's ``cancel_after_ns`` budget, so a
@@ -333,8 +342,7 @@ class InferenceClient(AIPerfLifecycleMixin):
         backoff_ns = 0
         while (
             retries < self._rate_limit_max_retries
-            and record.error is not None
-            and record.error.code == HTTPStatus.TOO_MANY_REQUESTS
+            and record.status == HTTPStatus.TOO_MANY_REQUESTS
         ):
             delay = self._rate_limit_delay(
                 retries=retries, retry_after=record._retry_after_s
@@ -342,15 +350,14 @@ class InferenceClient(AIPerfLifecycleMixin):
             if delay is None:
                 break
             delay_ns = int(delay * NANOS_PER_SECOND)
-            attempt_info = request_info
+            update: dict[str, Any] = {"payload_bytes": unsent_payload_bytes}
             if request_info.cancel_after_ns is not None:
                 elapsed_ns = time.perf_counter_ns() - first_start_perf_ns
                 budget_ns = request_info.cancel_after_ns - elapsed_ns - delay_ns
                 if budget_ns <= 0:
                     break
-                attempt_info = request_info.model_copy(
-                    update={"cancel_after_ns": budget_ns}
-                )
+                update["cancel_after_ns"] = budget_ns
+            attempt_info = request_info.model_copy(update=update)
             await asyncio.sleep(delay)
             retries += 1
             backoff_ns += delay_ns

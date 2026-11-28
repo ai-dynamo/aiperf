@@ -26,15 +26,8 @@ def test_absent_when_retry_is_off(metric):
         metric().parse_record(_record(None, None), MetricRecordDict())
 
 
-def test_served_without_retry_counts_as_zero():
-    # NOTE: requests served on the first try must stay in the average, not drop out of it.
-    record = _record(0, 0)
-
-    assert RateLimitRetriesMetric().parse_record(record, MetricRecordDict()) == 0
-    assert RateLimitBackoffMetric().parse_record(record, MetricRecordDict()) == 0
-
-
 def test_per_request_values_and_total():
+    # The first record was served without a retry: it must count as 0, not drop out.
     records = [_record(0, 0), _record(2, 1_500_000_000), _record(1, 500_000_000)]
 
     results = run_simple_metrics_pipeline(

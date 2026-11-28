@@ -1068,7 +1068,8 @@ class _HTTPSettings(BaseSettings):
         description="Times a request that gets HTTP 429 is sent again, as an OpenAI SDK client does "
         "(its default is 2). 0 (the default) records the 429 as an error and moves on. TTFT and latency "
         "describe the attempt that answered; the record also carries the retry count and the backoff "
-        "slept. Only the aiohttp transport reads Retry-After; other transports use the backoff.",
+        "slept. Applies to requests whose own HTTP response is 429 (aiohttp transport); video "
+        "generation jobs are not retried, since resending would submit another job.",
     )
     RATE_LIMIT_INITIAL_BACKOFF: float = Field(
         default=0.5,
