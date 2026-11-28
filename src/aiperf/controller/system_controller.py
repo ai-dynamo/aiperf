@@ -249,6 +249,7 @@ class SystemController(
         # one that failed before registering.
         self._registered_worker_ids: set[str] = set()
         self._initial_workers_spawned = asyncio.Event()
+        self._spawn_workers_error: BaseException | None = None
         self._worker_start_watch_task: asyncio.Task | None = None
         self._export_failed = False
         self._failed_exporters: list[str] = []
@@ -597,6 +598,7 @@ class SystemController(
                     self._initial_workers_spawned.wait(),
                     timeout=Environment.SERVICE.START_TIMEOUT,
                 )
+                self._raise_if_spawn_workers_failed()
 
         # Services are silent while starting up, so staleness only becomes
         # meaningful once every one of them has registered.
@@ -1310,27 +1312,36 @@ class SystemController(
         # Re-check shutdown readiness in case results arrived before status message
         await self._check_and_trigger_shutdown()
 
+    def _raise_if_spawn_workers_failed(self) -> None:
+        if self._spawn_workers_error is not None:
+            raise self._spawn_workers_error
+
     @on_command(CommandType.SPAWN_WORKERS)
     async def _handle_spawn_workers_command(self, message: Command) -> None:
         """Handle a spawn workers command."""
         self.debug(lambda: f"Received spawn workers command: {message}")
-        num_workers = int(orjson.loads(message.payload)["num_workers"])
-        # Spawn the workers
-        await self.service_manager.run_service(ServiceType.WORKER, num_workers)
-        if self.service_manager.spawned_worker_ids() and (
-            self._worker_start_watch_task is None
-            or self._worker_start_watch_task.done()
-        ):
-            self._worker_start_watch_task = self.execute_async(
-                self._watch_workers_until_registered()
-            )
-        # If we are scaling the record processor service count with the number of workers, spawn the record processors
-        if self.scale_record_processors_with_workers:
-            await self.service_manager.run_service(
-                ServiceType.RECORD_PROCESSOR,
-                max(1, num_workers // Environment.RECORD.PROCESSOR_SCALE_FACTOR),
-            )
-        self._initial_workers_spawned.set()
+        try:
+            num_workers = int(orjson.loads(message.payload)["num_workers"])
+            # Spawn the workers
+            await self.service_manager.run_service(ServiceType.WORKER, num_workers)
+            if self.service_manager.spawned_worker_ids() and (
+                self._worker_start_watch_task is None
+                or self._worker_start_watch_task.done()
+            ):
+                self._worker_start_watch_task = self.execute_async(
+                    self._watch_workers_until_registered()
+                )
+            # If we are scaling the record processor service count with the number of workers, spawn the record processors
+            if self.scale_record_processors_with_workers:
+                await self.service_manager.run_service(
+                    ServiceType.RECORD_PROCESSOR,
+                    max(1, num_workers // Environment.RECORD.PROCESSOR_SCALE_FACTOR),
+                )
+        except BaseException as e:
+            self._spawn_workers_error = e
+            raise
+        finally:
+            self._initial_workers_spawned.set()
 
     @on_command(CommandType.GET_POD_STATES)
     async def _handle_get_pod_states_command(

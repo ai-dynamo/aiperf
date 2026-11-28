@@ -367,7 +367,7 @@ class TestMultiProcessServiceManager:
 
         with pytest.raises(AIPerfError, match="failed to register within timeout"):
             await service_manager.wait_for_all_services_registration(
-                stop_event=asyncio.Event(), timeout_seconds=0.1
+                stop_event=asyncio.Event(), timeout_seconds=1.0
             )
 
     @pytest.mark.asyncio

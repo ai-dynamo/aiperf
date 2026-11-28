@@ -125,6 +125,12 @@ class TestSpawnWorkersReader:
         controller = _controller({})
         controller.scale_record_processors_with_workers = True
 
+        async def run_service(service_type: ServiceType, _count: int) -> None:
+            if service_type == ServiceType.RECORD_PROCESSOR:
+                assert not controller._initial_workers_spawned.is_set()
+
+        controller.service_manager.run_service.side_effect = run_service
+
         await SystemController._handle_spawn_workers_command(
             controller,
             Command(
@@ -140,6 +146,7 @@ class TestSpawnWorkersReader:
         }
         assert spawned[ServiceType.WORKER] == 16
         assert spawned[ServiceType.RECORD_PROCESSOR] >= 1
+        assert controller._initial_workers_spawned.is_set()
 
 
 class TestProfileCompleteRelay:

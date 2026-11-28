@@ -118,6 +118,37 @@ class TestSystemController:
         configure.assert_awaited_once()
 
     @pytest.mark.asyncio
+    async def test_spawn_failure_releases_startup_wait_with_original_error(
+        self,
+        system_controller: SystemController,
+        mock_service_manager: AsyncMock,
+    ) -> None:
+        error = RuntimeError("worker spawn failed")
+        mock_service_manager.run_service.side_effect = error
+        with pytest.raises(RuntimeError, match="worker spawn failed"):
+            await system_controller._handle_spawn_workers_command(
+                Command(
+                    cid="c-1",
+                    cmd=CommandType.SPAWN_WORKERS,
+                    payload=orjson.dumps({"num_workers": 1}),
+                )
+            )
+        assert system_controller._initial_workers_spawned.is_set()
+        mock_service_manager.run_service.side_effect = None
+        system_controller._profile_configure_all_services = AsyncMock()
+
+        with pytest.raises(LifecycleOperationError, match="worker spawn failed"):
+            await asyncio.wait_for(system_controller._start_services(), timeout=1)
+
+        assert_exit_error(
+            system_controller,
+            ErrorDetails.from_exception(error),
+            "Register Services",
+            system_controller.id,
+        )
+        system_controller._profile_configure_all_services.assert_not_awaited()
+
+    @pytest.mark.asyncio
     async def test_late_local_services_are_configured_before_profile_start(
         self, system_controller: SystemController
     ) -> None:
