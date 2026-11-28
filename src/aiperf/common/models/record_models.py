@@ -1859,6 +1859,16 @@ class ParsedResponseRecord:
         """
         return self.request.controller_timestamp_ns
 
+    @cached_property
+    def first_attempt_timestamp_ns(self) -> int:
+        """``timestamp_ns`` of the request's first attempt, in the controller's frame.
+
+        Differs from ``timestamp_ns`` only for a request retried after HTTP 429, whose
+        record describes the answering attempt. Use it where the question is when the
+        client sent the request (benchmark start, replay schedule lag).
+        """
+        return self.timestamp_ns - (self.request.rate_limit_wait_ns or 0)
+
     # TODO: How do we differentiate the end of the request vs the time of the last response?
     #       Which one should we use for the latency metrics?
     @cached_property

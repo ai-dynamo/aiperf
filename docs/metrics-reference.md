@@ -1834,7 +1834,7 @@ rate_limit_wait_ns = answering_attempt.start_perf_ns - first_attempt.start_perf_
 
 **Notes:**
 - Not part of TTFT or request latency. A user of an OpenAI SDK client sees the first token after Rate Limit Wait + TTFT.
-- Taken off `credit_to_start_latency`, which measures the wait for the first attempt.
+- Taken off `credit_to_start_latency`, which measures the wait for the first attempt. The benchmark start ([Minimum Request Timestamp](#minimum-request-timestamp)) and the replay send schedule offset also use the first attempt.
 
 ---
 
@@ -1970,8 +1970,11 @@ The wall-clock timestamp of the first request sent in the benchmark. This is use
 
 **Formula:**
 ```python
-min_request_timestamp = min(r.timestamp_ns for r in records)
+min_request_timestamp = min(r.first_attempt_timestamp_ns for r in records)
 ```
+
+**Notes:**
+- `first_attempt_timestamp_ns` equals `timestamp_ns` except for a request retried after HTTP 429, whose first attempt started [Rate Limit Wait](#rate-limit-wait) earlier.
 
 ---
 
