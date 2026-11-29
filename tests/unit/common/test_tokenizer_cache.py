@@ -230,6 +230,27 @@ class TestTokenizerOnlyRepoCacheLoad:
         assert seen["name_or_path"] == "review-org/review-tokenizer"
         assert tokenizer.resolved_name == "review-org/review-tokenizer"
 
+    def test_online_cached_alias_preserves_name_when_resolution_disabled(
+        self, hf_cache: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        name = "review-tokenizer"
+        self._materialize_tokenizer_only_snapshot(
+            hf_cache, f"review-org/{name}", "main", "deadbeef"
+        )
+        monkeypatch.setenv("HF_HUB_OFFLINE", "0")
+        monkeypatch.delenv("TRANSFORMERS_OFFLINE", raising=False)
+
+        with patch(
+            "transformers.AutoTokenizer.from_pretrained",
+            return_value=_FakeHfTokenizer(),
+        ) as from_pretrained:
+            tokenizer = Tokenizer.from_pretrained(name, resolve_alias=False)
+
+        from_pretrained.assert_called_once_with(
+            name, trust_remote_code=False, revision="main"
+        )
+        assert tokenizer.resolved_name == name
+
     def test_offline_cached_load_uses_snapshot_path(
         self, hf_cache, monkeypatch
     ) -> None:

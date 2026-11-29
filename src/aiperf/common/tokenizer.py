@@ -578,10 +578,9 @@ class Tokenizer:
             tokenizer_instance._resolved_name = name
             return tokenizer_instance
 
-        # Cache warm (online): skip alias resolution since the cached name is
-        # already canonical, but keep ``local_files_only`` off so transformers
-        # can perform 404 probes for repo-relative files that legitimately
-        # don't exist (tokenizer-only repos lack ``config.json`` —
+        # Cache warm (online): skip network alias resolution, but keep
+        # ``local_files_only`` off so transformers can probe for optional
+        # repo files (tokenizer-only repos may lack ``config.json`` —
         # ``local_files_only=True`` mistakes the missing file for a missing
         # cache and surfaces a misleading "Cannot connect to HuggingFace Hub"
         # error).
@@ -589,7 +588,7 @@ class Tokenizer:
             # A short alias is only cached under its canonical ID; the Hub
             # cannot resolve the alias itself, so load by the cached name.
             cached_name = name
-            if "/" not in name and not _is_local_path(name):
+            if resolve_alias and "/" not in name and not _is_local_path(name):
                 cached_name = cls._find_cached_model_for_alias(name) or name
             return cls._build_with_kwargs(
                 AutoTokenizer.from_pretrained(
