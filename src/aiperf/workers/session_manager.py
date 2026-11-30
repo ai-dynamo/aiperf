@@ -55,9 +55,10 @@ def _private_turn(turn: Turn) -> Turn:
 
     ``UserSession.conversation`` may be shared by every session on the same
     conversation (the worker decodes each conversation once). The cache-bust
-    marker paths mutate ``raw_messages`` / ``raw_system`` / ``texts`` of the
-    turns in ``turn_list`` in place, so each session gets private lists while
-    the message dicts and content strings, which are never mutated, stay shared.
+    paths mutate ``raw_messages`` / ``raw_system`` / ``texts`` / ``images`` of
+    the turns in ``turn_list`` in place, so each session gets private lists
+    while the message dicts, ``Image`` objects and content strings, which are
+    never mutated, stay shared.
     """
     return turn.model_copy(
         update={
@@ -71,6 +72,7 @@ def _private_turn(turn: Turn) -> Turn:
                 text.model_copy(update={"contents": list(text.contents)})
                 for text in turn.texts
             ],
+            "images": list(turn.images),
         }
     )
 
