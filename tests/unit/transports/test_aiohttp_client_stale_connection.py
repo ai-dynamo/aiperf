@@ -13,10 +13,17 @@ import asyncio
 
 import pytest
 
+from aiperf.common.constants import NANOS_PER_SECOND
 from aiperf.transports.aiohttp_client import AioHttpClient
 
 _RESPONSE = (
     b"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 2\r\n\r\n{}"
+)
+_SSE_BODY = b'data: {"id":"1"}\n\n'
+_SSE_RESPONSE = (
+    b"HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\n"
+    + f"Content-Length: {len(_SSE_BODY)}\r\n\r\n".encode()
+    + _SSE_BODY
 )
 
 
@@ -29,12 +36,12 @@ async def _read_request(reader: asyncio.StreamReader) -> None:
 
 
 class _DropsSecondRequest:
-    """Answers the first request on each connection and drops the connection
-    when the next request arrives, unanswered. With answer_first=False it drops
-    the first request too."""
+    """Answers the first request on each of the first `answered` connections (all
+    when None) and drops a connection when an unanswered request arrives."""
 
-    def __init__(self, answer_first: bool = True) -> None:
-        self.answer_first = answer_first
+    def __init__(self, answered: int | None, response: bytes) -> None:
+        self.answered = answered
+        self.response = response
         self.connections = 0
 
     async def handle(
@@ -42,9 +49,9 @@ class _DropsSecondRequest:
     ) -> None:
         self.connections += 1
         try:
-            if self.answer_first:
+            if self.answered is None or self.connections <= self.answered:
                 await _read_request(reader)
-                writer.write(_RESPONSE)
+                writer.write(self.response)
                 await writer.drain()
             await reader.read(1)
         finally:
@@ -55,8 +62,10 @@ class _DropsSecondRequest:
 async def drop_server():
     servers: list[asyncio.Server] = []
 
-    async def start(answer_first: bool = True) -> tuple[_DropsSecondRequest, str]:
-        handler = _DropsSecondRequest(answer_first)
+    async def start(
+        answered: int | None = None, response: bytes = _RESPONSE
+    ) -> tuple[_DropsSecondRequest, str]:
+        handler = _DropsSecondRequest(answered, response)
         server = await asyncio.start_server(handler.handle, "127.0.0.1", 0)
         servers.append(server)
         port = server.sockets[0].getsockname()[1]
@@ -102,7 +111,7 @@ async def test_post_request_dropped_pooled_connection_resends_on_new_connection(
 async def test_post_request_dropped_new_connection_not_resent(
     drop_server, client: AioHttpClient
 ) -> None:
-    handler, url = await drop_server(answer_first=False)
+    handler, url = await drop_server(answered=0)
 
     record = await client.post_request(url, b"{}", {})
 
@@ -110,7 +119,7 @@ async def test_post_request_dropped_new_connection_not_resent(
     assert handler.connections == 1
 
 
-async def test_post_request_resend_dropped_again_not_resent_twice(
+async def test_post_request_two_dropped_pooled_connections_resends_on_new_connection(
     drop_server, client: AioHttpClient
 ) -> None:
     handler, url = await drop_server()
@@ -120,8 +129,61 @@ async def test_post_request_resend_dropped_again_not_resent_twice(
     )
     assert handler.connections == 2
 
-    # The retry takes the other dropped pooled connection, and the request fails.
+    record = await client.post_request(url, b"{}", {})
+
+    # The resend skips the other dropped pooled connection.
+    assert record.error is None, record.error
+    assert handler.connections == 3
+
+
+async def test_post_request_resend_dropped_again_not_resent_twice(
+    drop_server, client: AioHttpClient
+) -> None:
+    handler, url = await drop_server(answered=1)
+    await client.post_request(url, b"{}", {})
+
     record = await client.post_request(url, b"{}", {})
 
     assert record.error is not None
     assert handler.connections == 2
+
+
+async def test_post_request_cancellation_managed_dropped_pooled_connection_not_resent(
+    drop_server, client: AioHttpClient
+) -> None:
+    handler, url = await drop_server()
+    await client.post_request(url, b"{}", {})
+
+    record = await client.post_request(url, b"{}", {}, cancel_after_ns=NANOS_PER_SECOND)
+
+    # Its cancellation timer may already run, so it fails as before.
+    assert record.error is not None
+    assert record.error.type == "ServerDisconnectedError"
+    assert record.cancellation_perf_ns is None
+    assert handler.connections == 1
+
+
+async def test_post_request_resend_first_token_ttft_counts_from_first_attempt(
+    drop_server, client: AioHttpClient
+) -> None:
+    handler, url = await drop_server(response=_SSE_RESPONSE)
+    await client.post_request(url, b"{}", {})
+    starts: list[int] = []
+    ttfts: list[int] = []
+
+    async def on_first_token(ttft_ns: int, message: object) -> bool:
+        ttfts.append(ttft_ns)
+        return True
+
+    record = await client.post_request(
+        url,
+        b"{}",
+        {},
+        first_token_callback=on_first_token,
+        transport_start_callback=starts.append,
+    )
+
+    assert record.error is None, record.error
+    assert handler.connections == 2
+    assert record.start_perf_ns == starts[0]
+    assert ttfts == [record.responses[0].perf_ns - record.start_perf_ns]

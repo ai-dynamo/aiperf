@@ -133,7 +133,8 @@ class AioHttpClient(AIPerfLoggerMixin):
     ) -> None:
         """Initialize the AioHttpClient."""
         super().__init__(**kwargs)
-        self.tcp_connector = create_tcp_connector(**tcp_kwargs or {})
+        self.tcp_kwargs = tcp_kwargs or {}
+        self.tcp_connector = create_tcp_connector(**self.tcp_kwargs)
         self.timeout = aiohttp.ClientTimeout(total=timeout)
         self.collect_trace_chunks = collect_trace_chunks
         # Read by the worker's health report; see WorkerTaskStats.stream_chunks_received.
@@ -161,7 +162,7 @@ class AioHttpClient(AIPerfLoggerMixin):
         connector_owner: bool = False,
         capture_redirects: bool = False,
         trust_env: bool | None = None,
-        retry_dropped_connection: bool = True,
+        resend_of: RequestRecord | None = None,
         **kwargs: Any,
     ) -> RequestRecord:
         """Generic request method that handles common logic for all HTTP methods.
@@ -181,10 +182,10 @@ class AioHttpClient(AIPerfLoggerMixin):
             capture_redirects: Capture download redirect headers without reading the body.
                 Requires GET and explicit allow_redirects=False.
             trust_env: Override environment proxy and netrc use for this session.
-            retry_dropped_connection: Resend the request once, on a new connection,
-                if the pooled connection it was sent on dropped before any response.
-                The record keeps the first attempt's start; its trace describes
-                the attempt that was answered.
+            resend_of: Internal. Set when this call resends a request whose pooled
+                connection dropped before any response; that is done once, on a new
+                connection. The resend's record keeps the first attempt's start, and
+                its trace describes the attempt that was answered.
             **kwargs: Additional arguments to pass to the request
 
         Returns:
@@ -237,10 +238,18 @@ class AioHttpClient(AIPerfLoggerMixin):
                 trace_configs=[trace_config],
                 trust_env=AioHttpDefaults.TRUST_ENV if trust_env is None else trust_env,
             ) as session:
-                # Session setup moved start_perf_ns past record construction; re-derive
-                # timestamp_ns from it.
-                record.start_perf_ns = time.perf_counter_ns()
-                record.timestamp_ns = process_clock().wall_ns_at(record.start_perf_ns)
+                if resend_of is None:
+                    # Session setup moved start_perf_ns past record construction;
+                    # re-derive timestamp_ns from it.
+                    record.start_perf_ns = time.perf_counter_ns()
+                    record.timestamp_ns = process_clock().wall_ns_at(
+                        record.start_perf_ns
+                    )
+                else:
+                    # Response timings, first_token_callback's TTFT included,
+                    # count from the first attempt.
+                    record.start_perf_ns = resend_of.start_perf_ns
+                    record.timestamp_ns = resend_of.timestamp_ns
                 if transport_start_callback is not None:
                     transport_start_callback(record.start_perf_ns)
 
@@ -433,30 +442,44 @@ class AioHttpClient(AIPerfLoggerMixin):
             self.debug("Request cancelled by external signal")
             raise
         except Exception as e:
-            if retry_dropped_connection and _dropped_pooled_connection(e, record, data):
+            # A cancellation-managed request (on_request_sent given) is not
+            # resent: the failed attempt has already set that event, which
+            # starts its cancellation timer, so a resend could be cancelled
+            # before its body is sent.
+            if (
+                resend_of is None
+                and on_request_sent is None
+                and _dropped_pooled_connection(e, record, data)
+            ):
                 self.debug(
                     f"Pooled connection dropped before a response ({e!r}), resending on a new connection"
                 )
                 _reset_trace_data(record.trace_data)
-                retry = await self._request(
+                # A connector of its own, so the resend cannot take another
+                # pooled connection the server may have closed too, and leaves
+                # the shared pool to concurrent requests.
+                return await self._request(
                     method,
                     url,
                     headers,
                     data=data,
-                    on_request_sent=on_request_sent,
                     first_token_callback=first_token_callback,
                     transport_eof_callback=transport_eof_callback,
                     trace_data=record.trace_data,
-                    connector=connector,
-                    connector_owner=connector_owner,
+                    connector=create_tcp_connector(
+                        **{
+                            **self.tcp_kwargs,
+                            "force_close": True,
+                            "limit": 1,
+                            "keepalive_timeout": None,
+                        }
+                    ),
+                    connector_owner=True,
                     capture_redirects=capture_redirects,
                     trust_env=trust_env,
-                    retry_dropped_connection=False,
+                    resend_of=record,
                     **kwargs,
                 )
-                retry.start_perf_ns = record.start_perf_ns
-                retry.timestamp_ns = record.timestamp_ns
-                return retry
             record.end_perf_ns = time.perf_counter_ns()
             self.error(f"Error in aiohttp request: {e!r}")
             record.error = ErrorDetails.from_exception(e)
