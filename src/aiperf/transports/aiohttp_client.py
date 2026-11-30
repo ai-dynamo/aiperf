@@ -142,7 +142,7 @@ class AioHttpClient(AIPerfLoggerMixin):
             trace_data=trace_data,
         )
 
-        # Create trace config for comprehensive timing.
+        # Start this request's trace state; the client's shared TraceConfig reads it.
         # The trace fires `on_request_sent` once `bytes_sent` reaches this size, so
         # the cancellation timer can start. Without it, multipart bodies wait until
         # the send-timeout safety net and surface as RequestSendTimeout.
@@ -157,7 +157,7 @@ class AioHttpClient(AIPerfLoggerMixin):
 
         try:
             # Make raw HTTP request with precise timing using aiohttp
-            # Create a new session for each request with unique trace config
+            # Create a new session for each request; they share one trace config
             # connector_owner controls whether session closes the connector:
             # - False (default): connector is shared/pooled, don't close it
             # - True: connector is owned by this request, close when done
