@@ -161,7 +161,7 @@ class CreditIssuer:
 
         ``on_unsent`` is called for a paced turn that never reaches the router
         (cancelled, failed, or issuance stopped while it waited), so the pacer
-        can take back what it reserved for the turn.
+        can take back what it reserved for the turn and keep the turn.
 
         A waiting turn keeps the prefill slot it acquired at admission, so a
         prefill concurrency limit also counts turns waiting on the pacer.
@@ -540,28 +540,37 @@ class CreditIssuer:
             await self._send_admitted_turn(turn)
 
     def _on_paced_send_done(self, task: asyncio.Task[None]) -> None:
-        """Log a failed paced send and give back the slots of a turn that
-        never reached the router (a handed-off credit releases its slots on
-        the return path)."""
+        """Fail the phase on a failed paced send, as an inline send would, and
+        give back the slots of a turn that never reached the router (a
+        handed-off credit releases its slots on the return path)."""
         turn = self._paced_sends.pop(task)
         if not task.cancelled() and (error := task.exception()) is not None:
             _logger.error(f"Paced credit send failed: {error!r}")
-        if turn is None:
-            return
+            self._progress.record_fatal_error(error)
+            self._progress.all_credits_sent_event.set()
+        if turn is not None:
+            self._release_unsent_paced_turn(turn)
+
+    def _release_unsent_paced_turn(self, turn: TurnToSend) -> None:
         self._concurrency_manager.release_prefill_slot(self._phase_key)
         if self._on_paced_turn_unsent is not None:
             self._on_paced_turn_unsent(turn)
 
     def cancel_paced_sends(self) -> int:
-        """Cancel paced sends not yet handed to the router."""
-        pending = [
-            task
-            for task, turn in self._paced_sends.items()
-            if turn is not None and not task.done()
-        ]
-        for task in pending:
+        """Cancel paced sends not yet handed to the router.
+
+        Their slots are given back before this returns, so a caller can build
+        on the result (the warmup handoff, a forced slot release) right away.
+        """
+        cancelled = 0
+        for task, turn in self._paced_sends.items():
+            if turn is None or task.done():
+                continue
+            self._paced_sends[task] = None
             task.cancel()
-        return len(pending)
+            self._release_unsent_paced_turn(turn)
+            cancelled += 1
+        return cancelled
 
     async def _send_admitted_turn(self, turn: TurnToSend) -> bool:
         if self._max_tokens_override is not None:

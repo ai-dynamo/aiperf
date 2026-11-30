@@ -465,7 +465,7 @@ class AgenticReplayStrategy(AIPerfLoggerMixin):
         if self.config.phase == CreditPhase.WARMUP and self._cache_warmup_enabled:
             self.credit_issuer.set_turn_admission(self._admit_cache_warmup_turn)
             self.credit_issuer.set_send_pacer(
-                self._pace_burst_send, on_unsent=self._release_burst_slot
+                self._pace_burst_send, on_unsent=self._on_pressure_turn_unsent
             )
         if self.config.phase == CreditPhase.PROFILING:
             self._setup_profiling_phase()
@@ -1055,6 +1055,13 @@ class AgenticReplayStrategy(AIPerfLoggerMixin):
         self._burst_slot_lane[key] = lane
         self._burst_in_flight[lane] += 1
 
+    def _on_pressure_turn_unsent(self, turn: TurnToSend) -> None:
+        """Free the lane slot of an admitted turn the issuer never sent, and
+        hand the turn to profiling like a quota-deferred one."""
+        self._release_burst_slot(turn)
+        state_key = (turn.conversation_id, turn.x_correlation_id, turn.turn_index)
+        self._quota_handoff_turns[state_key] = turn
+
     def _release_burst_slot(self, turn: Credit | TurnToSend) -> None:
         """Free the lane slot of a pressure turn that returned (every return
         path) or that the issuer never sent."""
@@ -1142,7 +1149,7 @@ class AgenticReplayStrategy(AIPerfLoggerMixin):
         if cancelled:
             self.warning(
                 f"WARMUP cache pressure: {cancelled} admitted turns were still "
-                "waiting for a lane slot at phase end"
+                "waiting for a lane slot at phase end; handing them to profiling"
             )
         states_by_lane = self._build_handoff_states()
         boundaries_by_lane = {

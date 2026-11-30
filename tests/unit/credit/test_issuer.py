@@ -731,23 +731,28 @@ class TestPacedSends:
             await _settle()
 
         assert credit_issuer.cancel_paced_sends() == 1
-        pace.gate.set()
-        await _settle()
-
-        mock_router.send_credit.assert_not_awaited()
+        # The slots are back before the cancelled task has run.
         mock_concurrency.release_prefill_slot.assert_called_once_with(
             CreditPhase.PROFILING
         )
         pace.on_unsent.assert_called_once_with(turn)
-        assert credit_issuer._paced_sends == {}
         assert credit_issuer.cancel_paced_sends() == 0
 
+        pace.gate.set()
+        await _settle()
+
+        mock_router.send_credit.assert_not_awaited()
+        mock_concurrency.release_prefill_slot.assert_called_once()
+        pace.on_unsent.assert_called_once()
+        assert credit_issuer._paced_sends == {}
+
     @pytest.mark.parametrize("failing", ["pacer", "send"])
-    async def test_failed_send_is_logged_and_gives_its_slots_back(
+    async def test_failed_send_fails_the_phase_and_gives_its_slots_back(
         self,
         credit_issuer,
         mock_router,
         mock_concurrency,
+        mock_progress,
         monkeypatch: pytest.MonkeyPatch,
         failing: str,
     ) -> None:
@@ -770,6 +775,9 @@ class TestPacedSends:
 
         logger.error.assert_called_once()
         assert "No workers available" in logger.error.call_args.args[0]
+        # As with an inline send, the failure reaches the phase runner.
+        mock_progress.record_fatal_error.assert_called_once_with(error)
+        assert mock_progress.all_credits_sent_event.is_set()
         mock_concurrency.release_prefill_slot.assert_called_once_with(
             CreditPhase.PROFILING
         )

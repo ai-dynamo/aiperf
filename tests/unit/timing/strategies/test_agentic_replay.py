@@ -3940,7 +3940,7 @@ async def test_cache_pressure_installs_admission_and_pacer_in_both_modes(
 
     issuer.set_turn_admission.assert_called_once_with(strategy._admit_cache_warmup_turn)
     issuer.set_send_pacer.assert_called_once_with(
-        strategy._pace_burst_send, on_unsent=strategy._release_burst_slot
+        strategy._pace_burst_send, on_unsent=strategy._on_pressure_turn_unsent
     )
 
 
@@ -3988,6 +3988,43 @@ async def test_cache_pressure_unsent_turn_frees_its_lane_slot():
     assert strategy._burst_in_flight[0] == 2
     for task in list(strategy._test_sends):
         task.cancel()
+
+
+@pytest.mark.asyncio
+async def test_cache_pressure_unsent_first_turns_reach_the_profiling_handoff():
+    strategy, issuer, issued = await _burst_strategy(
+        requests_per_lane=None, duration=5.0
+    )
+    trajectory = strategy.conversation_source.trajectories[0]
+    on_unsent = issuer.set_send_pacer.call_args.kwargs["on_unsent"]
+
+    await strategy._dispatch_accelerated_trajectory(trajectory, 0)
+    for _ in range(3):
+        await asyncio.sleep(0)
+    assert issued == [("lane-0-root", 1), ("lane-0-child-live", 1)]
+
+    # The duration ends with two first turns still queued behind the lane's
+    # slots; the issuer drops them and reports each one.
+    admitted = [
+        call.args[0]
+        for call in (
+            *issuer.issue_credit.call_args_list,
+            *issuer.dispatch_child_turn.call_args_list,
+        )
+    ]
+    queued = [turn for turn in admitted if turn.turn_index == 0]
+    assert len(queued) == 2
+    for task in list(strategy._test_sends):
+        task.cancel()
+    for turn in queued:
+        on_unsent(turn)
+
+    # Streams with no returned credit would otherwise be missing from profiling.
+    handoff = {
+        (state.x_correlation_id, state.next_turn_index)
+        for state in strategy._build_handoff_states()[0]
+    }
+    assert {("lane-0-child-new-a", 0), ("lane-0-child-new-b", 0)} <= handoff
 
 
 @pytest.mark.asyncio

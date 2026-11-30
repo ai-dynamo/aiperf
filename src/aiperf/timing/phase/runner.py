@@ -514,6 +514,7 @@ class PhaseRunner(TaskManagerMixin):
         for ramper in self._rampers:
             ramper.stop()
         self._scheduler.cancel_all()
+        self._credit_issuer.cancel_paced_sends()
 
     def _raise_if_phase_failed(self) -> None:
         """Re-raise the first fatal phase error recorded on the progress tracker."""
