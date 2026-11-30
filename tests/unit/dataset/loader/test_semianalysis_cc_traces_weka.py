@@ -155,6 +155,9 @@ class TestConstructorWiring:
 
         assert loader.hf_revision == "a" * 40
         assert loader.source_hf_commit == "a" * 40
+        api.return_value.dataset_info.assert_called_once_with(
+            loader.hf_dataset_name, revision=None, timeout=10
+        )
         load.assert_called_once_with()
 
 

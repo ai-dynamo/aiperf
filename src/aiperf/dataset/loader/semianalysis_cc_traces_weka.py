@@ -79,7 +79,7 @@ class SemiAnalysisCCTracesWekaLoader(BaseHFDatasetLoader):
                 from huggingface_hub import HfApi
 
                 info = HfApi().dataset_info(
-                    self.hf_dataset_name, revision=self.hf_revision
+                    self.hf_dataset_name, revision=self.hf_revision, timeout=10
                 )
                 if info.sha:
                     self.hf_revision = info.sha
