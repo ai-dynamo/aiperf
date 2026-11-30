@@ -117,7 +117,12 @@ def _recorded_output_tokens(
     position = len(row["messages"])
     if position >= len(messages) or messages[position].get("role") != "assistant":
         return None
-    response = messages[position]
+    return recorded_response_tokens(messages[position])
+
+
+def recorded_response_tokens(response: dict[str, Any]) -> int:
+    """Tokens of a recorded assistant message, at four characters a token over
+    its content, reasoning and tool-call arguments."""
     chars = _text_length(response.get("content")) + _text_length(
         response.get("reasoning_content")
     )

@@ -18,6 +18,7 @@ from aiperf.common.models import DatasetMetadata, TurnPrerequisite
 from aiperf.common.models.branch import ConversationBranchInfo
 from aiperf.common.models.dataset_models import Conversation, ThinkTimeSpec, Turn
 from aiperf.common.validators.orchestrator_v1 import validate_for_orchestrator_v1
+from aiperf.config.dataset.live_tools import live_tools_config
 from aiperf.dataset.loader._dag_jsonl_helpers import (
     DagLoadError,
     check_branch_duplicates,
@@ -33,6 +34,7 @@ from aiperf.dataset.loader._dag_jsonl_helpers import (
     validate_system_message_placement,
 )
 from aiperf.dataset.loader._delay_cap import DelayCapTracker
+from aiperf.dataset.loader.agentperf import recorded_response_tokens
 from aiperf.dataset.loader.base_loader import BaseFileLoader, LoaderProbeData
 from aiperf.dataset.loader.dag_jsonl_media import DagMultimodalMaterializer
 from aiperf.dataset.loader.dag_jsonl_models import DagConversation, DagFork, DagTurn
@@ -157,6 +159,10 @@ class DagJsonlLoader(BaseFileLoader):
         # authored ``messages`` without media pass through unchanged.
         self._materializer = DagMultimodalMaterializer(
             tokenizer=tokenizer, emit_media_uuid=emit_media_uuid
+        )
+        self._live_tools = (
+            run is not None
+            and live_tools_config(run.cfg.get_default_dataset()) is not None
         )
         self._conversations: dict[str, Conversation] = {}
         # Per-session, per-turn list of normalized DagFork objects. Bare-string
@@ -384,8 +390,15 @@ class DagJsonlLoader(BaseFileLoader):
             inline_spawns_per_turn.append(group_spawn_entries(list(dag_conv.spawns)))
         else:
             for turn_idx, t in enumerate(dag_conv.turns):
+                following = (
+                    dag_conv.turns[turn_idx + 1]
+                    if turn_idx + 1 < len(dag_conv.turns)
+                    else None
+                )
                 try:
-                    turns.append(self._build_turn(t, fallback_key=f"{sid}:{turn_idx}"))
+                    turns.append(
+                        self._build_turn(t, following, fallback_key=f"{sid}:{turn_idx}")
+                    )
                 except (ValueError, RuntimeError, OSError) as e:
                     raise DagLoadError(
                         f"{prefix} line {lineno}: session '{sid}' turn {turn_idx}: "
@@ -427,16 +440,30 @@ class DagJsonlLoader(BaseFileLoader):
             seen.add(child)
         return list(children)
 
-    def _build_turn(self, t: DagTurn, *, fallback_key: str) -> Turn:
+    def _build_turn(
+        self, t: DagTurn, following: DagTurn | None = None, *, fallback_key: str
+    ) -> Turn:
+        """In live-tool mode the worker runs the tool calls whose results a turn
+        carries in place of its delay, which travels on ``recorded_delay_ms``;
+        a turn without ``max_tokens`` asks for as many tokens as its recorded
+        response had (the assistant message that opens the following turn of
+        a ``deltas_with_responses`` conversation), so a mock server spends the
+        recorded generation time."""
+        max_tokens = t.max_tokens
+        if self._live_tools and max_tokens is None and following is not None:
+            first = following.messages[0] if following.messages else {}
+            if first.get("role") == "assistant":
+                max_tokens = recorded_response_tokens(first)
         return Turn(
             raw_messages=self._materializer.materialize_turn_messages(
                 t, fallback_key=fallback_key
             ),
             raw_tools=list(t.tools) if t.tools is not None else None,
             model=t.model,
-            max_tokens=t.max_tokens,
+            max_tokens=max_tokens,
             extra_body=dict(t.extra) if t.extra is not None else None,
-            delay=self._delay_cap_tracker.clamp(t.delay),
+            delay=None if self._live_tools else self._delay_cap_tracker.clamp(t.delay),
+            recorded_delay_ms=t.delay if self._live_tools else None,
         )
 
     def _desugar_forks(self) -> None:

@@ -100,6 +100,8 @@ INPUT_FIELDS: frozenset[str] = frozenset(
         "live_tools_timeout",
         "live_tools_repos",
         "live_tools_network",
+        "live_tools_cpus",
+        "live_tools_memory_gib",
         # ----- prompt modality -----
         "cache_bust",
         "cache_bust_media_uuids",

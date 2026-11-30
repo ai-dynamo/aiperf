@@ -1277,6 +1277,17 @@ class LiveToolCallRecord(AIPerfBaseModel):
     error: str | None = Field(
         default=None, description="Why the call failed, when it did."
     )
+    call_id: str | None = Field(
+        default=None,
+        description="The recorded tool call ID, which names the recorded result "
+        "this call replays.",
+    )
+    out_bytes: int | None = Field(
+        default=None,
+        ge=0,
+        description="Bytes the command printed (stdout and stderr), when it ran; "
+        "0 for edit and write.",
+    )
 
 
 class LiveToolsRecord(AIPerfBaseModel):

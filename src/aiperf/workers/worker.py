@@ -1978,7 +1978,11 @@ class Worker(BaseComponentService, ProcessHealthMixin):
         session.advance_turn(credit.turn_index)
         live_tools = None
         if self._live_tools is not None:
-            self._live_tools.begin(x_correlation_id, session.conversation)
+            self._live_tools.begin(
+                x_correlation_id,
+                session.conversation,
+                credit.effective_root_correlation_id,
+            )
             live_tools = self._live_tools.take(x_correlation_id)
 
         system_message = _apply_cache_bust(

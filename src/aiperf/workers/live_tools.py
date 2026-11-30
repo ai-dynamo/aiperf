@@ -12,9 +12,13 @@ result is reported on the next turn's record, beside the recorded delay it
 replaced. Tool output never reaches the model: the next request is the
 recorded one.
 
-Sandboxes live in the worker, one per session (``x_correlation_id``): sticky
-routing keeps every turn of a session on one worker, so the sandbox sits next
-to the session state, needs no other process, and scales with the workers.
+Sandboxes live in the worker, one per session tree: an agent and the
+subagents it spawns (DAG datasets) work in one filesystem, so they share the
+sandbox of the tree's root (``root_correlation_id``). Sticky routing keeps
+every turn of a session on one worker and starts a subagent on its agent's
+worker while the agent runs, so the sandbox sits next to the session state,
+needs no other process, and scales with the workers. A subagent that lands
+on another worker has no sandbox there and waits its recorded delays.
 """
 
 from __future__ import annotations
@@ -26,7 +30,8 @@ import platform
 import re
 import tempfile
 import time
-from dataclasses import dataclass
+from collections.abc import Iterable, Iterator
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Protocol
 
@@ -71,7 +76,16 @@ class ToolExecutor(Protocol):
 
     async def start(self) -> None: ...
 
-    def session(self, session_id: str, image: str, workdir: str) -> ToolSession: ...
+    def session(
+        self,
+        session_id: str,
+        image: str,
+        workdir: str,
+        recorded_outputs: Iterable[str],
+    ) -> ToolSession:
+        """``recorded_outputs`` are the session's recorded tool results, which
+        show the agent harness version whose output layouts the tools print."""
+        ...
 
     async def close(self) -> None: ...
 
@@ -113,12 +127,24 @@ class DynamoSandboxExecutor:
                 tool_timeout_s=self.config.timeout,
                 suspend=self.config.suspend,
                 network=self.config.network,
+                cpu_millicores=round(self.config.cpus * 1000),
+                memory_gib=self.config.memory_gib,
             ),
             run_id=f"aiperf-{self.worker_id}",
         )
 
-    def session(self, session_id: str, image: str, workdir: str) -> ToolSession:
-        return self._tools.session(session_id, image, workdir)
+    def session(
+        self,
+        session_id: str,
+        image: str,
+        workdir: str,
+        recorded_outputs: Iterable[str],
+    ) -> ToolSession:
+        from dynamo.sandbox.agent_tools import opencode_of
+
+        return self._tools.session(
+            session_id, image, workdir, opencode=opencode_of(recorded_outputs) or "0"
+        )
 
     async def close(self) -> None:
         if self._service is not None:
@@ -152,6 +178,16 @@ def image_for(
     if not repo and ("{repo}" in template or "{repo_lower}" in template):
         return None
     return template.format(repo=repo, repo_lower=repo.lower(), id=conversation_id)
+
+
+def recorded_outputs(conversation: Conversation) -> Iterator[str]:
+    """The recorded tool results of a conversation, in order."""
+    for turn in conversation.turns:
+        for message in turn.raw_messages or []:
+            if message.get("role") == "tool" and isinstance(
+                message.get("content"), str
+            ):
+                yield message["content"]
 
 
 def carried_tool_calls(messages: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -189,13 +225,18 @@ def carried_tool_calls(messages: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
 @dataclass
 class _Session:
+    """The sandbox of one session tree on this worker."""
+
     conversation_id: str
     image: str | None
     workdir: str
     tools: ToolSession | None = None
     opening: asyncio.Task | None = None
     broken: str | None = None
-    pending: LiveToolsRecord | None = None
+    members: set[str] = field(default_factory=set)
+    """The tree's sessions on this worker (x_correlation_id) that have not ended."""
+    pending: dict[str, LiveToolsRecord] = field(default_factory=dict)
+    """Per member, the tool phase that ran before its next request."""
     create_ns: int | None = None
     create_reported: bool = False
 
@@ -207,16 +248,45 @@ class LiveToolRunner:
         self.config = config
         self.executor = executor
         self._sessions: dict[str, _Session] = {}
+        """Sandbox state per session tree, by root correlation ID."""
+        self._roots: dict[str, str] = {}
+        """Each member session's tree root."""
         self._closing: set[asyncio.Task] = set()
         self._repos = _load_repos(config.repos)
 
     async def start(self) -> None:
         await self.executor.start()
 
-    def begin(self, x_correlation_id: str, conversation: Conversation) -> None:
-        """A session's first credit on this worker: start creating its
-        sandbox, so it is ready by the session's first tool phase."""
-        if x_correlation_id in self._sessions:
+    def begin(
+        self,
+        x_correlation_id: str,
+        conversation: Conversation,
+        root_correlation_id: str | None = None,
+    ) -> None:
+        """A session's first credit on this worker: join its tree's sandbox,
+        or, for a tree's root, start creating one, so it is ready by the
+        session's first tool phase."""
+        if x_correlation_id in self._roots:
+            return
+        root = root_correlation_id or x_correlation_id
+        self._roots[x_correlation_id] = root
+        state = self._sessions.get(root)
+        if state is not None:
+            state.members.add(x_correlation_id)
+            return
+        if root != x_correlation_id:
+            state = _Session(
+                conversation_id=conversation.session_id,
+                image=None,
+                workdir="/",
+                broken="its agent's sandbox is not on this worker",
+                members={x_correlation_id},
+            )
+            self._sessions[root] = state
+            _logger.warning(
+                f"live tools: subagent {conversation.session_id} {state.broken}; "
+                "it waits its recorded delays instead"
+            )
             return
         messages = conversation.turns[0].raw_messages if conversation.turns else None
         workdir = workdir_of(messages or [])
@@ -226,8 +296,9 @@ class LiveToolRunner:
                 self.config.image, workdir, conversation.session_id, self._repos
             ),
             workdir=workdir or "/",
+            members={x_correlation_id},
         )
-        self._sessions[x_correlation_id] = state
+        self._sessions[root] = state
         if state.image is None:
             state.broken = (
                 f"no image: working directory {workdir!r} names no repository"
@@ -238,24 +309,25 @@ class LiveToolRunner:
             )
             return
         state.tools = self.executor.session(
-            x_correlation_id, state.image, state.workdir
+            x_correlation_id, state.image, state.workdir, recorded_outputs(conversation)
         )
         state.opening = asyncio.ensure_future(_timed(state, state.tools.start()))
 
+    def _state(self, x_correlation_id: str) -> _Session | None:
+        root = self._roots.get(x_correlation_id)
+        return None if root is None else self._sessions.get(root)
+
     def take(self, x_correlation_id: str) -> LiveToolsRecord | None:
         """The tool phase that ran before this session's next request."""
-        state = self._sessions.get(x_correlation_id)
-        if state is None:
-            return None
-        record, state.pending = state.pending, None
-        return record
+        state = self._state(x_correlation_id)
+        return None if state is None else state.pending.pop(x_correlation_id, None)
 
     async def run_before(
         self, x_correlation_id: str, turn: Turn, turn_index: int
     ) -> None:
         """Run the recorded calls whose results ``turn`` carries, in place of
         its recorded delay. Failures are kept on the record, never raised."""
-        state = self._sessions.get(x_correlation_id)
+        state = self._state(x_correlation_id)
         if state is None:
             return
         began = time.perf_counter_ns()
@@ -294,12 +366,21 @@ class LiveToolRunner:
             except Exception as e:
                 record.error = f"{type(e).__name__}: {e}"
         record.tool_time_ns = time.perf_counter_ns() - began
-        state.pending = record
+        state.pending[x_correlation_id] = record
 
     def end(self, x_correlation_id: str) -> None:
-        """The session is over on this worker: destroy its sandbox in the background."""
-        state = self._sessions.pop(x_correlation_id, None)
-        if state is None or state.tools is None:
+        """The session is over on this worker. When it was the last of its
+        tree here, destroy the tree's sandbox in the background."""
+        root = self._roots.pop(x_correlation_id, None)
+        state = None if root is None else self._sessions.get(root)
+        if state is None:
+            return
+        state.members.discard(x_correlation_id)
+        state.pending.pop(x_correlation_id, None)
+        if state.members:
+            return
+        del self._sessions[root]
+        if state.tools is None:
             return
         task = asyncio.ensure_future(self._close(state))
         self._closing.add(task)
@@ -321,7 +402,7 @@ class LiveToolRunner:
 
     async def close(self) -> None:
         """Destroy every remaining sandbox, then stop the executor."""
-        for x_correlation_id in list(self._sessions):
+        for x_correlation_id in list(self._roots):
             self.end(x_correlation_id)
         if self._closing:
             await asyncio.gather(*self._closing, return_exceptions=True)
@@ -366,6 +447,8 @@ def _call_record(record: dict[str, Any]) -> LiveToolCallRecord:
         run_ns=_ns(record.get("run_s")),
         guest_run_ns=_ns(record.get("guest_run_s")),
         error=record.get("error"),
+        call_id=record.get("id") or None,
+        out_bytes=record.get("out_bytes"),
     )
 
 

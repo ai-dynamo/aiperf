@@ -1640,6 +1640,8 @@ _LIVE_TOOLS_FLAGS: tuple[tuple[str, str], ...] = (
     ("live_tools_timeout", "timeout"),
     ("live_tools_repos", "repos"),
     ("live_tools_network", "network"),
+    ("live_tools_cpus", "cpus"),
+    ("live_tools_memory_gib", "memory_gib"),
 )
 
 

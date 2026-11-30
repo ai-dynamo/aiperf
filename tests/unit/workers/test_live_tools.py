@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Live-tool mode in the worker, with a fake sandbox executor."""
 
+import asyncio
 from dataclasses import dataclass, field
 from typing import Any
 from unittest.mock import AsyncMock, Mock
@@ -38,6 +39,7 @@ class FakeSession:
     session_id: str
     image: str
     workdir: str
+    recorded_outputs: list[str] = field(default_factory=list)
     turns: list[tuple[int, list[dict[str, Any]]]] = field(default_factory=list)
     started: bool = False
     closed: bool = False
@@ -85,9 +87,16 @@ class FakeExecutor:
     async def start(self) -> None:
         self.started = True
 
-    def session(self, session_id: str, image: str, workdir: str) -> FakeSession:
+    def session(
+        self, session_id: str, image: str, workdir: str, recorded_outputs: Any
+    ) -> FakeSession:
         session = FakeSession(
-            session_id, image, workdir, fail_start=self.fail_start, lose=self.lose
+            session_id,
+            image,
+            workdir,
+            list(recorded_outputs),
+            fail_start=self.fail_start,
+            lose=self.lose,
         )
         self.sessions.append(session)
         return session
@@ -267,6 +276,46 @@ async def test_a_lost_sandbox_is_not_used_again(monkeypatch) -> None:
 
     assert len(executor.sessions[0].turns) == 1
     assert runner.take("x1").error == "sandbox lost"
+
+
+async def test_subagents_share_their_agents_sandbox() -> None:
+    executor = FakeExecutor()
+    runner = LiveToolRunner(CONFIG, executor)
+    conversation = _conversation()
+    runner.begin("root", conversation)
+    runner.begin("sub", conversation, "root")
+    await runner.run_before("sub", conversation.turns[1], 1)
+    await runner.run_before("root", conversation.turns[1], 1)
+
+    (session,) = executor.sessions
+    assert session.recorded_outputs == ["12345", "12345"]
+    assert [turn for turn, _ in session.turns] == [1, 1]
+    # Each session's tool phase goes on its own next record.
+    assert runner.take("sub") is not None and runner.take("root") is not None
+    # The sandbox lasts until the last session of the tree ends, in either order.
+    runner.end("root")
+    await asyncio.sleep(0)
+    assert not session.closed
+    runner.end("sub")
+    await runner.close()
+    assert session.closed
+
+
+async def test_a_subagent_without_its_agent_here_waits_its_recorded_delay(
+    monkeypatch,
+) -> None:
+    sleep = AsyncMock()
+    monkeypatch.setattr("aiperf.workers.live_tools.asyncio.sleep", sleep)
+    executor = FakeExecutor()
+    runner = LiveToolRunner(CONFIG, executor)
+    conversation = _conversation()
+    runner.begin("sub", conversation, "root-elsewhere")
+    await runner.run_before("sub", conversation.turns[1], 1)
+
+    record = runner.take("sub")
+    assert executor.sessions == []
+    assert record is not None and "not on this worker" in (record.error or "")
+    sleep.assert_awaited_once_with(0.7)
 
 
 async def test_end_and_close_destroy_every_sandbox() -> None:

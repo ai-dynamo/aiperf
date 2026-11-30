@@ -40,7 +40,7 @@ from aiperf.config.dataset.content import (
     PromptSelectionConfig,
     RankingsConfig,
 )
-from aiperf.config.dataset.live_tools import LIVE_TOOLS_FORMAT, LiveToolsConfig
+from aiperf.config.dataset.live_tools import LIVE_TOOLS_FORMATS, LiveToolsConfig
 from aiperf.config.dataset.remote_ref import (
     RemoteFixedScheduleCheck,
     RemoteRef,
@@ -679,9 +679,9 @@ class FileDataset(SystemPromptMixin, EndOnTruncationMixin):
         LiveToolsConfig | None,
         Field(
             default=None,
-            description="Live-tool mode for the agentperf format: run each turn's "
-            "recorded tool calls in a dynamo.sandbox sandbox, one per session, "
-            "instead of waiting the turn's recorded tool_call_delay_ms. None "
+            description="Live-tool mode for the agentperf and dag_jsonl formats: "
+            "run each turn's recorded tool calls in a dynamo.sandbox sandbox, one "
+            "per session tree, instead of waiting the turn's recorded delay. None "
             "(default) waits the recorded delays.",
         ),
     ]
@@ -690,11 +690,11 @@ class FileDataset(SystemPromptMixin, EndOnTruncationMixin):
 
     @model_validator(mode="after")
     def _validate_live_tools_format(self) -> FileDataset:
-        """Only the agentperf loader carries the recorded tool calls."""
-        if self.live_tools is not None and str(self.format) != LIVE_TOOLS_FORMAT:
+        """Only the agentperf and dag_jsonl loaders carry the recorded tool calls."""
+        if self.live_tools is not None and str(self.format) not in LIVE_TOOLS_FORMATS:
             raise ValueError(
-                f"live_tools (--live-tools-*) needs format {LIVE_TOOLS_FORMAT} "
-                f"(--custom-dataset-type {LIVE_TOOLS_FORMAT}), not {self.format}."
+                f"live_tools (--live-tools-*) needs format {' or '.join(LIVE_TOOLS_FORMATS)} "
+                f"(--custom-dataset-type), not {self.format}."
             )
         return self
 

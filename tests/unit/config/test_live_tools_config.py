@@ -135,3 +135,17 @@ def test_live_tools_need_the_agentperf_format() -> None:
 def test_live_tools_image_with_an_unknown_placeholder_raises() -> None:
     with pytest.raises(ValidationError, match="only"):
         LiveToolsConfig(driver="noop", image="dir:/stage/{task}")
+
+
+def test_live_tools_shape_routes_onto_the_file_dataset(v2_file: Path) -> None:
+    cli = _file_cli(
+        v2_file,
+        live_tools_driver="noop",
+        live_tools_image="img",
+        live_tools_cpus=2,
+        live_tools_memory_gib=8,
+    )
+
+    live = live_tools_config(convert_cli_to_aiperf(cli).benchmark.get_default_dataset())
+
+    assert live is not None and (live.cpus, live.memory_gib) == (2, 8)

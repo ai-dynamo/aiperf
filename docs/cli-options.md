@@ -946,7 +946,17 @@ Timeout of one tool call in seconds (default 120). Maps to `live_tools.timeout`.
 
 #### `--live-tools-network` `<str>`
 
-Network of the sessions' sandboxes (default all): none cuts them off, as Shed's sandboxes are by default. Maps to `live_tools.network`.
+Network of the sessions' sandboxes (default all): none cuts them off. Maps to `live_tools.network`.
+
+#### `--live-tools-cpus` `<float>`
+
+CPUs of each session's sandbox (default 1), e.g. 2 for the DeepSWE tasks' 2 CPU environments. Maps to `live_tools.cpus`.
+<br/>_Constraints: > 0, ≤ 1024_
+
+#### `--live-tools-memory-gib` `<float>`
+
+Memory of each session's sandbox in GiB (default 2), as the runtime is told it; rootless runc and gVisor do not enforce it. Maps to `live_tools.memory_gib`.
+<br/>_Constraints: > 0, ≤ 4096_
 
 #### `--live-tools-repos` `<str>`
 
@@ -2658,7 +2668,17 @@ Timeout of one tool call in seconds (default 120). Maps to `live_tools.timeout`.
 
 #### `--live-tools-network` `<str>`
 
-Network of the sessions' sandboxes (default all): none cuts them off, as Shed's sandboxes are by default. Maps to `live_tools.network`.
+Network of the sessions' sandboxes (default all): none cuts them off. Maps to `live_tools.network`.
+
+#### `--live-tools-cpus` `<float>`
+
+CPUs of each session's sandbox (default 1), e.g. 2 for the DeepSWE tasks' 2 CPU environments. Maps to `live_tools.cpus`.
+<br/>_Constraints: > 0, ≤ 1024_
+
+#### `--live-tools-memory-gib` `<float>`
+
+Memory of each session's sandbox in GiB (default 2), as the runtime is told it; rootless runc and gVisor do not enforce it. Maps to `live_tools.memory_gib`.
+<br/>_Constraints: > 0, ≤ 4096_
 
 #### `--live-tools-repos` `<str>`
 
@@ -4365,7 +4385,17 @@ Timeout of one tool call in seconds (default 120). Maps to `live_tools.timeout`.
 
 #### `--live-tools-network` `<str>`
 
-Network of the sessions' sandboxes (default all): none cuts them off, as Shed's sandboxes are by default. Maps to `live_tools.network`.
+Network of the sessions' sandboxes (default all): none cuts them off. Maps to `live_tools.network`.
+
+#### `--live-tools-cpus` `<float>`
+
+CPUs of each session's sandbox (default 1), e.g. 2 for the DeepSWE tasks' 2 CPU environments. Maps to `live_tools.cpus`.
+<br/>_Constraints: > 0, ≤ 1024_
+
+#### `--live-tools-memory-gib` `<float>`
+
+Memory of each session's sandbox in GiB (default 2), as the runtime is told it; rootless runc and gVisor do not enforce it. Maps to `live_tools.memory_gib`.
+<br/>_Constraints: > 0, ≤ 4096_
 
 #### `--live-tools-repos` `<str>`
 
@@ -6579,7 +6609,17 @@ Timeout of one tool call in seconds (default 120). Maps to `live_tools.timeout`.
 
 #### `--live-tools-network` `<str>`
 
-Network of the sessions' sandboxes (default all): none cuts them off, as Shed's sandboxes are by default. Maps to `live_tools.network`.
+Network of the sessions' sandboxes (default all): none cuts them off. Maps to `live_tools.network`.
+
+#### `--live-tools-cpus` `<float>`
+
+CPUs of each session's sandbox (default 1), e.g. 2 for the DeepSWE tasks' 2 CPU environments. Maps to `live_tools.cpus`.
+<br/>_Constraints: > 0, ≤ 1024_
+
+#### `--live-tools-memory-gib` `<float>`
+
+Memory of each session's sandbox in GiB (default 2), as the runtime is told it; rootless runc and gVisor do not enforce it. Maps to `live_tools.memory_gib`.
+<br/>_Constraints: > 0, ≤ 4096_
 
 #### `--live-tools-repos` `<str>`
 

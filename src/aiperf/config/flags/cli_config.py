@@ -1562,11 +1562,41 @@ class CLIConfig(BaseConfig):
         Field(
             default=None,
             description="Network of the sessions' sandboxes (default all): none "
-            "cuts them off, as Shed's sandboxes are by default. Maps to "
-            "`live_tools.network`.",
+            "cuts them off. Maps to `live_tools.network`.",
         ),
         CLIParameter(
             name=("--live-tools-network",),
+            group=Groups.LIVE_TOOLS,
+        ),
+    ] = None
+
+    live_tools_cpus: Annotated[
+        float | None,
+        Field(
+            default=None,
+            gt=0,
+            le=1024,
+            description="CPUs of each session's sandbox (default 1), e.g. 2 for "
+            "the DeepSWE tasks' 2 CPU environments. Maps to `live_tools.cpus`.",
+        ),
+        CLIParameter(
+            name=("--live-tools-cpus",),
+            group=Groups.LIVE_TOOLS,
+        ),
+    ] = None
+
+    live_tools_memory_gib: Annotated[
+        float | None,
+        Field(
+            default=None,
+            gt=0,
+            le=4096,
+            description="Memory of each session's sandbox in GiB (default 2), as the "
+            "runtime is told it; rootless runc and gVisor do not enforce it. Maps to "
+            "`live_tools.memory_gib`.",
+        ),
+        CLIParameter(
+            name=("--live-tools-memory-gib",),
             group=Groups.LIVE_TOOLS,
         ),
     ] = None

@@ -4,7 +4,8 @@
 """Live-tool mode: run a recorded agent session's tool calls in a sandbox
 instead of waiting out each turn's recorded delay.
 
-Only the ``agentperf`` file loader provides the recorded calls. Every consumer
+The ``agentperf`` and ``dag_jsonl`` file loaders provide the recorded calls
+(the flat and the DAG AgentPerf v2 sets). Every consumer
 (the loader, the worker, the dataset cache key) resolves the setting through
 ``live_tools_config`` from the serialized dataset config, so Kubernetes pods,
 which never run the CLI resolver chain, see the same value.
@@ -18,7 +19,7 @@ from pydantic import ConfigDict, Field, field_validator
 
 from aiperf.config.base import BaseConfig
 
-LIVE_TOOLS_FORMAT = "agentperf"
+LIVE_TOOLS_FORMATS = ("agentperf", "dag_jsonl")
 
 
 class LiveToolsConfig(BaseConfig):
@@ -68,6 +69,26 @@ class LiveToolsConfig(BaseConfig):
         Field(
             default="all",
             description="Network of the sessions' sandboxes: all, or none.",
+        ),
+    ]
+    cpus: Annotated[
+        float,
+        Field(
+            default=1.0,
+            gt=0,
+            le=1024,
+            description="CPUs of each session's sandbox (the runtime's CPU quota; "
+            "pinned CPUs when its driver pins).",
+        ),
+    ]
+    memory_gib: Annotated[
+        float,
+        Field(
+            default=2.0,
+            gt=0,
+            le=4096,
+            description="Memory of each session's sandbox in GiB, as the runtime "
+            "is told it; rootless runc and gVisor do not enforce it.",
         ),
     ]
     repos: Annotated[

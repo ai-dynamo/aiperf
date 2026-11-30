@@ -5,7 +5,7 @@ SPDX-License-Identifier: Apache-2.0
 
 # Agent Sessions with Live Tool Execution
 
-AIPerf can replay recorded coding-agent sessions in the AgentPerf trajectory format (`--custom-dataset-type agentperf`). By default, before each request it waits the time the agent recorded for running its tools. In live-tool mode it instead runs those recorded tool calls in a sandbox, one sandbox per session, so a benchmark has real model inference and real tool execution together: the tools' CPU and I/O land on the host while the model works on other sessions.
+AIPerf can replay recorded coding-agent sessions in the AgentPerf trajectory format (`--custom-dataset-type agentperf`) or as a conversation DAG (`--custom-dataset-type dag_jsonl`, see [DAG datasets](#dag-datasets-agents-and-their-subagents)). By default, before each request it waits the time the agent recorded for running its tools. In live-tool mode it instead runs those recorded tool calls in a sandbox, one sandbox per session, so a benchmark has real model inference and real tool execution together: the tools' CPU and I/O land on the host while the model works on other sessions.
 
 The model's output never reaches the tools and the tools' output never reaches the model. The next request is always the recorded one, so the requests are identical in both modes and only the wait between them changes.
 
@@ -123,6 +123,19 @@ In live-tool mode, each request after a session's first carries a `live_tools` b
 A call's `duration_ns` is its whole time. For a command, dynamo.sandbox also reports its parts: `queue_ns` waiting behind the sandbox's other lifecycle operations, `resume_ns` resuming the sandbox when the phase found it paused or released, and `run_ns` running it, with `guest_run_ns` the run time measured inside the sandbox when the runtime gives it. File calls carry only `duration_ns`.
 
 Request metrics (TTFT, latency, throughput) are measured exactly as in the default mode. Without the flags, records carry no `live_tools` block and nothing else changes.
+
+## DAG datasets: agents and their subagents
+
+`dag_jsonl` datasets run in live-tool mode too (`--custom-dataset-type dag_jsonl`). In a `deltas_with_responses` conversation, each turn's delta opens with the recorded assistant message and the results of its tool calls. The calls a turn carries therefore run in place of its `delay`. In this mode the loader moves each `delay` onto the record, and a turn without `max_tokens` asks for its recorded response length.
+
+- **One sandbox per session tree.** An agent and the subagents it spawns work in one filesystem, so they share the sandbox of the tree's root (`root_correlation_id`).
+- **Where subagents run.** Sticky routing starts a subagent on its agent's worker while the agent runs. A subagent that lands on a worker without its agent's sandbox waits its recorded delays, and its records say so.
+- **Sandbox lifetime.** The sandbox lasts until the tree's last session on that worker ends. It is suspended only when no turn is running in it.
+- **Images.** `--live-tools-repos` maps each conversation to the `{repo}` of its image.
+- **Sandbox shape.** `--live-tools-cpus` and `--live-tools-memory-gib` give the sandboxes the shape the recorded environment had.
+- **Output layouts.** The tools print in the layout of the agent harness version whose output the recording holds: opencode 0.x or 1.x read, grep and glob.
+
+Every call record carries the recorded `call_id` and the bytes the call printed (`out_bytes`), so a run can be compared call by call with the recording.
 
 ## Where the sandboxes live
 
