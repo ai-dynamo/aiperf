@@ -358,7 +358,9 @@ class DatasetManager(ReplyClientMixin, BaseComponentService):
         gc.collect()
         # The freed conversations leave gigabytes of empty arena behind
         # (11.5 GB anon after a 9,843-conversation cache build); hand it back.
-        trim_heap()
+        # Trimming that much takes long enough to stall the loop, and workers
+        # may already be requesting fallback conversations.
+        await asyncio.to_thread(trim_heap)
 
         if self._compress_only:
             self.info(
