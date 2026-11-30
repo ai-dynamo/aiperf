@@ -84,6 +84,37 @@ def _is_local_port_exhaustion(e: BaseException) -> bool:
     )
 
 
+def _dropped_pooled_connection(
+    e: BaseException, record: RequestRecord, data: Any
+) -> bool:
+    """Return True if a request sent on a pooled connection lost it before any response.
+
+    A server closes a keep-alive connection once it has been idle for the
+    server's own timeout (uvicorn: 5 s). A request written on it as it closes
+    is never read, and the client sees the connection drop before a response.
+    aiohttp resends such a request only for idempotent methods, so a POST fails.
+    Only a bytes body, which is known to be replayable, is resent; a multipart
+    body (image and video endpoints) fails as before.
+    """
+    return (
+        isinstance(
+            e,
+            aiohttp.ServerDisconnectedError
+            | aiohttp.ClientConnectionResetError
+            | aiohttp.ClientOSError,
+        )
+        and not isinstance(e, aiohttp.ClientConnectorError)
+        and record.status is None
+        and record.trace_data.connection_reused_perf_ns is not None
+        and isinstance(data, bytes)
+    )
+
+
+def _reset_trace_data(trace_data: AioHttpTraceData) -> None:
+    for name, field in type(trace_data).model_fields.items():
+        setattr(trace_data, name, field.get_default(call_default_factory=True))
+
+
 class AioHttpClient(AIPerfLoggerMixin):
     """A high-performance HTTP client for communicating with HTTP based REST APIs using aiohttp.
 
@@ -130,6 +161,7 @@ class AioHttpClient(AIPerfLoggerMixin):
         connector_owner: bool = False,
         capture_redirects: bool = False,
         trust_env: bool | None = None,
+        retry_dropped_connection: bool = True,
         **kwargs: Any,
     ) -> RequestRecord:
         """Generic request method that handles common logic for all HTTP methods.
@@ -149,6 +181,10 @@ class AioHttpClient(AIPerfLoggerMixin):
             capture_redirects: Capture download redirect headers without reading the body.
                 Requires GET and explicit allow_redirects=False.
             trust_env: Override environment proxy and netrc use for this session.
+            retry_dropped_connection: Resend the request once, on a new connection,
+                if the pooled connection it was sent on dropped before any response.
+                The record keeps the first attempt's start; its trace describes
+                the attempt that was answered.
             **kwargs: Additional arguments to pass to the request
 
         Returns:
@@ -397,6 +433,30 @@ class AioHttpClient(AIPerfLoggerMixin):
             self.debug("Request cancelled by external signal")
             raise
         except Exception as e:
+            if retry_dropped_connection and _dropped_pooled_connection(e, record, data):
+                self.debug(
+                    f"Pooled connection dropped before a response ({e!r}), resending on a new connection"
+                )
+                _reset_trace_data(record.trace_data)
+                retry = await self._request(
+                    method,
+                    url,
+                    headers,
+                    data=data,
+                    on_request_sent=on_request_sent,
+                    first_token_callback=first_token_callback,
+                    transport_eof_callback=transport_eof_callback,
+                    trace_data=record.trace_data,
+                    connector=connector,
+                    connector_owner=connector_owner,
+                    capture_redirects=capture_redirects,
+                    trust_env=trust_env,
+                    retry_dropped_connection=False,
+                    **kwargs,
+                )
+                retry.start_perf_ns = record.start_perf_ns
+                retry.timestamp_ns = record.timestamp_ns
+                return retry
             record.end_perf_ns = time.perf_counter_ns()
             self.error(f"Error in aiohttp request: {e!r}")
             record.error = ErrorDetails.from_exception(e)
