@@ -1125,6 +1125,27 @@ class TestEdgeCases:
         assert r._progress.all_credits_returned_event.is_set()
         r._concurrency_manager.release_stuck_slots.assert_not_called()
 
+    async def test_accelerated_warmup_drain_cancels_paced_sends_first(
+        self,
+        conv_src: MagicMock,
+        pub: MagicMock,
+        router: MagicMock,
+        conc: MagicMock,
+        cancel: MagicMock,
+        cb: MagicMock,
+    ) -> None:
+        """Queued paced sends give their slots back before any forced release."""
+        r = make_runner(cfg(dur=1.0), conv_src, pub, router, conc, cancel, cb)
+        calls: list[str] = []
+        r._credit_issuer = MagicMock()
+        r._credit_issuer.cancel_paced_sends.side_effect = lambda: calls.append("paced")
+        router.cancel_all_credits.side_effect = lambda: calls.append("credits")
+
+        await r._cancel_accelerated_warmup_drain(timeout=1.0)
+
+        assert calls == ["paced", "credits"]
+        r._concurrency_manager.release_stuck_slots.assert_not_called()
+
 
 class TestFixedScheduleConfigCorrection:
     """Tests for FIXED_SCHEDULE mode config correction using actual dataset size."""

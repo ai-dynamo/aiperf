@@ -1171,6 +1171,9 @@ class PhaseRunner(TaskManagerMixin):
             f"cancelled={stats.requests_cancelled}, "
             f"in_flight={stats.in_flight_requests}"
         )
+        # Turns still queued behind a lane slot give their prefill slots back
+        # now, before any forced release of stuck slots below.
+        self._credit_issuer.cancel_paced_sends()
         await self._credit_router.cancel_all_credits()
         drain_timeout = Environment.TIMING.CANCEL_DRAIN_TIMEOUT
         try:

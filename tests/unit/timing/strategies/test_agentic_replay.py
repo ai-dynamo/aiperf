@@ -3924,6 +3924,83 @@ async def test_cache_pressure_admits_every_state_at_once_and_paces_sends():
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "requests_per_lane, duration",
+    [
+        pytest.param(10, None, id="count_mode"),
+        pytest.param(None, 5.0, id="duration_mode"),
+    ],
+)  # fmt: skip
+async def test_cache_pressure_installs_admission_and_pacer_in_both_modes(
+    requests_per_lane: int | None, duration: float | None
+):
+    strategy, issuer, _ = await _burst_strategy(
+        requests_per_lane=requests_per_lane, duration=duration
+    )
+
+    issuer.set_turn_admission.assert_called_once_with(strategy._admit_cache_warmup_turn)
+    issuer.set_send_pacer.assert_called_once_with(
+        strategy._pace_burst_send, on_unsent=strategy._release_burst_slot
+    )
+
+
+@pytest.mark.asyncio
+async def test_cache_pressure_duration_mode_paces_sends_without_a_quota():
+    strategy, _, issued = await _burst_strategy(requests_per_lane=None, duration=5.0)
+    trajectory = strategy.conversation_source.trajectories[0]
+
+    await strategy._dispatch_accelerated_trajectory(trajectory, 0)
+    for _ in range(3):
+        await asyncio.sleep(0)
+
+    # All four first turns are admitted, and only the lane's two slots send.
+    assert issued == [("lane-0-root", 1), ("lane-0-child-live", 1)]
+    assert len(strategy._test_sends) == 2
+    for task in list(strategy._test_sends):
+        task.cancel()
+
+
+@pytest.mark.asyncio
+async def test_cache_pressure_unsent_turn_frees_its_lane_slot():
+    strategy, issuer, issued = await _burst_strategy(requests_per_lane=10)
+    trajectory = strategy.conversation_source.trajectories[0]
+    on_unsent = issuer.set_send_pacer.call_args.kwargs["on_unsent"]
+
+    await strategy._dispatch_accelerated_trajectory(trajectory, 0)
+    for _ in range(3):
+        await asyncio.sleep(0)
+    assert issued == [("lane-0-root", 1), ("lane-0-child-live", 1)]
+
+    # The issuer reports a turn that took a lane slot but was never sent.
+    unsent = TurnToSend(
+        conversation_id="trace_0",
+        x_correlation_id="lane-0-root",
+        turn_index=1,
+        num_turns=4,
+    )
+    on_unsent(unsent)
+    on_unsent(unsent)
+    for _ in range(3):
+        await asyncio.sleep(0)
+
+    # Exactly one slot came back: one waiting turn is sent, not two.
+    assert issued[2:] == [("lane-0-child-new-a", 0)]
+    assert strategy._burst_in_flight[0] == 2
+    for task in list(strategy._test_sends):
+        task.cancel()
+
+
+@pytest.mark.asyncio
+async def test_finalize_phase_cancels_paced_sends():
+    strategy, issuer, _ = await _burst_strategy(requests_per_lane=10)
+    issuer.cancel_paced_sends.return_value = 2
+
+    await strategy.finalize_phase()
+
+    issuer.cancel_paced_sends.assert_called_once_with()
+
+
+@pytest.mark.asyncio
 async def test_cache_pressure_quota_is_consumed_in_dispatch_order():
     strategy, _, issued = await _burst_strategy(requests_per_lane=2)
     trajectory = strategy.conversation_source.trajectories[0]

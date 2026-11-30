@@ -464,7 +464,9 @@ class AgenticReplayStrategy(AIPerfLoggerMixin):
             self._session_tree_registry.set_drain_callback(self._on_tree_drained)
         if self.config.phase == CreditPhase.WARMUP and self._cache_warmup_enabled:
             self.credit_issuer.set_turn_admission(self._admit_cache_warmup_turn)
-            self.credit_issuer.set_send_pacer(self._pace_burst_send)
+            self.credit_issuer.set_send_pacer(
+                self._pace_burst_send, on_unsent=self._release_burst_slot
+            )
         if self.config.phase == CreditPhase.PROFILING:
             self._setup_profiling_phase()
 
@@ -1053,9 +1055,10 @@ class AgenticReplayStrategy(AIPerfLoggerMixin):
         self._burst_slot_lane[key] = lane
         self._burst_in_flight[lane] += 1
 
-    def _release_burst_slot(self, credit: Credit) -> None:
-        """Free the lane slot of a returned pressure turn (every return path)."""
-        key = (credit.x_correlation_id, credit.turn_index)
+    def _release_burst_slot(self, turn: Credit | TurnToSend) -> None:
+        """Free the lane slot of a pressure turn that returned (every return
+        path) or that the issuer never sent."""
+        key = (turn.x_correlation_id, turn.turn_index)
         lane = self._burst_slot_lane.pop(key, None)
         if lane is None:
             return

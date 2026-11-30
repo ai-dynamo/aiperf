@@ -676,6 +676,170 @@ class TestSendingCompleteSignals:
 
 
 # =============================================================================
+# Test: Paced Sends
+# =============================================================================
+
+
+async def _settle() -> None:
+    """Let a paced send task and its done callback run."""
+    for _ in range(4):
+        await asyncio.sleep(0)
+
+
+class TestPacedSends:
+    """With a send pacer the send runs in a task that waits for the pacer.
+
+    A turn that never reaches the router must give back its prefill slot and
+    tell the pacer; a credit that was handed off leaves both to its return.
+    """
+
+    @pytest.fixture
+    def pace(self, credit_issuer):
+        """Install a pacer that blocks until ``pace.gate`` is set."""
+        gate = asyncio.Event()
+
+        async def pacer(turn: TurnToSend) -> None:
+            await gate.wait()
+
+        on_unsent = MagicMock()
+        credit_issuer.set_send_pacer(pacer, on_unsent=on_unsent)
+        return MagicMock(gate=gate, on_unsent=on_unsent)
+
+    async def test_send_waits_for_the_pacer(
+        self, credit_issuer, mock_router, mock_concurrency, pace
+    ) -> None:
+        assert await credit_issuer.issue_credit(make_turn(turn_index=1)) is True
+        await _settle()
+        mock_router.send_credit.assert_not_awaited()
+
+        pace.gate.set()
+        await _settle()
+
+        mock_router.send_credit.assert_awaited_once()
+        # The credit was handed off: its return releases the slots.
+        mock_concurrency.release_prefill_slot.assert_not_called()
+        pace.on_unsent.assert_not_called()
+        assert credit_issuer._paced_sends == {}
+
+    @pytest.mark.parametrize("started", [False, True])
+    async def test_cancelled_send_gives_its_slots_back(
+        self, credit_issuer, mock_router, mock_concurrency, pace, started: bool
+    ) -> None:
+        turn = make_turn(turn_index=1)
+        await credit_issuer.issue_credit(turn)
+        if started:
+            await _settle()
+
+        assert credit_issuer.cancel_paced_sends() == 1
+        pace.gate.set()
+        await _settle()
+
+        mock_router.send_credit.assert_not_awaited()
+        mock_concurrency.release_prefill_slot.assert_called_once_with(
+            CreditPhase.PROFILING
+        )
+        pace.on_unsent.assert_called_once_with(turn)
+        assert credit_issuer._paced_sends == {}
+        assert credit_issuer.cancel_paced_sends() == 0
+
+    @pytest.mark.parametrize("failing", ["pacer", "send"])
+    async def test_failed_send_is_logged_and_gives_its_slots_back(
+        self,
+        credit_issuer,
+        mock_router,
+        mock_concurrency,
+        monkeypatch: pytest.MonkeyPatch,
+        failing: str,
+    ) -> None:
+        logger = MagicMock()
+        monkeypatch.setattr("aiperf.credit.issuer._logger", logger)
+        on_unsent = MagicMock()
+        error = RuntimeError("No workers available for routing")
+        if failing == "pacer":
+            credit_issuer.set_send_pacer(
+                AsyncMock(side_effect=error), on_unsent=on_unsent
+            )
+        else:
+            credit_issuer.set_send_pacer(AsyncMock(), on_unsent=on_unsent)
+            mock_router.send_credit.side_effect = error
+        turn = make_turn(turn_index=1)
+
+        # The failure is in the task, so the caller still sees True.
+        assert await credit_issuer.issue_credit(turn) is True
+        await _settle()
+
+        logger.error.assert_called_once()
+        assert "No workers available" in logger.error.call_args.args[0]
+        mock_concurrency.release_prefill_slot.assert_called_once_with(
+            CreditPhase.PROFILING
+        )
+        on_unsent.assert_called_once_with(turn)
+
+    async def test_send_queued_when_issuing_stops_is_dropped(
+        self, credit_issuer, mock_router, mock_concurrency, pace
+    ) -> None:
+        turn = make_turn(turn_index=1)
+        await credit_issuer.issue_credit(turn)
+        await _settle()
+
+        credit_issuer.mark_sending_complete()
+        pace.gate.set()
+        await _settle()
+
+        mock_router.send_credit.assert_not_awaited()
+        mock_concurrency.release_prefill_slot.assert_called_once_with(
+            CreditPhase.PROFILING
+        )
+        pace.on_unsent.assert_called_once_with(turn)
+
+    async def test_failure_after_handoff_does_not_release_twice(
+        self,
+        credit_issuer,
+        mock_router,
+        mock_concurrency,
+        monkeypatch: pytest.MonkeyPatch,
+        pace,
+    ) -> None:
+        logger = MagicMock()
+        monkeypatch.setattr("aiperf.credit.issuer._logger", logger)
+        credit_issuer.replay_gate.observe_issued = AsyncMock(
+            side_effect=RuntimeError("after handoff")
+        )
+        pace.gate.set()
+
+        await credit_issuer.issue_credit(make_turn(turn_index=1))
+        await _settle()
+
+        mock_router.send_credit.assert_awaited_once()
+        logger.error.assert_called_once()
+        mock_concurrency.release_prefill_slot.assert_not_called()
+        pace.on_unsent.assert_not_called()
+
+    async def test_handed_off_send_is_not_cancelled(
+        self, credit_issuer, mock_router, mock_concurrency, pace
+    ) -> None:
+        handed_off = asyncio.Event()
+        finish = asyncio.Event()
+
+        async def observe_issued(credit) -> None:
+            handed_off.set()
+            await finish.wait()
+
+        credit_issuer.replay_gate.observe_issued = observe_issued
+        pace.gate.set()
+        await credit_issuer.issue_credit(make_turn(turn_index=1))
+        await asyncio.wait_for(handed_off.wait(), timeout=1.0)
+
+        assert credit_issuer.cancel_paced_sends() == 0
+        finish.set()
+        await _settle()
+
+        mock_concurrency.release_prefill_slot.assert_not_called()
+        pace.on_unsent.assert_not_called()
+        assert credit_issuer._paced_sends == {}
+
+
+# =============================================================================
 # Test: Cancellation Policy Integration
 # =============================================================================
 
