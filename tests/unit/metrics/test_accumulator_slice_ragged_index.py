@@ -61,10 +61,12 @@ def test_slice_ragged_index_matches_per_slice_mask(n_bins: int) -> None:
     rng = np.random.default_rng(3)
     # Records in no slice (-1) and a record past the index's range must drop out.
     record_bin = rng.integers(-1, min(n_bins, 6), size=29).astype(np.int32)
+    backend = acc.column_store.ragged("inter_token_latency")
+    # Values in the last slice need slice keys wide enough for n_bins.
+    record_bin[backend.record_indices[0]] = n_bins - 1
 
     index = acc._build_slice_ragged_index(record_bin, n_bins)
 
-    backend = acc.column_store.ragged("inter_token_latency")
     order, bounds = index["inter_token_latency"]
     assert order.dtype == np.int32
     assert len(bounds) == n_bins + 1

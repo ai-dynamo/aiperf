@@ -24,7 +24,7 @@ BoolArray = NDArray[np.bool_]
 
 
 def _window_durations(
-    sorted_ts: FloatArray, lo: int, hi: int, window_start: float, window_end: float
+    sorted_ts: FloatArray, *, lo: int, hi: int, window_start: float, window_end: float
 ) -> FloatArray:
     """Durations of the segments [window_start, ts[lo], ..., ts[hi-1], window_end].
 
@@ -57,7 +57,9 @@ def _build_clipped_segments(
     # implicit zero before the first event) holds from window_start.
     lo = int(np.searchsorted(sorted_ts, window_start, side="right"))
     hi = int(np.searchsorted(sorted_ts, window_end, side="left"))
-    durations = _window_durations(sorted_ts, lo, hi, window_start, window_end)
+    durations = _window_durations(
+        sorted_ts, lo=lo, hi=hi, window_start=window_start, window_end=window_end
+    )
     seg_values = values[lo - 1 : hi] if lo > 0 else np.concatenate(([0.0], values[:hi]))
     mask = durations > 0
     return durations[mask], seg_values[mask]
@@ -168,7 +170,9 @@ class ActiveCurve:
         grid = self.grid
         lo = int(np.searchsorted(grid, window_start, side="right"))
         hi = int(np.searchsorted(grid, window_end, side="left"))
-        durations = _window_durations(grid, lo, hi, window_start, window_end)
+        durations = _window_durations(
+            grid, lo=lo, hi=hi, window_start=window_start, window_end=window_end
+        )
 
         # The segment starting at window_start holds the value of the last
         # grid point at or before it; the rest start at grid points.
