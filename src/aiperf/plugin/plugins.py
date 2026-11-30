@@ -941,7 +941,7 @@ if TYPE_CHECKING:
     from aiperf.orchestrator.convergence.base import ConvergenceCriterion
     from aiperf.orchestrator.search_planner.base import SearchPlanner
     from aiperf.plot.core.plot_type_handlers import PlotTypeHandlerProtocol
-    from aiperf.plugin.enums import APIRouterType, AccumulatorType, AccuracyBenchmarkType, AccuracyGraderType, AnalyzerType, ArrivalPattern, CommClientType, CommunicationBackend, ComposerType, ConsoleExporterType, ConvergenceCriterionType, CustomDatasetType, DataExporterType, DatasetBackingStoreType, DatasetClientStoreType, DatasetSamplingStrategy, DatasetSourceScheme, EndpointType, GPUTelemetryCollectorType, PlotType, PluginType, PluginTypeStr, PublicDatasetType, RampType, RecordObserverType, RecordProcessorType, RequestSignerType, SearchPlannerType, SearchRecipePostProcessType, SearchRecipeType, ServiceRunType, ServiceType, SpecDecodeAdapterType, StreamExporterType, TimingMode, TransportType, UIType, URLSelectionStrategy, ZMQProxyType
+    from aiperf.plugin.enums import APIRouterType, AccumulatorType, AccuracyBenchmarkType, AccuracyGraderType, AnalyzerType, ArrivalPattern, CommClientType, CommunicationBackend, ComposerType, ConsoleExporterType, ConvergenceCriterionType, CustomDatasetType, DataExporterType, DatasetBackingStoreType, DatasetClientStoreType, DatasetSamplingStrategy, DatasetSourceScheme, EndpointType, GPUTelemetryCollectorType, PlotType, PluginType, PluginTypeStr, PublicDatasetType, RampType, RecordObserverType, RecordProcessorType, RequestSignerType, SearchPlannerType, SearchRecipePostProcessType, SearchRecipeType, ServiceRunType, ServiceType, SpecDecodeAdapterType, StreamExporterType, TimingMode, ToolExecutorType, TransportType, UIType, URLSelectionStrategy, ZMQProxyType
     from aiperf.post_processors.protocols import RecordObserverProtocol, RecordProcessorProtocol
     from aiperf.search_recipes._base import SearchRecipe
     from aiperf.search_recipes.post_process import PostProcessHandler
@@ -952,6 +952,7 @@ if TYPE_CHECKING:
     from aiperf.timing.url_samplers import URLSelectionStrategyProtocol
     from aiperf.transports.base_transports import TransportProtocol
     from aiperf.ui.protocols import AIPerfUIProtocol
+    from aiperf.workers.tool_executor import ToolExecutorProtocol
     from aiperf.zmq.zmq_proxy_base import BaseZMQProxy
     from typing import Literal, overload
     # </generated-imports>
@@ -964,6 +965,10 @@ if TYPE_CHECKING:
     def get_class(category: Literal[PluginType.TIMING_STRATEGY, "timing_strategy"], name_or_class_path: TimingMode | str) -> type[TimingStrategyProtocol]: ...
     @overload
     def iter_all(category: Literal[PluginType.TIMING_STRATEGY, "timing_strategy"]) -> Iterator[tuple[PluginEntry, type[TimingStrategyProtocol]]]: ...
+    @overload
+    def get_class(category: Literal[PluginType.TOOL_EXECUTOR, "tool_executor"], name_or_class_path: ToolExecutorType | str) -> type[ToolExecutorProtocol]: ...
+    @overload
+    def iter_all(category: Literal[PluginType.TOOL_EXECUTOR, "tool_executor"]) -> Iterator[tuple[PluginEntry, type[ToolExecutorProtocol]]]: ...
     @overload
     def get_class(category: Literal[PluginType.ARRIVAL_PATTERN, "arrival_pattern"], name_or_class_path: ArrivalPattern | str) -> type[IntervalGeneratorProtocol]: ...
     @overload

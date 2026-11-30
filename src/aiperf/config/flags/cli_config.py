@@ -1481,6 +1481,21 @@ class CLIConfig(BaseConfig):
     ##############################################################################
     # Live Tools
     ##############################################################################
+    live_tools_executor: Annotated[
+        str | None,
+        Field(
+            default=None,
+            description="The tool_executor plugin that owns the gaps between a "
+            "session's turns (default dynamo_sandbox, registered by the "
+            "dynamo-sandbox package; recorded_delay is built in). Maps to "
+            "`live_tools.executor`.",
+        ),
+        CLIParameter(
+            name=("--live-tools-executor",),
+            group=Groups.LIVE_TOOLS,
+        ),
+    ] = None
+
     live_tools_driver: Annotated[
         str | None,
         Field(

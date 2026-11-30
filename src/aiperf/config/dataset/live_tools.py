@@ -1,8 +1,9 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 
-"""Live-tool mode: run a recorded agent session's tool calls in a sandbox
-instead of waiting out each turn's recorded delay.
+"""Live-tool mode: a ``tool_executor`` plugin owns the gap between a recorded
+session's turns, for example running the session's recorded tool calls in a
+sandbox instead of waiting out each turn's recorded delay.
 
 The ``agentperf`` and ``dag_jsonl`` file loaders provide the recorded calls
 (the flat and the DAG AgentPerf v2 sets). Every consumer
@@ -23,13 +24,25 @@ LIVE_TOOLS_FORMATS = ("agentperf", "dag_jsonl")
 
 
 class LiveToolsConfig(BaseConfig):
-    """Where and how a session's recorded tool calls run."""
+    """Which tool executor owns the gaps between turns, and how its sandboxes
+    run the recorded tool calls."""
 
     model_config = ConfigDict(extra="forbid")
 
-    driver: Annotated[
+    executor: Annotated[
         str,
         Field(
+            default="dynamo_sandbox",
+            description="The tool_executor plugin that owns the gaps between a "
+            "session's turns: dynamo_sandbox (registered by the dynamo-sandbox "
+            "package) runs the recorded tool calls in sandboxes; recorded_delay "
+            "waits each turn's recorded delay in the worker.",
+        ),
+    ]
+    driver: Annotated[
+        str | None,
+        Field(
+            default=None,
             description="dynamo.sandbox driver that runs the calls: a built-in name "
             "(runc, gvisor, docker, noop) or module:Class. Each worker runs its own "
             "sandbox service in process; runc and gvisor need AIPerf to run under "
@@ -46,8 +59,9 @@ class LiveToolsConfig(BaseConfig):
         ),
     ]
     image: Annotated[
-        str,
+        str | None,
         Field(
+            default=None,
             description="Image template of a session's sandbox, for example "
             "``dir:/stage/rootfs/{repo}``: ``{repo}`` and ``{repo_lower}`` are the "
             "repository named by the session's working directory "
@@ -112,7 +126,9 @@ class LiveToolsConfig(BaseConfig):
 
     @field_validator("image")
     @classmethod
-    def _image_placeholders_are_known(cls, image: str) -> str:
+    def _image_placeholders_are_known(cls, image: str | None) -> str | None:
+        if image is None:
+            return None
         try:
             image.format(repo="r", repo_lower="r", id="i")
         except (KeyError, IndexError, ValueError) as e:

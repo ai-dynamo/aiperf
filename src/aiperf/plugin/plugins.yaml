@@ -578,6 +578,15 @@ dataset_composer:
 # Custom dataset loaders parse different JSONL file formats into conversations.
 # Auto-detection: the custom composer tries loaders in priority order based on can_load().
 # =============================================================================
+tool_executor:
+  recorded_delay:
+    class: aiperf.workers.tool_executor:RecordedDelayExecutor
+    description: |
+      Waits each turn's recorded delay in the worker, the pause the timing
+      strategy would have made. A reference for executors that stand in for
+      an agent's tools some other way. The dynamo-sandbox package registers
+      dynamo_sandbox, which runs the recorded tool calls in sandboxes.
+
 custom_dataset_loader:
   burst_gpt_trace:
     class: aiperf.dataset.loader.burst_gpt:BurstGPTTraceDatasetLoader

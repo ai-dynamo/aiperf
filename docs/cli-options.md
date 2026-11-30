@@ -923,6 +923,10 @@ Append the trajectory's RID digest to every media `uuid`, so a replay cannot hit
 
 ### Live Tools
 
+#### `--live-tools-executor` `<str>`
+
+The tool_executor plugin that owns the gaps between a session's turns (default dynamo_sandbox, registered by the dynamo-sandbox package; recorded_delay is built in). Maps to `live_tools.executor`.
+
 #### `--live-tools-driver` `<str>`
 
 Turn on live-tool mode for `--custom-dataset-type agentperf`: instead of waiting each turn's recorded `tool_call_delay_ms`, run the recorded tool calls whose results the turn carries in a dynamo.sandbox sandbox (one per session, in the worker that owns the session) and record the measured time beside the recorded delay. The value is the driver: runc, gvisor, docker, noop or module:Class. Needs the dynamo-sandbox package; runc and gvisor need AIPerf to run under rootlesskit. Maps to FileDataset `live_tools.driver`.
@@ -2645,6 +2649,10 @@ Append the trajectory's RID digest to every media `uuid`, so a replay cannot hit
 
 ### Live Tools
 
+#### `--live-tools-executor` `<str>`
+
+The tool_executor plugin that owns the gaps between a session's turns (default dynamo_sandbox, registered by the dynamo-sandbox package; recorded_delay is built in). Maps to `live_tools.executor`.
+
 #### `--live-tools-driver` `<str>`
 
 Turn on live-tool mode for `--custom-dataset-type agentperf`: instead of waiting each turn's recorded `tool_call_delay_ms`, run the recorded tool calls whose results the turn carries in a dynamo.sandbox sandbox (one per session, in the worker that owns the session) and record the measured time beside the recorded delay. The value is the driver: runc, gvisor, docker, noop or module:Class. Needs the dynamo-sandbox package; runc and gvisor need AIPerf to run under rootlesskit. Maps to FileDataset `live_tools.driver`.
@@ -4361,6 +4369,10 @@ Append the trajectory's RID digest to every media `uuid`, so a replay cannot hit
 <br/>_Flag (no value required)_
 
 ### Live Tools
+
+#### `--live-tools-executor` `<str>`
+
+The tool_executor plugin that owns the gaps between a session's turns (default dynamo_sandbox, registered by the dynamo-sandbox package; recorded_delay is built in). Maps to `live_tools.executor`.
 
 #### `--live-tools-driver` `<str>`
 
@@ -6586,6 +6598,10 @@ Append the trajectory's RID digest to every media `uuid`, so a replay cannot hit
 
 ### Live Tools
 
+#### `--live-tools-executor` `<str>`
+
+The tool_executor plugin that owns the gaps between a session's turns (default dynamo_sandbox, registered by the dynamo-sandbox package; recorded_delay is built in). Maps to `live_tools.executor`.
+
 #### `--live-tools-driver` `<str>`
 
 Turn on live-tool mode for `--custom-dataset-type agentperf`: instead of waiting each turn's recorded `tool_call_delay_ms`, run the recorded tool calls whose results the turn carries in a dynamo.sandbox sandbox (one per session, in the worker that owns the session) and record the measured time beside the recorded delay. The value is the driver: runc, gvisor, docker, noop or module:Class. Needs the dynamo-sandbox package; runc and gvisor need AIPerf to run under rootlesskit. Maps to FileDataset `live_tools.driver`.
@@ -7796,7 +7812,7 @@ Explore AIPerf plugins: aiperf plugins [category] [type]
 ### `--category` `<str>`
 
 Category to explore.
-<br/>_Choices: [`accumulator`, `accuracy_benchmark`, `accuracy_grader`, `analyzer`, `api_router`, `arrival_pattern`, `communication`, `communication_client`, `console_exporter`, `convergence_criterion`, `custom_dataset_loader`, `data_exporter`, `dataset_backing_store`, `dataset_client_store`, `dataset_composer`, `dataset_sampler`, `dataset_source_resolver`, `endpoint`, `gpu_telemetry_collector`, `plot`, `public_dataset_loader`, `ramp`, `record_observer`, `record_processor`, `request_signer`, `search_planner`, `search_recipe`, `search_recipe_post_process`, `service`, `service_manager`, `spec_decode_adapter`, `stream_exporter`, `timing_strategy`, `transport`, `ui`, `url_selection_strategy`, `zmq_proxy`]_
+<br/>_Choices: [`accumulator`, `accuracy_benchmark`, `accuracy_grader`, `analyzer`, `api_router`, `arrival_pattern`, `communication`, `communication_client`, `console_exporter`, `convergence_criterion`, `custom_dataset_loader`, `data_exporter`, `dataset_backing_store`, `dataset_client_store`, `dataset_composer`, `dataset_sampler`, `dataset_source_resolver`, `endpoint`, `gpu_telemetry_collector`, `plot`, `public_dataset_loader`, `ramp`, `record_observer`, `record_processor`, `request_signer`, `search_planner`, `search_recipe`, `search_recipe_post_process`, `service`, `service_manager`, `spec_decode_adapter`, `stream_exporter`, `timing_strategy`, `tool_executor`, `transport`, `ui`, `url_selection_strategy`, `zmq_proxy`]_
 
 ### `--name` `<str>`
 

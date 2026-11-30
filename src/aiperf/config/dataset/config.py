@@ -696,6 +696,24 @@ class FileDataset(SystemPromptMixin, EndOnTruncationMixin):
                 f"live_tools (--live-tools-*) needs format {' or '.join(LIVE_TOOLS_FORMATS)} "
                 f"(--custom-dataset-type), not {self.format}."
             )
+        if self.live_tools is not None:
+            from aiperf.plugin import plugins
+            from aiperf.plugin.enums import PluginType
+
+            executor = self.live_tools.executor
+            if not plugins.has_entry(PluginType.TOOL_EXECUTOR, executor):
+                installed = ", ".join(
+                    e.name for e in plugins.list_entries(PluginType.TOOL_EXECUTOR)
+                )
+                hint = (
+                    " Install the dynamo-sandbox package, which registers it."
+                    if executor == "dynamo_sandbox"
+                    else ""
+                )
+                raise ValueError(
+                    f"live_tools: no tool_executor plugin named {executor!r} is "
+                    f"installed (installed: {installed}).{hint}"
+                )
         return self
 
     @model_validator(mode="after")

@@ -13,8 +13,19 @@ from aiperf.common.enums import ConversationContextMode
 from aiperf.common.exceptions import DatasetLoaderError
 from aiperf.config import BenchmarkConfig, BenchmarkRun
 from aiperf.dataset.loader.agentperf import AgentPerfTrajectoryLoader
+from aiperf.plugin.enums import PluginType
+from aiperf.workers.tool_executor import RecordedDelayExecutor
+from tests.harness import mock_plugin
 
 SYSTEM = {"role": "system", "content": "Working directory: /home/user/r"}
+
+
+@pytest.fixture(autouse=True)
+def _dynamo_sandbox_executor():
+    """The dynamo_sandbox tool executor comes from the dynamo-sandbox
+    package; a stand-in registers the name here."""
+    with mock_plugin(PluginType.TOOL_EXECUTOR, "dynamo_sandbox", RecordedDelayExecutor):
+        yield
 
 
 def _call(

@@ -12,6 +12,17 @@ from aiperf.config import BenchmarkConfig
 from aiperf.config.dataset.live_tools import LiveToolsConfig, live_tools_config
 from aiperf.config.flags.cli_config import CLIConfig
 from aiperf.config.flags.converter import convert_cli_to_aiperf
+from aiperf.plugin.enums import PluginType
+from aiperf.workers.tool_executor import RecordedDelayExecutor
+from tests.harness import mock_plugin
+
+
+@pytest.fixture(autouse=True)
+def _dynamo_sandbox_executor():
+    """The dynamo_sandbox tool executor comes from the dynamo-sandbox
+    package; a stand-in registers the name here."""
+    with mock_plugin(PluginType.TOOL_EXECUTOR, "dynamo_sandbox", RecordedDelayExecutor):
+        yield
 
 
 def _cli(**kwargs: Any) -> CLIConfig:
@@ -149,3 +160,22 @@ def test_live_tools_shape_routes_onto_the_file_dataset(v2_file: Path) -> None:
     live = live_tools_config(convert_cli_to_aiperf(cli).benchmark.get_default_dataset())
 
     assert live is not None and (live.cpus, live.memory_gib) == (2, 8)
+
+
+def test_live_tools_executor_alone_turns_the_mode_on(v2_file: Path) -> None:
+    cli = _file_cli(v2_file, live_tools_executor="recorded_delay")
+
+    live = live_tools_config(convert_cli_to_aiperf(cli).benchmark.get_default_dataset())
+
+    assert (
+        live is not None and live.executor == "recorded_delay" and live.driver is None
+    )
+
+
+def test_live_tools_with_an_executor_not_installed_fail_clearly(v2_file: Path) -> None:
+    cli = _file_cli(v2_file, live_tools_executor="not_installed")
+
+    with pytest.raises(
+        ValueError, match="no tool_executor plugin named 'not_installed'"
+    ):
+        convert_cli_to_aiperf(cli)

@@ -91,7 +91,6 @@ from aiperf.common.scenario.context_overflow import is_context_overflow_response
 from aiperf.config.adaptive_scale_phase import (
     sla_filters_require_first_token_observation,
 )
-from aiperf.config.dataset.live_tools import live_tools_config
 from aiperf.config.dataset.truncation import end_conversation_on_truncation_enabled
 from aiperf.credit.messages import (
     CancelCredits,
@@ -117,9 +116,9 @@ from aiperf.records.payload_retention import resolve_strip_record_payload_bytes
 from aiperf.timing.strategies.cache_bust import rid_digest
 from aiperf.workers.clock_offset_tracker import ClockOffsetTracker
 from aiperf.workers.inference_client import InferenceClient
-from aiperf.workers.live_tools import LiveToolRunner, live_tool_runner
 from aiperf.workers.return_channel_probe import probe_return_channel
 from aiperf.workers.session_manager import UserSession, UserSessionManager
+from aiperf.workers.tool_executor import ToolExecutorProtocol, tool_executor
 
 if TYPE_CHECKING:
     from aiperf.config.resolution.plan import BenchmarkRun
@@ -897,11 +896,8 @@ class Worker(BaseComponentService, ProcessHealthMixin):
             end_conversation_on_truncation_enabled(self.run.cfg.get_default_dataset())
         )
 
-        live_tools = live_tools_config(self.run.cfg.get_default_dataset())
-        self._live_tools: LiveToolRunner | None = (
-            None
-            if live_tools is None
-            else live_tool_runner(live_tools, self.service_id)
+        self._live_tools: ToolExecutorProtocol | None = tool_executor(
+            self.run, self.service_id
         )
 
         # Only used as a fallback when dataset client is not initialized

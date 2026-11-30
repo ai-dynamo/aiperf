@@ -3,6 +3,11 @@
 """Live-tool mode in the worker: run a recorded session's tool calls in a
 sandbox in place of each turn's recorded delay.
 
+``LiveToolRunner`` is a ``tool_executor`` (see ``aiperf.workers.tool_executor``)
+over any ``SandboxBackend``: a plugin pairs it with the sandboxes it runs
+calls in, so AIPerf itself depends on no sandbox runtime. The dynamo-sandbox
+package registers ``dynamo_sandbox`` this way.
+
 A turn of an agentperf session carries the results of the tool calls the
 assistant made just before it, and its recorded delay is the time those calls
 took. The worker that owns the session runs them after the previous turn's
@@ -25,14 +30,10 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
-import os
-import platform
 import re
-import tempfile
 import time
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass, field
-from pathlib import Path
 from typing import Any, Protocol
 
 import orjson
@@ -71,8 +72,9 @@ class ToolSession(Protocol):
     async def close(self) -> None: ...
 
 
-class ToolExecutor(Protocol):
-    """Creates the sandboxes of the sessions on one worker."""
+class SandboxBackend(Protocol):
+    """Creates the sandboxes of the sessions on one worker (a tool executor
+    plugin built on ``LiveToolRunner`` supplies one, e.g. dynamo-sandbox's)."""
 
     async def start(self) -> None: ...
 
@@ -88,67 +90,6 @@ class ToolExecutor(Protocol):
         ...
 
     async def close(self) -> None: ...
-
-
-class DynamoSandboxExecutor:
-    """A dynamo.sandbox service in this worker's process, with the configured driver."""
-
-    def __init__(self, config: LiveToolsConfig, worker_id: str) -> None:
-        self.config = config
-        self.worker_id = worker_id
-        self._service: Any = None
-        self._tools: Any = None
-
-    async def start(self) -> None:
-        try:
-            from dynamo.sandbox.agent_tools import AgentTools, ToolOptions
-            from dynamo.sandbox.client import LocalSandboxClient
-            from dynamo.sandbox.driver import load_driver
-            from dynamo.sandbox.service import SandboxService
-        except ImportError as e:
-            raise RuntimeError(
-                "live-tool mode needs the dynamo-sandbox package in AIPerf's "
-                f"environment: {e}"
-            ) from e
-        options = dict(self.config.driver_options)
-        # A starting driver removes sandboxes in its state directory that it
-        # does not hold, so workers sharing one would destroy each other's.
-        base = options.get("state_dir") or Path(tempfile.gettempdir()) / (
-            f"aiperf-live-tools-{os.getuid()}"
-        )
-        options["state_dir"] = str(Path(base) / re.sub(r"[^\w.-]", "_", self.worker_id))
-        self._service = SandboxService(load_driver(self.config.driver, options))
-        await self._service.start()
-        arch = "arm64" if platform.machine() in ("aarch64", "arm64") else "amd64"
-        self._tools = AgentTools(
-            LocalSandboxClient(self._service),
-            ToolOptions(
-                platform=f"linux/{arch}",
-                tool_timeout_s=self.config.timeout,
-                suspend=self.config.suspend,
-                network=self.config.network,
-                cpu_millicores=round(self.config.cpus * 1000),
-                memory_gib=self.config.memory_gib,
-            ),
-            run_id=f"aiperf-{self.worker_id}",
-        )
-
-    def session(
-        self,
-        session_id: str,
-        image: str,
-        workdir: str,
-        recorded_outputs: Iterable[str],
-    ) -> ToolSession:
-        from dynamo.sandbox.agent_tools import opencode_of
-
-        return self._tools.session(
-            session_id, image, workdir, opencode=opencode_of(recorded_outputs) or "0"
-        )
-
-    async def close(self) -> None:
-        if self._service is not None:
-            await self._service.close()
 
 
 def workdir_of(messages: list[dict[str, Any]]) -> str | None:
@@ -244,7 +185,7 @@ class _Session:
 class LiveToolRunner:
     """The live-tool sessions of one worker."""
 
-    def __init__(self, config: LiveToolsConfig, executor: ToolExecutor) -> None:
+    def __init__(self, config: LiveToolsConfig, executor: SandboxBackend) -> None:
         self.config = config
         self.executor = executor
         self._sessions: dict[str, _Session] = {}
@@ -450,8 +391,3 @@ def _call_record(record: dict[str, Any]) -> LiveToolCallRecord:
         call_id=record.get("id") or None,
         out_bytes=record.get("out_bytes"),
     )
-
-
-def live_tool_runner(config: LiveToolsConfig, worker_id: str) -> LiveToolRunner:
-    """The runner a worker uses: dynamo.sandbox in its own process."""
-    return LiveToolRunner(config, DynamoSandboxExecutor(config, worker_id))

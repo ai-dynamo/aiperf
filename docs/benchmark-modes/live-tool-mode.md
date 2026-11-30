@@ -55,7 +55,7 @@ sequenceDiagram
 
 Live-tool mode needs:
 
-- the `dynamo-sandbox` package in AIPerf's environment;
+- the `dynamo-sandbox` package in AIPerf's environment. It registers the `dynamo_sandbox` tool executor with AIPerf (see [The tool executor](#the-tool-executor-what-happens-between-turns)); without it the run stops at startup and says to install it;
 - a root filesystem for each repository the sessions work in, with the repository checked out at the commit the session expects, at `/home/user/<repo>`;
 - for the `runc` and `gvisor` drivers, AIPerf itself running under `rootlesskit`.
 
@@ -89,7 +89,8 @@ datasets:
 
 | Option | Flag | Meaning |
 |---|---|---|
-| `driver` | `--live-tools-driver` | dynamo.sandbox driver: `runc`, `gvisor`, `docker`, `noop`, or `module:Class`. Setting it turns the mode on. |
+| `executor` | `--live-tools-executor` | The `tool_executor` plugin that owns the gaps between turns: `dynamo_sandbox` (default) or `recorded_delay`, or one another package registers. Any `--live-tools-*` flag turns the mode on. |
+| `driver` | `--live-tools-driver` | dynamo.sandbox driver: `runc`, `gvisor`, `docker`, `noop`, or `module:Class`. `dynamo_sandbox` needs it and `image`. |
 | `driver_options` | `--live-tools-driver-options` | Driver options as JSON. Each worker gets its own subdirectory of `state_dir`, because a starting driver removes sandboxes in its state directory that it does not hold. |
 | `image` | `--live-tools-image` | Image template; `{repo}`, `{repo_lower}` and `{id}` (the conversation ID) are filled in. `dir:` root filesystems need no image daemon and are shared by all workers. |
 | `suspend` | `--live-tools-suspend` | `pause` or `release` the sandbox after each tool phase, while the model works; `none` by default. |
@@ -137,9 +138,34 @@ Request metrics (TTFT, latency, throughput) are measured exactly as in the defau
 
 Every call record carries the recorded `call_id` and the bytes the call printed (`out_bytes`), so a run can be compared call by call with the recording.
 
+## The tool executor: what happens between turns
+
+The gap between two turns belongs to a `tool_executor` plugin (`aiperf.workers.tool_executor.ToolExecutorProtocol`). AIPerf builds one per worker as `cls(run, worker_id)`. For each session, the worker calls it in this order:
+
+- `begin` on the session's first credit;
+- `run_before(x_correlation_id, turn, turn_index)` after each response, for the gap before the next turn (`turn.recorded_delay_ms` is the recorded pause);
+- `take` for the record of that gap, which goes on the session's next request;
+- `end` when the session is over.
+
+| Executor | From | What fills the gap |
+|---|---|---|
+| `dynamo_sandbox` | the `dynamo-sandbox` package | The session's recorded tool calls, run in a sandbox. It is `LiveToolRunner` (`aiperf.workers.live_tools`) over dynamo.sandbox. |
+| `recorded_delay` | built in | A wait of the recorded delay in the worker: the timing strategy's pause, moved to this hook. |
+
+Without live tools there is no executor, and the timing strategy waits the recorded delays as before.
+
+The hook runs in the worker, not in the timing strategy, because tool work scales with sessions. Workers are many processes, and sticky routing keeps each session, and its sandbox, on one of them. The timing manager is a single process, already busy at high concurrency.
+
+Another sandbox or tool runner plugs in the same way:
+
+1. Implement the protocol. Building on `LiveToolRunner` with your own `SandboxBackend` keeps its per-tree sessions, records and fallbacks.
+2. Register the class under `tool_executor` in your package's `plugins.yaml`.
+3. Expose that `plugins.yaml` through the `aiperf.plugins` entry point (see [Plugin system](../plugins/plugin-system.md)).
+4. Select it with `--live-tools-executor`.
+
 ## Where the sandboxes live
 
-Each worker runs its own dynamo.sandbox service in process. Sticky routing keeps every turn of a session on one worker, so the session's sandbox sits next to its state. This needs no other process and no Dynamo runtime, and it scales with `--workers-max`.
+With `dynamo_sandbox`, each worker runs its own dynamo.sandbox service in process. Sticky routing keeps every turn of a session on one worker, so the session's sandbox sits next to its state. This needs no other process and no Dynamo runtime, and it scales with `--workers-max`.
 
 The cost is that the sandbox work shares the worker's event loop with the requests the worker streams. Keep enough workers that tool phases do not crowd one loop.
 

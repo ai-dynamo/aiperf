@@ -464,6 +464,7 @@ class DagJsonlLoader(BaseFileLoader):
             extra_body=dict(t.extra) if t.extra is not None else None,
             delay=None if self._live_tools else self._delay_cap_tracker.clamp(t.delay),
             recorded_delay_ms=t.delay if self._live_tools else None,
+            timestamp=t.timestamp,
         )
 
     def _desugar_forks(self) -> None:

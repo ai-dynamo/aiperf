@@ -1633,6 +1633,7 @@ def build_dataset(
 
 
 _LIVE_TOOLS_FLAGS: tuple[tuple[str, str], ...] = (
+    ("live_tools_executor", "executor"),
     ("live_tools_driver", "driver"),
     ("live_tools_driver_options", "driver_options"),
     ("live_tools_image", "image"),
