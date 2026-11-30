@@ -2348,6 +2348,11 @@ class ChildJoinIndex(dict[str, list[ChildJoinEntry]]):
         super().clear()
         self.tracked_per_parent.clear()
 
+    def _unsupported(self, *args: Any, **kwargs: Any) -> Any:
+        raise TypeError("this mutator would bypass the per-parent count")
+
+    setdefault = update = popitem = __ior__ = _unsupported
+
 
 def any_child_tracked_for_parent(
     child_to_join: dict[str, list[ChildJoinEntry]], parent_corr: str
