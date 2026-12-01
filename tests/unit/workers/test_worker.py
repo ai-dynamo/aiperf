@@ -1589,14 +1589,12 @@ class TestFinalizeSessionResponseChaining:
             code=503, type="TransportError", message="upstream unavailable"
         )
         record.error = error
-        monkeypatch.setattr(
-            mock_worker,
-            "_finalize_session_response",
-            Mock(side_effect=RuntimeError("finalization failed")),
-        )
+        finalizer = Mock(side_effect=RuntimeError("finalization failed"))
+        monkeypatch.setattr(mock_worker, "_finalize_session_response", finalizer)
 
         await mock_worker._on_credit_drop_message_task(sample_credit_context)
 
+        finalizer.assert_called_once()
         assert emitted.call_count == 1
         assert emitted.call_args.args[0] is record
         assert record.error is error
