@@ -359,25 +359,29 @@ def test_three_level_score_is_expected_zero_based_ordinal(case, score):
 
 
 @pytest.mark.parametrize(
-    "values,choice",
+    "values,choice,error",
     [
-        ([1, "true"], True),
-        (["true", "false"], "true"),
-        ([True, "true"], 1),
-        ([True, True], True),
-        ([True], True),
-        ([True, "true", "extra"], True),
+        param([1, "true"], True, "Choice values must be strings or booleans", id="numeric-value"),
+        param(["true", "false"], "true", "Candidate types/values differ", id="wrong-values"),
+        param([True, "true"], 1, "Choice values must be strings or booleans", id="numeric-choice"),
+        param([True, True], True, "Invalid typed decision choice", id="duplicate-value"),
+        param([True], True, "Candidate types/values differ", id="missing-candidate"),
+        param([True, "true", "extra"], True, "Candidate types/values differ", id="extra-candidate"),
     ],
-)
+)  # fmt: skip
 def test_openai_choice_candidate_mismatch_is_record_error(
-    values: list[str | bool | int], choice: str | bool | int
+    values: list[str | bool | int], choice: str | bool | int, error: str
 ) -> None:
     endpoint = OpenAIDecisionsEndpoint(create_model_endpoint("decisions"))
     body = {
         "model": "test-model",
         "input": "evidence",
         "questions": [
-            {"type": "choice", "choices": [{"value": True}, {"value": "true"}]}
+            {
+                "type": "choice",
+                "instructions": "Choose",
+                "choices": [{"value": True}, {"value": "true"}],
+            }
         ],
     }
     response = {
@@ -388,14 +392,14 @@ def test_openai_choice_candidate_mismatch_is_record_error(
                 "choice": choice,
                 "confidence": 0.5,
                 "probabilities": [
-                    {"value": value, "probability": 0.5} for value in values
+                    {"value": value, "probability": 1 / len(values)} for value in values
                 ],
             }
         ],
     }
     record = create_record(body, response)
     assert endpoint.extract_response_data(record) == []
-    assert record.error is not None
+    assert error in record.error.message
 
 
 @pytest.mark.parametrize(
@@ -425,7 +429,11 @@ def test_openai_score_distribution_binds_values_to_ordinals(
         "model": "test-model",
         "input": "evidence",
         "questions": [
-            {"type": "score", "levels": [{"label": label} for label in labels]}
+            {
+                "type": "score",
+                "instructions": "Rate",
+                "levels": [{"label": label} for label in labels],
+            }
         ],
     }
     answer = {
@@ -472,7 +480,9 @@ def test_refusal_name_must_match_request():
     body = {
         "model": "test-model",
         "input": "evidence",
-        "questions": [{"type": "predicate", "name": "expected"}],
+        "questions": [
+            {"type": "predicate", "name": "expected", "instructions": "Useful?"}
+        ],
     }
     response = {
         "model": "test-model",
@@ -491,7 +501,9 @@ def test_named_questions_require_echoed_answer_names(kind: str) -> None:
     request = {
         "model": "test-model",
         "input": "evidence",
-        "questions": [{"type": "predicate", "name": "department"}],
+        "questions": [
+            {"type": "predicate", "name": "department", "instructions": "Useful?"}
+        ],
     }
     answer: dict[str, Any] = {"type": kind}
     if kind == "predicate":
@@ -552,6 +564,36 @@ def test_question_instructions_remain_text_only(
         body["questions"][0]["levels"] = [{"label": "low"}, {"label": "high"}]
     info = create_request_info(endpoint.model_endpoint, turns=[Turn(raw_payload=body)])
     if valid:
+        assert endpoint.get_endpoint_headers(info) == {}
+    else:
+        with pytest.raises(ValueError, match="text content"):
+            endpoint.get_endpoint_headers(info)
+
+
+@pytest.mark.parametrize(
+    "kind", [param("predicate", id="predicate"), param("choice", id="choice"), param("score", id="score")],
+)  # fmt: skip
+def test_question_instructions_required_only_for_openai(
+    case: DecisionCase, kind: str
+) -> None:
+    endpoint, body, _ = case
+    question: dict[str, Any] = {
+        "type": "noul" if endpoint.systemone and kind == "predicate" else kind,
+    }
+    if kind == "choice":
+        if endpoint.systemone:
+            question["criteria"] = {"yes": "Yes", "no": "No"}
+        else:
+            question["choices"] = [{"value": True}, {"value": False}]
+    elif kind == "score":
+        question["criteria" if endpoint.systemone else "levels"] = (
+            ["low", "high"]
+            if endpoint.systemone
+            else [{"label": "low"}, {"label": "high"}]
+        )
+    body["questions"] = {"q": question} if endpoint.systemone else [question]
+    info = create_request_info(endpoint.model_endpoint, turns=[Turn(raw_payload=body)])
+    if endpoint.systemone:
         assert endpoint.get_endpoint_headers(info) == {}
     else:
         with pytest.raises(ValueError, match="text content"):
@@ -621,6 +663,12 @@ def test_explicit_non_object_usage_is_unknown(case: DecisionCase, usage: Any) ->
         param({"input_tokens": 10, "input_tokens_details": {"cached_tokens": None}}, {"input_tokens": 10}, id="null-detail-counter"),
         param({"input_tokens": 10, "input_tokens_details": {"cached_tokens": 1.5}}, {"input_tokens": 10}, id="float-detail-counter"),
         param({"input_tokens": 10, "input_tokens_details": {"cached_tokens": 2, "cache_write_tokens": None}}, {"input_tokens": 10, "input_tokens_details": {"cached_tokens": 2}}, id="partial-details"),
+        param({"input_tokens": 10, "total_tokens": 10, "output_tokens_details": {"reasoning_tokens": 1}}, {"input_tokens": 10, "total_tokens": 10}, id="reasoning-exceeds-derived-output-bound"),
+        param({"input_tokens": 10, "total_tokens": 11, "output_tokens_details": {"reasoning_tokens": 1}}, {"input_tokens": 10, "total_tokens": 11, "output_tokens_details": {"reasoning_tokens": 1}}, id="reasoning-within-derived-output-bound"),
+        param({"input_tokens": 10, "total_tokens": 10, "output_tokens_details": {"reasoning_tokens": 0}}, {"input_tokens": 10, "total_tokens": 10, "output_tokens_details": {"reasoning_tokens": 0}}, id="measured-zero-reasoning-at-derived-bound"),
+        param({"input_tokens": 10, "total_tokens": 5, "output_tokens_details": {"reasoning_tokens": 1}}, {"input_tokens": 10, "output_tokens_details": {"reasoning_tokens": 1}}, id="invalid-total-does-not-bound-reasoning"),
+        param({"output_tokens": 1, "total_tokens": 1, "input_tokens_details": {"cached_tokens": 1, "cache_write_tokens": 2}}, {"output_tokens": 1, "total_tokens": 1}, id="cache-details-exceed-derived-input-bound"),
+        param({"output_tokens": 1, "total_tokens": 3, "input_tokens_details": {"cached_tokens": 1, "cache_write_tokens": 2}}, {"output_tokens": 1, "total_tokens": 3, "input_tokens_details": {"cached_tokens": 1, "cache_write_tokens": 2}}, id="cache-details-within-derived-input-bound"),
     ],
 )  # fmt: skip
 def test_partial_usage_preserves_known_counts(
@@ -635,6 +683,76 @@ def test_partial_usage_preserves_known_counts(
     if parsed[0].usage is not None and "output_tokens" not in expected:
         assert parsed[0].usage.completion_tokens is None
     assert parsed[0].data.body == response
+
+
+@pytest.mark.parametrize(
+    "probabilities,selected,valid",
+    [
+        param({"yes": 0.9, "no": 0.1}, "no", False, id="nonmodal-choice"),
+        param({"yes": 0.9, "no": 0.1}, "yes", True, id="modal-choice"),
+        param({"yes": 0.5, "no": 0.5}, "no", True, id="exact-tie"),
+        param({"yes": 0.5000002, "no": 0.4999998}, "no", True, id="within-tolerance"),
+        param({"yes": 0.500001, "no": 0.499999}, "no", False, id="outside-tolerance"),
+    ],
+)  # fmt: skip
+def test_systemone_choice_must_be_highest_probability(
+    probabilities: dict[str, float], selected: str, valid: bool
+) -> None:
+    endpoint = SystemOneEndpoint(create_model_endpoint("systemone"))
+    response = {
+        "model": "test-model",
+        "answers": {
+            "q": {
+                "type": "choice",
+                "choice": selected,
+                "confidence": 0.5,
+                "probabilities": probabilities,
+            }
+        },
+    }
+    wire = create_mock_response(json_data=response)
+    if valid:
+        assert endpoint.parse_response(wire).data.body == response
+    else:
+        with pytest.raises(ValueError, match="highest-probability"):
+            endpoint.parse_response(wire)
+
+
+@pytest.mark.parametrize(
+    "probabilities,score,valid",
+    [
+        param([1.0, 0.0], -0.0000005, False, id="below-lower-bound"),
+        param([0.0, 1.0], 1.0000005, False, id="above-upper-bound"),
+        param([1.0, 0.0], 0.0, True, id="exact-lower-bound"),
+        param([0.0, 1.0], 1.0, True, id="exact-upper-bound"),
+        param([1.0, 0.0], 0.0000005, True, id="in-range-formula-tolerance"),
+    ],
+)  # fmt: skip
+def test_score_range_is_independent_of_formula_tolerance(
+    case: DecisionCase, probabilities: list[float], score: float, valid: bool
+) -> None:
+    endpoint, _, response = case
+    answer = {
+        "type": "score",
+        "score": score,
+        "confidence": 0.5,
+        "probabilities": [
+            {"value": i, "label": str(i), "probability": probability}
+            for i, probability in enumerate(probabilities)
+        ],
+    }
+    if endpoint.systemone:
+        answer["probabilities"] = {
+            str(i): probability for i, probability in enumerate(probabilities)
+        }
+        answer["legend"] = {"0": "0", "1": "1"}
+    response["answers"] = {"q": answer} if endpoint.systemone else [answer]
+    wire = create_mock_response(json_data=response)
+    if valid:
+        assert endpoint.parse_response(wire).data.body == response
+    else:
+        with pytest.raises(ValueError, match="expected ordinal"):
+            endpoint.parse_response(wire)
 
 
 def test_nested_response_copy_failure_is_record_error(case: DecisionCase) -> None:
@@ -656,7 +774,11 @@ def test_openai_choice_probabilities_can_be_reordered() -> None:
         "model": "test-model",
         "input": "evidence",
         "questions": [
-            {"type": "choice", "choices": [{"value": True}, {"value": "true"}]}
+            {
+                "type": "choice",
+                "instructions": "Choose",
+                "choices": [{"value": True}, {"value": "true"}],
+            }
         ],
     }
     response = {
@@ -870,7 +992,10 @@ def test_openai_answer_arrays_remain_positional():
     body = {
         "model": "test-model",
         "input": "evidence",
-        "questions": [{"type": "predicate", "name": name} for name in ("z", "a")],
+        "questions": [
+            {"type": "predicate", "name": name, "instructions": "Useful?"}
+            for name in ("z", "a")
+        ],
     }
     response = {
         "model": "test-model",

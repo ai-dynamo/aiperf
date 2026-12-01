@@ -154,8 +154,8 @@ class _DecisionEndpoint(BaseEndpoint):
                 in ("noul" if self.systemone else "predicate", "choice", "score"),
                 "Unsupported decision question",
             )
-            if not self.systemone and "instructions" in question:
-                _require_text_content(question["instructions"])
+            if not self.systemone:
+                _require_text_content(question.get("instructions"))
             if question["type"] == "choice":
                 choices = question.get("criteria" if self.systemone else "choices")
                 _require(
@@ -236,12 +236,20 @@ class _DecisionEndpoint(BaseEndpoint):
             ):
                 details = reported_usage.get(detail_key)
                 if isinstance(details, dict):
+                    limit = usage.get(limit_key)
+                    other_key = (
+                        "output_tokens"
+                        if limit_key == "input_tokens"
+                        else "input_tokens"
+                    )
+                    if limit is None and {"total_tokens", other_key} <= usage.keys():
+                        limit = usage["total_tokens"] - usage[other_key]
                     measured = {
                         key: count
                         for key in fields
                         if type(count := details.get(key)) is int
                         and count >= 0
-                        and (limit_key not in usage or count <= usage[limit_key])
+                        and (limit is None or count <= limit)
                     }
                     if measured:
                         usage[detail_key] = measured
@@ -308,6 +316,11 @@ class _DecisionEndpoint(BaseEndpoint):
                 and _identity(answer.get("choice")) in identities,
                 "Invalid typed decision choice",
             )
+            if self.systemone:
+                _require(
+                    values[answer["choice"]] >= max(probabilities) - 1e-6,
+                    "System One choice is not the highest-probability option",
+                )
         else:
             if self.systemone:
                 legend = answer.get("legend")
@@ -334,6 +347,7 @@ class _DecisionEndpoint(BaseEndpoint):
             _require(
                 type(score) in (int, float)
                 and is_finite_value(score)
+                and 0 <= score <= len(probabilities) - 1
                 and abs(
                     score
                     - sum(
