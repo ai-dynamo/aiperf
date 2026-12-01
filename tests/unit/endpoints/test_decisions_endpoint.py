@@ -562,6 +562,12 @@ def test_image_request_fields_rejected_before_dispatch(
     [
         param("Useful?", True, id="string"),
         param([{"type": "input_text", "text": "Useful?"}], True, id="text-parts"),
+        param([{"type": "input_json", "data": {"urgent": True}}], True, id="json-object"),
+        param([{"type": "input_json", "data": [{"urgent": True}]}], True, id="json-objects"),
+        param([{"type": "input_json", "data": []}], True, id="empty-json-objects"),
+        param([{"type": "input_json", "data": [True]}], False, id="json-scalar-array"),
+        param([{"type": "input_json", "data": True}], False, id="json-scalar"),
+        param([{"type": "input_json"}], False, id="missing-json-data"),
         param([], False, id="empty-instruction-parts"),
         param([{"type": "input_image", "image_url": "data:image/png;base64,AA=="}], False, id="image"),
         param([{"type": "input_text", "text": "Useful?"}, {"type": "input_image", "image_url": "https://example.com/image.png"}], False, id="mixed"),
@@ -633,6 +639,43 @@ def test_openai_user_message_allows_empty_text_content(content: Any) -> None:
     info = create_request_info(endpoint.model_endpoint, turns=[Turn(raw_payload=body)])
     assert endpoint.get_endpoint_headers(info) == {}
     assert body == original
+
+
+@pytest.mark.parametrize("content,valid", [
+    param([{"type": "input_json", "data": {"department": "billing"}}], True, id="json-object"),
+    param([{"type": "input_json", "data": [{"department": "billing"}]}], True, id="json-objects"),
+    param([{"type": "input_json", "data": []}], True, id="empty-json-objects"),
+    param([{"type": "input_json", "data": [True]}], False, id="json-scalar-array"),
+    param([{"type": "input_json", "data": "billing"}], False, id="json-string"),
+    param([{"type": "input_json", "data": None}], False, id="json-null"),
+    param([{"type": "input_json"}], False, id="missing-json-data"),
+])  # fmt: skip
+def test_openai_user_message_json_content(content: Any, valid: bool) -> None:
+    endpoint = OpenAIDecisionsEndpoint(create_model_endpoint("decisions"))
+    body = {
+        "model": "test-model",
+        "input": [{"role": "user", "content": content}],
+        "questions": [{"type": "predicate", "instructions": "Useful?"}],
+    }
+    original = deepcopy(body)
+    info = create_request_info(endpoint.model_endpoint, turns=[Turn(raw_payload=body)])
+    if valid:
+        assert endpoint.get_endpoint_headers(info) == {}
+    else:
+        with pytest.raises(ValueError, match="text content"):
+            endpoint.get_endpoint_headers(info)
+    assert body == original
+
+
+def test_openai_empty_input_list() -> None:
+    endpoint = OpenAIDecisionsEndpoint(create_model_endpoint("decisions"))
+    body = {
+        "model": "test-model",
+        "input": [],
+        "questions": [{"type": "predicate", "instructions": "Useful?"}],
+    }
+    info = create_request_info(endpoint.model_endpoint, turns=[Turn(raw_payload=body)])
+    assert endpoint.get_endpoint_headers(info) == {}
 
 
 @pytest.mark.parametrize("instructions,valid", [

@@ -40,18 +40,24 @@ def _identity(value: Any) -> tuple[type, Any]:
     return type(value), value
 
 
+def _is_text_part(part: Any) -> bool:
+    if not isinstance(part, dict):
+        return False
+    if part.get("type") == "input_text":
+        return isinstance(part.get("text"), str)
+    return part.get("type") == "input_json" and (
+        isinstance(data := part.get("data"), dict)
+        or (isinstance(data, list) and all(isinstance(item, dict) for item in data))
+    )
+
+
 def _require_text_content(content: Any, *, allow_empty: bool = False) -> None:
     _require(
         isinstance(content, str)
         or (
             isinstance(content, list)
             and (allow_empty or bool(content))
-            and all(
-                isinstance(part, dict)
-                and part.get("type") == "input_text"
-                and isinstance(part.get("text"), str)
-                for part in content
-            )
+            and all(_is_text_part(part) for part in content)
         ),
         "Only text content is supported",
     )
@@ -133,7 +139,7 @@ class _DecisionEndpoint(BaseEndpoint):
         _require(isinstance(evidence, (str, dict, list)), "Missing decision evidence")
         if not self.systemone and not isinstance(evidence, str):
             _require(
-                isinstance(evidence, list) and bool(evidence),
+                isinstance(evidence, list),
                 "OpenAI input must be text or user messages",
             )
             for message in evidence:
