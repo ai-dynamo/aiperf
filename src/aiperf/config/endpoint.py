@@ -944,10 +944,20 @@ class EndpointConfig(BaseConfig):
 
     @model_validator(mode="after")
     def _validate_request_content_type(self) -> Self:
-        """Auto-select multipart for endpoints that declare requires_form_data."""
+        """Validate endpoint metadata requirements and auto-select multipart."""
+        from aiperf.common.environment import Environment
         from aiperf.plugin import plugins
 
         metadata = plugins.get_endpoint_metadata(self.type)
+        if (
+            metadata.requires_request_payload
+            and Environment.RECORD.STRIP_PAYLOAD_BYTES is True
+        ):
+            raise ValueError(
+                f"Endpoint type '{self.type}' requires request payload bytes for "
+                "response validation. Unset AIPERF_RECORD_STRIP_PAYLOAD_BYTES "
+                "or set it to false; true would disable required validation."
+            )
         requires_form_data = getattr(metadata, "requires_form_data", False)
 
         if self.request_content_type is None:

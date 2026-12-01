@@ -22,6 +22,7 @@ import pytest
 from pytest import param
 
 from aiperf.common.enums import ModelSelectionStrategy
+from aiperf.common.environment import Environment
 from aiperf.common.models.model_endpoint_info import (
     EndpointInfo,
     ModelEndpointInfo,
@@ -29,7 +30,9 @@ from aiperf.common.models.model_endpoint_info import (
     ModelListInfo,
 )
 from aiperf.config.endpoint import EndpointConfig, EndpointDefaults
+from aiperf.config.flags.cli_config import CLIConfig
 from aiperf.plugin.enums import EndpointType, TransportType
+from tests.unit.conftest import make_run_from_cli
 
 
 def test_endpoint_config_normalizes_schemeless_urls() -> None:
@@ -40,6 +43,78 @@ def test_endpoint_config_normalizes_schemeless_urls() -> None:
 def test_endpoint_config_timeout_uses_endpoint_default() -> None:
     endpoint = EndpointConfig(urls=["http://localhost:8000"])
     assert endpoint.timeout == EndpointDefaults.TIMEOUT
+
+
+def _endpoint_config(endpoint_type: str, resolve_run: bool) -> EndpointConfig:
+    if resolve_run:
+        return make_run_from_cli(
+            CLIConfig(model_names=["test-model"], endpoint_type=endpoint_type)
+        ).cfg.endpoint
+    return EndpointConfig(urls=["http://localhost:8000"], type=endpoint_type)
+
+
+@pytest.mark.parametrize("endpoint_type", [
+    param("decisions", id="decisions"),
+    param("systemone", id="systemone"),
+])  # fmt: skip
+@pytest.mark.parametrize("resolve_run", [
+    param(False, id="endpoint"),
+    param(True, id="run"),
+])  # fmt: skip
+def test_required_payload_rejects_forced_stripping_at_config_validation(
+    monkeypatch: pytest.MonkeyPatch, endpoint_type: str, resolve_run: bool
+) -> None:
+    monkeypatch.setenv("AIPERF_RECORD_STRIP_PAYLOAD_BYTES", "true")
+    monkeypatch.setattr(Environment, "RECORD", type(Environment.RECORD)())
+
+    with pytest.raises(ValueError, match="AIPERF_RECORD_STRIP_PAYLOAD_BYTES"):
+        _endpoint_config(endpoint_type, resolve_run)
+
+
+@pytest.mark.parametrize("endpoint_type", [
+    param("decisions", id="decisions"),
+    param("systemone", id="systemone"),
+])  # fmt: skip
+@pytest.mark.parametrize("setting", [
+    param(False, id="retain"),
+    param(None, id="automatic"),
+])  # fmt: skip
+@pytest.mark.parametrize("resolve_run", [
+    param(False, id="endpoint"),
+    param(True, id="run"),
+])  # fmt: skip
+def test_required_payload_allows_retention_and_auto_detection(
+    monkeypatch: pytest.MonkeyPatch,
+    endpoint_type: str,
+    setting: bool | None,
+    resolve_run: bool,
+) -> None:
+    monkeypatch.setattr(Environment.RECORD, "STRIP_PAYLOAD_BYTES", setting)
+
+    endpoint = _endpoint_config(endpoint_type, resolve_run)
+
+    assert endpoint.type == endpoint_type
+    assert Environment.RECORD.STRIP_PAYLOAD_BYTES is setting
+
+
+@pytest.mark.parametrize("setting", [
+    param(True, id="strip"),
+    param(False, id="retain"),
+    param(None, id="automatic"),
+])  # fmt: skip
+@pytest.mark.parametrize("resolve_run", [
+    param(False, id="endpoint"),
+    param(True, id="run"),
+])  # fmt: skip
+def test_chat_preserves_payload_stripping_settings(
+    monkeypatch: pytest.MonkeyPatch, setting: bool | None, resolve_run: bool
+) -> None:
+    monkeypatch.setattr(Environment.RECORD, "STRIP_PAYLOAD_BYTES", setting)
+
+    endpoint = _endpoint_config("chat", resolve_run)
+
+    assert endpoint.type == EndpointType.CHAT
+    assert Environment.RECORD.STRIP_PAYLOAD_BYTES is setting
 
 
 def test_uuid_and_strip_rejects_non_chat_endpoint() -> None:
