@@ -194,7 +194,7 @@ class TestLoadDataset:
         loader = _make_loader(path)
         loader.warning = Mock()
 
-        conversations = loader.load_conversations()
+        conversations = loader.convert_to_conversations(loader.load_dataset())
 
         assert len(conversations) == 2
         loader.warning.assert_called_once_with(
@@ -212,7 +212,7 @@ class TestLoadDataset:
         loader = _make_loader(str(path))
         loader.warning = Mock()
 
-        assert len(loader.load_conversations()) == 2
+        assert len(loader.convert_to_conversations(loader.load_dataset())) == 2
         loader.warning.assert_called_once_with(
             "Skipping BurstGPT row at CSV line 3: Response tokens must be an integer"
         )
