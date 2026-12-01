@@ -921,10 +921,36 @@ def test_option_count_limits_are_dialect_specific(
     original = deepcopy(body)
     info = create_request_info(endpoint.model_endpoint, turns=[Turn(raw_payload=body)])
     valid = (
-        count >= 1
-        if endpoint.systemone
-        else 2 <= count <= (255 if kind == "choice" else 10)
+        (1 if endpoint.systemone else 2) <= count <= (255 if kind == "choice" else 10)
     )
+    if valid:
+        assert endpoint.get_endpoint_headers(info) == {}
+        assert endpoint.format_payload(info) == original
+    else:
+        with pytest.raises(ValueError):
+            endpoint.get_endpoint_headers(info)
+        with pytest.raises(ValueError):
+            endpoint.format_payload(info)
+    assert body == original
+
+
+@pytest.mark.parametrize("count", [0, 1, 400, 401])
+@pytest.mark.parametrize("mmap_payload", [False, True], ids=["raw", "mmap"])
+def test_question_count_limits_are_dialect_specific(
+    case: DecisionCase, count: int, mmap_payload: bool
+) -> None:
+    endpoint, body, _ = case
+    if endpoint.systemone:
+        question = body["questions"]["q"]
+        body["questions"] = {f"q{i}": deepcopy(question) for i in range(count)}
+    else:
+        question = body["questions"][0]
+        body["questions"] = [deepcopy(question) for _ in range(count)]
+    original = deepcopy(body)
+    info = create_request_info(endpoint.model_endpoint, turns=[Turn(raw_payload=body)])
+    if mmap_payload:
+        info.payload_bytes = orjson.dumps(body)
+    valid = count >= 1 and (endpoint.systemone or count <= 400)
     if valid:
         assert endpoint.get_endpoint_headers(info) == {}
         assert endpoint.format_payload(info) == original

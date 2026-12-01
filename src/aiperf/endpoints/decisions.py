@@ -153,6 +153,10 @@ class _DecisionEndpoint(BaseEndpoint):
             isinstance(questions, dict if self.systemone else list) and bool(questions),
             "Missing ordered decision questions",
         )
+        _require(
+            self.systemone or len(questions) <= 400,
+            "At most 400 OpenAI decision questions are supported",
+        )
         for question in questions.values() if self.systemone else questions:
             _require(
                 isinstance(question, dict)
@@ -189,6 +193,7 @@ class _DecisionEndpoint(BaseEndpoint):
                     and len(choices) >= (1 if self.systemone else 2),
                     "Missing decision choices",
                 )
+                _require(len(choices) <= 255, "At most 255 choices are supported")
                 if self.systemone:
                     _require(
                         all(
@@ -198,7 +203,6 @@ class _DecisionEndpoint(BaseEndpoint):
                         "Invalid decision choice descriptions",
                     )
                 else:
-                    _require(len(choices) <= 255, "At most 255 choices are supported")
                     _require(
                         all(
                             isinstance(choice, dict)
@@ -221,13 +225,13 @@ class _DecisionEndpoint(BaseEndpoint):
                     and len(levels) >= (1 if self.systemone else 2),
                     "Missing score levels",
                 )
+                _require(len(levels) <= 10, "At most 10 score levels are supported")
                 if self.systemone:
                     _require(
                         all(isinstance(level, (str, dict, list)) for level in levels),
                         "Invalid score levels",
                     )
                 else:
-                    _require(len(levels) <= 10, "At most 10 score levels are supported")
                     _require(
                         all(
                             isinstance(level, dict)
