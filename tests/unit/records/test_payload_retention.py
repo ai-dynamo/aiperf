@@ -76,8 +76,14 @@ class TestResolveDisableTokenization:
 class TestRecordPayloadBytesRequired:
     """The predicate is True iff some downstream consumer reads payload_bytes."""
 
-    @pytest.mark.parametrize("endpoint_type", ["decisions", "systemone"])
-    def test_decision_validation_requires_payload(self, endpoint_type):
+    @pytest.mark.parametrize(
+        "endpoint_type",
+        [
+            param("decisions", id="decisions"),
+            param("systemone", id="systemone"),
+        ],
+    )  # fmt: skip
+    def test_decision_validation_requires_payload(self, endpoint_type: str) -> None:
         run = _make_run(endpoint_type=endpoint_type, use_server_token_count=True)
         assert record_payload_bytes_required(run.cfg, _model_endpoint(run)) is True
 

@@ -10,14 +10,27 @@ from pathlib import Path
 import orjson
 import pytest
 from aiohttp import web
+from pytest import param
 
 from tests.harness.utils import AIPerfRunnerFn
 
 
 @pytest.mark.integration
 @pytest.mark.asyncio
-@pytest.mark.parametrize("dialect", ["decisions", "systemone"])
-@pytest.mark.parametrize("export_level", [None, "raw"])
+@pytest.mark.parametrize(
+    "dialect",
+    [
+        param("decisions", id="decisions"),
+        param("systemone", id="systemone"),
+    ],
+)  # fmt: skip
+@pytest.mark.parametrize(
+    "export_level",
+    [
+        param(None, id="default-export"),
+        param("raw", id="raw-export"),
+    ],
+)  # fmt: skip
 async def test_structured_replay_errors_and_non_token_metrics(
     tmp_path: Path,
     dialect: str,
