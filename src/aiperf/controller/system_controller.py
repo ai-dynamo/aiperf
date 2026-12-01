@@ -248,6 +248,8 @@ class SystemController(
         # worker from service_id_map, so a reaped worker is never mistaken for
         # one that failed before registering.
         self._registered_worker_ids: set[str] = set()
+        self._initial_workers_spawned = asyncio.Event()
+        self._spawn_workers_error: BaseException | None = None
         self._worker_start_watch_task: asyncio.Task | None = None
         self._export_failed = False
         self._failed_exporters: list[str] = []
@@ -591,6 +593,12 @@ class SystemController(
             await self.service_manager.wait_for_all_services_registration(
                 stop_event=self._stop_requested_event,
             )
+            if not self._is_kubernetes():
+                await asyncio.wait_for(
+                    self._initial_workers_spawned.wait(),
+                    timeout=Environment.SERVICE.START_TIMEOUT,
+                )
+                self._raise_if_spawn_workers_failed()
 
         # Services are silent while starting up, so staleness only becomes
         # meaningful once every one of them has registered.
@@ -599,7 +607,24 @@ class SystemController(
         self._raise_if_startup_aborted()
         await self._set_system_state(SystemState.CONFIGURING)
         self.info("AIPerf System is CONFIGURING")
-        await self._profile_configure_all_services()
+        configured_ids = await self._profile_configure_all_services()
+        if not self._is_kubernetes() and isinstance(
+            self.service_manager, LocalProcessServiceManagerProtocol
+        ):
+            # Spawned workers and record processors may still be registering
+            # during the first fan-out. Configure those it did not target
+            # before starting profiling.
+            await self.service_manager.wait_for_all_services_registration(
+                stop_event=self._stop_requested_event,
+            )
+            late_ids = set(self._live_service_ids()) - configured_ids
+            if late_ids:
+                responses = await self._send_control_command_to_all_fail_fast(
+                    CommandType.PROFILE_CONFIGURE,
+                    sorted(late_ids),
+                    timeout=Environment.SERVICE.PROFILE_CONFIGURE_TIMEOUT,
+                )
+                self._parse_responses_for_errors(responses, "Configure Profiling")
         self._raise_if_startup_aborted()
         await self._set_system_state(SystemState.READY)
         self.info("AIPerf System is CONFIGURED")
@@ -775,7 +800,7 @@ class SystemController(
             SystemStateChangedMessage(service_id=self.service_id, state=state)
         )
 
-    async def _profile_configure_all_services(self) -> None:
+    async def _profile_configure_all_services(self) -> set[str]:
         """Configure all services to start profiling.
 
         This is a blocking call that will wait for all services to be configured
@@ -784,19 +809,20 @@ class SystemController(
         """
         self.info("Configuring all services to start profiling")
         begin = time.perf_counter()
+        service_ids = self._live_service_ids()
         responses = await self._send_control_command_to_all_fail_fast(
             CommandType.PROFILE_CONFIGURE,
-            self._live_service_ids(),
+            service_ids,
             timeout=Environment.SERVICE.PROFILE_CONFIGURE_TIMEOUT,
         )
         duration = time.perf_counter() - begin
         self._parse_responses_for_errors(responses, "Configure Profiling")
         self.info(f"All services configured in {duration:.2f} seconds")
-
         if not Environment.HTTP.SSL_VERIFY:
             self.warning(
                 "SSL certificate verification is DISABLED - this is insecure. This should only be used for testing in a trusted environment."
             )
+        return set(service_ids)
 
     async def _start_profiling_all_services(self) -> None:
         """Tell all services to start profiling.
@@ -1286,26 +1312,36 @@ class SystemController(
         # Re-check shutdown readiness in case results arrived before status message
         await self._check_and_trigger_shutdown()
 
+    def _raise_if_spawn_workers_failed(self) -> None:
+        if self._spawn_workers_error is not None:
+            raise self._spawn_workers_error
+
     @on_command(CommandType.SPAWN_WORKERS)
     async def _handle_spawn_workers_command(self, message: Command) -> None:
         """Handle a spawn workers command."""
         self.debug(lambda: f"Received spawn workers command: {message}")
-        num_workers = int(orjson.loads(message.payload)["num_workers"])
-        # Spawn the workers
-        await self.service_manager.run_service(ServiceType.WORKER, num_workers)
-        if self.service_manager.spawned_worker_ids() and (
-            self._worker_start_watch_task is None
-            or self._worker_start_watch_task.done()
-        ):
-            self._worker_start_watch_task = self.execute_async(
-                self._watch_workers_until_registered()
-            )
-        # If we are scaling the record processor service count with the number of workers, spawn the record processors
-        if self.scale_record_processors_with_workers:
-            await self.service_manager.run_service(
-                ServiceType.RECORD_PROCESSOR,
-                max(1, num_workers // Environment.RECORD.PROCESSOR_SCALE_FACTOR),
-            )
+        try:
+            num_workers = int(orjson.loads(message.payload)["num_workers"])
+            # Spawn the workers
+            await self.service_manager.run_service(ServiceType.WORKER, num_workers)
+            if self.service_manager.spawned_worker_ids() and (
+                self._worker_start_watch_task is None
+                or self._worker_start_watch_task.done()
+            ):
+                self._worker_start_watch_task = self.execute_async(
+                    self._watch_workers_until_registered()
+                )
+            # If we are scaling the record processor service count with the number of workers, spawn the record processors
+            if self.scale_record_processors_with_workers:
+                await self.service_manager.run_service(
+                    ServiceType.RECORD_PROCESSOR,
+                    max(1, num_workers // Environment.RECORD.PROCESSOR_SCALE_FACTOR),
+                )
+        except BaseException as e:
+            self._spawn_workers_error = e
+            raise
+        finally:
+            self._initial_workers_spawned.set()
 
     @on_command(CommandType.GET_POD_STATES)
     async def _handle_get_pod_states_command(
