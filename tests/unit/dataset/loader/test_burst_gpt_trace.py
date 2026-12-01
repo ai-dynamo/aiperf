@@ -7,6 +7,7 @@ from unittest.mock import Mock
 
 import pytest
 from pydantic import ValidationError
+from pytest import param
 
 from aiperf.config.flags.cli_config import CLIConfig
 from aiperf.dataset.loader.burst_gpt import BurstGPTTraceDatasetLoader
@@ -162,6 +163,59 @@ class TestLoadDataset:
         trace = next(iter(data.values()))[0]
         assert trace.input_length == 300
         assert trace.output_length == 75
+
+    @pytest.mark.parametrize(
+        "column,value,reason",
+        [
+            param("Timestamp", "", "Timestamp must be a number", id="empty_timestamp"),
+            param("Timestamp", "not_a_timestamp", "Timestamp must be a number", id="bad_timestamp"),
+            param("Timestamp", "nan", "Timestamp must be finite and non-negative", id="nan_timestamp"),
+            param("Timestamp", "inf", "Timestamp must be finite and non-negative", id="infinite_timestamp"),
+            param("Timestamp", "-1", "Timestamp must be finite and non-negative", id="negative_timestamp"),
+            param("Timestamp", "1e308", "Timestamp must be finite and non-negative", id="overflow_milliseconds"),
+            param("Request tokens", "", "Request tokens must be an integer", id="empty_input"),
+            param("Request tokens", "bad_input_value", "Request tokens must be an integer", id="bad_input"),
+            param("Request tokens", "0", "Request tokens must be positive", id="zero_input"),
+            param("Request tokens", "-1", "Request tokens must be positive", id="negative_input"),
+            param("Response tokens", "", "Response tokens must be an integer", id="empty_output"),
+            param("Response tokens", "nan", "Response tokens must be an integer", id="bad_output"),
+            param("Response tokens", "0", "Response tokens must be positive", id="failed_request"),
+            param("Response tokens", "-1", "Response tokens must be positive", id="negative_output"),
+        ],
+    )  # fmt: skip
+    def test_invalid_row_warns_with_line_and_reason_and_keeps_valid_rows(
+        self, tmp_path: Path, column: str, value: str, reason: str
+    ) -> None:
+        invalid_row = _make_row("0.2")
+        invalid_row[column] = value
+        path = _make_csv_file(
+            [_make_row("0.1"), invalid_row, _make_row("0.3")], tmp_path
+        )
+        loader = _make_loader(path)
+        loader.warning = Mock()
+
+        conversations = loader.load_conversations()
+
+        assert len(conversations) == 2
+        loader.warning.assert_called_once_with(
+            f"Skipping BurstGPT row at CSV line 3: {reason}"
+        )
+
+    def test_missing_csv_cell_warns_with_line_and_reason(self, tmp_path: Path) -> None:
+        path = tmp_path / "short.csv"
+        path.write_text(
+            "Timestamp,Request tokens,Response tokens\n"
+            "0.1,100,40\n"
+            "0.2,100\n"
+            "0.3,100,40\n"
+        )
+        loader = _make_loader(str(path))
+        loader.warning = Mock()
+
+        assert len(loader.load_conversations()) == 2
+        loader.warning.assert_called_once_with(
+            "Skipping BurstGPT row at CSV line 3: Response tokens must be an integer"
+        )
 
     def test_skips_rows_with_bad_timestamp(self, tmp_path: Path) -> None:
         path = tmp_path / "bad.csv"
