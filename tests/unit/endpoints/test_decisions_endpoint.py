@@ -1403,3 +1403,16 @@ def test_openai_answer_arrays_remain_positional():
     record = create_record(body, response)
     assert endpoint.extract_response_data(record) == []
     assert "names/order" in record.error.message
+
+
+@pytest.mark.parametrize("name", [None, True, 1, [], {}])
+def test_openai_question_name_must_be_a_string_when_supplied(name: Any) -> None:
+    endpoint = OpenAIDecisionsEndpoint(create_model_endpoint("decisions"))
+    body = {
+        "model": "test-model",
+        "input": "evidence",
+        "questions": [{"type": "predicate", "instructions": "Useful?", "name": name}],
+    }
+    info = create_request_info(endpoint.model_endpoint, turns=[Turn(raw_payload=body)])
+    with pytest.raises(ValueError, match="Invalid decision question name"):
+        endpoint.format_payload(info)

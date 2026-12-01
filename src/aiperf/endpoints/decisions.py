@@ -171,6 +171,10 @@ class _DecisionEndpoint(BaseEndpoint):
                     "Invalid decision instructions",
                 )
             else:
+                _require(
+                    "name" not in question or isinstance(question["name"], str),
+                    "Invalid decision question name",
+                )
                 _require_text_content(instructions)
             if self.systemone and question["type"] == "noul":
                 criteria = question.get("criteria")
