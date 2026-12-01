@@ -144,6 +144,9 @@ def create_aiohttp_trace_config(
     ) -> None:
         """Called when creation of a new connection starts."""
         trace_data.tcp_connect_start_perf_ns = _perf_counter_ns()
+        # A pooled connection taken first was found closed by the server and
+        # dropped; the request goes out on this new one.
+        trace_data.connection_reused_perf_ns = None
 
     async def on_connection_create_end(
         session: aiohttp.ClientSession,

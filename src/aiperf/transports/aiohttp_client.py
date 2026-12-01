@@ -3,14 +3,16 @@
 import asyncio
 import contextlib
 import errno
+import select
 import socket
 import time
+import weakref
 from typing import TYPE_CHECKING, Any, ClassVar
 
 import aiohttp
 from yarl import URL
 
-from aiperf.common.constants import NANOS_PER_SECOND
+from aiperf.common.constants import IS_WINDOWS, NANOS_PER_SECOND
 from aiperf.common.environment import Environment
 from aiperf.common.exceptions import ResponseBodyIncompleteError, SSEResponseError
 from aiperf.common.mixins import AIPerfLoggerMixin
@@ -84,37 +86,6 @@ def _is_local_port_exhaustion(e: BaseException) -> bool:
     )
 
 
-def _dropped_pooled_connection(
-    e: BaseException, record: RequestRecord, data: Any
-) -> bool:
-    """Return True if a request sent on a pooled connection lost it before any response.
-
-    A server closes a keep-alive connection once it has been idle for the
-    server's own timeout (uvicorn: 5 s). A request written on it as it closes
-    is never read, and the client sees the connection drop before a response.
-    aiohttp resends such a request only for idempotent methods, so a POST fails.
-    Only a bytes body, which is known to be replayable, is resent; a multipart
-    body (image and video endpoints) fails as before.
-    """
-    return (
-        isinstance(
-            e,
-            aiohttp.ServerDisconnectedError
-            | aiohttp.ClientConnectionResetError
-            | aiohttp.ClientOSError,
-        )
-        and not isinstance(e, aiohttp.ClientConnectorError)
-        and record.status is None
-        and record.trace_data.connection_reused_perf_ns is not None
-        and isinstance(data, bytes)
-    )
-
-
-def _reset_trace_data(trace_data: AioHttpTraceData) -> None:
-    for name, field in type(trace_data).model_fields.items():
-        setattr(trace_data, name, field.get_default(call_default_factory=True))
-
-
 class AioHttpClient(AIPerfLoggerMixin):
     """A high-performance HTTP client for communicating with HTTP based REST APIs using aiohttp.
 
@@ -133,8 +104,7 @@ class AioHttpClient(AIPerfLoggerMixin):
     ) -> None:
         """Initialize the AioHttpClient."""
         super().__init__(**kwargs)
-        self.tcp_kwargs = tcp_kwargs or {}
-        self.tcp_connector = create_tcp_connector(**self.tcp_kwargs)
+        self.tcp_connector = create_tcp_connector(**tcp_kwargs or {})
         self.timeout = aiohttp.ClientTimeout(total=timeout)
         self.collect_trace_chunks = collect_trace_chunks
         # Read by the worker's health report; see WorkerTaskStats.stream_chunks_received.
@@ -162,7 +132,6 @@ class AioHttpClient(AIPerfLoggerMixin):
         connector_owner: bool = False,
         capture_redirects: bool = False,
         trust_env: bool | None = None,
-        resend_of: RequestRecord | None = None,
         **kwargs: Any,
     ) -> RequestRecord:
         """Generic request method that handles common logic for all HTTP methods.
@@ -182,10 +151,6 @@ class AioHttpClient(AIPerfLoggerMixin):
             capture_redirects: Capture download redirect headers without reading the body.
                 Requires GET and explicit allow_redirects=False.
             trust_env: Override environment proxy and netrc use for this session.
-            resend_of: Internal. Set when this call resends a request whose pooled
-                connection dropped before any response; that is done once, on a new
-                connection. The resend's record keeps the first attempt's start, and
-                its trace describes the attempt that was answered.
             **kwargs: Additional arguments to pass to the request
 
         Returns:
@@ -238,18 +203,10 @@ class AioHttpClient(AIPerfLoggerMixin):
                 trace_configs=[trace_config],
                 trust_env=AioHttpDefaults.TRUST_ENV if trust_env is None else trust_env,
             ) as session:
-                if resend_of is None:
-                    # Session setup moved start_perf_ns past record construction;
-                    # re-derive timestamp_ns from it.
-                    record.start_perf_ns = time.perf_counter_ns()
-                    record.timestamp_ns = process_clock().wall_ns_at(
-                        record.start_perf_ns
-                    )
-                else:
-                    # Response timings, first_token_callback's TTFT included,
-                    # count from the first attempt.
-                    record.start_perf_ns = resend_of.start_perf_ns
-                    record.timestamp_ns = resend_of.timestamp_ns
+                # Session setup moved start_perf_ns past record construction; re-derive
+                # timestamp_ns from it.
+                record.start_perf_ns = time.perf_counter_ns()
+                record.timestamp_ns = process_clock().wall_ns_at(record.start_perf_ns)
                 if transport_start_callback is not None:
                     transport_start_callback(record.start_perf_ns)
 
@@ -442,44 +399,6 @@ class AioHttpClient(AIPerfLoggerMixin):
             self.debug("Request cancelled by external signal")
             raise
         except Exception as e:
-            # A cancellation-managed request (on_request_sent given) is not
-            # resent: the failed attempt has already set that event, which
-            # starts its cancellation timer, so a resend could be cancelled
-            # before its body is sent.
-            if (
-                resend_of is None
-                and on_request_sent is None
-                and _dropped_pooled_connection(e, record, data)
-            ):
-                self.debug(
-                    f"Pooled connection dropped before a response ({e!r}), resending on a new connection"
-                )
-                _reset_trace_data(record.trace_data)
-                # A connector of its own, so the resend cannot take another
-                # pooled connection the server may have closed too, and leaves
-                # the shared pool to concurrent requests.
-                return await self._request(
-                    method,
-                    url,
-                    headers,
-                    data=data,
-                    first_token_callback=first_token_callback,
-                    transport_eof_callback=transport_eof_callback,
-                    trace_data=record.trace_data,
-                    connector=create_tcp_connector(
-                        **{
-                            **self.tcp_kwargs,
-                            "force_close": True,
-                            "limit": 1,
-                            "keepalive_timeout": None,
-                        }
-                    ),
-                    connector_owner=True,
-                    capture_redirects=capture_redirects,
-                    trust_env=trust_env,
-                    resend_of=record,
-                    **kwargs,
-                )
             record.end_perf_ns = time.perf_counter_ns()
             self.error(f"Error in aiohttp request: {e!r}")
             record.error = ErrorDetails.from_exception(e)
@@ -659,6 +578,56 @@ class AioHttpClient(AIPerfLoggerMixin):
         return await self._request("GET", url, headers, **kwargs)
 
 
+def _closed_by_peer(conn: aiohttp.connector.Connection) -> bool:
+    """Return True if an idle connection's socket is readable: the server has
+    closed it, or sent bytes no request asked for, and the event loop has not
+    processed that yet."""
+    transport = conn.transport
+    sock = transport.get_extra_info("socket") if transport is not None else None
+    if sock is None:
+        return False
+    if IS_WINDOWS:
+        readable, _, _ = select.select([sock], [], [], 0)
+        return bool(readable)
+    poller = select.poll()
+    poller.register(sock, select.POLLIN)
+    return bool(poller.poll(0))
+
+
+class PoolCheckingTCPConnector(aiohttp.TCPConnector):
+    """A TCPConnector that does not hand out a pooled connection the server has
+    already closed.
+
+    A server closes a keep-alive connection once it has been idle for the
+    server's own timeout (uvicorn, vLLM, SGLang and TensorRT-LLM: 5 s). aiohttp
+    drops such a connection from its pool when the event loop processes the
+    close; on a busy loop a request can take the connection first, and the
+    server never reads it. aiohttp resends that only for idempotent methods, so
+    a POST failed with ServerDisconnectedError. Checking the socket before
+    reuse catches the close while it waits in the kernel, before anything is
+    written, as urllib3's is_connection_dropped does. A close still on the wire
+    as the request goes out is not caught.
+    """
+
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        self._handed_out: weakref.WeakSet[Any] = weakref.WeakSet()
+
+    async def connect(self, *args: Any, **kwargs: Any) -> aiohttp.connector.Connection:
+        while True:
+            conn = await super().connect(*args, **kwargs)
+            protocol = conn.protocol
+            # A new connection is not checked, so a server that writes first
+            # cannot make this loop forever.
+            if protocol is None or protocol not in self._handed_out:
+                if protocol is not None:
+                    self._handed_out.add(protocol)
+                return conn
+            if not _closed_by_peer(conn):
+                return conn
+            conn.close()
+
+
 def create_tcp_connector(**kwargs) -> aiohttp.TCPConnector:
     """Create a new connector with the given configuration."""
 
@@ -673,6 +642,6 @@ def create_tcp_connector(**kwargs) -> aiohttp.TCPConnector:
     default_kwargs["socket_factory"] = socket_factory
     default_kwargs.update(kwargs)
 
-    return aiohttp.TCPConnector(
+    return PoolCheckingTCPConnector(
         **default_kwargs,
     )
