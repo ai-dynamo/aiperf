@@ -514,7 +514,7 @@ Maximum time in seconds to wait for each HTTP request to complete, including con
 
 #### `--wait-for-model-timeout` `<float>`
 
-Seconds to wait for the selected readiness mode before benchmarking (0 = skip). See --wait-for-model-mode for catalog and inference checks.
+Timeout in seconds per readiness check and URL/model pair before benchmarking (0 = skip). 'both' gives the catalog and inference checks separate timeouts; multiple URLs/models also add checks. See --wait-for-model-mode.
 <br/>_Constraints: ≥ 0_
 <br/>_Default: `0.0`_
 
@@ -2195,7 +2195,7 @@ Maximum time in seconds to wait for each HTTP request to complete, including con
 
 #### `--wait-for-model-timeout` `<float>`
 
-Seconds to wait for the selected readiness mode before benchmarking (0 = skip). See --wait-for-model-mode for catalog and inference checks.
+Timeout in seconds per readiness check and URL/model pair before benchmarking (0 = skip). 'both' gives the catalog and inference checks separate timeouts; multiple URLs/models also add checks. See --wait-for-model-mode.
 <br/>_Constraints: ≥ 0_
 <br/>_Default: `0.0`_
 
@@ -3871,7 +3871,7 @@ Maximum time in seconds to wait for each HTTP request to complete, including con
 
 #### `--wait-for-model-timeout` `<float>`
 
-Seconds to wait for the selected readiness mode before benchmarking (0 = skip). See --wait-for-model-mode for catalog and inference checks.
+Timeout in seconds per readiness check and URL/model pair before benchmarking (0 = skip). 'both' gives the catalog and inference checks separate timeouts; multiple URLs/models also add checks. See --wait-for-model-mode.
 <br/>_Constraints: ≥ 0_
 <br/>_Default: `0.0`_
 
@@ -6054,7 +6054,7 @@ Maximum time in seconds to wait for each HTTP request to complete, including con
 
 #### `--wait-for-model-timeout` `<float>`
 
-Seconds to wait for the selected readiness mode before benchmarking (0 = skip). See --wait-for-model-mode for catalog and inference checks.
+Timeout in seconds per readiness check and URL/model pair before benchmarking (0 = skip). 'both' gives the catalog and inference checks separate timeouts; multiple URLs/models also add checks. See --wait-for-model-mode.
 <br/>_Constraints: ≥ 0_
 <br/>_Default: `0.0`_
 

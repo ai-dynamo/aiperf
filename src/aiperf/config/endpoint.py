@@ -613,10 +613,11 @@ class EndpointConfig(BaseConfig):
         Field(
             default=0.0,
             description="Enable a pre-flight readiness probe by setting this to a positive value (seconds). "
-            "aiperf applies this timeout to each URL/model probe before starting the benchmark, "
-            "aborting with a non-zero exit if any probe times out. For multiple URLs or models, "
-            "worst-case wall-clock time can be roughly this timeout multiplied by the number of "
-            "URL/model probes. The probe strategy is controlled by `--wait-for-model-mode`, which "
+            "aiperf applies this timeout separately to each readiness check for each URL/model pair, "
+            "aborting with a non-zero exit if any check times out. 'both' gives the catalog and "
+            "inference checks separate timeouts. Worst-case wall-clock time can be roughly this "
+            "timeout multiplied by the total number of checks across all URLs and models. "
+            "The probe strategy is controlled by `--wait-for-model-mode`, which "
             "defaults to sending an inference probe (one generated token, or a predicate/noul "
             "question for decision endpoints). 0 (default) disables the probe. "
             "Eliminates the need for external shell-based readiness loops in containers and Kubernetes recipes.",

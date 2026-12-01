@@ -254,8 +254,10 @@ class CLIConfig(BaseConfig):
         Field(
             ge=0,
             description=(
-                "Seconds to wait for the selected readiness mode before benchmarking "
-                "(0 = skip). See --wait-for-model-mode for catalog and inference checks."
+                "Timeout in seconds per readiness check and URL/model pair before "
+                "benchmarking (0 = skip). 'both' gives the catalog and inference "
+                "checks separate timeouts; multiple URLs/models also add checks. "
+                "See --wait-for-model-mode."
             ),
         ),
         CLIParameter(
