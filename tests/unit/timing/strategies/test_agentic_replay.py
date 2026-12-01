@@ -3881,6 +3881,19 @@ def _warmup_return(x_correlation_id: str, turn_index: int, *, depth: int = 0) ->
     )
 
 
+def _lane_slots_held(strategy: AgenticReplayStrategy, lane: int) -> int:
+    """Lane slots held by sent, unreturned pressure turns."""
+    return sum(1 for held in strategy._burst_slot_lane.values() if held == lane)
+
+
+def _assert_lane_slots_full(
+    strategy: AgenticReplayStrategy, lane: int, cap: int
+) -> None:
+    """Every one of the lane's ``cap`` slots is held and none is free."""
+    assert _lane_slots_held(strategy, lane) == cap
+    assert strategy._burst_sem_by_lane[lane].locked()
+
+
 async def _return_credit(strategy: AgenticReplayStrategy, credit: Credit) -> None:
     """Deliver a warmup return the way the callback handler does."""
     strategy.observe_credit_return(credit)
@@ -3898,7 +3911,7 @@ async def test_cache_pressure_admits_every_state_at_once_and_paces_sends():
     # All four first turns are admitted (quota 4 of 10) but only the two
     # streams the trace had live at t* are sent; the other two wait for a slot.
     assert strategy._cache_warmup_requests_by_lane[0] == 4
-    assert strategy._burst_cap_by_lane[0] == 2
+    _assert_lane_slots_full(strategy, 0, cap=2)
     assert issued == [("lane-0-root", 1), ("lane-0-child-live", 1)]
     assert len(strategy._test_sends) == 2
 
@@ -3909,7 +3922,7 @@ async def test_cache_pressure_admits_every_state_at_once_and_paces_sends():
     # was admitted at return time (quota 5) and now waits for a slot itself.
     assert issued[2:] == [("lane-0-child-new-a", 0)]
     assert strategy._cache_warmup_requests_by_lane[0] == 5
-    assert strategy._burst_in_flight[0] == 2
+    _assert_lane_slots_full(strategy, 0, cap=2)
 
     await _return_credit(strategy, _warmup_return("lane-0-child-live", 1, depth=1))
     for _ in range(3):
@@ -3985,7 +3998,7 @@ async def test_cache_pressure_unsent_turn_frees_its_lane_slot():
 
     # Exactly one slot came back: one waiting turn is sent, not two.
     assert issued[2:] == [("lane-0-child-new-a", 0)]
-    assert strategy._burst_in_flight[0] == 2
+    _assert_lane_slots_full(strategy, 0, cap=2)
     for task in list(strategy._test_sends):
         task.cancel()
 
@@ -4060,12 +4073,12 @@ async def test_cache_pressure_slot_is_released_on_every_return():
     await strategy._dispatch_accelerated_trajectory(trajectory, 0)
     for _ in range(3):
         await asyncio.sleep(0)
-    assert strategy._burst_in_flight[0] == 2
+    _assert_lane_slots_full(strategy, 0, cap=2)
     # A return the orchestrator intercepts only reaches observe_credit_return.
     strategy.observe_credit_return(_warmup_return("lane-0-child-live", 1, depth=1))
     for _ in range(3):
         await asyncio.sleep(0)
-    assert strategy._burst_in_flight[0] == 2  # slot moved to child-new-a
+    _assert_lane_slots_full(strategy, 0, cap=2)  # slot moved to child-new-a
     assert issued[2:] == [("lane-0-child-new-a", 0)]
     assert ("lane-0-child-live", 1) not in strategy._burst_slot_lane
     for task in list(strategy._test_sends):

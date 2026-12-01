@@ -212,9 +212,7 @@ class AgenticReplayStrategy(AIPerfLoggerMixin):
         # had streams live (started, unfinished) at t*, i.e. the streams stage
         # 1 primed. Slots are keyed by (x_correlation_id, turn_index) at send
         # and released on return, so no lane re-resolution is involved.
-        self._burst_cap_by_lane: dict[int, int] = {}
         self._burst_sem_by_lane: dict[int, asyncio.Semaphore] = {}
-        self._burst_in_flight: Counter[int] = Counter()
         self._burst_slot_lane: dict[tuple[str, int], int] = {}
         self._root_to_lane: dict[str, int] = {}
         # Accelerated warmup removes idle delays. Keep each tree's sampled t*
@@ -955,9 +953,7 @@ class AgenticReplayStrategy(AIPerfLoggerMixin):
             for state in dispatchable
             if state.x_correlation_id in self._baseline_correlations
         )
-        cap = max(1, live_streams)
-        self._burst_cap_by_lane[lane] = cap
-        self._burst_sem_by_lane[lane] = asyncio.Semaphore(cap)
+        self._burst_sem_by_lane[lane] = asyncio.Semaphore(max(1, live_streams))
         # Issue every state now so admission (quota) sees the same sequence as
         # an all-at-once dispatch; the issuer paces each send on a lane slot.
         for state in dispatchable:
@@ -1053,7 +1049,6 @@ class AgenticReplayStrategy(AIPerfLoggerMixin):
         await sem.acquire()
         key = (turn.x_correlation_id, turn.turn_index)
         self._burst_slot_lane[key] = lane
-        self._burst_in_flight[lane] += 1
 
     def _on_pressure_turn_unsent(self, turn: TurnToSend) -> None:
         """Free the lane slot of an admitted turn the issuer never sent, and
@@ -1069,8 +1064,6 @@ class AgenticReplayStrategy(AIPerfLoggerMixin):
         lane = self._burst_slot_lane.pop(key, None)
         if lane is None:
             return
-        if self._burst_in_flight[lane] > 0:
-            self._burst_in_flight[lane] -= 1
         sem = self._burst_sem_by_lane.get(lane)
         if sem is not None:
             sem.release()
