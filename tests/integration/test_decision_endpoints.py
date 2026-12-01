@@ -70,10 +70,12 @@ async def test_structured_replay_errors_and_non_token_metrics(
         final_result["answers"] = [{"type": "refusal", "name": None}]
     seen = []
     probes = []
+    readiness_events: list[str] = []
 
     async def handle(request: web.Request) -> web.Response:
         payload = await request.json(loads=orjson.loads)
         if payload.get("input", payload.get("state")) == "Lo":
+            readiness_events.append("inference")
             probes.append(payload)
             answer = (
                 [{"type": "predicate", "name": "readiness", "probability": 0.8}]
@@ -84,6 +86,7 @@ async def test_structured_replay_errors_and_non_token_metrics(
                 body=orjson.dumps({"model": "fixture", "answers": answer}),
                 content_type="application/json",
             )
+        readiness_events.append("measured-request")
         seen.append(payload)
         index = len(seen)
         return web.Response(
@@ -98,6 +101,7 @@ async def test_structured_replay_errors_and_non_token_metrics(
     app.router.add_post(f"/v1/{dialect}", handle)
 
     async def list_models(request: web.Request) -> web.Response:
+        readiness_events.append("models")
         return web.Response(
             body=orjson.dumps(
                 {"data": [{"id": "configured-alias"}]}
@@ -160,6 +164,9 @@ async def test_structured_replay_errors_and_non_token_metrics(
         await runner.cleanup()
     assert seen == [body] * 5
     assert len(probes) == (1 if wait_mode else 0)
+    assert readiness_events == (
+        (["models", "inference"] if wait_mode else []) + ["measured-request"] * 5
+    )
     exported = await asyncio.to_thread(
         (run.output_dir / "profile_export.jsonl").read_bytes
     )
