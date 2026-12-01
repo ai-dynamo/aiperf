@@ -62,7 +62,8 @@ of the metrics reference.
   `stream_options.include_usage` on every streaming chat/completions run -- while
   TensorRT-LLM attaches it to the terminal chunk's choice. SGLang sends
   `sglext.spec_tokens_details` on a separate chunk when the request enables it. On the
-  Responses API, vLLM puts it on the `response.completed` event's `response` object.
+  Responses API, vLLM puts it on the `response` object of the terminal
+  `response.completed` or `response.incomplete` event.
 
 ---
 

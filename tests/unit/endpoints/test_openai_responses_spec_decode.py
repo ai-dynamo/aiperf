@@ -19,6 +19,7 @@ from unittest.mock import Mock
 
 import orjson
 import pytest
+from pytest import param
 
 from aiperf.common.models import (
     RequestRecord,
@@ -81,11 +82,18 @@ class TestResponsesSpecDecodeCapture:
         assert parsed is not None
         assert parsed.spec_decode_stats == SPEC_PAYLOAD
 
-    def test_streaming_completed_event_captures_stats(
-        self, endpoint: ResponsesEndpoint
+    @pytest.mark.parametrize(
+        "event_type",
+        [
+            param("response.completed", id="completed"),
+            param("response.incomplete", id="incomplete-max-output-tokens"),
+        ],
+    )  # fmt: skip
+    def test_streaming_terminal_event_captures_stats(
+        self, endpoint: ResponsesEndpoint, event_type: str
     ) -> None:
         json_obj = {
-            "type": "response.completed",
+            "type": event_type,
             "response": {
                 "usage": {"input_tokens": 5, "output_tokens": 8},
                 "metrics": {"speculative_decoding": SPEC_PAYLOAD},

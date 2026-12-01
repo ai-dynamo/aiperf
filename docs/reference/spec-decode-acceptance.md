@@ -108,7 +108,8 @@ rides the trailing `include_usage` chunk (empty `choices`) at the response root.
 
 On the Responses API (`/v1/responses`) the payload sits on the response object:
 at the body root non-streaming, and under the terminal `response.completed`
-event's `response` key streaming. Only that terminal event is read, so the
+event's `response` key streaming (`response.incomplete` when `max_output_tokens`
+cuts the stream off). Only that terminal event is read, so the
 full-response-bearing `response.created` / `response.in_progress` events never
 add a second carrier, and capture does not depend on `include_usage`. This
 requires a vLLM build that includes
