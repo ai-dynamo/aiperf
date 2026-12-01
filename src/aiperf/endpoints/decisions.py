@@ -198,8 +198,16 @@ class _DecisionEndpoint(BaseEndpoint):
                         "Invalid decision choice descriptions",
                     )
                 else:
+                    _require(len(choices) <= 255, "At most 255 choices are supported")
                     _require(
-                        all(isinstance(choice, dict) for choice in choices),
+                        all(
+                            isinstance(choice, dict)
+                            and (
+                                "description" not in choice
+                                or isinstance(choice["description"], str)
+                            )
+                            for choice in choices
+                        ),
                         "Invalid decision choices",
                     )
                     values = [_identity(choice.get("value")) for choice in choices]
@@ -219,10 +227,15 @@ class _DecisionEndpoint(BaseEndpoint):
                         "Invalid score levels",
                     )
                 else:
+                    _require(len(levels) <= 10, "At most 10 score levels are supported")
                     _require(
                         all(
                             isinstance(level, dict)
                             and isinstance(level.get("label"), str)
+                            and (
+                                "description" not in level
+                                or isinstance(level["description"], str)
+                            )
                             for level in levels
                         ),
                         "Invalid score levels",

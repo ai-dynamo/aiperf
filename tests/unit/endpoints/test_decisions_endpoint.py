@@ -841,6 +841,101 @@ def test_single_option_only_supported_by_systemone(
             endpoint.get_endpoint_headers(info)
 
 
+@pytest.mark.parametrize("kind", ["choice", "score"])
+@pytest.mark.parametrize("mmap_payload", [False, True], ids=["raw", "mmap"])
+@pytest.mark.parametrize("description_fields,valid", [
+    param({}, True, id="omitted"),
+    param({"description": "Useful evidence"}, True, id="string"),
+    param({"description": ""}, True, id="empty-string"),
+    param({"description": None}, False, id="null"),
+    param({"description": True}, False, id="boolean"),
+    param({"description": False}, False, id="false"),
+    param({"description": 1}, False, id="integer"),
+    param({"description": 1.5}, False, id="float"),
+    param({"description": {}}, False, id="object"),
+    param({"description": []}, False, id="array"),
+])  # fmt: skip
+def test_openai_option_description_types(
+    kind: str, mmap_payload: bool, description_fields: dict[str, Any], valid: bool
+) -> None:
+    endpoint = OpenAIDecisionsEndpoint(create_model_endpoint("decisions"))
+    field = "choices" if kind == "choice" else "levels"
+    identity_field = "value" if kind == "choice" else "label"
+    body = {
+        "model": "test-model",
+        "input": "evidence",
+        "questions": [
+            {
+                "type": kind,
+                "instructions": "Check",
+                field: [
+                    {identity_field: "low"},
+                    {identity_field: "high", **description_fields},
+                ],
+            }
+        ],
+    }
+    original = deepcopy(body)
+    info = create_request_info(endpoint.model_endpoint, turns=[Turn(raw_payload=body)])
+    if mmap_payload:
+        info.payload_bytes = orjson.dumps(body)
+    if valid:
+        assert endpoint.get_endpoint_headers(info) == {}
+        assert endpoint.format_payload(info) == original
+    else:
+        with pytest.raises(ValueError):
+            endpoint.get_endpoint_headers(info)
+        with pytest.raises(ValueError):
+            endpoint.format_payload(info)
+    assert body == original
+
+
+@pytest.mark.parametrize("kind,count", [
+    param("choice", 0, id="choice-empty"),
+    param("choice", 1, id="choice-single"),
+    param("choice", 2, id="choice-minimum"),
+    param("choice", 255, id="choice-maximum"),
+    param("choice", 256, id="choice-over-maximum"),
+    param("score", 0, id="score-empty"),
+    param("score", 1, id="score-single"),
+    param("score", 2, id="score-minimum"),
+    param("score", 10, id="score-maximum"),
+    param("score", 11, id="score-over-maximum"),
+])  # fmt: skip
+def test_option_count_limits_are_dialect_specific(
+    case: DecisionCase, kind: str, count: int
+) -> None:
+    endpoint, body, _ = case
+    question: dict[str, Any] = {"type": kind, "instructions": "Check"}
+    if endpoint.systemone:
+        question["criteria"] = (
+            {str(i): None for i in range(count)}
+            if kind == "choice"
+            else [str(i) for i in range(count)]
+        )
+    else:
+        field = "choices" if kind == "choice" else "levels"
+        identity_field = "value" if kind == "choice" else "label"
+        question[field] = [{identity_field: str(i)} for i in range(count)]
+    body["questions"] = {"q": question} if endpoint.systemone else [question]
+    original = deepcopy(body)
+    info = create_request_info(endpoint.model_endpoint, turns=[Turn(raw_payload=body)])
+    valid = (
+        count >= 1
+        if endpoint.systemone
+        else 2 <= count <= (255 if kind == "choice" else 10)
+    )
+    if valid:
+        assert endpoint.get_endpoint_headers(info) == {}
+        assert endpoint.format_payload(info) == original
+    else:
+        with pytest.raises(ValueError):
+            endpoint.get_endpoint_headers(info)
+        with pytest.raises(ValueError):
+            endpoint.format_payload(info)
+    assert body == original
+
+
 @pytest.mark.parametrize(
     "level,valid",
     [
