@@ -79,6 +79,7 @@ class TestChatEndpoint:
             await web.TCPSite(server, "127.0.0.1", 0).start()
             port = server.addresses[0][1]
             monkeypatch.setenv("HF_HUB_OFFLINE", "1")
+            monkeypatch.setenv("AIPERF_DATASET_PREFORMAT_PAYLOADS", "false")
             result = await cli.run(
                 f"""
                 aiperf profile --model fixture --endpoint-type chat

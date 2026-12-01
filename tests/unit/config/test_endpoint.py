@@ -35,6 +35,12 @@ from aiperf.plugin.enums import EndpointType, TransportType
 from tests.unit.conftest import make_run_from_cli
 
 
+@pytest.fixture(autouse=True)
+def isolate_replay_settings(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(Environment.ENDPOINT, "REQUEST_ID_FIELD", None)
+    monkeypatch.setattr(Environment.RECORD, "STRIP_PAYLOAD_BYTES", None)
+
+
 def test_endpoint_config_normalizes_schemeless_urls() -> None:
     endpoint = EndpointConfig(urls=["localhost:8000"])
     assert endpoint.urls == ["http://localhost:8000"]
