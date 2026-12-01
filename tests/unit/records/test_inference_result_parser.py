@@ -12,6 +12,7 @@ from tokenizers.models import WordLevel
 from tokenizers.pre_tokenizers import WhitespaceSplit
 from transformers import PreTrainedTokenizerFast
 
+from aiperf.common.exceptions import TokenizerError
 from aiperf.common.models import (
     ErrorDetails,
     ParsedResponse,
@@ -206,6 +207,64 @@ async def test_requested_model_attribution_is_separate_from_tokenizer_selection(
         factory.assert_not_called()
     else:
         assert factory.call_args.args[0] == expected_source
+
+
+@pytest.mark.asyncio
+async def test_structured_serving_alias_falls_back_when_tokenizer_unavailable(
+    inference_result_parser: InferenceResultParser,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    parser = inference_result_parser
+    parser.model_endpoint = create_model_endpoint(
+        EndpointType.CHAT, model_name="configured-model"
+    )
+    parser.run.cfg.tokenizer = TokenizerConfig()
+    cached = MagicMock()
+    parser.tokenizers = {"configured-model": cached}
+    factory = MagicMock(side_effect=TokenizerError("repository unavailable"))
+    monkeypatch.setattr(
+        "aiperf.records.inference_result_parser.Tokenizer.from_pretrained", factory
+    )
+    info = create_test_request_info()
+    record = RequestRecord(request_info=info, model_name="fleet/serving-alias")
+
+    tokenizer = await parser._get_tokenizer_for_record(record)
+
+    assert tokenizer is cached
+    assert record.model_name == "fleet/serving-alias"
+    factory.assert_called_once()
+    assert factory.call_args.args[0] == "fleet/serving-alias"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "config",
+    [
+        TokenizerConfig(name="explicit-tokenizer"),
+        TokenizerConfig(resolved_names={"fleet/serving-alias": "mapped-tokenizer"}),
+    ],
+)
+async def test_explicit_tokenizer_failure_does_not_fall_back(
+    inference_result_parser: InferenceResultParser,
+    monkeypatch: pytest.MonkeyPatch,
+    config: TokenizerConfig,
+) -> None:
+    parser = inference_result_parser
+    parser.model_endpoint = create_model_endpoint(
+        EndpointType.CHAT, model_name="configured-model"
+    )
+    parser.run.cfg.tokenizer = config
+    parser.tokenizers = {"configured-model": MagicMock()}
+    monkeypatch.setattr(
+        "aiperf.records.inference_result_parser.Tokenizer.from_pretrained",
+        MagicMock(side_effect=TokenizerError("repository unavailable")),
+    )
+    record = RequestRecord(
+        request_info=create_test_request_info(), model_name="fleet/serving-alias"
+    )
+
+    with pytest.raises(TokenizerError, match="repository unavailable"):
+        await parser._get_tokenizer_for_record(record)
 
 
 @pytest.mark.asyncio

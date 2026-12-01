@@ -19,6 +19,7 @@ from tests.integration.conftest import IntegrationTestDefaults as defaults
 class TestChatEndpoint:
     """Tests for /v1/chat/completions endpoint."""
 
+    @pytest.mark.parametrize("dataset_type", ["inputs_json", "dag_jsonl"])
     @pytest.mark.parametrize("preformat_payloads", ["false", "true"])
     async def test_raw_alias_uses_configured_model_tokenizer(
         self,
@@ -26,6 +27,7 @@ class TestChatEndpoint:
         tmp_path: Path,
         monkeypatch: pytest.MonkeyPatch,
         preformat_payloads: str,
+        dataset_type: str,
     ) -> None:
         # The harness's default --tokenizer would mask raw-alias resolution.
         monkeypatch.setattr(
@@ -49,10 +51,15 @@ class TestChatEndpoint:
         dataset_dir = tmp_path / "dataset files"
         await asyncio.to_thread(dataset_dir.mkdir)
         dataset = dataset_dir / "payload.json"
-        await asyncio.to_thread(
-            dataset.write_bytes,
-            orjson.dumps({"data": [{"session_id": "alias", "payloads": [body]}]}),
-        )
+        if dataset_type == "dag_jsonl":
+            dataset_bytes = (
+                orjson.dumps({"session_id": "alias", "turns": [body]}) + b"\n"
+            )
+        else:
+            dataset_bytes = orjson.dumps(
+                {"data": [{"session_id": "alias", "payloads": [body]}]}
+            )
+        await asyncio.to_thread(dataset.write_bytes, dataset_bytes)
         seen = []
 
         async def handle(request: web.Request) -> web.Response:
@@ -60,10 +67,16 @@ class TestChatEndpoint:
             return web.Response(
                 body=orjson.dumps(
                     {
+                        "id": "chatcmpl-fixture",
+                        "created": 1,
                         "model": "resolved-fixture",
                         "object": "chat.completion",
                         "choices": [
-                            {"message": {"role": "assistant", "content": "OK"}}
+                            {
+                                "index": 0,
+                                "message": {"role": "assistant", "content": "OK"},
+                                "finish_reason": "stop",
+                            }
                         ],
                     }
                 ),
@@ -86,7 +99,7 @@ class TestChatEndpoint:
                 f"""
                 aiperf profile --model "{tokenizer_dir}" --endpoint-type chat
                     --url http://127.0.0.1:{port}
-                    --input-file "{dataset}" --custom-dataset-type inputs_json
+                    --input-file "{dataset}" --custom-dataset-type {dataset_type}
                     --request-count 1 --concurrency 1 --workers-max 1
                     --ui none --no-gpu-telemetry --export-level raw
                 """,
@@ -96,7 +109,9 @@ class TestChatEndpoint:
             await server.cleanup()
 
         assert result.exit_code == 0
-        assert seen == [body]
+        assert seen == [
+            {**body, **({"stream": False} if dataset_type == "dag_jsonl" else {})}
+        ]
         assert result.json.request_count.avg == 1
         assert result.json.error_request_count is None
         assert result.json.input_sequence_length.avg > 0

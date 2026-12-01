@@ -10,6 +10,7 @@ import orjson
 
 from aiperf.common.aiperf_logger import AIPerfLogger
 from aiperf.common.enums import ExportLevel
+from aiperf.common.exceptions import TokenizerError
 from aiperf.common.hooks import on_init
 from aiperf.common.mixins import CommunicationMixin
 from aiperf.common.models import (
@@ -32,7 +33,7 @@ from aiperf.common.models.record_models import (
 from aiperf.common.scenario import is_context_overflow_response
 from aiperf.common.tokenizer import Tokenizer
 from aiperf.plugin import plugins
-from aiperf.plugin.enums import PluginType
+from aiperf.plugin.enums import EndpointType, PluginType
 from aiperf.records.payload_retention import resolve_disable_tokenization
 
 if TYPE_CHECKING:
@@ -171,6 +172,29 @@ class InferenceResultParser(CommunicationMixin):
         ):
             return self.model_endpoint.primary_model_name
         return model
+
+    async def _get_tokenizer_for_record(self, record: RequestRecord) -> Tokenizer:
+        model = self._tokenizer_model_for_record(record)
+        try:
+            return await self.get_tokenizer(model)
+        except TokenizerError:
+            config = self.run.cfg.tokenizer
+            primary = self.model_endpoint.primary_model_name
+            if (
+                self.model_endpoint.endpoint.type != EndpointType.CHAT
+                or model == primary
+                or config.name
+                or model in (config.resolved_names or {})
+                or any(model == item.name for item in self.model_endpoint.models.models)
+            ):
+                raise
+            self.warning(
+                f"Could not load tokenizer for {model!r}; using configured model {primary!r}"
+            )
+            tokenizer = await self.get_tokenizer(primary)
+            async with self.tokenizer_lock:
+                self.tokenizers[model] = tokenizer
+            return tokenizer
 
     async def _load_tokenizer(self, model: str) -> Tokenizer:
         """Reuse effective sources and load options while the tokenizer lock is held."""
@@ -582,9 +606,7 @@ class InferenceResultParser(CommunicationMixin):
             and tokenizer_cfg is not None
             and tokenizer_cfg.apply_chat_template
         ):
-            tokenizer = await self.get_tokenizer(
-                self._tokenizer_model_for_record(request_record)
-            )
+            tokenizer = await self._get_tokenizer_for_record(request_record)
             templated = await self._compute_chat_template_token_count(
                 tokenizer, inputs.messages
             )
@@ -597,9 +619,7 @@ class InferenceResultParser(CommunicationMixin):
         # Bare-text path: join the extracted texts with a space separator.
         if inputs.texts:
             if tokenizer is None:
-                tokenizer = await self.get_tokenizer(
-                    self._tokenizer_model_for_record(request_record)
-                )
+                tokenizer = await self._get_tokenizer_for_record(request_record)
             text_count = await self._compute_token_count(
                 tokenizer, inputs.texts, separator=" "
             )
@@ -820,9 +840,7 @@ class InferenceResultParser(CommunicationMixin):
             request_record, inputs=inputs
         )
 
-        tokenizer = await self.get_tokenizer(
-            self._tokenizer_model_for_record(request_record)
-        )
+        tokenizer = await self._get_tokenizer_for_record(request_record)
         output_texts, reasoning_texts = self._parse_output_and_reasoning_texts(
             responses
         )
