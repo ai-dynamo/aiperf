@@ -227,6 +227,39 @@ This document provides attribution information for public domain assets used in 
 > OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 > SOFTWARE.
 
+### SWE-bench (evaluation harness and datasets)
+
+**Asset Information:**
+- **File(s)**: [`src/aiperf/accuracy/graders/swebench_patch.py`](src/aiperf/accuracy/graders/swebench_patch.py), [`src/aiperf/accuracy/benchmarks/swebench_verified.py`](src/aiperf/accuracy/benchmarks/swebench_verified.py)
+- **Source**: [SWE-bench/SWE-bench](https://github.com/SWE-bench/SWE-bench) (`swebench` 4.1.0, an optional dependency, not vendored); datasets [princeton-nlp/SWE-bench_Verified](https://huggingface.co/datasets/princeton-nlp/SWE-bench_Verified) and [princeton-nlp/SWE-bench_oracle](https://huggingface.co/datasets/princeton-nlp/SWE-bench_oracle) (downloaded at run time, not vendored); per-instance Docker images `swebench/sweb.eval.*` (pulled by the user)
+- **Author**: Carlos E. Jimenez, John Yang, Alexander Wettig, Shunyu Yao, Kexin Pei, Ofir Press, Karthik R. Narasimhan, "SWE-bench: Can Language Models Resolve Real-World GitHub Issues?", ICLR 2024 ([arXiv:2310.06770](https://arxiv.org/abs/2310.06770))
+- **License**: MIT License
+- **Usage**: The `swebench_patch` grader calls the harness's `extract_diff`, `make_test_spec`, `get_logs_eval` and `get_eval_tests_report`, and repeats its patch-apply fallback commands (`run_evaluation.GIT_APPLY_CMDS`). The `swebench_verified` prompt is the SWE-bench_oracle `text` column.
+
+**License Text:**
+
+> MIT License
+>
+> Copyright (c) 2023 Carlos E Jimenez, John Yang, Alexander Wettig, Shunyu Yao, Kexin Pei, Ofir Press, Karthik R Narasimhan
+>
+> Permission is hereby granted, free of charge, to any person obtaining a copy
+> of this software and associated documentation files (the "Software"), to deal
+> in the Software without restriction, including without limitation the rights
+> to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+> copies of the Software, and to permit persons to whom the Software is
+> furnished to do so, subject to the following conditions:
+>
+> The above copyright notice and this permission notice shall be included in all
+> copies or substantial portions of the Software.
+>
+> THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+> IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+> FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+> AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+> LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+> OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+> SOFTWARE.
+
 ### Preact (browser runtime)
 
 **Asset Information:**

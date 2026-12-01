@@ -142,6 +142,11 @@ dev = [
   "pre-commit>=4.2.0",
   "ruff>=0.14.0,<0.15.0",
 ]
+# Grader for the swebench_verified accuracy benchmark. Pinned: swebench 5 changed
+# make_test_spec to expect a prebuilt image and eval script per instance.
+swebench = [
+  "swebench==4.1.0",
+]
 botorch = [
   "optuna-integration>=3.6",
   "botorch>=0.10",

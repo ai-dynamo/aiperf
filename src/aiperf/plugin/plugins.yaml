@@ -1579,6 +1579,16 @@ accuracy_grader:
       output via the upstream 3-tier cascade ("answer is (X)" ->
       "Answer: X" -> last lone A-J letter). No optional dependencies.
 
+  swebench_patch:
+    class: aiperf.accuracy.graders.swebench_patch:SWEbenchPatchGrader
+    description: |
+      SWE-bench grader (official harness, swebench 4.1.0). Applies the
+      model's diff in the instance's SWE-bench Docker image and runs its
+      FAIL_TO_PASS / PASS_TO_PASS tests; labels pass / fail / patch_failed /
+      no_patch / timeout, plus evasion (a listed test skipped) and
+      test_tampered (the patch edits tests). Requires the ``[swebench]``
+      install and a local Docker daemon with the images pulled.
+
 # =============================================================================
 # Accuracy Benchmarks
 # =============================================================================
@@ -1718,6 +1728,17 @@ accuracy_benchmark:
       bundled public + private test cases.
     metadata:
       default_grader: code_execution
+      default_n_shots: 0
+
+  swebench_verified:
+    class: aiperf.accuracy.benchmarks.swebench_verified:SWEbenchVerifiedBenchmark
+    description: |
+      SWE-bench Verified (500 GitHub issues), single-turn with oracle
+      retrieval: the prompt is the SWE-bench_oracle text (issue plus the
+      files the reference patch edits) and the model answers with one
+      patch. Tasks are repos. Not comparable with agentic leaderboards.
+    metadata:
+      default_grader: swebench_patch
       default_n_shots: 0
 
 # =============================================================================

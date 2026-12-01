@@ -114,6 +114,22 @@ _BENCHMARK_DATASETS = [
         True,
         id="lcb_codegeneration",
     ),
+    param(
+        "princeton-nlp/SWE-bench_Verified",
+        None,
+        "test",
+        ["instance_id", "repo", "version", "test_patch", "FAIL_TO_PASS"],
+        False,
+        id="swebench_verified",
+    ),
+    param(
+        "princeton-nlp/SWE-bench_oracle",
+        None,
+        "test",
+        ["instance_id", "text"],
+        False,
+        id="swebench_verified_oracle",
+    ),
 ]
 
 # Module names of all benchmarks covered above (derived from param ids).

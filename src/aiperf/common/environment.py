@@ -118,6 +118,62 @@ class _AccuracySettings(BaseSettings):
         "``aiperf.accuracy.benchmarks.lcb_codegeneration``.",
     )
 
+    SWEBENCH_VERIFIED_REVISION: str = Field(
+        default="c104f840cc67f8b6eec6f759ebc8b2693d585d4a",
+        description="Pinned Hugging Face revision of ``princeton-nlp/SWE-bench_Verified`` "
+        "used by the ``swebench_verified`` benchmark.",
+    )
+    SWEBENCH_ORACLE_REVISION: str = Field(
+        default="d335ae214fcf59e2f6530e5ea1f2ad67bb0c30ee",
+        description="Pinned Hugging Face revision of ``princeton-nlp/SWE-bench_oracle``, "
+        "whose ``text`` column (issue plus the files the reference patch edits) is the "
+        "``swebench_verified`` prompt.",
+    )
+    SWEBENCH_EXCLUDE: Annotated[
+        str | list[str],
+        BeforeValidator(parse_str_or_csv_list),
+    ] = Field(
+        default=["astropy__astropy-7606"],
+        description="``swebench_verified`` instance ids to drop (comma-separated string "
+        "or JSON array; an empty string disables this list; the prompt cap still applies). The default drops "
+        "instances whose reference fix does not pass in the harness.",
+    )
+    SWEBENCH_MAX_PROMPT_CHARS: int = Field(
+        default=150_000,
+        ge=0,
+        description="Drop ``swebench_verified`` instances whose prompt is longer than "
+        "this many characters; 0 disables the cap (the exclusion list still applies). The default cap keeps 465 of 500 "
+        "(464 after the default exclusion), the longest about 50k Qwen3 tokens.",
+    )
+    SWEBENCH_IMAGE_TEMPLATE: str = Field(
+        default="swebench/sweb.eval.{arch}.{id}:latest",
+        description="Docker image of a SWE-bench instance; ``{arch}`` is ``x86_64`` and "
+        "``{id}`` the instance id with ``__`` replaced by ``_1776_`` (the Docker Hub "
+        "naming). Point it at a mirror to pull from a private registry.",
+    )
+    SWEBENCH_TIMEOUT: FiniteFloat = Field(
+        default=120.0,
+        gt=0.0,
+        description="Seconds one ``swebench_patch`` container may run (patch apply plus "
+        "tests) before it is killed.",
+    )
+    SWEBENCH_CONCURRENCY: int = Field(
+        default=8,
+        ge=1,
+        le=1024,
+        description="Max concurrent ``swebench_patch`` containers per record processor.",
+    )
+    SWEBENCH_MEMORY_MB: int = Field(
+        default=4096,
+        ge=256,
+        description="Memory limit (MiB) of each ``swebench_patch`` container.",
+    )
+    SWEBENCH_PIDS_LIMIT: int = Field(
+        default=1024,
+        ge=16,
+        description="Process limit of each ``swebench_patch`` container.",
+    )
+
 
 class _AgentXSettings(BaseSettings):
     """Settings for the InferenceX AgentX scenario family.

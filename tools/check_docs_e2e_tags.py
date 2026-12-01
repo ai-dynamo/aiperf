@@ -52,6 +52,9 @@ from parser import MarkdownParser  # noqa: E402
 ALLOWLIST = {
     "docs/cli-options.md",  # generated reference; every flag appears as prose
     "docs/environment-variables.md",  # generated reference
+    # Grading needs the [swebench] extra and per-instance SWE-bench Docker
+    # images (tens of GB), which CI runners do not have.
+    "docs/tutorials/swebench-verified.md",
 }
 
 
