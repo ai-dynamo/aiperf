@@ -745,7 +745,6 @@ def _apply_dataset_aware_autodefaults(prof: dict[str, Any], cli: CLIConfig) -> N
     """Apply dataset-sensitive CLI defaults for trace/fixed/dag datasets."""
 
     from aiperf.config.dataset.remote_ref import RemoteRef
-    from aiperf.config.phases import PhaseType
 
     if (
         prof.get("agentic_replay_lifecycle", cli.agentic_replay_lifecycle)
@@ -763,40 +762,10 @@ def _apply_dataset_aware_autodefaults(prof: dict[str, Any], cli: CLIConfig) -> N
 
     _maybe_auto_promote_trace(prof, cli, file_path)
 
-    # fixed_schedule autodefault: dataset entry count -> requests.
-    #
-    # Skipped for formats whose record count is not a line count.
-    # ``_count_dataset_records`` counts non-blank lines for a non-JSONL file, so
-    # a weka trace -- one JSON object per ``.json`` file, holding N requests --
-    # yields the file's line count: the same 3-request trace resolves to 1
-    # minified, 59 pretty-printed, and None as a directory. That number is not
-    # merely cosmetic; the resolved config is exported into
-    # ``profile_export_aiperf.json``, so the artifact would claim a bound the
-    # run never had. ``PhaseRunner`` overrides the real total from
-    # ``metadata.total_turn_count`` for fixed schedule anyway, so leaving it
-    # unset is both honest and sufficient.
-    if (
-        prof["type"] == PhaseType.FIXED_SCHEDULE
-        and "requests" not in prof
-        and file_path is not None
-        and not _line_count_misreports_records(cli.custom_dataset_type)
-    ):
-        records = _count_dataset_records(file_path)
-        if records > 0:
-            prof["requests"] = records
-
+    # Fixed-schedule replay resolves its size from loaded metadata. File line
+    # counts are not request limits: a record can contain multiple turns, and
+    # CSV headers, malformed rows and timestamp windows change the loaded size.
     _maybe_set_dag_root_sessions(prof, cli, file_path)
-
-
-def _line_count_misreports_records(dataset_type: object) -> bool:
-    """Whether counting lines would misreport this format's record count.
-
-    A weka trace nests its requests inside a single JSON object per file, so a
-    line count measures formatting, not workload.
-    """
-    from aiperf.plugin.enums import CustomDatasetType
-
-    return str(dataset_type) == str(CustomDatasetType.WEKA_TRACE)
 
 
 def _reject_remote_dag_without_stop_condition(

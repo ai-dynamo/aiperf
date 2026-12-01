@@ -54,6 +54,8 @@ Timestamp,Model,Request tokens,Response tokens,Total tokens,Log Type
 
 Each row is treated as an independent single-turn request. AIPerf synthesizes prompts of the prescribed token lengths — no actual prompt text is stored in the trace.
 
+Rows require a finite timestamp (also finite after conversion to milliseconds) and positive integer request/response token counts. AIPerf skips rows with missing, invalid, or non-positive token counts, including recorded failed requests with zero tokens. Each skipped row emits a warning with its CSV line number and reason; valid rows continue replaying.
+
 ---
 
 ## Download and Profile

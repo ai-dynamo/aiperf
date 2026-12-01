@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Any
 
 from aiperf.common.exceptions import DatasetLoaderError
+from aiperf.common.finite import is_finite_value
 from aiperf.dataset.loader.base_trace_loader import (
     BaseTraceDatasetLoader,
     _has_meaningful_synthesis,
@@ -53,16 +54,32 @@ class BurstGPTTraceDatasetLoader(BaseTraceDatasetLoader[BurstGPTTrace]):
         # BurstGPT is CSV format; load_dataset() is overridden to use csv.DictReader.
         raise NotImplementedError
 
-    def _parse_row(self, row: dict[str, str]) -> BurstGPTTrace | None:
-        """Parse a single CSV row into a BurstGPTTrace, returning None on bad data."""
+    def _parse_row(self, row: dict[str, str]) -> BurstGPTTrace:
+        """Parse replayable counts without exposing malformed cell contents."""
         try:
-            return BurstGPTTrace(
-                timestamp=float(row["Timestamp"]),
-                input_length=int(row["Request tokens"]),
-                output_length=int(row["Response tokens"]),
-            )
+            timestamp = float(row["Timestamp"])
         except (KeyError, TypeError, ValueError):
-            return None
+            raise ValueError("Timestamp must be a number") from None
+        if not is_finite_value(timestamp * 1000.0):
+            raise ValueError(
+                "Timestamp must be finite after conversion to milliseconds"
+            )
+
+        counts: list[int] = []
+        for column in ("Request tokens", "Response tokens"):
+            try:
+                count = int(row[column])
+            except (KeyError, TypeError, ValueError):
+                raise ValueError(f"{column} must be an integer") from None
+            if count <= 0:
+                raise ValueError(f"{column} must be positive")
+            counts.append(count)
+
+        return BurstGPTTrace(
+            timestamp=timestamp,
+            input_length=counts[0],
+            output_length=counts[1],
+        )
 
     def _preprocess_trace(self, trace: BurstGPTTrace) -> None:
         """Convert timestamp from seconds to milliseconds."""
@@ -99,8 +116,12 @@ class BurstGPTTraceDatasetLoader(BaseTraceDatasetLoader[BurstGPTTrace]):
                     f"Missing required columns {missing} in '{self.filename}'"
                 )
             for row in reader:
-                trace = self._parse_row(row)
-                if trace is None:
+                try:
+                    trace = self._parse_row(row)
+                except ValueError as exc:
+                    self.warning(
+                        f"Skipping BurstGPT row at CSV line {reader.line_num}: {exc}"
+                    )
                     continue
 
                 self._preprocess_trace(trace)

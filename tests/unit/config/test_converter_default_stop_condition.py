@@ -194,7 +194,9 @@ def test_fixed_schedule_uses_only_explicit_request_cap(
         '{"session_id":"s","timestamp":0,"input_length":8,"output_length":2}\n'
     )
     cli = _make_cli(
-        input_file=str(input_file), fixed_schedule=True, request_count=request_count
+        input_file=str(input_file),
+        fixed_schedule=True,
+        **({"request_count": request_count} if request_count is not None else {}),
     )
 
     profiling = convert_cli_to_aiperf(cli).benchmark.phases[-1]

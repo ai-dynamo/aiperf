@@ -154,6 +154,16 @@ class TestLoadDataset:
         trace = next(iter(data.values()))[0]
         assert trace.timestamp == 1500.0
 
+    def test_finite_negative_timestamp_is_preserved(self, tmp_path: Path) -> None:
+        path = _make_csv_file([_make_row(timestamp="-0.5")], tmp_path)
+        loader = _make_loader(path)
+        loader.warning = Mock()
+
+        trace = next(iter(loader.load_dataset().values()))[0]
+
+        assert trace.timestamp == -500.0
+        loader.warning.assert_not_called()
+
     def test_loads_token_counts(self, tmp_path: Path) -> None:
         rows = [_make_row("0.1", "300", "75")]
         path = _make_csv_file(rows, tmp_path)
@@ -169,10 +179,9 @@ class TestLoadDataset:
         [
             param("Timestamp", "", "Timestamp must be a number", id="empty_timestamp"),
             param("Timestamp", "not_a_timestamp", "Timestamp must be a number", id="bad_timestamp"),
-            param("Timestamp", "nan", "Timestamp must be finite and non-negative", id="nan_timestamp"),
-            param("Timestamp", "inf", "Timestamp must be finite and non-negative", id="infinite_timestamp"),
-            param("Timestamp", "-1", "Timestamp must be finite and non-negative", id="negative_timestamp"),
-            param("Timestamp", "1e308", "Timestamp must be finite and non-negative", id="overflow_milliseconds"),
+            param("Timestamp", "nan", "Timestamp must be finite after conversion to milliseconds", id="nan_timestamp"),
+            param("Timestamp", "inf", "Timestamp must be finite after conversion to milliseconds", id="infinite_timestamp"),
+            param("Timestamp", "1e308", "Timestamp must be finite after conversion to milliseconds", id="overflow_milliseconds"),
             param("Request tokens", "", "Request tokens must be an integer", id="empty_input"),
             param("Request tokens", "bad_input_value", "Request tokens must be an integer", id="bad_input"),
             param("Request tokens", "0", "Request tokens must be positive", id="zero_input"),
