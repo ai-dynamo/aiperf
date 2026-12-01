@@ -112,7 +112,7 @@ def _model_in_payload(payload_text: str, model_name: str) -> bool:
         payload = orjson.loads(payload_text)
     except (orjson.JSONDecodeError, ValueError):
         return False
-    if not isinstance(payload, dict):
+    if not isinstance(payload, dict) or "error" in payload:
         return False
     return any(
         isinstance(entries := payload.get(key), list)
@@ -341,7 +341,14 @@ def _build_inference_probe_request(
             f"readiness for that endpoint type."
         )
 
-    if custom_endpoint:
+    if endpoint_type in ("decisions", "systemone"):
+        from aiperf.transports.aiohttp_transport import AioHttpTransport
+
+        sub_path = custom_endpoint if custom_endpoint is not None else endpoint_path
+        request_path = AioHttpTransport._dedup_path_overlap(
+            parsed.path.rstrip("/"), sub_path.lstrip("/")
+        )
+    elif custom_endpoint:
         request_path = parsed.path.rstrip("/") + "/" + custom_endpoint.lstrip("/")
     elif parsed.path and parsed.path != "/":
         request_path = parsed.path.rstrip("/")
@@ -362,6 +369,7 @@ async def _wait_models(
     interval_s: float,
     headers: dict[str, str],
     signer: RequestSignerProtocol | None,
+    endpoint_type: str | None = None,
 ) -> None:
     """Poll ``{url}/v1/models`` until the OpenAI or TypeSafe catalog lists the model.
 
@@ -373,9 +381,15 @@ async def _wait_models(
     """
     deadline = time.monotonic() + timeout_s
     parsed = urlsplit(url)
-    models_url = urlunsplit(
-        parsed._replace(path=parsed.path.rstrip("/") + "/v1/models")
-    )
+    base_path = parsed.path.rstrip("/")
+    if endpoint_type in ("decisions", "systemone"):
+        from aiperf.transports.aiohttp_transport import AioHttpTransport
+
+        base_path = base_path.removesuffix(_DEFAULT_PATHS[endpoint_type])
+        models_path = AioHttpTransport._dedup_path_overlap(base_path, "v1/models")
+    else:
+        models_path = base_path + "/v1/models"
+    models_url = urlunsplit(parsed._replace(path=models_path))
     request_timeout_base = max(interval_s, _MIN_REQUEST_TIMEOUT_S)
     attempt = 0
 
@@ -590,6 +604,7 @@ async def wait_for_endpoint(
                         interval_s=interval_s,
                         headers=headers,
                         signer=signer,
+                        endpoint_type=endpoint_type,
                     )
             if mode in ("inference", "both"):
                 # Probe every configured model. In a multi-model deployment

@@ -17,9 +17,11 @@ from tests.harness.utils import AIPerfRunnerFn
 
 @pytest.mark.integration
 @pytest.mark.asyncio
-@pytest.mark.parametrize("wait_mode", [
-    param(None, id="no-readiness"),
-    param("both", id="model-and-inference-readiness"),
+@pytest.mark.parametrize("wait_mode,base_path", [
+    param(None, "", id="no-readiness"),
+    param("both", "", id="model-and-inference-readiness"),
+    param("both", "/v1", id="version-base-readiness"),
+    param("both", "/v1/{dialect}", id="complete-endpoint-readiness"),
 ])  # fmt: skip
 @pytest.mark.parametrize(
     "dialect",
@@ -40,6 +42,7 @@ async def test_structured_replay_errors_and_non_token_metrics(
     dialect: str,
     export_level: str | None,
     wait_mode: str | None,
+    base_path: str,
     aiperf_runner: AIPerfRunnerFn,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -130,7 +133,7 @@ async def test_structured_replay_errors_and_non_token_metrics(
             "--endpoint-type",
             dialect,
             "--url",
-            f"http://127.0.0.1:{port}",
+            f"http://127.0.0.1:{port}" + base_path.format(dialect=dialect),
             "--input-file",
             str(dataset),
             "--custom-dataset-type",

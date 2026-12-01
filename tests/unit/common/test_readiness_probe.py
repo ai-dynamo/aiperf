@@ -544,6 +544,8 @@ class TestSignedRejectionDiagnosisIsHonest:
     [
         param('{"data":[{"id":"served-model"}]}', True, id="openai"),
         param('{"models":[{"name":"served-model"}]}', True, id="typesafe"),
+        param('{"error":{"message":"loading"},"models":[{"name":"served-model"}]}', False, id="typesafe-error"),
+        param('{"error":{"message":"loading"},"data":[{"id":"served-model"}]}', False, id="openai-error"),
         param('{"data":[],"models":[{"name":"served-model"}]}', True, id="mixed-catalog"),
         param('{"models":[{"name":"other"}]}', False, id="absent-model"),
         param('{"models":[{"id":"served-model"}]}', False, id="wrong-typesafe-field"),
@@ -608,19 +610,30 @@ class _DecisionProbeClient(_FakeMultiClient):
 
 
 @pytest.mark.parametrize(
-    "base_path,custom_endpoint",
+    "base_path,custom_endpoint,expected_path",
     [
-        param("", None, id="default-path"),
-        param("/v1/custom-decision/", None, id="existing-path"),
-        param("/proxy;tenant=blue/", "/decision-probe", id="custom-path"),
+        param("", None, "/v1/{endpoint_type}", id="default-path"),
+        param("/v1", None, "/v1/{endpoint_type}", id="version-base"),
+        param("/v1/", None, "/v1/{endpoint_type}", id="version-base-slash"),
+        param("/v1/{endpoint_type}/", None, "/v1/{endpoint_type}", id="complete-endpoint"),
+        param("/gateway", None, "/gateway/v1/{endpoint_type}", id="gateway-prefix"),
+        param("/proxy;tenant=blue/", "/decision-probe", "/proxy;tenant=blue/decision-probe", id="custom-path"),
+        param("/v1/{endpoint_type}", "/v1/{endpoint_type}", "/v1/{endpoint_type}", id="custom-overlap"),
+        param("", "", "", id="empty-custom"),
+        param("/proxy", "", "/proxy", id="empty-custom-prefix"),
     ],
 )  # fmt: skip
 def test_decision_probe_uses_own_contract_and_preserves_request_settings(
     decision_probe_case: tuple[str, dict, dict],
     base_path: str,
     custom_endpoint: str | None,
+    expected_path: str,
 ) -> None:
     endpoint_type, body, response = decision_probe_case
+    base_path = base_path.format(endpoint_type=endpoint_type)
+    if custom_endpoint is not None:
+        custom_endpoint = custom_endpoint.format(endpoint_type=endpoint_type)
+    expected_path = expected_path.format(endpoint_type=endpoint_type)
     client = _DecisionProbeClient([_FakeReadyRecord(orjson.dumps(response).decode())])
     query = "?tag=first&tag=&prefix=%2Fraw/"
     asyncio.run(
@@ -635,11 +648,6 @@ def test_decision_probe_uses_own_contract_and_preserves_request_settings(
             headers={"Authorization": "Bearer test", "X-Probe": "preserved"},
             signer=None,
         )
-    )
-    expected_path = (
-        base_path.rstrip("/") + custom_endpoint
-        if custom_endpoint
-        else base_path.rstrip("/") or "/v1/" + endpoint_type
     )
     assert client.urls == ["http://server" + expected_path + query]
     assert client.payloads == [body]
@@ -719,10 +727,17 @@ def test_decision_probe_retries_non_serving_responses(
 @pytest.mark.parametrize(
     "mode", [param("models", id="models"), param("both", id="both")]
 )
+@pytest.mark.parametrize("base_path", [
+    param("", id="origin"),
+    param("/v1/", id="version-base"),
+    param("/v1/{endpoint_type}", id="complete-endpoint"),
+    param("/gateway/v1/{endpoint_type}/", id="gateway-endpoint"),
+])  # fmt: skip
 def test_typesafe_catalog_works_with_model_wait_modes(
     monkeypatch: pytest.MonkeyPatch,
     decision_probe_case: tuple[str, dict, dict],
     mode: str,
+    base_path: str,
 ) -> None:
     endpoint_type, _, response = decision_probe_case
     client = _DecisionProbeClient([_FakeReadyRecord(orjson.dumps(response).decode())])
@@ -731,7 +746,7 @@ def test_typesafe_catalog_works_with_model_wait_modes(
     )
     asyncio.run(
         readiness_probe.wait_for_endpoint(
-            urls=["http://server"],
+            urls=["http://server" + base_path.format(endpoint_type=endpoint_type)],
             model_names=["served-model"],
             mode=cast(Any, mode),
             endpoint_type=endpoint_type,
@@ -742,6 +757,7 @@ def test_typesafe_catalog_works_with_model_wait_modes(
             signer=None,
         )
     )
-    assert client.urls == ["http://server/v1/models"] + (
-        ["http://server/v1/" + endpoint_type] if mode == "both" else []
+    prefix = "http://server" + ("/gateway" if base_path.startswith("/gateway") else "")
+    assert client.urls == [prefix + "/v1/models"] + (
+        [prefix + "/v1/" + endpoint_type] if mode == "both" else []
     )
