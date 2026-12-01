@@ -13,9 +13,10 @@ probe strategies, selected via ``endpoint.wait_for_model_mode``:
   401/403 from a *signed* request (a request signer is configured) fails
   fast instead, since that almost always means the signature itself is
   misconfigured rather than something the benchmark run would surface on
-  its own.
+  its own. Decision endpoints instead require HTTP 200 with a valid answer
+  to their text-only predicate probe.
 - ``models`` — GET ``{url}/v1/models`` and verify the model id appears in
-  ``data[]``. Cheap, no tokens consumed. Falls back to a plain GET on the
+  ``data[].id`` or TypeSafe's ``models[].name``. Cheap, no tokens consumed. Falls back to a plain GET on the
   base URL if ``/v1/models`` returns 404 so servers without a model list
   still pass when they're responsive. Note: some frontends (including
   Dynamo) can return 200 from ``/v1/models`` before the backend workers
@@ -36,6 +37,7 @@ import orjson
 
 from aiperf.common.aiperf_logger import AIPerfLogger
 from aiperf.common.endpoint_auth import no_redirect_kwargs, sign_request
+from aiperf.common.finite import is_finite_value
 
 if TYPE_CHECKING:
     from aiperf.auth.base_signer import RequestSignerProtocol
@@ -67,6 +69,25 @@ _CANNED_PAYLOADS: dict[str, dict] = {
     "embeddings": {
         "input": _READINESS_PROMPT,
     },
+    "decisions": {
+        "input": _READINESS_PROMPT,
+        "questions": [
+            {
+                "name": "readiness",
+                "type": "predicate",
+                "instructions": "Does the input contain text?",
+            }
+        ],
+    },
+    "systemone": {
+        "state": _READINESS_PROMPT,
+        "questions": {
+            "readiness": {
+                "type": "noul",
+                "instructions": "Does the input contain text?",
+            }
+        },
+    },
 }
 
 _DEFAULT_PATHS: dict[str, str] = {
@@ -74,6 +95,8 @@ _DEFAULT_PATHS: dict[str, str] = {
     "messages": "/v1/messages",
     "completions": "/v1/completions",
     "embeddings": "/v1/embeddings",
+    "decisions": "/v1/decisions",
+    "systemone": "/v1/systemone",
 }
 
 # Floor on per-request HTTP timeout. Retry interval can be small for tests
@@ -84,16 +107,55 @@ ReadyCheckMode = Literal["models", "inference", "both"]
 
 
 def _model_in_payload(payload_text: str, model_name: str) -> bool:
-    """Return True if `model_name` appears as a `data[].id` entry in the JSON body."""
+    """Recognize OpenAI `data[].id` and TypeSafe `models[].name` catalogs."""
     try:
         payload = orjson.loads(payload_text)
     except (orjson.JSONDecodeError, ValueError):
         return False
-    data = payload.get("data") if isinstance(payload, dict) else None
-    if not isinstance(data, list):
+    if not isinstance(payload, dict):
         return False
     return any(
-        isinstance(entry, dict) and entry.get("id") == model_name for entry in data
+        isinstance(entries := payload.get(key), list)
+        and any(
+            isinstance(entry, dict) and entry.get(field) == model_name
+            for entry in entries
+        )
+        for key, field in (("data", "id"), ("models", "name"))
+    )
+
+
+def _decision_probe_ready(record: Any, endpoint_type: str) -> bool:
+    if record.status != 200 or record.error is not None or len(record.responses) != 1:
+        return False
+    text = getattr(record.responses[0], "text", None)
+    if not isinstance(text, str):
+        return False
+    try:
+        payload = orjson.loads(text)
+    except (ValueError, TypeError):
+        return False
+    if not isinstance(payload, dict) or "error" in payload:
+        return False
+    if not isinstance(payload.get("model"), str) or not payload["model"]:
+        return False
+    answers = payload.get("answers")
+    if endpoint_type == "systemone":
+        if not isinstance(answers, dict) or answers.keys() != {"readiness"}:
+            return False
+        answer, kind, field = answers["readiness"], "noul", "noul"
+    else:
+        if not isinstance(answers, list) or len(answers) != 1:
+            return False
+        answer, kind, field = answers[0], "predicate", "probability"
+        if not isinstance(answer, dict) or answer.get("name") != "readiness":
+            return False
+    if not isinstance(answer, dict) or answer.get("type") != kind:
+        return False
+    probability = answer.get(field)
+    return (
+        type(probability) in (int, float)
+        and is_finite_value(probability)
+        and 0 <= probability <= 1
     )
 
 
@@ -298,7 +360,7 @@ async def _wait_models(
     headers: dict[str, str],
     signer: RequestSignerProtocol | None,
 ) -> None:
-    """Poll ``{url}/v1/models`` until ``model_name`` appears in ``data[]``.
+    """Poll ``{url}/v1/models`` until the OpenAI or TypeSafe catalog lists the model.
 
     Falls back to a single GET on the base URL if ``/v1/models`` returns 404
     on any attempt — so servers that don't expose a model list still pass
@@ -389,7 +451,7 @@ async def _wait_inference(
     headers: dict[str, str],
     signer: RequestSignerProtocol | None,
 ) -> None:
-    """POST a canned 1-token request to the inference endpoint until it works.
+    """POST a canned inference request to the endpoint until it works.
 
     Any response with ``status < 500`` counts as ready — 4xx means the
     server is live but our payload was rejected (bad auth / bad model /
@@ -401,7 +463,8 @@ async def _wait_inference(
     retrying — a rejected *signed* request almost always means the
     signature itself is wrong (credentials/region/service), which no amount
     of retrying will fix. Unsigned 401/403 keeps the documented behavior
-    above.
+    above. Decision endpoints require HTTP 200 and the expected predicate/noul
+    answer; rejected requests and malformed success bodies are retried.
     """
     request_url, body = _build_inference_probe_request(
         url=url,
@@ -452,7 +515,12 @@ async def _wait_inference(
             request_url=request_url,
             detail=_response_status_and_error(record)[1],
         )
-        if status is not None and status < 500:
+        ready = (
+            _decision_probe_ready(record, endpoint_type)
+            if endpoint_type in ("decisions", "systemone")
+            else status is not None and status < 500
+        )
+        if ready:
             _logger.info(
                 f"Inference probe ready at {request_url} "
                 f"(status={status}, attempt {attempt})"

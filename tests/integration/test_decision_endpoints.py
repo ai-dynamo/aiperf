@@ -17,6 +17,10 @@ from tests.harness.utils import AIPerfRunnerFn
 
 @pytest.mark.integration
 @pytest.mark.asyncio
+@pytest.mark.parametrize("wait_mode", [
+    param(None, id="no-readiness"),
+    param("both", id="model-and-inference-readiness"),
+])  # fmt: skip
 @pytest.mark.parametrize(
     "dialect",
     [
@@ -35,6 +39,7 @@ async def test_structured_replay_errors_and_non_token_metrics(
     tmp_path: Path,
     dialect: str,
     export_level: str | None,
+    wait_mode: str | None,
     aiperf_runner: AIPerfRunnerFn,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -64,9 +69,22 @@ async def test_structured_replay_errors_and_non_token_metrics(
     if dialect == "decisions":
         final_result["answers"] = [{"type": "refusal", "name": None}]
     seen = []
+    probes = []
 
     async def handle(request: web.Request) -> web.Response:
-        seen.append(await request.json(loads=orjson.loads))
+        payload = await request.json(loads=orjson.loads)
+        if payload.get("input", payload.get("state")) == "Lo":
+            probes.append(payload)
+            answer = (
+                [{"type": "predicate", "name": "readiness", "probability": 0.8}]
+                if dialect == "decisions"
+                else {"readiness": {"type": "noul", "noul": 0.8}}
+            )
+            return web.Response(
+                body=orjson.dumps({"model": "fixture", "answers": answer}),
+                content_type="application/json",
+            )
+        seen.append(payload)
         index = len(seen)
         return web.Response(
             body=orjson.dumps(
@@ -78,6 +96,18 @@ async def test_structured_replay_errors_and_non_token_metrics(
 
     app = web.Application()
     app.router.add_post(f"/v1/{dialect}", handle)
+
+    async def list_models(request: web.Request) -> web.Response:
+        return web.Response(
+            body=orjson.dumps(
+                {"data": [{"id": "fixture"}]}
+                if dialect == "decisions"
+                else {"models": [{"name": "fixture"}]}
+            ),
+            content_type="application/json",
+        )
+
+    app.router.add_get("/v1/models", list_models)
     runner = web.AppRunner(app)
     await runner.setup()
     site = web.TCPSite(runner, "127.0.0.1", 0)
@@ -114,6 +144,10 @@ async def test_structured_replay_errors_and_non_token_metrics(
         ]
         if export_level is not None:
             command.extend(["--export-level", export_level])
+        if wait_mode is not None:
+            command.extend(
+                ["--wait-for-model-timeout", "10", "--wait-for-model-mode", wait_mode]
+            )
         monkeypatch.setenv("HF_HUB_OFFLINE", "1")
         monkeypatch.setenv("TRANSFORMERS_OFFLINE", "1")
         monkeypatch.delenv("AIPERF_RECORD_STRIP_PAYLOAD_BYTES", raising=False)
@@ -125,6 +159,7 @@ async def test_structured_replay_errors_and_non_token_metrics(
     finally:
         await runner.cleanup()
     assert seen == [body] * 5
+    assert len(probes) == (1 if wait_mode else 0)
     exported = await asyncio.to_thread(
         (run.output_dir / "profile_export.jsonl").read_bytes
     )

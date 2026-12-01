@@ -195,7 +195,9 @@ For System One, save `systemone.json` and use `--endpoint-type systemone --input
 {"data":[{"session_id":"department","payloads":[{"model":"qualified-model","state":"Please correct my invoice.","questions":{"department":{"type":"choice","instructions":"Which department should handle this?","criteria":{"billing":"Billing requests","support":"Technical support"}}}}]}]}
 ```
 
-System One accepts a single choice or score level; OpenAI questions require at least two. System One score levels may be strings, objects, or arrays, including nested boolean values, but not standalone booleans, numbers, or null. These are adapter wire-contract checks, not a promise that every backend model profile supports every valid shape.
+System One accepts a single choice or score level; OpenAI questions require at least two. System One choice descriptions may be strings, objects, arrays, or null, but not standalone booleans or numbers. Score levels may be strings, objects, or arrays, but not standalone booleans, numbers, or null. Objects and arrays may contain nested boolean values. These are adapter wire-contract checks, not a promise that every backend model profile supports every valid shape.
+
+With a positive `--wait-for-model-timeout`, inference readiness probes call the selected decision route with a text-only predicate question and require a valid HTTP-200 predicate answer. Rejected requests and malformed success bodies do not establish readiness. The `models` and `both` values of `--wait-for-model-mode` recognize OpenAI `data[].id` and TypeSafe `models[].name` catalogs. Readiness probes run before measurement and do not validate the capabilities needed by every replay payload.
 
 Unset `AIPERF_ENDPOINT_REQUEST_ID_FIELD` for either decision endpoint. Configuration rejects request-ID body injection before dispatch because it would change the exact replay payload, potentially overwriting `model` or `questions`. Header-based request IDs remain available; other endpoint types keep their existing body-injection behavior.
 

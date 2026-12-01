@@ -12,6 +12,7 @@ from pytest import param
 
 from aiperf.auth.base_signer import SignedRequest
 from aiperf.common import readiness_probe
+from aiperf.common.models import BinaryResponse
 from aiperf.config.flags.cli_config import CLIConfig
 
 
@@ -536,3 +537,211 @@ class TestSignedRejectionDiagnosisIsHonest:
         assert "does not route" in message
         # The signature is fine in this case; do not send the user chasing it.
         assert "--aws-region" not in message
+
+
+@pytest.mark.parametrize(
+    "payload,expected",
+    [
+        param('{"data":[{"id":"served-model"}]}', True, id="openai"),
+        param('{"models":[{"name":"served-model"}]}', True, id="typesafe"),
+        param('{"data":[],"models":[{"name":"served-model"}]}', True, id="mixed-catalog"),
+        param('{"models":[{"name":"other"}]}', False, id="absent-model"),
+        param('{"models":[{"id":"served-model"}]}', False, id="wrong-typesafe-field"),
+        param('{"data":[{"name":"served-model"}]}', False, id="wrong-openai-field"),
+        param('{"models":{}}', False, id="wrong-container"),
+        param('{"models":[null,1,{}]}', False, id="wrong-entries"),
+        param('[]', False, id="array-root"),
+        param('null', False, id="null-root"),
+        param('invalid', False, id="malformed-json"),
+    ],
+)  # fmt: skip
+def test_model_catalog_supports_both_contracts(payload: str, expected: bool) -> None:
+    assert readiness_probe._model_in_payload(payload, "served-model") is expected
+
+
+@pytest.fixture(params=["decisions", "systemone"])
+def decision_probe_case(request: pytest.FixtureRequest) -> tuple[str, dict, dict]:
+    endpoint_type = request.param
+    question = {"instructions": "Does the input contain text?", "type": "predicate"}
+    answer = {"name": "readiness", "type": "predicate", "probability": 0.8}
+    body = {
+        "model": "served-model",
+        "input": "Lo",
+        "questions": [{"name": "readiness", **question}],
+    }
+    response = {"model": "served-model", "answers": [answer]}
+    if endpoint_type == "systemone":
+        body = {
+            "model": "served-model",
+            "state": "Lo",
+            "questions": {"readiness": {**question, "type": "noul"}},
+        }
+        response = {
+            "model": "served-model",
+            "answers": {"readiness": {"type": "noul", "noul": 0.8}},
+        }
+    return endpoint_type, body, response
+
+
+class _DecisionProbeClient(_FakeMultiClient):
+    def __init__(self, records: list[_FakeReadyRecord]) -> None:
+        super().__init__(
+            models_payload=orjson.dumps({"models": [{"name": "served-model"}]})
+        )
+        self.records = iter(records)
+        self.payloads: list[dict] = []
+        self.headers: list[dict[str, str]] = []
+
+    async def get_request(self, url: str, **kwargs: Any) -> _FakeReadyRecord:
+        assert url not in self.urls, (
+            "A valid model catalog should pass on the first attempt"
+        )
+        return await super().get_request(url, **kwargs)
+
+    async def post_request(
+        self, request_url: str, payload: bytes, headers: dict[str, str], **kwargs: Any
+    ) -> _FakeReadyRecord:
+        self.urls.append(request_url)
+        self.payloads.append(orjson.loads(payload))
+        self.headers.append(headers)
+        return next(self.records)
+
+
+@pytest.mark.parametrize(
+    "base_path,custom_endpoint",
+    [
+        param("", None, id="default-path"),
+        param("/v1/custom-decision/", None, id="existing-path"),
+        param("/proxy;tenant=blue/", "/decision-probe", id="custom-path"),
+    ],
+)  # fmt: skip
+def test_decision_probe_uses_own_contract_and_preserves_request_settings(
+    decision_probe_case: tuple[str, dict, dict],
+    base_path: str,
+    custom_endpoint: str | None,
+) -> None:
+    endpoint_type, body, response = decision_probe_case
+    client = _DecisionProbeClient([_FakeReadyRecord(orjson.dumps(response).decode())])
+    query = "?tag=first&tag=&prefix=%2Fraw/"
+    asyncio.run(
+        readiness_probe._wait_inference(
+            client=cast(Any, client),
+            url="http://server" + base_path + query,
+            model_name="served-model",
+            endpoint_type=endpoint_type,
+            custom_endpoint=custom_endpoint,
+            timeout_s=1.0,
+            interval_s=0.1,
+            headers={"Authorization": "Bearer test", "X-Probe": "preserved"},
+            signer=None,
+        )
+    )
+    expected_path = (
+        base_path.rstrip("/") + custom_endpoint
+        if custom_endpoint
+        else base_path.rstrip("/") or "/v1/" + endpoint_type
+    )
+    assert client.urls == ["http://server" + expected_path + query]
+    assert client.payloads == [body]
+    assert client.headers == [
+        {
+            "Content-Type": "application/json",
+            "Authorization": "Bearer test",
+            "X-Probe": "preserved",
+        }
+    ]
+
+
+@pytest.mark.parametrize(
+    "status,bad_body",
+    [
+        param(401, "valid", id="unauthorized"),
+        param(403, "valid", id="forbidden"),
+        param(404, "valid", id="wrong-route"),
+        param(429, "valid", id="rate-limited"),
+        param(500, "valid", id="server-error"),
+        param(503, "valid", id="unavailable"),
+        param(200, {"error": {"message": "not-ready"}}, id="error-envelope"),
+        param(200, "invalid", id="malformed-json"),
+        param(200, "binary", id="binary-response"),
+        param(200, [], id="array-root"),
+        param(200, None, id="null-root"),
+        param(200, {}, id="missing-model-and-answers"),
+        param(200, {"model": "served-model", "answers": []}, id="empty-answers"),
+        param(200, {"model": "served-model", "answers": [{"name": "readiness", "type": "predicate", "probability": True}]}, id="boolean-predicate"),
+        param(200, {"model": "served-model", "answers": {"readiness": {"type": "noul", "noul": True}}}, id="boolean-noul"),
+        param(200, {"model": "served-model", "answers": [{"name": "readiness", "type": "predicate", "probability": 1.5}]}, id="out-of-range-predicate"),
+        param(200, {"model": "served-model", "answers": {"readiness": {"type": "noul", "noul": -0.5}}}, id="out-of-range-noul"),
+        param(200, {"model": "served-model", "answers": [{"name": "readiness", "type": "predicate", "probability": "0.8"}]}, id="string-predicate"),
+        param(200, {"model": "served-model", "answers": {"readiness": {"type": "noul", "noul": "0.8"}}}, id="string-noul"),
+    ],
+)  # fmt: skip
+def test_decision_probe_retries_non_serving_responses(
+    decision_probe_case: tuple[str, dict, dict], status: int, bad_body: Any
+) -> None:
+    endpoint_type, _, response = decision_probe_case
+    first_body = (
+        orjson.dumps(response).decode()
+        if bad_body == "valid"
+        else bad_body
+        if isinstance(bad_body, str)
+        else orjson.dumps(bad_body).decode()
+    )
+    first = _FakeReadyRecord(first_body)
+    first.status = status
+    if bad_body == "binary":
+        first.responses = [
+            BinaryResponse(
+                perf_ns=1,
+                raw_bytes=b"not-json",
+                content_type="application/octet-stream",
+            )
+        ]
+    client = _DecisionProbeClient(
+        [first, _FakeReadyRecord(orjson.dumps(response).decode())]
+    )
+    asyncio.run(
+        readiness_probe._wait_inference(
+            client=cast(Any, client),
+            url="http://server",
+            model_name="served-model",
+            endpoint_type=endpoint_type,
+            custom_endpoint=None,
+            timeout_s=1.0,
+            interval_s=0.1,
+            headers={},
+            signer=None,
+        )
+    )
+    assert client.urls == ["http://server/v1/" + endpoint_type] * 2
+
+
+@pytest.mark.parametrize(
+    "mode", [param("models", id="models"), param("both", id="both")]
+)
+def test_typesafe_catalog_works_with_model_wait_modes(
+    monkeypatch: pytest.MonkeyPatch,
+    decision_probe_case: tuple[str, dict, dict],
+    mode: str,
+) -> None:
+    endpoint_type, _, response = decision_probe_case
+    client = _DecisionProbeClient([_FakeReadyRecord(orjson.dumps(response).decode())])
+    monkeypatch.setattr(
+        "aiperf.transports.aiohttp_client.AioHttpClient", lambda **kwargs: client
+    )
+    asyncio.run(
+        readiness_probe.wait_for_endpoint(
+            urls=["http://server"],
+            model_names=["served-model"],
+            mode=cast(Any, mode),
+            endpoint_type=endpoint_type,
+            custom_endpoint=None,
+            timeout_s=1.0,
+            interval_s=0.1,
+            headers={},
+            signer=None,
+        )
+    )
+    assert client.urls == ["http://server/v1/models"] + (
+        ["http://server/v1/" + endpoint_type] if mode == "both" else []
+    )
