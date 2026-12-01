@@ -251,9 +251,8 @@ class _DecisionEndpoint(BaseEndpoint):
                     if limit is None and "total_tokens" in usage:
                         other_minimum = usage.get(
                             other_key,
-                            max(
+                            sum(
                                 usage.get(f"{other_key}_details", {}).values(),
-                                default=0,
                             ),
                         )
                         limit = usage["total_tokens"] - other_minimum
@@ -264,7 +263,7 @@ class _DecisionEndpoint(BaseEndpoint):
                         and count >= 0
                         and (limit is None or count <= limit)
                     }
-                    if measured:
+                    if measured and (limit is None or sum(measured.values()) <= limit):
                         usage[detail_key] = measured
         return ParsedResponse(
             perf_ns=response.perf_ns,

@@ -95,6 +95,23 @@ def test_measured_generated_usage_is_not_forced_to_zero(case):
     assert parsed.usage.completion_tokens == 1
 
 
+def test_validated_cache_writes_are_included_in_input_total(case: DecisionCase) -> None:
+    endpoint, body, response = case
+    response["usage"] = {
+        "input_tokens": 2048,
+        "input_tokens_details": {"cached_tokens": 512, "cache_write_tokens": 1024},
+    }
+    original = deepcopy(response)
+    record = create_record(body, response)
+    parsed = endpoint.extract_response_data(record)[0]
+    assert record.error is None
+    assert parsed.usage.prompt_tokens == 2048
+    assert parsed.usage.prompt_cache_read_tokens == 512
+    assert parsed.usage.prompt_cache_write_tokens == 1024
+    assert "cache_creation_input_tokens" not in parsed.usage
+    assert parsed.data.body == response == original
+
+
 @pytest.mark.parametrize(
     "selector", [{}, {"format": "oai"}, {"format": "sglang_native"}]
 )
@@ -739,10 +756,14 @@ def test_explicit_non_object_usage_is_unknown(case: DecisionCase, usage: Any) ->
         param({"input_tokens": 10, "total_tokens": 10, "output_tokens_details": {"reasoning_tokens": 0}}, {"input_tokens": 10, "total_tokens": 10, "output_tokens_details": {"reasoning_tokens": 0}}, id="measured-zero-reasoning-at-derived-bound"),
         param({"input_tokens": 10, "total_tokens": 5, "output_tokens_details": {"reasoning_tokens": 1}}, {"input_tokens": 10, "output_tokens_details": {"reasoning_tokens": 1}}, id="invalid-total-does-not-bound-reasoning"),
         param({"output_tokens": 1, "total_tokens": 1, "input_tokens_details": {"cached_tokens": 1, "cache_write_tokens": 2}}, {"output_tokens": 1, "total_tokens": 1}, id="cache-details-exceed-derived-input-bound"),
-        param({"output_tokens": 1, "total_tokens": 3, "input_tokens_details": {"cached_tokens": 1, "cache_write_tokens": 2}}, {"output_tokens": 1, "total_tokens": 3, "input_tokens_details": {"cached_tokens": 1, "cache_write_tokens": 2}}, id="cache-details-within-derived-input-bound"),
+        param({"output_tokens": 1, "total_tokens": 3, "input_tokens_details": {"cached_tokens": 1, "cache_write_tokens": 1}}, {"output_tokens": 1, "total_tokens": 3, "input_tokens_details": {"cached_tokens": 1, "cache_write_tokens": 1}}, id="cache-details-within-derived-input-bound"),
         param({"total_tokens": 10, "input_tokens_details": {"cached_tokens": 6}, "output_tokens_details": {"reasoning_tokens": 6}}, {"total_tokens": 10, "input_tokens_details": {"cached_tokens": 6}}, id="contradictory-detail-only-lower-bounds"),
-        param({"total_tokens": 10, "input_tokens_details": {"cached_tokens": 6, "cache_write_tokens": 7}, "output_tokens_details": {"reasoning_tokens": 3}}, {"total_tokens": 10, "input_tokens_details": {"cached_tokens": 6, "cache_write_tokens": 7}, "output_tokens_details": {"reasoning_tokens": 3}}, id="consistent-detail-only-lower-bounds"),
-        param({"total_tokens": 10, "input_tokens_details": {"cached_tokens": 6, "cache_write_tokens": 7}, "output_tokens_details": {"reasoning_tokens": 4}}, {"total_tokens": 10, "input_tokens_details": {"cached_tokens": 6, "cache_write_tokens": 7}}, id="maximum-input-detail-is-lower-bound"),
+        param({"total_tokens": 10, "input_tokens_details": {"cached_tokens": 3, "cache_write_tokens": 4}, "output_tokens_details": {"reasoning_tokens": 3}}, {"total_tokens": 10, "input_tokens_details": {"cached_tokens": 3, "cache_write_tokens": 4}, "output_tokens_details": {"reasoning_tokens": 3}}, id="consistent-detail-only-lower-bounds"),
+        param({"total_tokens": 10, "input_tokens_details": {"cached_tokens": 3, "cache_write_tokens": 4}, "output_tokens_details": {"reasoning_tokens": 4}}, {"total_tokens": 10, "input_tokens_details": {"cached_tokens": 3, "cache_write_tokens": 4}}, id="combined-input-detail-is-lower-bound"),
+        param({"input_tokens": 2048, "input_tokens_details": {"cached_tokens": 1536, "cache_write_tokens": 1024}}, {"input_tokens": 2048}, id="combined-cache-counts-exceed-input"),
+        param({"input_tokens": 2048, "input_tokens_details": {"cached_tokens": 1024, "cache_write_tokens": 1024}}, {"input_tokens": 2048, "input_tokens_details": {"cached_tokens": 1024, "cache_write_tokens": 1024}}, id="combined-cache-counts-equal-input"),
+        param({"output_tokens": 512, "total_tokens": 2560, "input_tokens_details": {"cached_tokens": 1536, "cache_write_tokens": 1024}}, {"output_tokens": 512, "total_tokens": 2560}, id="combined-cache-counts-exceed-derived-input"),
+        param({"total_tokens": 2048, "input_tokens_details": {"cached_tokens": 1536, "cache_write_tokens": 1024}}, {"total_tokens": 2048}, id="combined-cache-counts-exceed-total-only"),
         param({"total_tokens": 0, "input_tokens_details": {"cached_tokens": 0}, "output_tokens_details": {"reasoning_tokens": 0}}, {"total_tokens": 0, "input_tokens_details": {"cached_tokens": 0}, "output_tokens_details": {"reasoning_tokens": 0}}, id="zero-total-and-zero-details"),
         param({"total_tokens": 0, "input_tokens_details": {"cached_tokens": 1}, "output_tokens_details": {"reasoning_tokens": 0}}, {"total_tokens": 0, "output_tokens_details": {"reasoning_tokens": 0}}, id="input-detail-exceeds-total"),
         param({"total_tokens": 0, "output_tokens_details": {"reasoning_tokens": 1}}, {"total_tokens": 0}, id="output-detail-exceeds-total"),
