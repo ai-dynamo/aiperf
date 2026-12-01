@@ -5,9 +5,7 @@
 
 from __future__ import annotations
 
-import gzip
 import math
-import zlib
 from typing import TYPE_CHECKING, Any
 
 from aiperf.common.aiperf_logger import AIPerfLogger
@@ -831,43 +829,6 @@ def _trace_carries_timing(dataset_type: object, file_path: object) -> bool:
     from aiperf.dataset.trace_timestamps import first_record_has_timestamp
 
     return first_record_has_timestamp(file_path)
-
-
-def _count_dataset_records(file_path: object) -> int:
-    """Count records across JSONL, Parquet, or Arrow IPC input."""
-    from pathlib import Path
-
-    from aiperf.common.record_files import count_parquet_rows, is_parquet_input
-    from aiperf.common.utils import open_text_maybe_gzip
-
-    path = Path(file_path)
-    try:
-        if is_parquet_input(path):
-            try:
-                return count_parquet_rows(path)
-            except ValueError:
-                return 0
-        if path.is_dir():
-            total = 0
-            for jsonl in path.rglob("*.jsonl"):
-                with open(jsonl, encoding="utf-8") as f:
-                    total += sum(1 for line in f if line.strip())
-            return total
-        if path.suffix.lower() in {".arrow", ".ipc"} and path.is_file():
-            from aiperf.dataset.loader.baseten_trace import (
-                count_baseten_records,
-            )
-
-            return count_baseten_records(str(path))
-        if path.is_file():
-            with open_text_maybe_gzip(path) as f:
-                return sum(1 for line in f if line.strip())
-    except (EOFError, gzip.BadGzipFile, zlib.error) as e:
-        _logger.warning(f"Truncated or corrupt gzip in '{file_path}': {e}")
-        return 0
-    except (OSError, UnicodeDecodeError):
-        return 0
-    return 0
 
 
 def build_profiling(cli: CLIConfig) -> dict[str, Any]:
