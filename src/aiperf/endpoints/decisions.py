@@ -163,7 +163,15 @@ class _DecisionEndpoint(BaseEndpoint):
                     and len(choices) >= (1 if self.systemone else 2),
                     "Missing decision choices",
                 )
-                if not self.systemone:
+                if self.systemone:
+                    _require(
+                        all(
+                            value is None or isinstance(value, (str, dict, list))
+                            for value in choices.values()
+                        ),
+                        "Invalid decision choice descriptions",
+                    )
+                else:
                     _require(
                         all(isinstance(choice, dict) for choice in choices),
                         "Invalid decision choices",

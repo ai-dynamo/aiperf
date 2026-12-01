@@ -726,6 +726,33 @@ def test_systemone_score_rubric_level_types(level: Any, valid: bool) -> None:
             endpoint.get_endpoint_headers(info)
 
 
+@pytest.mark.parametrize("description,valid", [
+    param(True, False, id="boolean"),
+    param(False, False, id="false"),
+    param(1, False, id="integer"),
+    param(1.5, False, id="float"),
+    param(None, True, id="null"),
+    param("Billing requests", True, id="string"),
+    param({"urgent": True}, True, id="object"),
+    param([False, {"urgent": True}], True, id="array"),
+])  # fmt: skip
+def test_systemone_choice_description_types(description: Any, valid: bool) -> None:
+    endpoint = SystemOneEndpoint(create_model_endpoint("systemone"))
+    body = {
+        "model": "test-model",
+        "state": "evidence",
+        "questions": {"q": {"type": "choice", "criteria": {"billing": description}}},
+    }
+    original = deepcopy(body)
+    info = create_request_info(endpoint.model_endpoint, turns=[Turn(raw_payload=body)])
+    if valid:
+        assert endpoint.get_endpoint_headers(info) == {}
+    else:
+        with pytest.raises(ValueError, match="Invalid decision choice descriptions"):
+            endpoint.get_endpoint_headers(info)
+    assert body == original
+
+
 @pytest.mark.parametrize("usage", [None, [], "unknown", 0])
 def test_explicit_non_object_usage_is_unknown(case: DecisionCase, usage: Any) -> None:
     endpoint, body, response = case
