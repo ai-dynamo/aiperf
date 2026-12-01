@@ -203,4 +203,5 @@ word and segment timestamps from a Whisper-compatible server, add:
 
 Use the field name expected by your server, including `[]` when required.
 An empty JSON transcript (`{"text": ""}`) counts as a completed request, as it can
-represent silence; a response with no `text` field does not.
+represent silence; a response with no `text` field does not. When exporting
+`outputs.json`, an empty transcript has `response_text: ""` rather than `null`.
