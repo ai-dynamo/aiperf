@@ -705,6 +705,60 @@ def test_systemone_instruction_types(instructions: Any, valid: bool) -> None:
     assert body == original
 
 
+@pytest.mark.parametrize("outcome", ["true", "false"])
+@pytest.mark.parametrize("description,valid", [
+    param(True, False, id="boolean"),
+    param(False, False, id="false"),
+    param(1, False, id="integer"),
+    param(1.5, False, id="float"),
+    param(None, True, id="null"),
+    param("Useful evidence", True, id="string"),
+    param({"urgent": True}, True, id="nested-object"),
+    param([False, {"urgent": True}], True, id="nested-array"),
+])  # fmt: skip
+def test_systemone_noul_criteria_description_types(
+    outcome: str, description: Any, valid: bool
+) -> None:
+    endpoint = SystemOneEndpoint(create_model_endpoint("systemone"))
+    body = {
+        "model": "test-model",
+        "state": "evidence",
+        "questions": {"q": {"type": "noul", "criteria": {outcome: description}}},
+    }
+    original = deepcopy(body)
+    info = create_request_info(endpoint.model_endpoint, turns=[Turn(raw_payload=body)])
+    if valid:
+        assert endpoint.get_endpoint_headers(info) == {}
+    else:
+        with pytest.raises(ValueError, match="Invalid decision noul criteria"):
+            endpoint.get_endpoint_headers(info)
+    assert body == original
+
+
+@pytest.mark.parametrize("criteria,valid", [
+    param(None, True, id="null"),
+    param({}, True, id="empty"),
+    param({"extra": True}, True, id="additional-property"),
+    param(True, False, id="boolean"),
+    param(1, False, id="number"),
+    param("Useful", False, id="string"),
+    param(["Useful"], False, id="array"),
+])  # fmt: skip
+def test_systemone_noul_criteria_container(criteria: Any, valid: bool) -> None:
+    endpoint = SystemOneEndpoint(create_model_endpoint("systemone"))
+    body = {
+        "model": "test-model",
+        "state": "evidence",
+        "questions": {"q": {"type": "noul", "criteria": criteria}},
+    }
+    info = create_request_info(endpoint.model_endpoint, turns=[Turn(raw_payload=body)])
+    if valid:
+        assert endpoint.get_endpoint_headers(info) == {}
+    else:
+        with pytest.raises(ValueError, match="Invalid decision noul criteria"):
+            endpoint.get_endpoint_headers(info)
+
+
 @pytest.mark.parametrize(
     "kind", [param("choice", id="choice"), param("score", id="score")],
 )  # fmt: skip
@@ -866,6 +920,7 @@ def test_explicit_non_object_usage_is_unknown(case: DecisionCase, usage: Any) ->
         param({"input_tokens": 10, "input_tokens_details": {"cached_tokens": None}}, {"input_tokens": 10}, id="null-detail-counter"),
         param({"input_tokens": 10, "input_tokens_details": {"cached_tokens": 1.5}}, {"input_tokens": 10}, id="float-detail-counter"),
         param({"input_tokens": 10, "input_tokens_details": {"cached_tokens": 2, "cache_write_tokens": None}}, {"input_tokens": 10, "input_tokens_details": {"cached_tokens": 2}}, id="partial-details"),
+        param({"input_tokens": 10, "input_tokens_details": {"cached_tokens": 11, "cache_write_tokens": 2}}, {"input_tokens": 10, "input_tokens_details": {"cache_write_tokens": 2}}, id="discard-invalid-cache-read-retain-valid-write"),
         param({"input_tokens": 10, "total_tokens": 10, "output_tokens_details": {"reasoning_tokens": 1}}, {"input_tokens": 10, "total_tokens": 10}, id="reasoning-exceeds-derived-output-bound"),
         param({"input_tokens": 10, "total_tokens": 11, "output_tokens_details": {"reasoning_tokens": 1}}, {"input_tokens": 10, "total_tokens": 11, "output_tokens_details": {"reasoning_tokens": 1}}, id="reasoning-within-derived-output-bound"),
         param({"input_tokens": 10, "total_tokens": 10, "output_tokens_details": {"reasoning_tokens": 0}}, {"input_tokens": 10, "total_tokens": 10, "output_tokens_details": {"reasoning_tokens": 0}}, id="measured-zero-reasoning-at-derived-bound"),

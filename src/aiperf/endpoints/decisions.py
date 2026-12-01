@@ -168,7 +168,21 @@ class _DecisionEndpoint(BaseEndpoint):
                 )
             else:
                 _require_text_content(instructions)
-            if question["type"] == "choice":
+            if self.systemone and question["type"] == "noul":
+                criteria = question.get("criteria")
+                _require(
+                    criteria is None
+                    or (
+                        isinstance(criteria, dict)
+                        and all(
+                            criteria.get(key) is None
+                            or isinstance(criteria[key], (str, dict, list))
+                            for key in ("true", "false")
+                        )
+                    ),
+                    "Invalid decision noul criteria",
+                )
+            elif question["type"] == "choice":
                 choices = question.get("criteria" if self.systemone else "choices")
                 _require(
                     isinstance(choices, dict if self.systemone else list)
