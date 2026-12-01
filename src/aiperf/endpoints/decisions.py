@@ -40,12 +40,12 @@ def _identity(value: Any) -> tuple[type, Any]:
     return type(value), value
 
 
-def _require_text_content(content: Any) -> None:
+def _require_text_content(content: Any, *, allow_empty: bool = False) -> None:
     _require(
         isinstance(content, str)
         or (
             isinstance(content, list)
-            and bool(content)
+            and (allow_empty or bool(content))
             and all(
                 isinstance(part, dict)
                 and part.get("type") == "input_text"
@@ -141,7 +141,7 @@ class _DecisionEndpoint(BaseEndpoint):
                     isinstance(message, dict) and message.get("role") == "user",
                     "Only user text messages are supported",
                 )
-                _require_text_content(message.get("content"))
+                _require_text_content(message.get("content"), allow_empty=True)
         questions = body.get("questions")
         _require(
             isinstance(questions, dict if self.systemone else list) and bool(questions),
@@ -154,8 +154,14 @@ class _DecisionEndpoint(BaseEndpoint):
                 in ("noul" if self.systemone else "predicate", "choice", "score"),
                 "Unsupported decision question",
             )
-            if not self.systemone:
-                _require_text_content(question.get("instructions"))
+            instructions = question.get("instructions")
+            if self.systemone:
+                _require(
+                    instructions is None or isinstance(instructions, (str, dict, list)),
+                    "Invalid decision instructions",
+                )
+            else:
+                _require_text_content(instructions)
             if question["type"] == "choice":
                 choices = question.get("criteria" if self.systemone else "choices")
                 _require(

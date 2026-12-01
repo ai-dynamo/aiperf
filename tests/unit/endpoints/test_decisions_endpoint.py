@@ -562,6 +562,7 @@ def test_image_request_fields_rejected_before_dispatch(
     [
         param("Useful?", True, id="string"),
         param([{"type": "input_text", "text": "Useful?"}], True, id="text-parts"),
+        param([], False, id="empty-instruction-parts"),
         param([{"type": "input_image", "image_url": "data:image/png;base64,AA=="}], False, id="image"),
         param([{"type": "input_text", "text": "Useful?"}, {"type": "input_image", "image_url": "https://example.com/image.png"}], False, id="mixed"),
     ],
@@ -615,6 +616,50 @@ def test_question_instructions_required_only_for_openai(
     else:
         with pytest.raises(ValueError, match="text content"):
             endpoint.get_endpoint_headers(info)
+
+
+@pytest.mark.parametrize("content", [
+    param([], id="empty-parts"),
+    param("", id="empty-string"),
+])  # fmt: skip
+def test_openai_user_message_allows_empty_text_content(content: Any) -> None:
+    endpoint = OpenAIDecisionsEndpoint(create_model_endpoint("decisions"))
+    body = {
+        "model": "test-model",
+        "input": [{"role": "user", "content": content}],
+        "questions": [{"type": "predicate", "instructions": "Useful?"}],
+    }
+    original = deepcopy(body)
+    info = create_request_info(endpoint.model_endpoint, turns=[Turn(raw_payload=body)])
+    assert endpoint.get_endpoint_headers(info) == {}
+    assert body == original
+
+
+@pytest.mark.parametrize("instructions,valid", [
+    param(True, False, id="boolean"),
+    param(False, False, id="false"),
+    param(1, False, id="integer"),
+    param(1.5, False, id="float"),
+    param(None, True, id="null"),
+    param("Useful?", True, id="string"),
+    param({"urgent": True}, True, id="object"),
+    param([False, {"urgent": True}], True, id="array"),
+])  # fmt: skip
+def test_systemone_instruction_types(instructions: Any, valid: bool) -> None:
+    endpoint = SystemOneEndpoint(create_model_endpoint("systemone"))
+    body = {
+        "model": "test-model",
+        "state": "evidence",
+        "questions": {"q": {"type": "noul", "instructions": instructions}},
+    }
+    original = deepcopy(body)
+    info = create_request_info(endpoint.model_endpoint, turns=[Turn(raw_payload=body)])
+    if valid:
+        assert endpoint.get_endpoint_headers(info) == {}
+    else:
+        with pytest.raises(ValueError, match="Invalid decision instructions"):
+            endpoint.get_endpoint_headers(info)
+    assert body == original
 
 
 @pytest.mark.parametrize(
