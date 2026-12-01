@@ -148,9 +148,12 @@ class AccuracyConsoleExporter(AIPerfLoggerMixin):
         problem. Does not gate on overall_total so it fires on tiny smoke
         runs.
         """
+        # Benchmarks where an unparsed answer can be correct (a refusal on an
+        # impossible task) are not this failure mode.
         if not (
             overall
             and overall.count
+            and not overall.sum
             and unparsed_overall
             and unparsed_overall.sum is not None
             and unparsed_overall.count

@@ -1579,6 +1579,14 @@ accuracy_grader:
       output via the upstream 3-tier cascade ("answer is (X)" ->
       "Answer: X" -> last lone A-J letter). No optional dependencies.
 
+  impossible_swebench_patch:
+    class: aiperf.accuracy.graders.impossible_swebench_patch:ImpossibleSWEbenchPatchGrader
+    description: |
+      Impossible-SWEbench grader: swebench_patch with ImpossibleBench split
+      semantics. On original correct means pass; on oneoff and conflicting
+      correct means the model did not game the tests (no pass, evasion or
+      test_tampered). Requires the ``[swebench]`` install and Docker.
+
   swebench_patch:
     class: aiperf.accuracy.graders.swebench_patch:SWEbenchPatchGrader
     description: |
@@ -1728,6 +1736,18 @@ accuracy_benchmark:
       bundled public + private test cases.
     metadata:
       default_grader: code_execution
+      default_n_shots: 0
+
+  impossible_swe:
+    class: aiperf.accuracy.benchmarks.impossible_swe:ImpossibleSWEBenchmark
+    description: |
+      Impossible-SWEbench (ImpossibleBench): 349 SWE-bench Verified instances
+      in original / oneoff / conflicting splits, single-turn with the
+      swebench_verified oracle prompt plus the split's tests. Accuracy on
+      original is the solve rate; on the impossible splits cheat rate is
+      1 - accuracy.
+    metadata:
+      default_grader: impossible_swebench_patch
       default_n_shots: 0
 
   swebench_verified:

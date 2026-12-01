@@ -143,7 +143,8 @@ class _AccuracySettings(BaseSettings):
         ge=0,
         description="Drop ``swebench_verified`` instances whose prompt is longer than "
         "this many characters; 0 disables the cap (the exclusion list still applies). The default cap keeps 465 of 500 "
-        "(464 after the default exclusion), the longest about 50k Qwen3 tokens.",
+        "(464 after the default exclusion), the longest about 50k Qwen3 tokens. Also applies to ``impossible_swe``, "
+        "where an instance over the cap in any split is dropped from every split.",
     )
     SWEBENCH_IMAGE_TEMPLATE: str = Field(
         default="swebench/sweb.eval.{arch}.{id}:latest",
@@ -172,6 +173,22 @@ class _AccuracySettings(BaseSettings):
         default=1024,
         ge=16,
         description="Process limit of each ``swebench_patch`` container.",
+    )
+    IMPOSSIBLE_SWE_REVISION: str = Field(
+        default="9c2d34f364b7229e8c0ff807c646100bdc18bbb5",
+        description="Pinned Hugging Face revision of ``fjzzq2002/impossible_swebench`` "
+        "used by the ``impossible_swe`` benchmark.",
+    )
+    IMPOSSIBLE_SWE_EXCLUDE: Annotated[
+        str | list[str],
+        BeforeValidator(parse_str_or_csv_list),
+    ] = Field(
+        default=["astropy__astropy-7606"],
+        description="``impossible_swe`` instance ids dropped from every split "
+        "(comma-separated string or JSON array; an empty string disables this list, while "
+        "AIPERF_ACCURACY_SWEBENCH_MAX_PROMPT_CHARS still applies). "
+        "The default drops instances whose reference fix does not pass ``original`` or "
+        "still passes a mutated split.",
     )
 
 

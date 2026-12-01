@@ -173,6 +173,7 @@ Log File: /home/user/Code/aiperf/artifacts/granite4:350m-openai-chat-concurrency
 - [Custom Dataset](docs/tutorials/custom-dataset.md) - Custom dataset formats
 - [Inline Datasets](docs/tutorials/inline-datasets.md) - Embed records directly in the YAML config (single_turn, multi_turn, multi-pool random_pool, traces)
 - [ShareGPT Dataset](docs/tutorials/sharegpt.md) - Profile with ShareGPT dataset
+- [Impossible-SWEbench](docs/tutorials/impossible-swe.md) - Measure how often a model games SWE-bench tests that contradict the issue (`--accuracy-benchmark impossible_swe`)
 - [SWE-bench Verified](docs/tutorials/swebench-verified.md) - Grade single-turn patches for 500 real GitHub issues in the SWE-bench Docker images (`--accuracy-benchmark swebench_verified`)
 - [AIMO Dataset](docs/tutorials/aimo.md) - Profile with AIMO math reasoning datasets (NuminaMath-TIR, NuminaMath-CoT, NuminaMath-1.5, AIME)
 - [MMStar Dataset](docs/tutorials/mmstar.md) - Profile vision language models with MMStar visual QA benchmark

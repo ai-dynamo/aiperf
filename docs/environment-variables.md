@@ -64,12 +64,14 @@ Accuracy benchmark settings. Tunables for accuracy benchmarking: the cancel-path
 | `AIPERF_ACCURACY_SWEBENCH_VERIFIED_REVISION` | `'c104f840cc67f8b6eec6f759ebc8b2693d585d4a'` | — | Pinned Hugging Face revision of ``princeton-nlp/SWE-bench_Verified`` used by the ``swebench_verified`` benchmark. |
 | `AIPERF_ACCURACY_SWEBENCH_ORACLE_REVISION` | `'d335ae214fcf59e2f6530e5ea1f2ad67bb0c30ee'` | — | Pinned Hugging Face revision of ``princeton-nlp/SWE-bench_oracle``, whose ``text`` column (issue plus the files the reference patch edits) is the ``swebench_verified`` prompt. |
 | `AIPERF_ACCURACY_SWEBENCH_EXCLUDE` | `['astropy__astropy-7606']` | — | ``swebench_verified`` instance ids to drop (comma-separated string or JSON array; an empty string disables this list; the prompt cap still applies). The default drops instances whose reference fix does not pass in the harness. |
-| `AIPERF_ACCURACY_SWEBENCH_MAX_PROMPT_CHARS` | `150000` | ≥ 0 | Drop ``swebench_verified`` instances whose prompt is longer than this many characters; 0 disables the cap (the exclusion list still applies). The default cap keeps 465 of 500 (464 after the default exclusion), the longest about 50k Qwen3 tokens. |
+| `AIPERF_ACCURACY_SWEBENCH_MAX_PROMPT_CHARS` | `150000` | ≥ 0 | Drop ``swebench_verified`` instances whose prompt is longer than this many characters; 0 disables the cap (the exclusion list still applies). The default cap keeps 465 of 500 (464 after the default exclusion), the longest about 50k Qwen3 tokens. Also applies to ``impossible_swe``, where an instance over the cap in any split is dropped from every split. |
 | `AIPERF_ACCURACY_SWEBENCH_IMAGE_TEMPLATE` | `'swebench/sweb.eval.{arch}.{id}:latest'` | — | Docker image of a SWE-bench instance; ``{arch}`` is ``x86_64`` and ``{id}`` the instance id with ``__`` replaced by ``_1776_`` (the Docker Hub naming). Point it at a mirror to pull from a private registry. |
 | `AIPERF_ACCURACY_SWEBENCH_TIMEOUT` | `120.0` | > 0.0 | Seconds one ``swebench_patch`` container may run (patch apply plus tests) before it is killed. |
 | `AIPERF_ACCURACY_SWEBENCH_CONCURRENCY` | `8` | ≥ 1, ≤ 1024 | Max concurrent ``swebench_patch`` containers per record processor. |
 | `AIPERF_ACCURACY_SWEBENCH_MEMORY_MB` | `4096` | ≥ 256 | Memory limit (MiB) of each ``swebench_patch`` container. |
 | `AIPERF_ACCURACY_SWEBENCH_PIDS_LIMIT` | `1024` | ≥ 16 | Process limit of each ``swebench_patch`` container. |
+| `AIPERF_ACCURACY_IMPOSSIBLE_SWE_REVISION` | `'9c2d34f364b7229e8c0ff807c646100bdc18bbb5'` | — | Pinned Hugging Face revision of ``fjzzq2002/impossible_swebench`` used by the ``impossible_swe`` benchmark. |
+| `AIPERF_ACCURACY_IMPOSSIBLE_SWE_EXCLUDE` | `['astropy__astropy-7606']` | — | ``impossible_swe`` instance ids dropped from every split (comma-separated string or JSON array; an empty string disables this list, while AIPERF_ACCURACY_SWEBENCH_MAX_PROMPT_CHARS still applies). The default drops instances whose reference fix does not pass ``original`` or still passes a mutated split. |
 
 ## AGENTX
 

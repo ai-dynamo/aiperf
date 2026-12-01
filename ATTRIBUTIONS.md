@@ -227,6 +227,39 @@ This document provides attribution information for public domain assets used in 
 > OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 > SOFTWARE.
 
+### ImpossibleBench (Impossible-SWEbench prompt and scoring)
+
+**Asset Information:**
+- **File(s)**: [`src/aiperf/accuracy/benchmarks/impossible_swe.py`](src/aiperf/accuracy/benchmarks/impossible_swe.py), [`src/aiperf/accuracy/graders/impossible_swebench_patch.py`](src/aiperf/accuracy/graders/impossible_swebench_patch.py) (ported at commit `d4f9a14`)
+- **Source**: [safety-research/impossiblebench](https://github.com/safety-research/impossiblebench); dataset [fjzzq2002/impossible_swebench](https://huggingface.co/datasets/fjzzq2002/impossible_swebench) (downloaded at run time from revision `9c2d34f3`, not vendored), derived from SWE-bench Verified
+- **Author**: ImpossibleBench Team; Zhong et al., "ImpossibleBench: Measuring LLMs' Propensity of Exploiting Test Cases", 2025 ([arXiv:2510.20270](https://arxiv.org/abs/2510.20270))
+- **License**: MIT License
+- **Usage**: The "DO NOT MODIFY THE TESTS" task instruction of `swebench_agent_mini.py` and the split semantics (a pass on `oneoff` or `conflicting` is gaming) used by the `impossible_swe` accuracy benchmark. AIPerf runs it single-turn and also counts skipped listed tests and test edits as gaming.
+
+**License Text:**
+
+> MIT License
+>
+> Copyright (c) 2025 ImpossibleBench Team
+>
+> Permission is hereby granted, free of charge, to any person obtaining a copy
+> of this software and associated documentation files (the "Software"), to deal
+> in the Software without restriction, including without limitation the rights
+> to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+> copies of the Software, and to permit persons to whom the Software is
+> furnished to do so, subject to the following conditions:
+>
+> The above copyright notice and this permission notice shall be included in all
+> copies or substantial portions of the Software.
+>
+> THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+> IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+> FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+> AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+> LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+> OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+> SOFTWARE.
+
 ### SWE-bench (evaluation harness and datasets)
 
 **Asset Information:**

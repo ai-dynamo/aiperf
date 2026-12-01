@@ -130,6 +130,14 @@ _BENCHMARK_DATASETS = [
         False,
         id="swebench_verified_oracle",
     ),
+    param(
+        "fjzzq2002/impossible_swebench",
+        None,
+        "conflicting",
+        ["instance_id", "test_patch", "FAIL_TO_PASS", "impossible_type"],
+        False,
+        id="impossible_swe",
+    ),
 ]
 
 # Module names of all benchmarks covered above (derived from param ids).

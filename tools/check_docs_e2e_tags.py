@@ -55,6 +55,7 @@ ALLOWLIST = {
     # Grading needs the [swebench] extra and per-instance SWE-bench Docker
     # images (tens of GB), which CI runners do not have.
     "docs/tutorials/swebench-verified.md",
+    "docs/tutorials/impossible-swe.md",
 }
 
 

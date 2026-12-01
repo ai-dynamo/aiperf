@@ -963,6 +963,7 @@ spec:
                         - gsm8k
                         - gpqa_diamond
                         - lcb_codegeneration
+                        - impossible_swe
                         - swebench_verified
                         description: 'Accuracy benchmark to run. When set, enables accuracy benchmarking alongside performance
                           profiling. AIME variants: ''aime'' is the legacy combined set (deprecated for new runs); prefer
@@ -997,6 +998,7 @@ spec:
                         - lighteval_gpqa
                         - lighteval_gsm8k
                         - mmlu_pro
+                        - impossible_swebench_patch
                         - swebench_patch
                         description: Override the default grader for the selected benchmark (e.g., exact_match, math, multiple_choice,
                           code_execution). If not set, uses the benchmark's default grader.

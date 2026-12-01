@@ -154,6 +154,18 @@ class TestAccuracyConsoleExporterExport:
         assert "unparsed" in output
         assert "inference server" in output
 
+    async def test_no_warning_when_unparsed_responses_are_correct(self) -> None:
+        exporter = _make_exporter(
+            records=[
+                _make_metric("accuracy.overall", correct=5, total=5, accuracy=1.0),
+                _make_metric("accuracy.unparsed", correct=5, total=5, accuracy=1.0),
+            ]
+        )
+        buf = io.StringIO()
+        await exporter.export(Console(file=buf, highlight=False))
+
+        assert "inference server" not in buf.getvalue()
+
     async def test_no_warning_when_partial_unparsed(self) -> None:
         """Mixed parsed/unparsed runs are normal — the diagnostic must
         only fire on the 100%-unparsed pathology."""
