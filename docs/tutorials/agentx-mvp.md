@@ -948,9 +948,9 @@ The per-run and per-phase `profile_export_aiperf.json` files record
 `metadata.dataset.source_sha256`,
 the SHA-256 of the validated Weka source rows. A cache hit retains the digest
 of the rows used to build its decoded dataset, even if the configured Hub
-repository or local fixture has since changed. For a reachable Hub repository,
-the loader also resolves and loads an immutable commit, recorded as
-`metadata.dataset.source_hf_commit`.
+repository or local fixture has since changed. When the loaded dataset cache
+files confirm the resolved immutable Hub commit, it is recorded as
+`metadata.dataset.source_hf_commit`; otherwise only the row digest is recorded.
 
 **On Kubernetes**, each `AIPerfJob` starts with empty per-pod HuggingFace and
 dataset directories, so every job downloads and rebuilds the corpus even with

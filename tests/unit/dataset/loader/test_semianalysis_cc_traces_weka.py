@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Tests for ``SemiAnalysisCCTracesWekaLoader``."""
 
+from types import SimpleNamespace
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -151,6 +152,9 @@ class TestConstructorWiring:
             patch.object(BaseHFDatasetLoader, "_load_hf_dataset") as load,
         ):
             api.return_value.dataset_info.return_value.sha = "a" * 40
+            load.return_value = SimpleNamespace(
+                cache_files=[{"filename": f"/cache/{'a' * 40}/data.arrow"}]
+            )
             loader._load_hf_dataset()
 
         assert loader.hf_revision == "a" * 40
@@ -159,6 +163,22 @@ class TestConstructorWiring:
             loader.hf_dataset_name, revision=None, timeout=10
         )
         load.assert_called_once_with()
+
+    async def test_cached_fallback_does_not_claim_a_different_hub_commit(
+        self, loader: SemiAnalysisCCTracesWekaLoader
+    ) -> None:
+        with (
+            patch("huggingface_hub.HfApi") as api,
+            patch.object(BaseHFDatasetLoader, "_load_hf_dataset") as load,
+        ):
+            api.return_value.dataset_info.return_value.sha = "b" * 40
+            load.return_value = SimpleNamespace(
+                cache_files=[{"filename": f"/cache/{'a' * 40}/data.arrow"}]
+            )
+            loader._load_hf_dataset()
+
+        assert loader.hf_revision == "b" * 40
+        assert loader.source_hf_commit is None
 
 
 # Row validation: load_dataset

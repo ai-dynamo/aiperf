@@ -74,6 +74,8 @@ class SemiAnalysisCCTracesWekaLoader(BaseHFDatasetLoader):
     source_hf_commit: str | None = None
 
     def _load_hf_dataset(self) -> Any:
+        self.source_hf_commit = None
+        resolved_commit = None
         if not Path(self.hf_dataset_name).exists():
             try:
                 from huggingface_hub import HfApi
@@ -83,12 +85,24 @@ class SemiAnalysisCCTracesWekaLoader(BaseHFDatasetLoader):
                 )
                 if info.sha:
                     self.hf_revision = info.sha
-                    self.source_hf_commit = info.sha
+                    resolved_commit = info.sha
             except Exception as e:
                 self.debug(
                     lambda error=e: f"Could not resolve Weka Hub commit: {error!r}"
                 )
-        return super()._load_hf_dataset()
+        dataset = super()._load_hf_dataset()
+        cache_files = getattr(dataset, "cache_files", None)
+        if (
+            resolved_commit
+            and cache_files
+            and all(
+                entry.get("filename")
+                and resolved_commit in Path(entry["filename"]).parts
+                for entry in cache_files
+            )
+        ):
+            self.source_hf_commit = resolved_commit
+        return dataset
 
     def __init__(
         self,
