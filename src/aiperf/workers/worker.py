@@ -1983,7 +1983,6 @@ class Worker(BaseComponentService, ProcessHealthMixin):
             self._finalize_session_response(
                 session, credit_context, record, request_info
             )
-            self._detect_ended_on_truncation(credit_context, record)
         except Exception as error:
             if record.error is None:
                 record.error = ErrorDetails.from_exception(error)
@@ -2111,10 +2110,11 @@ class Worker(BaseComponentService, ProcessHealthMixin):
             record,
             capture_assistant_turn=session.should_store_response(),
         )
+        self._populate_response_metrics(credit_context, record, parsed_responses)
+        self._detect_ended_on_truncation(credit_context, record)
         if record.error is not None:
             credit_context.error = record.error
-        if assistant_turn is not None:
-            session.store_response(assistant_turn)
+            return
         # Response-ID chaining is only coherent for the mode that captures live
         # responses and accumulates genuine deltas (DELTAS_WITHOUT_RESPONSES).
         # In the *_WITH_RESPONSES modes ``turns[-1]`` already carries the full
@@ -2122,29 +2122,30 @@ class Worker(BaseComponentService, ProcessHealthMixin):
         # A failed turn may still emit a ``response.created`` id for a partial or
         # aborted response; chaining onto it would corrupt the server context, so
         # keep the last good id (from a prior successful turn) instead.
-        if (
-            not record.has_error
-            and session.should_store_response()
-            and (
-                extract_response_id := getattr(
-                    self.inference_client.endpoint, "extract_response_id", None
-                )
-            )
-        ):
+        extract_response_id = (
+            getattr(self.inference_client.endpoint, "extract_response_id", None)
+            if session.should_store_response()
+            else None
+        )
+        if extract_response_id:
             compute_stored_flag = getattr(
                 self.inference_client.endpoint,
                 "stored_history_has_system_prompt",
                 None,
             )
-            session.store_response_id(
-                extract_response_id(record),
-                system_prompt_in_history=bool(
-                    compute_stored_flag
-                    and request_info is not None
-                    and compute_stored_flag(request_info)
-                ),
+            response_id = extract_response_id(record)
+            system_prompt_in_history = bool(
+                compute_stored_flag
+                and request_info is not None
+                and compute_stored_flag(request_info)
             )
-        self._populate_response_metrics(credit_context, record, parsed_responses)
+        if assistant_turn is not None:
+            session.store_response(assistant_turn)
+        if extract_response_id:
+            session.store_response_id(
+                response_id,
+                system_prompt_in_history=system_prompt_in_history,
+            )
 
     def _detect_ended_on_truncation(
         self, credit_context: CreditContext, record: RequestRecord

@@ -7,6 +7,7 @@ from unittest.mock import AsyncMock, MagicMock, Mock
 
 import orjson
 import pytest
+from msgspec.structs import replace
 from pytest import param
 
 from aiperf.common.enums import ConversationContextMode, CreditPhase
@@ -1243,6 +1244,7 @@ class TestFinalizeSessionResponseChaining:
             param("extract-id", id="extract-id"),
             param("metrics", id="metrics"),
             param("truncation", id="truncation"),
+            param("partial-error", id="partial-error"),
         ],
     )  # fmt: skip
     async def test_session_finalization_preserves_record_and_error_eof_policy(
@@ -1255,6 +1257,25 @@ class TestFinalizeSessionResponseChaining:
         session, record, emitted, returned = self._prepare_session_result(
             mock_worker, monkeypatch, sample_credit_context
         )
+        sample_credit_context.credit = replace(
+            sample_credit_context.credit, num_turns=2
+        )
+        session.num_turns = 2
+        session.conversation.turns = [
+            *session.conversation.turns,
+            Turn(raw_messages=[{"role": "user", "content": "NEXT"}]),
+        ]
+        session.store_response_id("resp_good", system_prompt_in_history=True)
+        endpoint = mock_worker.inference_client.endpoint
+        monkeypatch.setattr(
+            endpoint, "extract_response_id", Mock(return_value="resp_new")
+        )
+        monkeypatch.setattr(
+            endpoint,
+            "stored_history_has_system_prompt",
+            Mock(return_value=False),
+            raising=False,
+        )
         if failure == "malformed-chat":
             response = {
                 "object": "chat.completion",
@@ -1263,6 +1284,10 @@ class TestFinalizeSessionResponseChaining:
             record.responses = [
                 TextResponse(perf_ns=200, text=orjson.dumps(response).decode())
             ]
+        elif failure == "partial-error":
+            record.error = ErrorDetails(
+                message="partial response", type="PartialResponseError"
+            )
         elif failure != "success":
             target, method = {
                 "store-response": (session, "store_response"),
@@ -1306,6 +1331,29 @@ class TestFinalizeSessionResponseChaining:
         assert returned.call_args.args[0].transport_eof_perf_ns == (
             250 if failure == "success" else None
         )
+        assert session.previous_response_id == (
+            "resp_new" if failure == "success" else "resp_good"
+        )
+        assert session.system_prompt_in_stored_history == (failure != "success")
+        if failure == "success":
+            assert len(session.turn_list) == 2
+            assert session.turn_list[-1].role == "assistant"
+        else:
+            assert session.turn_list == [session.conversation.turns[0]]
+        prefix = list(session.turn_list)
+        session.advance_turn(1)
+        next_request = Worker._create_request_info(
+            mock_worker,
+            session=session,
+            credit_context=sample_credit_context,
+            x_request_id="next-request",
+        )
+        assert next_request.previous_response_id == session.previous_response_id
+        assert (
+            next_request.system_prompt_in_stored_history
+            == session.system_prompt_in_stored_history
+        )
+        assert next_request.turns == [*prefix, session.conversation.turns[1]]
 
     @pytest.mark.parametrize(
         "malformed", [param(False, id="success"), param(True, id="late-validation-error")]
@@ -1410,18 +1458,23 @@ class TestFinalizeSessionResponseChaining:
             mock_worker.task_stats.failed,
         ) == (1, 0, 1)
 
+    @pytest.mark.parametrize(
+        "stage", [param("_finalize_session_response", id="finalizer"), param("_populate_response_metrics", id="metrics"), param("_detect_ended_on_truncation", id="truncation")]
+    )  # fmt: skip
     async def test_session_finalization_cancellation_propagates(
         self,
         mock_worker: Worker,
         sample_credit_context: CreditContext,
         monkeypatch: pytest.MonkeyPatch,
+        stage: str,
     ) -> None:
-        _, record, emitted, _ = self._prepare_session_result(
+        session, record, emitted, _ = self._prepare_session_result(
             mock_worker, monkeypatch, sample_credit_context
         )
+        session.store_response_id("resp_good", system_prompt_in_history=True)
         monkeypatch.setattr(
             mock_worker,
-            "_finalize_session_response",
+            stage,
             Mock(side_effect=asyncio.CancelledError()),
         )
 
@@ -1433,6 +1486,9 @@ class TestFinalizeSessionResponseChaining:
         emitted.assert_not_called()
         assert record.error is None
         assert sample_credit_context.record_emitted is False
+        assert session.previous_response_id == "resp_good"
+        assert session.system_prompt_in_stored_history is True
+        assert session.turn_list == [session.conversation.turns[0]]
 
     @pytest.mark.parametrize("dialect", ["decisions", "systemone"])
     @pytest.mark.parametrize("malformed", [False, True])
