@@ -75,6 +75,7 @@ class InferenceResultParser(CommunicationMixin):
             run=run,
         )
         self.tokenizers: dict[str, Tokenizer] = {}
+        self._tokenizers_by_source: dict[tuple[str, bool, str, bool], Tokenizer] = {}
         # Spec-decode detection problems already warned about this run; see
         # _warn_once.
         self._spec_decode_warned: set[str] = set()
@@ -123,17 +124,9 @@ class InferenceResultParser(CommunicationMixin):
         begin = time.perf_counter()
         async with self.tokenizer_lock:
             self.tokenizers = {}
+            self._tokenizers_by_source = {}
             for model in self.model_endpoint.models.models:
-                self.tokenizers[model.name] = await asyncio.to_thread(
-                    Tokenizer.from_pretrained,
-                    self._tokenizer_source(
-                        model.name,
-                        tokenizer_config.get_tokenizer_name_for_model(model.name),
-                    ),
-                    trust_remote_code=tokenizer_config.trust_remote_code,
-                    revision=tokenizer_config.revision,
-                    resolve_alias=tokenizer_config.should_resolve_alias,
-                )
+                self.tokenizers[model.name] = await self._load_tokenizer(model.name)
 
         duration = time.perf_counter() - begin
         tokenizer_info = {
@@ -179,20 +172,33 @@ class InferenceResultParser(CommunicationMixin):
             return self.model_endpoint.primary_model_name
         return model
 
+    async def _load_tokenizer(self, model: str) -> Tokenizer:
+        """Reuse effective sources and load options while the tokenizer lock is held."""
+        config = self.run.cfg.tokenizer
+        source = self._tokenizer_source(
+            model, config.get_tokenizer_name_for_model(model)
+        )
+        key = (
+            source,
+            config.trust_remote_code,
+            config.revision,
+            config.should_resolve_alias,
+        )
+        if key not in self._tokenizers_by_source:
+            self._tokenizers_by_source[key] = await asyncio.to_thread(
+                Tokenizer.from_pretrained,
+                source,
+                trust_remote_code=config.trust_remote_code,
+                revision=config.revision,
+                resolve_alias=config.should_resolve_alias,
+            )
+        return self._tokenizers_by_source[key]
+
     async def get_tokenizer(self, model: str) -> Tokenizer:
         """Get the tokenizer for a given model or create it if it doesn't exist."""
         async with self.tokenizer_lock:
             if model not in self.tokenizers:
-                tokenizer_config = self.run.cfg.tokenizer
-                self.tokenizers[model] = await asyncio.to_thread(
-                    Tokenizer.from_pretrained,
-                    self._tokenizer_source(
-                        model, tokenizer_config.get_tokenizer_name_for_model(model)
-                    ),
-                    trust_remote_code=tokenizer_config.trust_remote_code,
-                    revision=tokenizer_config.revision,
-                    resolve_alias=tokenizer_config.should_resolve_alias,
-                )
+                self.tokenizers[model] = await self._load_tokenizer(model)
             return self.tokenizers[model]
 
     async def parse_request_record(

@@ -139,10 +139,13 @@ async def test_requested_model_attribution_is_separate_from_tokenizer_selection(
     )
     parser.disable_tokenization = False
     cached = MagicMock()
-    cached.encode.side_effect = lambda text: list(range(len(text.split())))
+    cached.encode.return_value = [1]
     cached._tokenizer.apply_chat_template.return_value = [1, 2]
+    loaded = MagicMock()
+    loaded.encode.return_value = [1, 2, 3]
+    loaded._tokenizer.apply_chat_template.return_value = [1, 2, 3, 4, 5]
     parser.tokenizers = {"configured-model": cached}
-    factory = MagicMock(return_value=cached)
+    factory = MagicMock(return_value=loaded)
     if expected_source is None:
         factory.side_effect = AssertionError(
             "A serving alias is not a tokenizer repository"
@@ -184,12 +187,95 @@ async def test_requested_model_attribution_is_separate_from_tokenizer_selection(
 
     assert result.request.error is None
     assert result.request.model_name == "fleet/internal-gpt2"
-    assert result.token_counts.input == (2 if apply_chat_template else 1)
-    assert result.token_counts.output == 1
+    expected_input, expected_output = (
+        (2 if apply_chat_template else 1, 1)
+        if expected_source is None
+        else (5 if apply_chat_template else 3, 3)
+    )
+    assert result.token_counts.input == expected_input
+    assert result.token_counts.output == expected_output
+    selected, unused = (cached, loaded) if expected_source is None else (loaded, cached)
+    selected.encode.assert_any_call("answer")
+    if apply_chat_template:
+        selected._tokenizer.apply_chat_template.assert_called_once()
+    else:
+        selected.encode.assert_any_call("input")
+    unused.encode.assert_not_called()
+    unused._tokenizer.apply_chat_template.assert_not_called()
     if expected_source is None:
         factory.assert_not_called()
     else:
         assert factory.call_args.args[0] == expected_source
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "explicit_name,resolved_names,expected_sources",
+    [
+        param("shared-tokenizer", None, ["shared-tokenizer"], id="global-source"),
+        param(None, {"test-model": "shared-tokenizer", "fleet/a": "shared-tokenizer", "fleet/b": "shared-tokenizer"}, ["shared-tokenizer"], id="resolved-source"),
+        param("shared-tokenizer", {"fleet/b": "other-tokenizer"}, ["shared-tokenizer", "other-tokenizer"], id="distinct-override"),
+    ],
+)  # fmt: skip
+async def test_tokenizer_aliases_reuse_effective_source(
+    inference_result_parser: InferenceResultParser,
+    monkeypatch: pytest.MonkeyPatch,
+    explicit_name: str | None,
+    resolved_names: dict[str, str] | None,
+    expected_sources: list[str],
+) -> None:
+    parser = inference_result_parser
+    parser.model_endpoint = create_model_endpoint(
+        EndpointType.CHAT, model_name="test-model"
+    )
+    parser.run.cfg.tokenizer = TokenizerConfig(
+        name=explicit_name, resolved_names=resolved_names
+    )
+    parser.disable_tokenization = False
+    factory = MagicMock(side_effect=lambda *args, **kwargs: MagicMock())
+    monkeypatch.setattr(
+        "aiperf.records.inference_result_parser.Tokenizer.from_pretrained", factory
+    )
+
+    await parser.configure()
+    configured = await parser.get_tokenizer("test-model")
+    first = await parser.get_tokenizer("fleet/a")
+    second = await parser.get_tokenizer("fleet/b")
+
+    assert first is configured
+    assert (second is configured) == (len(expected_sources) == 1)
+    assert [call.args[0] for call in factory.call_args_list] == expected_sources
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "config_update",
+    [
+        param({"revision": "pinned"}, id="revision"),
+        param({"trust_remote_code": True}, id="remote-code"),
+        param({"resolved_names": {}}, id="alias-resolution"),
+    ],
+)  # fmt: skip
+async def test_tokenizer_cache_separates_load_options(
+    inference_result_parser: InferenceResultParser,
+    monkeypatch: pytest.MonkeyPatch,
+    config_update: dict[str, object],
+) -> None:
+    parser = inference_result_parser
+    parser.run.cfg.tokenizer = TokenizerConfig(name="shared-tokenizer")
+    factory = MagicMock(side_effect=lambda *args, **kwargs: MagicMock())
+    monkeypatch.setattr(
+        "aiperf.records.inference_result_parser.Tokenizer.from_pretrained", factory
+    )
+
+    first = await parser.get_tokenizer("fleet/a")
+    parser.run.cfg.tokenizer = parser.run.cfg.tokenizer.model_copy(update=config_update)
+    second = await parser.get_tokenizer("fleet/b")
+
+    assert first is not second
+    assert factory.call_count == 2
+    assert [call.args[0] for call in factory.call_args_list] == ["shared-tokenizer"] * 2
+    assert factory.call_args_list[0].kwargs != factory.call_args_list[1].kwargs
 
 
 def test_raw_payload_preserves_configured_secondary_tokenizer(
