@@ -142,11 +142,12 @@ def parse_service_types(input: Any | None) -> set[ServiceType] | None:
     Will replace hyphens with underscores for user convenience.
 
     Also accepts a set or tuple, such as an already-parsed value: Environment.defaults()
-    re-validates the whole environment, so AIPERF_DEV_DEBUG_SERVICES comes back as a set."""
+    re-validates the whole environment, so AIPERF_DEV_DEBUG_SERVICES and
+    AIPERF_DEV_TRACE_SERVICES come back as sets."""
     if input is None:
         return None
     if isinstance(input, (set, frozenset, tuple)):
-        input = sorted(input)
+        input = list(input)
 
     return {
         ServiceType(service_type.replace("-", "_"))
