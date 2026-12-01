@@ -17,11 +17,12 @@ from tests.harness.utils import AIPerfRunnerFn
 
 @pytest.mark.integration
 @pytest.mark.asyncio
-@pytest.mark.parametrize("wait_mode,base_path", [
-    param(None, "", id="no-readiness"),
-    param("both", "", id="model-and-inference-readiness"),
-    param("both", "/v1", id="version-base-readiness"),
-    param("both", "/v1/{dialect}", id="complete-endpoint-readiness"),
+@pytest.mark.parametrize("wait_mode,base_path,custom_endpoint", [
+    param(None, "", None, id="no-readiness"),
+    param("both", "", None, id="model-and-inference-readiness"),
+    param("both", "/v1", None, id="version-base-readiness"),
+    param("both", "/v1/{dialect}", None, id="complete-endpoint-readiness"),
+    param("both", "/tenant/v1/evaluate", "/v1/evaluate", id="custom-endpoint-readiness"),
 ])  # fmt: skip
 @pytest.mark.parametrize(
     "dialect",
@@ -43,6 +44,7 @@ async def test_structured_replay_errors_and_non_token_metrics(
     export_level: str | None,
     wait_mode: str | None,
     base_path: str,
+    custom_endpoint: str | None,
     aiperf_runner: AIPerfRunnerFn,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -101,7 +103,8 @@ async def test_structured_replay_errors_and_non_token_metrics(
         )
 
     app = web.Application()
-    app.router.add_post(f"/v1/{dialect}", handle)
+    inference_path = "/tenant/v1/evaluate" if custom_endpoint else f"/v1/{dialect}"
+    app.router.add_post(inference_path, handle)
 
     async def list_models(request: web.Request) -> web.Response:
         readiness_events.append("models")
@@ -114,13 +117,14 @@ async def test_structured_replay_errors_and_non_token_metrics(
             content_type="application/json",
         )
 
-    app.router.add_get("/v1/models", list_models)
+    models_path = "/tenant/v1/models" if custom_endpoint else "/v1/models"
+    app.router.add_get(models_path, list_models)
     runner = web.AppRunner(app)
     await runner.setup()
-    site = web.TCPSite(runner, "127.0.0.1", 0)
-    await site.start()
-    port = runner.addresses[0][1]
     try:
+        site = web.TCPSite(runner, "127.0.0.1", 0)
+        await site.start()
+        port = runner.addresses[0][1]
         dataset = tmp_path / "payload.json"
         await asyncio.to_thread(
             dataset.write_bytes,
@@ -151,6 +155,8 @@ async def test_structured_replay_errors_and_non_token_metrics(
         ]
         if export_level is not None:
             command.extend(["--export-level", export_level])
+        if custom_endpoint is not None:
+            command.extend(["--custom-endpoint", custom_endpoint])
         if wait_mode is not None:
             command.extend(
                 ["--wait-for-model-timeout", "10", "--wait-for-model-mode", wait_mode]
@@ -209,15 +215,17 @@ async def test_structured_replay_errors_and_non_token_metrics(
         raw_records = [orjson.loads(line) for line in raw_exported.splitlines()]
         assert len(raw_records) == 5
         assert all(record["payload"] == body for record in raw_records)
+        successful_raw_records = [
+            record for record in raw_records if not record.get("error")
+        ]
+        assert len(successful_raw_records) == 2
         assert all(
             orjson.loads(record["responses"][0]["text"])["usage"] == result["usage"]
-            for record in raw_records
-            if not record.get("error")
+            for record in successful_raw_records
         )
         assert all(
             orjson.loads(record["responses"][0]["text"])["model"] == "resolved-fixture"
-            for record in raw_records
-            if not record.get("error")
+            for record in successful_raw_records
         )
         mismatch_record = next(
             record

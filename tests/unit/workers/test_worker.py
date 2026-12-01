@@ -1408,6 +1408,22 @@ class TestFinalizeSessionResponseChaining:
             payload_bytes=payload
         )
         original = record.model_dump(exclude={"error", "response_body_eof_perf_ns"})
+        emitted_eof_state = []
+
+        async def capture_emitted_eof(emitted_record: RequestRecord) -> None:
+            emitted_eof_state.append(
+                (
+                    emitted_record.response_body_eof_perf_ns,
+                    sample_credit_context.transport_eof_wall_ns,
+                    sample_credit_context.transport_eof_perf_ns,
+                    sample_credit_context.transport_eof_correction_ns,
+                    sample_credit_context.transport_eof_clock_offset_spread_ns,
+                    sample_credit_context.ended_on_truncation,
+                )
+            )
+            await Worker._send_inference_result_message(mock_worker, emitted_record)
+
+        emitted.side_effect = capture_emitted_eof
 
         assert await Worker._try_payload_bytes_fast_path(
             mock_worker, sample_credit_context, "x-req", None
@@ -1421,7 +1437,12 @@ class TestFinalizeSessionResponseChaining:
             == original
         )
         assert (record.error is not None) == malformed
+        if malformed:
+            assert "Missing decision answers" in str(record.error)
         assert sample_credit_context.error is record.error
+        assert emitted_eof_state == [
+            (*((None,) * 5 if malformed else (250, 1250, 250, 10, 2)), False)
+        ]
         assert (
             record.response_body_eof_perf_ns,
             sample_credit_context.transport_eof_wall_ns,
@@ -1436,6 +1457,10 @@ class TestFinalizeSessionResponseChaining:
         ) == (1, int(not malformed), int(malformed))
         assert sample_credit_context.record_emitted is True
         returned.assert_awaited_once()
+        if malformed:
+            assert "Missing decision answers" in returned.call_args.args[0].error
+        else:
+            assert returned.call_args.args[0].error is None
         assert returned.call_args.args[0].transport_eof_perf_ns == (
             None if malformed else 250
         )
@@ -1668,9 +1693,15 @@ class TestFinalizeSessionResponseChaining:
         monkeypatch.setattr(endpoint, "process_responses", process_responses)
         send_record = mock_worker._send_inference_result_message
         emitted_errors = []
+        emitted_parsed_responses = []
 
         async def capture_emitted_error(record: RequestRecord) -> None:
             emitted_errors.append(record.error)
+            emitted_parsed_responses.append(
+                None
+                if record._parsed_responses_cache is None
+                else list(record._parsed_responses_cache)
+            )
             await send_record(record)
 
         monkeypatch.setattr(
@@ -1692,6 +1723,7 @@ class TestFinalizeSessionResponseChaining:
         assert mock_worker.task_stats.completed == int(not malformed)
         assert mock_worker.task_stats.failed == int(malformed)
         assert emitted_errors == [record.error]
+        assert emitted_parsed_responses == [record._parsed_responses_cache]
         assert sample_credit_context.record_emitted is True
         process_responses.assert_called_once_with(record, capture_assistant_turn=True)
         if malformed:

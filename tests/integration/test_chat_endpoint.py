@@ -35,7 +35,7 @@ class TestChatEndpoint:
             models.WordLevel({"[UNK]": 0, "Hello": 1, "OK": 2}, unk_token="[UNK]")
         )
         tokenizer.pre_tokenizer = pre_tokenizers.Whitespace()
-        tokenizer_dir = tmp_path / "tokenizer"
+        tokenizer_dir = tmp_path / "tokenizer files"
         await asyncio.to_thread(
             PreTrainedTokenizerFast(
                 tokenizer_object=tokenizer, unk_token="[UNK]"
@@ -46,7 +46,9 @@ class TestChatEndpoint:
             "model": "fleet/internal-gpt2",
             "messages": [{"role": "user", "content": "Hello"}],
         }
-        dataset = tmp_path / "payload.json"
+        dataset_dir = tmp_path / "dataset files"
+        await asyncio.to_thread(dataset_dir.mkdir)
+        dataset = dataset_dir / "payload.json"
         await asyncio.to_thread(
             dataset.write_bytes,
             orjson.dumps({"data": [{"session_id": "alias", "payloads": [body]}]}),
@@ -82,9 +84,9 @@ class TestChatEndpoint:
             monkeypatch.delenv("AIPERF_ENDPOINT_REQUEST_ID_FIELD", raising=False)
             result = await cli.run(
                 f"""
-                aiperf profile --model {tokenizer_dir} --endpoint-type chat
+                aiperf profile --model "{tokenizer_dir}" --endpoint-type chat
                     --url http://127.0.0.1:{port}
-                    --input-file {dataset} --custom-dataset-type inputs_json
+                    --input-file "{dataset}" --custom-dataset-type inputs_json
                     --request-count 1 --concurrency 1 --workers-max 1
                     --ui none --no-gpu-telemetry --export-level raw
                 """,
