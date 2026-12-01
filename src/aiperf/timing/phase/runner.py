@@ -140,8 +140,8 @@ class PhaseRunner(TaskManagerMixin):
             or getattr(config, "warmup_requests_per_lane", None) is not None
         )
 
-        # Filtered trace size bounds the replay, while explicit request/session
-        # limits may stop it sooner. An omitted limit means the whole trace.
+        # Filtered trace size bounds the replay, while an explicit request
+        # limit may stop it sooner. An omitted limit means the whole trace.
         metadata = conversation_source.dataset_metadata
         if config.timing_mode == TimingMode.FIXED_SCHEDULE and metadata:
             self._config = config.model_copy(
@@ -150,11 +150,7 @@ class PhaseRunner(TaskManagerMixin):
                         config.total_expected_requests or metadata.total_turn_count,
                         metadata.total_turn_count,
                     ),
-                    "expected_num_sessions": min(
-                        config.expected_num_sessions
-                        or len(metadata.sampleable_conversation_ids),
-                        len(metadata.sampleable_conversation_ids),
-                    ),
+                    "expected_num_sessions": len(metadata.conversations),
                 }
             )
         elif (
