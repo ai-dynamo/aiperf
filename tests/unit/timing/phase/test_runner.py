@@ -1151,6 +1151,38 @@ class TestFixedScheduleConfigCorrection:
         assert r._config.total_expected_requests == 5  # 3 + 2 turns
         assert r._config.expected_num_sessions == 2  # 2 conversations
 
+    @pytest.mark.parametrize(
+        "request_cap,session_cap,expected_requests,expected_sessions",
+        [
+            param(3, None, 3, 2, id="request_cap"),
+            param(None, None, 5, 2, id="whole_trace"),
+            param(10, None, 5, 2, id="request_cap_above_trace"),
+            param(None, 1, 5, 1, id="session_cap"),
+        ],
+    )  # fmt: skip
+    async def test_fixed_schedule_preserves_user_stop_limits(
+        self,
+        request_cap: int | None,
+        session_cap: int | None,
+        expected_requests: int,
+        expected_sessions: int,
+        pub: MagicMock,
+        router: MagicMock,
+        conc: MagicMock,
+        cancel: MagicMock,
+        cb: MagicMock,
+    ) -> None:
+        config = cfg(mode=TimingMode.FIXED_SCHEDULE, reqs=request_cap).model_copy(
+            update={"expected_num_sessions": session_cap}
+        )
+        conv_src = MagicMock()
+        conv_src.dataset_metadata = make_dataset_metadata([("c1", 3), ("c2", 2)])
+
+        runner = make_runner(config, conv_src, pub, router, conc, cancel, cb)
+
+        assert runner._config.total_expected_requests == expected_requests
+        assert runner._config.expected_num_sessions == expected_sessions
+
     async def test_fixed_schedule_without_metadata_uses_config(
         self,
         pub: MagicMock,
