@@ -386,12 +386,9 @@ async def _wait_models(
     if endpoint_type in ("decisions", "systemone"):
         from aiperf.transports.aiohttp_transport import AioHttpTransport
 
-        endpoint_path = (
-            custom_endpoint
-            if custom_endpoint is not None
-            else _DEFAULT_PATHS[endpoint_type]
-        )
-        base_path = base_path.removesuffix("/" + endpoint_path.lstrip("/"))
+        endpoint_path = (custom_endpoint or "").lstrip("/")
+        endpoint_path = endpoint_path or _DEFAULT_PATHS[endpoint_type].lstrip("/")
+        base_path = base_path.removesuffix("/" + endpoint_path)
         models_path = AioHttpTransport._dedup_path_overlap(base_path, "v1/models")
     else:
         models_path = base_path + "/v1/models"

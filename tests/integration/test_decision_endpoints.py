@@ -22,6 +22,8 @@ from tests.harness.utils import AIPerfRunnerFn
     param("both", "", None, id="model-and-inference-readiness"),
     param("both", "/v1", None, id="version-base-readiness"),
     param("both", "/v1/{dialect}", None, id="complete-endpoint-readiness"),
+    param("both", "/v1/{dialect}", "", id="empty-override-rejected"),
+    param("both", "/v1/{dialect}", "/", id="root-override-readiness"),
     param("both", "/tenant/v1/evaluate", "/v1/evaluate", id="custom-endpoint-readiness"),
 ])  # fmt: skip
 @pytest.mark.parametrize(
@@ -103,7 +105,8 @@ async def test_structured_replay_errors_and_non_token_metrics(
         )
 
     app = web.Application()
-    inference_path = "/tenant/v1/evaluate" if custom_endpoint else f"/v1/{dialect}"
+    has_custom_path = bool(custom_endpoint and custom_endpoint.lstrip("/"))
+    inference_path = "/tenant/v1/evaluate" if has_custom_path else f"/v1/{dialect}"
     app.router.add_post(inference_path, handle)
 
     async def list_models(request: web.Request) -> web.Response:
@@ -117,7 +120,7 @@ async def test_structured_replay_errors_and_non_token_metrics(
             content_type="application/json",
         )
 
-    models_path = "/tenant/v1/models" if custom_endpoint else "/v1/models"
+    models_path = "/tenant/v1/models" if has_custom_path else "/v1/models"
     app.router.add_get(models_path, list_models)
     runner = web.AppRunner(app)
     await runner.setup()
@@ -168,6 +171,11 @@ async def test_structured_replay_errors_and_non_token_metrics(
         run = await aiperf_runner(command, 120)
         output = run.stdout + run.stderr
         await asyncio.to_thread((tmp_path / "aiperf.log").write_text, output)
+        if custom_endpoint == "":
+            assert run.exit_code != 0
+            assert "endpoint.path must start with a leading slash" in output
+            assert seen == probes == readiness_events == []
+            return
         assert run.exit_code == 0, output[-12000:]
     finally:
         await runner.cleanup()

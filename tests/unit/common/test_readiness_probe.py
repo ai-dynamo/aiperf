@@ -742,6 +742,9 @@ def test_decision_probe_retries_non_serving_responses(
     param("/v1/", None, "", id="version-base"),
     param("/v1/{endpoint_type}", None, "", id="complete-endpoint"),
     param("/gateway/v1/{endpoint_type}/", None, "/gateway", id="gateway-endpoint"),
+    param("/tenant/v1/{endpoint_type}", "", "/tenant", id="builtin-empty-override"),
+    param("/tenant/v1/{endpoint_type}", "/", "/tenant", id="builtin-root-override"),
+    param("/tenant/v1/{endpoint_type}", "///", "/tenant", id="builtin-slashes-override"),
     param("/tenant/v1/evaluate", "/v1/evaluate", "/tenant", id="complete-custom-endpoint"),
     param("/tenant", "/v1/evaluate", "/tenant", id="custom-gateway-base"),
     param("/tenant/v1", "evaluate", "/tenant", id="custom-version-base"),
@@ -773,7 +776,7 @@ def test_typesafe_catalog_works_with_model_wait_modes(
         )
     )
     prefix = "http://server" + prefix
-    route = endpoint_type if custom_endpoint is None else "evaluate"
+    route = endpoint_type if not (custom_endpoint or "").lstrip("/") else "evaluate"
     assert client.urls == [prefix + "/v1/models"] + (
         [prefix + "/v1/" + route] if mode == "both" else []
     )
