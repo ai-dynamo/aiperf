@@ -638,6 +638,77 @@ def test_missing_or_malformed_options_rejected_before_dispatch(
         endpoint.get_endpoint_headers(info)
 
 
+@pytest.mark.parametrize(
+    "kind", [param("choice", id="choice"), param("score", id="score")],
+)  # fmt: skip
+def test_single_option_only_supported_by_systemone(
+    case: DecisionCase, kind: str
+) -> None:
+    endpoint, body, response = case
+    question = {"type": kind, "instructions": "Check"}
+    answer = {"type": kind, "confidence": 1.0}
+    if kind == "choice":
+        question["criteria" if endpoint.systemone else "choices"] = (
+            {"only": "Only"} if endpoint.systemone else [{"value": "only"}]
+        )
+        answer["choice"] = "only"
+        answer["probabilities"] = (
+            {"only": 1.0}
+            if endpoint.systemone
+            else [{"value": "only", "probability": 1.0}]
+        )
+    else:
+        question["criteria" if endpoint.systemone else "levels"] = (
+            ["only"] if endpoint.systemone else [{"label": "only"}]
+        )
+        answer["score"] = 0.0
+        answer["probabilities"] = (
+            {"0": 1.0}
+            if endpoint.systemone
+            else [{"value": 0, "label": "only", "probability": 1.0}]
+        )
+        if endpoint.systemone:
+            answer["legend"] = {"0": "only"}
+    body["questions"] = {"q": question} if endpoint.systemone else [question]
+    response["answers"] = {"q": answer} if endpoint.systemone else [answer]
+    info = create_request_info(endpoint.model_endpoint, turns=[Turn(raw_payload=body)])
+    if endpoint.systemone:
+        assert endpoint.get_endpoint_headers(info) == {}
+        record = create_record(body, response)
+        assert endpoint.extract_response_data(record)[0].data.body == response
+        assert record.error is None
+    else:
+        with pytest.raises(ValueError):
+            endpoint.get_endpoint_headers(info)
+
+
+@pytest.mark.parametrize(
+    "level,valid",
+    [
+        param(True, False, id="boolean"),
+        param(None, False, id="null"),
+        param(1, False, id="integer"),
+        param(1.5, False, id="float"),
+        param("high", True, id="string"),
+        param({"blocked": True}, True, id="object-nested-boolean"),
+        param([False, {"blocked": True}], True, id="array-nested-boolean"),
+    ],
+)  # fmt: skip
+def test_systemone_score_rubric_level_types(level: Any, valid: bool) -> None:
+    endpoint = SystemOneEndpoint(create_model_endpoint("systemone"))
+    body = {
+        "model": "test-model",
+        "state": "evidence",
+        "questions": {"q": {"type": "score", "criteria": ["low", level]}},
+    }
+    info = create_request_info(endpoint.model_endpoint, turns=[Turn(raw_payload=body)])
+    if valid:
+        assert endpoint.get_endpoint_headers(info) == {}
+    else:
+        with pytest.raises(ValueError, match="Invalid score levels"):
+            endpoint.get_endpoint_headers(info)
+
+
 @pytest.mark.parametrize("usage", [None, [], "unknown", 0])
 def test_explicit_non_object_usage_is_unknown(case: DecisionCase, usage: Any) -> None:
     endpoint, body, response = case
@@ -669,6 +740,13 @@ def test_explicit_non_object_usage_is_unknown(case: DecisionCase, usage: Any) ->
         param({"input_tokens": 10, "total_tokens": 5, "output_tokens_details": {"reasoning_tokens": 1}}, {"input_tokens": 10, "output_tokens_details": {"reasoning_tokens": 1}}, id="invalid-total-does-not-bound-reasoning"),
         param({"output_tokens": 1, "total_tokens": 1, "input_tokens_details": {"cached_tokens": 1, "cache_write_tokens": 2}}, {"output_tokens": 1, "total_tokens": 1}, id="cache-details-exceed-derived-input-bound"),
         param({"output_tokens": 1, "total_tokens": 3, "input_tokens_details": {"cached_tokens": 1, "cache_write_tokens": 2}}, {"output_tokens": 1, "total_tokens": 3, "input_tokens_details": {"cached_tokens": 1, "cache_write_tokens": 2}}, id="cache-details-within-derived-input-bound"),
+        param({"total_tokens": 10, "input_tokens_details": {"cached_tokens": 6}, "output_tokens_details": {"reasoning_tokens": 6}}, {"total_tokens": 10, "input_tokens_details": {"cached_tokens": 6}}, id="contradictory-detail-only-lower-bounds"),
+        param({"total_tokens": 10, "input_tokens_details": {"cached_tokens": 6, "cache_write_tokens": 7}, "output_tokens_details": {"reasoning_tokens": 3}}, {"total_tokens": 10, "input_tokens_details": {"cached_tokens": 6, "cache_write_tokens": 7}, "output_tokens_details": {"reasoning_tokens": 3}}, id="consistent-detail-only-lower-bounds"),
+        param({"total_tokens": 10, "input_tokens_details": {"cached_tokens": 6, "cache_write_tokens": 7}, "output_tokens_details": {"reasoning_tokens": 4}}, {"total_tokens": 10, "input_tokens_details": {"cached_tokens": 6, "cache_write_tokens": 7}}, id="maximum-input-detail-is-lower-bound"),
+        param({"total_tokens": 0, "input_tokens_details": {"cached_tokens": 0}, "output_tokens_details": {"reasoning_tokens": 0}}, {"total_tokens": 0, "input_tokens_details": {"cached_tokens": 0}, "output_tokens_details": {"reasoning_tokens": 0}}, id="zero-total-and-zero-details"),
+        param({"total_tokens": 0, "input_tokens_details": {"cached_tokens": 1}, "output_tokens_details": {"reasoning_tokens": 0}}, {"total_tokens": 0, "output_tokens_details": {"reasoning_tokens": 0}}, id="input-detail-exceeds-total"),
+        param({"total_tokens": 0, "output_tokens_details": {"reasoning_tokens": 1}}, {"total_tokens": 0}, id="output-detail-exceeds-total"),
+        param({"input_tokens_details": {"cached_tokens": 6}, "output_tokens_details": {"reasoning_tokens": 6}}, {"input_tokens_details": {"cached_tokens": 6}, "output_tokens_details": {"reasoning_tokens": 6}}, id="unknown-total-retains-independent-details"),
     ],
 )  # fmt: skip
 def test_partial_usage_preserves_known_counts(
@@ -676,13 +754,17 @@ def test_partial_usage_preserves_known_counts(
 ) -> None:
     endpoint, body, response = case
     response["usage"] = usage
+    original = deepcopy(response)
     record = create_record(body, response)
     parsed = endpoint.extract_response_data(record)
     assert record.error is None
     assert parsed[0].usage == expected
     if parsed[0].usage is not None and "output_tokens" not in expected:
         assert parsed[0].usage.completion_tokens is None
-    assert parsed[0].data.body == response
+    if parsed[0].usage is not None and "input_tokens" not in expected:
+        assert parsed[0].usage.prompt_tokens is None
+    assert parsed[0].data.body == original
+    assert response == original
 
 
 @pytest.mark.parametrize(
@@ -985,6 +1067,8 @@ def test_systemone_map_changes_still_rejected(systemone_mixed_case, invalid):
     record = create_record(body, response)
     assert endpoint.extract_response_data(record) == []
     assert record.error is not None
+    if invalid == "ordinal":
+        assert "Invalid zero-based score ordinals" in record.error.message
 
 
 def test_openai_answer_arrays_remain_positional():

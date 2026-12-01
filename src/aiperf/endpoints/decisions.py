@@ -160,8 +160,8 @@ class _DecisionEndpoint(BaseEndpoint):
                 choices = question.get("criteria" if self.systemone else "choices")
                 _require(
                     isinstance(choices, dict if self.systemone else list)
-                    and len(choices) >= 2,
-                    "Decision choices require at least two options",
+                    and len(choices) >= (1 if self.systemone else 2),
+                    "Missing decision choices",
                 )
                 if not self.systemone:
                     _require(
@@ -175,10 +175,16 @@ class _DecisionEndpoint(BaseEndpoint):
             elif question["type"] == "score":
                 levels = question.get("criteria" if self.systemone else "levels")
                 _require(
-                    isinstance(levels, list) and len(levels) >= 2,
+                    isinstance(levels, list)
+                    and len(levels) >= (1 if self.systemone else 2),
                     "Missing score levels",
                 )
-                if not self.systemone:
+                if self.systemone:
+                    _require(
+                        all(isinstance(level, (str, dict, list)) for level in levels),
+                        "Invalid score levels",
+                    )
+                else:
                     _require(
                         all(
                             isinstance(level, dict)
@@ -242,8 +248,15 @@ class _DecisionEndpoint(BaseEndpoint):
                         if limit_key == "input_tokens"
                         else "input_tokens"
                     )
-                    if limit is None and {"total_tokens", other_key} <= usage.keys():
-                        limit = usage["total_tokens"] - usage[other_key]
+                    if limit is None and "total_tokens" in usage:
+                        other_minimum = usage.get(
+                            other_key,
+                            max(
+                                usage.get(f"{other_key}_details", {}).values(),
+                                default=0,
+                            ),
+                        )
+                        limit = usage["total_tokens"] - other_minimum
                     measured = {
                         key: count
                         for key in fields
