@@ -1989,6 +1989,7 @@ class Worker(BaseComponentService, ProcessHealthMixin):
                 record.error = ErrorDetails.from_exception(error)
             credit_context.error = record.error
             self.exception(f"Error finalizing response: {error!r}")
+        _clear_transport_eof_on_error(record, credit_context)
         await self._send_inference_result_message(record)
         credit_context.record_emitted = True
 
@@ -2059,6 +2060,7 @@ class Worker(BaseComponentService, ProcessHealthMixin):
         _clear_transport_eof_on_error(record, credit_context)
         self._populate_response_metrics(credit_context, record)
         self._detect_ended_on_truncation(credit_context, record)
+        _clear_transport_eof_on_error(record, credit_context)
         await self._send_inference_result_message(record)
         credit_context.record_emitted = True
         if record.error is not None:

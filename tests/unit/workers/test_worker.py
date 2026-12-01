@@ -1186,7 +1186,10 @@ class TestFinalizeSessionResponseChaining:
         )
 
     def _prepare_session_result(
-        self, mock_worker: Worker, monkeypatch: pytest.MonkeyPatch
+        self,
+        mock_worker: Worker,
+        monkeypatch: pytest.MonkeyPatch,
+        credit_context: CreditContext,
     ) -> tuple[UserSession, RequestRecord, Mock, AsyncMock]:
         endpoint = ChatEndpoint(create_model_endpoint(EndpointType.CHAT))
         session = self._chaining_session()
@@ -1202,6 +1205,7 @@ class TestFinalizeSessionResponseChaining:
             timestamp_ns=1001,
             start_perf_ns=100,
             end_perf_ns=300,
+            response_body_eof_perf_ns=250,
             responses=[TextResponse(perf_ns=200, text=orjson.dumps(response).decode())],
         )
         monkeypatch.setattr(mock_worker.inference_client, "endpoint", endpoint)
@@ -1224,11 +1228,16 @@ class TestFinalizeSessionResponseChaining:
         )
         returned = AsyncMock()
         monkeypatch.setattr(mock_worker.credit_return_push_client, "send", returned)
+        credit_context.transport_eof_wall_ns = 1250
+        credit_context.transport_eof_perf_ns = 250
+        credit_context.transport_eof_correction_ns = 10
+        credit_context.transport_eof_clock_offset_spread_ns = 2
         return session, record, emitted, returned
 
     @pytest.mark.parametrize(
         "failure",
         [
+            param("success", id="success"),
             param("malformed-chat", id="malformed-chat"),
             param("store-response", id="store-response"),
             param("extract-id", id="extract-id"),
@@ -1236,7 +1245,7 @@ class TestFinalizeSessionResponseChaining:
             param("truncation", id="truncation"),
         ],
     )  # fmt: skip
-    async def test_session_finalization_failure_preserves_transport_record(
+    async def test_session_finalization_preserves_record_and_error_eof_policy(
         self,
         mock_worker: Worker,
         sample_credit_context: CreditContext,
@@ -1244,7 +1253,7 @@ class TestFinalizeSessionResponseChaining:
         failure: str,
     ) -> None:
         session, record, emitted, returned = self._prepare_session_result(
-            mock_worker, monkeypatch
+            mock_worker, monkeypatch, sample_credit_context
         )
         if failure == "malformed-chat":
             response = {
@@ -1254,7 +1263,7 @@ class TestFinalizeSessionResponseChaining:
             record.responses = [
                 TextResponse(perf_ns=200, text=orjson.dumps(response).decode())
             ]
-        else:
+        elif failure != "success":
             target, method = {
                 "store-response": (session, "store_response"),
                 "extract-id": (
@@ -1265,23 +1274,109 @@ class TestFinalizeSessionResponseChaining:
                 "truncation": (mock_worker, "_detect_ended_on_truncation"),
             }[failure]
             monkeypatch.setattr(target, method, Mock(side_effect=RuntimeError(failure)))
-        original = record.model_dump(exclude={"error"})
+        original = record.model_dump(exclude={"error", "response_body_eof_perf_ns"})
 
         await mock_worker._on_credit_drop_message_task(sample_credit_context)
 
         emitted.assert_called_once_with(record)
         assert emitted.call_args.args[0] is record
-        assert record.model_dump(exclude={"error"}) == original
-        assert record.error is not None
+        assert (
+            record.model_dump(exclude={"error", "response_body_eof_perf_ns"})
+            == original
+        )
+        assert (record.error is None) == (failure == "success")
         assert sample_credit_context.error is record.error
+        assert (
+            record.response_body_eof_perf_ns,
+            sample_credit_context.transport_eof_wall_ns,
+            sample_credit_context.transport_eof_perf_ns,
+            sample_credit_context.transport_eof_correction_ns,
+            sample_credit_context.transport_eof_clock_offset_spread_ns,
+        ) == ((250, 1250, 250, 10, 2) if failure == "success" else (None,) * 5)
         assert sample_credit_context.record_emitted is True
         assert (
             mock_worker.task_stats.total,
             mock_worker.task_stats.completed,
             mock_worker.task_stats.failed,
-        ) == (1, 0, 1)
+        ) == (1, int(failure == "success"), int(failure != "success"))
         returned.assert_awaited_once()
-        assert returned.call_args.args[0].error == str(record.error)
+        assert returned.call_args.args[0].error == (
+            str(record.error) if record.error else None
+        )
+        assert returned.call_args.args[0].transport_eof_perf_ns == (
+            250 if failure == "success" else None
+        )
+
+    @pytest.mark.parametrize(
+        "malformed", [param(False, id="success"), param(True, id="late-validation-error")]
+    )  # fmt: skip
+    async def test_raw_validation_preserves_record_and_error_eof_policy(
+        self,
+        mock_worker: Worker,
+        sample_credit_context: CreditContext,
+        monkeypatch: pytest.MonkeyPatch,
+        malformed: bool,
+    ) -> None:
+        _, record, emitted, returned = self._prepare_session_result(
+            mock_worker, monkeypatch, sample_credit_context
+        )
+        endpoint = OpenAIDecisionsEndpoint(
+            create_model_endpoint(EndpointType.DECISIONS)
+        )
+        payload = orjson.dumps(
+            {
+                "model": "test-model",
+                "input": "evidence",
+                "questions": [{"type": "predicate", "instructions": "Useful?"}],
+            }
+        )
+        record.request_info.payload_bytes = payload
+        record.request_info.num_choices = 1
+        response = {
+            "model": "test-model",
+            "answers": [] if malformed else [{"type": "predicate", "probability": 0.8}],
+        }
+        record.responses = [
+            TextResponse(perf_ns=200, text=orjson.dumps(response).decode())
+        ]
+        monkeypatch.setattr(mock_worker.inference_client, "endpoint", endpoint)
+        mock_worker._is_payload_bytes = True
+        mock_worker._dataset_client = AsyncMock()
+        mock_worker._dataset_client.get_payload_turn.return_value = PayloadTurnData(
+            payload_bytes=payload
+        )
+        original = record.model_dump(exclude={"error", "response_body_eof_perf_ns"})
+
+        assert await Worker._try_payload_bytes_fast_path(
+            mock_worker, sample_credit_context, "x-req", None
+        )
+        await mock_worker._send_ordered_credit_return(sample_credit_context)
+
+        emitted.assert_called_once_with(record)
+        assert emitted.call_args.args[0] is record
+        assert (
+            record.model_dump(exclude={"error", "response_body_eof_perf_ns"})
+            == original
+        )
+        assert (record.error is not None) == malformed
+        assert sample_credit_context.error is record.error
+        assert (
+            record.response_body_eof_perf_ns,
+            sample_credit_context.transport_eof_wall_ns,
+            sample_credit_context.transport_eof_perf_ns,
+            sample_credit_context.transport_eof_correction_ns,
+            sample_credit_context.transport_eof_clock_offset_spread_ns,
+        ) == ((None,) * 5 if malformed else (250, 1250, 250, 10, 2))
+        assert (
+            mock_worker.task_stats.total,
+            mock_worker.task_stats.completed,
+            mock_worker.task_stats.failed,
+        ) == (1, int(not malformed), int(malformed))
+        assert sample_credit_context.record_emitted is True
+        returned.assert_awaited_once()
+        assert returned.call_args.args[0].transport_eof_perf_ns == (
+            None if malformed else 250
+        )
 
     async def test_session_finalization_failure_preserves_transport_error(
         self,
@@ -1290,7 +1385,7 @@ class TestFinalizeSessionResponseChaining:
         monkeypatch: pytest.MonkeyPatch,
     ) -> None:
         _, record, emitted, returned = self._prepare_session_result(
-            mock_worker, monkeypatch
+            mock_worker, monkeypatch, sample_credit_context
         )
         error = ErrorDetails(
             code=503, type="TransportError", message="upstream unavailable"
@@ -1321,7 +1416,9 @@ class TestFinalizeSessionResponseChaining:
         sample_credit_context: CreditContext,
         monkeypatch: pytest.MonkeyPatch,
     ) -> None:
-        _, record, emitted, _ = self._prepare_session_result(mock_worker, monkeypatch)
+        _, record, emitted, _ = self._prepare_session_result(
+            mock_worker, monkeypatch, sample_credit_context
+        )
         monkeypatch.setattr(
             mock_worker,
             "_finalize_session_response",
