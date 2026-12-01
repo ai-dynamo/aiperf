@@ -971,6 +971,10 @@ class RecordContext(AIPerfBaseModel):
 
     # --- Identity / routing (read by MetricRecordMetadata builder) -----------
 
+    tokenizer_model_name: str | None = Field(
+        default=None,
+        description="Model identity used for tokenizer resolution by preformatted payload replay, independent of the requested serving model.",
+    )
     credit_num: int = Field(
         ...,
         ge=0,

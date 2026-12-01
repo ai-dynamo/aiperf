@@ -169,6 +169,12 @@ This is the correct behavior because raw payloads already contain the complete m
 
 To retain live model responses (including tool calls) between structured-message turns, use `--custom-dataset-type mooncake_trace` with `"assistant_responses": "live"` on every row in the session. The first row carries the initial history, which may include earlier recorded assistant messages; later rows carry only new messages. See [Live Responses for Structured Messages](../benchmark-modes/trace-replay.md#live-responses-for-structured-messages).
 
+### Tokenizer selection during replay
+
+The serving model in a replay payload and the model used to resolve a tokenizer are separate identities. Preformatted payload replay preserves the configured model's tokenizer for an otherwise unmapped serving alias. `inputs_json` also preserves this selection without preformatting. An explicit `--tokenizer`, an explicit tokenizer mapping, or a model in the configured model list takes precedence. Set the tokenizer explicitly when a serving alias does not identify its tokenizer.
+
+Structured Chat turns outside the preformatted path use their per-turn model's tokenizer. An unavailable tokenizer produces a record error; AIPerf does not substitute another tokenizer because of a temporary loading failure. This keeps network availability from silently changing token counts during a run. Decision endpoints do not perform client-side tokenization.
+
 ---
 
 ## Structured decision APIs

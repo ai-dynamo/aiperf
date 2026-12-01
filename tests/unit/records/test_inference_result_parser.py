@@ -109,21 +109,25 @@ def setup_parser_responses(parser, responses: list[ParsedResponse]) -> None:
 @pytest.mark.asyncio
 @pytest.mark.parametrize("apply_chat_template", [False, True])
 @pytest.mark.parametrize(
-    "source_kind,explicit_name,resolved_names,expected_source",
+    "source_kind,tokenizer_model,explicit_name,resolved_names,expected_source",
     [
-        param("inputs_json", None, None, None, id="raw-serving-alias-reuses-configured-tokenizer"),
-        param("inputs_json", None, {"configured-model": "canonical-configured"}, None, id="raw-unmapped-alias-with-configured-resolution"),
-        param("inputs_json", None, {"fleet/internal-gpt2": "mapped-tokenizer"}, "mapped-tokenizer", id="explicit-alias-map"),
-        param("inputs_json", "global-tokenizer", None, "global-tokenizer", id="explicit-global-tokenizer"),
-        param("inputs_json", "global-tokenizer", {"fleet/internal-gpt2": "mapped-tokenizer"}, "mapped-tokenizer", id="alias-map-before-global-tokenizer"),
-        param(None, None, None, "fleet/internal-gpt2", id="structured-per-turn-model"),
-        param("coding", None, None, "fleet/internal-gpt2", id="other-loader-model"),
+        param("inputs_json", None, None, None, None, id="raw-serving-alias-reuses-configured-tokenizer"),
+        param("inputs_json", None, None, {"configured-model": "canonical-configured"}, None, id="raw-unmapped-alias-with-configured-resolution"),
+        param("inputs_json", None, None, {"fleet/internal-gpt2": "mapped-tokenizer"}, "mapped-tokenizer", id="explicit-alias-map"),
+        param("inputs_json", None, "global-tokenizer", None, "global-tokenizer", id="explicit-global-tokenizer"),
+        param("inputs_json", None, "global-tokenizer", {"fleet/internal-gpt2": "mapped-tokenizer"}, "mapped-tokenizer", id="alias-map-before-global-tokenizer"),
+        param(None, None, None, None, "fleet/internal-gpt2", id="structured-per-turn-model"),
+        param("coding", None, None, None, "fleet/internal-gpt2", id="other-loader-model"),
+        param("coding", "configured-model", None, None, None, id="preformatted-hint-with-loadable-alias"),
+        param("coding", "configured-model", "global-tokenizer", None, "global-tokenizer", id="explicit-tokenizer-before-hint"),
+        param("coding", "configured-model", None, {"fleet/internal-gpt2": "mapped-tokenizer"}, "mapped-tokenizer", id="explicit-alias-map-before-hint"),
     ],
 )  # fmt: skip
 async def test_requested_model_attribution_is_separate_from_tokenizer_selection(
     inference_result_parser: InferenceResultParser,
     monkeypatch: pytest.MonkeyPatch,
     source_kind: str | None,
+    tokenizer_model: str | None,
     explicit_name: str | None,
     resolved_names: dict[str, str] | None,
     expected_source: str | None,
@@ -147,7 +151,7 @@ async def test_requested_model_attribution_is_separate_from_tokenizer_selection(
     loaded._tokenizer.apply_chat_template.return_value = [1, 2, 3, 4, 5]
     parser.tokenizers = {"configured-model": cached}
     factory = MagicMock(return_value=loaded)
-    if expected_source is None:
+    if expected_source is None and tokenizer_model is None:
         factory.side_effect = AssertionError(
             "A serving alias is not a tokenizer repository"
         )
@@ -156,6 +160,7 @@ async def test_requested_model_attribution_is_separate_from_tokenizer_selection(
     )
     info = create_test_request_info()
     info.source_kind = source_kind
+    info.tokenizer_model_name = tokenizer_model
     info.payload_bytes = orjson.dumps(
         {
             "model": "fleet/internal-gpt2",
@@ -184,6 +189,7 @@ async def test_requested_model_attribution_is_separate_from_tokenizer_selection(
         ],
     )
 
+    record = RequestRecord.model_validate_json(record.model_dump_json())
     result = await parser.parse_request_record(record)
 
     assert result.request.error is None
@@ -210,7 +216,7 @@ async def test_requested_model_attribution_is_separate_from_tokenizer_selection(
 
 
 @pytest.mark.asyncio
-async def test_structured_serving_alias_falls_back_when_tokenizer_unavailable(
+async def test_structured_model_fails_closed_when_tokenizer_unavailable(
     inference_result_parser: InferenceResultParser,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -219,18 +225,21 @@ async def test_structured_serving_alias_falls_back_when_tokenizer_unavailable(
         EndpointType.CHAT, model_name="configured-model"
     )
     parser.run.cfg.tokenizer = TokenizerConfig()
-    cached = MagicMock()
-    parser.tokenizers = {"configured-model": cached}
+    configured = MagicMock()
+    parser.tokenizers = {"configured-model": configured}
     factory = MagicMock(side_effect=TokenizerError("repository unavailable"))
     monkeypatch.setattr(
         "aiperf.records.inference_result_parser.Tokenizer.from_pretrained", factory
     )
     info = create_test_request_info()
+    info.source_kind = "coding"
+    info.payload_bytes = b'{"messages":[{"role":"user","content":"input"}]}'
     record = RequestRecord(request_info=info, model_name="fleet/serving-alias")
 
-    tokenizer = await parser._get_tokenizer_for_record(record)
+    with pytest.raises(TokenizerError, match="repository unavailable"):
+        await parser.compute_input_token_count(record)
 
-    assert tokenizer is cached
+    configured.encode.assert_not_called()
     assert record.model_name == "fleet/serving-alias"
     factory.assert_called_once()
     assert factory.call_args.args[0] == "fleet/serving-alias"
@@ -248,6 +257,7 @@ async def test_structured_serving_alias_retries_tokenizer_after_temporary_failur
     parser.run.cfg.tokenizer = TokenizerConfig()
     configured = MagicMock()
     recovered = MagicMock()
+    recovered.encode.return_value = [1, 2, 3]
     parser.tokenizers = {"configured-model": configured}
     factory = MagicMock(
         side_effect=[TokenizerError("temporarily unavailable"), recovered]
@@ -261,9 +271,17 @@ async def test_structured_serving_alias_retries_tokenizer_after_temporary_failur
         )
         for _ in range(2)
     ]
+    for record in records:
+        record.request_info.source_kind = "coding"
+        record.request_info.payload_bytes = (
+            b'{"messages":[{"role":"user","content":"input"}]}'
+        )
 
-    assert await parser._get_tokenizer_for_record(records[0]) is configured
-    assert await parser._get_tokenizer_for_record(records[1]) is recovered
+    with pytest.raises(TokenizerError, match="temporarily unavailable"):
+        await parser.compute_input_token_count(records[0])
+    assert await parser.compute_input_token_count(records[1]) == 3
+    configured.encode.assert_not_called()
+    recovered.encode.assert_called_once_with("input")
     assert factory.call_count == 2
     assert [call.args[0] for call in factory.call_args_list] == [
         "fleet/serving-alias",
@@ -302,7 +320,7 @@ async def test_explicit_tokenizer_failure_does_not_fall_back(
     )
 
     with pytest.raises(TokenizerError, match="repository unavailable"):
-        await parser._get_tokenizer_for_record(record)
+        await parser.get_tokenizer(parser._tokenizer_model_for_record(record))
     factory.assert_called_once()
     assert factory.call_args.args[0] == expected_source
 
@@ -393,6 +411,7 @@ def test_raw_payload_preserves_configured_secondary_tokenizer(
     )
     info = create_test_request_info()
     info.source_kind = "inputs_json"
+    info.tokenizer_model_name = parser.model_endpoint.primary_model_name
     record = RequestRecord(request_info=info, model_name="secondary-model")
 
     assert parser._tokenizer_model_for_record(record) == "secondary-model"

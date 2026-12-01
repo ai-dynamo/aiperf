@@ -17,6 +17,7 @@ from aiperf.common.models import (
     ErrorDetails,
     ParsedResponse,
     ProcessHealth,
+    RecordContext,
     RequestInfo,
     RequestRecord,
     SSEMessage,
@@ -33,6 +34,7 @@ from aiperf.endpoints.decisions import OpenAIDecisionsEndpoint, SystemOneEndpoin
 from aiperf.endpoints.openai_chat import ChatEndpoint
 from aiperf.endpoints.openai_responses import ResponsesEndpoint
 from aiperf.plugin.enums import EndpointType
+from aiperf.workers.inference_client import InferenceClient
 from aiperf.workers.session_manager import UserSession
 from aiperf.workers.worker import (
     Worker,
@@ -1140,6 +1142,17 @@ class TestPayloadBytesFastPath:
         assert sent_request_info.turns[0].audio_duration_seconds == 30.0
         assert sent_request_info.source_kind == "coding"
         assert sent_request_info.num_choices == 2
+        assert (
+            sent_request_info.tokenizer_model_name
+            == mock_worker.model_endpoint.primary_model_name
+        )
+        InferenceClient._enrich_request_record(success_record, sent_request_info)
+        restored = RequestRecord.model_validate_json(success_record.model_dump_json())
+        assert type(restored.request_info) is RecordContext
+        assert restored.request_info.tokenizer_model_name == (
+            mock_worker.model_endpoint.primary_model_name
+        )
+        assert restored.request_info.source_kind == "coding"
 
     async def test_retrieve_conversation_for_session_restores_scalars(
         self, mock_worker, sample_credit_context
@@ -1422,6 +1435,9 @@ class TestFinalizeSessionResponseChaining:
         )
         record.request_info.payload_bytes = payload
         record.request_info.num_choices = 1
+        record.request_info.tokenizer_model_name = (
+            mock_worker.model_endpoint.primary_model_name
+        )
         response = {
             "model": "test-model",
             "answers": [] if malformed else [{"type": "predicate", "probability": 0.8}],
@@ -1519,6 +1535,9 @@ class TestFinalizeSessionResponseChaining:
         record.request_info.num_choices = 1
         transport_error = ErrorDetails(
             code=503, type="TransportError", message="upstream unavailable"
+        )
+        record.request_info.tokenizer_model_name = (
+            mock_worker.model_endpoint.primary_model_name
         )
         failing_hook = Mock(side_effect=RuntimeError(failure))
         if failure == "malformed-chat":
