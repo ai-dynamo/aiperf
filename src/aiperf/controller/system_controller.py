@@ -44,7 +44,6 @@ from aiperf.common.hooks import on_command, on_init, on_message, on_start, on_st
 from aiperf.common.logging import cleanup_global_log_queue, get_global_log_queue
 from aiperf.common.messages import (
     BaseServiceErrorMessage,
-    BenchmarkCompleteMessage,
     ProcessAccuracyResultMessage,
     ProcessAllResultsMessage,
     ProcessRecordsResultMessage,
@@ -72,6 +71,7 @@ from aiperf.common.service_registry import ServiceRegistry
 from aiperf.common.types import ServiceTypeT
 from aiperf.config.artifacts import OutputDefaults
 from aiperf.config.comm import ZMQDualBindConfig
+from aiperf.config.dataset.truncation import end_conversation_on_truncation_enabled
 from aiperf.controller.controller_utils import print_exit_errors
 from aiperf.controller.protocols import (
     KubernetesServiceManagerProtocol,
@@ -170,6 +170,8 @@ class SystemController(
         if self._should_warn_osl_without_ignore_eos():
             warn_osl_without_ignore_eos()
 
+        self._log_end_conversation_on_truncation()
+
         if self._should_warn_accuracy_temperature():
             warn_accuracy_temperature()
 
@@ -246,6 +248,8 @@ class SystemController(
         # worker from service_id_map, so a reaped worker is never mistaken for
         # one that failed before registering.
         self._registered_worker_ids: set[str] = set()
+        self._initial_workers_spawned = asyncio.Event()
+        self._spawn_workers_error: BaseException | None = None
         self._worker_start_watch_task: asyncio.Task | None = None
         self._export_failed = False
         self._failed_exporters: list[str] = []
@@ -412,8 +416,14 @@ class SystemController(
         )
 
     def _should_warn_osl_without_ignore_eos(self) -> bool:
-        """Check if --osl is used without ignore_eos or min_tokens in extra inputs."""
+        """Check if --osl is used without ignore_eos or min_tokens in extra inputs.
+
+        Suppressed when end_conversation_on_truncation is on: ignore_eos would
+        truncate every turn and end every conversation after its first turn.
+        """
         dataset = self.run.cfg.get_default_dataset()
+        if end_conversation_on_truncation_enabled(dataset):
+            return False
         prompts = getattr(dataset, "prompts", None)
         osl = getattr(prompts, "osl", None) if prompts else None
         if osl is None:
@@ -426,6 +436,34 @@ class SystemController(
         # Check if ignore_eos or min_tokens is set with a truthy value
         extra_dict = dict(extra_inputs)
         return not (extra_dict.get("ignore_eos") or extra_dict.get("min_tokens"))
+
+    def _log_end_conversation_on_truncation(self) -> None:
+        """Report the resolved end_conversation_on_truncation setting once.
+
+        Warns when ignore_eos is also set: it runs every turn to the output-token
+        cap, so every multi-turn conversation would end after its first turn.
+        """
+        dataset = self.run.cfg.get_default_dataset()
+        if not end_conversation_on_truncation_enabled(dataset):
+            return
+        source = (
+            "explicitly set"
+            if dataset.end_conversation_on_truncation is not None
+            else "default for "
+            f"{getattr(dataset, 'dataset', None) or getattr(dataset, 'format', None)}"
+        )
+        self.info(
+            f"end_conversation_on_truncation enabled ({source}): a conversation "
+            "ends after any turn truncated by the output-token cap, and its "
+            "remaining turns are skipped"
+        )
+        if dict(self.run.cfg.endpoint.extra or {}).get("ignore_eos"):
+            self.warning(
+                "ignore_eos is set while end_conversation_on_truncation is "
+                "enabled: every turn will run to the output-token cap, so every "
+                "multi-turn conversation ends after its first turn. Drop ignore_eos "
+                "or pass --no-end-conversation-on-truncation."
+            )
 
     def _should_warn_accuracy_temperature(self) -> bool:
         """Check if accuracy mode is active without temperature=0 in extra inputs."""
@@ -555,6 +593,12 @@ class SystemController(
             await self.service_manager.wait_for_all_services_registration(
                 stop_event=self._stop_requested_event,
             )
+            if not self._is_kubernetes():
+                await asyncio.wait_for(
+                    self._initial_workers_spawned.wait(),
+                    timeout=Environment.SERVICE.START_TIMEOUT,
+                )
+                self._raise_if_spawn_workers_failed()
 
         # Services are silent while starting up, so staleness only becomes
         # meaningful once every one of them has registered.
@@ -563,7 +607,24 @@ class SystemController(
         self._raise_if_startup_aborted()
         await self._set_system_state(SystemState.CONFIGURING)
         self.info("AIPerf System is CONFIGURING")
-        await self._profile_configure_all_services()
+        configured_ids = await self._profile_configure_all_services()
+        if not self._is_kubernetes() and isinstance(
+            self.service_manager, LocalProcessServiceManagerProtocol
+        ):
+            # Spawned workers and record processors may still be registering
+            # during the first fan-out. Configure those it did not target
+            # before starting profiling.
+            await self.service_manager.wait_for_all_services_registration(
+                stop_event=self._stop_requested_event,
+            )
+            late_ids = set(self._live_service_ids()) - configured_ids
+            if late_ids:
+                responses = await self._send_control_command_to_all_fail_fast(
+                    CommandType.PROFILE_CONFIGURE,
+                    sorted(late_ids),
+                    timeout=Environment.SERVICE.PROFILE_CONFIGURE_TIMEOUT,
+                )
+                self._parse_responses_for_errors(responses, "Configure Profiling")
         self._raise_if_startup_aborted()
         await self._set_system_state(SystemState.READY)
         self.info("AIPerf System is CONFIGURED")
@@ -739,7 +800,7 @@ class SystemController(
             SystemStateChangedMessage(service_id=self.service_id, state=state)
         )
 
-    async def _profile_configure_all_services(self) -> None:
+    async def _profile_configure_all_services(self) -> set[str]:
         """Configure all services to start profiling.
 
         This is a blocking call that will wait for all services to be configured
@@ -748,19 +809,20 @@ class SystemController(
         """
         self.info("Configuring all services to start profiling")
         begin = time.perf_counter()
+        service_ids = self._live_service_ids()
         responses = await self._send_control_command_to_all_fail_fast(
             CommandType.PROFILE_CONFIGURE,
-            self._live_service_ids(),
+            service_ids,
             timeout=Environment.SERVICE.PROFILE_CONFIGURE_TIMEOUT,
         )
         duration = time.perf_counter() - begin
         self._parse_responses_for_errors(responses, "Configure Profiling")
         self.info(f"All services configured in {duration:.2f} seconds")
-
         if not Environment.HTTP.SSL_VERIFY:
             self.warning(
                 "SSL certificate verification is DISABLED - this is insecure. This should only be used for testing in a trusted environment."
             )
+        return set(service_ids)
 
     async def _start_profiling_all_services(self) -> None:
         """Tell all services to start profiling.
@@ -1250,26 +1312,36 @@ class SystemController(
         # Re-check shutdown readiness in case results arrived before status message
         await self._check_and_trigger_shutdown()
 
+    def _raise_if_spawn_workers_failed(self) -> None:
+        if self._spawn_workers_error is not None:
+            raise self._spawn_workers_error
+
     @on_command(CommandType.SPAWN_WORKERS)
     async def _handle_spawn_workers_command(self, message: Command) -> None:
         """Handle a spawn workers command."""
         self.debug(lambda: f"Received spawn workers command: {message}")
-        num_workers = int(orjson.loads(message.payload)["num_workers"])
-        # Spawn the workers
-        await self.service_manager.run_service(ServiceType.WORKER, num_workers)
-        if self.service_manager.spawned_worker_ids() and (
-            self._worker_start_watch_task is None
-            or self._worker_start_watch_task.done()
-        ):
-            self._worker_start_watch_task = self.execute_async(
-                self._watch_workers_until_registered()
-            )
-        # If we are scaling the record processor service count with the number of workers, spawn the record processors
-        if self.scale_record_processors_with_workers:
-            await self.service_manager.run_service(
-                ServiceType.RECORD_PROCESSOR,
-                max(1, num_workers // Environment.RECORD.PROCESSOR_SCALE_FACTOR),
-            )
+        try:
+            num_workers = int(orjson.loads(message.payload)["num_workers"])
+            # Spawn the workers
+            await self.service_manager.run_service(ServiceType.WORKER, num_workers)
+            if self.service_manager.spawned_worker_ids() and (
+                self._worker_start_watch_task is None
+                or self._worker_start_watch_task.done()
+            ):
+                self._worker_start_watch_task = self.execute_async(
+                    self._watch_workers_until_registered()
+                )
+            # If we are scaling the record processor service count with the number of workers, spawn the record processors
+            if self.scale_record_processors_with_workers:
+                await self.service_manager.run_service(
+                    ServiceType.RECORD_PROCESSOR,
+                    max(1, num_workers // Environment.RECORD.PROCESSOR_SCALE_FACTOR),
+                )
+        except BaseException as e:
+            self._spawn_workers_error = e
+            raise
+        finally:
+            self._initial_workers_spawned.set()
 
     @on_command(CommandType.GET_POD_STATES)
     async def _handle_get_pod_states_command(
@@ -2446,65 +2518,150 @@ class SystemController(
             )
         return has_exit_failure
 
-    async def _announce_benchmark_complete(self) -> None:
-        """Tell the API service the benchmark is over.
+    async def _announce_benchmark_complete(self, api_ids: set[str]) -> None:
+        """Hand the API the run's terminal state and wait for it to confirm.
 
-        The results endpoint reports "running" until this arrives, so without
-        the announcement a client polling ``/api/results`` never observes a
-        terminal status and keeps polling until the listener goes away.
+        The results endpoint reports "running" until this lands, and the API is
+        retired right after, so the controller waits for the reply instead of
+        publishing and hoping. A timeout or failed reply is logged and shutdown
+        proceeds anyway; ``COMPLETE_ACK_TIMEOUT`` bounds the wait.
+        """
+        if not self._api_enabled or not api_ids:
+            return
+        service_ids = sorted(api_ids)
+        payload = {
+            "was_cancelled": self._was_cancelled,
+            "results_settled": self._results_settled(),
+        }
+        responses = await self._send_control_command_to_all(
+            CommandType.BENCHMARK_COMPLETE,
+            service_ids,
+            payload=orjson.dumps(payload),
+            timeout=Environment.API_SERVER.COMPLETE_ACK_TIMEOUT,
+        )
+        for service_id, response in zip(service_ids, responses, strict=True):
+            self._log_benchmark_complete_reply(service_id, response)
+
+    def _results_settled(self) -> bool:
+        """Whether no further final-results message can reach the API.
+
+        Locally ``shutdown_all_services`` has joined RecordsManager before the
+        handshake, so whatever it published has already arrived. Under
+        Kubernetes it runs in a sibling container the controller does not wait
+        on, and its final results may still be in flight.
+        """
+        return not self._is_kubernetes()
+
+    def _log_benchmark_complete_reply(
+        self, service_id: str, response: CommandResponse | ErrorDetails
+    ) -> None:
+        """Warn when the API cannot serve a clean terminal status."""
+        if isinstance(response, CommandOk):
+            reply = orjson.loads(response.payload) if response.payload else {}
+            if not reply.get("has_final_results", False):
+                status = "cancelled" if self._was_cancelled else "incomplete"
+                when = (
+                    "now"
+                    if self._results_settled()
+                    else "once its wait for late final results lapses"
+                )
+                self.warning(
+                    f"API '{service_id}' holds the terminal state but not the final "
+                    f"results; /api/results will report '{status}' {when}"
+                )
+                return
+            self.info(f"API '{service_id}' confirmed the run's terminal state")
+            return
+        if isinstance(response, ErrorDetails):
+            detail = response.message
+        elif isinstance(response, CommandErr):
+            detail = response.error
+        else:
+            detail = type(response).__name__
+        self.warning(
+            f"API '{service_id}' did not confirm the terminal state ({detail}); "
+            "/api/results may still report 'running' when its listener closes"
+        )
+
+    async def _retire_api_service(
+        self, api_ids: set[str], *, hold_listener: bool
+    ) -> None:
+        """Stop the API service once the run's terminal state is published.
+
+        SHUTDOWN starts the API's own ``POST_COMPLETE_GRACE`` listener hold;
+        the controller waits the same window so the shared exit deadline in
+        ``shutdown_all_services`` cannot SIGKILL the API mid-hold. Under
+        Kubernetes the API defers this command and is retired through
+        ``POST /api/shutdown`` instead.
         """
         if not self._api_enabled:
             return
-        await self.publish(
-            BenchmarkCompleteMessage(
-                service_id=self.service_id,
-                was_cancelled=self._was_cancelled,
-            )
-        )
+        await self._broadcast_control_command(CommandType.SHUTDOWN, api_ids)
+        if hold_listener:
+            delivery_grace = 0.5
+            if self._is_api_service_alive():
+                delivery_grace = max(
+                    delivery_grace, Environment.API_SERVER.POST_COMPLETE_GRACE
+                )
+            await asyncio.sleep(delivery_grace)
+        await self.service_manager.shutdown_all_services()
 
     @on_stop
     async def _stop_system_controller(self) -> None:
         """Stop the system controller and all running services."""
         await self._set_system_state(SystemState.SHUTDOWN)
 
-        await self._broadcast_control_command(
-            CommandType.SHUTDOWN, ServiceRegistry.get_all_registered_ids()
-        )
-        delivery_grace = 0.5
-        if self._api_enabled and self._is_api_service_alive():
-            delivery_grace = max(
-                delivery_grace, Environment.API_SERVER.POST_COMPLETE_GRACE
-            )
-        await asyncio.sleep(delivery_grace)
-        await self.service_manager.shutdown_all_services()
-
-        # Stop the local UI before console rendering. The message bus remains
-        # live through export so publishing the durable completion state does
-        # not race transport shutdown.
-        await self.ui.stop()
-        await asyncio.sleep(0.1)
-        await self.ui.wait_for_tasks()
-
-        # Reporting must never prevent the service shutdown below. At this
-        # point all result domains and the RAW artifact barrier are complete,
-        # but the API and event bus remain live for the export notification.
+        # The API is the only way a client can observe the export below, so it
+        # is retired last, by _retire_api_service, once the run's terminal state
+        # is published. Stopping it here would spend its grace window before
+        # there is anything to see (NVBugs 7073234).
+        api_ids = {
+            info.service_id for info in ServiceRegistry.get_services(ServiceType.API)
+        }
+        # From here until the API is retired, a cancel (the failure-shutdown
+        # deadline, which can land in a wedged ui.stop()) must still retire the
+        # API it kept alive, or on hosts without a parent-death guard its
+        # listener outlives the run.
         try:
-            await self._report_post_shutdown_results_and_errors()
-
-            if Environment.DEV.MODE:
-                print_developer_mode_warning()
-        except asyncio.CancelledError:
-            raise
-        except (UnicodeEncodeError, OSError) as e:
-            self.error(f"Pre-shutdown reporting failed (continuing to exit): {e!r}")
-        except Exception:
-            self.exception(
-                "Unexpected pre-shutdown reporting failure (continuing to exit)"
+            await self._broadcast_control_command(
+                CommandType.SHUTDOWN,
+                ServiceRegistry.get_all_registered_ids() - api_ids,
             )
+            await asyncio.sleep(0.5)
+            await self.service_manager.shutdown_all_services(exclude=(ServiceType.API,))
 
-        # BenchmarkComplete makes the API shutdown endpoint eligible only
-        # after export/ready publication has finished (or failed closed).
-        await self._announce_benchmark_complete()
+            # Stop the local UI before console rendering. The message bus
+            # remains live through export so publishing the durable completion
+            # state does not race transport shutdown.
+            await self.ui.stop()
+            await asyncio.sleep(0.1)
+            await self.ui.wait_for_tasks()
+
+            # Reporting must never prevent the service shutdown below. At this
+            # point all result domains and the RAW artifact barrier are
+            # complete, but the API and event bus remain live for the export
+            # notification.
+            try:
+                await self._report_post_shutdown_results_and_errors()
+
+                if Environment.DEV.MODE:
+                    print_developer_mode_warning()
+            except (UnicodeEncodeError, OSError) as e:
+                self.error(f"Pre-shutdown reporting failed (continuing to exit): {e!r}")
+            except Exception:
+                self.exception(
+                    "Unexpected pre-shutdown reporting failure (continuing to exit)"
+                )
+
+            # The API's confirmed terminal state makes the API shutdown
+            # endpoint eligible only after export/ready publication has
+            # finished (or failed closed), and must land before the API is
+            # retired.
+            await self._announce_benchmark_complete(api_ids)
+            await self._retire_api_service(api_ids, hold_listener=True)
+        except asyncio.CancelledError:
+            await self._retire_api_service(api_ids, hold_listener=False)
+            raise
         await self.comms.stop()
         # Stopped last of the child-facing transports: shutdown_all_services may
         # still be talking to children over it, and comms does not own it.
