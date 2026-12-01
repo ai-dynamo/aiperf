@@ -1492,6 +1492,7 @@ class TestFinalizeSessionResponseChaining:
         transport_error = ErrorDetails(
             code=503, type="TransportError", message="upstream unavailable"
         )
+        failing_hook = Mock(side_effect=RuntimeError(failure))
         if failure == "malformed-chat":
             response = {
                 "object": "chat.completion",
@@ -1508,13 +1509,13 @@ class TestFinalizeSessionResponseChaining:
                 if failure == "truncation"
                 else "_populate_response_metrics"
             )
-            monkeypatch.setattr(
-                mock_worker, method, Mock(side_effect=RuntimeError(failure))
-            )
+            monkeypatch.setattr(mock_worker, method, failing_hook)
         original = record.model_dump(exclude={"error", "response_body_eof_perf_ns"})
 
         await mock_worker._on_credit_drop_message_task(sample_credit_context)
 
+        if failure != "malformed-chat":
+            failing_hook.assert_called_once_with(sample_credit_context, record)
         emitted.assert_called_once_with(record)
         assert emitted.call_args.args[0] is record
         assert (
