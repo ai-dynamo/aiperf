@@ -13,7 +13,6 @@ from pytest import param
 
 from aiperf.common.record_files import iter_records
 from aiperf.config.dataset.resolver import DatasetResolver
-from aiperf.config.flags._converter_profiling import _count_dataset_records
 from aiperf.dataset.trace_timestamps import first_record_has_timestamp
 from aiperf.plugin.enums import CustomDatasetType
 
@@ -130,7 +129,6 @@ def test_timestamp_detection_parquet_equals_jsonl(
 
 def test_record_counts_parquet_equal_jsonl(encodings) -> None:
     jsonl, parquet = encodings(ROWS)
-    assert _count_dataset_records(parquet) == _count_dataset_records(jsonl) == 3
     assert DatasetResolver._count_records_and_sessions(
         str(parquet), CustomDatasetType.MOONCAKE_TRACE
     ) == DatasetResolver._count_records_and_sessions(
