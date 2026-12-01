@@ -87,6 +87,7 @@ class TestRecordPayloadBytesRequired:
         self, endpoint_type: str, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         monkeypatch.setattr(Environment.RECORD, "STRIP_PAYLOAD_BYTES", None)
+        monkeypatch.setattr(Environment.ENDPOINT, "REQUEST_ID_FIELD", None)
         run = _make_run(endpoint_type=endpoint_type, use_server_token_count=True)
         assert record_payload_bytes_required(run.cfg, _model_endpoint(run)) is True
 

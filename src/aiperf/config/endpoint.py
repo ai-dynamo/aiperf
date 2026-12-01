@@ -950,6 +950,15 @@ class EndpointConfig(BaseConfig):
 
         metadata = plugins.get_endpoint_metadata(self.type)
         if (
+            self.type in (EndpointType.DECISIONS, EndpointType.SYSTEMONE)
+            and Environment.ENDPOINT.REQUEST_ID_FIELD
+        ):
+            raise ValueError(
+                f"Endpoint type '{self.type}' requires exact payload replay. "
+                "Unset AIPERF_ENDPOINT_REQUEST_ID_FIELD to prevent request-ID "
+                "body injection; header-based request IDs remain available."
+            )
+        if (
             metadata.requires_request_payload
             and Environment.RECORD.STRIP_PAYLOAD_BYTES is True
         ):

@@ -57,6 +57,51 @@ def _endpoint_config(endpoint_type: str, resolve_run: bool) -> EndpointConfig:
     param("decisions", id="decisions"),
     param("systemone", id="systemone"),
 ])  # fmt: skip
+@pytest.mark.parametrize("field", [
+    param("model", id="model"),
+    param("questions", id="questions"),
+    param("rid", id="new-field"),
+])  # fmt: skip
+@pytest.mark.parametrize("resolve_run", [
+    param(False, id="endpoint"),
+    param(True, id="run"),
+])  # fmt: skip
+def test_decision_replay_rejects_request_id_body_injection(
+    monkeypatch: pytest.MonkeyPatch,
+    endpoint_type: str,
+    field: str,
+    resolve_run: bool,
+) -> None:
+    monkeypatch.setattr(Environment.ENDPOINT, "REQUEST_ID_FIELD", field)
+    with pytest.raises(ValueError, match="AIPERF_ENDPOINT_REQUEST_ID_FIELD"):
+        _endpoint_config(endpoint_type, resolve_run)
+
+
+@pytest.mark.parametrize("endpoint_type", [
+    param("decisions", id="decisions"),
+    param("systemone", id="systemone"),
+])  # fmt: skip
+@pytest.mark.parametrize("field", [
+    param(None, id="unset"),
+    param("", id="empty"),
+])  # fmt: skip
+def test_decision_replay_allows_header_request_ids(
+    monkeypatch: pytest.MonkeyPatch, endpoint_type: str, field: str | None
+) -> None:
+    monkeypatch.setattr(Environment.ENDPOINT, "REQUEST_ID_FIELD", field)
+    assert _endpoint_config(endpoint_type, True).type == endpoint_type
+
+
+def test_chat_keeps_request_id_body_injection(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(Environment.ENDPOINT, "REQUEST_ID_FIELD", "rid")
+    assert _endpoint_config("chat", True).type == EndpointType.CHAT
+    assert Environment.ENDPOINT.REQUEST_ID_FIELD == "rid"
+
+
+@pytest.mark.parametrize("endpoint_type", [
+    param("decisions", id="decisions"),
+    param("systemone", id="systemone"),
+])  # fmt: skip
 @pytest.mark.parametrize("resolve_run", [
     param(False, id="endpoint"),
     param(True, id="run"),
