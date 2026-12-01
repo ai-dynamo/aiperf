@@ -807,6 +807,39 @@ class TestNestedCacheWriteUsage:
         self, data: dict[str, object], expected: int | None
     ) -> None:
         assert Usage(data).prompt_cache_write_tokens == expected
+        record = _record_with_response_usages(data)
+        metric = UsagePromptCacheWriteTokensMetric()
+        if expected is None:
+            with pytest.raises(NoMetricValue):
+                metric.parse_record(record, MetricRecordDict())
+        else:
+            assert metric.parse_record(record, MetricRecordDict()) == expected
+
+    @pytest.mark.parametrize(
+        "details_key", ["input_tokens_details", "prompt_tokens_details"]
+    )
+    @pytest.mark.parametrize(
+        "invalid", [param(True, id="true"), param(False, id="false"), param("bad", id="string"), param(-1, id="negative"), param(1.5, id="float"), param(None, id="null"), param({}, id="dict"), param([], id="list")],
+    )  # fmt: skip
+    @pytest.mark.parametrize(
+        "fallback_key", [None, "cache_creation_input_tokens", "cacheWriteInputTokens"]
+    )
+    def test_invalid_nested_cache_write_falls_back_to_legacy(
+        self, details_key: str, invalid: object, fallback_key: str | None
+    ) -> None:
+        data = {details_key: {"cache_write_tokens": invalid}}
+        if fallback_key is not None:
+            data[fallback_key] = 9
+        expected = 9 if fallback_key is not None else None
+
+        assert Usage(data).prompt_cache_write_tokens == expected
+        record = _record_with_response_usages(data)
+        metric = UsagePromptCacheWriteTokensMetric()
+        if expected is None:
+            with pytest.raises(NoMetricValue):
+                metric.parse_record(record, MetricRecordDict())
+        else:
+            assert metric.parse_record(record, MetricRecordDict()) == expected
 
     @pytest.mark.parametrize(
         "details_key", [param("input_tokens_details", id="input-details"), param("prompt_tokens_details", id="prompt-details")],

@@ -354,11 +354,11 @@ class Usage(dict):
         - AWS Bedrock: top-level cacheWriteInputTokens.
 
         Nested writes are already included in the prompt/input token count;
-        they do not trigger disjoint accounting. Returns None when no write
-        count is reported.
+        they do not trigger disjoint accounting. Invalid nested counts fall
+        back to top-level aliases. Returns None when no write count is reported.
         """
         nested = self._first_in_details(self.PROMPT_DETAILS_KEYS, "cache_write_tokens")
-        if nested is not None:
+        if type(nested) is int and nested >= 0:
             return nested
         return self._first_present(self.CACHE_WRITE_TOP_LEVEL_KEYS)
 
