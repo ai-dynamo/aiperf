@@ -156,6 +156,37 @@ class _DecisionEndpoint(BaseEndpoint):
             )
             if not self.systemone and "instructions" in question:
                 _require_text_content(question["instructions"])
+            if question["type"] == "choice":
+                choices = question.get("criteria" if self.systemone else "choices")
+                _require(
+                    isinstance(choices, dict if self.systemone else list)
+                    and len(choices) >= 2,
+                    "Decision choices require at least two options",
+                )
+                if not self.systemone:
+                    _require(
+                        all(isinstance(choice, dict) for choice in choices),
+                        "Invalid decision choices",
+                    )
+                    values = [_identity(choice.get("value")) for choice in choices]
+                    _require(
+                        len(set(values)) == len(values), "Duplicate decision choices"
+                    )
+            elif question["type"] == "score":
+                levels = question.get("criteria" if self.systemone else "levels")
+                _require(
+                    isinstance(levels, list) and len(levels) >= 2,
+                    "Missing score levels",
+                )
+                if not self.systemone:
+                    _require(
+                        all(
+                            isinstance(level, dict)
+                            and isinstance(level.get("label"), str)
+                            for level in levels
+                        ),
+                        "Invalid score levels",
+                    )
 
     def parse_response(self, response: InferenceServerResponse) -> ParsedResponse:
         """Validate the response envelope, typed outcomes, distributions and usage."""
@@ -176,49 +207,48 @@ class _DecisionEndpoint(BaseEndpoint):
         refusals = 0
         for answer in answers.values() if self.systemone else answers:
             refusals += self._validate_answer(answer)
-        usage = body.get("usage")
-        if "usage" in body:
-            _require(isinstance(usage, dict), "Invalid decision usage")
-            for key in ("input_tokens", "output_tokens"):
-                _require(
-                    type(usage.get(key)) is int and usage[key] >= 0,
-                    "Invalid measured token count",
-                )
-            if "total_tokens" in usage:
-                _require(
-                    type(usage["total_tokens"]) is int
-                    and usage["total_tokens"]
-                    == usage["input_tokens"] + usage["output_tokens"],
-                    "Inconsistent token total",
-                )
-            for detail_key, limit_key in (
-                ("input_tokens_details", "input_tokens"),
-                ("output_tokens_details", "output_tokens"),
-            ):
-                if detail_key in usage:
-                    details = usage[detail_key]
-                    _require(isinstance(details, dict), "Invalid usage details")
-                    for count in details.values():
-                        _require(
-                            type(count) is int and 0 <= count <= usage[limit_key],
-                            "Invalid nested measured token count",
-                        )
-            # Other providers' aliases must not override validated decision counts.
+        reported_usage = body.get("usage")
+        usage: dict[str, Any] = {}
+        if isinstance(reported_usage, dict):
             usage = {
-                key: usage[key]
-                for key in (
-                    "input_tokens",
-                    "output_tokens",
-                    "total_tokens",
-                    "input_tokens_details",
-                    "output_tokens_details",
-                )
-                if key in usage
+                key: count
+                for key in ("input_tokens", "output_tokens", "total_tokens")
+                if type(count := reported_usage.get(key)) is int and count >= 0
             }
+            known_total = sum(
+                usage.get(key, 0) for key in ("input_tokens", "output_tokens")
+            )
+            if "total_tokens" in usage and (
+                usage["total_tokens"] < known_total
+                or (
+                    {"input_tokens", "output_tokens"} <= usage.keys()
+                    and usage["total_tokens"] != known_total
+                )
+            ):
+                del usage["total_tokens"]
+            for detail_key, limit_key, fields in (
+                (
+                    "input_tokens_details",
+                    "input_tokens",
+                    ("cached_tokens", "cache_write_tokens"),
+                ),
+                ("output_tokens_details", "output_tokens", ("reasoning_tokens",)),
+            ):
+                details = reported_usage.get(detail_key)
+                if isinstance(details, dict):
+                    measured = {
+                        key: count
+                        for key in fields
+                        if type(count := details.get(key)) is int
+                        and count >= 0
+                        and (limit_key not in usage or count <= usage[limit_key])
+                    }
+                    if measured:
+                        usage[detail_key] = measured
         return ParsedResponse(
             perf_ns=response.perf_ns,
             data=DecisionResponseData(body=deepcopy(body)),
-            usage=deepcopy(usage),
+            usage=usage or None,
             metadata={
                 "decision_question_count": len(answers),
                 "decision_refusal_count": refusals,

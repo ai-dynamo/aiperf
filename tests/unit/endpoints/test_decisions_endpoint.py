@@ -245,7 +245,7 @@ def test_mmap_payload_and_user_text_messages():
 @pytest.mark.parametrize(
     "key,value", [("input_tokens", -1), ("output_tokens", True), ("total_tokens", 12)]
 )
-def test_invalid_measured_usage(case, key, value):
+def test_invalid_measured_usage_is_unknown(case, key, value):
     endpoint, _, body = case
     body["usage"] = {
         "input_tokens": 10,
@@ -253,8 +253,9 @@ def test_invalid_measured_usage(case, key, value):
         "total_tokens": 11,
         key: value,
     }
-    with pytest.raises(ValueError):
-        endpoint.parse_response(create_mock_response(json_data=body))
+    parsed = endpoint.parse_response(create_mock_response(json_data=body))
+    assert key not in parsed.usage
+    assert parsed.data.body == body
 
 
 @pytest.mark.parametrize("wrong", [False, True])
@@ -319,11 +320,14 @@ def test_omitted_optional_answer_name_is_valid():
         {"output_tokens_details": {"reasoning_tokens": 2}},
     ],
 )
-def test_invalid_nested_token_usage_rejected(case, details):
+def test_invalid_nested_token_usage_is_unknown(case, details):
     endpoint, _, body = case
     body["usage"] = {"input_tokens": 10, "output_tokens": 1, **details}
-    with pytest.raises(ValueError):
-        endpoint.parse_response(create_mock_response(json_data=body))
+    parsed = endpoint.parse_response(create_mock_response(json_data=body))
+    assert not set(details).intersection(parsed.usage)
+    assert parsed.usage.prompt_tokens == 10
+    assert parsed.usage.completion_tokens == 1
+    assert parsed.data.body == body
 
 
 @pytest.mark.parametrize("score", [1.3, 0.65, float("nan"), float("inf")])
@@ -479,6 +483,39 @@ def test_refusal_name_must_match_request():
     assert "names/order" in record.error.message
 
 
+@pytest.mark.parametrize(
+    "kind", [param("predicate", id="answer"), param("refusal", id="refusal")],
+)  # fmt: skip
+def test_named_questions_require_echoed_answer_names(kind: str) -> None:
+    endpoint = OpenAIDecisionsEndpoint(create_model_endpoint("decisions"))
+    request = {
+        "model": "test-model",
+        "input": "evidence",
+        "questions": [{"type": "predicate", "name": "department"}],
+    }
+    answer: dict[str, Any] = {"type": kind}
+    if kind == "predicate":
+        answer["probability"] = 0.8
+    record = create_record(request, {"model": "test-model", "answers": [answer]})
+    assert endpoint.extract_response_data(record) == []
+    assert "names/order" in record.error.message
+
+
+def test_decisions_refusal_does_not_accept_chat_refusal_text() -> None:
+    endpoint = OpenAIDecisionsEndpoint(create_model_endpoint("decisions"))
+    with pytest.raises(ValueError, match="Refusal contains"):
+        endpoint.parse_response(
+            create_mock_response(
+                json_data={
+                    "model": "test-model",
+                    "answers": [
+                        {"type": "refusal", "name": None, "refusal": "Declined"}
+                    ],
+                }
+            )
+        )
+
+
 @pytest.mark.parametrize("field", ["images", "assets"])
 def test_image_request_fields_rejected_before_dispatch(
     case: DecisionCase, field: str
@@ -509,6 +546,10 @@ def test_question_instructions_remain_text_only(
         "input": "evidence",
         "questions": [{"type": kind, "instructions": instructions}],
     }
+    if kind == "choice":
+        body["questions"][0]["choices"] = [{"value": True}, {"value": "true"}]
+    elif kind == "score":
+        body["questions"][0]["levels"] = [{"label": "low"}, {"label": "high"}]
     info = create_request_info(endpoint.model_endpoint, turns=[Turn(raw_payload=body)])
     if valid:
         assert endpoint.get_endpoint_headers(info) == {}
@@ -517,15 +558,83 @@ def test_question_instructions_remain_text_only(
             endpoint.get_endpoint_headers(info)
 
 
+@pytest.mark.parametrize(
+    "kind", [param("choice", id="choice"), param("score", id="score")],
+)  # fmt: skip
+@pytest.mark.parametrize(
+    "invalid",
+    [
+        param("missing", id="missing"),
+        param("null", id="null"),
+        param("empty", id="empty"),
+        param("malformed", id="malformed"),
+    ],
+)  # fmt: skip
+def test_missing_or_malformed_options_rejected_before_dispatch(
+    case: DecisionCase, kind: str, invalid: str
+) -> None:
+    endpoint, body, _ = case
+    question: dict[str, Any] = {"type": kind, "instructions": "Check"}
+    field = (
+        "criteria"
+        if endpoint.systemone
+        else "choices"
+        if kind == "choice"
+        else "levels"
+    )
+    if invalid == "null":
+        question[field] = None
+    elif invalid == "empty":
+        question[field] = {} if endpoint.systemone and kind == "choice" else []
+    elif invalid == "malformed":
+        question[field] = [True, False]
+        if endpoint.systemone and kind == "score":
+            question[field] = {"low": "Low", "high": "High"}
+    body["questions"] = {"q": question} if endpoint.systemone else [question]
+    info = create_request_info(endpoint.model_endpoint, turns=[Turn(raw_payload=body)])
+    with pytest.raises(ValueError):
+        endpoint.get_endpoint_headers(info)
+
+
 @pytest.mark.parametrize("usage", [None, [], "unknown", 0])
-def test_explicit_non_object_usage_is_record_error(
-    case: DecisionCase, usage: Any
+def test_explicit_non_object_usage_is_unknown(case: DecisionCase, usage: Any) -> None:
+    endpoint, body, response = case
+    response["usage"] = usage
+    record = create_record(body, response)
+    parsed = endpoint.extract_response_data(record)
+    assert record.error is None
+    assert parsed[0].usage is None
+    assert parsed[0].data.body == response
+
+
+@pytest.mark.parametrize(
+    "usage,expected",
+    [
+        param({}, None, id="empty"),
+        param({"input_tokens": 10}, {"input_tokens": 10}, id="input-only"),
+        param({"output_tokens": 0}, {"output_tokens": 0}, id="measured-output-zero"),
+        param({"input_tokens": 10, "total_tokens": 5}, {"input_tokens": 10}, id="total-below-known-input"),
+        param({"output_tokens": 10, "total_tokens": 5}, {"output_tokens": 10}, id="total-below-known-output"),
+        param({"input_tokens": True, "output_tokens": 10, "total_tokens": 5}, {"output_tokens": 10}, id="total-with-invalid-component"),
+        param({"input_tokens": 10, "total_tokens": 15}, {"input_tokens": 10, "total_tokens": 15}, id="consistent-partial-total"),
+        param({"input_tokens": 10, "input_tokens_details": None}, {"input_tokens": 10}, id="null-details"),
+        param({"input_tokens": 10, "input_tokens_details": {"cached_tokens": None}}, {"input_tokens": 10}, id="null-detail-counter"),
+        param({"input_tokens": 10, "input_tokens_details": {"cached_tokens": 1.5}}, {"input_tokens": 10}, id="float-detail-counter"),
+        param({"input_tokens": 10, "input_tokens_details": {"cached_tokens": 2, "cache_write_tokens": None}}, {"input_tokens": 10, "input_tokens_details": {"cached_tokens": 2}}, id="partial-details"),
+    ],
+)  # fmt: skip
+def test_partial_usage_preserves_known_counts(
+    case: DecisionCase, usage: dict[str, Any], expected: dict[str, Any] | None
 ) -> None:
     endpoint, body, response = case
     response["usage"] = usage
     record = create_record(body, response)
-    assert endpoint.extract_response_data(record) == []
-    assert "Invalid decision usage" in record.error.message
+    parsed = endpoint.extract_response_data(record)
+    assert record.error is None
+    assert parsed[0].usage == expected
+    if parsed[0].usage is not None and "output_tokens" not in expected:
+        assert parsed[0].usage.completion_tokens is None
+    assert parsed[0].data.body == response
 
 
 def test_nested_response_copy_failure_is_record_error(case: DecisionCase) -> None:
