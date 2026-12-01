@@ -150,9 +150,10 @@ def resolve_strip_record_payload_bytes(
 
     ``None`` (unset, the default) auto-detects: strip iff no downstream consumer
     needs the bytes (``not record_payload_bytes_required``). An explicit ``True``
-    forces stripping (accepting the loss of client-side tokenization, media
-    counting, raw export, and endpoint response validation); ``False`` always
-    retains the bytes.
+    forces stripping for other endpoints (accepting the loss of client-side
+    tokenization, media counting, and raw export). Decisions and System One
+    reject forced stripping during endpoint configuration because response
+    validation requires the payload. ``False`` always retains the bytes.
 
     Args:
         cfg: The validated benchmark config for the run.
