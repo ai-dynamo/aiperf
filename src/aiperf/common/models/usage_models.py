@@ -329,7 +329,7 @@ class Usage(dict):
 
         Vendor synonyms (in precedence order):
         - OpenAI / vLLM: prompt_tokens_details.cached_tokens
-          (or input_tokens_details.cached_tokens) — writes are transparent.
+          (or input_tokens_details.cached_tokens).
         - Anthropic: top-level cache_read_input_tokens.
         - DeepSeek: top-level prompt_cache_hit_tokens.
         - Gemini: top-level cachedContentTokenCount.
@@ -347,14 +347,19 @@ class Usage(dict):
     def prompt_cache_write_tokens(self) -> int | None:
         """Get cached prompt-token writes (cache creations).
 
-        Reported only by APIs that bill cache writes separately:
+        Vendor synonyms (in precedence order):
+        - Nested prompt_tokens_details.cache_write_tokens or
+          input_tokens_details.cache_write_tokens (OpenAI Decisions).
         - Anthropic: top-level cache_creation_input_tokens.
         - AWS Bedrock: top-level cacheWriteInputTokens.
 
-        OpenAI / DeepSeek / Gemini do not surface writes — writes happen
-        transparently or are not separately billed — so this property returns
-        None for those shapes.
+        Nested writes are already included in the prompt/input token count;
+        they do not trigger disjoint accounting. Returns None when no write
+        count is reported.
         """
+        nested = self._first_in_details(self.PROMPT_DETAILS_KEYS, "cache_write_tokens")
+        if nested is not None:
+            return nested
         return self._first_present(self.CACHE_WRITE_TOP_LEVEL_KEYS)
 
     @property

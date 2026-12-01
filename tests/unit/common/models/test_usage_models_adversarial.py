@@ -783,6 +783,64 @@ class TestUsagePropertyDeterminism:
         assert keys_before == keys_after
 
 
+class TestNestedCacheWriteUsage:
+    @pytest.mark.parametrize(
+        "data,expected",
+        [
+            param({"input_tokens_details": {"cache_write_tokens": 7}}, 7, id="input-details"),
+            param({"prompt_tokens_details": {"cache_write_tokens": 8}}, 8, id="prompt-details"),
+            param({"input_tokens_details": {"cache_write_tokens": 0}}, 0, id="measured-zero"),
+            param({}, None, id="unknown"),
+            param({"input_tokens_details": {}}, None, id="missing-detail"),
+            param({"input_tokens_details": None}, None, id="null-details"),
+            param({"input_tokens_details": []}, None, id="malformed-details"),
+            param({"prompt_tokens_details": {"cache_write_tokens": 1}, "input_tokens_details": {"cache_write_tokens": 2}}, 1, id="prompt-alias-first"),
+            param({"input_tokens_details": {"cache_write_tokens": 0}, "cache_creation_input_tokens": 9}, 0, id="zero-beats-legacy"),
+            param({"input_tokens_details": {"cache_write_tokens": 7}, "cache_creation_input_tokens": 9}, 7, id="nested-beats-anthropic"),
+            param({"input_tokens_details": {"cache_write_tokens": 7}, "cacheWriteInputTokens": 9}, 7, id="nested-beats-bedrock"),
+            param({"input_tokens_details": {"cache_write_tokens": None}, "cache_creation_input_tokens": 9}, 9, id="null-falls-back-to-legacy"),
+            param({"cache_creation_input_tokens": 7, "cacheWriteInputTokens": 9}, 7, id="legacy-alias-precedence"),
+            param({"cacheWriteInputTokens": 9}, 9, id="legacy-bedrock"),
+        ],
+    )  # fmt: skip
+    def test_cache_write_lookup(
+        self, data: dict[str, object], expected: int | None
+    ) -> None:
+        assert Usage(data).prompt_cache_write_tokens == expected
+
+    @pytest.mark.parametrize(
+        "details_key", [param("input_tokens_details", id="input-details"), param("prompt_tokens_details", id="prompt-details")],
+    )  # fmt: skip
+    @pytest.mark.parametrize(
+        "writes", [param(0, id="measured-zero"), param(7, id="measured-positive")],
+    )  # fmt: skip
+    def test_cache_write_metric_preserves_total_prompt_accounting(
+        self, details_key: str, writes: int
+    ) -> None:
+        data = {
+            "input_tokens": 100,
+            "output_tokens": 3,
+            "total_tokens": 103,
+            details_key: {"cached_tokens": 10, "cache_write_tokens": writes},
+        }
+        original = copy.deepcopy(data)
+        usage = Usage(data)
+        assert usage.prompt_cache_write_tokens == writes
+        assert usage.prompt_cache_read_tokens == 10
+        assert usage.prompt_tokens == 100
+        assert usage.total_tokens == 103
+        assert usage.prompt_uncached_tokens is None
+        assert "cache_creation_input_tokens" not in usage
+        record = _record_with_response_usages(data)
+        assert (
+            UsagePromptCacheWriteTokensMetric().parse_record(record, MetricRecordDict())
+            == writes
+        )
+        assert UsagePromptTokensMetric().parse_record(record, MetricRecordDict()) == 100
+        assert usage == original
+        assert data == original
+
+
 class TestUsageCrossVendorMixedShapes:
     """Defensive coverage for response payloads that mix vendor shapes
     (e.g., a proxy that translates between providers and emits both forms)."""
@@ -809,8 +867,7 @@ class TestUsageCrossVendorMixedShapes:
         assert usage.prompt_tokens == 1
 
     def test_anthropic_top_level_with_openai_details_for_writes(self):
-        """If a payload has Anthropic-style writes top-level AND OpenAI-style
-        nested, write reads top-level (OpenAI never has writes)."""
+        """Top-level writes remain available when nested details contain only reads."""
         usage = Usage(
             {
                 "prompt_tokens": 100,
@@ -1667,7 +1724,7 @@ class TestSpecificPropertyEdges:
         assert usage.prompt_cache_miss_tokens == 25
         assert Usage({"prompt_tokens": 100}).prompt_cache_miss_tokens is None
 
-    def test_cache_write_only_via_top_level(self):
+    def test_cache_write_legacy_top_level_aliases(self):
         usage = Usage({"cache_creation_input_tokens": 1024})
         assert usage.prompt_cache_write_tokens == 1024
         # Bedrock variant
