@@ -134,9 +134,12 @@ def _decision_probe_ready(record: Any, endpoint_type: str) -> bool:
         payload = orjson.loads(text)
     except (ValueError, TypeError):
         return False
-    if not isinstance(payload, dict) or "error" in payload:
-        return False
-    if not isinstance(payload.get("model"), str) or not payload["model"]:
+    if (
+        not isinstance(payload, dict)
+        or "error" in payload
+        or not isinstance(payload.get("model"), str)
+        or not payload["model"]
+    ):
         return False
     answers = payload.get("answers")
     if endpoint_type == "systemone":
