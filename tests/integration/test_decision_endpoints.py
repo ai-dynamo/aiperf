@@ -24,6 +24,7 @@ from tests.harness.utils import AIPerfRunnerFn
     param("both", "/v1/{dialect}", None, id="complete-endpoint-readiness"),
     param("both", "/v1/{dialect}", "", id="empty-override-rejected"),
     param("both", "/v1/{dialect}", "/", id="root-override-readiness"),
+    param("both", "/tenant/v1/evaluate", "/", id="custom-root-override-readiness"),
     param("both", "/tenant/v1/evaluate", "/v1/evaluate", id="custom-endpoint-readiness"),
 ])  # fmt: skip
 @pytest.mark.parametrize(
@@ -105,7 +106,9 @@ async def test_structured_replay_errors_and_non_token_metrics(
         )
 
     app = web.Application()
-    has_custom_path = bool(custom_endpoint and custom_endpoint.lstrip("/"))
+    has_custom_path = bool(
+        custom_endpoint and custom_endpoint.lstrip("/")
+    ) or base_path.endswith("/evaluate")
     inference_path = "/tenant/v1/evaluate" if has_custom_path else f"/v1/{dialect}"
     app.router.add_post(inference_path, handle)
 
