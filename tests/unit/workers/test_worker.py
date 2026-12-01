@@ -1299,6 +1299,18 @@ class TestFinalizeSessionResponseChaining:
             record.error = ErrorDetails(
                 message="partial response", type="PartialResponseError"
             )
+            record.responses = [
+                TextResponse(
+                    perf_ns=200 + index,
+                    text=orjson.dumps(
+                        {
+                            "object": "chat.completion.chunk",
+                            "choices": [{"index": 0, "delta": {"content": content}}],
+                        }
+                    ).decode(),
+                )
+                for index, content in enumerate(["Partial ", "assistant"])
+            ]
         elif failure != "success":
             target, method = {
                 "store-response": (session, "store_response"),
@@ -1311,7 +1323,15 @@ class TestFinalizeSessionResponseChaining:
                 "truncation": (mock_worker, "_detect_ended_on_truncation"),
             }[failure]
             monkeypatch.setattr(target, method, Mock(side_effect=RuntimeError(failure)))
+        original_error = record.error
         original = record.model_dump(exclude={"error", "response_body_eof_perf_ns"})
+        emitted_eof_state = []
+
+        async def capture_emitted_eof(emitted_record: RequestRecord) -> None:
+            emitted_eof_state.append(emitted_record.response_body_eof_perf_ns)
+            await Worker._send_inference_result_message(mock_worker, emitted_record)
+
+        emitted.side_effect = capture_emitted_eof
 
         await mock_worker._on_credit_drop_message_task(sample_credit_context)
 
@@ -1322,7 +1342,12 @@ class TestFinalizeSessionResponseChaining:
             == original
         )
         assert (record.error is None) == (failure == "success")
+        if failure == "partial-error":
+            assert record.error is original_error
+            assert returned.call_args.args[0].error == str(original_error)
+            assert "partial response" in returned.call_args.args[0].error
         assert sample_credit_context.error is record.error
+        assert emitted_eof_state == [250 if failure == "success" else None]
         assert (
             record.response_body_eof_perf_ns,
             sample_credit_context.transport_eof_wall_ns,
@@ -1349,9 +1374,12 @@ class TestFinalizeSessionResponseChaining:
             "resp_new" if failure == "success" else "resp_good"
         )
         assert session.system_prompt_in_stored_history == (failure != "success")
-        if failure == "success":
+        if failure in {"success", "partial-error"}:
             assert len(session.turn_list) == 2
             assert session.turn_list[-1].role == "assistant"
+            assert session.turn_list[-1].texts[0].contents == [
+                "Partial assistant" if failure == "partial-error" else "OK"
+            ]
         else:
             assert session.turn_list == [session.conversation.turns[0]]
         prefix = list(session.turn_list)
@@ -1670,7 +1698,9 @@ class TestFinalizeSessionResponseChaining:
             response["answers"] = {"q": {"type": "noul", "noul": 0.8}}
         if malformed:
             response["answers"] = {} if dialect == "systemone" else []
-        record = RequestRecord(timestamp_ns=1, start_perf_ns=1, end_perf_ns=2)
+        record = RequestRecord(
+            timestamp_ns=1, start_perf_ns=1, end_perf_ns=2, status=200
+        )
         record.request_info = create_request_info(endpoint.model_endpoint)
         record.request_info.payload_bytes = orjson.dumps(body)
         record.responses = [

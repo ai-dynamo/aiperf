@@ -744,6 +744,7 @@ def test_decision_probe_retries_non_serving_responses(
     param("/gateway/v1/{endpoint_type}/", None, "/gateway", id="gateway-endpoint"),
     param("/tenant/v1/{endpoint_type}", "", "/tenant", id="builtin-empty-override"),
     param("/tenant/v1/{endpoint_type}", "/", "/tenant", id="builtin-root-override"),
+    param("/gateway/v1/tenant/v1/{endpoint_type}", "/", "/gateway/v1/tenant", id="nested-gateway-root-override"),
     param("/tenant/v1/{endpoint_type}", "///", "/tenant", id="builtin-slashes-override"),
     param("/tenant/v1/evaluate", "/", "/tenant", id="custom-root-override"),
     param("/tenant/v1/evaluate", "/v1/evaluate", "/tenant", id="complete-custom-endpoint"),
@@ -785,3 +786,25 @@ def test_typesafe_catalog_works_with_model_wait_modes(
     assert client.urls == [prefix + "/v1/models"] + (
         [prefix + "/v1/" + route] if mode == "both" else []
     )
+
+
+@pytest.mark.parametrize("endpoint_type", ["decisions", "systemone"])
+@pytest.mark.parametrize("trailing_slash", ["", "/"])
+def test_root_override_preserves_nested_version_base(
+    endpoint_type: str, trailing_slash: str
+) -> None:
+    client = _FakeMultiClient()
+    asyncio.run(
+        readiness_probe._wait_models(
+            client=cast(Any, client),
+            url="http://server/gateway/v1/tenant/v1" + trailing_slash,
+            model_name="served-model",
+            endpoint_type=endpoint_type,
+            custom_endpoint="/",
+            timeout_s=1.0,
+            interval_s=0.1,
+            headers={},
+            signer=None,
+        )
+    )
+    assert client.urls == ["http://server/gateway/v1/tenant/v1/models"]

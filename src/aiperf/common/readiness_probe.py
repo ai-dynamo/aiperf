@@ -388,8 +388,14 @@ async def _wait_models(
 
         endpoint_path = (custom_endpoint or "").lstrip("/")
         endpoint_path = endpoint_path or _DEFAULT_PATHS[endpoint_type].lstrip("/")
-        base_path = base_path.removesuffix("/" + endpoint_path)
-        if custom_endpoint and not custom_endpoint.strip("/") and "/v1/" in base_path:
+        if base_path.endswith("/" + endpoint_path):
+            base_path = base_path.removesuffix("/" + endpoint_path)
+        elif (
+            custom_endpoint
+            and not custom_endpoint.strip("/")
+            and not base_path.endswith("/v1")
+            and "/v1/" in base_path
+        ):
             base_path = base_path.rsplit("/v1/", 1)[0] + "/v1"
         models_path = AioHttpTransport._dedup_path_overlap(base_path, "v1/models")
     else:

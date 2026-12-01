@@ -13,12 +13,14 @@ import orjson
 
 from aiperf.common.finite import is_finite_value
 from aiperf.common.models import (
+    AwsEventStreamMessage,
     BaseResponseData,
     ErrorDetails,
     InferenceServerResponse,
     ParsedResponse,
     RequestInfo,
     RequestRecord,
+    SSEMessage,
 )
 from aiperf.endpoints.base_endpoint import BaseEndpoint
 
@@ -144,7 +146,9 @@ class _DecisionEndpoint(BaseEndpoint):
             )
             for message in evidence:
                 _require(
-                    isinstance(message, dict) and message.get("role") == "user",
+                    isinstance(message, dict)
+                    and message.get("type", "message") == "message"
+                    and message.get("role") == "user",
                     "Only user text messages are supported",
                 )
                 _require_text_content(message.get("content"), allow_empty=True)
@@ -251,6 +255,10 @@ class _DecisionEndpoint(BaseEndpoint):
 
     def parse_response(self, response: InferenceServerResponse) -> ParsedResponse:
         """Validate the response envelope, typed outcomes, distributions and usage."""
+        _require(
+            not isinstance(response, (SSEMessage, AwsEventStreamMessage)),
+            "Decisions must be non-streaming",
+        )
         body = response.get_json()
         _require(
             isinstance(body, dict) and "error" not in body,
@@ -434,6 +442,7 @@ class _DecisionEndpoint(BaseEndpoint):
         if record._parsed_responses_cache is not None:
             return record._parsed_responses_cache
         try:
+            _require(record.status == 200, "Expected HTTP 200 decision response")
             _require(
                 record.request_info is not None
                 and record.request_info.payload_bytes is not None,

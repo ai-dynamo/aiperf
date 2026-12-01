@@ -24,6 +24,7 @@ from tests.harness.utils import AIPerfRunnerFn
     param("both", "/v1/{dialect}", None, id="complete-endpoint-readiness"),
     param("both", "/v1/{dialect}", "", id="empty-override-rejected"),
     param("both", "/v1/{dialect}", "/", id="root-override-readiness"),
+    param("both", "/gateway/v1/tenant/v1/{dialect}", "/", id="nested-gateway-root-override-readiness"),
     param("both", "/tenant/v1/evaluate", "/", id="custom-root-override-readiness"),
     param("both", "/tenant/v1/evaluate", "/v1/evaluate", id="custom-endpoint-readiness"),
 ])  # fmt: skip
@@ -109,7 +110,10 @@ async def test_structured_replay_errors_and_non_token_metrics(
     has_custom_path = bool(
         custom_endpoint and custom_endpoint.lstrip("/")
     ) or base_path.endswith("/evaluate")
-    inference_path = "/tenant/v1/evaluate" if has_custom_path else f"/v1/{dialect}"
+    gateway_prefix = "/gateway/v1/tenant" if base_path.startswith("/gateway/") else ""
+    inference_path = (
+        "/tenant/v1/evaluate" if has_custom_path else gateway_prefix + f"/v1/{dialect}"
+    )
     app.router.add_post(inference_path, handle)
 
     async def list_models(request: web.Request) -> web.Response:
@@ -123,7 +127,9 @@ async def test_structured_replay_errors_and_non_token_metrics(
             content_type="application/json",
         )
 
-    models_path = "/tenant/v1/models" if has_custom_path else "/v1/models"
+    models_path = (
+        "/tenant/v1/models" if has_custom_path else gateway_prefix + "/v1/models"
+    )
     app.router.add_get(models_path, list_models)
     runner = web.AppRunner(app)
     await runner.setup()
@@ -183,7 +189,29 @@ async def test_structured_replay_errors_and_non_token_metrics(
     finally:
         await runner.cleanup()
     assert seen == [body] * 5
-    assert len(probes) == (1 if wait_mode else 0)
+    expected_probe = {
+        "model": "configured-alias",
+        "input": "Lo",
+        "questions": [
+            {
+                "name": "readiness",
+                "type": "predicate",
+                "instructions": "Does the input contain text?",
+            }
+        ],
+    }
+    if dialect == "systemone":
+        expected_probe = {
+            "model": "configured-alias",
+            "state": "Lo",
+            "questions": {
+                "readiness": {
+                    "type": "noul",
+                    "instructions": "Does the input contain text?",
+                }
+            },
+        }
+    assert probes == ([expected_probe] if wait_mode else [])
     assert readiness_events == (
         (["models", "inference"] if wait_mode else []) + ["measured-request"] * 5
     )
@@ -251,3 +279,113 @@ async def test_structured_replay_errors_and_non_token_metrics(
                 and orjson.loads(record["responses"][0]["text"]) == final_result
                 for record in raw_records
             )
+
+
+@pytest.mark.integration
+@pytest.mark.asyncio
+@pytest.mark.parametrize("dialect", ["decisions", "systemone"])
+@pytest.mark.parametrize("transport", ["http-202", "single-sse"])
+async def test_nonstandard_decision_transport_is_counted_as_error(
+    tmp_path: Path,
+    dialect: str,
+    transport: str,
+    aiperf_runner: AIPerfRunnerFn,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    body = {
+        "model": "fixture",
+        "input": "evidence",
+        "questions": [{"type": "predicate", "instructions": "Useful?"}],
+    }
+    answer = [{"type": "predicate", "name": None, "probability": 0.8}]
+    if dialect == "systemone":
+        body = {
+            "model": "fixture",
+            "state": "evidence",
+            "questions": {"q": {"type": "noul", "instructions": "Useful?"}},
+        }
+        answer = {"q": {"type": "noul", "noul": 0.8}}
+    result = orjson.dumps({"model": "fixture", "answers": answer})
+    seen = []
+
+    async def handle(request: web.Request) -> web.Response:
+        seen.append(await request.json(loads=orjson.loads))
+        if len(seen) == 1:
+            return web.Response(body=result, content_type="application/json")
+        return web.Response(
+            body=result if transport == "http-202" else b"data: " + result + b"\n\n",
+            status=202 if transport == "http-202" else 200,
+            content_type=(
+                "application/json" if transport == "http-202" else "text/event-stream"
+            ),
+        )
+
+    app = web.Application()
+    app.router.add_post(f"/v1/{dialect}", handle)
+    runner = web.AppRunner(app)
+    await runner.setup()
+    try:
+        site = web.TCPSite(runner, "127.0.0.1", 0)
+        await site.start()
+        dataset = tmp_path / "payload.json"
+        await asyncio.to_thread(
+            dataset.write_bytes,
+            orjson.dumps({"data": [{"session_id": "fixture", "payloads": [body]}]}),
+        )
+        monkeypatch.setenv("HF_HUB_OFFLINE", "1")
+        monkeypatch.setenv("TRANSFORMERS_OFFLINE", "1")
+        monkeypatch.delenv("AIPERF_RECORD_STRIP_PAYLOAD_BYTES", raising=False)
+        run = await aiperf_runner(
+            [
+                "profile",
+                "--model",
+                "fixture",
+                "--endpoint-type",
+                dialect,
+                "--url",
+                f"http://127.0.0.1:{runner.addresses[0][1]}",
+                "--input-file",
+                str(dataset),
+                "--custom-dataset-type",
+                "inputs_json",
+                "--request-count",
+                "3",
+                "--concurrency",
+                "1",
+                "--workers-max",
+                "1",
+                "--export-level",
+                "raw",
+                "--ui",
+                "none",
+                "--no-gpu-telemetry",
+                "--use-server-token-count",
+            ],
+            120,
+        )
+        assert run.exit_code == 0, (run.stdout + run.stderr)[-12000:]
+    finally:
+        await runner.cleanup()
+    assert seen == [body] * 3
+    exported = await asyncio.to_thread(
+        (run.output_dir / "profile_export_raw.jsonl").read_bytes
+    )
+    records = [orjson.loads(line) for line in exported.splitlines()]
+    assert len(records) == 3
+    assert not records[0].get("error")
+    for record in records[1:]:
+        assert record.get("error")
+        assert record["payload"] == body
+        assert record["status"] == (202 if transport == "http-202" else 200)
+        response = record["responses"][0]
+        if transport == "http-202":
+            assert orjson.loads(response["text"]) == orjson.loads(result)
+        else:
+            assert response["packets"] == [{"name": "data", "value": result.decode()}]
+    summary = orjson.loads(
+        await asyncio.to_thread(
+            (run.output_dir / "profile_export_aiperf.json").read_bytes
+        )
+    )
+    assert summary["request_count"]["avg"] == 1
+    assert summary["error_request_count"]["avg"] == 2

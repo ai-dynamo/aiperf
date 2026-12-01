@@ -9,7 +9,13 @@ import orjson
 import pytest
 from pytest import param
 
-from aiperf.common.models import Turn
+from aiperf.common.models import (
+    AwsEventStreamMessage,
+    ErrorDetails,
+    SSEMessage,
+    TextResponse,
+    Turn,
+)
 from aiperf.endpoints.decisions import OpenAIDecisionsEndpoint, SystemOneEndpoint
 from aiperf.plugin import plugins
 from aiperf.plugin.enums import PluginType
@@ -49,7 +55,7 @@ def case(request):
 
 
 def create_record(body: dict, response: dict) -> Mock:
-    record = Mock(error=None, _parsed_responses_cache=None)
+    record = Mock(error=None, status=200, _parsed_responses_cache=None)
     record.request_info.payload_bytes = orjson.dumps(body)
     record.responses = [create_mock_response(json_data=response)]
     return record
@@ -257,6 +263,106 @@ def test_mmap_payload_and_user_text_messages():
     info.payload_bytes = orjson.dumps(body)
     assert endpoint.format_payload(info) == body
     assert endpoint.get_endpoint_headers(info) == {}
+
+
+@pytest.mark.parametrize(
+    "message_type",
+    ["function_call", "function_call_output", None, 1, {}, []],
+)
+def test_openai_rejects_non_message_input_item_type(message_type: Any) -> None:
+    endpoint = OpenAIDecisionsEndpoint(create_model_endpoint("decisions"))
+    body = {
+        "model": "test-model",
+        "input": [{"type": message_type, "role": "user", "content": "evidence"}],
+        "questions": [{"type": "predicate", "instructions": "Useful?"}],
+    }
+    info = create_request_info(endpoint.model_endpoint)
+    info.payload_bytes = orjson.dumps(body)
+    with pytest.raises(ValueError, match="Only user text messages"):
+        endpoint.get_endpoint_headers(info)
+
+
+@pytest.mark.parametrize("explicit_type", [False, True])
+def test_openai_accepts_user_message_with_optional_type(explicit_type: bool) -> None:
+    endpoint = OpenAIDecisionsEndpoint(create_model_endpoint("decisions"))
+    message = {"role": "user", "content": "evidence"}
+    if explicit_type:
+        message["type"] = "message"
+    body = {
+        "model": "test-model",
+        "input": [message],
+        "questions": [{"type": "predicate", "instructions": "Useful?"}],
+    }
+    info = create_request_info(endpoint.model_endpoint)
+    info.payload_bytes = orjson.dumps(body)
+    assert endpoint.format_payload(info) == body
+
+
+@pytest.mark.parametrize("status", [None, 201, 202, 204, 400, 500])
+def test_non_200_decision_response_is_record_error_before_decode(
+    case: DecisionCase, status: int | None
+) -> None:
+    endpoint, body, response = case
+    record = create_record(body, response)
+    record.status = status
+    wire = record.responses[0]
+    assert endpoint.extract_response_data(record) == []
+    assert "HTTP 200" in record.error.message
+    assert record._parsed_responses_cache == []
+    assert record.responses == [wire]
+    wire.get_json.assert_not_called()
+
+
+def test_decision_transport_error_is_preserved_without_decode(
+    case: DecisionCase,
+) -> None:
+    endpoint, body, response = case
+    record = create_record(body, response)
+    error = ErrorDetails.from_exception(RuntimeError("transport failure"))
+    record.error = error
+    record.status = 503
+    wire = record.responses[0]
+    assert endpoint.extract_response_data(record) == []
+    assert record.error is error
+    assert record.responses == [wire]
+    wire.get_json.assert_not_called()
+
+
+@pytest.mark.parametrize("stream_type", [SSEMessage, AwsEventStreamMessage])
+def test_single_streamed_decision_response_is_record_error(
+    case: DecisionCase, stream_type: type[SSEMessage | AwsEventStreamMessage]
+) -> None:
+    endpoint, body, response = case
+    record = create_record(body, response)
+    payload = orjson.dumps(response)
+    wire = (
+        SSEMessage.parse(f"data: {payload.decode()}\n\n", perf_ns=123)
+        if stream_type is SSEMessage
+        else AwsEventStreamMessage(perf_ns=123, line=payload.decode(), raw_line=payload)
+    )
+    record.responses = [wire]
+    assert wire.get_json() == response
+    with patch.object(
+        stream_type, "get_json", side_effect=AssertionError("Unexpected decode")
+    ):
+        assert endpoint.extract_response_data(record) == []
+    assert "non-streaming" in record.error.message
+    assert record._parsed_responses_cache == []
+    assert record.responses == [wire]
+
+
+def test_single_json_decision_response_is_accepted(case: DecisionCase) -> None:
+    endpoint, body, response = case
+    record = create_record(body, response)
+    wire = TextResponse(
+        perf_ns=123,
+        text=orjson.dumps(response).decode(),
+        content_type="application/json",
+    )
+    record.responses = [wire]
+    assert endpoint.extract_response_data(record)[0].data.body == response
+    assert record.error is None
+    assert record.responses == [wire]
 
 
 @pytest.mark.parametrize(
@@ -1205,7 +1311,7 @@ def test_explicit_zero_usage_remains_measured(case):
 @pytest.mark.parametrize("missing_context", [False, True])
 def test_missing_request_context_or_payload_is_record_error(case, missing_context):
     endpoint, _, response = case
-    record = Mock(error=None, _parsed_responses_cache=None)
+    record = Mock(error=None, status=200, _parsed_responses_cache=None)
     record.request_info.payload_bytes = None
     if missing_context:
         record.request_info = None

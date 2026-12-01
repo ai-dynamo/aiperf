@@ -2115,6 +2115,7 @@ class Worker(BaseComponentService, ProcessHealthMixin):
         ``request_info`` is the full request that produced ``record``; the
         record itself only carries the slim ``RecordContext``.
         """
+        original_error = record.error
         parsed_responses, assistant_turn = self._process_responses_for_record(
             record,
             capture_assistant_turn=session.should_store_response(),
@@ -2122,6 +2123,8 @@ class Worker(BaseComponentService, ProcessHealthMixin):
         self._populate_response_metrics(credit_context, record, parsed_responses)
         if record.error is not None:
             credit_context.error = record.error
+            if record.error is original_error and assistant_turn is not None:
+                session.store_response(assistant_turn)
             return
         # Response-ID chaining is only coherent for the mode that captures live
         # responses and accumulates genuine deltas (DELTAS_WITHOUT_RESPONSES).

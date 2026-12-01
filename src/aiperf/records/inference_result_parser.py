@@ -191,10 +191,7 @@ class InferenceResultParser(CommunicationMixin):
             self.warning(
                 f"Could not load tokenizer for {model!r}; using configured model {primary!r}"
             )
-            tokenizer = await self.get_tokenizer(primary)
-            async with self.tokenizer_lock:
-                self.tokenizers[model] = tokenizer
-            return tokenizer
+            return await self.get_tokenizer(primary)
 
     async def _load_tokenizer(self, model: str) -> Tokenizer:
         """Reuse effective sources and load options while the tokenizer lock is held."""

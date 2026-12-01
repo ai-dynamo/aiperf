@@ -237,17 +237,54 @@ async def test_structured_serving_alias_falls_back_when_tokenizer_unavailable(
 
 
 @pytest.mark.asyncio
+async def test_structured_serving_alias_retries_tokenizer_after_temporary_failure(
+    inference_result_parser: InferenceResultParser,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    parser = inference_result_parser
+    parser.model_endpoint = create_model_endpoint(
+        EndpointType.CHAT, model_name="configured-model"
+    )
+    parser.run.cfg.tokenizer = TokenizerConfig()
+    configured = MagicMock()
+    recovered = MagicMock()
+    parser.tokenizers = {"configured-model": configured}
+    factory = MagicMock(
+        side_effect=[TokenizerError("temporarily unavailable"), recovered]
+    )
+    monkeypatch.setattr(
+        "aiperf.records.inference_result_parser.Tokenizer.from_pretrained", factory
+    )
+    records = [
+        RequestRecord(
+            request_info=create_test_request_info(), model_name="fleet/serving-alias"
+        )
+        for _ in range(2)
+    ]
+
+    assert await parser._get_tokenizer_for_record(records[0]) is configured
+    assert await parser._get_tokenizer_for_record(records[1]) is recovered
+    assert factory.call_count == 2
+    assert [call.args[0] for call in factory.call_args_list] == [
+        "fleet/serving-alias",
+        "fleet/serving-alias",
+    ]
+    assert parser.tokenizers["fleet/serving-alias"] is recovered
+
+
+@pytest.mark.asyncio
 @pytest.mark.parametrize(
-    "config",
+    "config,expected_source",
     [
-        TokenizerConfig(name="explicit-tokenizer"),
-        TokenizerConfig(resolved_names={"fleet/serving-alias": "mapped-tokenizer"}),
+        param(TokenizerConfig(name="explicit-tokenizer"), "explicit-tokenizer", id="explicit"),
+        param(TokenizerConfig(resolved_names={"fleet/serving-alias": "mapped-tokenizer"}), "mapped-tokenizer", id="mapped"),
     ],
-)
+)  # fmt: skip
 async def test_explicit_tokenizer_failure_does_not_fall_back(
     inference_result_parser: InferenceResultParser,
     monkeypatch: pytest.MonkeyPatch,
     config: TokenizerConfig,
+    expected_source: str,
 ) -> None:
     parser = inference_result_parser
     parser.model_endpoint = create_model_endpoint(
@@ -255,9 +292,10 @@ async def test_explicit_tokenizer_failure_does_not_fall_back(
     )
     parser.run.cfg.tokenizer = config
     parser.tokenizers = {"configured-model": MagicMock()}
+    factory = MagicMock(side_effect=TokenizerError("repository unavailable"))
     monkeypatch.setattr(
         "aiperf.records.inference_result_parser.Tokenizer.from_pretrained",
-        MagicMock(side_effect=TokenizerError("repository unavailable")),
+        factory,
     )
     record = RequestRecord(
         request_info=create_test_request_info(), model_name="fleet/serving-alias"
@@ -265,6 +303,8 @@ async def test_explicit_tokenizer_failure_does_not_fall_back(
 
     with pytest.raises(TokenizerError, match="repository unavailable"):
         await parser._get_tokenizer_for_record(record)
+    factory.assert_called_once()
+    assert factory.call_args.args[0] == expected_source
 
 
 @pytest.mark.asyncio
