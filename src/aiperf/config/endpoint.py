@@ -641,13 +641,13 @@ class EndpointConfig(BaseConfig):
             description="Strategy for the readiness probe. "
             "'inference' (default): POST a canned inference request to the configured endpoint; "
             "this is the strongest signal — it proves the full stack (frontend, scheduler, worker, "
-            "forward pass) is live. For decisions/systemone, require HTTP 200 with a matching "
-            "predicate/noul answer and a finite probability in [0, 1]. Other endpoint types "
+            "forward pass) is live. Decision inference probes require HTTP 200 with a matching "
+            "predicate/noul answer and a finite probability in [0, 1]. Other inference probes "
             "accept HTTP status < 500 (signed 401/403 requests fail fast). "
             "'models': GET `/v1/models` and verify the model appears in OpenAI `data[].id` "
             "or TypeSafe `models[].name` "
-            "(cheaper, no tokens consumed; falls back to a plain GET on the base URL on 404). "
-            "'both': run 'models' first, then 'inference'. "
+            "(no inference request or tokens consumed; falls back to a plain GET on the base URL on 404). "
+            "'both': check the catalog first, then apply the same inference check. "
             "Only consulted when `--wait-for-model-timeout` is positive.",
         ),
     ]
@@ -953,10 +953,7 @@ class EndpointConfig(BaseConfig):
         from aiperf.plugin import plugins
 
         metadata = plugins.get_endpoint_metadata(self.type)
-        if (
-            self.type in (EndpointType.DECISIONS, EndpointType.SYSTEMONE)
-            and Environment.ENDPOINT.REQUEST_ID_FIELD
-        ):
+        if metadata.requires_request_payload and Environment.ENDPOINT.REQUEST_ID_FIELD:
             raise ValueError(
                 f"Endpoint type '{self.type}' requires exact payload replay. "
                 "Unset AIPERF_ENDPOINT_REQUEST_ID_FIELD to prevent request-ID "

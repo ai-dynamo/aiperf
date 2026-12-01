@@ -31,6 +31,7 @@ from aiperf.common.models.model_endpoint_info import (
 )
 from aiperf.config.endpoint import EndpointConfig, EndpointDefaults
 from aiperf.config.flags.cli_config import CLIConfig
+from aiperf.plugin import plugins
 from aiperf.plugin.enums import EndpointType, TransportType
 from tests.unit.conftest import make_run_from_cli
 
@@ -102,6 +103,22 @@ def test_chat_keeps_request_id_body_injection(monkeypatch: pytest.MonkeyPatch) -
     monkeypatch.setattr(Environment.ENDPOINT, "REQUEST_ID_FIELD", "rid")
     assert _endpoint_config("chat", True).type == EndpointType.CHAT
     assert Environment.ENDPOINT.REQUEST_ID_FIELD == "rid"
+
+
+@pytest.mark.parametrize("requires_payload", [True, False])
+def test_request_id_body_guard_uses_endpoint_metadata(
+    monkeypatch: pytest.MonkeyPatch, requires_payload: bool
+) -> None:
+    metadata = plugins.get_endpoint_metadata(EndpointType.CHAT).model_copy(
+        update={"requires_request_payload": requires_payload}
+    )
+    monkeypatch.setattr(plugins, "get_endpoint_metadata", lambda _: metadata)
+    monkeypatch.setattr(Environment.ENDPOINT, "REQUEST_ID_FIELD", "rid")
+    if requires_payload:
+        with pytest.raises(ValueError, match="AIPERF_ENDPOINT_REQUEST_ID_FIELD"):
+            _endpoint_config("chat", False)
+    else:
+        assert _endpoint_config("chat", False).type == EndpointType.CHAT
 
 
 @pytest.mark.parametrize("endpoint_type", [

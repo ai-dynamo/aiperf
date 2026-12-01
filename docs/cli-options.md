@@ -520,7 +520,7 @@ Seconds to wait for the selected readiness mode before benchmarking (0 = skip). 
 
 #### `--wait-for-model-mode` `<str>`
 
-How readiness probes the endpoint: 'models' checks OpenAI or TypeSafe catalogs at /v1/models; 'inference' sends a canned inference request (one token, or a predicate/noul question for decision endpoints); 'both' checks models then inference. Decisions/systemone require HTTP 200 with a matching answer and finite probability in [0, 1]; other endpoints accept HTTP status &lt; 500 (signed 401/403 fails fast).
+How readiness probes the endpoint: 'models' checks OpenAI or TypeSafe catalogs at /v1/models without an inference request; 'inference' sends a canned request (one token, or a predicate/noul question for decision endpoints). Decision inference probes require HTTP 200 with a matching answer and finite probability in [0, 1]; other inference probes accept HTTP status &lt; 500 (signed 401/403 fails fast). 'both' checks the catalog first, then applies the same inference check.
 <br/>_Default: `inference`_
 
 #### `--wait-for-model-interval` `<float>`
@@ -2201,7 +2201,7 @@ Seconds to wait for the selected readiness mode before benchmarking (0 = skip). 
 
 #### `--wait-for-model-mode` `<str>`
 
-How readiness probes the endpoint: 'models' checks OpenAI or TypeSafe catalogs at /v1/models; 'inference' sends a canned inference request (one token, or a predicate/noul question for decision endpoints); 'both' checks models then inference. Decisions/systemone require HTTP 200 with a matching answer and finite probability in [0, 1]; other endpoints accept HTTP status &lt; 500 (signed 401/403 fails fast).
+How readiness probes the endpoint: 'models' checks OpenAI or TypeSafe catalogs at /v1/models without an inference request; 'inference' sends a canned request (one token, or a predicate/noul question for decision endpoints). Decision inference probes require HTTP 200 with a matching answer and finite probability in [0, 1]; other inference probes accept HTTP status &lt; 500 (signed 401/403 fails fast). 'both' checks the catalog first, then applies the same inference check.
 <br/>_Default: `inference`_
 
 #### `--wait-for-model-interval` `<float>`
@@ -3877,7 +3877,7 @@ Seconds to wait for the selected readiness mode before benchmarking (0 = skip). 
 
 #### `--wait-for-model-mode` `<str>`
 
-How readiness probes the endpoint: 'models' checks OpenAI or TypeSafe catalogs at /v1/models; 'inference' sends a canned inference request (one token, or a predicate/noul question for decision endpoints); 'both' checks models then inference. Decisions/systemone require HTTP 200 with a matching answer and finite probability in [0, 1]; other endpoints accept HTTP status &lt; 500 (signed 401/403 fails fast).
+How readiness probes the endpoint: 'models' checks OpenAI or TypeSafe catalogs at /v1/models without an inference request; 'inference' sends a canned request (one token, or a predicate/noul question for decision endpoints). Decision inference probes require HTTP 200 with a matching answer and finite probability in [0, 1]; other inference probes accept HTTP status &lt; 500 (signed 401/403 fails fast). 'both' checks the catalog first, then applies the same inference check.
 <br/>_Default: `inference`_
 
 #### `--wait-for-model-interval` `<float>`
@@ -6060,7 +6060,7 @@ Seconds to wait for the selected readiness mode before benchmarking (0 = skip). 
 
 #### `--wait-for-model-mode` `<str>`
 
-How readiness probes the endpoint: 'models' checks OpenAI or TypeSafe catalogs at /v1/models; 'inference' sends a canned inference request (one token, or a predicate/noul question for decision endpoints); 'both' checks models then inference. Decisions/systemone require HTTP 200 with a matching answer and finite probability in [0, 1]; other endpoints accept HTTP status &lt; 500 (signed 401/403 fails fast).
+How readiness probes the endpoint: 'models' checks OpenAI or TypeSafe catalogs at /v1/models without an inference request; 'inference' sends a canned request (one token, or a predicate/noul question for decision endpoints). Decision inference probes require HTTP 200 with a matching answer and finite probability in [0, 1]; other inference probes accept HTTP status &lt; 500 (signed 401/403 fails fast). 'both' checks the catalog first, then applies the same inference check.
 <br/>_Default: `inference`_
 
 #### `--wait-for-model-interval` `<float>`
