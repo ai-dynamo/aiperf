@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+from copy import deepcopy
 from typing import Any, cast
 
 import orjson
@@ -676,18 +677,27 @@ def test_decision_probe_uses_own_contract_and_preserves_request_settings(
         param(200, None, id="null-root"),
         param(200, {}, id="missing-model-and-answers"),
         param(200, {"model": "served-model", "answers": []}, id="empty-answers"),
-        param(200, {"model": "served-model", "answers": [{"name": "readiness", "type": "predicate", "probability": True}]}, id="boolean-predicate"),
-        param(200, {"model": "served-model", "answers": {"readiness": {"type": "noul", "noul": True}}}, id="boolean-noul"),
-        param(200, {"model": "served-model", "answers": [{"name": "readiness", "type": "predicate", "probability": 1.5}]}, id="out-of-range-predicate"),
-        param(200, {"model": "served-model", "answers": {"readiness": {"type": "noul", "noul": -0.5}}}, id="out-of-range-noul"),
-        param(200, {"model": "served-model", "answers": [{"name": "readiness", "type": "predicate", "probability": "0.8"}]}, id="string-predicate"),
-        param(200, {"model": "served-model", "answers": {"readiness": {"type": "noul", "noul": "0.8"}}}, id="string-noul"),
+        param(200, ("probability", True), id="true-probability"),
+        param(200, ("probability", False), id="false-probability"),
+        param(200, ("probability", 1.5), id="probability-too-high"),
+        param(200, ("probability", -0.5), id="probability-too-low"),
+        param(200, ("probability", "0.8"), id="string-probability"),
+        param(200, ("probability", None), id="null-probability"),
     ],
 )  # fmt: skip
 def test_decision_probe_retries_non_serving_responses(
     decision_probe_case: tuple[str, dict, dict], status: int, bad_body: Any
 ) -> None:
     endpoint_type, _, response = decision_probe_case
+    if isinstance(bad_body, tuple):
+        invalid = deepcopy(response)
+        answer = (
+            invalid["answers"]["readiness"]
+            if endpoint_type == "systemone"
+            else invalid["answers"][0]
+        )
+        answer["noul" if endpoint_type == "systemone" else "probability"] = bad_body[1]
+        bad_body = invalid
     first_body = (
         orjson.dumps(response).decode()
         if bad_body == "valid"
@@ -727,17 +737,22 @@ def test_decision_probe_retries_non_serving_responses(
 @pytest.mark.parametrize(
     "mode", [param("models", id="models"), param("both", id="both")]
 )
-@pytest.mark.parametrize("base_path", [
-    param("", id="origin"),
-    param("/v1/", id="version-base"),
-    param("/v1/{endpoint_type}", id="complete-endpoint"),
-    param("/gateway/v1/{endpoint_type}/", id="gateway-endpoint"),
+@pytest.mark.parametrize("base_path,custom_endpoint,prefix", [
+    param("", None, "", id="origin"),
+    param("/v1/", None, "", id="version-base"),
+    param("/v1/{endpoint_type}", None, "", id="complete-endpoint"),
+    param("/gateway/v1/{endpoint_type}/", None, "/gateway", id="gateway-endpoint"),
+    param("/tenant/v1/evaluate", "/v1/evaluate", "/tenant", id="complete-custom-endpoint"),
+    param("/tenant", "/v1/evaluate", "/tenant", id="custom-gateway-base"),
+    param("/tenant/v1", "evaluate", "/tenant", id="custom-version-base"),
 ])  # fmt: skip
 def test_typesafe_catalog_works_with_model_wait_modes(
     monkeypatch: pytest.MonkeyPatch,
     decision_probe_case: tuple[str, dict, dict],
     mode: str,
     base_path: str,
+    custom_endpoint: str | None,
+    prefix: str,
 ) -> None:
     endpoint_type, _, response = decision_probe_case
     client = _DecisionProbeClient([_FakeReadyRecord(orjson.dumps(response).decode())])
@@ -750,14 +765,15 @@ def test_typesafe_catalog_works_with_model_wait_modes(
             model_names=["served-model"],
             mode=cast(Any, mode),
             endpoint_type=endpoint_type,
-            custom_endpoint=None,
+            custom_endpoint=custom_endpoint,
             timeout_s=1.0,
             interval_s=0.1,
             headers={},
             signer=None,
         )
     )
-    prefix = "http://server" + ("/gateway" if base_path.startswith("/gateway") else "")
+    prefix = "http://server" + prefix
+    route = endpoint_type if custom_endpoint is None else "evaluate"
     assert client.urls == [prefix + "/v1/models"] + (
-        [prefix + "/v1/" + endpoint_type] if mode == "both" else []
+        [prefix + "/v1/" + route] if mode == "both" else []
     )

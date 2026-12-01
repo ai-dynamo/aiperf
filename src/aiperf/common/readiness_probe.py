@@ -370,6 +370,7 @@ async def _wait_models(
     headers: dict[str, str],
     signer: RequestSignerProtocol | None,
     endpoint_type: str | None = None,
+    custom_endpoint: str | None = None,
 ) -> None:
     """Poll ``{url}/v1/models`` until the OpenAI or TypeSafe catalog lists the model.
 
@@ -385,7 +386,12 @@ async def _wait_models(
     if endpoint_type in ("decisions", "systemone"):
         from aiperf.transports.aiohttp_transport import AioHttpTransport
 
-        base_path = base_path.removesuffix(_DEFAULT_PATHS[endpoint_type])
+        endpoint_path = (
+            custom_endpoint
+            if custom_endpoint is not None
+            else _DEFAULT_PATHS[endpoint_type]
+        )
+        base_path = base_path.removesuffix("/" + endpoint_path.lstrip("/"))
         models_path = AioHttpTransport._dedup_path_overlap(base_path, "v1/models")
     else:
         models_path = base_path + "/v1/models"
@@ -570,8 +576,9 @@ async def wait_for_endpoint(
 
     URLs and models are checked sequentially so log output stays legible at
     typical fleet sizes (1-4 URLs, 1-2 models). The caller's ``timeout_s``
-    is applied per probe invocation, so the worst-case total wall-clock is
-    roughly ``timeout_s * len(urls) * len(models)`` — pick a generous value.
+    is applied separately to each catalog or inference check. The worst-case
+    total wall-clock is roughly ``timeout_s * len(urls) * len(models)``,
+    doubled in ``both`` mode — pick a generous value.
     """
     # Imported lazily to avoid a circular import: aiperf.common is imported
     # before aiperf.transports, and AioHttpClient pulls in a mixin that
@@ -605,6 +612,7 @@ async def wait_for_endpoint(
                         headers=headers,
                         signer=signer,
                         endpoint_type=endpoint_type,
+                        custom_endpoint=custom_endpoint,
                     )
             if mode in ("inference", "both"):
                 # Probe every configured model. In a multi-model deployment
