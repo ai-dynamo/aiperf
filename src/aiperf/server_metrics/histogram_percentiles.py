@@ -19,6 +19,7 @@ Typical accuracy on LLM inference workloads: ~20% average P99 error vs ~950%
 for standard Prometheus linear interpolation.
 """
 
+import math
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -1247,7 +1248,14 @@ def _generate_observations_with_sum_constraint(
             # A reset inside the window can leave positive endpoint deltas
             # that no longer describe the observations, so the average alone
             # can't prove they all sit on the edge.
-            point_mass = avg
+            # The caller rescales counts and sum above the downsampling cap, and
+            # (S*r)/(N*r) can land a few ulp off the edge, so compare with a
+            # relative tolerance far below one value's share of the sum.
+            point_mass = (
+                upper_bound
+                if math.isclose(avg, upper_bound, rel_tol=1e-9, abs_tol=0.0)
+                else avg
+            )
         if point_mass is not None and point_mass == upper_bound:
             observations[write_idx : write_idx + bucket_count] = upper_bound
             # Exact values: leave this bucket out of the pass 2 sum fit.

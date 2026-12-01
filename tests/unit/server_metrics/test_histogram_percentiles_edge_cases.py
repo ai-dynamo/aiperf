@@ -273,6 +273,35 @@ class TestGenerateObservationsWithSumConstraint:
         )
         assert len(obs) <= 100_000
 
+    def test_fully_learned_edge_bucket_is_exact_beside_other_buckets(self) -> None:
+        """A learned edge mean that covers its whole bucket puts every value on
+        le, even when another bucket is occupied."""
+        bucket_stats = {
+            "50": BucketStatistics(bucket_le="50"),
+            "100": BucketStatistics(bucket_le="100"),
+        }
+        bucket_stats["50"].record(mean=30.0, count=20)
+        bucket_stats["100"].record(mean=100.0, count=20)
+
+        observations = _generate_observations_with_sum_constraint(
+            {"20": 0.0, "50": 20.0, "100": 20.0}, 2600.0, bucket_stats
+        )
+
+        assert np.count_nonzero(observations == 100.0) == 20
+
+    def test_sum_fit_reaches_target_beside_exact_edge_bucket(self) -> None:
+        """With an exact-edge bucket left out of the sum fit, the other bucket
+        absorbs the whole residual: 20 unlearned values in (20, 50] start at a
+        mean of 35 and have to move to 37 to reach the target."""
+        bucket_stats = {"100": BucketStatistics(bucket_le="100")}
+        bucket_stats["100"].record(mean=100.0, count=20)
+
+        observations = _generate_observations_with_sum_constraint(
+            {"20": 0.0, "50": 20.0, "100": 20.0}, 2740.0, bucket_stats
+        )
+
+        assert observations.sum() == pytest.approx(2740.0, rel=1e-3)
+
 
 # =============================================================================
 # Accumulate Bucket Statistics Tests
@@ -544,6 +573,20 @@ class TestComputeEstimatedPercentiles:
         assert result is not None
         assert result.p1_estimate < 100.0
 
+    def test_lone_bucket_on_edge_is_pinned_above_the_downsampling_cap(self) -> None:
+        """Above the downsampling cap the rescaled sum over the rescaled count
+        need not round back to le; the average taken before rescaling does."""
+        result = compute_estimated_percentiles(
+            {"50": 0.0, "100": 4708717.0, "+Inf": 4708717.0},
+            {},
+            total_sum=470871700.0,
+            total_count=4708717,
+        )
+
+        assert result is not None
+        assert result.p1_estimate == 100.0
+        assert result.p50_estimate == 100.0
+
     def test_lone_bucket_average_does_not_pin_edge_across_reset(self) -> None:
         """After an in-window reset the endpoint average can equal le while the
         observations in the window sit below it, so the bucket is not pinned."""
@@ -557,6 +600,21 @@ class TestComputeEstimatedPercentiles:
 
         assert result is not None
         assert result.p1_estimate < 100.0
+
+    def test_dominant_bucket_average_on_edge_is_used_as_center(self) -> None:
+        """With the pin disabled, an average equal to le is still a valid center
+        for the dominant bucket, so the upper half of the estimates sits on the
+        edge instead of being spread around the midpoint."""
+        result = compute_estimated_percentiles(
+            {"50": 0.0, "100": 100.0, "+Inf": 100.0},
+            {},
+            total_sum=10000.0,
+            total_count=100,
+            window_spans_counter_reset=True,
+        )
+
+        assert result is not None
+        assert result.p50_estimate == 100.0
 
     def test_large_counts_downsampled(self) -> None:
         """Test that very large counts complete without memory error."""
