@@ -254,9 +254,8 @@ class CLIConfig(BaseConfig):
         Field(
             ge=0,
             description=(
-                "Seconds to wait for endpoint readiness before benchmarking "
-                "(0 = skip). Sends a real inference request to verify the model "
-                "is loaded and can serve the selected endpoint."
+                "Seconds to wait for the selected readiness mode before benchmarking "
+                "(0 = skip). See --wait-for-model-mode for catalog and inference checks."
             ),
         ),
         CLIParameter(
