@@ -514,13 +514,13 @@ Maximum time in seconds to wait for each HTTP request to complete, including con
 
 #### `--wait-for-model-timeout` `<float>`
 
-Seconds to wait for endpoint readiness before benchmarking (0 = skip). Sends a real inference request to verify the model is loaded and can generate output.
+Seconds to wait for endpoint readiness before benchmarking (0 = skip). Sends a real inference request to verify the model is loaded and can serve the selected endpoint.
 <br/>_Constraints: ≥ 0_
 <br/>_Default: `0.0`_
 
 #### `--wait-for-model-mode` `<str>`
 
-How readiness probes the endpoint: 'models' checks /v1/models, 'inference' sends a canned one-token inference request, and 'both' runs the models check before inference.
+How readiness probes the endpoint: 'models' checks OpenAI or TypeSafe catalogs at /v1/models; 'inference' sends a canned inference request (one token, or a predicate/noul question for decision endpoints); 'both' checks models then inference. Decisions/systemone require HTTP 200 with a matching answer and finite probability in [0, 1]; other endpoints accept HTTP status &lt; 500 (signed 401/403 fails fast).
 <br/>_Default: `inference`_
 
 #### `--wait-for-model-interval` `<float>`
@@ -2195,13 +2195,13 @@ Maximum time in seconds to wait for each HTTP request to complete, including con
 
 #### `--wait-for-model-timeout` `<float>`
 
-Seconds to wait for endpoint readiness before benchmarking (0 = skip). Sends a real inference request to verify the model is loaded and can generate output.
+Seconds to wait for endpoint readiness before benchmarking (0 = skip). Sends a real inference request to verify the model is loaded and can serve the selected endpoint.
 <br/>_Constraints: ≥ 0_
 <br/>_Default: `0.0`_
 
 #### `--wait-for-model-mode` `<str>`
 
-How readiness probes the endpoint: 'models' checks /v1/models, 'inference' sends a canned one-token inference request, and 'both' runs the models check before inference.
+How readiness probes the endpoint: 'models' checks OpenAI or TypeSafe catalogs at /v1/models; 'inference' sends a canned inference request (one token, or a predicate/noul question for decision endpoints); 'both' checks models then inference. Decisions/systemone require HTTP 200 with a matching answer and finite probability in [0, 1]; other endpoints accept HTTP status &lt; 500 (signed 401/403 fails fast).
 <br/>_Default: `inference`_
 
 #### `--wait-for-model-interval` `<float>`
@@ -3871,13 +3871,13 @@ Maximum time in seconds to wait for each HTTP request to complete, including con
 
 #### `--wait-for-model-timeout` `<float>`
 
-Seconds to wait for endpoint readiness before benchmarking (0 = skip). Sends a real inference request to verify the model is loaded and can generate output.
+Seconds to wait for endpoint readiness before benchmarking (0 = skip). Sends a real inference request to verify the model is loaded and can serve the selected endpoint.
 <br/>_Constraints: ≥ 0_
 <br/>_Default: `0.0`_
 
 #### `--wait-for-model-mode` `<str>`
 
-How readiness probes the endpoint: 'models' checks /v1/models, 'inference' sends a canned one-token inference request, and 'both' runs the models check before inference.
+How readiness probes the endpoint: 'models' checks OpenAI or TypeSafe catalogs at /v1/models; 'inference' sends a canned inference request (one token, or a predicate/noul question for decision endpoints); 'both' checks models then inference. Decisions/systemone require HTTP 200 with a matching answer and finite probability in [0, 1]; other endpoints accept HTTP status &lt; 500 (signed 401/403 fails fast).
 <br/>_Default: `inference`_
 
 #### `--wait-for-model-interval` `<float>`
@@ -6054,13 +6054,13 @@ Maximum time in seconds to wait for each HTTP request to complete, including con
 
 #### `--wait-for-model-timeout` `<float>`
 
-Seconds to wait for endpoint readiness before benchmarking (0 = skip). Sends a real inference request to verify the model is loaded and can generate output.
+Seconds to wait for endpoint readiness before benchmarking (0 = skip). Sends a real inference request to verify the model is loaded and can serve the selected endpoint.
 <br/>_Constraints: ≥ 0_
 <br/>_Default: `0.0`_
 
 #### `--wait-for-model-mode` `<str>`
 
-How readiness probes the endpoint: 'models' checks /v1/models, 'inference' sends a canned one-token inference request, and 'both' runs the models check before inference.
+How readiness probes the endpoint: 'models' checks OpenAI or TypeSafe catalogs at /v1/models; 'inference' sends a canned inference request (one token, or a predicate/noul question for decision endpoints); 'both' checks models then inference. Decisions/systemone require HTTP 200 with a matching answer and finite probability in [0, 1]; other endpoints accept HTTP status &lt; 500 (signed 401/403 fails fast).
 <br/>_Default: `inference`_
 
 #### `--wait-for-model-interval` `<float>`

@@ -617,7 +617,8 @@ class EndpointConfig(BaseConfig):
             "aborting with a non-zero exit if any probe times out. For multiple URLs or models, "
             "worst-case wall-clock time can be roughly this timeout multiplied by the number of "
             "URL/model probes. The probe strategy is controlled by `--wait-for-model-mode`, which "
-            "defaults to sending a 1-token inference request. 0 (default) disables the probe. "
+            "defaults to sending an inference probe (one generated token, or a predicate/noul "
+            "question for decision endpoints). 0 (default) disables the probe. "
             "Eliminates the need for external shell-based readiness loops in containers and Kubernetes recipes.",
             ge=0.0,
         ),
@@ -638,10 +639,13 @@ class EndpointConfig(BaseConfig):
         Field(
             default="inference",
             description="Strategy for the readiness probe. "
-            "'inference' (default): POST a 1-token inference request to the configured endpoint; "
+            "'inference' (default): POST a canned inference request to the configured endpoint; "
             "this is the strongest signal — it proves the full stack (frontend, scheduler, worker, "
-            "forward pass) is live. Any HTTP status < 500 counts as ready. "
-            "'models': GET `/v1/models` and verify the model id appears in `data[]` "
+            "forward pass) is live. For decisions/systemone, require HTTP 200 with a matching "
+            "predicate/noul answer and a finite probability in [0, 1]. Other endpoint types "
+            "accept HTTP status < 500 (signed 401/403 requests fail fast). "
+            "'models': GET `/v1/models` and verify the model appears in OpenAI `data[].id` "
+            "or TypeSafe `models[].name` "
             "(cheaper, no tokens consumed; falls back to a plain GET on the base URL on 404). "
             "'both': run 'models' first, then 'inference'. "
             "Only consulted when `--wait-for-model-timeout` is positive.",
