@@ -19,7 +19,7 @@ from aiperf.common.monotonic_clock import MonotonicClock
 from aiperf.config.flags.cli_config import CLIConfig
 from aiperf.config.rate_series import RateSeriesConfig
 from aiperf.credit.sticky_router import StickyCreditRouter
-from aiperf.credit.structs import Credit
+from aiperf.credit.structs import Credit, TurnToSend
 from aiperf.plugin.enums import (
     ArrivalPattern,
     DatasetSamplingStrategy,
@@ -1152,36 +1152,68 @@ class TestFixedScheduleConfigCorrection:
         assert r._config.expected_num_sessions == 2  # 2 conversations
 
     @pytest.mark.parametrize(
-        "request_cap,session_cap,expected_requests,expected_sessions",
+        "request_cap,expected_requests",
         [
-            param(3, None, 3, 2, id="request_cap"),
-            param(None, None, 5, 2, id="whole_trace"),
-            param(10, None, 5, 2, id="request_cap_above_trace"),
-            param(None, 1, 5, 1, id="session_cap"),
+            param(3, 3, id="request_cap"),
+            param(None, 5, id="whole_trace"),
+            param(10, 5, id="request_cap_above_trace"),
         ],
     )  # fmt: skip
-    async def test_fixed_schedule_preserves_user_stop_limits(
+    async def test_fixed_schedule_preserves_user_request_limit(
         self,
         request_cap: int | None,
-        session_cap: int | None,
         expected_requests: int,
-        expected_sessions: int,
         pub: MagicMock,
         router: MagicMock,
         conc: MagicMock,
         cancel: MagicMock,
         cb: MagicMock,
     ) -> None:
-        config = cfg(mode=TimingMode.FIXED_SCHEDULE, reqs=request_cap).model_copy(
-            update={"expected_num_sessions": session_cap}
-        )
+        config = cfg(mode=TimingMode.FIXED_SCHEDULE, reqs=request_cap)
         conv_src = MagicMock()
         conv_src.dataset_metadata = make_dataset_metadata([("c1", 3), ("c2", 2)])
 
         runner = make_runner(config, conv_src, pub, router, conc, cancel, cb)
 
         assert runner._config.total_expected_requests == expected_requests
-        assert runner._config.expected_num_sessions == expected_sessions
+        assert runner._config.expected_num_sessions == 2
+
+    async def test_fixed_schedule_last_root_send_preserves_pending_child_turn(
+        self,
+        pub: MagicMock,
+        router: MagicMock,
+        conc: MagicMock,
+        cancel: MagicMock,
+        cb: MagicMock,
+    ) -> None:
+        metadata = make_dataset_metadata([("root", 2), ("child", 2)])
+        metadata.conversations[1].is_root = False
+        conv_src = MagicMock()
+        conv_src.dataset_metadata = metadata
+        runner = make_runner(
+            cfg(mode=TimingMode.FIXED_SCHEDULE, reqs=None),
+            conv_src,
+            pub,
+            router,
+            conc,
+            cancel,
+            cb,
+        )
+        counter = runner._progress.counter
+
+        def turn(conv: str, index: int, depth: int = 0) -> TurnToSend:
+            return TurnToSend(
+                conversation_id=conv,
+                x_correlation_id=conv,
+                turn_index=index,
+                num_turns=2,
+                agent_depth=depth,
+            )
+
+        assert counter.increment_sent(turn("root", 0))[1] is False
+        assert counter.increment_sent(turn("child", 0, 1))[1] is False
+        assert counter.increment_sent(turn("root", 1))[1] is False
+        assert counter.increment_sent(turn("child", 1, 1))[1] is True
 
     async def test_fixed_schedule_without_metadata_uses_config(
         self,
