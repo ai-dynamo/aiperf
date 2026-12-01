@@ -670,7 +670,7 @@ class TestLookupAndPopulate:
         assert mmap_cache.lookup("oldver", compressed=False) is None
 
     @pytest.mark.parametrize(
-        "old_version", [param(22, id="pre-overlap-frontier"), param(29, id="missing-model-attribution")],
+        "old_version", [param(22, id="pre-overlap-frontier"), param(29, id="missing-model-attribution"), param(30, id="missing-inputs-json-origin")],
     )  # fmt: skip
     def test_lookup_rejects_stale_content_manifest(
         self, tmp_path: Path, old_version: int

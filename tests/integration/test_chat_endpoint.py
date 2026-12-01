@@ -1,8 +1,14 @@
 # SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
+import asyncio
+from collections import Counter
+from pathlib import Path
+
 import orjson
 import pytest
 from aiohttp import web
+from tokenizers import Tokenizer, models, pre_tokenizers
+from transformers import PreTrainedTokenizerFast
 
 from tests.harness.utils import AIPerfCLI, AIPerfMockServer
 from tests.integration.conftest import IntegrationTestDefaults as defaults
@@ -12,6 +18,91 @@ from tests.integration.conftest import IntegrationTestDefaults as defaults
 @pytest.mark.asyncio
 class TestChatEndpoint:
     """Tests for /v1/chat/completions endpoint."""
+
+    @pytest.mark.parametrize("preformat_payloads", ["false", "true"])
+    async def test_raw_alias_uses_configured_model_tokenizer(
+        self,
+        cli: AIPerfCLI,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        preformat_payloads: str,
+    ) -> None:
+        # The harness's default --tokenizer would mask raw-alias resolution.
+        monkeypatch.setattr(
+            "tests.integration.conftest._needs_tokenizer", lambda args: False
+        )
+        tokenizer = Tokenizer(
+            models.WordLevel({"[UNK]": 0, "Hello": 1, "OK": 2}, unk_token="[UNK]")
+        )
+        tokenizer.pre_tokenizer = pre_tokenizers.Whitespace()
+        tokenizer_dir = tmp_path / "tokenizer"
+        await asyncio.to_thread(
+            PreTrainedTokenizerFast(
+                tokenizer_object=tokenizer, unk_token="[UNK]"
+            ).save_pretrained,
+            tokenizer_dir,
+        )
+        body = {
+            "model": "fleet/internal-gpt2",
+            "messages": [{"role": "user", "content": "Hello"}],
+        }
+        dataset = tmp_path / "payload.json"
+        await asyncio.to_thread(
+            dataset.write_bytes,
+            orjson.dumps({"data": [{"session_id": "alias", "payloads": [body]}]}),
+        )
+        seen = []
+
+        async def handle(request: web.Request) -> web.Response:
+            seen.append(await request.json(loads=orjson.loads))
+            return web.Response(
+                body=orjson.dumps(
+                    {
+                        "model": "resolved-fixture",
+                        "object": "chat.completion",
+                        "choices": [
+                            {"message": {"role": "assistant", "content": "OK"}}
+                        ],
+                    }
+                ),
+                content_type="application/json",
+            )
+
+        app = web.Application()
+        app.router.add_post("/v1/chat/completions", handle)
+        server = web.AppRunner(app)
+        await server.setup()
+        try:
+            await web.TCPSite(server, "127.0.0.1", 0).start()
+            port = server.addresses[0][1]
+            monkeypatch.setenv("HF_HUB_OFFLINE", "1")
+            monkeypatch.setenv("TRANSFORMERS_OFFLINE", "1")
+            monkeypatch.setenv("AIPERF_DATASET_PREFORMAT_PAYLOADS", preformat_payloads)
+            monkeypatch.delenv("AIPERF_RECORD_STRIP_PAYLOAD_BYTES", raising=False)
+            monkeypatch.delenv("AIPERF_ENDPOINT_REQUEST_ID_FIELD", raising=False)
+            result = await cli.run(
+                f"""
+                aiperf profile --model {tokenizer_dir} --endpoint-type chat
+                    --url http://127.0.0.1:{port}
+                    --input-file {dataset} --custom-dataset-type inputs_json
+                    --request-count 1 --concurrency 1 --workers-max 1
+                    --ui none --no-gpu-telemetry --export-level raw
+                """,
+                timeout=120,
+            )
+        finally:
+            await server.cleanup()
+
+        assert result.exit_code == 0
+        assert seen == [body]
+        assert result.json.request_count.avg == 1
+        assert result.json.error_request_count is None
+        assert result.json.input_sequence_length.avg > 0
+        assert result.json.output_sequence_length.avg > 0
+        assert len(result.raw_records) == 1
+        assert (
+            result.raw_records[0].responses[0].get_json()["model"] == "resolved-fixture"
+        )
 
     async def test_basic_chat(
         self, cli: AIPerfCLI, aiperf_mock_server: AIPerfMockServer
@@ -101,12 +192,12 @@ class TestChatEndpoint:
         assert len(request_ids) == len(set(request_ids)) == 3
         assert result.json.request_count.avg == 1
         assert result.json.error_request_count.avg == 2
-        assert {record.metadata.x_request_id for record in result.jsonl} == set(
-            request_ids
-        )
-        assert {record.metadata.x_request_id for record in result.raw_records} == set(
-            request_ids
-        )
+        assert Counter(
+            record.metadata.x_request_id for record in result.jsonl
+        ) == Counter(request_ids)
+        assert Counter(
+            record.metadata.x_request_id for record in result.raw_records
+        ) == Counter(request_ids)
         for record in result.jsonl:
             assert record.metadata.request_end_ns > record.metadata.request_start_ns
             if record.metadata.x_request_id != request_ids[0]:

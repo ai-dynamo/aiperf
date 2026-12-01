@@ -165,6 +165,20 @@ class InferenceResultParser(CommunicationMixin):
             or configured_name
         )
 
+    def _tokenizer_model_for_record(self, record: RequestRecord) -> str | None:
+        """Keep raw serving aliases separate from configured tokenizer identities."""
+        model = record.model_name
+        tokenizer_config = self.run.cfg.tokenizer
+        if (
+            record.request_info is not None
+            and record.request_info.source_kind == "inputs_json"
+            and not tokenizer_config.name
+            and model not in (tokenizer_config.resolved_names or {})
+            and all(model != item.name for item in self.model_endpoint.models.models)
+        ):
+            return self.model_endpoint.primary_model_name
+        return model
+
     async def get_tokenizer(self, model: str) -> Tokenizer:
         """Get the tokenizer for a given model or create it if it doesn't exist."""
         async with self.tokenizer_lock:
@@ -399,8 +413,10 @@ class InferenceResultParser(CommunicationMixin):
         if spec_decode_zero_step:
             engine = spec_decode_acceptance.engine
             self.debug(
-                lambda: f"Dropping zero-step {engine} spec-decode record: "
-                "the request never ran a verify step"
+                lambda: (
+                    f"Dropping zero-step {engine} spec-decode record: "
+                    "the request never ran a verify step"
+                )
             )
             spec_decode_acceptance = None
 
@@ -474,9 +490,10 @@ class InferenceResultParser(CommunicationMixin):
                 _warn_once(
                     warned,
                     f"raised:{entry.name}",
-                    lambda name=entry.name,
-                    error=error: f"Spec-decode adapter {name!r} raised during "
-                    f"detection; skipping it: {error!r}",
+                    lambda name=entry.name, error=error: (
+                        f"Spec-decode adapter {name!r} raised during "
+                        f"detection; skipping it: {error!r}"
+                    ),
                 )
         if len(matches) > 1:
             # Always a bug in AIPerf's own signatures, not in the payload: two
@@ -485,8 +502,10 @@ class InferenceResultParser(CommunicationMixin):
             _warn_once(
                 warned,
                 f"ambiguous:{','.join(claimants)}",
-                lambda: f"Ambiguous spec-decode payload claimed by {claimants}; "
-                "dropping record",
+                lambda: (
+                    f"Ambiguous spec-decode payload claimed by {claimants}; "
+                    "dropping record"
+                ),
             )
             return None
         if not matches:
@@ -496,8 +515,10 @@ class InferenceResultParser(CommunicationMixin):
             # rather than warning: on an unsupported engine it would fire for
             # every record in the run.
             _logger.debug(
-                lambda: "Spec-decode payload present but claimed by no adapter: "
-                f"{with_stats[0].spec_decode_stats!r}"
+                lambda: (
+                    "Spec-decode payload present but claimed by no adapter: "
+                    f"{with_stats[0].spec_decode_stats!r}"
+                )
             )
             return None
         return matches[0].adapt(responses)
@@ -555,7 +576,9 @@ class InferenceResultParser(CommunicationMixin):
             and tokenizer_cfg is not None
             and tokenizer_cfg.apply_chat_template
         ):
-            tokenizer = await self.get_tokenizer(request_record.model_name)
+            tokenizer = await self.get_tokenizer(
+                self._tokenizer_model_for_record(request_record)
+            )
             templated = await self._compute_chat_template_token_count(
                 tokenizer, inputs.messages
             )
@@ -568,7 +591,9 @@ class InferenceResultParser(CommunicationMixin):
         # Bare-text path: join the extracted texts with a space separator.
         if inputs.texts:
             if tokenizer is None:
-                tokenizer = await self.get_tokenizer(request_record.model_name)
+                tokenizer = await self.get_tokenizer(
+                    self._tokenizer_model_for_record(request_record)
+                )
             text_count = await self._compute_token_count(
                 tokenizer, inputs.texts, separator=" "
             )
@@ -789,7 +814,9 @@ class InferenceResultParser(CommunicationMixin):
             request_record, inputs=inputs
         )
 
-        tokenizer = await self.get_tokenizer(request_record.model_name)
+        tokenizer = await self.get_tokenizer(
+            self._tokenizer_model_for_record(request_record)
+        )
         output_texts, reasoning_texts = self._parse_output_and_reasoning_texts(
             responses
         )

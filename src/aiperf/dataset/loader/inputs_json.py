@@ -118,6 +118,7 @@ class InputsJsonPayloadLoader(BaseRawPayloadLoader):
                 turns = [
                     Turn(
                         role="user",
+                        source_kind="inputs_json",
                         raw_payload=payload,
                         model=model
                         if isinstance(model := payload.get("model"), str) and model
