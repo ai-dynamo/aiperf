@@ -261,7 +261,7 @@ class _DecisionEndpoint(BaseEndpoint):
         )
         body = response.get_json()
         _require(
-            isinstance(body, dict) and "error" not in body,
+            isinstance(body, dict) and body.get("error") is None,
             "Expected successful decision JSON",
         )
         _require(
@@ -330,7 +330,7 @@ class _DecisionEndpoint(BaseEndpoint):
                         usage[detail_key] = measured
         return ParsedResponse(
             perf_ns=response.perf_ns,
-            data=DecisionResponseData(body=deepcopy(body)),
+            data=DecisionResponseData(body=body),
             usage=usage or None,
             metadata={
                 "decision_question_count": len(answers),

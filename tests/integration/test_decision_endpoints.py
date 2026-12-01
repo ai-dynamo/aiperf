@@ -59,6 +59,7 @@ async def test_structured_replay_errors_and_non_token_metrics(
     }
     result = {
         "model": "resolved-fixture",
+        "error": None,
         "answers": [{"type": "predicate", "name": None, "probability": 0.8}],
         "usage": {"input_tokens": 10, "output_tokens": 3},
     }
@@ -92,16 +93,28 @@ async def test_structured_replay_errors_and_non_token_metrics(
                 else {"readiness": {"type": "noul", "noul": 0.8}}
             )
             return web.Response(
-                body=orjson.dumps({"model": "fixture", "answers": answer}),
+                body=orjson.dumps(
+                    {"model": "fixture", "answers": answer, "error": None}
+                ),
                 content_type="application/json",
             )
         readiness_events.append("measured-request")
         seen.append(payload)
         index = len(seen)
+        response_body = orjson.dumps(
+            {2: {}, 4: mismatched, 5: final_result}.get(index, result)
+        )
+        if index == 1:
+            response_body = (
+                response_body[:-1]
+                + b',"extra":'
+                + b"[" * 600
+                + b"0"
+                + b"]" * 600
+                + b"}"
+            )
         return web.Response(
-            body=orjson.dumps(
-                {2: {}, 4: mismatched, 5: final_result}.get(index, result)
-            ),
+            body=response_body,
             content_type="application/json",
             status=429 if index == 3 else 200,
         )
@@ -120,9 +133,9 @@ async def test_structured_replay_errors_and_non_token_metrics(
         readiness_events.append("models")
         return web.Response(
             body=orjson.dumps(
-                {"data": [{"id": "configured-alias"}]}
+                {"data": [{"id": "configured-alias"}], "error": None}
                 if dialect == "decisions"
-                else {"models": [{"name": "configured-alias"}]}
+                else {"models": [{"name": "configured-alias"}], "error": None}
             ),
             content_type="application/json",
         )
@@ -258,6 +271,13 @@ async def test_structured_replay_errors_and_non_token_metrics(
             record for record in raw_records if not record.get("error")
         ]
         assert len(successful_raw_records) == 2
+        nested = orjson.loads(successful_raw_records[0]["responses"][0]["text"])[
+            "extra"
+        ]
+        for _ in range(600):
+            assert isinstance(nested, list) and len(nested) == 1
+            nested = nested[0]
+        assert nested == 0
         assert all(
             orjson.loads(record["responses"][0]["text"])["usage"] == result["usage"]
             for record in successful_raw_records

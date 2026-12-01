@@ -138,6 +138,31 @@ def test_malformed_http_success_rejected(case, bad):
         endpoint.parse_response(create_mock_response(json_data=bad))
 
 
+@pytest.mark.parametrize(
+    "error", [None, False, 0, "", {}, [], "failure", {"message": "failure"}]
+)
+def test_nullable_decision_error_requires_null_for_success(
+    case: DecisionCase, error: Any
+) -> None:
+    endpoint, body, response = case
+    response["error"] = error
+    record = create_record(body, response)
+    wire = TextResponse(
+        perf_ns=123,
+        text=orjson.dumps(response).decode(),
+        content_type="application/json",
+    )
+    record.responses = [wire]
+    parsed = endpoint.extract_response_data(record)
+    if error is None:
+        assert record.error is None
+        assert parsed[0].data.body == response
+    else:
+        assert parsed == []
+        assert "Expected successful decision JSON" in record.error.message
+    assert record.responses == [wire]
+
+
 @pytest.mark.parametrize("value", [-0.1, 1.1, True, "0.8", float("inf"), float("nan")])
 def test_invalid_probability_rejected(case, value):
     endpoint, _, body = case
@@ -1255,17 +1280,30 @@ def test_score_range_is_independent_of_formula_tolerance(
             endpoint.parse_response(wire)
 
 
-def test_nested_response_copy_failure_is_record_error(case: DecisionCase) -> None:
+def test_nested_response_json_is_accepted_without_changing_wire(
+    case: DecisionCase,
+) -> None:
     endpoint, body, response = case
     wire = orjson.dumps(response)
     wire = wire[:-1] + b',"extra":' + b"[" * 600 + b"0" + b"]" * 600 + b"}"
-    decoded = orjson.loads(wire)
     record = create_record(body, response)
-    record.responses = [create_mock_response(json_data=decoded)]
-    assert endpoint.extract_response_data(record) == []
-    assert record.error.type == "RecursionError"
-    assert record._parsed_responses_cache == []
-    assert record.responses[0].get_json() is decoded
+    raw_response = TextResponse(
+        perf_ns=123, text=wire.decode(), content_type="application/json"
+    )
+    record.responses = [raw_response]
+    parsed = endpoint.extract_response_data(record)
+    assert record.error is None
+    assert len(parsed) == 1
+    assert parsed[0].data.body["model"] == response["model"]
+    assert parsed[0].data.body["answers"] == response["answers"]
+    nested = parsed[0].data.body["extra"]
+    for _ in range(600):
+        assert isinstance(nested, list) and len(nested) == 1
+        nested = nested[0]
+    assert nested == 0
+    assert record.responses == [raw_response]
+    assert raw_response.get_raw() == wire.decode()
+    assert record._parsed_responses_cache is parsed
 
 
 def test_openai_choice_probabilities_can_be_reordered() -> None:

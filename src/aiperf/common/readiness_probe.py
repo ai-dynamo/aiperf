@@ -112,7 +112,7 @@ def _model_in_payload(payload_text: str, model_name: str) -> bool:
         payload = orjson.loads(payload_text)
     except (orjson.JSONDecodeError, ValueError):
         return False
-    if not isinstance(payload, dict) or "error" in payload:
+    if not isinstance(payload, dict) or payload.get("error") is not None:
         return False
     return any(
         isinstance(entries := payload.get(key), list)
@@ -136,7 +136,7 @@ def _decision_probe_ready(record: Any, endpoint_type: str) -> bool:
         return False
     if (
         not isinstance(payload, dict)
-        or "error" in payload
+        or payload.get("error") is not None
         or not isinstance(payload.get("model"), str)
         or not payload["model"]
     ):

@@ -545,6 +545,8 @@ class TestSignedRejectionDiagnosisIsHonest:
     [
         param('{"data":[{"id":"served-model"}]}', True, id="openai"),
         param('{"models":[{"name":"served-model"}]}', True, id="typesafe"),
+        param('{"data":[{"id":"served-model"}],"error":null}', True, id="openai-null-error"),
+        param('{"models":[{"name":"served-model"}],"error":null}', True, id="typesafe-null-error"),
         param('{"error":{"message":"loading"},"models":[{"name":"served-model"}]}', False, id="typesafe-error"),
         param('{"error":{"message":"loading"},"data":[{"id":"served-model"}]}', False, id="openai-error"),
         param('{"data":[],"models":[{"name":"served-model"}]}', True, id="mixed-catalog"),
@@ -584,6 +586,20 @@ def decision_probe_case(request: pytest.FixtureRequest) -> tuple[str, dict, dict
             "answers": {"readiness": {"type": "noul", "noul": 0.8}},
         }
     return endpoint_type, body, response
+
+
+@pytest.mark.parametrize(
+    "error", [None, {"message": "loading"}, "loading", False, 0, ""]
+)
+def test_decision_probe_distinguishes_null_error_from_error_values(
+    decision_probe_case: tuple[str, dict, dict], error: Any
+) -> None:
+    endpoint_type, _, response = decision_probe_case
+    payload = {**response, "error": error}
+    record = _FakeReadyRecord(orjson.dumps(payload).decode())
+    assert readiness_probe._decision_probe_ready(record, endpoint_type) is (
+        error is None
+    )
 
 
 class _DecisionProbeClient(_FakeMultiClient):
