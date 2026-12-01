@@ -2051,7 +2051,6 @@ class Worker(BaseComponentService, ProcessHealthMixin):
             ],
         )
         request_info.num_choices = payload_turn.num_choices
-        request_info.tokenizer_model_name = self.model_endpoint.primary_model_name
         record = await self.inference_client.send_request(
             request_info,
             first_token_callback=first_token_callback,
@@ -2474,6 +2473,9 @@ class Worker(BaseComponentService, ProcessHealthMixin):
         source_turn = turns[-1] if turns else None
         return RequestInfo(
             model_endpoint=self.model_endpoint,
+            tokenizer_model_name=self.model_endpoint.primary_model_name
+            if self._is_payload_bytes
+            else None,
             credit_num=credit.id,
             credit_phase=credit.phase,
             phase_index=credit.phase_index,

@@ -480,6 +480,45 @@ class TestWorkerRequestLatency:
 
 @pytest.mark.asyncio
 class TestCreateRequestInfo:
+    @pytest.mark.parametrize("preformatted", [True, False])
+    @pytest.mark.parametrize("agent_depth,max_tokens_override", [(1, None), (0, 1)])
+    async def test_session_path_preserves_replay_tokenizer_hint(
+        self,
+        mock_worker: Worker,
+        sample_credit_context: CreditContext,
+        preformatted: bool,
+        agent_depth: int,
+        max_tokens_override: int | None,
+    ) -> None:
+        mock_worker._is_payload_bytes = preformatted
+        credit_context = CreditContext(
+            credit=replace(
+                sample_credit_context.credit,
+                agent_depth=agent_depth,
+                max_tokens_override=max_tokens_override,
+            ),
+            drop_perf_ns=0,
+        )
+        turn = Turn(model="fleet/serving-alias", source_kind="custom")
+        session = UserSession(
+            x_correlation_id="session-correlation",
+            num_turns=1,
+            conversation=Conversation(conversation_id="replay", turns=[turn]),
+        )
+        session.advance_turn(0)
+        assert not await mock_worker._try_payload_bytes_fast_path(
+            credit_context=credit_context,
+            x_request_id="request-id",
+            first_token_callback=None,
+        )
+        request_info = mock_worker._create_request_info(
+            x_request_id="request-id", credit_context=credit_context, session=session
+        )
+        assert request_info.tokenizer_model_name == (
+            mock_worker.model_endpoint.primary_model_name if preformatted else None
+        )
+        assert request_info.turns[-1].model == "fleet/serving-alias"
+
     async def test_create_request_info_overrides_only_outgoing_turn(self, mock_worker):
         original = Turn(max_tokens=4096)
         turns = [original]
