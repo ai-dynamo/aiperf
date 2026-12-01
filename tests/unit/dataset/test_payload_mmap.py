@@ -363,6 +363,7 @@ async def test_payload_mmap_persists_turn_scalars(tmp_path, monkeypatch):
             Turn(
                 role="user",
                 raw_payload=payload,
+                model="m",
                 max_tokens=128,
                 timestamp=42.5,
                 source_kind="coding",
@@ -381,6 +382,7 @@ async def test_payload_mmap_persists_turn_scalars(tmp_path, monkeypatch):
 
     entry = client.get_payload_turn("conv-1", 0)
     assert entry is not None
+    assert entry.model == "m"
     assert entry.max_tokens == 128
     assert entry.timestamp == 42.5
     assert entry.source_kind == "coding"
@@ -388,6 +390,7 @@ async def test_payload_mmap_persists_turn_scalars(tmp_path, monkeypatch):
     assert orjson.loads(entry.payload_bytes) == payload
 
     turn = turn_from_payload_turn(entry)
+    assert turn.model == "m"
     assert turn.max_tokens == 128
     assert turn.timestamp == 42.5
     assert turn.source_kind == "coding"
@@ -397,6 +400,7 @@ async def test_payload_mmap_persists_turn_scalars(tmp_path, monkeypatch):
     # Wire-JSON fallback recovers max_tokens when index scalars are absent
     # (legacy PayloadOffset with only offset/size).
     legacy = PayloadOffset(offset=0, size=0)
+    assert legacy.model is None
     assert legacy.max_tokens is None
     assert legacy.source_kind is None
     assert legacy.audio_duration_seconds is None

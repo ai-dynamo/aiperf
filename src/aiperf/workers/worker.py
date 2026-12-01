@@ -1986,8 +1986,10 @@ class Worker(BaseComponentService, ProcessHealthMixin):
         except Exception as error:
             if record.error is None:
                 record.error = ErrorDetails.from_exception(error)
-            credit_context.error = record.error
             self.exception(f"Error finalizing response: {error!r}")
+        if record.error is not None:
+            credit_context.error = record.error
+            credit_context.ended_on_truncation = False
         _clear_transport_eof_on_error(record, credit_context)
         await self._send_inference_result_message(record)
         credit_context.record_emitted = True
@@ -2040,6 +2042,7 @@ class Worker(BaseComponentService, ProcessHealthMixin):
             turns=[
                 Turn(
                     role="user",
+                    model=payload_turn.model,
                     max_tokens=payload_turn.max_tokens,
                     timestamp=payload_turn.timestamp,
                     source_kind=payload_turn.source_kind,
@@ -2057,13 +2060,19 @@ class Worker(BaseComponentService, ProcessHealthMixin):
             transport_eof_callback=self._make_transport_eof_callback(credit_context),
         )
         _clear_transport_eof_on_error(record, credit_context)
-        self._populate_response_metrics(credit_context, record)
-        self._detect_ended_on_truncation(credit_context, record)
+        try:
+            self._populate_response_metrics(credit_context, record)
+            self._detect_ended_on_truncation(credit_context, record)
+        except Exception as error:
+            if record.error is None:
+                record.error = ErrorDetails.from_exception(error)
+            self.exception(f"Error finalizing response: {error!r}")
+        if record.error is not None:
+            credit_context.error = record.error
+            credit_context.ended_on_truncation = False
         _clear_transport_eof_on_error(record, credit_context)
         await self._send_inference_result_message(record)
         credit_context.record_emitted = True
-        if record.error is not None:
-            credit_context.error = record.error
         return True
 
     def _process_responses_for_record(
@@ -2111,7 +2120,6 @@ class Worker(BaseComponentService, ProcessHealthMixin):
             capture_assistant_turn=session.should_store_response(),
         )
         self._populate_response_metrics(credit_context, record, parsed_responses)
-        self._detect_ended_on_truncation(credit_context, record)
         if record.error is not None:
             credit_context.error = record.error
             return
@@ -2139,6 +2147,9 @@ class Worker(BaseComponentService, ProcessHealthMixin):
                 and request_info is not None
                 and compute_stored_flag(request_info)
             )
+        self._detect_ended_on_truncation(credit_context, record)
+        if record.has_error:
+            return
         if assistant_turn is not None:
             session.store_response(assistant_turn)
         if extract_response_id:

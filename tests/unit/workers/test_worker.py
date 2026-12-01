@@ -1107,6 +1107,7 @@ class TestPayloadBytesFastPath:
         payload = b'{"messages":[{"role":"user","content":"hi"}],"max_tokens":64}'
         mock_worker._dataset_client.get_payload_turn.return_value = PayloadTurnData(
             payload_bytes=payload,
+            model="payload-model",
             max_tokens=64,
             timestamp=1234.5,
             source_kind="coding",
@@ -1132,6 +1133,7 @@ class TestPayloadBytesFastPath:
         sent_request_info = mock_worker.inference_client.send_request.call_args.args[0]
         assert sent_request_info.payload_bytes == payload
         assert len(sent_request_info.turns) == 1
+        assert sent_request_info.turns[0].model == "payload-model"
         assert sent_request_info.turns[0].max_tokens == 64
         assert sent_request_info.turns[0].timestamp == 1234.5
         assert sent_request_info.turns[0].source_kind == "coding"
@@ -1147,6 +1149,7 @@ class TestPayloadBytesFastPath:
         mock_worker._dataset_client = AsyncMock()
         mock_worker._dataset_client.get_payload_turn.return_value = PayloadTurnData(
             payload_bytes=b'{"max_completion_tokens":32,"messages":[]}',
+            model="session-model",
             max_tokens=32,
             timestamp=99,
             source_kind="math",
@@ -1160,6 +1163,7 @@ class TestPayloadBytesFastPath:
         )
 
         assert len(conversation.turns) == 1
+        assert conversation.turns[0].model == "session-model"
         assert conversation.turns[0].max_tokens == 32
         assert conversation.turns[0].timestamp == 99
         assert conversation.turns[0].source_kind == "math"
@@ -1198,7 +1202,12 @@ class TestFinalizeSessionResponseChaining:
         request.payload_bytes = b'{"model":"test-model","messages":[]}'
         response = {
             "object": "chat.completion",
-            "choices": [{"message": {"role": "assistant", "content": "OK"}}],
+            "choices": [
+                {
+                    "message": {"role": "assistant", "content": "OK"},
+                    "finish_reason": "length",
+                }
+            ],
         }
         record = RequestRecord(
             request_info=request,
@@ -1242,6 +1251,7 @@ class TestFinalizeSessionResponseChaining:
             param("malformed-chat", id="malformed-chat"),
             param("store-response", id="store-response"),
             param("extract-id", id="extract-id"),
+            param("stored-flag", id="stored-flag"),
             param("metrics", id="metrics"),
             param("truncation", id="truncation"),
             param("partial-error", id="partial-error"),
@@ -1260,6 +1270,7 @@ class TestFinalizeSessionResponseChaining:
         sample_credit_context.credit = replace(
             sample_credit_context.credit, num_turns=2
         )
+        mock_worker._end_conversation_on_truncation = True
         session.num_turns = 2
         session.conversation.turns = [
             *session.conversation.turns,
@@ -1295,6 +1306,7 @@ class TestFinalizeSessionResponseChaining:
                     mock_worker.inference_client.endpoint,
                     "extract_response_id",
                 ),
+                "stored-flag": (endpoint, "stored_history_has_system_prompt"),
                 "metrics": (mock_worker, "_populate_response_metrics"),
                 "truncation": (mock_worker, "_detect_ended_on_truncation"),
             }[failure]
@@ -1331,6 +1343,8 @@ class TestFinalizeSessionResponseChaining:
         assert returned.call_args.args[0].transport_eof_perf_ns == (
             250 if failure == "success" else None
         )
+        assert sample_credit_context.ended_on_truncation == (failure == "success")
+        assert returned.call_args.args[0].ended_on_truncation == (failure == "success")
         assert session.previous_response_id == (
             "resp_new" if failure == "success" else "resp_good"
         )
@@ -1425,6 +1439,116 @@ class TestFinalizeSessionResponseChaining:
         assert returned.call_args.args[0].transport_eof_perf_ns == (
             None if malformed else 250
         )
+
+    @pytest.mark.parametrize(
+        "failure", [param("malformed-chat", id="malformed-chat"), param("metrics", id="metrics"), param("truncation", id="truncation"), param("transport-error", id="preserve-transport-error")]
+    )  # fmt: skip
+    async def test_raw_processing_failure_preserves_original_record(
+        self,
+        mock_worker: Worker,
+        sample_credit_context: CreditContext,
+        monkeypatch: pytest.MonkeyPatch,
+        failure: str,
+    ) -> None:
+        _, record, emitted, returned = self._prepare_session_result(
+            mock_worker, monkeypatch, sample_credit_context
+        )
+        mock_worker._is_payload_bytes = True
+        mock_worker._dataset_client = AsyncMock()
+        mock_worker._dataset_client.get_payload_turn.return_value = PayloadTurnData(
+            payload_bytes=record.request_info.payload_bytes
+        )
+        monkeypatch.setattr(
+            mock_worker,
+            "_try_payload_bytes_fast_path",
+            Worker._try_payload_bytes_fast_path.__get__(mock_worker),
+        )
+        record.request_info.num_choices = 1
+        transport_error = ErrorDetails(
+            code=503, type="TransportError", message="upstream unavailable"
+        )
+        if failure == "malformed-chat":
+            response = {
+                "object": "chat.completion",
+                "choices": [{"message": {"role": "assistant", "tool_calls": [None]}}],
+            }
+            record.responses = [
+                TextResponse(perf_ns=200, text=orjson.dumps(response).decode())
+            ]
+        else:
+            if failure == "transport-error":
+                record.error = transport_error
+            method = (
+                "_detect_ended_on_truncation"
+                if failure == "truncation"
+                else "_populate_response_metrics"
+            )
+            monkeypatch.setattr(
+                mock_worker, method, Mock(side_effect=RuntimeError(failure))
+            )
+        original = record.model_dump(exclude={"error", "response_body_eof_perf_ns"})
+
+        await mock_worker._on_credit_drop_message_task(sample_credit_context)
+
+        emitted.assert_called_once_with(record)
+        assert emitted.call_args.args[0] is record
+        assert (
+            record.model_dump(exclude={"error", "response_body_eof_perf_ns"})
+            == original
+        )
+        assert record.error is not None
+        if failure == "transport-error":
+            assert record.error is transport_error
+        assert sample_credit_context.error is record.error
+        assert record.response_body_eof_perf_ns is None
+        assert sample_credit_context.transport_eof_perf_ns is None
+        assert sample_credit_context.ended_on_truncation is False
+        assert sample_credit_context.record_emitted is True
+        assert (
+            mock_worker.task_stats.total,
+            mock_worker.task_stats.completed,
+            mock_worker.task_stats.failed,
+        ) == (1, 0, 1)
+        returned.assert_awaited_once()
+        assert returned.call_args.args[0].error == str(record.error)
+        assert returned.call_args.args[0].ended_on_truncation is False
+        assert returned.call_args.args[0].transport_eof_perf_ns is None
+
+    @pytest.mark.parametrize(
+        "stage", [param("_populate_response_metrics", id="metrics"), param("_detect_ended_on_truncation", id="truncation")]
+    )  # fmt: skip
+    async def test_raw_processing_cancellation_propagates(
+        self,
+        mock_worker: Worker,
+        sample_credit_context: CreditContext,
+        monkeypatch: pytest.MonkeyPatch,
+        stage: str,
+    ) -> None:
+        _, record, emitted, _ = self._prepare_session_result(
+            mock_worker, monkeypatch, sample_credit_context
+        )
+        mock_worker._is_payload_bytes = True
+        mock_worker._dataset_client = AsyncMock()
+        mock_worker._dataset_client.get_payload_turn.return_value = PayloadTurnData(
+            payload_bytes=record.request_info.payload_bytes
+        )
+        monkeypatch.setattr(
+            mock_worker, stage, Mock(side_effect=asyncio.CancelledError())
+        )
+
+        with pytest.raises(asyncio.CancelledError):
+            await Worker._try_payload_bytes_fast_path(
+                mock_worker, sample_credit_context, "x-req", None
+            )
+
+        emitted.assert_not_called()
+        assert record.error is None
+        assert sample_credit_context.record_emitted is False
+        assert (
+            mock_worker.task_stats.total,
+            mock_worker.task_stats.completed,
+            mock_worker.task_stats.failed,
+        ) == (1, 0, 0)
 
     async def test_session_finalization_failure_preserves_transport_error(
         self,

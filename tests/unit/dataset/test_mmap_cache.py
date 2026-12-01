@@ -669,17 +669,22 @@ class TestLookupAndPopulate:
         manifest_path.write_bytes(orjson.dumps(raw))
         assert mmap_cache.lookup("oldver", compressed=False) is None
 
-    def test_lookup_rejects_pre_overlap_frontier_manifest(self, tmp_path: Path) -> None:
+    @pytest.mark.parametrize(
+        "old_version", [param(22, id="pre-overlap-frontier"), param(29, id="missing-model-attribution")],
+    )  # fmt: skip
+    def test_lookup_rejects_stale_content_manifest(
+        self, tmp_path: Path, old_version: int
+    ) -> None:
         cache_root = mmap_cache.cache_dir()
         _populate_entry(cache_root, cache_key="pre-overlap-frontier")
         manifest_path = (
             cache_root / "pre-overlap-frontier" / mmap_cache.MANIFEST_FILENAME
         )
         raw = orjson.loads(manifest_path.read_bytes())
-        raw["version"] = 22
+        raw["version"] = old_version
         manifest_path.write_bytes(orjson.dumps(raw))
 
-        assert mmap_cache.MANIFEST_VERSION == 29
+        assert old_version < mmap_cache.MANIFEST_VERSION
         assert mmap_cache.lookup("pre-overlap-frontier", compressed=False) is None
 
     def test_lookup_compressed_mismatch_returns_none(self, tmp_path: Path) -> None:

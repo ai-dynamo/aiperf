@@ -49,9 +49,9 @@ async def test_structured_replay_errors_and_non_token_metrics(
         "questions": [{"type": "predicate", "instructions": "Useful?"}],
     }
     result = {
-        "model": "fixture",
+        "model": "resolved-fixture",
         "answers": [{"type": "predicate", "name": None, "probability": 0.8}],
-        "usage": {"input_tokens": 10, "output_tokens": 0},
+        "usage": {"input_tokens": 10, "output_tokens": 3},
     }
     if dialect == "systemone":
         body = {
@@ -100,9 +100,9 @@ async def test_structured_replay_errors_and_non_token_metrics(
     async def list_models(request: web.Request) -> web.Response:
         return web.Response(
             body=orjson.dumps(
-                {"data": [{"id": "fixture"}]}
+                {"data": [{"id": "configured-alias"}]}
                 if dialect == "decisions"
-                else {"models": [{"name": "fixture"}]}
+                else {"models": [{"name": "configured-alias"}]}
             ),
             content_type="application/json",
         )
@@ -122,7 +122,7 @@ async def test_structured_replay_errors_and_non_token_metrics(
         command = [
             "profile",
             "--model",
-            "fixture",
+            "configured-alias",
             "--endpoint-type",
             dialect,
             "--url",
@@ -201,6 +201,11 @@ async def test_structured_replay_errors_and_non_token_metrics(
         assert all(record["payload"] == body for record in raw_records)
         assert all(
             orjson.loads(record["responses"][0]["text"])["usage"] == result["usage"]
+            for record in raw_records
+            if not record.get("error")
+        )
+        assert all(
+            orjson.loads(record["responses"][0]["text"])["model"] == "resolved-fixture"
             for record in raw_records
             if not record.get("error")
         )

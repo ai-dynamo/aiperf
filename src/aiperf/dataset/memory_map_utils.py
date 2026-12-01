@@ -252,6 +252,7 @@ class MemoryMapDatasetBackingStore(AIPerfLifecycleMixin):
                         PayloadOffset(
                             offset=offset,
                             size=size,
+                            model=turn.model,
                             max_tokens=_resolve_turn_max_tokens(turn),
                             timestamp=turn.timestamp,
                             source_kind=turn.source_kind,
@@ -543,6 +544,10 @@ class PayloadOffset(AIPerfBaseModel):
 
     offset: int = Field(ge=0, description="Byte offset where payload data starts")
     size: int = Field(ge=0, description="Size of the payload data in bytes")
+    model: str | None = Field(
+        default=None,
+        description="Requested model name from Turn.model for record attribution.",
+    )
     max_tokens: int | None = Field(
         default=None,
         ge=1,
@@ -608,6 +613,8 @@ class PayloadTurnData:
     source_kind: str | None = None
     audio_duration_seconds: float | None = None
     num_choices: int = 1
+    model: str | None = None
+    """Requested model name retained without decoding payload bytes."""
 
 
 def max_tokens_from_wire_payload(payload: dict[str, Any] | None) -> int | None:
@@ -662,6 +669,7 @@ def turn_from_payload_turn(entry: PayloadTurnData) -> Turn:
         max_tokens = max_tokens_from_wire_payload(raw_payload)
     return Turn(
         role="user",
+        model=entry.model,
         raw_payload=raw_payload,
         max_tokens=max_tokens,
         timestamp=entry.timestamp,
@@ -926,7 +934,7 @@ class MemoryMapDatasetClient:
     ) -> PayloadTurnData | None:
         """Get payload bytes plus turn scalars for a specific turn.
 
-        Scalars (``max_tokens``, ``timestamp``, ``source_kind``,
+        Scalars (``model``, ``max_tokens``, ``timestamp``, ``source_kind``,
         ``audio_duration_seconds``) are restored from the index when present.
         When ``max_tokens`` is missing (legacy indexes or turns
         that never set it on the Turn), it is recovered from wire JSON keys
@@ -960,6 +968,7 @@ class MemoryMapDatasetClient:
             )
         return PayloadTurnData(
             payload_bytes=payload_bytes,
+            model=offset_info.model,
             max_tokens=max_tokens,
             timestamp=offset_info.timestamp,
             source_kind=offset_info.source_kind,

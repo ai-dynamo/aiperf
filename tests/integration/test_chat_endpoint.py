@@ -51,8 +51,12 @@ class TestChatEndpoint:
         assert result.request_count == defaults.request_count
         assert result.has_streaming_metrics
 
+    @pytest.mark.parametrize("preformat_payloads", ["false", "true"])
     async def test_parser_failure_preserves_transport_record(
-        self, cli: AIPerfCLI, monkeypatch: pytest.MonkeyPatch
+        self,
+        cli: AIPerfCLI,
+        monkeypatch: pytest.MonkeyPatch,
+        preformat_payloads: str,
     ) -> None:
         request_ids: list[str] = []
 
@@ -79,7 +83,7 @@ class TestChatEndpoint:
             await web.TCPSite(server, "127.0.0.1", 0).start()
             port = server.addresses[0][1]
             monkeypatch.setenv("HF_HUB_OFFLINE", "1")
-            monkeypatch.setenv("AIPERF_DATASET_PREFORMAT_PAYLOADS", "false")
+            monkeypatch.setenv("AIPERF_DATASET_PREFORMAT_PAYLOADS", preformat_payloads)
             result = await cli.run(
                 f"""
                 aiperf profile --model fixture --endpoint-type chat
