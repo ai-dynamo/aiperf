@@ -60,13 +60,18 @@ async def test_structured_replay_errors_and_non_token_metrics(
         mismatched["answers"] = {"wrong": result["answers"]["q"]}
     else:
         mismatched["answers"][0]["name"] = "wrong"
+    final_result = deepcopy(result)
+    if dialect == "decisions":
+        final_result["answers"] = [{"type": "refusal", "name": None}]
     seen = []
 
     async def handle(request: web.Request) -> web.Response:
         seen.append(await request.json(loads=orjson.loads))
         index = len(seen)
         return web.Response(
-            body=orjson.dumps({2: {}, 4: mismatched}.get(index, result)),
+            body=orjson.dumps(
+                {2: {}, 4: mismatched, 5: final_result}.get(index, result)
+            ),
             content_type="application/json",
             status=429 if index == 3 else 200,
         )
@@ -105,12 +110,14 @@ async def test_structured_replay_errors_and_non_token_metrics(
             "--ui",
             "simple",
             "--no-gpu-telemetry",
+            "--use-server-token-count",
         ]
         if export_level is not None:
             command.extend(["--export-level", export_level])
         monkeypatch.setenv("HF_HUB_OFFLINE", "1")
         monkeypatch.setenv("TRANSFORMERS_OFFLINE", "1")
         monkeypatch.delenv("AIPERF_RECORD_STRIP_PAYLOAD_BYTES", raising=False)
+        monkeypatch.delenv("AIPERF_ENDPOINT_REQUEST_ID_FIELD", raising=False)
         run = await aiperf_runner(command, 120)
         output = run.stdout + run.stderr
         await asyncio.to_thread((tmp_path / "aiperf.log").write_text, output)
@@ -139,6 +146,8 @@ async def test_structured_replay_errors_and_non_token_metrics(
         assert not {
             "time_to_first_token",
             "inter_token_latency",
+            "input_sequence_length",
+            "output_sequence_length",
         }.intersection(record.get("metrics", {}))
     summary = orjson.loads(
         await asyncio.to_thread(
@@ -155,6 +164,11 @@ async def test_structured_replay_errors_and_non_token_metrics(
         raw_records = [orjson.loads(line) for line in raw_exported.splitlines()]
         assert len(raw_records) == 5
         assert all(record["payload"] == body for record in raw_records)
+        assert all(
+            orjson.loads(record["responses"][0]["text"])["usage"] == result["usage"]
+            for record in raw_records
+            if not record.get("error")
+        )
         mismatch_record = next(
             record
             for record in raw_records
@@ -162,3 +176,9 @@ async def test_structured_replay_errors_and_non_token_metrics(
         )
         assert mismatch_record["status"] == 200
         assert orjson.loads(mismatch_record["responses"][0]["text"]) == mismatched
+        if dialect == "decisions":
+            assert any(
+                not record.get("error")
+                and orjson.loads(record["responses"][0]["text"]) == final_result
+                for record in raw_records
+            )

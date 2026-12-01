@@ -83,7 +83,10 @@ class TestRecordPayloadBytesRequired:
             param("systemone", id="systemone"),
         ],
     )  # fmt: skip
-    def test_decision_validation_requires_payload(self, endpoint_type: str) -> None:
+    def test_decision_validation_requires_payload(
+        self, endpoint_type: str, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setattr(Environment.RECORD, "STRIP_PAYLOAD_BYTES", None)
         run = _make_run(endpoint_type=endpoint_type, use_server_token_count=True)
         assert record_payload_bytes_required(run.cfg, _model_endpoint(run)) is True
 
