@@ -1979,8 +1979,16 @@ class Worker(BaseComponentService, ProcessHealthMixin):
             credit_context, request_info, first_token_callback
         )
 
-        self._finalize_session_response(session, credit_context, record, request_info)
-        self._detect_ended_on_truncation(credit_context, record)
+        try:
+            self._finalize_session_response(
+                session, credit_context, record, request_info
+            )
+            self._detect_ended_on_truncation(credit_context, record)
+        except Exception as error:
+            if record.error is None:
+                record.error = ErrorDetails.from_exception(error)
+            credit_context.error = record.error
+            self.exception(f"Error finalizing response: {error!r}")
         await self._send_inference_result_message(record)
         credit_context.record_emitted = True
 

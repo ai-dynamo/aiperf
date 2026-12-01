@@ -29,6 +29,7 @@ from aiperf.config.phases import ConcurrencyPhase
 from aiperf.credit.structs import Credit, CreditContext
 from aiperf.dataset.memory_map_utils import PayloadTurnData
 from aiperf.endpoints.decisions import OpenAIDecisionsEndpoint, SystemOneEndpoint
+from aiperf.endpoints.openai_chat import ChatEndpoint
 from aiperf.endpoints.openai_responses import ResponsesEndpoint
 from aiperf.plugin.enums import EndpointType
 from aiperf.workers.session_manager import UserSession
@@ -1183,6 +1184,158 @@ class TestFinalizeSessionResponseChaining:
             conversation=conv,
             context_mode=ConversationContextMode.DELTAS_WITHOUT_RESPONSES,
         )
+
+    def _prepare_session_result(
+        self, mock_worker: Worker, monkeypatch: pytest.MonkeyPatch
+    ) -> tuple[UserSession, RequestRecord, Mock, AsyncMock]:
+        endpoint = ChatEndpoint(create_model_endpoint(EndpointType.CHAT))
+        session = self._chaining_session()
+        request = create_request_info(endpoint.model_endpoint)
+        request.payload_bytes = b'{"model":"test-model","messages":[]}'
+        response = {
+            "object": "chat.completion",
+            "choices": [{"message": {"role": "assistant", "content": "OK"}}],
+        }
+        record = RequestRecord(
+            request_info=request,
+            status=200,
+            timestamp_ns=1001,
+            start_perf_ns=100,
+            end_perf_ns=300,
+            responses=[TextResponse(perf_ns=200, text=orjson.dumps(response).decode())],
+        )
+        monkeypatch.setattr(mock_worker.inference_client, "endpoint", endpoint)
+        monkeypatch.setattr(
+            mock_worker.inference_client, "send_request", AsyncMock(return_value=record)
+        )
+        monkeypatch.setattr(
+            mock_worker.session_manager, "get", Mock(return_value=session)
+        )
+        monkeypatch.setattr(
+            mock_worker, "_create_request_info", Mock(return_value=request)
+        )
+        monkeypatch.setattr(
+            mock_worker, "_try_payload_bytes_fast_path", AsyncMock(return_value=False)
+        )
+        emitted = Mock(wraps=mock_worker._send_inference_result_message)
+        monkeypatch.setattr(mock_worker, "_send_inference_result_message", emitted)
+        monkeypatch.setattr(
+            mock_worker.inference_results_push_client, "push", AsyncMock()
+        )
+        returned = AsyncMock()
+        monkeypatch.setattr(mock_worker.credit_return_push_client, "send", returned)
+        return session, record, emitted, returned
+
+    @pytest.mark.parametrize(
+        "failure",
+        [
+            param("malformed-chat", id="malformed-chat"),
+            param("store-response", id="store-response"),
+            param("extract-id", id="extract-id"),
+            param("metrics", id="metrics"),
+            param("truncation", id="truncation"),
+        ],
+    )  # fmt: skip
+    async def test_session_finalization_failure_preserves_transport_record(
+        self,
+        mock_worker: Worker,
+        sample_credit_context: CreditContext,
+        monkeypatch: pytest.MonkeyPatch,
+        failure: str,
+    ) -> None:
+        session, record, emitted, returned = self._prepare_session_result(
+            mock_worker, monkeypatch
+        )
+        if failure == "malformed-chat":
+            response = {
+                "object": "chat.completion",
+                "choices": [{"message": {"role": "assistant", "tool_calls": [None]}}],
+            }
+            record.responses = [
+                TextResponse(perf_ns=200, text=orjson.dumps(response).decode())
+            ]
+        else:
+            target, method = {
+                "store-response": (session, "store_response"),
+                "extract-id": (
+                    mock_worker.inference_client.endpoint,
+                    "extract_response_id",
+                ),
+                "metrics": (mock_worker, "_populate_response_metrics"),
+                "truncation": (mock_worker, "_detect_ended_on_truncation"),
+            }[failure]
+            monkeypatch.setattr(target, method, Mock(side_effect=RuntimeError(failure)))
+        original = record.model_dump(exclude={"error"})
+
+        await mock_worker._on_credit_drop_message_task(sample_credit_context)
+
+        emitted.assert_called_once_with(record)
+        assert emitted.call_args.args[0] is record
+        assert record.model_dump(exclude={"error"}) == original
+        assert record.error is not None
+        assert sample_credit_context.error is record.error
+        assert sample_credit_context.record_emitted is True
+        assert (
+            mock_worker.task_stats.total,
+            mock_worker.task_stats.completed,
+            mock_worker.task_stats.failed,
+        ) == (1, 0, 1)
+        returned.assert_awaited_once()
+        assert returned.call_args.args[0].error == str(record.error)
+
+    async def test_session_finalization_failure_preserves_transport_error(
+        self,
+        mock_worker: Worker,
+        sample_credit_context: CreditContext,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        _, record, emitted, returned = self._prepare_session_result(
+            mock_worker, monkeypatch
+        )
+        error = ErrorDetails(
+            code=503, type="TransportError", message="upstream unavailable"
+        )
+        record.error = error
+        monkeypatch.setattr(
+            mock_worker,
+            "_finalize_session_response",
+            Mock(side_effect=RuntimeError("finalization failed")),
+        )
+
+        await mock_worker._on_credit_drop_message_task(sample_credit_context)
+
+        assert emitted.call_count == 1
+        assert emitted.call_args.args[0] is record
+        assert record.error is error
+        assert sample_credit_context.error is error
+        assert returned.call_args.args[0].error == str(error)
+        assert (
+            mock_worker.task_stats.total,
+            mock_worker.task_stats.completed,
+            mock_worker.task_stats.failed,
+        ) == (1, 0, 1)
+
+    async def test_session_finalization_cancellation_propagates(
+        self,
+        mock_worker: Worker,
+        sample_credit_context: CreditContext,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        _, record, emitted, _ = self._prepare_session_result(mock_worker, monkeypatch)
+        monkeypatch.setattr(
+            mock_worker,
+            "_finalize_session_response",
+            Mock(side_effect=asyncio.CancelledError()),
+        )
+
+        with pytest.raises(asyncio.CancelledError):
+            await mock_worker._process_credit_with_session(
+                sample_credit_context, "x-req", "test-corr", None
+            )
+
+        emitted.assert_not_called()
+        assert record.error is None
+        assert sample_credit_context.record_emitted is False
 
     @pytest.mark.parametrize("dialect", ["decisions", "systemone"])
     @pytest.mark.parametrize("malformed", [False, True])
