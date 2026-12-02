@@ -4,34 +4,116 @@
 """Real AIPerf processes against CPU-only loopback decision fixtures."""
 
 import asyncio
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from copy import deepcopy
 from pathlib import Path
+from typing import Any
 
 import orjson
 import pytest
+import pytest_asyncio
 from aiohttp import web
 from pytest import param
 
 from tests.harness.utils import AIPerfRunnerFn
 
 
+@pytest.fixture
+def decision_payload(dialect: str) -> dict[str, Any]:
+    if dialect == "systemone":
+        return {
+            "model": "fixture",
+            "state": "evidence",
+            "questions": {"q": {"type": "noul", "instructions": "Useful?"}},
+        }
+    return {
+        "model": "fixture",
+        "input": "evidence",
+        "questions": [{"type": "predicate", "instructions": "Useful?"}],
+    }
+
+
+@pytest.fixture
+def decision_result(dialect: str) -> dict[str, Any]:
+    return {
+        "model": "resolved-fixture",
+        "error": None,
+        "answers": (
+            {"q": {"type": "noul", "noul": 0.8}}
+            if dialect == "systemone"
+            else [{"type": "predicate", "name": None, "probability": 0.8}]
+        ),
+        "usage": {"input_tokens": 10, "output_tokens": 3},
+    }
+
+
+@pytest_asyncio.fixture
+async def decision_command(
+    tmp_path: Path,
+    dialect: str,
+    decision_payload: dict[str, Any],
+    monkeypatch: pytest.MonkeyPatch,
+) -> list[str]:
+    dataset = tmp_path / "payload.json"
+    await asyncio.to_thread(
+        dataset.write_bytes,
+        orjson.dumps(
+            {"data": [{"session_id": "fixture", "payloads": [decision_payload]}]}
+        ),
+    )
+    monkeypatch.setenv("HF_HUB_OFFLINE", "1")
+    monkeypatch.setenv("TRANSFORMERS_OFFLINE", "1")
+    monkeypatch.delenv("AIPERF_RECORD_STRIP_PAYLOAD_BYTES", raising=False)
+    monkeypatch.delenv("AIPERF_ENDPOINT_REQUEST_ID_FIELD", raising=False)
+    return [
+        "profile",
+        "--model",
+        "configured-alias",
+        "--endpoint-type",
+        dialect,
+        "--input-file",
+        str(dataset),
+        "--custom-dataset-type",
+        "inputs_json",
+        "--concurrency",
+        "1",
+        "--workers-max",
+        "1",
+        "--ui",
+        "simple",
+        "--no-gpu-telemetry",
+        "--use-server-token-count",
+    ]
+
+
+@asynccontextmanager
+async def decision_server(app: web.Application) -> AsyncIterator[str]:
+    runner = web.AppRunner(app)
+    await runner.setup()
+    try:
+        site = web.TCPSite(runner, "127.0.0.1", 0)
+        await site.start()
+        yield f"http://127.0.0.1:{runner.addresses[0][1]}"
+    finally:
+        await runner.cleanup()
+
+
 @pytest.mark.integration
 @pytest.mark.asyncio
-@pytest.mark.parametrize("wait_mode,base_path,custom_endpoint,export_level", [
-    param(None, "", None, None, id="no-readiness"),
-    param("both", "", None, None, id="model-and-inference-readiness"),
-    param("both", "/v1", None, None, id="version-base-readiness"),
-    param("both", "/v1/{dialect}", None, None, id="complete-endpoint-readiness"),
-    param("both", "/v1/{dialect}", "", None, id="empty-override-rejected"),
-    param("both", "/v1/{dialect}", "/", None, id="root-override-readiness"),
-    param("both", "/gateway/v1/tenant/v1/{dialect}", "/", None, id="nested-gateway-root-override-readiness"),
-    param("both", "/tenant/v1/evaluate", "/", None, id="custom-root-override-readiness"),
-    param("both", "/tenant/v1/evaluate", "/v1/evaluate", None, id="custom-endpoint-readiness"),
-    param("both", "/tenant/v1/evaluate", "/tenant/v1/evaluate", None, id="full-custom-endpoint-readiness"),
-    param("both", "/tenant", "/v1/team/v1/evaluate", None, id="versioned-custom-base-readiness"),
-    param("both", "/tenant/v1/team/v1/evaluate", "/v1/team/v1/evaluate", None, id="versioned-custom-complete-readiness"),
-    param(None, "", None, "raw", id="raw-export-no-readiness"),
-    param("both", "", None, "raw", id="raw-export-model-and-inference-readiness"),
+@pytest.mark.parametrize("wait_mode,base_path,custom_endpoint", [
+    param(None, "", None, id="no-readiness"),
+    param("both", "", None, id="model-and-inference-readiness"),
+    param("both", "/v1", None, id="version-base-readiness"),
+    param("both", "/v1/{dialect}", None, id="complete-endpoint-readiness"),
+    param("both", "/v1/{dialect}", "", id="empty-override-rejected"),
+    param("both", "/v1/{dialect}", "/", id="root-override-readiness"),
+    param("both", "/gateway/v1/tenant/v1/{dialect}", "/", id="nested-gateway-root-override-readiness"),
+    param("both", "/tenant/v1/evaluate", "/", id="custom-root-override-readiness"),
+    param("both", "/tenant/v1/evaluate", "/v1/evaluate", id="custom-endpoint-readiness"),
+    param("both", "/tenant/v1/evaluate", "/tenant/v1/evaluate", id="full-custom-endpoint-readiness"),
+    param("both", "/tenant", "/v1/team/v1/evaluate", id="versioned-custom-base-readiness"),
+    param("both", "/tenant/v1/team/v1/evaluate", "/v1/team/v1/evaluate", id="versioned-custom-complete-readiness"),
 ])  # fmt: skip
 @pytest.mark.parametrize(
     "dialect",
@@ -40,42 +122,17 @@ from tests.harness.utils import AIPerfRunnerFn
         param("systemone", id="systemone"),
     ],
 )  # fmt: skip
-async def test_structured_replay_errors_and_non_token_metrics(
+async def test_decision_url_readiness_routes(
     tmp_path: Path,
     dialect: str,
-    export_level: str | None,
     wait_mode: str | None,
     base_path: str,
     custom_endpoint: str | None,
+    decision_payload: dict[str, Any],
+    decision_result: dict[str, Any],
+    decision_command: list[str],
     aiperf_runner: AIPerfRunnerFn,
-    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    body = {
-        "model": "fixture",
-        "input": "evidence",
-        "questions": [{"type": "predicate", "instructions": "Useful?"}],
-    }
-    result = {
-        "model": "resolved-fixture",
-        "error": None,
-        "answers": [{"type": "predicate", "name": None, "probability": 0.8}],
-        "usage": {"input_tokens": 10, "output_tokens": 3},
-    }
-    if dialect == "systemone":
-        body = {
-            "model": "fixture",
-            "state": "evidence",
-            "questions": {"q": {"type": "noul", "instructions": "Useful?"}},
-        }
-        result["answers"] = {"q": {"type": "noul", "noul": 0.8}}
-    mismatched = deepcopy(result)
-    if dialect == "systemone":
-        mismatched["answers"] = {"wrong": result["answers"]["q"]}
-    else:
-        mismatched["answers"][0]["name"] = "wrong"
-    final_result = deepcopy(result)
-    if dialect == "decisions":
-        final_result["answers"] = [{"type": "refusal", "name": None}]
     seen = []
     probes = []
     readiness_events: list[str] = []
@@ -101,23 +158,9 @@ async def test_structured_replay_errors_and_non_token_metrics(
             )
         readiness_events.append("measured-request")
         seen.append(payload)
-        index = len(seen)
-        response_body = orjson.dumps(
-            {2: {}, 4: mismatched, 5: final_result}.get(index, result)
-        )
-        if index == 1:
-            response_body = (
-                response_body[:-1]
-                + b',"extra":'
-                + b"[" * 600
-                + b"0"
-                + b"]" * 600
-                + b"}"
-            )
         return web.Response(
-            body=response_body,
+            body=orjson.dumps(decision_result),
             content_type="application/json",
-            status=429 if index == 3 else 200,
         )
 
     app = web.Application()
@@ -154,52 +197,20 @@ async def test_structured_replay_errors_and_non_token_metrics(
         "/tenant/v1/models" if has_custom_path else gateway_prefix + "/v1/models"
     )
     app.router.add_get(models_path, list_models)
-    runner = web.AppRunner(app)
-    await runner.setup()
-    try:
-        site = web.TCPSite(runner, "127.0.0.1", 0)
-        await site.start()
-        port = runner.addresses[0][1]
-        dataset = tmp_path / "payload.json"
-        await asyncio.to_thread(
-            dataset.write_bytes,
-            orjson.dumps({"data": [{"session_id": "fixture", "payloads": [body]}]}),
-        )
+    async with decision_server(app) as url:
         command = [
-            "profile",
-            "--model",
-            "configured-alias",
-            "--endpoint-type",
-            dialect,
+            *decision_command,
             "--url",
-            f"http://127.0.0.1:{port}" + base_path.format(dialect=dialect),
-            "--input-file",
-            str(dataset),
-            "--custom-dataset-type",
-            "inputs_json",
+            url + base_path.format(dialect=dialect),
             "--request-count",
-            "5",
-            "--concurrency",
             "1",
-            "--workers-max",
-            "1",
-            "--ui",
-            "simple",
-            "--no-gpu-telemetry",
-            "--use-server-token-count",
         ]
-        if export_level is not None:
-            command.extend(["--export-level", export_level])
         if custom_endpoint is not None:
             command.extend(["--custom-endpoint", custom_endpoint])
         if wait_mode is not None:
             command.extend(
                 ["--wait-for-model-timeout", "10", "--wait-for-model-mode", wait_mode]
             )
-        monkeypatch.setenv("HF_HUB_OFFLINE", "1")
-        monkeypatch.setenv("TRANSFORMERS_OFFLINE", "1")
-        monkeypatch.delenv("AIPERF_RECORD_STRIP_PAYLOAD_BYTES", raising=False)
-        monkeypatch.delenv("AIPERF_ENDPOINT_REQUEST_ID_FIELD", raising=False)
         run = await aiperf_runner(command, 120)
         output = run.stdout + run.stderr
         await asyncio.to_thread((tmp_path / "aiperf.log").write_text, output)
@@ -209,9 +220,7 @@ async def test_structured_replay_errors_and_non_token_metrics(
             assert seen == probes == readiness_events == []
             return
         assert run.exit_code == 0, output[-12000:]
-    finally:
-        await runner.cleanup()
-    assert seen == [body] * 5
+    assert seen == [decision_payload]
     expected_probe = {
         "model": "configured-alias",
         "input": "Lo",
@@ -241,8 +250,70 @@ async def test_structured_replay_errors_and_non_token_metrics(
             if wait_mode
             else []
         )
-        + ["measured-request"] * 5
+        + ["measured-request"]
     )
+
+
+@pytest.mark.integration
+@pytest.mark.asyncio
+@pytest.mark.parametrize("dialect", [
+    param("decisions", id="decisions"),
+    param("systemone", id="systemone"),
+])  # fmt: skip
+@pytest.mark.parametrize("export_level", [
+    param(None, id="default"),
+    param("raw", id="raw"),
+])  # fmt: skip
+async def test_structured_replay_errors_and_non_token_metrics(
+    dialect: str,
+    export_level: str | None,
+    decision_payload: dict[str, Any],
+    decision_result: dict[str, Any],
+    decision_command: list[str],
+    aiperf_runner: AIPerfRunnerFn,
+) -> None:
+    body = decision_payload
+    result = decision_result
+    mismatched = deepcopy(result)
+    if dialect == "systemone":
+        mismatched["answers"] = {"wrong": result["answers"]["q"]}
+    else:
+        mismatched["answers"][0]["name"] = "wrong"
+    final_result = deepcopy(result)
+    if dialect == "decisions":
+        final_result["answers"] = [{"type": "refusal", "name": None}]
+    seen = []
+
+    async def handle(request: web.Request) -> web.Response:
+        seen.append(await request.json(loads=orjson.loads))
+        index = len(seen)
+        response_body = orjson.dumps(
+            {2: {}, 4: mismatched, 5: final_result}.get(index, result)
+        )
+        if index == 1:
+            response_body = (
+                response_body[:-1]
+                + b',"extra":'
+                + b"[" * 600
+                + b"0"
+                + b"]" * 600
+                + b"}"
+            )
+        return web.Response(
+            body=response_body,
+            content_type="application/json",
+            status=429 if index == 3 else 200,
+        )
+
+    app = web.Application()
+    app.router.add_post(f"/v1/{dialect}", handle)
+    async with decision_server(app) as url:
+        command = [*decision_command, "--url", url, "--request-count", "5"]
+        if export_level is not None:
+            command.extend(["--export-level", export_level])
+        run = await aiperf_runner(command, 120)
+        assert run.exit_code == 0, (run.stdout + run.stderr)[-12000:]
+    assert seen == [body] * 5
     exported = await asyncio.to_thread(
         (run.output_dir / "profile_export.jsonl").read_bytes
     )
