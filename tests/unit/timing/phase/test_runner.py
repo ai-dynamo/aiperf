@@ -1216,6 +1216,88 @@ class TestEdgeCases:
         assert final_stats.final_requests_cancelled == 1
         assert r._progress.all_credits_returned_event.is_set()
 
+    async def test_timeout_cancels_credits_before_blocked_orchestrator_rollback(
+        self,
+        conv_src: MagicMock,
+        pub: MagicMock,
+        router: MagicMock,
+        conc: MagicMock,
+        cancel: MagicMock,
+        cb: MagicMock,
+    ) -> None:
+        """Timeout must call cancel_all_credits() even if rollback is blocked on
+        a parent lock held by a sibling waiting for a prefill slot."""
+        r = make_runner(
+            CreditPhaseConfig(
+                phase=CreditPhase.PROFILING,
+                timing_mode=TimingMode.REQUEST_RATE,
+                expected_num_sessions=1,
+                grace_period_sec=1.0,
+            ),
+            conv_src,
+            pub,
+            router,
+            conc,
+            cancel,
+            cb,
+        )
+        parent_lock = asyncio.Lock()
+        await parent_lock.acquire()
+        events: list[str] = []
+
+        async def _rollback_needs_parent_lock(
+            *, preserve_child_dispatches: bool = False
+        ) -> None:
+            assert preserve_child_dispatches is False
+            events.append("rollback_started")
+            async with parent_lock:
+                events.append("rollback_finished")
+
+        orchestrator = MagicMock()
+        orchestrator.has_pending_branch_work.return_value = True
+        orchestrator.expire_replay_deadlines = AsyncMock(
+            side_effect=_rollback_needs_parent_lock
+        )
+        r._branch_orchestrator = orchestrator
+
+        r._progress.increment_sent(
+            TurnToSend(
+                conversation_id="root",
+                turn_index=0,
+                num_turns=1,
+                x_correlation_id="r1",
+            )
+        )
+        r._progress.freeze_sent_counts()
+        r._lifecycle.start()
+        r._lifecycle.mark_sending_complete()
+
+        async def _cancel_releases_sibling_lock() -> None:
+            events.append("cancel_all_credits")
+            parent_lock.release()
+
+            def _return_root() -> None:
+                if r._progress.increment_returned(is_final_turn=True, cancelled=True):
+                    r._progress.all_credits_returned_event.set()
+
+            asyncio.get_running_loop().call_soon(_return_root)
+
+        router.cancel_all_credits.side_effect = _cancel_releases_sibling_lock
+
+        with patch.object(
+            r,
+            "_wait_for_event_with_timeout",
+            new=AsyncMock(return_value=True),
+        ):
+            await asyncio.wait_for(
+                r._wait_for_returning_complete(MagicMock()), timeout=1.0
+            )
+        await asyncio.sleep(0)
+
+        assert events[0] == "cancel_all_credits"
+        assert "rollback_finished" in events
+        assert r._progress.all_credits_returned_event.is_set()
+
     async def test_retained_child_timers_cancelled_when_request_cap_closes_gate(
         self,
         conv_src: MagicMock,

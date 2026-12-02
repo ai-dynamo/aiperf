@@ -1431,11 +1431,13 @@ class PhaseRunner(TaskManagerMixin):
                 self._disarm_retained_child_cutoff()
                 self._credit_issuer.stop_issuing()
                 self._scheduler.cancel_all_pending()
-                if self._branch_orchestrator is not None:
-                    await self._branch_orchestrator.expire_replay_deadlines(
-                        preserve_child_dispatches=False
-                    )
                 await self._credit_router.cancel_all_credits()
+                if self._branch_orchestrator is not None:
+                    self.execute_async(
+                        self._branch_orchestrator.expire_replay_deadlines(
+                            preserve_child_dispatches=False
+                        )
+                    )
                 stats = self._progress.create_stats(self._lifecycle)
                 need = (
                     stats.final_requests_sent
