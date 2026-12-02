@@ -171,6 +171,13 @@ class InferenceResultParser(CommunicationMixin):
     def _tokenizer_model_for_record(self, record: RequestRecord) -> str | None:
         """Keep raw serving aliases separate from configured tokenizer identities."""
         model = record.model_name
+        if (
+            record.request_info is not None
+            and record.request_info.tokenizer_model_name is not None
+            and record.request_info.x_request_id
+            and model == record.request_info.x_request_id
+        ):
+            return record.request_info.tokenizer_model_name
         tokenizer_config = self.run.cfg.tokenizer
         if (
             tokenizer_config.name

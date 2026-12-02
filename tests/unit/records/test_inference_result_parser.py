@@ -13,6 +13,7 @@ from tokenizers.models import WordLevel
 from tokenizers.pre_tokenizers import WhitespaceSplit
 from transformers import PreTrainedTokenizerFast
 
+from aiperf.common.environment import Environment
 from aiperf.common.exceptions import TokenizerError
 from aiperf.common.models import (
     ErrorDetails,
@@ -21,6 +22,7 @@ from aiperf.common.models import (
     RequestInfo,
     RequestRecord,
     SpecDecodeAcceptanceRecord,
+    Text,
     TextResponse,
     TextResponseData,
     Turn,
@@ -30,8 +32,9 @@ from aiperf.common.tokenizer import AmbiguousTokenizerNameError
 from aiperf.config.tokenizer import TokenizerConfig
 from aiperf.endpoints.anthropic_messages import MessagesEndpoint
 from aiperf.endpoints.openai_chat import ChatEndpoint
-from aiperf.plugin.enums import EndpointType, PluginType
+from aiperf.plugin.enums import EndpointType, PluginType, TransportType
 from aiperf.records.inference_result_parser import InferenceResultParser
+from aiperf.workers.inference_client import InferenceClient
 from tests.harness import mock_plugin
 from tests.unit.endpoints.conftest import create_model_endpoint
 from tests.unit.records.conftest import (
@@ -304,6 +307,121 @@ async def test_raw_wire_alias_uses_replay_tokenizer_not_indexed_secondary(
     primary_tokenizer.encode.assert_called_once_with("input")
     secondary_tokenizer.encode.assert_not_called()
     assert record.model_name == "wire-model-alias"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("source_kind", [None, "synthetic", "inputs_json"])
+@pytest.mark.parametrize("tokenizer_kind", ["default", "global", "mapping", "both"])
+@pytest.mark.parametrize("existing_hint", [False, True])
+async def test_request_id_model_override_reuses_configured_tokenizer_identities(
+    inference_result_parser: InferenceResultParser,
+    monkeypatch: pytest.MonkeyPatch,
+    source_kind: str | None,
+    tokenizer_kind: str,
+    existing_hint: bool,
+) -> None:
+    parser = inference_result_parser
+    parser.model_endpoint = create_model_endpoint(
+        EndpointType.CHAT, model_name="configured-primary"
+    )
+    parser.model_endpoint.models.models = [
+        *parser.model_endpoint.models.models,
+        parser.model_endpoint.models.models[0].model_copy(
+            update={"name": "configured-secondary"}
+        ),
+    ]
+    parser.model_endpoint.transport = TransportType.HTTP
+    request_ids = [f"00000000-0000-4000-8000-{index:012d}" for index in range(3)]
+    mappings = {
+        "configured-primary": "mapped-primary",
+        "configured-secondary": "mapped-secondary",
+        **dict.fromkeys(request_ids, "not-the-requested-tokenizer"),
+    }
+    parser.run.cfg.tokenizer = TokenizerConfig(
+        name="global-tokenizer" if tokenizer_kind in ("global", "both") else None,
+        resolved_names=mappings if tokenizer_kind in ("mapping", "both") else None,
+    )
+    parser.disable_tokenization = False
+    tokenizer = MagicMock()
+    tokenizer.encode.return_value = [1, 2, 3]
+    factory = MagicMock(return_value=tokenizer)
+    monkeypatch.setattr(
+        "aiperf.records.inference_result_parser.Tokenizer.from_pretrained", factory
+    )
+    await parser.configure()
+    configured_keys = set(parser.tokenizers)
+    factory.reset_mock()
+    transport = MagicMock()
+    transport.send_request = AsyncMock(side_effect=lambda *_, **__: RequestRecord())
+    monkeypatch.setattr(Environment.ENDPOINT, "REQUEST_ID_FIELD", "model")
+    with patch(
+        "aiperf.workers.inference_client.plugins.get_class",
+        side_effect=lambda kind, _: (
+            ChatEndpoint if kind == PluginType.ENDPOINT else lambda **__: transport
+        ),
+    ):
+        client = InferenceClient(
+            model_endpoint=parser.model_endpoint, service_id="tokenizer-override-test"
+        )
+    expected_model = (
+        "configured-primary" if source_kind == "inputs_json" else "configured-secondary"
+    )
+    for request_id in request_ids:
+        info = create_test_request_info(
+            turns=[
+                Turn(
+                    model="configured-secondary",
+                    texts=[Text(contents=["input"])],
+                )
+            ]
+        )
+        info.model_endpoint = parser.model_endpoint
+        info.payload_bytes = None
+        info.source_kind = source_kind
+        info.x_request_id = request_id
+        info.tokenizer_model_name = expected_model if existing_hint else None
+        record = await client.send_request(info)
+
+        counts = await parser._compute_client_side_token_counts(
+            record,
+            [
+                ParsedResponse(
+                    perf_ns=10,
+                    data=ReasoningResponseData(content="answer", reasoning="thinking"),
+                )
+            ],
+        )
+
+        assert record.model_name == request_id
+        assert record.request_info.tokenizer_model_name == expected_model
+        assert parser._tokenizer_model_for_record(record) == expected_model
+        assert (counts.input, counts.output, counts.reasoning) == (3, 3, 3)
+        assert set(parser.tokenizers) == configured_keys
+    factory.assert_not_called()
+
+
+@pytest.mark.parametrize("request_id", [None, ""])
+@pytest.mark.parametrize("configured_model", [False, True])
+@pytest.mark.parametrize("explicit_name", [None, "global-tokenizer"])
+def test_missing_request_id_preserves_normal_tokenizer_precedence(
+    inference_result_parser: InferenceResultParser,
+    request_id: str | None,
+    configured_model: bool,
+    explicit_name: str | None,
+) -> None:
+    parser = inference_result_parser
+    parser.model_endpoint = create_model_endpoint(
+        EndpointType.CHAT, model_name="configured-primary"
+    )
+    parser.run.cfg.tokenizer = TokenizerConfig(name=explicit_name)
+    info = create_test_request_info().model_copy(
+        update={"x_request_id": request_id, "tokenizer_model_name": "replay-hint"}
+    )
+    model = "configured-primary" if configured_model else request_id
+    record = RequestRecord(request_info=info, model_name=model)
+
+    expected = model if explicit_name or configured_model else "replay-hint"
+    assert parser._tokenizer_model_for_record(record) == expected
 
 
 @pytest.mark.asyncio
