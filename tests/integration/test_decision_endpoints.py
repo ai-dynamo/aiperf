@@ -101,6 +101,50 @@ async def decision_server(app: web.Application) -> AsyncIterator[str]:
 
 @pytest.mark.integration
 @pytest.mark.asyncio
+@pytest.mark.parametrize("dialect", ["decisions", "systemone"])
+async def test_multi_turn_inputs_json_replays_each_payload(
+    tmp_path: Path,
+    dialect: str,
+    decision_payload: dict[str, Any],
+    decision_result: dict[str, Any],
+    decision_command: list[str],
+    aiperf_runner: AIPerfRunnerFn,
+) -> None:
+    second_payload = deepcopy(decision_payload)
+    second_payload["state" if dialect == "systemone" else "input"] = "second evidence"
+    payloads = [decision_payload, second_payload]
+    await asyncio.to_thread(
+        (tmp_path / "payload.json").write_bytes,
+        orjson.dumps({"data": [{"session_id": "fixture", "payloads": payloads}]}),
+    )
+    seen = []
+
+    async def handle(request: web.Request) -> web.Response:
+        seen.append(await request.json(loads=orjson.loads))
+        return web.Response(
+            body=orjson.dumps(decision_result), content_type="application/json"
+        )
+
+    app = web.Application()
+    app.router.add_post(f"/v1/{dialect}", handle)
+    async with decision_server(app) as url:
+        run = await aiperf_runner(
+            [*decision_command, "--url", url, "--request-count", "2"], 120
+        )
+
+    assert run.exit_code == 0, (run.stdout + run.stderr)[-12000:]
+    assert seen == payloads
+    summary = orjson.loads(
+        await asyncio.to_thread(
+            (run.output_dir / "profile_export_aiperf.json").read_bytes
+        )
+    )
+    assert summary["request_count"]["avg"] == 2
+    assert "error_request_count" not in summary
+
+
+@pytest.mark.integration
+@pytest.mark.asyncio
 @pytest.mark.parametrize("wait_mode,base_path,custom_endpoint", [
     param(None, "", None, id="no-readiness"),
     param("both", "", None, id="model-and-inference-readiness"),
