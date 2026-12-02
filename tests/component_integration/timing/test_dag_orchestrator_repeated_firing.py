@@ -226,6 +226,10 @@ class TestOrchestratorRepeatedFiring:
         assert len(profiling_complete) == 1
         assert profiling_complete[0].final_requests_sent == 2
         assert profiling_complete[0].final_requests_completed == 2
+        assert profiling_complete[0].sent_end_ns is not None
+        assert profiling_complete[0].sent_end_ns >= max(
+            c.issued_at_ns for c in real_credits
+        )
         assert analyzer.credits_balanced(), (
             f"credit leak: {analyzer.total_credits} issued, "
             f"{analyzer.total_returns} returned"

@@ -639,6 +639,8 @@ class CreditIssuer:
         except BaseException:
             self.replay_gate.unregister_credit(credit)
             raise
+        if turn.agent_depth > 0 and not turn.no_request:
+            self._lifecycle.record_post_cutoff_child_send(issued_at_ns)
         if self._paced_sends and (task := asyncio.current_task()) in self._paced_sends:
             self._paced_sends[task] = None
         await self.replay_gate.observe_issued(credit)
