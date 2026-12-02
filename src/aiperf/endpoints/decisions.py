@@ -77,12 +77,19 @@ def _is_input_json_data(data: Any) -> bool:
         return False
 
 
+def _input_part_type(part: dict[str, Any]) -> Any:
+    default = "input_json" if "data" in part and "text" not in part else "input_text"
+    return part.get("type", default)
+
+
 def _is_text_part(part: Any) -> bool:
     if not isinstance(part, dict):
         return False
-    if part.get("type", "input_text") == "input_text":
+    if _input_part_type(part) == "input_text":
         return isinstance(part.get("text"), str)
-    return part.get("type") == "input_json" and _is_input_json_data(part.get("data"))
+    return _input_part_type(part) == "input_json" and _is_input_json_data(
+        part.get("data")
+    )
 
 
 def _require_text_content(
@@ -107,7 +114,7 @@ def _require_text_content(
             )
             marker = part["prompt_cache_breakpoint"]
             _require(
-                part.get("type", "input_text") == "input_text"
+                _input_part_type(part) == "input_text"
                 and (
                     marker is None
                     or (

@@ -778,6 +778,10 @@ def test_image_request_fields_rejected_before_dispatch(
         param([{"type": "input_json", "data": {"urgent": True}}], True, id="json-object"),
         param([{"type": "input_json", "data": [{"urgent": True}]}], True, id="json-objects"),
         param([{"type": "input_json", "data": []}], True, id="empty-json-objects"),
+        param([{"data": {"urgent": True}}], True, id="default-json-object"),
+        param([{"data": [{"urgent": True}]}], True, id="default-json-objects"),
+        param([{"type": None, "data": {}}], False, id="null-json-part-type"),
+        param([{"type": "unknown", "data": {}}], False, id="unknown-json-part-type"),
         param([{"type": "input_json", "data": [True]}], False, id="json-scalar-array"),
         param([{"type": "input_json", "data": True}], False, id="json-scalar"),
         param([{"type": "input_json"}], False, id="missing-json-data"),
@@ -802,12 +806,14 @@ def test_question_instructions_remain_text_only(
     info = create_request_info(endpoint.model_endpoint, turns=[Turn(raw_payload=body)])
     if valid:
         assert endpoint.get_endpoint_headers(info) == {}
+        assert endpoint.format_payload(info) == body
     else:
         with pytest.raises(ValueError, match="text content"):
             endpoint.get_endpoint_headers(info)
 
 
 @pytest.mark.parametrize("preformatted", [False, True])
+@pytest.mark.parametrize("explicit_type", [False, True])
 @pytest.mark.parametrize(
     "shape,limit,valid",
     [
@@ -826,7 +832,7 @@ def test_question_instructions_remain_text_only(
     ],
 )  # fmt: skip
 def test_openai_input_json_data_limits(
-    shape: str, limit: int, valid: bool, preformatted: bool
+    shape: str, limit: int, valid: bool, preformatted: bool, explicit_type: bool
 ) -> None:
     if shape.endswith("depth"):
         array_root = shape == "array-depth"
@@ -849,9 +855,10 @@ def test_openai_input_json_data_limits(
         data = {"text": text}
         assert len(orjson.dumps(data)) == limit
     endpoint = OpenAIDecisionsEndpoint(create_model_endpoint("decisions"))
+    part = {**({"type": "input_json"} if explicit_type else {}), "data": data}
     body = {
         "model": "test-model",
-        "input": [{"role": "user", "content": [{"type": "input_json", "data": data}]}],
+        "input": [{"role": "user", "content": [part]}],
         "questions": [{"type": "predicate", "instructions": "Useful?"}],
     }
     info = create_request_info(endpoint.model_endpoint, turns=[Turn(raw_payload=body)])
@@ -869,8 +876,10 @@ def test_openai_input_json_data_limits(
 @pytest.mark.parametrize(
     "shape", ["value", "key", "multiple-values", "keys-and-values"]
 )
+@pytest.mark.parametrize("explicit_type", [False, True])
 def test_openai_input_json_obviously_oversized_data_rejected_before_encoding(
     shape: str,
+    explicit_type: bool,
 ) -> None:
     large = "a" * (256 * 1024 + 1)
     if shape == "value":
@@ -882,9 +891,10 @@ def test_openai_input_json_obviously_oversized_data_rejected_before_encoding(
     else:
         data = {large[:150_000]: large[150_000:]}
     endpoint = OpenAIDecisionsEndpoint(create_model_endpoint("decisions"))
+    part = {**({"type": "input_json"} if explicit_type else {}), "data": data}
     body = {
         "model": "test-model",
-        "input": [{"role": "user", "content": [{"type": "input_json", "data": data}]}],
+        "input": [{"role": "user", "content": [part]}],
         "questions": [{"type": "predicate", "instructions": "Useful?"}],
     }
     info = create_request_info(endpoint.model_endpoint, turns=[Turn(raw_payload=body)])
@@ -982,7 +992,11 @@ def test_openai_shared_input_cache_breakpoint_validation(
 
 
 @pytest.mark.parametrize("marker", [None, {"mode": "explicit"}])
-def test_openai_input_json_part_rejects_cache_breakpoint(marker: Any) -> None:
+@pytest.mark.parametrize("explicit_type", [False, True])
+@pytest.mark.parametrize("in_instructions", [False, True])
+def test_openai_input_json_part_rejects_cache_breakpoint(
+    marker: Any, explicit_type: bool, in_instructions: bool
+) -> None:
     endpoint = OpenAIDecisionsEndpoint(create_model_endpoint("decisions"))
     body = {
         "model": "test-model",
@@ -991,7 +1005,7 @@ def test_openai_input_json_part_rejects_cache_breakpoint(marker: Any) -> None:
                 "role": "user",
                 "content": [
                     {
-                        "type": "input_json",
+                        **({"type": "input_json"} if explicit_type else {}),
                         "data": {},
                         "prompt_cache_breakpoint": marker,
                     }
@@ -1000,8 +1014,11 @@ def test_openai_input_json_part_rejects_cache_breakpoint(marker: Any) -> None:
         ],
         "questions": [{"type": "predicate", "instructions": "Useful?"}],
     }
+    if in_instructions:
+        body["questions"][0]["instructions"] = body["input"][0]["content"]
+        body["input"] = "evidence"
     info = create_request_info(endpoint.model_endpoint, turns=[Turn(raw_payload=body)])
-    with pytest.raises(ValueError, match="cache breakpoint"):
+    with pytest.raises(ValueError, match="[Cc]ache breakpoint"):
         endpoint.get_endpoint_headers(info)
 
 
@@ -1018,6 +1035,7 @@ def test_openai_input_json_part_rejects_cache_breakpoint(marker: Any) -> None:
             }
         ],
         [{"type": "input_json", "data": [{"prompt_cache_breakpoint": True}]}],
+        [{"data": {"prompt_cache_breakpoint": {"mode": "explicit"}}}],
     ],
 )
 async def test_openai_shared_input_cache_breakpoint_preserves_wire(
@@ -1106,6 +1124,14 @@ def test_openai_user_message_allows_empty_text_content(content: Any) -> None:
     param([{"type": "input_json", "data": {"department": "billing"}}], True, id="json-object"),
     param([{"type": "input_json", "data": [{"department": "billing"}]}], True, id="json-objects"),
     param([{"type": "input_json", "data": []}], True, id="empty-json-objects"),
+    param([{"data": {"department": "billing"}}], True, id="default-json-object"),
+    param([{"data": [{"department": "billing"}]}], True, id="default-json-objects"),
+    param([{"data": []}], True, id="default-empty-json-objects"),
+    param([{"data": True}], False, id="default-json-scalar"),
+    param([{"text": "evidence", "data": True}], True, id="text-default-preserved"),
+    param([{"text": None, "data": {}}], False, id="ambiguous-part-not-inferred"),
+    param([{"type": None, "data": {}}], False, id="null-json-part-type"),
+    param([{"type": "unknown", "data": {}}], False, id="unknown-json-part-type"),
     param([{"type": "input_json", "data": [True]}], False, id="json-scalar-array"),
     param([{"type": "input_json", "data": "billing"}], False, id="json-string"),
     param([{"type": "input_json", "data": None}], False, id="json-null"),
@@ -1122,6 +1148,7 @@ def test_openai_user_message_json_content(content: Any, valid: bool) -> None:
     info = create_request_info(endpoint.model_endpoint, turns=[Turn(raw_payload=body)])
     if valid:
         assert endpoint.get_endpoint_headers(info) == {}
+        assert endpoint.format_payload(info) == original
     else:
         with pytest.raises(ValueError, match="text content"):
             endpoint.get_endpoint_headers(info)
