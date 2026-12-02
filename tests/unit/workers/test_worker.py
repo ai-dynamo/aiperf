@@ -1479,8 +1479,16 @@ class TestFinalizeSessionResponseChaining:
             assert "partial response" in returned.call_args.args[0].error
         assert sample_credit_context.error is record.error
         assert emitted_eof_state == [250 if failure == "success" else None]
-        if failure == "metrics":
-            assert emitted_error_state == [("RuntimeError", "RuntimeError('metrics')")]
+        if failure == "success":
+            assert emitted_error_state == [None]
+        elif failure == "partial-error":
+            assert emitted_error_state == [("PartialResponseError", "partial response")]
+        elif failure == "malformed-chat":
+            assert emitted_error_state == [("AttributeError", record.error.message)]
+        else:
+            assert emitted_error_state == [
+                ("RuntimeError", f"RuntimeError({failure!r})")
+            ]
         assert (
             record.response_body_eof_perf_ns,
             sample_credit_context.transport_eof_wall_ns,
@@ -1735,8 +1743,14 @@ class TestFinalizeSessionResponseChaining:
             assert record.error is transport_error
         assert sample_credit_context.error is record.error
         assert emitted_eof_state == [None]
-        if failure == "metrics":
-            assert emitted_error_state == [("RuntimeError", "RuntimeError('metrics')")]
+        if failure == "transport-error":
+            assert emitted_error_state == [("TransportError", "upstream unavailable")]
+        elif failure == "malformed-chat":
+            assert emitted_error_state == [("AttributeError", record.error.message)]
+        else:
+            assert emitted_error_state == [
+                ("RuntimeError", f"RuntimeError({failure!r})")
+            ]
         assert record.response_body_eof_perf_ns is None
         assert sample_credit_context.transport_eof_perf_ns is None
         assert sample_credit_context.ended_on_truncation is False
