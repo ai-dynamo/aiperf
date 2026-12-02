@@ -339,11 +339,8 @@ class AioHttpTransport(BaseTransport):
             raw_base_url = f"http://{raw_base_url}"
 
         split = urlsplit(raw_base_url)
-        base_path = (
-            split.path
-            if endpoint_info.type in ("decisions", "systemone")
-            else split.path.rstrip("/")
-        )
+        is_decision = endpoint_info.type in ("decisions", "systemone")
+        base_path = split.path if is_decision else split.path.rstrip("/")
 
         # Determine the endpoint path component to append.
         # custom_endpoint is checked with `is not None` so that the empty string
@@ -361,16 +358,24 @@ class AioHttpTransport(BaseTransport):
             sub_path = (endpoint_path or "").lstrip("/")
 
         # Path overlap dedup is exact-match on raw path; %-encoded slashes are not decoded.
-        new_path = self._dedup_path_overlap(base_path, sub_path)
+        new_path = self._dedup_path_overlap(
+            base_path, sub_path, allow_trailing_slash_overlap=is_decision
+        )
 
         return urlunsplit(
             (split.scheme, split.netloc, new_path, split.query, split.fragment)
         )
 
     @staticmethod
-    def _dedup_path_overlap(base_path: str, sub_path: str) -> str:
+    def _dedup_path_overlap(
+        base_path: str, sub_path: str, *, allow_trailing_slash_overlap: bool = False
+    ) -> str:
         """Delegate path composition to the shared endpoint joiner."""
-        return join_endpoint_path(base_path, sub_path)
+        return join_endpoint_path(
+            base_path,
+            sub_path,
+            allow_trailing_slash_overlap=allow_trailing_slash_overlap,
+        )
 
     async def send_request(
         self,

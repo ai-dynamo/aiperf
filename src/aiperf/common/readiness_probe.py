@@ -344,7 +344,9 @@ def _build_inference_probe_request(
 
     if endpoint_type in ("decisions", "systemone"):
         sub_path = custom_endpoint if custom_endpoint is not None else endpoint_path
-        request_path = join_endpoint_path(parsed.path, sub_path)
+        request_path = join_endpoint_path(
+            parsed.path, sub_path, allow_trailing_slash_overlap=True
+        )
     elif custom_endpoint:
         request_path = parsed.path.rstrip("/") + "/" + custom_endpoint.lstrip("/")
     elif parsed.path and parsed.path != "/":
@@ -380,7 +382,9 @@ def _decision_catalog_paths(
             "with multiple /v1 segments; set --url to the service base and --custom-endpoint "
             "to an API-relative /v1/... path"
         )
-    inference_path = join_endpoint_path(normalized_base, endpoint_path).rstrip("/")
+    inference_path = join_endpoint_path(
+        normalized_base, endpoint_path, allow_trailing_slash_overlap=True
+    ).rstrip("/")
     if endpoint_path and "v1" not in endpoint_path.split("/"):
         prefix = inference_path.removesuffix("/" + endpoint_path).removesuffix("/v1")
     elif endpoint_path.startswith("v1/"):

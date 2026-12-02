@@ -41,6 +41,26 @@ def _get_url(
     return transport.get_url(request_info)
 
 
+@pytest.mark.parametrize("base_path,custom_path,expected_path", [
+    param("/tenant/chat", "/chat/", "/tenant/chat/chat/", id="unversioned-custom-slash"),
+    param("/tenant/v1/completions", "/v1/completions/", "/tenant/v1/completions/v1/completions/", id="versioned-custom-slash"),
+    param("/tenant/v1/chat/completions/", "/v1/chat/completions/", "/tenant/v1/chat/completions/v1/chat/completions/", id="complete-url-and-custom-slash"),
+    param("/tenant/v1/chat/completions/", "/v1/chat/completions", "/tenant/v1/chat/completions", id="complete-url-exact-custom"),
+])  # fmt: skip
+def test_chat_custom_suffix_overlap_keeps_legacy_exact_matching(
+    base_path: str, custom_path: str, expected_path: str
+) -> None:
+    assert _get_url("http://server" + base_path, custom_path) == (
+        "http://server" + expected_path
+    )
+    assert (
+        AioHttpTransport._dedup_path_overlap(
+            base_path.rstrip("/"), custom_path.lstrip("/")
+        )
+        == expected_path
+    )
+
+
 @pytest.mark.parametrize(
     ("base_url", "custom_endpoint", "expected"),
     [

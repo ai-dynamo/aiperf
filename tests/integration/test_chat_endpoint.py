@@ -195,8 +195,26 @@ class TestChatEndpoint:
         assert result.json.input_sequence_length.avg == expected_input
         assert result.json.output_sequence_length.avg == expected_output
 
-    async def test_complete_url_trailing_slash_uses_slashless_chat_route(
-        self, cli: AIPerfCLI, monkeypatch: pytest.MonkeyPatch
+    @pytest.mark.parametrize(
+        "base_path,custom_endpoint,expected_path",
+        [
+            pytest.param(
+                "/v1/chat/completions/", None, "/v1/chat/completions",
+                id="complete-url-trailing-slash",
+            ),
+            pytest.param(
+                "/tenant/chat", "/chat/", "/tenant/chat/chat/",
+                id="custom-trailing-slash-legacy-suffix",
+            ),
+        ],
+    )  # fmt: skip
+    async def test_chat_url_preserves_legacy_paths_for_readiness_and_requests(
+        self,
+        cli: AIPerfCLI,
+        monkeypatch: pytest.MonkeyPatch,
+        base_path: str,
+        custom_endpoint: str | None,
+        expected_path: str,
     ) -> None:
         seen = []
 
@@ -222,7 +240,7 @@ class TestChatEndpoint:
             )
 
         app = web.Application()
-        app.router.add_post("/v1/chat/completions", handle)
+        app.router.add_post(expected_path, handle)
         server = web.AppRunner(app)
         await server.setup()
         try:
@@ -231,10 +249,14 @@ class TestChatEndpoint:
             monkeypatch.setenv("HF_HUB_OFFLINE", "1")
             monkeypatch.setenv("TRANSFORMERS_OFFLINE", "1")
             monkeypatch.delenv("AIPERF_ENDPOINT_REQUEST_ID_FIELD", raising=False)
+            custom_endpoint_option = (
+                f"--custom-endpoint {custom_endpoint}" if custom_endpoint else ""
+            )
             result = await cli.run(
                 f"""
                 aiperf profile --model fixture --endpoint-type chat
-                    --url http://127.0.0.1:{port}/v1/chat/completions/
+                    --url http://127.0.0.1:{port}{base_path}
+                    {custom_endpoint_option}
                     --wait-for-model-timeout 10 --wait-for-model-mode inference
                     --request-count 1 --concurrency 1 --workers-max 1
                     --tokenizer builtin --isl 8 --osl 4
@@ -245,7 +267,7 @@ class TestChatEndpoint:
         finally:
             await server.cleanup()
 
-        assert [path for path, _ in seen] == ["/v1/chat/completions"] * 2
+        assert [path for path, _ in seen] == [expected_path] * 2
         assert seen[0][1]["messages"] == [{"role": "user", "content": "Lo"}]
         assert seen[0][1]["max_tokens"] == 1
         assert seen[1][1]["max_completion_tokens"] == 4
