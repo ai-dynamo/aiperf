@@ -121,6 +121,12 @@ def test_build_url_preserves_fragment_in_base(
             "http://h/v1/chat",
             id="v1-base-trailing-slash-custom",
         ),
+        param(
+            "http://h/tenant/v1",
+            "/v1/",
+            "http://h/tenant/v1/",
+            id="explicit-version-root-retains-custom-slash",
+        ),
     ],
 )  # fmt: skip
 def test_build_url_dedups_in_custom_endpoint_branch(
@@ -140,6 +146,8 @@ def test_build_url_dedups_in_custom_endpoint_branch(
         param("/tenant/v1/evaluate/", "/", "/tenant/v1/evaluate/", id="authored-custom-route-slash-only"),
         param("/tenant/v1/evaluate/", "", "/tenant/v1/evaluate/", id="authored-custom-route-empty-override"),
         param("/tenant/v1/", "/v1/evaluate/", "/tenant/v1/evaluate/", id="custom-route-api-root-slash"),
+        param("/tenant/v1", "/v1/", "/tenant/v1/", id="explicit-version-root-retains-custom-slash"),
+        param("/tenant/v1/", "v1/", "/tenant/v1/", id="explicit-version-root-retains-base-slash"),
         param("/tenant/v1/{endpoint_type}", "/tenant/v1/{endpoint_type}/", "/tenant/v1/{endpoint_type}", id="full-matching-route"),
         param("/tenant", "/v1/{endpoint_type}/", "/tenant/v1/{endpoint_type}/", id="no-overlap-retains-slash"),
         param("/tenant/v1", "/v1/{endpoint_type}/", "/tenant/v1/{endpoint_type}/", id="version-overlap-retains-slash"),

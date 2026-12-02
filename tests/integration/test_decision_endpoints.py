@@ -121,6 +121,8 @@ async def decision_server(app: web.Application) -> AsyncIterator[str]:
     param("both", "/tenant", "/v1/evaluate/", id="trailing-slash-custom-base-readiness"),
     param("both", "/tenant/v1/evaluate/", "/v1/evaluate/", id="trailing-slash-custom-complete-readiness"),
     param("both", "/tenant/v1/evaluate/", "/", id="trailing-slash-root-override-readiness"),
+    param("both", "/tenant/v1", "/v1/", id="api-root-overlap-readiness"),
+    param("both", "/tenant/v1/", "/v1/", id="api-root-overlap-trailing-slash-readiness"),
 ])  # fmt: skip
 @pytest.mark.parametrize(
     "dialect",
@@ -185,6 +187,8 @@ async def test_decision_url_readiness_routes(
         inference_path = "/tenant" + custom_endpoint
     elif custom_endpoint == "/evaluate":
         inference_path = gateway_prefix + custom_endpoint
+    elif custom_endpoint == "/v1/":
+        inference_path = "/tenant/v1"
     authored_path = base_path if custom_endpoint == "/" else custom_endpoint
     if authored_path and authored_path.endswith("/"):
         inference_path += "/"

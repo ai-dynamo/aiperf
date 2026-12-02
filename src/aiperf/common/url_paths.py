@@ -12,6 +12,8 @@ def join_endpoint_path(base_path: str, sub_path: str) -> str:
     """
     normalized_base = base_path.rstrip("/")
     sub_path = sub_path.lstrip("/")
+    if normalized_base.endswith("/v1") and sub_path == "v1/":
+        return normalized_base + "/"
     if not sub_path or normalized_base.endswith("/" + sub_path.rstrip("/")):
         return base_path
     if normalized_base.endswith("/v1") and sub_path.startswith("v1/"):

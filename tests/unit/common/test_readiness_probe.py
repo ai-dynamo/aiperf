@@ -643,6 +643,8 @@ class _DecisionProbeClient(_FakeMultiClient):
         param("/tenant/v1/evaluate/", "/", "/tenant/v1/evaluate/", id="authored-custom-route-slash-only"),
         param("/tenant/v1/evaluate/", "", "/tenant/v1/evaluate/", id="authored-custom-route-empty-override"),
         param("/tenant/v1/", "/v1/evaluate/", "/tenant/v1/evaluate/", id="custom-route-api-root-slash"),
+        param("/tenant/v1", "/v1/", "/tenant/v1/", id="explicit-version-root-retains-custom-slash"),
+        param("/tenant/v1/", "v1/", "/tenant/v1/", id="explicit-version-root-retains-base-slash"),
         param("/tenant/v1/team/v1", "/tenant/v1/team/v1", "/tenant/v1/team/v1", id="ambiguous-catalog-inference-only"),
         param("/tenant", "/v1/{endpoint_type}/", "/tenant/v1/{endpoint_type}/", id="trailing-custom-no-overlap"),
         param("", "", "", id="empty-custom"),
