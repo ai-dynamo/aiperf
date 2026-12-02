@@ -1,6 +1,7 @@
 # SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 
+import asyncio
 import logging
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -313,13 +314,14 @@ async def test_structured_serving_alias_retries_tokenizer_after_temporary_failur
     factory = MagicMock(
         side_effect=[
             TokenizerError("temporarily unavailable"),
-            TokenizerError("temporarily unavailable"),
             recovered,
         ]
     )
     monkeypatch.setattr(
         "aiperf.records.inference_result_parser.Tokenizer.from_pretrained", factory
     )
+    clock = MagicMock(return_value=100.0)
+    monkeypatch.setattr("aiperf.records.inference_result_parser.monotonic", clock)
     records = [
         RequestRecord(
             request_info=create_test_request_info(), model_name="fleet/serving-alias"
@@ -332,27 +334,232 @@ async def test_structured_serving_alias_retries_tokenizer_after_temporary_failur
             b'{"messages":[{"role":"user","content":"input"}]}'
         )
 
-    for record in records[:2]:
+    for index, record in enumerate(records[:2]):
+        clock.return_value = 100.0 + 0.9 * index
         with pytest.raises(TokenizerError, match="temporarily unavailable"):
             await parser.compute_input_token_count(record)
-    assert factory.call_count == 2
+    assert factory.call_count == 1
     parser.warning.assert_called_once()
     warning = parser.warning.call_args.args[0]
     assert "--tokenizer" in warning
     assert "mapping" in warning
     assert "fleet/serving-alias" not in warning
     assert "temporarily unavailable" not in warning
+    clock.return_value = 101.0
     assert await parser.compute_input_token_count(records[2]) == 3
     configured.encode.assert_not_called()
     recovered.encode.assert_called_once_with("input")
-    assert factory.call_count == 3
+    assert factory.call_count == 2
     assert [call.args[0] for call in factory.call_args_list] == [
-        "fleet/serving-alias",
         "fleet/serving-alias",
         "fleet/serving-alias",
     ]
     assert parser.tokenizers["fleet/serving-alias"] is recovered
     parser.warning.assert_called_once()
+
+
+@pytest.mark.asyncio
+async def test_tokenizer_load_failure_does_not_reload_within_same_parse(
+    inference_result_parser: InferenceResultParser,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    parser = inference_result_parser
+    parser.disable_tokenization = False
+    parser.run.cfg.tokenizer = TokenizerConfig()
+    parser.endpoint.extract_response_data = MagicMock(
+        return_value=[make_parsed_response()]
+    )
+    factory = MagicMock(side_effect=TokenizerError("repository unavailable"))
+    monkeypatch.setattr(
+        "aiperf.records.inference_result_parser.Tokenizer.from_pretrained", factory
+    )
+    monkeypatch.setattr(
+        "aiperf.records.inference_result_parser.monotonic", lambda: 100.0
+    )
+    info = create_test_request_info()
+    info.source_kind = "coding"
+    info.payload_bytes = b'{"messages":[{"role":"user","content":"input"}]}'
+    record = RequestRecord(
+        request_info=info,
+        model_name="fleet/serving-alias",
+        status=200,
+        timestamp_ns=1,
+        start_perf_ns=10,
+        end_perf_ns=30,
+        responses=[TextResponse(perf_ns=20, text="answer")],
+    )
+
+    with patch.object(
+        parser, "compute_input_token_count", wraps=parser.compute_input_token_count
+    ) as compute:
+        result = await parser.parse_request_record(record)
+
+    assert result.request.error.type == "TokenizerError"
+    assert result.token_counts.input is None
+    assert result.responses == []
+    assert compute.await_count == 2
+    factory.assert_called_once()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "config_update,second_source,expected_loads",
+    [
+        param({}, "shared-tokenizer", 1, id="shared-source"),
+        param({"name": "other-tokenizer"}, "other-tokenizer", 2, id="distinct-source"),
+        param({"revision": "pinned"}, "shared-tokenizer", 2, id="revision"),
+        param({"trust_remote_code": True}, "shared-tokenizer", 2, id="remote-code"),
+        param({"resolved_names": {}}, "shared-tokenizer", 2, id="alias-resolution"),
+    ],
+)  # fmt: skip
+async def test_tokenizer_failure_cooldown_uses_effective_source_and_load_options(
+    inference_result_parser: InferenceResultParser,
+    monkeypatch: pytest.MonkeyPatch,
+    config_update: dict[str, object],
+    second_source: str,
+    expected_loads: int,
+) -> None:
+    parser = inference_result_parser
+    parser.run.cfg.tokenizer = TokenizerConfig(name="shared-tokenizer")
+
+    def fail_load(source: str, **_: object) -> None:
+        raise TokenizerError("repository unavailable", tokenizer_name=source)
+
+    factory = MagicMock(side_effect=fail_load)
+    monkeypatch.setattr(
+        "aiperf.records.inference_result_parser.Tokenizer.from_pretrained", factory
+    )
+    monkeypatch.setattr(
+        "aiperf.records.inference_result_parser.monotonic", lambda: 100.0
+    )
+
+    with pytest.raises(TokenizerError, match="repository unavailable"):
+        await parser.get_tokenizer("fleet/a")
+    parser.run.cfg.tokenizer = parser.run.cfg.tokenizer.model_copy(update=config_update)
+    with pytest.raises(TokenizerError, match="repository unavailable") as error:
+        await parser.get_tokenizer("fleet/b")
+
+    assert error.value.tokenizer_name == second_source
+    assert factory.call_count == expected_loads
+    assert parser.tokenizers == {}
+    parser.warning.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_tokenizer_failure_cooldown_starts_after_failed_load_completes(
+    inference_result_parser: InferenceResultParser,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    parser = inference_result_parser
+    clock = MagicMock(return_value=100.0)
+    monkeypatch.setattr("aiperf.records.inference_result_parser.monotonic", clock)
+    recovered = MagicMock()
+
+    def slow_failure(*_: object, **__: object) -> None:
+        clock.return_value = 200.0
+        raise TokenizerError("temporarily unavailable")
+
+    factory = MagicMock(side_effect=slow_failure)
+    monkeypatch.setattr(
+        "aiperf.records.inference_result_parser.Tokenizer.from_pretrained", factory
+    )
+    with pytest.raises(TokenizerError):
+        await parser.get_tokenizer("fleet/a")
+
+    factory.side_effect = None
+    factory.return_value = recovered
+    clock.return_value = 200.9
+    with pytest.raises(TokenizerError):
+        await parser.get_tokenizer("fleet/a")
+    factory.assert_called_once()
+    clock.return_value = 201.0
+
+    assert await parser.get_tokenizer("fleet/a") is recovered
+    assert parser._tokenizer_failures == {}
+    assert factory.call_count == 2
+
+
+@pytest.mark.asyncio
+async def test_tokenizer_failure_cache_is_bounded_and_retains_only_error_data(
+    inference_result_parser: InferenceResultParser,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    parser = inference_result_parser
+    parser.run.cfg.tokenizer = TokenizerConfig()
+    monkeypatch.setattr(
+        "aiperf.records.inference_result_parser.monotonic", lambda: 100.0
+    )
+
+    def fail_load(source: str, **_: object) -> None:
+        raise TokenizerError("repository unavailable", tokenizer_name=source)
+
+    factory = MagicMock(side_effect=fail_load)
+    monkeypatch.setattr(
+        "aiperf.records.inference_result_parser.Tokenizer.from_pretrained", factory
+    )
+    for index in range(129):
+        with pytest.raises(TokenizerError):
+            await parser.get_tokenizer(f"fleet/{index}")
+
+    assert len(parser._tokenizer_failures) == 128
+    assert all(
+        expires_at == 101.0
+        and message == "repository unavailable"
+        and isinstance(name, str)
+        for expires_at, message, name in parser._tokenizer_failures.values()
+    )
+    with pytest.raises(TokenizerError):
+        await parser.get_tokenizer("fleet/0")
+    assert factory.call_count == 130
+    parser.warning.assert_called_once()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("error_type", [asyncio.CancelledError, RuntimeError])
+async def test_non_tokenizer_failure_is_not_cached(
+    inference_result_parser: InferenceResultParser,
+    monkeypatch: pytest.MonkeyPatch,
+    error_type: type[BaseException],
+) -> None:
+    parser = inference_result_parser
+    recovered = MagicMock()
+    loader = AsyncMock(side_effect=[error_type(), recovered])
+    monkeypatch.setattr(
+        "aiperf.records.inference_result_parser.asyncio.to_thread", loader
+    )
+
+    with pytest.raises(error_type):
+        await parser.get_tokenizer("fleet/a")
+
+    assert parser._tokenizer_failures == {}
+    assert await parser.get_tokenizer("fleet/a") is recovered
+    assert loader.await_count == 2
+
+
+@pytest.mark.asyncio
+async def test_configure_clears_tokenizer_failure_cooldown(
+    inference_result_parser: InferenceResultParser,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    parser = inference_result_parser
+    parser.run.cfg.tokenizer = TokenizerConfig(name="shared-tokenizer")
+    parser.disable_tokenization = False
+    recovered = MagicMock()
+    factory = MagicMock(side_effect=[TokenizerError("unavailable"), recovered])
+    monkeypatch.setattr(
+        "aiperf.records.inference_result_parser.Tokenizer.from_pretrained", factory
+    )
+    monkeypatch.setattr(
+        "aiperf.records.inference_result_parser.monotonic", lambda: 100.0
+    )
+    with pytest.raises(TokenizerError):
+        await parser.get_tokenizer("fleet/a")
+
+    await parser.configure()
+
+    assert await parser.get_tokenizer("fleet/a") is recovered
+    assert parser._tokenizer_failures == {}
+    assert factory.call_count == 2
 
 
 @pytest.mark.asyncio

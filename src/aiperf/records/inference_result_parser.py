@@ -2,8 +2,10 @@
 # SPDX-License-Identifier: Apache-2.0
 import asyncio
 import time
+from collections import OrderedDict
 from collections.abc import Callable
 from contextlib import suppress
+from time import monotonic
 from typing import TYPE_CHECKING, Any
 
 import orjson
@@ -43,6 +45,8 @@ if TYPE_CHECKING:
 # ``_extract_spec_decode_acceptance`` is a staticmethod, so it cannot use the
 # instance logger CommunicationMixin provides.
 _logger = AIPerfLogger(__name__)
+_TOKENIZER_FAILURE_TTL_SECONDS = 1.0
+_TOKENIZER_FAILURE_CACHE_MAX_SIZE = 128
 
 
 def _warn_once(warned: set[str] | None, key: str, message: Callable[[], str]) -> None:
@@ -77,6 +81,9 @@ class InferenceResultParser(CommunicationMixin):
         )
         self.tokenizers: dict[str, Tokenizer] = {}
         self._tokenizers_by_source: dict[tuple[str, bool, str, bool], Tokenizer] = {}
+        self._tokenizer_failures: OrderedDict[
+            tuple[str, bool, str, bool], tuple[float, str, str | None]
+        ] = OrderedDict()
         self._unmapped_tokenizer_warning_emitted = False
         # Spec-decode detection problems already warned about this run; see
         # _warn_once.
@@ -127,6 +134,7 @@ class InferenceResultParser(CommunicationMixin):
         async with self.tokenizer_lock:
             self.tokenizers = {}
             self._tokenizers_by_source = {}
+            self._tokenizer_failures.clear()
             for model in self.model_endpoint.models.models:
                 self.tokenizers[model.name] = await self._load_tokenizer(model.name)
 
@@ -189,15 +197,34 @@ class InferenceResultParser(CommunicationMixin):
             config.revision,
             config.should_resolve_alias,
         )
-        if key not in self._tokenizers_by_source:
-            self._tokenizers_by_source[key] = await asyncio.to_thread(
+        if key in self._tokenizers_by_source:
+            return self._tokenizers_by_source[key]
+        failure = self._tokenizer_failures.get(key)
+        if failure is not None:
+            expires_at, message, tokenizer_name = failure
+            if monotonic() < expires_at:
+                raise TokenizerError(message, tokenizer_name=tokenizer_name)
+            del self._tokenizer_failures[key]
+        try:
+            tokenizer = await asyncio.to_thread(
                 Tokenizer.from_pretrained,
                 source,
                 trust_remote_code=config.trust_remote_code,
                 revision=config.revision,
                 resolve_alias=config.should_resolve_alias,
             )
-        return self._tokenizers_by_source[key]
+        except TokenizerError as error:
+            # Keep only error data, never exception tracebacks or their frames.
+            self._tokenizer_failures[key] = (
+                monotonic() + _TOKENIZER_FAILURE_TTL_SECONDS,
+                str(error),
+                error.tokenizer_name,
+            )
+            if len(self._tokenizer_failures) > _TOKENIZER_FAILURE_CACHE_MAX_SIZE:
+                self._tokenizer_failures.popitem(last=False)
+            raise
+        self._tokenizers_by_source[key] = tokenizer
+        return tokenizer
 
     async def get_tokenizer(self, model: str) -> Tokenizer:
         """Get the tokenizer for a given model or create it if it doesn't exist."""
@@ -219,7 +246,7 @@ class InferenceResultParser(CommunicationMixin):
                         self.warning(
                             "Unable to load a tokenizer for an unconfigured model. "
                             "For serving aliases, set --tokenizer or a tokenizer mapping. "
-                            "Requests fail closed; later records retry loading."
+                            "Requests fail closed; later records retry after a short cooldown."
                         )
                         self._unmapped_tokenizer_warning_emitted = True
                     raise
