@@ -27,6 +27,7 @@ from tests.harness.utils import AIPerfRunnerFn
     param("both", "/gateway/v1/tenant/v1/{dialect}", "/", id="nested-gateway-root-override-readiness"),
     param("both", "/tenant/v1/evaluate", "/", id="custom-root-override-readiness"),
     param("both", "/tenant/v1/evaluate", "/v1/evaluate", id="custom-endpoint-readiness"),
+    param("both", "/tenant/v1/evaluate", "/tenant/v1/evaluate", id="full-custom-endpoint-readiness"),
 ])  # fmt: skip
 @pytest.mark.parametrize(
     "dialect",
@@ -355,6 +356,7 @@ async def test_nonstandard_decision_transport_is_counted_as_error(
         monkeypatch.setenv("HF_HUB_OFFLINE", "1")
         monkeypatch.setenv("TRANSFORMERS_OFFLINE", "1")
         monkeypatch.delenv("AIPERF_RECORD_STRIP_PAYLOAD_BYTES", raising=False)
+        monkeypatch.delenv("AIPERF_ENDPOINT_REQUEST_ID_FIELD", raising=False)
         run = await aiperf_runner(
             [
                 "profile",

@@ -389,7 +389,11 @@ async def _wait_models(
         endpoint_path = (custom_endpoint or "").lstrip("/")
         endpoint_path = endpoint_path or _DEFAULT_PATHS[endpoint_type].lstrip("/")
         if base_path.endswith("/" + endpoint_path):
-            base_path = base_path.removesuffix("/" + endpoint_path)
+            base_path = (
+                base_path.rsplit("/v1/", 1)[0]
+                if "/v1/" in "/" + endpoint_path
+                else base_path.removesuffix("/" + endpoint_path)
+            )
         elif (
             custom_endpoint
             and not custom_endpoint.strip("/")

@@ -764,6 +764,8 @@ def test_decision_probe_retries_non_serving_responses(
     param("/tenant/v1/{endpoint_type}", "///", "/tenant", id="builtin-slashes-override"),
     param("/tenant/v1/evaluate", "/", "/tenant", id="custom-root-override"),
     param("/tenant/v1/evaluate", "/v1/evaluate", "/tenant", id="complete-custom-endpoint"),
+    param("/tenant/v1/evaluate", "/tenant/v1/evaluate", "/tenant", id="full-custom-override"),
+    param("/gateway/v1/tenant/v1/evaluate", "/gateway/v1/tenant/v1/evaluate", "/gateway/v1/tenant", id="full-nested-custom-override"),
     param("/tenant", "/v1/evaluate", "/tenant", id="custom-gateway-base"),
     param("/tenant/v1", "evaluate", "/tenant", id="custom-version-base"),
 ])  # fmt: skip
