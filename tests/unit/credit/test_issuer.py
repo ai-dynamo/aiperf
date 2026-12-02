@@ -1052,28 +1052,72 @@ class TestConcurrencySlotContract:
 class TestIssuedAtTimestamp:
     """Tests for credit timestamp accuracy."""
 
-    async def test_issued_at_ns_is_recent(self, credit_issuer, mock_router):
-        """Issued timestamp should be very recent (within 1 second).
+    async def test_issued_at_ns_is_recent(
+        self, credit_issuer, mock_router, mock_lifecycle
+    ):
+        """Issued timestamp must be taken from the current clock at issue time.
 
         Production code derives ``issued_at_ns`` from the router's wall-clock
         anchor plus a monotonic delta. On Windows the two clocks can drift by a few
         microseconds, so allow a small slack window on either side instead
         of strict ``before <= ts <= after``.
+
+        The invariant asserted here is that the timestamp lands inside the
+        wall-clock bracket of the call that produced it: fresh within the
+        platform slack and not from the future. There is deliberately no
+        fixed bound on ``after - issued_at_ns``: that would assert the
+        test's own execution speed, which says nothing about freshness.
+
+        This real-clock smoke cannot fully reject a cached timestamp: on
+        Windows the 50 ms slack can still contain the previous call's
+        reading. The deterministic cached-timestamp guard is
+        ``test_issued_at_ns_uses_the_clock_at_each_issue`` below.
         """
         import sys
 
         slack_ns = 50_000_000 if sys.platform == "win32" else 0  # 50ms on Windows
-        before = time.time_ns()
-        turn = make_turn()
+        # Anchor the clock now: a wall-clock step after fixture setup would put
+        # issued_at_ns and the time.time_ns() bracket in different frames. A
+        # pause between the anchor's two reads moves every derived timestamp
+        # forward by up to anchor_error_ns, so the upper bound allows for it.
+        perf_anchor_ns = time.perf_counter_ns()
+        wall_anchor_ns = time.time_ns()
+        anchor_error_ns = time.perf_counter_ns() - perf_anchor_ns
+        mock_lifecycle._clock = MonotonicClock(perf_anchor_ns, wall_anchor_ns)
+        issued: list[int] = []
+        for _ in range(2):
+            before = time.time_ns()
+            await credit_issuer.issue_credit(make_turn())
+            after = time.time_ns()
+            sent_credit = mock_router.send_credit.call_args.kwargs["credit"]
+            assert (before - slack_ns) <= sent_credit.issued_at_ns
+            assert sent_credit.issued_at_ns <= after + slack_ns + anchor_error_ns
+            issued.append(sent_credit.issued_at_ns)
 
-        await credit_issuer.issue_credit(turn)
+        assert issued[1] >= issued[0]
 
-        after = time.time_ns()
-        sent_credit = mock_router.send_credit.call_args.kwargs["credit"]
+    async def test_issued_at_ns_uses_the_clock_at_each_issue(
+        self, credit_issuer, mock_router, mock_lifecycle
+    ):
+        """Each credit carries the clock value read during its own issue.
 
-        assert (before - slack_ns) <= sent_credit.issued_at_ns <= (after + slack_ns)
-        # Should be within 1 second
-        assert (after - sent_credit.issued_at_ns) < 1_000_000_000
+        Deterministic cached-timestamp regression guard: stub the lifecycle
+        clock with distinct per-call readings and require each issued credit
+        to carry exactly its own call's reading. Reusing an earlier reading
+        (cached across calls) fails here regardless of platform clock slack,
+        which the real-clock bracket test above cannot guarantee: with the
+        Windows slack window, a value cached from the immediately preceding
+        call could still land inside the next call's bracket.
+        """
+        readings = [1_700_000_000_000_000_000, 1_700_000_123_456_789_000]
+        mock_lifecycle.now_ns = MagicMock(side_effect=iter(readings))
+
+        for expected in readings:
+            await credit_issuer.issue_credit(make_turn())
+            sent_credit = mock_router.send_credit.call_args.kwargs["credit"]
+            assert sent_credit.issued_at_ns == expected
+
+        assert mock_lifecycle.now_ns.call_count == len(readings)
 
 
 # =============================================================================
