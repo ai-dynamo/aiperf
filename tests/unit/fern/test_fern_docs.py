@@ -20,20 +20,18 @@ import socket
 import subprocess
 import sys
 import threading
+import time
 from pathlib import Path
+from typing import NamedTuple
 
 import pytest
 
 FERN_READY_PATTERN = re.compile(r"Docs preview server ready")
 FERN_ERROR_PATTERN = re.compile(r"\[error\]")
-# Per-attempt budget for ``fern docs dev``, which includes the one-time
-# docs-preview-bundle download (~365 MB) on a cold cache.
-# Cold downloads on GitHub-hosted runners finish in well under 60 s
-# typically; the observed flake (main push, 2026-10-15) was still
-# downloading when the old 120 s budget expired, so its true completion time
-# is unknown (censored observation). 300 s is 2.5x that previous budget,
-# chosen to absorb a several-fold-slower-than-typical download rather than a
-# measured tail.
+# fern-api 5.149.0 prints these lines before and after it sets up the bundle.
+FERN_SETUP_STARTED_PATTERN = re.compile(r"Setting up docs preview bundle")
+FERN_SETUP_DONE_PATTERN = re.compile(r"Reloading docs")
+# Per-attempt budget, sized for the ~365 MB bundle download on a cold cache.
 FERN_DEV_TIMEOUT_S = 300
 
 
@@ -101,17 +99,26 @@ def test_fern_check(staged_fern_docs: Path) -> None:
     )
 
 
-def _run_fern_docs_dev(staged_fern_docs: Path, timeout_s: int) -> None:
+class _FernDevResult(NamedTuple):
+    """Outcome of one ``fern docs dev`` attempt."""
+
+    failure: str | None
+    """Failure message, or None when the preview server became ready."""
+    timed_out: bool
+    """The server did not become ready within the budget."""
+    setup_unfinished: bool
+    """The attempt started the bundle setup and stopped before it finished."""
+
+
+def _run_fern_docs_dev(staged_fern_docs: Path, timeout_s: int) -> _FernDevResult:
     """Run ``fern docs dev`` until the preview server is ready, then stop it.
 
-    Monitors stdout for the "ready" message or ``[error]`` lines. Fails if an
-    error is detected or the server does not become ready within
-    ``timeout_s``.
+    Watches the output for the ready line or an ``[error]`` line. Returns only
+    after the CLI and its children are gone.
     """
     port = _get_free_port()
-    # start_new_session: the CLI spawns setup/runtime children (pnpm, esbuild,
-    # the node backend) that can outlive it; a dedicated process group lets the
-    # cleanup below reap them instead of leaking them into the pytest session.
+    # A new session puts the CLI and its children (pnpm, esbuild, node) in one
+    # process group, so the cleanup can stop all of them.
     proc = subprocess.Popen(
         ["fern", "docs", "dev", "--port", str(port)],
         cwd=staged_fern_docs,
@@ -141,112 +148,104 @@ def _run_fern_docs_dev(staged_fern_docs: Path, timeout_s: int) -> None:
 
     try:
         reader.join(timeout=timeout_s)
-        captured = "".join(output_lines)
-
-        if error.is_set():
-            pytest.fail(f"fern docs dev reported errors:\n{captured}")
-
-        if not ready.is_set():
-            if proc.poll() is not None:
-                pytest.fail(
-                    f"fern docs dev exited with code {proc.returncode} "
-                    f"before becoming ready:\n{captured}"
-                )
-            raise TimeoutError(
-                f"fern docs dev did not become ready within {timeout_s}s:\n{captured}"
-            )
+        exited_early = proc.poll() is not None
     finally:
-        proc.terminate()
+        _stop_process_group(proc)
+    reader.join(timeout=5)
+    captured = "".join(output_lines)
+    setup_unfinished = (
+        FERN_SETUP_STARTED_PATTERN.search(captured) is not None
+        and FERN_SETUP_DONE_PATTERN.search(captured) is None
+    )
+
+    if ready.is_set():
+        return _FernDevResult(None, timed_out=False, setup_unfinished=False)
+    if error.is_set():
+        failure = f"fern docs dev reported errors:\n{captured}"
+    elif exited_early:
+        failure = (
+            f"fern docs dev exited with code {proc.returncode} "
+            f"before becoming ready:\n{captured}"
+        )
+    else:
+        return _FernDevResult(
+            f"fern docs dev did not become ready within {timeout_s}s:\n{captured}",
+            timed_out=True,
+            setup_unfinished=setup_unfinished,
+        )
+    return _FernDevResult(failure, timed_out=False, setup_unfinished=setup_unfinished)
+
+
+def _stop_process_group(proc: subprocess.Popen[str]) -> None:
+    """Stop the CLI and the other processes of its group, and wait for them."""
+    proc.terminate()
+    try:
+        proc.wait(timeout=10)
+    except subprocess.TimeoutExpired:
+        proc.kill()
+        proc.wait(timeout=5)
+    killpg = getattr(os, "killpg", None)  # Not on Windows.
+    if killpg is None:
+        return
+    with contextlib.suppress(ProcessLookupError, PermissionError):
+        killpg(proc.pid, signal.SIGKILL)
+    # killpg returns before the processes exit, and one of them can still be
+    # writing into the bundle.
+    deadline = time.monotonic() + 10
+    while time.monotonic() < deadline:
         try:
-            proc.wait(timeout=10)
-        except subprocess.TimeoutExpired:
-            proc.kill()
-            proc.wait(timeout=5)
-        # Best-effort sweep of orphaned CLI children. With start_new_session
-        # the process group id is the CLI's pid; on Windows killpg does not
-        # exist and terminate/kill above are all we have.
-        killpg = getattr(os, "killpg", None)
-        if killpg is not None:
-            with contextlib.suppress(ProcessLookupError, PermissionError):
-                killpg(proc.pid, signal.SIGKILL)
+            killpg(proc.pid, 0)
+        except (ProcessLookupError, PermissionError):
+            return
+        time.sleep(0.1)
 
 
 def _invalidate_interrupted_preview_bundle() -> None:
-    """Drop bundle state left by an interrupted ``fern docs dev`` setup.
+    """Remove ``~/.fern/app-preview`` after an attempt stopped during its setup.
 
-    The pinned fern CLI (5.149.0) extracts the preview bundle straight into
-    the live ``~/.fern/app-preview/.next`` directory — there is no atomic
-    promotion of a completed bundle — and writes the ``app-preview/etag``
-    marker after extraction but *before* its pnpm/esbuild setup step
-    finishes. A killed or timed-out attempt can therefore leave either a
-    partial ``.next`` with no etag or a matching etag over unfinished setup,
-    and the next invocation's ETag fast path ("Using already downloaded
-    bundle") would skip the unfinished setup entirely. Removing the whole
-    ``app-preview`` subtree — the same unit the CLI itself removes for a
-    forced re-download — forces the retry to redo the full download and
-    setup. Everything else under ``~/.fern`` (``id``, ``logs/``, other
-    bundle kinds) is untouched.
-
-    Only true absence is tolerated: a symlinked ``app-preview`` is refused
-    (never delete through a link), and any other deletion failure raises —
-    proceeding to the retry with the interrupted bundle still in place would
-    risk reusing exactly the half-installed state this invalidation exists
-    to discard, so the test fails loudly instead.
+    The CLI writes the bundle's etag before the setup finishes, so the next run
+    would reuse the half-installed bundle.
     """
     app_preview = Path.home() / ".fern" / "app-preview"
     if app_preview.is_symlink():
         raise RuntimeError(
             f"refusing to invalidate symlinked fern preview bundle: {app_preview}"
         )
-    try:
-        shutil.rmtree(app_preview)
-    except OSError as exc:
-        # Before Python 3.13, rmtree also raises FileNotFoundError when a
-        # nested entry vanishes mid-delete and leaves the rest of the tree.
-        if isinstance(exc, FileNotFoundError) and not os.path.lexists(app_preview):
+    for attempt in range(1, 6):
+        try:
+            shutil.rmtree(app_preview)
             return
-        raise RuntimeError(
-            f"could not invalidate interrupted fern preview bundle at "
-            f"{app_preview}: {exc}; retrying would risk reusing unfinished "
-            f"setup state, so the retry is aborted"
-        ) from exc
+        except OSError as exc:
+            # Before Python 3.13, rmtree also raises FileNotFoundError when a
+            # nested entry vanishes mid-delete and leaves the rest of the tree.
+            if isinstance(exc, FileNotFoundError) and not os.path.lexists(app_preview):
+                return
+            if attempt == 5:
+                raise RuntimeError(
+                    f"could not invalidate interrupted fern preview bundle at "
+                    f"{app_preview}: {exc}; retrying would risk reusing "
+                    f"unfinished setup state, so the retry is aborted"
+                ) from exc
+        # A process outside the CLI's group, or a Windows file lock, can hold
+        # the tree for a moment.
+        time.sleep(1)
 
 
 def test_fern_docs_dev_starts(staged_fern_docs: Path) -> None:
     """Verify fern docs dev builds and starts without errors.
 
-    The first ``fern docs dev`` on a machine downloads and installs a ~365 MB
-    preview bundle into the user-level fern cache (``~/.fern``); the CLI
-    reuses it whenever the upstream ETag is unchanged. That download is
-    network-bound with high variance: observed CI cold starts complete in
-    under ~60 s typically, but the 2026-10-15 main-push run was still
-    downloading when the test's old 120 s budget expired. Each attempt
-    therefore gets a download-sized budget.
-
-    One retry on timeout: its value is escaping a wedged or stalled
-    connection, and the two attempts bound the total cost at ~2x
-    ``FERN_DEV_TIMEOUT_S``. An interrupted attempt can leave partial or
-    etag-marked-but-unfinished bundle state (see
-    ``_invalidate_interrupted_preview_bundle``), so the bundle is
-    invalidated before the retry — the retry never takes the ETag fast path
-    on state from an attempt we cut off, and an invalidation failure aborts
-    the test loudly rather than proceeding on a best-effort delete.
-    ``[error]`` output and unexpected exits fail immediately without a retry
-    and without invalidation: those are deterministic defects, not network
-    variance.
+    A timeout gets one retry, because the cold bundle download depends on the
+    network. An attempt that stopped during the bundle setup removes the
+    bundle first, so no run reuses a half-installed one.
     """
-    last_error: TimeoutError | None = None
-    for _attempt in (1, 2):
-        try:
-            _run_fern_docs_dev(staged_fern_docs, FERN_DEV_TIMEOUT_S)
+    for attempt in (1, 2):
+        result = _run_fern_docs_dev(staged_fern_docs, FERN_DEV_TIMEOUT_S)
+        if result.failure is None:
             return
-        except TimeoutError as exc:
-            last_error = exc
+        if result.setup_unfinished:
             _invalidate_interrupted_preview_bundle()
-    pytest.fail(
-        "fern docs dev failed to become ready after "
-        f"2 attempts of {FERN_DEV_TIMEOUT_S}s each:\n{last_error}"
-    )
+        if not result.timed_out or attempt == 2:
+            pytest.fail(f"attempt {attempt}: {result.failure}")
 
 
 def test_fern_check_strict(staged_fern_docs: Path) -> None:
