@@ -26,15 +26,15 @@ import pytest
 
 FERN_READY_PATTERN = re.compile(r"Docs preview server ready")
 FERN_ERROR_PATTERN = re.compile(r"\[error\]")
-FERN_DEV_TIMEOUT_S = 120
-# Per-attempt budget for the one-time docs-preview-bundle download (~365 MB).
+# Per-attempt budget for ``fern docs dev``, which includes the one-time
+# docs-preview-bundle download (~365 MB) on a cold cache.
 # Cold downloads on GitHub-hosted runners finish in well under 60 s
 # typically; the observed flake (main push, 2026-10-15) was still
 # downloading when the old 120 s budget expired, so its true completion time
 # is unknown (censored observation). 300 s is 2.5x that previous budget,
 # chosen to absorb a several-fold-slower-than-typical download rather than a
 # measured tail.
-FERN_PREWARM_TIMEOUT_S = 300
+FERN_DEV_TIMEOUT_S = 300
 
 
 def _get_free_port() -> int:
@@ -191,7 +191,7 @@ def _invalidate_interrupted_preview_bundle() -> None:
     (never delete through a link), and any other deletion failure raises —
     proceeding to the retry with the interrupted bundle still in place would
     risk reusing exactly the half-installed state this invalidation exists
-    to discard, so the pre-warm fails loudly instead.
+    to discard, so the test fails loudly instead.
     """
     app_preview = Path.home() / ".fern" / "app-preview"
     if app_preview.is_symlink():
@@ -208,31 +208,29 @@ def _invalidate_interrupted_preview_bundle() -> None:
         raise RuntimeError(
             f"could not invalidate interrupted fern preview bundle at "
             f"{app_preview}: {exc}; retrying would risk reusing unfinished "
-            f"setup state, so the pre-warm is aborted"
+            f"setup state, so the retry is aborted"
         ) from exc
 
 
-@pytest.fixture(scope="session")
-def fern_preview_bundle_prewarmed(staged_fern_docs: Path) -> None:
-    """Pay the one-time docs-preview-bundle download outside any test budget.
+def test_fern_docs_dev_starts(staged_fern_docs: Path) -> None:
+    """Verify fern docs dev builds and starts without errors.
 
     The first ``fern docs dev`` on a machine downloads and installs a ~365 MB
     preview bundle into the user-level fern cache (``~/.fern``); the CLI
     reuses it whenever the upstream ETag is unchanged. That download is
     network-bound with high variance: observed CI cold starts complete in
     under ~60 s typically, but the 2026-10-15 main-push run was still
-    downloading when the test's 120 s budget expired. Warming the cache here
-    with a download-sized budget keeps the test's own budget for what it
-    actually asserts — a warm server boot.
+    downloading when the test's old 120 s budget expired. Each attempt
+    therefore gets a download-sized budget.
 
     One retry on timeout: its value is escaping a wedged or stalled
-    connection, and the two attempts bound the total session cost at ~2x
-    ``FERN_PREWARM_TIMEOUT_S``. An interrupted attempt can leave partial or
+    connection, and the two attempts bound the total cost at ~2x
+    ``FERN_DEV_TIMEOUT_S``. An interrupted attempt can leave partial or
     etag-marked-but-unfinished bundle state (see
     ``_invalidate_interrupted_preview_bundle``), so the bundle is
     invalidated before the retry — the retry never takes the ETag fast path
     on state from an attempt we cut off, and an invalidation failure aborts
-    the pre-warm loudly rather than proceeding on a best-effort delete.
+    the test loudly rather than proceeding on a best-effort delete.
     ``[error]`` output and unexpected exits fail immediately without a retry
     and without invalidation: those are deterministic defects, not network
     variance.
@@ -240,27 +238,15 @@ def fern_preview_bundle_prewarmed(staged_fern_docs: Path) -> None:
     last_error: TimeoutError | None = None
     for _attempt in (1, 2):
         try:
-            _run_fern_docs_dev(staged_fern_docs, FERN_PREWARM_TIMEOUT_S)
+            _run_fern_docs_dev(staged_fern_docs, FERN_DEV_TIMEOUT_S)
             return
         except TimeoutError as exc:
             last_error = exc
             _invalidate_interrupted_preview_bundle()
     pytest.fail(
-        "fern docs dev failed to become ready during bundle pre-warm after "
-        f"2 attempts of {FERN_PREWARM_TIMEOUT_S}s each:\n{last_error}"
+        "fern docs dev failed to become ready after "
+        f"2 attempts of {FERN_DEV_TIMEOUT_S}s each:\n{last_error}"
     )
-
-
-def test_fern_docs_dev_starts(
-    staged_fern_docs: Path, fern_preview_bundle_prewarmed: None
-) -> None:
-    """Verify fern docs dev builds and starts without errors.
-
-    The bundle cache is already warm (see ``fern_preview_bundle_prewarmed``),
-    so ``FERN_DEV_TIMEOUT_S`` only has to cover a warm boot, which observed
-    CI runs complete in well under a minute.
-    """
-    _run_fern_docs_dev(staged_fern_docs, FERN_DEV_TIMEOUT_S)
 
 
 def test_fern_check_strict(staged_fern_docs: Path) -> None:
