@@ -13,8 +13,10 @@ from typing import TYPE_CHECKING, NamedTuple
 
 from aiperf.common.constants import MILLIS_PER_SECOND
 from aiperf.common.mixins import AIPerfLoggerMixin
-from aiperf.credit.dispatch import ChildDispatchResult
 from aiperf.credit.structs import Credit, TurnToSend
+from aiperf.timing.strategies.child_continuation import (
+    issue_parked_child_continuation,
+)
 
 if TYPE_CHECKING:
     from aiperf.common.loop_scheduler import LoopScheduler
@@ -197,7 +199,11 @@ class FixedScheduleStrategy(AIPerfLoggerMixin):
         if turn.agent_depth > 0:
             if self._branch_orchestrator is not None:
                 self._branch_orchestrator.park_child_turn(turn.x_correlation_id)
-            issue_turn = self._issue_parked_child_continuation(turn)
+            issue_turn = issue_parked_child_continuation(
+                turn,
+                credit_issuer=self._credit_issuer,
+                branch_orchestrator=self._branch_orchestrator,
+            )
         else:
             issue_turn = self._credit_issuer.issue_credit(turn)
 
@@ -215,21 +221,3 @@ class FixedScheduleStrategy(AIPerfLoggerMixin):
             self._scheduler.execute_async(
                 issue_turn,
             )
-
-    async def _issue_parked_child_continuation(self, turn: TurnToSend) -> None:
-        """Let cutoff retire a timer-held child, and drain refused dispatches."""
-        if (
-            self._branch_orchestrator is not None
-            and not self._branch_orchestrator.try_claim_parked_child_turn(
-                turn.x_correlation_id
-            )
-        ):
-            return
-        result = ChildDispatchResult.normalize(
-            await self._credit_issuer.dispatch_child_turn(turn)
-        )
-        if (
-            result is ChildDispatchResult.REJECTED
-            and self._branch_orchestrator is not None
-        ):
-            await self._branch_orchestrator.on_child_stopped(turn.x_correlation_id)

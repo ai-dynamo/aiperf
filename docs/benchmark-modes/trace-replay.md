@@ -94,9 +94,11 @@ The `--fixed-schedule` flag tells AIPerf to send requests at the exact timestamp
 
 ### Automatic Fixed-Schedule Promotion
 
-When you supply a trace dataset (`--custom-dataset-type mooncake_trace`, `bailian_trace`, `burst_gpt_trace`, ...) and the file's first record carries a `timestamp` field, AIPerf automatically switches the profiling phase to fixed-schedule mode and fills `--request-count` from the number of trace entries. You can pass `--fixed-schedule` explicitly for clarity, but it's no longer required.
+When you supply a trace dataset (`--custom-dataset-type mooncake_trace`, `bailian_trace`, `burst_gpt_trace`, ...) and the file's first record carries a `timestamp` field, AIPerf automatically switches the profiling phase to fixed-schedule mode. You can pass `--fixed-schedule` explicitly for clarity, but it's no longer required.
 
-`weka_trace` is recognized by type rather than by probing: its timing lives at `requests[].t` and it is normally given as a *directory*, so neither is visible to a first-record probe. It also skips the `--request-count` autofill, because a weka trace is one JSON object per file — counting lines would measure formatting rather than workload. The real total comes from the dataset at run time.
+`weka_trace` is recognized by type rather than by probing: its timing lives at `requests[].t` and it is normally given as a *directory*, so neither is visible to a first-record probe.
+
+For every fixed-schedule dataset, the default request total comes from the loaded, filtered turn metadata, including request-bearing DAG child turns. It is not a raw file-entry or line count; turns marked `no_request` do not count. An explicit `--request-count` instead caps requests actually sent across roots and children. This can stop replay before every loaded turn is sent.
 
 Several other formats also carry timing somewhere a first-record probe cannot see — `sagemaker_data_capture` nests it under `eventMetadata`, `burst_gpt_trace` enforces a `Timestamp` column, and `tracelab` derives a submission time per round from `timing_events[]`. Fixed-schedule **validation** accepts all of these by type, so `--fixed-schedule` works with them. Auto-promotion does not yet cover them, so for those formats pass `--fixed-schedule` explicitly.
 

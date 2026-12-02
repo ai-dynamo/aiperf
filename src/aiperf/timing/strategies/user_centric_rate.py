@@ -66,8 +66,10 @@ from typing import TYPE_CHECKING
 
 from aiperf.common.constants import MILLIS_PER_SECOND
 from aiperf.common.mixins import AIPerfLoggerMixin
-from aiperf.credit.dispatch import ChildDispatchResult
 from aiperf.credit.structs import Credit, TurnToSend
+from aiperf.timing.strategies.child_continuation import (
+    issue_parked_child_continuation,
+)
 
 if TYPE_CHECKING:
     from aiperf.common.loop_scheduler import LoopScheduler
@@ -416,7 +418,11 @@ class UserCentricStrategy(AIPerfLoggerMixin):
                     self._branch_orchestrator.park_child_turn(turn.x_correlation_id)
                 self._scheduler.schedule_later(
                     (meta.delay_ms or 0) / MILLIS_PER_SECOND,
-                    self._issue_parked_child_continuation(turn),
+                    issue_parked_child_continuation(
+                        turn,
+                        credit_issuer=self._credit_issuer,
+                        branch_orchestrator=self._branch_orchestrator,
+                    ),
                 )
             return
 
@@ -449,21 +455,3 @@ class UserCentricStrategy(AIPerfLoggerMixin):
             user.next_send_time,
             self._credit_issuer.issue_credit(turn),
         )
-
-    async def _issue_parked_child_continuation(self, turn: TurnToSend) -> None:
-        """Keep timer-held children tracked until dispatch or sending cutoff."""
-        if (
-            self._branch_orchestrator is not None
-            and not self._branch_orchestrator.try_claim_parked_child_turn(
-                turn.x_correlation_id
-            )
-        ):
-            return
-        result = ChildDispatchResult.normalize(
-            await self._credit_issuer.dispatch_child_turn(turn)
-        )
-        if (
-            result is ChildDispatchResult.REJECTED
-            and self._branch_orchestrator is not None
-        ):
-            await self._branch_orchestrator.on_child_stopped(turn.x_correlation_id)
