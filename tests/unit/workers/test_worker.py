@@ -554,8 +554,26 @@ class TestCreateRequestInfo:
         )
         assert request_info.turns[-1].model == "fleet/serving-alias"
 
-    async def test_create_request_info_overrides_only_outgoing_turn(self, mock_worker):
-        original = Turn(max_tokens=4096)
+    @pytest.mark.parametrize(
+        "endpoint_type",
+        [
+            endpoint_type
+            for endpoint_type in EndpointType
+            if endpoint_type not in {EndpointType.DECISIONS, EndpointType.SYSTEMONE}
+        ],
+    )
+    @pytest.mark.parametrize("raw_payload", [False, True], ids=["formatted", "raw"])
+    async def test_create_request_info_overrides_only_outgoing_turn(
+        self,
+        mock_worker: Worker,
+        endpoint_type: EndpointType,
+        raw_payload: bool,
+    ) -> None:
+        mock_worker.model_endpoint = create_model_endpoint(endpoint_type)
+        original = Turn(
+            max_tokens=4096,
+            raw_payload={"model": "m", "max_tokens": 4096} if raw_payload else None,
+        )
         turns = [original]
         credit_context = CreditContext(
             credit=Credit(
@@ -579,6 +597,9 @@ class TestCreateRequestInfo:
 
         assert request_info.turns[-1].max_tokens == 1
         assert original.max_tokens == 4096
+        if raw_payload:
+            assert request_info.turns[-1].raw_payload["max_tokens"] == 1
+            assert original.raw_payload["max_tokens"] == 4096
 
     @pytest.mark.parametrize(
         "recorded_payload, cap_key",

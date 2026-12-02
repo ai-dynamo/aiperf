@@ -2462,9 +2462,9 @@ class Worker(BaseComponentService, ProcessHealthMixin):
         if (
             credit.max_tokens_override is not None
             and turns
-            and plugins.get_endpoint_metadata(
+            and not plugins.get_endpoint_metadata(
                 self.model_endpoint.endpoint.type
-            ).produces_tokens
+            ).requires_request_payload
         ):
             last_turn = turns[-1]
             update: dict[str, Any] = {"max_tokens": credit.max_tokens_override}
