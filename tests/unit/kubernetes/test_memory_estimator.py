@@ -1354,6 +1354,12 @@ def _amortized_heap_bytes(factory: Callable[[int], object], n: int) -> float:
     del warmup
     gc.collect()
 
+    # start() keeps the frame limit of a tracer that is already running (for
+    # example PYTHONTRACEMALLOC=1), and one frame drops the factory's frame.
+    if tracemalloc.is_tracing() and (
+        tracemalloc.get_traceback_limit() < _TRACEMALLOC_FRAMES
+    ):
+        tracemalloc.stop()
     tracemalloc.start(_TRACEMALLOC_FRAMES)
     gc.collect()
     before = tracemalloc.take_snapshot()
