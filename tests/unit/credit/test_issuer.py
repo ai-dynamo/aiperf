@@ -880,7 +880,9 @@ class TestConcurrencySlotContract:
 class TestIssuedAtTimestamp:
     """Tests for credit timestamp accuracy."""
 
-    async def test_issued_at_ns_is_recent(self, credit_issuer, mock_router):
+    async def test_issued_at_ns_is_recent(
+        self, credit_issuer, mock_router, mock_lifecycle
+    ):
         """Issued timestamp must be taken from the current clock at issue time.
 
         Production code derives ``issued_at_ns`` from the router's wall-clock
@@ -905,6 +907,9 @@ class TestIssuedAtTimestamp:
         import sys
 
         slack_ns = 50_000_000 if sys.platform == "win32" else 0  # 50ms on Windows
+        # Anchor the clock now: a wall-clock step after fixture setup would put
+        # issued_at_ns and the time.time_ns() bracket in different frames.
+        mock_lifecycle._clock = MonotonicClock()
         issued: list[int] = []
         for _ in range(2):
             before = time.time_ns()
@@ -914,12 +919,6 @@ class TestIssuedAtTimestamp:
             assert (before - slack_ns) <= sent_credit.issued_at_ns <= (after + slack_ns)
             issued.append(sent_credit.issued_at_ns)
 
-        # Two consecutive issues narrow where a cached timestamp could hide,
-        # but do not rule one out: on Windows the 50 ms slack can still
-        # contain the previous call's reading (cached T satisfies
-        # [before - slack, after + slack], and T >= T passes the ordering
-        # check). Exact rejection of caching is the controlled-clock test
-        # below; here we only assert non-decreasing ordering.
         assert issued[1] >= issued[0]
 
     async def test_issued_at_ns_uses_the_clock_at_each_issue(
@@ -943,7 +942,6 @@ class TestIssuedAtTimestamp:
             sent_credit = mock_router.send_credit.call_args.kwargs["credit"]
             assert sent_credit.issued_at_ns == expected
 
-        # Exactly one clock read per issue; no more, no fewer.
         assert mock_lifecycle.now_ns.call_count == len(readings)
 
 
