@@ -774,7 +774,7 @@ def test_decision_probe_retries_non_serving_responses(
     param("/tenant/v1/evaluate", "/", "/tenant", id="custom-root-override"),
     param("/tenant/v1/evaluate", "/v1/evaluate", "/tenant", id="complete-custom-endpoint"),
     param("/tenant/v1/evaluate", "/tenant/v1/evaluate", "/tenant", id="full-custom-override"),
-    param("/gateway/v1/tenant/v1/evaluate", "/gateway/v1/tenant/v1/evaluate", "/gateway/v1/tenant", id="full-nested-custom-override"),
+    param("/gateway/v1/tenant/v1/evaluate", "/v1/evaluate", "/gateway/v1/tenant", id="api-relative-nested-custom-override"),
     param("/tenant", "/v1/evaluate", "/tenant", id="custom-gateway-base"),
     param("/tenant/v1", "evaluate", "/tenant", id="custom-version-base"),
     param("/tenant", "/v1/team/v1/evaluate", "/tenant", id="versioned-custom-suffix-base"),
@@ -784,7 +784,6 @@ def test_decision_probe_retries_non_serving_responses(
     param("/tenant", "team/v1/evaluate", "/tenant/team", id="bare-relative-nested-version-base"),
     param("/tenant/v1/v1/{endpoint_type}", None, "/tenant/v1", id="literal-version-prefix-builtin"),
     param("/tenant/v1/v1/evaluate", "/v1/evaluate", "/tenant/v1", id="literal-version-prefix-relative"),
-    param("/tenant/v1/v1/evaluate", "/tenant/v1/v1/evaluate", "/tenant/v1", id="literal-version-prefix-full"),
 ])  # fmt: skip
 def test_typesafe_catalog_works_with_model_wait_modes(
     monkeypatch: pytest.MonkeyPatch,
@@ -853,7 +852,6 @@ def test_typesafe_catalog_works_with_model_wait_modes(
         param("/tenant/v1/team/v1", "/v1/team/v1", "/tenant/v1/models", "/tenant", id="version-ending-custom-complete"),
         param("/tenant/v1/v1/{endpoint_type}", None, "/tenant/v1/v1/models", "/tenant/v1", id="literal-version-prefix-builtin"),
         param("/tenant/v1/v1/evaluate", "/v1/evaluate", "/tenant/v1/v1/models", "/tenant/v1", id="literal-version-prefix-relative"),
-        param("/tenant/v1/v1/evaluate", "/tenant/v1/v1/evaluate", "/tenant/v1/v1/models", "/tenant/v1", id="literal-version-prefix-full"),
     ],
 )  # fmt: skip
 def test_decision_catalog_paths(
@@ -872,17 +870,27 @@ def test_decision_catalog_paths(
 @pytest.mark.parametrize("endpoint_type", ["decisions", "systemone"])
 @pytest.mark.parametrize("mode", ["models", "both"])
 @pytest.mark.parametrize("trailing_slash", ["", "/"])
+@pytest.mark.parametrize(
+    "path",
+    [
+        "/tenant/v1/team/v1",
+        "/tenant/v1/team/v1/evaluate",
+        "/gateway/v1/tenant/v1/evaluate",
+        "/tenant/v1/v1/evaluate",
+    ],
+)
 def test_ambiguous_complete_custom_catalog_requires_api_relative_override(
     monkeypatch: pytest.MonkeyPatch,
     endpoint_type: str,
     mode: str,
     trailing_slash: str,
+    path: str,
 ) -> None:
     client = _FakeMultiClient()
     monkeypatch.setattr(
         "aiperf.transports.aiohttp_client.AioHttpClient", lambda **kwargs: client
     )
-    path = "/tenant/v1/team/v1" + trailing_slash
+    path += trailing_slash
     with pytest.raises(ValueError, match="service base.*API-relative"):
         asyncio.run(
             readiness_probe.wait_for_endpoint(
@@ -960,7 +968,7 @@ def test_root_override_preserves_nested_version_base(
 @pytest.mark.parametrize("base_path,custom_endpoint,prefix,fallback_path", [
     param("/v1/{endpoint_type}", None, "", "", id="complete-endpoint"),
     param("/tenant/v1/evaluate", "/", "/tenant", "/tenant", id="tenant-custom-route"),
-    param("/gateway/v1/tenant/v1/evaluate", "/gateway/v1/tenant/v1/evaluate", "/gateway/v1/tenant", "/gateway/v1/tenant", id="nested-full-route"),
+    param("/gateway/v1/tenant/v1/evaluate", "/v1/evaluate", "/gateway/v1/tenant", "/gateway/v1/tenant", id="nested-api-relative-route"),
     param("/gateway/v1/tenant/v1", "/", "/gateway/v1/tenant", "/gateway/v1/tenant", id="nested-explicit-version-ending-route"),
     param("/v1", None, "", "/v1", id="explicit-api-base"),
     param("/tenant/v1", None, "/tenant", "/tenant/v1", id="explicit-tenant-api-base"),

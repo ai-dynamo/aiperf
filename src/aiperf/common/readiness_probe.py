@@ -376,13 +376,12 @@ def _decision_catalog_paths(
     ).strip("/")
     if (
         endpoint_path == normalized_base.lstrip("/")
-        and endpoint_path.endswith("/v1")
         and not endpoint_path.startswith("v1/")
         and endpoint_path.split("/").count("v1") > 1
     ):
         raise ValueError(
             "Ambiguous model-catalog service boundary for a complete custom endpoint "
-            "ending in /v1; set --url to the service base and --custom-endpoint "
+            "with multiple /v1 segments; set --url to the service base and --custom-endpoint "
             "to an API-relative /v1/... path"
         )
     inference_path = join_endpoint_path(normalized_base, endpoint_path).rstrip("/")
