@@ -840,6 +840,10 @@ def test_typesafe_catalog_works_with_model_wait_modes(
         param("/tenant/v1/evaluate", "/tenant/v1/evaluate/", "/tenant/v1/models", "/tenant", id="custom-trailing-slash"),
         param("/tenant", "/evaluate", "/tenant/v1/models", "/tenant", id="unversioned-relative-base"),
         param("/tenant/evaluate", "/evaluate", "/tenant/v1/models", "/tenant", id="unversioned-relative-complete"),
+        param("/gateway/v1/tenant", "/evaluate", "/gateway/v1/tenant/v1/models", "/gateway/v1/tenant", id="literal-version-prefix-unversioned-base"),
+        param("/gateway/v1/tenant/evaluate", "/evaluate", "/gateway/v1/tenant/v1/models", "/gateway/v1/tenant", id="literal-version-prefix-unversioned-complete"),
+        param("/tenant", "/v1/team/v1", "/tenant/v1/models", "/tenant", id="version-ending-custom-base"),
+        param("/tenant/v1/team/v1", "/v1/team/v1", "/tenant/v1/models", "/tenant", id="version-ending-custom-complete"),
         param("/tenant/v1/v1/{endpoint_type}", None, "/tenant/v1/v1/models", "/tenant/v1", id="literal-version-prefix-builtin"),
         param("/tenant/v1/v1/evaluate", "/v1/evaluate", "/tenant/v1/v1/models", "/tenant/v1", id="literal-version-prefix-relative"),
         param("/tenant/v1/v1/evaluate", "/tenant/v1/v1/evaluate", "/tenant/v1/v1/models", "/tenant/v1", id="literal-version-prefix-full"),
@@ -963,3 +967,44 @@ def test_decision_catalog_404_falls_back_to_service_base(
         "/" + endpoint_type if base_path.endswith("/v1") else ""
     )
     assert client.urls == ([inference_url + query] if mode == "both" else [])
+
+
+@pytest.mark.parametrize("endpoint_type", ["decisions", "systemone"])
+@pytest.mark.parametrize("base_path,custom_endpoint,service_path", [
+    param("/gateway/v1/tenant", "/evaluate", "/gateway/v1/tenant", id="literal-version-base"),
+    param("/gateway/v1/tenant/evaluate", "/evaluate", "/gateway/v1/tenant", id="literal-version-complete"),
+    param("/tenant", "/v1/team/v1", "/tenant", id="version-ending-base"),
+    param("/tenant/v1/team/v1", "/v1/team/v1", "/tenant", id="version-ending-complete"),
+])  # fmt: skip
+def test_custom_route_catalog_404_uses_derived_service_base(
+    monkeypatch: pytest.MonkeyPatch,
+    endpoint_type: str,
+    base_path: str,
+    custom_endpoint: str,
+    service_path: str,
+) -> None:
+    unavailable, live = _FakeReadyRecord(""), _FakeReadyRecord("")
+    unavailable.status, live.status = 404, 204
+    client = _FakeMultiClient()
+    getter = AsyncMock(side_effect=[unavailable, live])
+    monkeypatch.setattr(client, "get_request", getter)
+    query = "?tag=first&tag=&tag=last&prefix=%2Fraw/"
+
+    asyncio.run(
+        readiness_probe._wait_models(
+            client=cast(Any, client),
+            url="http://server" + base_path + query,
+            model_name="served-model",
+            endpoint_type=endpoint_type,
+            custom_endpoint=custom_endpoint,
+            timeout_s=1.0,
+            interval_s=0.1,
+            headers={},
+            signer=None,
+        )
+    )
+
+    assert [call.args[0] for call in getter.call_args_list] == [
+        "http://server" + service_path + "/v1/models" + query,
+        "http://server" + service_path + query,
+    ]

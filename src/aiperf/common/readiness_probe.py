@@ -5,7 +5,7 @@
 Probes every configured (URL, model) pair before benchmarking starts. Three
 probe strategies, selected via ``endpoint.wait_for_model_mode``:
 
-- ``inference`` (default) — POST a canned 1-token inference request to the
+- ``inference`` (default) — POST a minimal endpoint-specific inference request to the
   configured endpoint. Strongest signal: proves the full serving stack
   (frontend, scheduler, worker, forward pass) is live. Any HTTP status
   below 500 counts as ready — 4xx surfaces the same way on the first real
@@ -364,9 +364,10 @@ def _decision_catalog_paths(
 
     ``None`` selects the built-in route; empty or slash-only overrides keep the
     base path. API-relative ``v1/...`` overrides own their entire suffix,
-    including nested version segments. Other overrides use the final ``/v1``
-    boundary of the effective inference path, or remove their unversioned
-    suffix. Thus a relative route and its complete URL share a catalog.
+    including nested version segments. Unversioned endpoints identify the
+    service base by their suffix; versioned endpoints and slash-only overrides
+    use the final ``/v1`` boundary. Thus a relative route and its complete URL
+    share a catalog without treating literal service-prefix segments as APIs.
     Explicit API roots and unchanged service bases retain their fallback path.
     """
     normalized_base = base_path.rstrip("/")
@@ -374,21 +375,17 @@ def _decision_catalog_paths(
         _DEFAULT_PATHS[endpoint_type] if custom_endpoint is None else custom_endpoint
     ).strip("/")
     inference_path = join_endpoint_path(normalized_base, endpoint_path).rstrip("/")
-    if endpoint_path.startswith("v1/"):
+    if endpoint_path and "v1" not in endpoint_path.split("/"):
+        prefix = inference_path.removesuffix("/" + endpoint_path).removesuffix("/v1")
+    elif endpoint_path.startswith("v1/"):
         prefix = inference_path.removesuffix("/" + endpoint_path)
     elif inference_path.endswith("/v1"):
         prefix = inference_path.removesuffix("/v1")
     elif "/v1/" in inference_path:
         prefix = inference_path.rsplit("/v1/", 1)[0]
-    elif endpoint_path:
-        prefix = inference_path.removesuffix("/" + endpoint_path)
     else:
         prefix = inference_path
-    fallback_path = (
-        base_path
-        if prefix == normalized_base or normalized_base.endswith("/v1")
-        else prefix
-    )
+    fallback_path = base_path if normalized_base in (prefix, prefix + "/v1") else prefix
     # The inferred service prefix may itself end in a literal "v1".
     return prefix + "/v1/models", fallback_path
 
