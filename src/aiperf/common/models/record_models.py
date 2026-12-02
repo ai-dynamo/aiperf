@@ -973,7 +973,7 @@ class RecordContext(AIPerfBaseModel):
 
     tokenizer_model_name: str | None = Field(
         default=None,
-        description="Model identity used for tokenizer resolution by preformatted payload replay, independent of the requested serving model.",
+        description="Model identity used for tokenizer resolution by verbatim payload replay, independent of the requested serving model.",
     )
     pre_override_model_name: str | None = Field(
         default=None,
