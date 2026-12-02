@@ -43,15 +43,38 @@ def _identity(value: Any) -> tuple[type, Any]:
     return type(value), value
 
 
+def _is_input_json_data(data: Any) -> bool:
+    if not (
+        isinstance(data, dict)
+        or (isinstance(data, list) and all(isinstance(item, dict) for item in data))
+    ):
+        return False
+    pending = [(data, 1)]
+    count = 0
+    while pending:
+        value, depth = pending.pop()
+        count += 1
+        if isinstance(value, (dict, list)):
+            if depth > 32 or count + len(pending) + len(value) > 10_000:
+                return False
+            children = value.values() if isinstance(value, dict) else value
+            pending.extend((child, depth + 1) for child in children)
+        elif type(value) not in (str, int, float, bool, type(None)) or (
+            type(value) is float and not is_finite_value(value)
+        ):
+            return False
+    try:
+        return len(orjson.dumps(data)) <= 256 * 1024
+    except orjson.JSONEncodeError:
+        return False
+
+
 def _is_text_part(part: Any) -> bool:
     if not isinstance(part, dict):
         return False
     if part.get("type", "input_text") == "input_text":
         return isinstance(part.get("text"), str)
-    return part.get("type") == "input_json" and (
-        isinstance(data := part.get("data"), dict)
-        or (isinstance(data, list) and all(isinstance(item, dict) for item in data))
-    )
+    return part.get("type") == "input_json" and _is_input_json_data(part.get("data"))
 
 
 def _require_text_content(

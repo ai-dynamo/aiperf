@@ -785,6 +785,62 @@ def test_question_instructions_remain_text_only(
             endpoint.get_endpoint_headers(info)
 
 
+@pytest.mark.parametrize("preformatted", [False, True])
+@pytest.mark.parametrize(
+    "shape,limit,valid",
+    [
+        param("object-depth", 32, True, id="object-depth-limit"),
+        param("object-depth", 33, False, id="object-depth-overflow"),
+        param("array-depth", 32, True, id="array-depth-limit"),
+        param("array-depth", 33, False, id="array-depth-overflow"),
+        param("values", 10_000, True, id="value-count-limit"),
+        param("values", 10_001, False, id="value-count-overflow"),
+        param("bytes", 256 * 1024, True, id="compact-byte-limit"),
+        param("bytes", 256 * 1024 + 1, False, id="compact-byte-overflow"),
+        param("utf8-bytes", 256 * 1024, True, id="compact-utf8-byte-limit"),
+        param("utf8-bytes", 256 * 1024 + 1, False, id="compact-utf8-byte-overflow"),
+    ],
+)  # fmt: skip
+def test_openai_input_json_data_limits(
+    shape: str, limit: int, valid: bool, preformatted: bool
+) -> None:
+    if shape.endswith("depth"):
+        array_root = shape == "array-depth"
+        data: Any = {}
+        for _ in range(limit - 1 - int(array_root)):
+            data = {"child": data}
+        if array_root:
+            data = [data]
+    elif shape == "values":
+        data = {"items": list(range(limit - 2))}
+    else:
+        empty_size = len(orjson.dumps({"text": ""}))
+        size = limit - empty_size
+        text = (
+            "é" * (size // 2) + "a" * (size % 2)
+            if shape == "utf8-bytes"
+            else "a" * size
+        )
+        data = {"text": text}
+        assert len(orjson.dumps(data)) == limit
+    endpoint = OpenAIDecisionsEndpoint(create_model_endpoint("decisions"))
+    body = {
+        "model": "test-model",
+        "input": [{"role": "user", "content": [{"type": "input_json", "data": data}]}],
+        "questions": [{"type": "predicate", "instructions": "Useful?"}],
+    }
+    info = create_request_info(endpoint.model_endpoint, turns=[Turn(raw_payload=body)])
+    if preformatted:
+        info.payload_bytes = orjson.dumps(body)
+    before = orjson.dumps(body)
+    if valid:
+        assert endpoint.get_endpoint_headers(info) == {}
+    else:
+        with pytest.raises(ValueError, match="text content"):
+            endpoint.get_endpoint_headers(info)
+    assert orjson.dumps(body) == before
+
+
 @pytest.mark.parametrize("kind", ["predicate", "choice", "score"])
 @pytest.mark.parametrize("breakpoint", [None, {}, {"mode": "explicit"}])
 @pytest.mark.parametrize("preformatted", [False, True])
