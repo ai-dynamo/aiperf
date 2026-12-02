@@ -575,20 +575,38 @@ class DatasetManager(ReplyClientMixin, BaseComponentService):
         self._default_context_mode = composer.get_default_context_mode()
         return await composer.create_dataset_async()
 
-    def _load_custom_dataset(self) -> list[Conversation]:
-        ComposerClass = plugins.get_class(
-            PluginType.DATASET_COMPOSER, ComposerType.CUSTOM
-        )
-        composer = ComposerClass(run=self.run, tokenizer=self.tokenizer)
-        conversations = composer.create_dataset()
-        self._default_context_mode = composer.get_default_context_mode()
-        self._detected_dataset_type = getattr(composer, "detected_dataset_type", None)
+    async def _load_composed_dataset(
+        self, composer_type: ComposerType
+    ) -> list[Conversation]:
+        """Compose off-loop, committing service state only after a successful await."""
+
+        def compose() -> tuple[
+            list[Conversation], ConversationContextMode | None, CustomDatasetType | None
+        ]:
+            ComposerClass = plugins.get_class(
+                PluginType.DATASET_COMPOSER, composer_type
+            )
+            composer = ComposerClass(run=self.run, tokenizer=self.tokenizer)
+            conversations = composer.create_dataset()
+            return (
+                conversations,
+                composer.get_default_context_mode(),
+                getattr(composer, "detected_dataset_type", None),
+            )
+
+        # Constructors also tokenize/generate prompts. Keep the whole composer
+        # in one thread; cancellation must not let it mutate manager state later.
+        conversations, context_mode, detected_type = await asyncio.to_thread(compose)
+        if self.stop_requested:
+            raise asyncio.CancelledError
+        self._default_context_mode = context_mode
+        self._detected_dataset_type = detected_type
         return conversations
 
     def _is_rankings_endpoint(self, endpoint_type: str) -> bool:
         return "rankings" in endpoint_type.lower()
 
-    def _load_synthetic_dataset(self) -> list[Conversation]:
+    async def _load_synthetic_dataset(self) -> list[Conversation]:
         endpoint_type = self.run.cfg.endpoint.type
 
         if self._is_rankings_endpoint(endpoint_type):
@@ -596,11 +614,7 @@ class DatasetManager(ReplyClientMixin, BaseComponentService):
         else:
             composer_type = ComposerType.SYNTHETIC
 
-        ComposerClass = plugins.get_class(PluginType.DATASET_COMPOSER, composer_type)
-        composer = ComposerClass(run=self.run, tokenizer=self.tokenizer)
-        conversations = composer.create_dataset()
-        self._default_context_mode = composer.get_default_context_mode()
-        return conversations
+        return await self._load_composed_dataset(composer_type)
 
     async def _load_accuracy_dataset(self) -> list[Conversation]:
         from aiperf.dataset.loader.accuracy_dataset_loader import AccuracyDatasetLoader
@@ -1014,9 +1028,9 @@ class DatasetManager(ReplyClientMixin, BaseComponentService):
             # Use CUSTOM composer if the dataset is file-backed (FileDataset
             # or any composed/file-source variant exposing a `path`). The
             # composer auto-infers the format.
-            conversations = self._load_custom_dataset()
+            conversations = await self._load_composed_dataset(ComposerType.CUSTOM)
         else:
-            conversations = self._load_synthetic_dataset()
+            conversations = await self._load_synthetic_dataset()
 
         self.dataset = {conv.session_id: conv for conv in conversations}
         self._conversation_ids_cache = [

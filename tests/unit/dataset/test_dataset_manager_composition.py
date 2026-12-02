@@ -1,0 +1,336 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+"""Dataset composition must leave the service heartbeat loop responsive."""
+
+from __future__ import annotations
+
+import asyncio
+import threading
+from pathlib import Path
+from unittest.mock import AsyncMock
+
+import orjson
+import pytest
+
+from aiperf.common.control_structs import Command, Heartbeat
+from aiperf.common.enums import CommandType, ConversationContextMode
+from aiperf.common.environment import Environment
+from aiperf.common.messages import (
+    DatasetConfigurationFailedNotification,
+    DatasetConfiguredNotification,
+)
+from aiperf.common.models import Conversation, Turn
+from aiperf.config.flags.cli_config import CLIConfig
+from aiperf.dataset.dataset_manager import DatasetManager
+from aiperf.plugin import plugins
+from aiperf.plugin.enums import ComposerType, CustomDatasetType, PluginType
+from tests.harness import mock_plugin
+from tests.unit.conftest import make_run_from_cli
+
+
+@pytest.fixture(params=[ComposerType.CUSTOM, ComposerType.SYNTHETIC])
+def composer_type(request: pytest.FixtureRequest) -> ComposerType:
+    """Exercise both synchronous composer routes."""
+    return request.param
+
+
+@pytest.fixture
+def manager(
+    composer_type: ComposerType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> DatasetManager:
+    """Create an isolated manager with deterministic, small datasets."""
+    monkeypatch.setattr(Environment.DATASET, "MMAP_BASE_PATH", tmp_path / "mmap")
+    monkeypatch.setattr(Environment.DATASET, "MMAP_CACHE_ENABLED", False)
+    kwargs = {}
+    if composer_type == ComposerType.CUSTOM:
+        input_file = tmp_path / "input.jsonl"
+        input_file.write_text('{"text": "hello"}\n')
+        kwargs["input_file"] = str(input_file)
+    else:
+        kwargs.update(
+            conversation_num_dataset_entries=3,
+            prompt_input_tokens_mean=32,
+            prompt_input_tokens_stddev=0,
+        )
+    instance = DatasetManager(
+        run=make_run_from_cli(
+            CLIConfig(
+                model_names=["test-model"],
+                artifact_directory=tmp_path,
+                random_seed=42,
+                **kwargs,
+            )
+        )
+    )
+    instance.publish = AsyncMock()
+    instance.control_client.send = AsyncMock()
+    instance._registration_complete = True
+    return instance
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("slow_phase", ["constructor", "create_dataset"])
+async def test_composition_allows_control_heartbeats_and_preserves_payloads(
+    manager: DatasetManager, composer_type: ComposerType, slow_phase: str
+) -> None:
+    """Send watchdog heartbeats while synchronous composition is blocked."""
+    loop = asyncio.get_running_loop()
+    started = asyncio.Event()
+    release = threading.Event()
+    loop_thread = threading.get_ident()
+    thread_ids = []
+    conversations = [
+        Conversation(
+            session_id=session_id,
+            turns=[Turn(raw_payload={"text": text, "max_tokens": 7})],
+        )
+        for session_id, text in [("second", "héllo"), ("first", "world")]
+    ]
+
+    def block() -> None:
+        loop.call_soon_threadsafe(started.set)
+        # A real synchronous wait: the unit harness makes asyncio.sleep instant.
+        if not release.wait(timeout=3):
+            raise TimeoutError("composer blocked service heartbeats")
+
+    class SlowComposer:
+        detected_dataset_type = CustomDatasetType.RAW_PAYLOAD
+
+        def __init__(self, **kwargs: object) -> None:
+            thread_ids.append(threading.get_ident())
+            if slow_phase == "constructor":
+                block()
+
+        def create_dataset(self) -> list[Conversation]:
+            thread_ids.append(threading.get_ident())
+            if slow_phase == "create_dataset":
+                block()
+            return conversations
+
+        def get_default_context_mode(self) -> ConversationContextMode:
+            return ConversationContextMode.MESSAGE_ARRAY_WITH_RESPONSES
+
+    with mock_plugin(PluginType.DATASET_COMPOSER, composer_type, SlowComposer):
+        configure = asyncio.create_task(manager._configure_dataset())
+        try:
+            await asyncio.wait_for(started.wait(), timeout=5)
+            assert not configure.done()
+            for _ in range(3):
+                await manager._heartbeat_task()
+            heartbeats = [
+                call.args[0] for call in manager.control_client.send.await_args_list
+            ]
+            assert len(heartbeats) == 3
+            assert all(isinstance(message, Heartbeat) for message in heartbeats)
+            assert not configure.done()
+            assert manager._backing_store is None
+            release.set()
+            await asyncio.wait_for(configure, timeout=5)
+
+            assert thread_ids[0] == thread_ids[1] != loop_thread
+            assert list(manager.dataset) == ["second", "first"]
+            assert manager._default_context_mode == (
+                ConversationContextMode.MESSAGE_ARRAY_WITH_RESPONSES
+            )
+            assert manager._detected_dataset_type == CustomDatasetType.RAW_PAYLOAD
+            notifications = [
+                call.args[0]
+                for call in manager.publish.await_args_list
+                if isinstance(call.args[0], DatasetConfiguredNotification)
+            ]
+            assert len(notifications) == 1
+            assert [
+                item.conversation_id for item in notifications[0].metadata.conversations
+            ] == ["second", "first"]
+            await manager._configure_dataset_client_and_free_memory()
+            for conversation in conversations:
+                assert await manager._dataset_client.get_payload_bytes(
+                    conversation.session_id, 0
+                ) == orjson.dumps(conversation.turns[0].raw_payload)
+        finally:
+            release.set()
+            await asyncio.gather(configure, return_exceptions=True)
+            await manager._cleanup()
+
+
+@pytest.mark.asyncio
+async def test_composer_exception_publishes_failure_without_readiness(
+    manager: DatasetManager, composer_type: ComposerType
+) -> None:
+    """Propagate worker exceptions through the existing failure notification."""
+
+    class FailingComposer:
+        def __init__(self, **kwargs: object) -> None:
+            pass
+
+        def create_dataset(self) -> list[Conversation]:
+            raise ValueError("invalid trace")
+
+    manager._configure_tokenizer = AsyncMock()
+    with (
+        mock_plugin(PluginType.DATASET_COMPOSER, composer_type, FailingComposer),
+        pytest.raises(ValueError, match="invalid trace"),
+    ):
+        await manager._profile_configure_command(
+            Command(cid="configure", cmd=CommandType.PROFILE_CONFIGURE)
+        )
+
+    manager.publish.assert_awaited_once()
+    assert isinstance(
+        manager.publish.await_args.args[0], DatasetConfigurationFailedNotification
+    )
+    assert not manager.dataset_configured.is_set()
+    assert manager._backing_store is None
+    assert manager.dataset == {}
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("fail_after_cancel", [False, True])
+@pytest.mark.parametrize("cancel_via_stop", [False, True])
+async def test_cancelled_composition_cannot_update_stopped_manager(
+    manager: DatasetManager,
+    composer_type: ComposerType,
+    fail_after_cancel: bool,
+    cancel_via_stop: bool,
+) -> None:
+    """Discard late success or failure after cancellation and service stop."""
+    loop = asyncio.get_running_loop()
+    started = asyncio.Event()
+    finished = asyncio.Event()
+    release = threading.Event()
+
+    class CancellableComposer:
+        detected_dataset_type = CustomDatasetType.RAW_PAYLOAD
+
+        def __init__(self, **kwargs: object) -> None:
+            pass
+
+        def create_dataset(self) -> list[Conversation]:
+            loop.call_soon_threadsafe(started.set)
+            try:
+                if not release.wait(timeout=3):
+                    raise TimeoutError("test did not release composer")
+                if fail_after_cancel:
+                    raise ValueError("late composer failure")
+                return [Conversation(session_id="late", turns=[Turn()])]
+            finally:
+                loop.call_soon_threadsafe(finished.set)
+
+        def get_default_context_mode(self) -> ConversationContextMode:
+            return ConversationContextMode.MESSAGE_ARRAY_WITH_RESPONSES
+
+    with mock_plugin(PluginType.DATASET_COMPOSER, composer_type, CancellableComposer):
+        configure = manager.execute_async(manager._configure_dataset())
+        try:
+            await asyncio.wait_for(started.wait(), timeout=5)
+            assert not configure.done()
+            if cancel_via_stop:
+                await manager.stop()
+            else:
+                configure.cancel()
+            with pytest.raises(asyncio.CancelledError):
+                await configure
+            await manager.stop()
+        finally:
+            release.set()
+            await asyncio.gather(configure, return_exceptions=True)
+            await asyncio.wait_for(finished.wait(), timeout=5)
+
+    assert manager._default_context_mode is None
+    assert manager._detected_dataset_type is None
+    assert manager.dataset == {}
+    assert manager._backing_store is None
+    assert not manager.dataset_configured.is_set()
+    manager.publish.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_composition_matches_synchronous_composer(
+    manager: DatasetManager, composer_type: ComposerType, mock_tokenizer_cls: type
+) -> None:
+    """Keep seeded real-composer output identical across thread execution."""
+    manager.tokenizer = mock_tokenizer_cls.from_pretrained("test-model")
+    composer_class = plugins.get_class(PluginType.DATASET_COMPOSER, composer_type)
+    expected_composer = composer_class(run=manager.run, tokenizer=manager.tokenizer)
+    expected = expected_composer.create_dataset()
+
+    actual = await manager._load_composed_dataset(composer_type)
+
+    assert [conv.model_dump_json() for conv in actual] == [
+        conv.model_dump_json() for conv in expected
+    ]
+    assert manager._default_context_mode == expected_composer.get_default_context_mode()
+
+
+@pytest.mark.asyncio
+async def test_composition_finishing_during_shutdown_discards_result(
+    manager: DatasetManager,
+    composer_type: ComposerType,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Reject results after cleanup starts, before lifecycle cancellation runs."""
+    loop = asyncio.get_running_loop()
+    started = asyncio.Event()
+    release = threading.Event()
+    shutdown_paused = asyncio.Event()
+    continue_shutdown = asyncio.Event()
+    cancel_tasks = manager.cancel_all_tasks
+
+    class SlowComposer:
+        detected_dataset_type = CustomDatasetType.RAW_PAYLOAD
+
+        def __init__(self, **kwargs: object) -> None:
+            pass
+
+        def create_dataset(self) -> list[Conversation]:
+            loop.call_soon_threadsafe(started.set)
+            if not release.wait(timeout=3):
+                raise TimeoutError("test did not release composer")
+            return []
+
+        def get_default_context_mode(self) -> ConversationContextMode:
+            return ConversationContextMode.MESSAGE_ARRAY_WITH_RESPONSES
+
+    async def pause_before_cancellation() -> None:
+        shutdown_paused.set()
+        await continue_shutdown.wait()
+        await cancel_tasks()
+
+    monkeypatch.setattr(manager, "cancel_all_tasks", pause_before_cancellation)
+    with mock_plugin(PluginType.DATASET_COMPOSER, composer_type, SlowComposer):
+        configure = manager.execute_async(manager._configure_dataset())
+        stop = None
+        try:
+            await asyncio.wait_for(started.wait(), timeout=5)
+            stop = asyncio.create_task(manager.stop())
+            await asyncio.wait_for(shutdown_paused.wait(), timeout=5)
+            assert manager.stop_requested
+            release.set()
+            with pytest.raises(asyncio.CancelledError):
+                await asyncio.wait_for(configure, timeout=5)
+        finally:
+            release.set()
+            continue_shutdown.set()
+            await asyncio.gather(configure, return_exceptions=True)
+            if stop is not None:
+                await stop
+
+    assert manager._default_context_mode is None
+    assert manager._detected_dataset_type is None
+    assert manager._backing_store is None
+    assert manager.dataset == {}
+    assert not manager.dataset_configured.is_set()
+    manager.publish.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_synthetic_rankings_uses_background_composition(
+    manager: DatasetManager, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Retain the rankings-specific composer selection."""
+    monkeypatch.setattr(manager, "_is_rankings_endpoint", lambda _: True)
+    load = AsyncMock(return_value=[])
+    monkeypatch.setattr(manager, "_load_composed_dataset", load)
+
+    assert await manager._load_synthetic_dataset() == []
+    load.assert_awaited_once_with(ComposerType.SYNTHETIC_RANKINGS)
