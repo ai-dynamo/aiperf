@@ -179,6 +179,7 @@ class MemoryEstimator:
                 avg_osl=p.avg_osl_tokens,
                 streaming=p.streaming,
                 list_metric_backend=p.list_metric_backend,
+                verified_token_gaps=p.verified_token_gaps,
                 dataset_count=p.dataset_count,
             ),
             _estimate_fixed_service("api_service", "API Service"),

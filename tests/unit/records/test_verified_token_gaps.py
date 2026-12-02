@@ -184,6 +184,7 @@ async def test_verified_token_gaps_export(
                 "use_server_token_count": True,
             },
             "artifacts": {"verified_token_gaps": enabled, "dir": tmp_path},
+            "slos": {COVERAGE: 0.8} if enabled else None,
         }
     )
     parser = InferenceResultParser(run)
@@ -278,3 +279,4 @@ async def test_verified_token_gaps_export(
     assert report[COVERAGE]["count"] == 5
     assert report[COVERAGE]["sum"] == 2
     assert report[COVERAGE]["avg"] == 0.4
+    assert report["good_request_count"]["avg"] == 2

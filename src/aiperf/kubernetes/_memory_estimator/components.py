@@ -38,6 +38,20 @@ from aiperf.kubernetes._memory_estimator.estimates import ComponentEstimate
 from aiperf.kubernetes._memory_estimator.utils import _ceil_pow2, _mib
 
 
+def _estimate_ragged_list(
+    total_requests: int, samples: int, label: str
+) -> tuple[float, str]:
+    if not samples:
+        return 0.0, f"ragged {label}:no estimated values"
+    values_capacity = max(_COLUMN_STORE_INITIAL_CAPACITY, _ceil_pow2(samples))
+    offsets_capacity = max(_RAGGED_OFFSETS_INITIAL_CAPACITY, _ceil_pow2(total_requests))
+    size = (
+        values_capacity * (_FLOAT64_BYTES + _INT32_BYTES) * _GROWABLE_ARRAY_OVERHEAD
+        + offsets_capacity * _INT64_BYTES
+    )
+    return size, f"ragged {label}:{samples:,} values at capacity {values_capacity:,}"
+
+
 def _estimate_records_manager(
     total_requests: int,
     num_metrics: int,
@@ -45,13 +59,17 @@ def _estimate_records_manager(
     avg_osl: int = 0,
     streaming: bool = False,
     list_metric_backend: Literal["ragged", "tdigest"] = "ragged",
+    verified_token_gaps: bool = False,
     dataset_count: int = 0,
 ) -> ComponentEstimate:
     """RecordsManager: accumulates metric and metadata columns for the run."""
     base = _SERVICE_BASE_MIB["records_manager"] + _PYTHON_SUBPROCESS_BASE_MIB
 
     capacity = max(_COLUMN_STORE_INITIAL_CAPACITY, _ceil_pow2(total_requests))
-    scalar_metrics = max(num_metrics - _COLUMN_STORE_LIST_METRIC_COLUMNS, 0)
+    verified_token_gaps = streaming and verified_token_gaps
+    scalar_metrics = max(num_metrics - _COLUMN_STORE_LIST_METRIC_COLUMNS, 0) + int(
+        verified_token_gaps
+    )
     float64_columns = (
         scalar_metrics
         + _COLUMN_STORE_TIMESTAMP_COLUMNS
@@ -71,32 +89,23 @@ def _estimate_records_manager(
     intern_bytes = intern_entries * _CATEGORICAL_INTERN_BYTES_PER_REQUEST
 
     list_bytes = 0.0
+    samples = total_requests * max(avg_osl - 1, 0) if streaming else 0
     list_description = "ICL disabled for buffered responses"
     if streaming and list_metric_backend == "ragged":
-        icl_values = total_requests * max(avg_osl - 1, 0)
-        if icl_values:
-            values_capacity = max(
-                _COLUMN_STORE_INITIAL_CAPACITY, _ceil_pow2(icl_values)
-            )
-            offsets_capacity = max(
-                _RAGGED_OFFSETS_INITIAL_CAPACITY, _ceil_pow2(total_requests)
-            )
-            list_bytes = (
-                values_capacity
-                * (_FLOAT64_BYTES + _INT32_BYTES)
-                * _GROWABLE_ARRAY_OVERHEAD
-                + offsets_capacity * _INT64_BYTES
-            )
-            list_description = (
-                f"ragged ICL:{icl_values:,} values at capacity {values_capacity:,}"
-            )
-        else:
-            list_description = "ragged ICL:no estimated values"
+        list_bytes, list_description = _estimate_ragged_list(
+            total_requests, samples, "ICL"
+        )
     elif streaming and avg_osl > 1:
         list_bytes = _TDIGEST_LIST_BACKEND_BYTES
         list_description = "bounded t-digest ICL sketch"
     elif streaming:
         list_description = "ICL:no estimated values"
+    if verified_token_gaps:
+        gap_bytes, gap_description = _estimate_ragged_list(
+            total_requests, samples, "verified token gaps"
+        )
+        list_bytes += gap_bytes
+        list_description += f" + {gap_description}"
 
     # Per-worker tracking overhead (small, scales with workers not requests)
     # RecordsTracker stores WorkerProcessingStats per worker — negligible
@@ -118,7 +127,7 @@ def _estimate_records_manager(
         )
         warning = (
             f"RecordsManager variable memory is {variable:.0f} MiB. "
-            f"At {total_requests:,} requests with {num_metrics} metrics, "
+            f"At {total_requests:,} requests with {num_metrics + 2 * verified_token_gaps} metrics, "
             f"consider reducing request count.{mitigation}"
         )
 

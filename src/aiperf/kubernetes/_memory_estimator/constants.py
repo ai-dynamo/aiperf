@@ -176,8 +176,8 @@ _DEFAULT_NUM_STANDARD_METRICS = 25
 
 # RecordsManager ColumnStore layout. Keep these synchronized with
 # ``MetricsAccumulator.process_record`` and ``ColumnStore``. The standard
-# metric count includes the sole list-valued metric, inter_chunk_latency; the
-# remaining metrics use one float64 column each.
+# metric count includes inter_chunk_latency as its list-valued metric. The
+# estimator accounts for opt-in verified token gaps and coverage separately.
 #
 # ``_COLUMN_STORE_METADATA_NUMERIC_COLUMNS`` is an ALLOCATED-column count, not
 # a field count. ``process_record`` offers five numeric metadata fields

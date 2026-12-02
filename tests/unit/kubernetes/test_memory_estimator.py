@@ -393,6 +393,38 @@ class TestRecordsManagerEstimate:
         )
         assert high_osl.variable_mib == low_osl.variable_mib
 
+    @pytest.mark.parametrize(
+        "list_backend",
+        [param("ragged", id="ragged-icl"), param("tdigest", id="tdigest-icl")],
+    )  # fmt: skip
+    def test_verified_token_gaps_add_exact_storage_and_coverage(
+        self, list_backend: str
+    ) -> None:
+        requests = 500_000
+        osl = 512
+        base = _estimate_records_manager(
+            requests, 25, avg_osl=osl, streaming=True, list_metric_backend=list_backend
+        )
+        enabled = _estimate_records_manager(
+            requests,
+            25,
+            avg_osl=osl,
+            streaming=True,
+            list_metric_backend=list_backend,
+            verified_token_gaps=True,
+        )
+        values_capacity = _ceil_pow2(requests * (osl - 1))
+        request_capacity = _ceil_pow2(requests)
+        expected_bytes = (
+            values_capacity * (8 + 4) * 1.05
+            + request_capacity * 8
+            + request_capacity * 8 * 1.05
+        )
+        assert enabled.variable_mib - base.variable_mib == pytest.approx(
+            _mib(expected_bytes)
+        )
+        assert "ragged verified token gaps" in enabled.formula
+
     def test_streaming_single_token_response_has_no_icl_storage(self) -> None:
         buffered = _estimate_records_manager(100_000, 25, avg_osl=1, streaming=False)
         ragged = _estimate_records_manager(
@@ -995,8 +1027,22 @@ class TestFromConfig:
         assert params.max_concurrency == 64
         assert params.total_requests == 10100  # 100 + 10000
 
+    @pytest.mark.parametrize(
+        "endpoint_type, streaming, enabled, expects_gaps",
+        [
+            param("chat", True, True, True, id="streaming-chat-opt-in"),
+            param("chat", True, False, False, id="streaming-chat-default"),
+            param("chat", False, True, False, id="buffered-chat"),
+            param("completions", True, True, False, id="streaming-completions"),
+        ],
+    )  # fmt: skip
     def test_streaming_flag_and_list_backend(
-        self, monkeypatch: pytest.MonkeyPatch
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+        endpoint_type: str,
+        streaming: bool,
+        enabled: bool,
+        expects_gaps: bool,
     ) -> None:
         from aiperf.common.environment import Environment
         from aiperf.config.config import AIPerfConfig
@@ -1007,9 +1053,11 @@ class TestFromConfig:
             benchmark={
                 "models": "test-model",
                 "endpoint": {
-                    "urls": ["http://localhost:8000/v1/chat/completions"],
-                    "streaming": True,
+                    "type": endpoint_type,
+                    "urls": ["http://localhost:8000"],
+                    "streaming": streaming,
                 },
+                "artifacts": {"verified_token_gaps": enabled},
                 "datasets": [
                     {
                         "name": "main",
@@ -1023,9 +1071,16 @@ class TestFromConfig:
                 ],
             }
         )
-        params = MemoryEstimationParams.from_config(config)
-        assert params.streaming is True
-        assert params.list_metric_backend == "tdigest"
+        estimate = estimate_memory(config)
+        assert estimate.params.streaming is streaming
+        assert estimate.params.list_metric_backend == "tdigest"
+        assert estimate.params.verified_token_gaps is expects_gaps
+        records_manager = next(
+            component
+            for component in estimate.controller.components
+            if component.name == "RecordsManager"
+        )
+        assert ("ragged verified token gaps" in records_manager.formula) is expects_gaps
 
     def test_estimate_memory_end_to_end(self) -> None:
         from aiperf.config.config import AIPerfConfig

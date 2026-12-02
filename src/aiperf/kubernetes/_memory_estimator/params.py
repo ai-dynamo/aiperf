@@ -24,6 +24,7 @@ from aiperf.kubernetes.spec_converter import (
     DEFAULT_CONNECTIONS_PER_WORKER,
     apply_worker_config,
 )
+from aiperf.plugin.enums import EndpointType
 
 if TYPE_CHECKING:
     from aiperf.config.config import AIPerfConfig, BenchmarkConfig
@@ -121,6 +122,9 @@ class MemoryEstimationParams:
     export_http_trace: bool
     """Whether HTTP trace export is enabled."""
 
+    verified_token_gaps: bool = False
+    """Whether the configured streaming chat endpoint collects verified token gaps."""
+
     @classmethod
     def from_config(
         cls,
@@ -183,6 +187,11 @@ class MemoryEstimationParams:
             num_models=len(bench.get_model_names()),
             num_standard_metrics=_DEFAULT_NUM_STANDARD_METRICS,
             export_http_trace=export_trace,
+            verified_token_gaps=(
+                bench.artifacts.verified_token_gaps
+                and bench.endpoint.streaming
+                and bench.endpoint.type == EndpointType.CHAT
+            ),
         )
 
 

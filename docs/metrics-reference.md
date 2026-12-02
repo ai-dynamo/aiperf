@@ -442,9 +442,10 @@ each SSE event. Gaps include transport and buffering effects. The JSON summary
 reports pooled gaps in milliseconds, with exact percentiles over accepted
 samples and a count of those samples. A single-token reply contributes no gap.
 Request coverage reports how many successful profiling requests contributed at
-least one sample. Collection retains accepted samples in memory, including when
-other list metrics use the t-digest backend, so phase-specific summaries can
-select the right records.
+least one sample. A coverage SLO sets a minimum and evaluates each request's
+coverage value of zero or one. Collection retains accepted samples in memory,
+including when other list metrics use the t-digest backend, so phase-specific
+summaries can select the right records.
 
 See the [JSON export schema](reference/json-export-schema.md#verified-token-gaps)
 for the coverage and zero-sample representation.

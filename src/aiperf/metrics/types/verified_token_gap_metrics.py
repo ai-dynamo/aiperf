@@ -43,7 +43,7 @@ class VerifiedTokenGapRequestCoverageMetric(BaseRecordMetric[int]):
     header = "Verified Token Gap Request Coverage"
     short_header = "Token Gap Coverage"
     unit = GenericMetricUnit.RATIO
-    flags = VerifiedTokenGapLatencyMetric.flags
+    flags = VerifiedTokenGapLatencyMetric.flags | MetricFlags.LARGER_IS_BETTER
     console_group = MetricConsoleGroup.NONE
 
     def _parse_record(
