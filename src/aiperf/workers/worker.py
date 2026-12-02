@@ -2459,7 +2459,13 @@ class Worker(BaseComponentService, ProcessHealthMixin):
         credit = credit_context.credit
         if turns is None:
             turns = session.turn_list if session else []
-        if credit.max_tokens_override is not None and turns:
+        if (
+            credit.max_tokens_override is not None
+            and turns
+            and plugins.get_endpoint_metadata(
+                self.model_endpoint.endpoint.type
+            ).produces_tokens
+        ):
             last_turn = turns[-1]
             update: dict[str, Any] = {"max_tokens": credit.max_tokens_override}
             # A verbatim raw_payload dict is shipped as-is by inference_client,

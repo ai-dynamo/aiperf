@@ -480,6 +480,36 @@ class TestWorkerRequestLatency:
 
 @pytest.mark.asyncio
 class TestCreateRequestInfo:
+    @pytest.mark.parametrize(
+        "endpoint_type", [EndpointType.DECISIONS, EndpointType.SYSTEMONE]
+    )
+    async def test_decision_warmup_preserves_authored_body(
+        self, mock_worker: Worker, endpoint_type: EndpointType
+    ) -> None:
+        mock_worker.model_endpoint = create_model_endpoint(endpoint_type)
+        body = (
+            {
+                "model": "m",
+                "input": "evidence",
+                "questions": [{"type": "predicate", "instructions": "Useful?"}],
+            }
+            if endpoint_type == EndpointType.DECISIONS
+            else {
+                "model": "m",
+                "state": "evidence",
+                "questions": {"q": {"type": "noul"}},
+            }
+        )
+        original = Turn(raw_payload=body)
+        request = mock_worker._create_request_info(
+            x_request_id="warmup",
+            credit_context=self._warmup_override_credit(),
+            turns=[original],
+        )
+        assert request.turns[-1] is original
+        assert request.turns[-1].raw_payload == body
+        assert request.turns[-1].max_tokens is None
+
     @pytest.mark.parametrize("preformatted", [True, False])
     @pytest.mark.parametrize("agent_depth,max_tokens_override", [(1, None), (0, 1)])
     async def test_session_path_preserves_replay_tokenizer_hint(
@@ -1427,6 +1457,16 @@ class TestFinalizeSessionResponseChaining:
         assert returned.call_args.args[0].error == (
             str(record.error) if record.error else None
         )
+        if failure != "success":
+            diagnostic = (
+                "partial response"
+                if failure == "partial-error"
+                else "object has no attribute"
+                if failure == "malformed-chat"
+                else failure
+            )
+            assert diagnostic in record.error.message
+            assert diagnostic in returned.call_args.args[0].error
         assert returned.call_args.args[0].transport_eof_perf_ns == (
             250 if failure == "success" else None
         )
