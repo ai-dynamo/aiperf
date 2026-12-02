@@ -87,13 +87,13 @@ where the delays between turns dominate, the estimate is poor.
 - The first request of each starting lane is longer than the dataset's average, because more lanes start on the
   traces that generate more. It is one request per lane.
 - It does not apply to `--agentic-replay-lifecycle finite`, which starts every trace at its first turn.
+- It cannot be combined with `sessions: all` (one full pass): a trace drawn for several starting lanes would leave
+  another trace without a session.
 
 ## Configuration
 
-**CLI:**
-```bash
-aiperf profile --timing-mode agentic_replay --trajectory-start-weighting output-tokens --cache-bust system_suffix ...
-```
+**CLI:** add `--trajectory-start-weighting output-tokens` to an `agentic_replay` run that sets a cache-bust target
+(for example `--cache-bust system_suffix`) or `--allow-dataset-wrap`.
 
 **YAML (profiling phase):**
 ```yaml

@@ -593,6 +593,22 @@ class BasePhaseConfig(AdaptiveScalePhaseMixin, BaseConfig):
             )
         return self
 
+    @model_validator(mode="after")
+    def validate_trajectory_start_weighting(self) -> Self:
+        """Refuse ``sessions: all`` with weighted starting lanes, which draw traces with replacement."""
+        if (
+            self.sessions == FULL_PASS_SESSIONS
+            and self.trajectory_start_weighting != TrajectoryStartWeighting.NONE
+        ):
+            raise ValueError(
+                f"Phase '{self.name}': sessions: all (one full pass) is not "
+                "supported with trajectory_start_weighting, which can start one "
+                "trace on several lanes and leave another without a session. Set "
+                "sessions to a number, or keep trajectory_start_weighting at none "
+                "for a full pass."
+            )
+        return self
+
 
 # =============================================================================
 # CONCURRENCY PHASE

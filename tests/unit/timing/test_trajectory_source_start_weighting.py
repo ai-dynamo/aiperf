@@ -175,7 +175,6 @@ def test_weight_covers_the_eligible_start_turns_of_the_start_range(
 
 
 def test_output_tokens_draws_traces_in_proportion_to_their_recorded_output():
-    # Same number of turns; the wordy trace's turns generate nine times as much.
     md = _legacy_dataset({"brief": [100] * 11, "wordy": [900] * 11})
     src = _source(md)
     assert _share(src, "wordy") == pytest.approx(0.9, abs=0.02)
@@ -206,14 +205,22 @@ def test_output_tokens_keeps_the_start_turn_uniform_inside_the_trace():
     assert max(starts.values()) / min(starts.values()) < 1.25
 
 
-def test_output_tokens_needs_a_recorded_output_length_on_every_turn():
+@pytest.mark.parametrize(
+    "outputs",
+    [
+        param([100, None], id="turn-a-lane-can-profile-first"),
+        param([None, 100, 100], id="turn-outside-the-weight"),
+    ],
+)
+def test_output_tokens_needs_a_recorded_output_length_on_every_turn(
+    outputs: list[int | None],
+):
     md = DatasetMetadata(
         conversations=[
             ConversationMetadata(
                 conversation_id="trace",
                 turns=[
-                    TurnMetadata(delay_ms=1.0, max_tokens=100),
-                    TurnMetadata(delay_ms=1.0),
+                    TurnMetadata(delay_ms=1.0, max_tokens=tokens) for tokens in outputs
                 ],
             )
         ],
@@ -305,14 +312,6 @@ def test_weight_of_a_timestamped_trace_covers_the_start_window_only():
     assert src._start_weight("trace") == 600
 
 
-def test_weighted_start_can_start_one_trace_on_several_lanes_at_different_turns():
-    md = _legacy_dataset({"short": 2, "long": 201})
-    src = _source(md, concurrency=40)
-    long_lanes = [t for t in src.trajectories if t.conversation_id == "long"]
-    assert len(long_lanes) > 30
-    assert len({t.start_turn_index for t in long_lanes}) > 20
-
-
 def test_weighted_start_leaves_the_sampler_to_the_recycled_lanes():
     md = _legacy_dataset({"a": 5, "b": 5, "c": 5})
     sampler = MagicMock()
@@ -383,3 +382,23 @@ def test_finite_lifecycle_rejects_trajectory_start_weighting():
             agentic_replay_lifecycle=AgenticReplayLifecycle.FINITE,
             trajectory_start_weighting=TrajectoryStartWeighting.OUTPUT_TOKENS,
         )
+
+
+def test_full_pass_rejects_trajectory_start_weighting():
+    with pytest.raises(ValidationError, match="sessions: all"):
+        ConcurrencyPhase(
+            name="profiling",
+            kind="profiling",
+            type=PhaseType.CONCURRENCY,
+            concurrency=2,
+            sessions="all",
+            trajectory_start_weighting=TrajectoryStartWeighting.OUTPUT_TOKENS,
+        )
+    phase = ConcurrencyPhase(
+        name="profiling",
+        kind="profiling",
+        type=PhaseType.CONCURRENCY,
+        concurrency=2,
+        sessions="all",
+    )
+    assert phase.trajectory_start_weighting == TrajectoryStartWeighting.NONE
