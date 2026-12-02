@@ -38,6 +38,7 @@ import orjson
 from aiperf.common.aiperf_logger import AIPerfLogger
 from aiperf.common.endpoint_auth import no_redirect_kwargs, sign_request
 from aiperf.common.finite import is_finite_value
+from aiperf.common.url_paths import join_endpoint_path
 
 if TYPE_CHECKING:
     from aiperf.auth.base_signer import RequestSignerProtocol
@@ -342,12 +343,8 @@ def _build_inference_probe_request(
         )
 
     if endpoint_type in ("decisions", "systemone"):
-        from aiperf.transports.aiohttp_transport import AioHttpTransport
-
         sub_path = custom_endpoint if custom_endpoint is not None else endpoint_path
-        request_path = AioHttpTransport._dedup_path_overlap(
-            parsed.path.rstrip("/"), sub_path.lstrip("/")
-        )
+        request_path = join_endpoint_path(parsed.path, sub_path)
     elif custom_endpoint:
         request_path = parsed.path.rstrip("/") + "/" + custom_endpoint.lstrip("/")
     elif parsed.path and parsed.path != "/":
@@ -358,6 +355,41 @@ def _build_inference_probe_request(
     payload = dict(payload_template or _CANNED_PAYLOADS["chat"])
     payload["model"] = model_name
     return urlunsplit(parsed._replace(path=request_path)), orjson.dumps(payload)
+
+
+def _decision_catalog_paths(
+    base_path: str, endpoint_type: str, custom_endpoint: str | None
+) -> tuple[str, str]:
+    """Return model-catalog and fallback-liveness paths for decision routes.
+
+    ``None`` selects the built-in route; empty or slash-only overrides keep the
+    base path. API-relative ``v1/...`` overrides own their entire suffix,
+    including nested version segments. Other overrides use the final ``/v1``
+    boundary of the effective inference path, or remove their unversioned
+    suffix. Thus a relative route and its complete URL share a catalog.
+    Explicit API roots and unchanged service bases retain their fallback path.
+    """
+    normalized_base = base_path.rstrip("/")
+    endpoint_path = (
+        _DEFAULT_PATHS[endpoint_type] if custom_endpoint is None else custom_endpoint
+    ).strip("/")
+    inference_path = join_endpoint_path(normalized_base, endpoint_path).rstrip("/")
+    if endpoint_path.startswith("v1/"):
+        prefix = inference_path.removesuffix("/" + endpoint_path)
+    elif inference_path.endswith("/v1"):
+        prefix = inference_path.removesuffix("/v1")
+    elif "/v1/" in inference_path:
+        prefix = inference_path.rsplit("/v1/", 1)[0]
+    elif endpoint_path:
+        prefix = inference_path.removesuffix("/" + endpoint_path)
+    else:
+        prefix = inference_path
+    fallback_path = (
+        base_path
+        if prefix == normalized_base or normalized_base.endswith("/v1")
+        else prefix
+    )
+    return join_endpoint_path(prefix, "v1/models"), fallback_path
 
 
 async def _wait_models(
@@ -385,28 +417,10 @@ async def _wait_models(
     base_path = parsed.path.rstrip("/")
     fallback_url = url
     if endpoint_type in ("decisions", "systemone"):
-        from aiperf.transports.aiohttp_transport import AioHttpTransport
-
-        endpoint_path = (custom_endpoint or "").strip("/")
-        endpoint_path = endpoint_path or _DEFAULT_PATHS[endpoint_type].lstrip("/")
-        if base_path.endswith("/" + endpoint_path):
-            base_path = (
-                base_path.rsplit("/v1/", 1)[0]
-                if not endpoint_path.startswith("v1/") and "/v1/" in "/" + endpoint_path
-                else base_path.removesuffix("/" + endpoint_path)
-            )
-        elif (
-            custom_endpoint
-            and not custom_endpoint.strip("/")
-            and not base_path.endswith("/v1")
-            and "/v1/" in base_path
-        ):
-            base_path = base_path.rsplit("/v1/", 1)[0] + "/v1"
-        models_path = AioHttpTransport._dedup_path_overlap(base_path, "v1/models")
-        if base_path != parsed.path.rstrip("/"):
-            fallback_url = urlunsplit(
-                parsed._replace(path=models_path.removesuffix("/v1/models"))
-            )
+        models_path, fallback_path = _decision_catalog_paths(
+            parsed.path, endpoint_type, custom_endpoint
+        )
+        fallback_url = urlunsplit(parsed._replace(path=fallback_path))
     else:
         models_path = base_path + "/v1/models"
     models_url = urlunsplit(parsed._replace(path=models_path))

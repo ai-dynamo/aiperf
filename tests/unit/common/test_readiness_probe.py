@@ -774,6 +774,9 @@ def test_decision_probe_retries_non_serving_responses(
     param("/tenant/v1", "evaluate", "/tenant", id="custom-version-base"),
     param("/tenant", "/v1/team/v1/evaluate", "/tenant", id="versioned-custom-suffix-base"),
     param("/tenant/v1/team/v1/evaluate", "/v1/team/v1/evaluate", "/tenant", id="versioned-custom-suffix-complete"),
+    param("/tenant", "/team/v1/evaluate", "/tenant/team", id="relative-nested-version-base"),
+    param("/tenant/team/v1/evaluate", "/team/v1/evaluate", "/tenant/team", id="relative-nested-version-complete"),
+    param("/tenant", "team/v1/evaluate", "/tenant/team", id="bare-relative-nested-version-base"),
 ])  # fmt: skip
 def test_typesafe_catalog_works_with_model_wait_modes(
     monkeypatch: pytest.MonkeyPatch,
@@ -813,6 +816,40 @@ def test_typesafe_catalog_works_with_model_wait_modes(
     assert client.urls == [prefix + "/v1/models"] + (
         [prefix + "/v1/" + route] if mode == "both" else []
     )
+
+
+@pytest.mark.parametrize("endpoint_type", ["decisions", "systemone"])
+@pytest.mark.parametrize(
+    "base_path,custom_endpoint,models_path,fallback_path",
+    [
+        param("", None, "/v1/models", "", id="origin"),
+        param("/tenant/", None, "/tenant/v1/models", "/tenant/", id="service-base-slash"),
+        param("/tenant/v1/", None, "/tenant/v1/models", "/tenant/v1/", id="explicit-api-root"),
+        param("/tenant/v1/{endpoint_type}", None, "/tenant/v1/models", "/tenant", id="complete-builtin-route"),
+        param("/tenant/v1/{endpoint_type}", "", "/tenant/v1/models", "/tenant", id="empty-override"),
+        param("/gateway/v1/tenant/v1", "/", "/gateway/v1/tenant/v1/models", "/gateway/v1/tenant/v1", id="nested-explicit-api-root"),
+        param("/tenant", "/v1/team/v1/evaluate", "/tenant/v1/models", "/tenant", id="api-relative-base"),
+        param("/tenant/v1/team/v1/evaluate", "/v1/team/v1/evaluate", "/tenant/v1/models", "/tenant", id="api-relative-complete"),
+        param("/tenant", "/team/v1/evaluate", "/tenant/team/v1/models", "/tenant/team", id="relative-version-base"),
+        param("/tenant/team/v1/evaluate", "/team/v1/evaluate", "/tenant/team/v1/models", "/tenant/team", id="relative-version-complete"),
+        param("/tenant", "team/v1/evaluate", "/tenant/team/v1/models", "/tenant/team", id="bare-relative-version-base"),
+        param("/tenant/team/v1/evaluate", "/tenant/team/v1/evaluate", "/tenant/team/v1/models", "/tenant/team", id="full-route-override"),
+        param("/tenant/v1/evaluate", "/tenant/v1/evaluate/", "/tenant/v1/models", "/tenant", id="custom-trailing-slash"),
+        param("/tenant", "/evaluate", "/tenant/v1/models", "/tenant", id="unversioned-relative-base"),
+        param("/tenant/evaluate", "/evaluate", "/tenant/v1/models", "/tenant", id="unversioned-relative-complete"),
+    ],
+)  # fmt: skip
+def test_decision_catalog_paths(
+    endpoint_type: str,
+    base_path: str,
+    custom_endpoint: str | None,
+    models_path: str,
+    fallback_path: str,
+) -> None:
+    base_path = base_path.format(endpoint_type=endpoint_type)
+    assert readiness_probe._decision_catalog_paths(
+        base_path, endpoint_type, custom_endpoint
+    ) == (models_path, fallback_path)
 
 
 @pytest.mark.parametrize("full_custom_path", [False, True])

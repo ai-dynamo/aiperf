@@ -41,6 +41,7 @@ from aiperf.common.url_origin import (
     same_origin,
     strip_credentials_for_foreign_origin,
 )
+from aiperf.common.url_paths import join_endpoint_path
 from aiperf.plugin import plugins
 from aiperf.plugin.enums import TransportType
 from aiperf.transports.aiohttp_client import (
@@ -364,28 +365,8 @@ class AioHttpTransport(BaseTransport):
 
     @staticmethod
     def _dedup_path_overlap(base_path: str, sub_path: str) -> str:
-        """Join ``base_path`` and ``sub_path`` while collapsing tail/head overlap.
-
-        Three cases are deduped:
-
-        * ``sub_path`` is empty: the base path is returned unchanged.
-        * ``base_path`` already ends with the full ``sub_path`` (e.g. user wrote
-          the complete endpoint URL), ignoring trailing slashes: the base path
-          is returned unchanged.
-        * ``base_path`` ends with ``/v1`` and ``sub_path`` starts with ``v1/``:
-          the leading ``v1/`` on the sub-path is dropped before joining, so a
-          ``/v1`` base plus a metadata path of ``v1/chat/completions`` produces
-          ``/v1/chat/completions`` rather than ``/v1/v1/chat/completions``.
-
-        Otherwise the two are joined with a single ``/``.
-        """
-        if not sub_path:
-            return base_path
-        if base_path.endswith("/" + sub_path.rstrip("/")):
-            return base_path
-        if base_path.endswith("/v1") and sub_path.startswith("v1/"):
-            sub_path = sub_path.removeprefix("v1/")
-        return f"{base_path}/{sub_path}"
+        """Delegate path composition to the shared endpoint joiner."""
+        return join_endpoint_path(base_path, sub_path)
 
     async def send_request(
         self,
