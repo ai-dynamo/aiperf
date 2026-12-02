@@ -1149,6 +1149,8 @@ class RequestInfo(RecordContext):
     down-casts to a pure ``RecordContext`` before attaching to the record.
     """
 
+    _request_id_model_override_applied: bool = PrivateAttr(default=False)
+
     model_endpoint: ModelEndpointInfo = Field(
         ...,
         description="The model endpoint that the request was sent to.",

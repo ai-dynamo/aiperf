@@ -152,6 +152,7 @@ class InferenceClient(AIPerfLifecycleMixin):
         Returns:
             RequestRecord containing the response data and metadata.
         """
+        request_info._request_id_model_override_applied = False
         request_info.endpoint_headers = self.endpoint.get_endpoint_headers(request_info)
         request_info.endpoint_params = self.endpoint.get_endpoint_params(request_info)
         if request_info.payload_bytes is not None:
@@ -181,6 +182,11 @@ class InferenceClient(AIPerfLifecycleMixin):
             wire_payload = formatted_payload if self._is_multipart else encoded
         else:
             request_info.payload_bytes = formatted_payload
+        request_info._request_id_model_override_applied = (
+            self._request_id_field == "model"
+            and bool(request_info.x_request_id)
+            and isinstance(formatted_payload, dict)
+        )
         kwargs: dict[str, Any] = {"first_token_callback": first_token_callback}
         if transport_start_callback is not None:
             kwargs["transport_start_callback"] = transport_start_callback
@@ -304,18 +310,8 @@ class InferenceClient(AIPerfLifecycleMixin):
         turn_model = last_turn.model if last_turn else None
         requested_model = turn_model or self.model_endpoint.primary_model_name
         record.model_name = requested_model
-        if (
-            self._request_id_field == "model"
-            and request_info.x_request_id
-            and request_info.payload_bytes is not None
-        ):
-            # The body override can invalidate the mmap index's model metadata.
-            try:
-                payload = orjson.loads(request_info.payload_bytes)
-            except orjson.JSONDecodeError:
-                payload = None
-            if isinstance(payload, dict) and isinstance(payload.get("model"), str):
-                record.model_name = payload["model"]
+        if request_info._request_id_model_override_applied:
+            record.model_name = request_info.x_request_id
         self._enrich_request_record(record, request_info)
 
         if record.request_info is not None:

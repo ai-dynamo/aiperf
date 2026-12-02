@@ -1,6 +1,7 @@
 # SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 
+import asyncio
 import contextlib
 import time
 import warnings
@@ -321,7 +322,7 @@ class TestInferenceClient:
             ModelInfo(name="authored-secondary"),
             ModelInfo(name="sent-model"),
         ]
-        inference_client.model_endpoint.endpoint.extra = {"model": "sent-model"}
+        inference_client.model_endpoint.endpoint.extra = [("model", "sent-model")]
         inference_client.endpoint = ChatEndpoint(inference_client.model_endpoint)
         sample_request_info.model_endpoint = inference_client.model_endpoint
         sample_request_info.turns = [
@@ -347,8 +348,10 @@ class TestInferenceClient:
             )
             await store.finalize()
             metadata = store.get_client_metadata()
-            client = MemoryMapDatasetClient(
-                metadata.data_file_path, metadata.index_file_path
+            client = await asyncio.to_thread(
+                MemoryMapDatasetClient,
+                metadata.data_file_path,
+                metadata.index_file_path,
             )
             try:
                 entry = client.get_payload_turn("session", 0)
@@ -380,7 +383,7 @@ class TestInferenceClient:
                 assert record.request_info.pre_override_model_name is None
                 assert authored_turn.model == "authored-secondary"
             finally:
-                client.close()
+                await asyncio.to_thread(client.close)
         finally:
             await store.stop()
 
@@ -443,9 +446,13 @@ class TestInferenceClient:
             return_value=RequestRecord()
         )
 
-        record = await inference_client.send_request(sample_request_info)
+        with patch(
+            "aiperf.workers.inference_client.orjson.loads", wraps=orjson.loads
+        ) as decode:
+            record = await inference_client.send_request(sample_request_info)
 
         expected_bytes = orjson.dumps({**payload, "model": "wire-model-alias"})
+        assert decode.call_count == int(pre_encoded)
         assert (
             inference_client.transport.send_request.call_args.kwargs["payload"]
             == expected_bytes
@@ -487,6 +494,41 @@ class TestInferenceClient:
             is payload
         )
         assert record.request_info.payload_bytes is payload
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("inference_client", ["model"], indirect=True)
+    @pytest.mark.parametrize("second_dispatch", ["nonobject", "headers", "encoding"])
+    async def test_request_id_model_override_does_not_leak_across_dispatches(
+        self,
+        inference_client: InferenceClient,
+        sample_request_info: RequestInfo,
+        second_dispatch: str,
+    ) -> None:
+        sample_request_info.turns = [
+            Turn(model="indexed-secondary", raw_payload={"model": "indexed-secondary"})
+        ]
+        inference_client.transport.send_request = AsyncMock(
+            side_effect=lambda *_, **__: RequestRecord()
+        )
+        first = await inference_client.send_request(sample_request_info)
+        assert first.model_name == sample_request_info.x_request_id
+        if second_dispatch == "nonobject":
+            sample_request_info.payload_bytes = b"null"
+        elif second_dispatch == "headers":
+            inference_client.endpoint.get_endpoint_headers.side_effect = RuntimeError(
+                "header failure"
+            )
+        else:
+            sample_request_info.payload_bytes = None
+            sample_request_info.turns = [
+                Turn(model="indexed-secondary", raw_payload={"invalid": object()})
+            ]
+
+        second = await inference_client.send_request(sample_request_info)
+
+        assert second.model_name == "indexed-secondary"
+        assert second.request_info.pre_override_model_name is None
+        assert (second.error is not None) == (second_dispatch != "nonobject")
 
     @pytest.mark.asyncio
     async def test_send_request_sends_empty_raw_payload_without_formatting(
