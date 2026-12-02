@@ -392,7 +392,7 @@ async def _wait_models(
         if base_path.endswith("/" + endpoint_path):
             base_path = (
                 base_path.rsplit("/v1/", 1)[0]
-                if "/v1/" in "/" + endpoint_path
+                if not endpoint_path.startswith("v1/") and "/v1/" in "/" + endpoint_path
                 else base_path.removesuffix("/" + endpoint_path)
             )
         elif (

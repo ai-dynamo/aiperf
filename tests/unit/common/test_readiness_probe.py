@@ -769,6 +769,8 @@ def test_decision_probe_retries_non_serving_responses(
     param("/gateway/v1/tenant/v1/evaluate", "/gateway/v1/tenant/v1/evaluate", "/gateway/v1/tenant", id="full-nested-custom-override"),
     param("/tenant", "/v1/evaluate", "/tenant", id="custom-gateway-base"),
     param("/tenant/v1", "evaluate", "/tenant", id="custom-version-base"),
+    param("/tenant", "/v1/team/v1/evaluate", "/tenant", id="versioned-custom-suffix-base"),
+    param("/tenant/v1/team/v1/evaluate", "/v1/team/v1/evaluate", "/tenant", id="versioned-custom-suffix-complete"),
 ])  # fmt: skip
 def test_typesafe_catalog_works_with_model_wait_modes(
     monkeypatch: pytest.MonkeyPatch,
@@ -797,11 +799,14 @@ def test_typesafe_catalog_works_with_model_wait_modes(
         )
     )
     prefix = "http://server" + prefix
-    route = (
-        "evaluate"
-        if base_path.endswith("/evaluate") or (custom_endpoint or "").lstrip("/")
-        else endpoint_type
-    )
+    if custom_endpoint and custom_endpoint.startswith("/v1/"):
+        route = custom_endpoint.removeprefix("/v1/")
+    else:
+        route = (
+            "evaluate"
+            if base_path.endswith("/evaluate") or (custom_endpoint or "").lstrip("/")
+            else endpoint_type
+        )
     assert client.urls == [prefix + "/v1/models"] + (
         [prefix + "/v1/" + route] if mode == "both" else []
     )
