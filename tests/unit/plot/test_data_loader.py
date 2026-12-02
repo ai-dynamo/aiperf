@@ -60,6 +60,32 @@ class TestDataLoaderLoadRun:
 
         assert run.slice_duration == 60.0
 
+    @pytest.mark.parametrize(
+        "authored,successful,errors,expected",
+        [(None, 3, 2, 5), (None, 0, 0, 0), (None, None, 2, 2), (10, 3, 2, 10)],
+    )
+    def test_aggregate_metadata_uses_observed_count_without_authored_bound(
+        self,
+        tmp_path: Path,
+        authored: int | None,
+        successful: int | None,
+        errors: int,
+        expected: int,
+    ) -> None:
+        (tmp_path / "profile_export.jsonl").touch()
+        payload = {
+            "input_config": {"phases": [{"name": "profiling", "requests": authored}]},
+            "request_count": {"avg": successful, "unit": "requests"},
+            "error_request_count": {"avg": errors, "unit": "requests"},
+        }
+        (tmp_path / "profile_export_aiperf.json").write_bytes(orjson.dumps(payload))
+
+        run = DataLoader().load_run(tmp_path, load_per_request_data=False)
+
+        assert run.requests is None
+        assert run.metadata.request_count == expected
+        assert run.aggregated["input_config"]["phases"][0]["requests"] == authored
+
     def test_load_run_nonexistent_path(self, tmp_path: Path) -> None:
         """Test loading from nonexistent path raises error.
 

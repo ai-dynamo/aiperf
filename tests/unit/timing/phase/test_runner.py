@@ -1247,7 +1247,7 @@ class TestFixedScheduleConfigCorrection:
         assert metadata.total_turn_count == 4
         assert metadata.total_request_count == 3
         assert runner._config.total_expected_requests == expected_requests
-        assert runner._config.expected_num_sessions == 1
+        assert runner._config.expected_num_sessions == 2
 
     async def test_fixed_schedule_last_root_send_preserves_pending_child_turn(
         self,

@@ -19,6 +19,7 @@ import pandas as pd
 from pydantic import Field, ValidationError
 
 from aiperf.common.constants import STAT_KEYS
+from aiperf.common.finite import is_finite_value
 from aiperf.common.mixins import AIPerfLoggerMixin
 from aiperf.common.models import AIPerfBaseModel
 from aiperf.common.models.export_models import JsonMetricResult
@@ -1724,6 +1725,20 @@ class DataLoader(AIPerfLoggerMixin):
 
             if "endpoint" in config and "type" in config["endpoint"]:
                 endpoint_type = config["endpoint"]["type"]
+
+        if request_count is None:
+            # Request counts in input_config describe an authored bound. Trace
+            # replay can omit that bound, so display the observed total instead.
+            counts = [
+                metric.get("avg")
+                for tag in ("request_count", "error_request_count")
+                if isinstance(metric := aggregated.get(tag), dict)
+            ]
+            observed = [
+                int(count) for count in counts if is_finite_value(count) and count >= 0
+            ]
+            if observed:
+                request_count = sum(observed)
 
         if aggregated:
             start_time = aggregated.get("start_time")

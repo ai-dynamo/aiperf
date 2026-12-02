@@ -152,7 +152,7 @@ class PhaseRunner(TaskManagerMixin):
                         else metadata.total_request_count,
                         metadata.total_request_count,
                     ),
-                    "expected_num_sessions": len(metadata.sampleable_conversation_ids),
+                    "expected_num_sessions": len(metadata.conversations),
                 }
             )
         elif (
