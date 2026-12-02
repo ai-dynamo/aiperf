@@ -549,7 +549,7 @@ class TestSignedRejectionDiagnosisIsHonest:
         param('{"data":[{"id":"served-model"}],"error":null}', True, id="openai-null-error"),
         param('{"models":[{"name":"served-model"}],"error":null}', True, id="typesafe-null-error"),
         param('{"error":{"message":"loading"},"models":[{"name":"served-model"}]}', False, id="typesafe-error"),
-        param('{"error":{"message":"loading"},"data":[{"id":"served-model"}]}', False, id="openai-error"),
+        param('{"error":{"message":"loading"},"data":[{"id":"served-model"}]}', True, id="openai-error-legacy"),
         param('{"data":[],"models":[{"name":"served-model"}]}', True, id="mixed-catalog"),
         param('{"models":[{"name":"other"}]}', False, id="absent-model"),
         param('{"models":[{"id":"served-model"}]}', False, id="wrong-typesafe-field"),
@@ -563,6 +563,17 @@ class TestSignedRejectionDiagnosisIsHonest:
 )  # fmt: skip
 def test_model_catalog_supports_both_contracts(payload: str, expected: bool) -> None:
     assert readiness_probe._model_in_payload(payload, "served-model") is expected
+
+
+@pytest.mark.parametrize("error", [None, {"message": "loading"}, False, 0, ""])
+@pytest.mark.parametrize("catalog,field", [("data", "id"), ("models", "name")])
+def test_catalog_error_gate_preserves_legacy_openai_matching(
+    catalog: str, field: str, error: Any
+) -> None:
+    payload = orjson.dumps({catalog: [{field: "served-model"}], "error": error})
+    assert readiness_probe._model_in_payload(payload, "served-model") is (
+        catalog == "data" or error is None
+    )
 
 
 @pytest.fixture(params=["decisions", "systemone"])

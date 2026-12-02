@@ -113,7 +113,7 @@ def _model_in_payload(payload_text: str, model_name: str) -> bool:
         payload = orjson.loads(payload_text)
     except (orjson.JSONDecodeError, ValueError):
         return False
-    if not isinstance(payload, dict) or payload.get("error") is not None:
+    if not isinstance(payload, dict):
         return False
     return any(
         isinstance(entries := payload.get(key), list)
@@ -122,6 +122,7 @@ def _model_in_payload(payload_text: str, model_name: str) -> bool:
             for entry in entries
         )
         for key, field in (("data", "id"), ("models", "name"))
+        if key == "data" or payload.get("error") is None
     )
 
 
