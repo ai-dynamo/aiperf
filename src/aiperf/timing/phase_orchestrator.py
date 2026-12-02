@@ -236,6 +236,7 @@ class PhaseOrchestrator(AIPerfLifecycleMixin):
                 random_seed=config.random_seed if config.random_seed is not None else 0,
                 start_min_ratio=config.trajectory_start_min_ratio,
                 start_max_ratio=config.trajectory_start_max_ratio,
+                start_weighting=config.trajectory_start_weighting,
                 allow_dataset_wrap=config.allow_dataset_wrap,
                 cache_bust_enabled=config.cache_bust_enabled,
                 expected_num_sessions=(

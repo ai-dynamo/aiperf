@@ -55,6 +55,7 @@ from aiperf.common.enums import (
     RequestContentType,
     ServerMetricsFormat,
     SweepMode,
+    TrajectoryStartWeighting,
     VideoAudioCodec,
     VideoFormat,
     VideoSynthType,
@@ -2606,6 +2607,25 @@ class CLIConfig(BaseConfig):
             group=Groups.LOAD_GENERATOR,
         ),
     ] = 0.75
+
+    trajectory_start_weighting: Annotated[
+        TrajectoryStartWeighting,
+        Field(
+            description="AGENTIC_REPLAY only: how the lanes the run starts with weight "
+            "the traces they draw. 'none' (default) takes the next trace from the "
+            "dataset sampler, whatever its length. 'output-tokens' draws each trace in "
+            "proportion to the recorded output tokens of its eligible start turns, an "
+            "estimate of the time lanes spend on it, so traces that take longer to "
+            "replay hold more of the starting lanes, as in a long run. It draws with "
+            "replacement and needs a cache-bust target or --allow-dataset-wrap. The "
+            "start turn inside the trace stays uniform. Lanes started later always "
+            "take the next trace from the sampler, from its first turn.",
+        ),
+        CLIParameter(
+            name=("--trajectory-start-weighting",),
+            group=Groups.LOAD_GENERATOR,
+        ),
+    ] = TrajectoryStartWeighting.NONE
 
     burst_phase_starts: Annotated[
         bool,
