@@ -292,39 +292,44 @@ async def _base_url_ready_after_models_404(
     interval_s: float,
     headers: dict[str, str],
     signer: RequestSignerProtocol | None,
+    trailing_slash_url: str | None = None,
 ) -> bool:
-    fallback_timeout = _models_timeout(
-        deadline=deadline,
-        request_timeout_base=request_timeout_base,
-        timeout_s=timeout_s,
-        model_name=model_name,
-        url=url,
-        checked_attempts=attempt,
-    )
-    fallback_url, fallback_headers, _ = await sign_request(
-        signer, method="GET", url=url, headers=headers
-    )
-    fallback = await client.get_request(
-        fallback_url,
-        headers=fallback_headers,
-        timeout=fallback_timeout,
-        **no_redirect_kwargs(signer),
-    )
-    if fallback.status is not None and 200 <= fallback.status < 300:
-        _logger.info(
-            f"/v1/models not available at {url}; base URL responded "
-            f"{fallback.status} — accepting as ready"
+    candidates = (url, trailing_slash_url) if trailing_slash_url is not None else (url,)
+    for candidate_url in candidates:
+        fallback_timeout = _models_timeout(
+            deadline=deadline,
+            request_timeout_base=request_timeout_base,
+            timeout_s=timeout_s,
+            model_name=model_name,
+            url=candidate_url,
+            checked_attempts=attempt,
         )
-        return True
-    _raise_if_signed_auth_rejected(
-        status=fallback.status,
-        signer=signer,
-        request_url=url,
-        detail=_response_status_and_error(fallback)[1],
-    )
+        fallback_url, fallback_headers, _ = await sign_request(
+            signer, method="GET", url=candidate_url, headers=headers
+        )
+        fallback = await client.get_request(
+            fallback_url,
+            headers=fallback_headers,
+            timeout=fallback_timeout,
+            **no_redirect_kwargs(signer),
+        )
+        if fallback.status is not None and 200 <= fallback.status < 300:
+            _logger.info(
+                f"/v1/models not available at {candidate_url}; base URL responded "
+                f"{fallback.status} — accepting as ready"
+            )
+            return True
+        _raise_if_signed_auth_rejected(
+            status=fallback.status,
+            signer=signer,
+            request_url=candidate_url,
+            detail=_response_status_and_error(fallback)[1],
+        )
+        if fallback.status != 404:
+            break
     _logger.info(
         f"/v1/models returned 404 and base URL returned "
-        f"{fallback.status or 'error'} at {url} (attempt {attempt}), "
+        f"{fallback.status or 'error'} at {candidate_url} (attempt {attempt}), "
         f"retrying in {interval_s}s"
     )
     return False
@@ -443,11 +448,14 @@ async def _wait_models(
     parsed = urlsplit(url)
     base_path = parsed.path.rstrip("/")
     fallback_url = url
+    trailing_slash_url = None
     if endpoint_type in ("decisions", "systemone"):
         models_path, fallback_path = _decision_catalog_paths(
             parsed.path, endpoint_type, custom_endpoint
         )
         fallback_url = urlunsplit(parsed._replace(path=fallback_path))
+        if fallback_path != parsed.path and not fallback_path.endswith("/"):
+            trailing_slash_url = urlunsplit(parsed._replace(path=fallback_path + "/"))
     else:
         models_path = base_path + "/v1/models"
     models_url = urlunsplit(parsed._replace(path=models_path))
@@ -499,6 +507,7 @@ async def _wait_models(
                 interval_s=interval_s,
                 headers=headers,
                 signer=signer,
+                trailing_slash_url=trailing_slash_url,
             ):
                 return
         else:

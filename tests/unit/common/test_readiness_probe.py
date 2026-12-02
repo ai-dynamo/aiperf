@@ -6,7 +6,7 @@ import asyncio
 import logging
 from copy import deepcopy
 from typing import Any, cast
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, Mock
 
 import orjson
 import pytest
@@ -1229,3 +1229,109 @@ def test_custom_route_catalog_404_uses_derived_service_base(
         "http://server" + service_path + "/v1/models" + query,
         "http://server" + service_path + query,
     ]
+
+
+@pytest.mark.parametrize("complete_url,deadline_expired", [
+    param(False, False, id="configured-service-base"),
+    param(True, False, id="complete-inference-url"),
+    param(True, True, id="expired-before-slash-alternate"),
+])  # fmt: skip
+def test_derived_service_prefix_404_tries_slash_with_same_catalog_deadline(
+    monkeypatch: pytest.MonkeyPatch,
+    decision_probe_case: tuple[str, dict, dict],
+    complete_url: bool,
+    deadline_expired: bool,
+) -> None:
+    endpoint_type, _, response = decision_probe_case
+    client = _DecisionProbeClient([_FakeReadyRecord(orjson.dumps(response).decode())])
+    query = "?tag=first&tag=&tag=last&prefix=%2Fraw/"
+    requested: list[str] = []
+
+    async def get_request(url: str, **kwargs: Any) -> _FakeReadyRecord:
+        assert url not in requested, (
+            "The slash alternate must precede another catalog poll"
+        )
+        requested.append(url)
+        record = _FakeReadyRecord("")
+        record.status = 204 if url == "http://server/tenant/" + query else 404
+        return record
+
+    monkeypatch.setattr(client, "get_request", get_request)
+    monkeypatch.setattr(
+        "aiperf.transports.aiohttp_client.AioHttpClient", lambda **kwargs: client
+    )
+    original_timeout = readiness_probe._models_timeout
+
+    def check_timeout(**kwargs: Any) -> Any:
+        if deadline_expired and kwargs["url"] == "http://server/tenant/" + query:
+            raise TimeoutError("catalog deadline exhausted")
+        return original_timeout(**kwargs)
+
+    timeout_check = Mock(side_effect=check_timeout)
+    monkeypatch.setattr(readiness_probe, "_models_timeout", timeout_check)
+    path = "/tenant/evaluate/" if complete_url else "/tenant/"
+
+    probe = readiness_probe.wait_for_endpoint(
+        urls=["http://server" + path + query],
+        model_names=["served-model"],
+        mode="both",
+        endpoint_type=endpoint_type,
+        custom_endpoint="/evaluate/",
+        timeout_s=1.0,
+        interval_s=0.1,
+        headers={},
+        signer=None,
+    )
+    if deadline_expired:
+        with pytest.raises(TimeoutError, match="catalog deadline exhausted"):
+            asyncio.run(probe)
+    else:
+        asyncio.run(probe)
+
+    assert requested == ["http://server/tenant/v1/models" + query] + (
+        ["http://server/tenant" + query] if complete_url else []
+    ) + ([] if deadline_expired else ["http://server/tenant/" + query])
+    assert client.urls == (
+        [] if deadline_expired else ["http://server/tenant/evaluate/" + query]
+    )
+    assert len({call.kwargs["deadline"] for call in timeout_check.call_args_list}) == 1
+
+
+@pytest.mark.parametrize("status,allow_alternate,ready,requests", [
+    param(404, False, False, 1, id="legacy-no-alternate"),
+    param(404, True, True, 2, id="derived-prefix-not-found"),
+    param(405, True, False, 1, id="method-not-allowed"),
+    param(503, True, False, 1, id="unavailable"),
+    param(204, True, True, 1, id="prefix-already-live"),
+])  # fmt: skip
+def test_service_prefix_slash_alternate_is_only_tried_after_404(
+    monkeypatch: pytest.MonkeyPatch,
+    status: int,
+    allow_alternate: bool,
+    ready: bool,
+    requests: int,
+) -> None:
+    first, live = _FakeReadyRecord(""), _FakeReadyRecord("")
+    first.status, live.status = status, 204
+    getter = AsyncMock(side_effect=[first, live])
+    client = _FakeMultiClient()
+    monkeypatch.setattr(client, "get_request", getter)
+
+    result = asyncio.run(
+        readiness_probe._base_url_ready_after_models_404(
+            client=cast(Any, client),
+            url="http://server/tenant",
+            trailing_slash_url="http://server/tenant/" if allow_alternate else None,
+            model_name="served-model",
+            deadline=readiness_probe.time.monotonic() + 1.0,
+            timeout_s=1.0,
+            request_timeout_base=1.0,
+            attempt=1,
+            interval_s=0.1,
+            headers={},
+            signer=None,
+        )
+    )
+
+    assert result is ready
+    assert getter.await_count == requests
