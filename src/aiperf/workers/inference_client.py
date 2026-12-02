@@ -319,15 +319,8 @@ class InferenceClient(AIPerfLifecycleMixin):
         self._enrich_request_record(record, request_info)
 
         if record.request_info is not None:
-            if (
-                record.model_name != requested_model
-                and record.request_info.tokenizer_model_name is None
-            ):
-                record.request_info.tokenizer_model_name = (
-                    self.model_endpoint.primary_model_name
-                    if record.request_info.source_kind == "inputs_json"
-                    else requested_model
-                )
+            if record.model_name != requested_model:
+                record.request_info.pre_override_model_name = requested_model
             record.request_info.max_tokens = last_turn.max_tokens if last_turn else None
             record.request_info.audio_duration_seconds = (
                 last_turn.audio_duration_seconds if last_turn else None

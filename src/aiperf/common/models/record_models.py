@@ -975,6 +975,10 @@ class RecordContext(AIPerfBaseModel):
         default=None,
         description="Model identity used for tokenizer resolution by preformatted payload replay, independent of the requested serving model.",
     )
+    pre_override_model_name: str | None = Field(
+        default=None,
+        description="Requested model identity before a request-ID body override changed the wire model, preserving tokenizer selection precedence.",
+    )
     credit_num: int = Field(
         ...,
         ge=0,

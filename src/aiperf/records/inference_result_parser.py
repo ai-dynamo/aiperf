@@ -173,11 +173,9 @@ class InferenceResultParser(CommunicationMixin):
         model = record.model_name
         if (
             record.request_info is not None
-            and record.request_info.tokenizer_model_name is not None
-            and record.request_info.x_request_id
-            and model == record.request_info.x_request_id
+            and record.request_info.pre_override_model_name is not None
         ):
-            return record.request_info.tokenizer_model_name
+            model = record.request_info.pre_override_model_name
         tokenizer_config = self.run.cfg.tokenizer
         if (
             tokenizer_config.name

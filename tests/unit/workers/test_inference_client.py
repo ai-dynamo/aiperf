@@ -376,6 +376,7 @@ class TestInferenceClient:
                     == entry.payload_bytes
                 )
                 assert record.model_name == "sent-model"
+                assert record.request_info.pre_override_model_name is None
                 assert authored_turn.model == "authored-secondary"
             finally:
                 client.close()
@@ -449,6 +450,7 @@ class TestInferenceClient:
             == expected_bytes
         )
         assert record.model_name == "wire-model-alias"
+        assert record.request_info.pre_override_model_name == "indexed-secondary"
         assert record.request_info.source_kind == "inputs_json"
         assert record.request_info.tokenizer_model_name == "configured-primary"
         assert record.request_info.max_tokens == 9
@@ -478,6 +480,7 @@ class TestInferenceClient:
 
         assert record.error is None
         assert record.model_name == "indexed-secondary"
+        assert record.request_info.pre_override_model_name is None
         assert (
             inference_client.transport.send_request.call_args.kwargs["payload"]
             is payload
