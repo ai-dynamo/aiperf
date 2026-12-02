@@ -31,6 +31,7 @@ class BurstGPTTraceDatasetLoader(BaseTraceDatasetLoader[BurstGPTTrace]):
     reads_parquet = False
 
     _REQUIRED_COLUMNS = frozenset({"Timestamp", "Request tokens", "Response tokens"})
+    _MAX_INVALID_ROW_WARNINGS = 10
 
     @classmethod
     def can_load(
@@ -107,6 +108,7 @@ class BurstGPTTraceDatasetLoader(BaseTraceDatasetLoader[BurstGPTTrace]):
         self._delay_cap_tracker.reset()
         self._init_trace_scope()
         items: list[BurstGPTTrace] = []
+        invalid_rows = 0
 
         with open(self.filename, newline="", encoding="utf-8") as f:
             reader = csv.DictReader(f)
@@ -119,9 +121,11 @@ class BurstGPTTraceDatasetLoader(BaseTraceDatasetLoader[BurstGPTTrace]):
                 try:
                     trace = self._parse_row(row)
                 except ValueError as exc:
-                    self.warning(
-                        f"Skipping BurstGPT row at CSV line {reader.line_num}: {exc}"
-                    )
+                    invalid_rows += 1
+                    if invalid_rows <= self._MAX_INVALID_ROW_WARNINGS:
+                        self.warning(
+                            f"Skipping BurstGPT row at CSV line {reader.line_num}: {exc}"
+                        )
                     continue
 
                 self._preprocess_trace(trace)
@@ -130,6 +134,22 @@ class BurstGPTTraceDatasetLoader(BaseTraceDatasetLoader[BurstGPTTrace]):
                     continue
 
                 items.append(trace)
+
+        if invalid_rows:
+            detailed_rows = min(invalid_rows, self._MAX_INVALID_ROW_WARNINGS)
+            self.warning(
+                "Skipped invalid BurstGPT rows: "
+                f"skipped_rows={invalid_rows}, detailed_rows={detailed_rows}, "
+                f"suppressed_rows={invalid_rows - detailed_rows}"
+            )
+        if not items:
+            if self._skipped_traces or self._skipped_max_isl:
+                raise DatasetLoaderError(self._everything_filtered_message())
+            raise DatasetLoaderError(
+                f"No replayable BurstGPT rows in '{self.filename}': "
+                f"{invalid_rows} invalid rows; token counts must be positive "
+                "integers and timestamps must be finite numbers."
+            )
 
         data = self._group_traces(items)
         self.debug(

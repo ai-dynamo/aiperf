@@ -98,7 +98,11 @@ When you supply a trace dataset (`--custom-dataset-type mooncake_trace`, `bailia
 
 `weka_trace` is recognized by type rather than by probing: its timing lives at `requests[].t` and it is normally given as a *directory*, so neither is visible to a first-record probe.
 
-For every fixed-schedule dataset, the default request total comes from the loaded, filtered turn metadata, including DAG child turns. It is not a raw file-entry or line count. An explicit `--request-count` instead caps requests actually sent across roots and children. Virtual turns marked `no_request` send no HTTP request and do not consume this explicit wire-request cap. A request cap can stop replay before every loaded turn is sent.
+For every fixed-schedule dataset, the default request total comes from the loaded, filtered HTTP request metadata, including DAG child requests and excluding virtual `no_request` turns. It is not a raw file-entry or line count. An explicit `--request-count` instead caps requests actually sent across roots and children. Virtual turns marked `no_request` send no HTTP request and do not consume this explicit wire-request cap. A request cap can stop replay before every loaded turn is sent.
+
+The exported `input_config` preserves the resolved input: `phases.profiling.requests` is `null` when the request limit was omitted, and contains the explicit limit when supplied. The actual replayed request count is reported by the export's `request_count` metric; the loaded dataset determines the runtime total.
+
+BurstGPT rows with invalid timestamps or non-positive/invalid token counts are skipped. At most ten warnings identify their CSV lines and validation reasons, followed by one summary of all invalid rows and suppressed warnings. A file with no replayable rows fails before any benchmark request is sent.
 
 Several other formats also carry timing somewhere a first-record probe cannot see — `sagemaker_data_capture` nests it under `eventMetadata`, `burst_gpt_trace` enforces a `Timestamp` column, and `tracelab` derives a submission time per round from `timing_events[]`. Fixed-schedule **validation** accepts all of these by type, so `--fixed-schedule` works with them. Auto-promotion does not yet cover them, so for those formats pass `--fixed-schedule` explicitly.
 

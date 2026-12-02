@@ -1215,6 +1215,40 @@ class TestFixedScheduleConfigCorrection:
         assert runner._config.total_expected_requests == expected_requests
         assert runner._config.expected_num_sessions == 2
 
+    @pytest.mark.parametrize(
+        "request_cap,expected_requests", [(None, 3), (2, 2), (10, 3)]
+    )
+    async def test_fixed_schedule_excludes_virtual_turns_from_expected_requests(
+        self,
+        request_cap: int | None,
+        expected_requests: int,
+        pub: MagicMock,
+        router: MagicMock,
+        conc: MagicMock,
+        cancel: MagicMock,
+        cb: MagicMock,
+    ) -> None:
+        metadata = make_dataset_metadata([("root", 2), ("child", 2)])
+        metadata.conversations[0].turns[0].no_request = True
+        metadata.conversations[1].is_root = False
+        conv_src = MagicMock()
+        conv_src.dataset_metadata = metadata
+
+        runner = make_runner(
+            cfg(mode=TimingMode.FIXED_SCHEDULE, reqs=request_cap),
+            conv_src,
+            pub,
+            router,
+            conc,
+            cancel,
+            cb,
+        )
+
+        assert metadata.total_turn_count == 4
+        assert metadata.total_request_count == 3
+        assert runner._config.total_expected_requests == expected_requests
+        assert runner._config.expected_num_sessions == 1
+
     async def test_fixed_schedule_last_root_send_preserves_pending_child_turn(
         self,
         pub: MagicMock,

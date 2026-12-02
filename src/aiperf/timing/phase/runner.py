@@ -147,10 +147,12 @@ class PhaseRunner(TaskManagerMixin):
             self._config = config.model_copy(
                 update={
                     "total_expected_requests": min(
-                        config.total_expected_requests or metadata.total_turn_count,
-                        metadata.total_turn_count,
+                        config.total_expected_requests
+                        if config.total_expected_requests is not None
+                        else metadata.total_request_count,
+                        metadata.total_request_count,
                     ),
-                    "expected_num_sessions": len(metadata.conversations),
+                    "expected_num_sessions": len(metadata.sampleable_conversation_ids),
                 }
             )
         elif (

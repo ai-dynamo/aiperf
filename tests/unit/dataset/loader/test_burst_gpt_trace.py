@@ -9,6 +9,7 @@ import pytest
 from pydantic import ValidationError
 from pytest import param
 
+from aiperf.common.exceptions import DatasetLoaderError
 from aiperf.config.flags.cli_config import CLIConfig
 from aiperf.dataset.loader.burst_gpt import BurstGPTTraceDatasetLoader
 from aiperf.dataset.loader.models import BurstGPTTrace
@@ -206,9 +207,11 @@ class TestLoadDataset:
         conversations = loader.convert_to_conversations(loader.load_dataset())
 
         assert len(conversations) == 2
-        loader.warning.assert_called_once_with(
-            f"Skipping BurstGPT row at CSV line 3: {reason}"
+        loader.warning.assert_any_call(f"Skipping BurstGPT row at CSV line 3: {reason}")
+        loader.warning.assert_any_call(
+            "Skipped invalid BurstGPT rows: skipped_rows=1, detailed_rows=1, suppressed_rows=0"
         )
+        assert loader.warning.call_count == 2
 
     def test_missing_csv_cell_warns_with_line_and_reason(self, tmp_path: Path) -> None:
         path = tmp_path / "short.csv"
@@ -222,9 +225,43 @@ class TestLoadDataset:
         loader.warning = Mock()
 
         assert len(loader.convert_to_conversations(loader.load_dataset())) == 2
-        loader.warning.assert_called_once_with(
+        loader.warning.assert_any_call(
             "Skipping BurstGPT row at CSV line 3: Response tokens must be an integer"
         )
+        assert loader.warning.call_count == 2
+
+    @pytest.mark.parametrize("invalid_count", [1, 10, 11, 100])
+    def test_invalid_row_warnings_are_bounded_and_summarized(
+        self, tmp_path: Path, invalid_count: int
+    ) -> None:
+        invalid = _make_row()
+        invalid["Response tokens"] = "private-malformed-cell"
+        loader = _make_loader(
+            _make_csv_file([invalid] * invalid_count + [_make_row()], tmp_path)
+        )
+        loader.warning = Mock()
+
+        assert len(loader.load_dataset()) == 1
+
+        details = min(10, invalid_count)
+        assert loader.warning.call_count == details + 1
+        loader.warning.assert_any_call(
+            "Skipped invalid BurstGPT rows: "
+            f"skipped_rows={invalid_count}, detailed_rows={details}, "
+            f"suppressed_rows={invalid_count - details}"
+        )
+        messages = [call.args[0] for call in loader.warning.call_args_list]
+        assert all("private-malformed-cell" not in message for message in messages)
+        for index in range(details):
+            assert f"CSV line {index + 2}:" in messages[index]
+
+    @pytest.mark.parametrize("rows", [[], [_make_row(response_tokens="0")] * 12])
+    def test_no_replayable_rows_raise_clear_error(
+        self, tmp_path: Path, rows: list[dict]
+    ) -> None:
+        loader = _make_loader(_make_csv_file(rows, tmp_path))
+        with pytest.raises(DatasetLoaderError, match="No replayable BurstGPT rows"):
+            loader.load_dataset()
 
     def test_skips_rows_with_bad_timestamp(self, tmp_path: Path) -> None:
         path = tmp_path / "bad.csv"

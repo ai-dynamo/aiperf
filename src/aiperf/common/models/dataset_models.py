@@ -683,6 +683,15 @@ class DatasetMetadata(AIPerfBaseModel):
         return sum(len(conversation.turns) for conversation in self.conversations)
 
     @cached_property
+    def total_request_count(self) -> int:
+        """Count HTTP requests, excluding request-free DAG orchestration turns."""
+        return sum(
+            not turn.no_request
+            for conversation in self.conversations
+            for turn in conversation.turns
+        )
+
+    @cached_property
     def average_turn_count(self) -> float:
         """Get the average number of turns across all conversations in the dataset."""
         if len(self.conversations) == 0:
