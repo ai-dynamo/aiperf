@@ -1354,6 +1354,82 @@ class TestEdgeCases:
             preserve_child_dispatches=False
         )
 
+    async def test_seamless_non_final_phase_keeps_preserved_child_timers_until_return_wait_done(
+        self,
+        time_traveler_no_patch_sleep,
+        conv_src: MagicMock,
+        pub: MagicMock,
+        router: MagicMock,
+        conc: MagicMock,
+        cancel: MagicMock,
+        cb: MagicMock,
+    ) -> None:
+        """A seamless non-final profiling phase must not cancel preserved child
+        timers or tear down the orchestrator before its background return wait ends."""
+        r = make_runner(
+            CreditPhaseConfig(
+                phase=CreditPhase.PROFILING,
+                timing_mode=TimingMode.REQUEST_RATE,
+                expected_num_sessions=1,
+            ),
+            conv_src,
+            pub,
+            router,
+            conc,
+            cancel,
+            cb,
+        )
+        orchestrator = MagicMock()
+        orchestrator.has_pending_branch_work.return_value = True
+        orchestrator.dispatch_pre_session_branches = AsyncMock()
+        orchestrator.expire_replay_deadlines = AsyncMock()
+        r._branch_orchestrator = orchestrator
+
+        child_fired = asyncio.Event()
+
+        async def _delayed_child() -> None:
+            child_fired.set()
+            orchestrator.has_pending_branch_work.return_value = False
+            r._progress.all_credits_returned_event.set()
+
+        class _RootDoneStrategy(MockStrategy):
+            async def execute_phase(self) -> None:
+                self.execute_called = True
+                r._progress.increment_sent(
+                    TurnToSend(
+                        conversation_id="root",
+                        turn_index=0,
+                        num_turns=1,
+                        x_correlation_id="r1",
+                    )
+                )
+                r._progress.freeze_sent_counts()
+                timer = _delayed_child()
+                r._scheduler.schedule_later(0.1, timer)
+                orchestrator.pending_child_dispatches.return_value = {timer}
+                r._progress.all_credits_sent_event.set()
+
+        with patch(
+            "aiperf.timing.phase.runner.plugins.get_class",
+            return_value=lambda **kw: _RootDoneStrategy(),
+        ):
+            await r.run(is_final_phase=False, seamless_to_next=True)
+
+        # Seamless run() returned immediately while the delayed child is still pending.
+        assert r._return_wait_task is not None
+        assert not r._return_wait_task.done()
+        assert r._scheduler.pending_count == 1
+        assert not child_fired.is_set()
+        orchestrator.cleanup.assert_not_called()
+
+        # Advance virtual time so the preserved child timer fires and completes the wait.
+        await asyncio.sleep(0.15)
+        await r._return_wait_task
+
+        assert child_fired.is_set()
+        orchestrator.cleanup.assert_called_once()
+        router.end_phase.assert_called_once_with(CreditPhase.PROFILING, None)
+
     async def test_accelerated_warmup_drain_cancels_paced_sends_first(
         self,
         conv_src: MagicMock,

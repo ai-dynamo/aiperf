@@ -713,6 +713,9 @@ class CreditIssuer:
             self._phase_key, can_proceed_fn
         ):
             return ChildDispatchResult.REJECTED
+        if self._issuing_stopped:
+            self._concurrency_manager.release_prefill_slot(self._phase_key)
+            return ChildDispatchResult.REJECTED
         admission = self._turn_admission_result(turn)
         if admission is not TurnAdmission.ADMIT:
             self._concurrency_manager.release_prefill_slot(self._phase_key)
@@ -798,6 +801,9 @@ class CreditIssuer:
         if not await self._concurrency_manager.acquire_prefill_slot(
             self._phase_key, can_proceed_fn
         ):
+            return ChildDispatchResult.REJECTED
+        if self._issuing_stopped:
+            self._concurrency_manager.release_prefill_slot(self._phase_key)
             return ChildDispatchResult.REJECTED
         admission = self._turn_admission_result(turn)
         if admission is not TurnAdmission.ADMIT:

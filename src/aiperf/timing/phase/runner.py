@@ -247,6 +247,8 @@ class PhaseRunner(TaskManagerMixin):
         self._progress_task: asyncio.Task | None = None
         self._return_wait_task: asyncio.Task | None = None
         self._child_cutoff_task: asyncio.Task | None = None
+        self._pending_teardown_strategy: TimingStrategyProtocol | None = None
+        self._phase_torn_down = False
         self._router_phase_started = False
         self._was_cancelled = False
         self._cancel_event = asyncio.Event()
@@ -531,7 +533,9 @@ class PhaseRunner(TaskManagerMixin):
         """
         if self._progress_task:
             self._progress_task.cancel()
-        self._release_router_phase_state()
+        strategy = self._pending_teardown_strategy
+        self._pending_teardown_strategy = None
+        self._finish_phase_teardown(strategy)
 
         # Retrieve the detached task's own exception so it is not left as an
         # unretrieved-task-exception, and treat it as a phase failure.
@@ -696,10 +700,32 @@ class PhaseRunner(TaskManagerMixin):
         (idempotent no-op if ``finalize_phase`` already ran it on the normal
         completion path) so an exception raised mid-phase doesn't leave a
         dangling idle-watchdog timer or scheduler drain observer armed.
+
+        When a seamless phase leaves ``_return_wait_task`` draining in the
+        background, defer scheduler and orchestrator teardown until that wait
+        completes so preserved delayed-child timers can still dispatch.
         """
-        cleanup_on_abort = getattr(strategy, "cleanup_on_abort", None)
-        if cleanup_on_abort is not None:
-            cleanup_on_abort()
+        if (
+            not self._was_cancelled
+            and self._return_wait_task is not None
+            and not self._return_wait_task.done()
+        ):
+            self._pending_teardown_strategy = strategy
+            return
+        self._finish_phase_teardown(strategy)
+
+    def _finish_phase_teardown(
+        self, strategy: TimingStrategyProtocol | None = None
+    ) -> None:
+        """Complete scheduler, orchestrator, tree-slot, and router teardown."""
+        if self._phase_torn_down:
+            return
+        self._phase_torn_down = True
+        self._scheduler.cancel_all()
+        if strategy is not None:
+            cleanup_on_abort = getattr(strategy, "cleanup_on_abort", None)
+            if cleanup_on_abort is not None:
+                cleanup_on_abort()
         if self._branch_orchestrator is not None:
             self._callback_handler.set_branch_orchestrator(
                 None,
@@ -708,8 +734,7 @@ class PhaseRunner(TaskManagerMixin):
             )
             self._branch_orchestrator.cleanup()
         self._release_tree_slots()
-        if self._return_wait_task is None or self._return_wait_task.done():
-            self._release_router_phase_state()
+        self._release_router_phase_state()
 
     def _release_router_phase_state(self) -> None:
         """Release router state only after this phase's returns have drained."""
@@ -816,7 +841,10 @@ class PhaseRunner(TaskManagerMixin):
         # Progress task continues in background until phase complete.
         # Warmup never detaches: the server-metrics barrier must finish before
         # profiling credits start, even when the next phase is marked seamless.
-        if seamless_to_next and not is_final_phase and not self._is_warmup:
+        detached_return_wait = (
+            seamless_to_next and not is_final_phase and not self._is_warmup
+        )
+        if detached_return_wait:
             self._return_wait_task = self.execute_async(
                 self._wait_for_returning_complete(strategy, phase_id=phase_id)
             )
@@ -835,7 +863,8 @@ class PhaseRunner(TaskManagerMixin):
 
         for ramper in self._rampers:
             ramper.stop()
-        self._scheduler.cancel_all()
+        if not detached_return_wait:
+            self._scheduler.cancel_all()
 
         # Accelerated cache-pressure warmup persists its drained DAG state into
         # the shared TrajectorySource here -- after returns are complete and
