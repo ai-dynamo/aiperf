@@ -722,6 +722,8 @@ def test_decision_inference_probe_disables_redirects(
         param("/tenant/v1", "/v1/", "/tenant/v1/", id="explicit-version-root-retains-custom-slash"),
         param("/tenant/v1/", "v1/", "/tenant/v1/", id="explicit-version-root-retains-base-slash"),
         param("/tenant/v1/team/v1", "/tenant/v1/team/v1", "/tenant/v1/team/v1", id="ambiguous-catalog-inference-only"),
+        param("/tenant/v1/team/v1/evaluate", "/", "/tenant/v1/team/v1/evaluate", id="ambiguous-empty-override-inference-only"),
+        param("/tenant/v1/team/v1", "", "/tenant/v1/team/v1", id="ambiguous-version-root-inference-only"),
         param("/tenant", "/v1/{endpoint_type}/", "/tenant/v1/{endpoint_type}/", id="trailing-custom-no-overlap"),
         param("", "", "", id="empty-custom"),
         param("/proxy", "", "/proxy", id="empty-custom-prefix"),
@@ -919,7 +921,7 @@ def test_typesafe_catalog_works_with_model_wait_modes(
         param("/tenant/v1/", None, "/tenant/v1/models", "/tenant/v1/", id="explicit-api-root"),
         param("/tenant/v1/{endpoint_type}", None, "/tenant/v1/models", "/tenant", id="complete-builtin-route"),
         param("/tenant/v1/{endpoint_type}", "", "/tenant/v1/models", "/tenant", id="empty-override"),
-        param("/gateway/v1/tenant/v1", "/", "/gateway/v1/tenant/v1/models", "/gateway/v1/tenant", id="nested-explicit-version-ending-route"),
+        param("/gateway/v1/tenant/v1", "/v1", "/gateway/v1/tenant/v1/models", "/gateway/v1/tenant", id="nested-explicit-version-root"),
         param("/tenant", "/v1/team/v1/evaluate", "/tenant/v1/models", "/tenant", id="api-relative-base"),
         param("", "/v1/team/v1/evaluate", "/v1/models", "", id="api-relative-origin"),
         param("/gateway/tenant", "/v1/team/v1/evaluate", "/gateway/tenant/v1/models", "/gateway/tenant", id="api-relative-qualified-service-base"),
@@ -1019,6 +1021,65 @@ def test_ambiguous_qualified_custom_catalog_rejected_before_http(
     assert client.urls == []
 
 
+@pytest.mark.parametrize("endpoint_type", ["decisions", "systemone"])
+@pytest.mark.parametrize("mode", ["models", "both"])
+@pytest.mark.parametrize("custom_endpoint", ["", "/", "///"])
+@pytest.mark.parametrize(
+    "base_path",
+    [
+        "/tenant/v1/team/v1/evaluate",
+        "/tenant/v1/team/v1",
+        "/v1/team/v1/evaluate",
+    ],
+)
+def test_ambiguous_empty_override_catalog_rejected_before_http(
+    monkeypatch: pytest.MonkeyPatch,
+    endpoint_type: str,
+    mode: str,
+    custom_endpoint: str,
+    base_path: str,
+) -> None:
+    client = _FakeMultiClient()
+    getter = AsyncMock(
+        return_value=_FakeReadyRecord('{"data":[{"id":"served-model"}]}')
+    )
+    monkeypatch.setattr(client, "get_request", getter)
+    monkeypatch.setattr(
+        "aiperf.transports.aiohttp_client.AioHttpClient", lambda **kwargs: client
+    )
+    with pytest.raises(ValueError, match="service base.*API-relative"):
+        asyncio.run(
+            readiness_probe.wait_for_endpoint(
+                urls=["http://server" + base_path],
+                model_names=["served-model"],
+                mode=mode,
+                endpoint_type=endpoint_type,
+                custom_endpoint=custom_endpoint,
+                timeout_s=1.0,
+                interval_s=0.1,
+                headers={},
+                signer=None,
+            )
+        )
+    getter.assert_not_awaited()
+
+
+@pytest.mark.parametrize("endpoint_type", ["decisions", "systemone"])
+@pytest.mark.parametrize("custom_endpoint", ["", "/", "///"])
+@pytest.mark.parametrize("base_path,prefix", [
+    param("/tenant/v1/evaluate", "/tenant", id="single-version-custom"),
+    param("/tenant/v1", "/tenant", id="single-version-root"),
+    param("/tenant/v1/team/v1/decisions", "/tenant/v1/team", id="nested-decisions-builtin"),
+    param("/tenant/v1/team/v1/systemone", "/tenant/v1/team", id="nested-systemone-builtin"),
+])  # fmt: skip
+def test_unambiguous_empty_override_catalog_keeps_known_boundary(
+    endpoint_type: str, custom_endpoint: str, base_path: str, prefix: str
+) -> None:
+    assert readiness_probe._decision_catalog_paths(
+        base_path, endpoint_type, custom_endpoint
+    ) == (prefix + "/v1/models", prefix)
+
+
 @pytest.mark.parametrize("full_custom_path", [False, True])
 def test_decision_readiness_trailing_custom_endpoint_uses_single_route(
     monkeypatch: pytest.MonkeyPatch,
@@ -1055,7 +1116,7 @@ def test_decision_readiness_trailing_custom_endpoint_uses_single_route(
 
 @pytest.mark.parametrize("endpoint_type", ["decisions", "systemone"])
 @pytest.mark.parametrize("trailing_slash", ["", "/"])
-def test_root_override_preserves_nested_version_base(
+def test_api_root_override_preserves_nested_version_base(
     endpoint_type: str, trailing_slash: str
 ) -> None:
     client = _FakeMultiClient()
@@ -1065,7 +1126,7 @@ def test_root_override_preserves_nested_version_base(
             url="http://server/gateway/v1/tenant/v1" + trailing_slash,
             model_name="served-model",
             endpoint_type=endpoint_type,
-            custom_endpoint="/",
+            custom_endpoint="/v1",
             timeout_s=1.0,
             interval_s=0.1,
             headers={},
@@ -1080,7 +1141,7 @@ def test_root_override_preserves_nested_version_base(
     param("/v1/{endpoint_type}", None, "", "", id="complete-endpoint"),
     param("/tenant/v1/evaluate", "/", "/tenant", "/tenant", id="tenant-custom-route"),
     param("/gateway/v1/tenant/v1/evaluate", "/v1/evaluate", "/gateway/v1/tenant", "/gateway/v1/tenant", id="nested-api-relative-route"),
-    param("/gateway/v1/tenant/v1", "/", "/gateway/v1/tenant", "/gateway/v1/tenant", id="nested-explicit-version-ending-route"),
+    param("/gateway/v1/tenant/v1", "/v1", "/gateway/v1/tenant", "/gateway/v1/tenant", id="nested-explicit-version-root"),
     param("/v1", None, "", "/v1", id="explicit-api-base"),
     param("/tenant/v1", None, "/tenant", "/tenant/v1", id="explicit-tenant-api-base"),
 ])  # fmt: skip

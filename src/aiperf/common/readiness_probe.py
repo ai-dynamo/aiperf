@@ -373,8 +373,8 @@ def _decision_catalog_paths(
     ``None`` selects the built-in route; empty or slash-only overrides keep the
     base path. API-relative ``v1/...`` overrides own their entire suffix,
     including nested version segments. Unversioned endpoints identify the
-    service base by their suffix; versioned endpoints and slash-only overrides
-    use the final ``/v1`` boundary. Thus a relative route and its complete URL
+    service base by their suffix; unambiguous versioned endpoints and slash-only
+    overrides use the final ``/v1`` boundary. Thus a relative route and its complete URL
     share a catalog without treating literal service-prefix segments as APIs.
     Configured API roots retain their fallback path only when a route is appended.
     """
@@ -382,9 +382,17 @@ def _decision_catalog_paths(
     endpoint_path = (
         _DEFAULT_PATHS[endpoint_type] if custom_endpoint is None else custom_endpoint
     ).strip("/")
-    if not endpoint_path.startswith("v1/") and endpoint_path.split("/").count("v1") > 1:
+    if (
+        not endpoint_path.startswith("v1/") and endpoint_path.split("/").count("v1") > 1
+    ) or (
+        not endpoint_path
+        and normalized_base.split("/").count("v1") > 1
+        and not normalized_base.endswith(
+            (_DEFAULT_PATHS["decisions"], _DEFAULT_PATHS["systemone"])
+        )
+    ):
         raise ValueError(
-            "Ambiguous model-catalog service boundary for a custom endpoint "
+            "Ambiguous model-catalog service boundary for an inference route "
             "with multiple /v1 segments; set --url to the service base and --custom-endpoint "
             "to an API-relative /v1/... path"
         )
