@@ -128,7 +128,6 @@ def test_no_weighting_is_the_default_and_keeps_the_start_selection():
 
 
 def test_equal_output_per_turn_draws_traces_in_proportion_to_their_eligible_start_turns():
-    # Start turns k in [0, n-2]: 3 for the 4-turn trace, 30 for the 31-turn one, 100 output tokens each.
     md = _legacy_dataset({"short": 4, "long": 31})
     src = _source(md)
     assert _share(src, "long") == pytest.approx(30 / 33, abs=0.02)
@@ -181,7 +180,6 @@ def test_output_tokens_draws_traces_in_proportion_to_their_recorded_output():
 
 
 def test_output_tokens_weight_sums_the_output_of_the_turns_a_lane_can_profile_first():
-    # Start turns k = 0, 1, 2 profile turns 1, 2, 3 first: turn 0's output never opens a profiled lane.
     md = _legacy_dataset({"trace": [5000, 10, 20, 30], "other": [100] * 5})
     src = _source(md, concurrency=2)
     assert src._start_weight("trace") == 60
@@ -255,7 +253,6 @@ def test_weighted_start_never_draws_a_trace_without_an_eligible_start_turn():
 
 
 def test_weight_skips_start_turns_that_cannot_open_a_session():
-    # Turn 2 has no messages of its own, so it can neither prime (k=2) nor open profiling (k=1).
     turns = [
         TurnMetadata(delay_ms=1.0, raw_messages_count=1, max_tokens=100)
         for _ in range(6)
@@ -306,7 +303,6 @@ def test_output_tokens_of_timestamped_traces_sums_the_output_of_the_requests_in_
 
 
 def test_weight_of_a_timestamped_trace_covers_the_start_window_only():
-    # The window is the second half of the trace: the requests at 2 s, 3 s and 4 s.
     md = _timestamped_dataset(
         {
             "trace": [
