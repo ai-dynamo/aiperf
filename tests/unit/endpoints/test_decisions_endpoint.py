@@ -813,6 +813,81 @@ def test_openai_question_cache_breakpoints_rejected_before_dispatch(
     assert body == original
 
 
+@pytest.mark.parametrize("preformatted", [False, True])
+@pytest.mark.parametrize(
+    "marker,valid",
+    [
+        param(None, True, id="null"),
+        param({"mode": "explicit"}, True, id="explicit"),
+        param({}, True, id="default-explicit-mode"),
+        param({"mode": "implicit"}, False, id="request-options-mode"),
+        param({"mode": None}, False, id="null-mode"),
+        param({"mode": True}, False, id="boolean-mode"),
+        param({"mode": "explicit", "ttl": "1h"}, False, id="request-options-ttl"),
+        param(True, False, id="boolean"),
+        param("explicit", False, id="string"),
+        param([], False, id="array"),
+    ],
+)  # fmt: skip
+def test_openai_shared_input_cache_breakpoint_validation(
+    marker: Any, valid: bool, preformatted: bool
+) -> None:
+    endpoint = OpenAIDecisionsEndpoint(create_model_endpoint("decisions"))
+    body = {
+        "model": "test-model",
+        "input": [
+            {
+                "role": "user",
+                "content": [
+                    {
+                        "type": "input_text",
+                        "text": "evidence",
+                        "prompt_cache_breakpoint": marker,
+                    }
+                ],
+            }
+        ],
+        "questions": [{"type": "predicate", "instructions": "Useful?"}],
+    }
+    original = deepcopy(body)
+    info = create_request_info(endpoint.model_endpoint, turns=[Turn(raw_payload=body)])
+    if preformatted:
+        info.payload_bytes = orjson.dumps(body)
+    wire = info.payload_bytes
+    if valid:
+        assert endpoint.get_endpoint_headers(info) == {}
+        assert endpoint.format_payload(info) == body
+    else:
+        with pytest.raises(ValueError, match="cache breakpoint"):
+            endpoint.get_endpoint_headers(info)
+    assert body == original
+    assert info.payload_bytes == wire
+
+
+@pytest.mark.parametrize("marker", [None, {"mode": "explicit"}])
+def test_openai_input_json_part_rejects_cache_breakpoint(marker: Any) -> None:
+    endpoint = OpenAIDecisionsEndpoint(create_model_endpoint("decisions"))
+    body = {
+        "model": "test-model",
+        "input": [
+            {
+                "role": "user",
+                "content": [
+                    {
+                        "type": "input_json",
+                        "data": {},
+                        "prompt_cache_breakpoint": marker,
+                    }
+                ],
+            }
+        ],
+        "questions": [{"type": "predicate", "instructions": "Useful?"}],
+    }
+    info = create_request_info(endpoint.model_endpoint, turns=[Turn(raw_payload=body)])
+    with pytest.raises(ValueError, match="cache breakpoint"):
+        endpoint.get_endpoint_headers(info)
+
+
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
     "instructions",

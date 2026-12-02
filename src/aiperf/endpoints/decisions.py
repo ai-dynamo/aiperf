@@ -54,7 +54,9 @@ def _is_text_part(part: Any) -> bool:
     )
 
 
-def _require_text_content(content: Any, *, allow_empty: bool = False) -> None:
+def _require_text_content(
+    content: Any, *, allow_empty: bool = False, allow_cache_breakpoints: bool = False
+) -> None:
     _require(
         isinstance(content, str)
         or (
@@ -64,6 +66,27 @@ def _require_text_content(content: Any, *, allow_empty: bool = False) -> None:
         ),
         "Only text content is supported",
     )
+    if isinstance(content, list):
+        for part in content:
+            if "prompt_cache_breakpoint" not in part:
+                continue
+            _require(
+                allow_cache_breakpoints,
+                "Cache breakpoints are not allowed in question instructions",
+            )
+            marker = part["prompt_cache_breakpoint"]
+            _require(
+                part["type"] == "input_text"
+                and (
+                    marker is None
+                    or (
+                        isinstance(marker, dict)
+                        and marker.keys() <= {"mode"}
+                        and marker.get("mode", "explicit") == "explicit"
+                    )
+                ),
+                "Invalid shared-input cache breakpoint",
+            )
 
 
 def _json_equal(left: Any, right: Any) -> bool:
@@ -154,7 +177,11 @@ class _DecisionEndpoint(BaseEndpoint):
                     and message.get("role") == "user",
                     "Only user text messages are supported",
                 )
-                _require_text_content(message.get("content"), allow_empty=True)
+                _require_text_content(
+                    message.get("content"),
+                    allow_empty=True,
+                    allow_cache_breakpoints=True,
+                )
         questions = body.get("questions")
         _require(
             isinstance(questions, dict if self.systemone else list) and bool(questions),
@@ -183,13 +210,6 @@ class _DecisionEndpoint(BaseEndpoint):
                     "Invalid decision question name",
                 )
                 _require_text_content(instructions)
-                _require(
-                    not isinstance(instructions, list)
-                    or all(
-                        "prompt_cache_breakpoint" not in part for part in instructions
-                    ),
-                    "Cache breakpoints are not allowed in question instructions",
-                )
             if self.systemone and question["type"] == "noul":
                 criteria = question.get("criteria")
                 _require(
