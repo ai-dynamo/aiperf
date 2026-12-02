@@ -162,7 +162,7 @@ class InferenceClient(AIPerfLifecycleMixin):
             RequestRecord containing the response data and metadata.
         """
         request_info._request_id_model_override_applied = False
-        request_info._request_id_original_model = None
+        request_info._request_payload_model = None
         request_info.endpoint_headers = self.endpoint.get_endpoint_headers(request_info)
         request_info.endpoint_params = self.endpoint.get_endpoint_params(request_info)
         if request_info.payload_bytes is not None:
@@ -174,10 +174,14 @@ class InferenceClient(AIPerfLifecycleMixin):
             else:
                 formatted_payload = self.endpoint.format_payload(request_info)
         if self._request_id_field and request_info.x_request_id:
-            formatted_payload, request_info._request_id_original_model = (
-                _with_request_id_and_model(
-                    formatted_payload, self._request_id_field, request_info.x_request_id
-                )
+            formatted_payload, payload_model = _with_request_id_and_model(
+                formatted_payload, self._request_id_field, request_info.x_request_id
+            )
+        else:
+            payload_model = (
+                formatted_payload.get("model")
+                if isinstance(formatted_payload, dict)
+                else None
             )
         # Canonicalise to bytes and stash on request_info. Two wins: (1) the
         # transport skips its own orjson.dumps on the dict path, (2) the
@@ -194,6 +198,9 @@ class InferenceClient(AIPerfLifecycleMixin):
             wire_payload = formatted_payload if self._is_multipart else encoded
         else:
             request_info.payload_bytes = formatted_payload
+        request_info._request_payload_model = (
+            payload_model if isinstance(payload_model, str) and payload_model else None
+        )
         request_info._request_id_model_override_applied = (
             self._request_id_field == "model"
             and bool(request_info.x_request_id)
@@ -320,10 +327,13 @@ class InferenceClient(AIPerfLifecycleMixin):
         """
         last_turn = request_info.turns[-1] if request_info.turns else None
         turn_model = last_turn.model if last_turn else None
-        requested_model = turn_model or self.model_endpoint.primary_model_name
+        requested_model = (
+            request_info._request_payload_model
+            or turn_model
+            or self.model_endpoint.primary_model_name
+        )
         record.model_name = requested_model
         if request_info._request_id_model_override_applied:
-            requested_model = request_info._request_id_original_model or requested_model
             record.model_name = request_info.x_request_id
         self._enrich_request_record(record, request_info)
 

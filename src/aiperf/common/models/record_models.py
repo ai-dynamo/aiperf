@@ -1150,7 +1150,7 @@ class RequestInfo(RecordContext):
     """
 
     _request_id_model_override_applied: bool = PrivateAttr(default=False)
-    _request_id_original_model: str | None = PrivateAttr(default=None)
+    _request_payload_model: str | None = PrivateAttr(default=None)
 
     model_endpoint: ModelEndpointInfo = Field(
         ...,

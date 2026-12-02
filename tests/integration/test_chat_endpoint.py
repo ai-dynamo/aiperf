@@ -195,6 +195,114 @@ class TestChatEndpoint:
         assert result.json.input_sequence_length.avg == expected_input
         assert result.json.output_sequence_length.avg == expected_output
 
+    @pytest.mark.parametrize("request_id_field", [None, "rid", "model"])
+    async def test_formatted_model_tokenizer_is_independent_of_request_id_injection(
+        self,
+        cli: AIPerfCLI,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        request_id_field: str | None,
+    ) -> None:
+        monkeypatch.setattr(
+            "tests.integration.conftest._needs_tokenizer", lambda args: False
+        )
+        authored_model = str(tmp_path / "authored-alias")
+        formatted_model = str(tmp_path / "formatted-alias")
+        for model, pre_tokenizer in (
+            (authored_model, pre_tokenizers.Whitespace()),
+            (formatted_model, pre_tokenizers.Split("", behavior="isolated")),
+        ):
+            tokenizer = Tokenizer(
+                models.WordLevel({"[UNK]": 0, "Hello": 1, "OK": 2}, unk_token="[UNK]")
+            )
+            tokenizer.pre_tokenizer = pre_tokenizer
+            await asyncio.to_thread(
+                PreTrainedTokenizerFast(
+                    tokenizer_object=tokenizer, unk_token="[UNK]"
+                ).save_pretrained,
+                model,
+            )
+        dataset = tmp_path / "payload.jsonl"
+        await asyncio.to_thread(
+            dataset.write_bytes,
+            orjson.dumps(
+                {
+                    "session_id": "formatted-model",
+                    "turns": [
+                        {
+                            "model": authored_model,
+                            "messages": [{"role": "user", "content": "Hello"}],
+                            "extra": {"model": formatted_model},
+                        }
+                    ],
+                }
+            )
+            + b"\n",
+        )
+        seen = []
+
+        async def handle(request: web.Request) -> web.Response:
+            seen.append(await request.json(loads=orjson.loads))
+            return web.Response(
+                body=orjson.dumps(
+                    {
+                        "model": "resolved-fixture",
+                        "object": "chat.completion",
+                        "choices": [
+                            {"message": {"role": "assistant", "content": "OK"}}
+                        ],
+                    }
+                ),
+                content_type="application/json",
+            )
+
+        app = web.Application()
+        app.router.add_post("/v1/chat/completions", handle)
+        server = web.AppRunner(app)
+        await server.setup()
+        try:
+            await web.TCPSite(server, "127.0.0.1", 0).start()
+            port = server.addresses[0][1]
+            monkeypatch.setenv("HF_HUB_OFFLINE", "1")
+            monkeypatch.setenv("TRANSFORMERS_OFFLINE", "1")
+            monkeypatch.setenv("AIPERF_DATASET_PREFORMAT_PAYLOADS", "false")
+            monkeypatch.delenv("AIPERF_RECORD_STRIP_PAYLOAD_BYTES", raising=False)
+            if request_id_field is None:
+                monkeypatch.delenv("AIPERF_ENDPOINT_REQUEST_ID_FIELD", raising=False)
+            else:
+                monkeypatch.setenv("AIPERF_ENDPOINT_REQUEST_ID_FIELD", request_id_field)
+            result = await cli.run(
+                f"""
+                aiperf profile --model "{authored_model},{formatted_model}" --endpoint-type chat
+                    --url http://127.0.0.1:{port}
+                    --input-file "{dataset}" --custom-dataset-type dag_jsonl
+                    --request-count 1 --concurrency 1 --workers-max 1
+                    --ui none --no-gpu-telemetry --export-level raw
+                """,
+                timeout=120,
+            )
+        finally:
+            await server.cleanup()
+
+        assert len(seen) == len(result.raw_records) == 1
+        record = result.raw_records[0]
+        expected_payload = {
+            "model": formatted_model,
+            "messages": [{"role": "user", "content": "Hello"}],
+            "stream": False,
+        }
+        if request_id_field is not None:
+            expected_payload = {
+                **expected_payload,
+                request_id_field: record.metadata.x_request_id,
+            }
+        assert seen == [expected_payload]
+        assert record.payload == expected_payload
+        assert result.json.request_count.avg == 1
+        assert result.json.error_request_count is None
+        assert result.json.input_sequence_length.avg == 5
+        assert result.json.output_sequence_length.avg == 2
+
     @pytest.mark.parametrize(
         "base_path,custom_endpoint,expected_path",
         [
