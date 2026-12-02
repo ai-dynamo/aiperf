@@ -146,9 +146,10 @@ class TotalUsagePromptCacheWriteTokensMetric(
     Total API-reported prompt cache-write (cache creation) tokens across all
     requests.
 
-    Sums the per-request cache-write counts (Anthropic top-level
-    cache_creation_input_tokens). Will be empty for OpenAI workloads since
-    OpenAI does not surface cache writes.
+    Sums normalized per-request cache-write counts from nested OpenAI-style
+    detail fields or top-level Anthropic and Bedrock aliases. Missing counts
+    remain unknown; reported zero is retained. Nested writes are already
+    included in input totals and must not be added again.
 
     Formula:
         ```

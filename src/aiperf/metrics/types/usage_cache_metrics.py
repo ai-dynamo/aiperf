@@ -72,9 +72,9 @@ class UsagePromptCacheWriteTokensMetric(BaseUsageRecordMetric[int]):
     supported. Anthropic and Bedrock use top-level cache_creation_input_tokens
     and cacheWriteInputTokens. Missing counts raise NoMetricValue.
 
-    LARGER_IS_BETTER is intentionally omitted: writes cost more than ordinary
-    input tokens but enable cheap reads on subsequent requests, so larger is
-    not unambiguously better.
+    LARGER_IS_BETTER is intentionally omitted: cache-write volume is not an
+    unambiguous performance improvement. These are server-reported accounting
+    counters, not measurements of physical KV writes.
 
     Formula:
         Usage Prompt Cache Write Tokens = response.usage.prompt_cache_write_tokens (last non-None)

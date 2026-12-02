@@ -51,7 +51,7 @@ payloads/
 
 ## File Format
 
-Each line must be a valid JSON object containing at minimum a `messages` key with a list value. Any additional fields (model, temperature, max_tokens, tools, stream, etc.) are preserved and sent verbatim.
+For `--custom-dataset-type raw_payload`, each JSONL line must be a valid JSON object containing at minimum a `messages` key with a list value. Any additional fields (model, temperature, max_tokens, tools, stream, etc.) are preserved and sent verbatim. These loader requirements do not apply to `inputs_json` decision payloads.
 
 ### Single-Turn Example
 
@@ -155,7 +155,7 @@ For non-standard APIs where no built-in endpoint matches, use `--endpoint-type r
 | `--endpoint-type` | No | `chat` | Match the payload and response schema; `raw` is available for non-standard APIs |
 | `--custom-dataset-type` | No | Auto-detected | Set to `raw_payload` to force this loader |
 | `--streaming` | No | `false` | Enable streaming responses |
-| `--url` | No | `localhost:8000` | Server base URL (endpoint type appends the API path) |
+| `--url` | No | `localhost:8000` | Server base URL or a supported full endpoint URL; `raw` requires the full path |
 | `--concurrency` | No | -- | Number of concurrent users |
 | `--dataset-sampling-strategy` | No | `sequential` | `sequential`, `random`, or `shuffle` |
 
@@ -180,6 +180,8 @@ Structured Chat turns outside the preformatted path use their per-turn model's t
 ## Structured decision APIs
 
 Use `--endpoint-type decisions` for OpenAI-schema `POST /v1/decisions` or `--endpoint-type systemone` for Jev `POST /v1/systemone`. Both adapters are text-only and non-streaming, preserve structured responses rather than converting JSON into generated text, and reject `nvext` and SGLang-native Decisions formats. The OpenAI adapter requires text `instructions` for every question and accepts only `user` messages in `input`; `system` and `developer` messages are rejected. Engine selection is independent: qualify each SGLang or vLLM serving profile separately.
+
+Both decision endpoint types accept a server base URL or the complete matching route, such as `--url http://localhost:8000/v1/decisions` or `--url http://localhost:8000/v1/systemone`; the route is not appended twice.
 
 The `raw_payload` JSONL loader requires a chat `messages` array. For decisions, use the existing `inputs_json` loader instead: it accepts complete payloads without inventing chat fields. Save this example as `decisions.json`:
 
@@ -225,10 +227,10 @@ These adapters provide structural validation, not complete official SDK/schema c
 
 ## Tips
 
-- **Include the full API path in `--url`** only when using `--endpoint-type raw`. Other endpoint types append the path automatically.
-- **Every line must have a `messages` key** with a list value.
-- **Empty lines are skipped** in both modes.
-- **Directory files are sorted alphabetically**. Name files with zero-padded numbers (e.g., `session_001.jsonl`) for predictable ordering.
-- **Non-`.jsonl` files are ignored** in directory mode.
-- **Payloads are sent verbatim** -- AIPerf does not modify, validate, or reformat them.
+- **The `raw` endpoint requires the full API path in `--url`.** The `decisions` and `systemone` endpoint types accept either a base URL or their complete matching route.
+- **The `raw_payload` loader requires a `messages` list on every JSONL record.** Use `inputs_json` for Decisions and System One bodies without chat fields.
+- **The `raw_payload` loader skips empty lines** in both file and directory modes.
+- **The `raw_payload` loader sorts directory files alphabetically.** Name files with zero-padded numbers (e.g., `session_001.jsonl`) for predictable ordering.
+- **The `raw_payload` loader ignores non-`.jsonl` files** in directory mode.
+- **Replay preserves payload fields, not a validation bypass.** The loader checks its input structure; the selected endpoint can validate request and response contracts. The `inputs_json` Decisions and System One adapters validate supported schemas without rewriting valid payloads.
 - **Default sampling is `sequential`**. Use `--dataset-sampling-strategy shuffle` or `random` for varied ordering.
