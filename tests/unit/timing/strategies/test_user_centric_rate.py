@@ -1,13 +1,14 @@
 # SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 from collections.abc import Callable
-from unittest.mock import MagicMock
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from pytest import param
 
 from aiperf.common.enums import CreditPhase
 from aiperf.common.models import ConversationMetadata, DatasetMetadata, TurnMetadata
+from aiperf.credit.dispatch import ChildDispatchResult
 from aiperf.credit.structs import Credit
 from aiperf.plugin.enums import DatasetSamplingStrategy, TimingMode
 from aiperf.timing.config import CreditPhaseConfig
@@ -218,6 +219,98 @@ async def test_user_centric_mixed_conversation_lengths(
 
 @pytest.mark.asyncio
 class TestUserCentricCreditReturn:
+    @pytest.mark.parametrize("delay_ms", [None, 250])
+    @pytest.mark.parametrize(
+        "claimed,disposition,expected_dispatch,expected_stop",
+        [
+            param(True, ChildDispatchResult.ISSUED, True, False, id="issued-retains-child"),
+            param(True, ChildDispatchResult.DEFERRED, True, False, id="deferred-retains-child"),
+            param(True, ChildDispatchResult.REJECTED, True, True, id="rejected-drains-child"),
+            param(False, ChildDispatchResult.REJECTED, False, False, id="cutoff-retired-child"),
+        ],
+    )  # fmt: skip
+    async def test_child_continuation_preserves_lifecycle_and_root_user(
+        self,
+        delay_ms: int | None,
+        claimed: bool,
+        disposition: ChildDispatchResult,
+        expected_dispatch: bool,
+        expected_stop: bool,
+    ) -> None:
+        strategy = make_strategy()
+        await strategy.setup_phase()
+        root_users = strategy._session_to_user.copy()
+        root_times = {key: user.next_send_time for key, user in root_users.items()}
+        strategy._conversation_source._metadata_lookup["c1"].turns[
+            1
+        ].delay_ms = delay_ms
+        orchestrator = MagicMock()
+        orchestrator.try_claim_parked_child_turn.return_value = claimed
+        orchestrator.on_child_stopped = AsyncMock()
+        strategy._branch_orchestrator = orchestrator
+        strategy._credit_issuer.issue_credit = MagicMock()
+        strategy._credit_issuer.dispatch_child_turn = AsyncMock(
+            return_value=disposition
+        )
+        credit = Credit(
+            id=1,
+            phase=CreditPhase.PROFILING,
+            conversation_id="c1",
+            x_correlation_id="background-child",
+            parent_correlation_id=next(iter(root_users)),
+            agent_depth=1,
+            turn_index=0,
+            num_turns=2,
+            issued_at_ns=1000,
+        )
+
+        await strategy.handle_credit_return(credit)
+
+        orchestrator.park_child_turn.assert_called_once_with("background-child")
+        delay, continuation = strategy._scheduler.schedule_later.call_args.args
+        assert delay == (delay_ms or 0) / 1000
+        await continuation
+        assert strategy._credit_issuer.dispatch_child_turn.await_count == int(
+            expected_dispatch
+        )
+        assert orchestrator.on_child_stopped.await_count == int(expected_stop)
+        if expected_dispatch:
+            turn = strategy._credit_issuer.dispatch_child_turn.call_args.args[0]
+            assert turn.turn_index == 1
+            assert turn.agent_depth == 1
+            assert turn.parent_correlation_id == credit.parent_correlation_id
+        strategy._credit_issuer.issue_credit.assert_not_called()
+        assert strategy._session_to_user == root_users
+        assert {
+            key: user.next_send_time for key, user in strategy._session_to_user.items()
+        } == root_times
+
+    async def test_final_child_does_not_retire_root_user_or_release_marker(
+        self,
+    ) -> None:
+        strategy = make_strategy()
+        await strategy.setup_phase()
+        root_users = strategy._session_to_user.copy()
+        strategy._conversation_source.release_marker_for_correlation_id = MagicMock()
+        credit = Credit(
+            id=1,
+            phase=CreditPhase.PROFILING,
+            conversation_id="c1",
+            x_correlation_id="background-child",
+            parent_correlation_id=next(iter(root_users)),
+            agent_depth=1,
+            turn_index=1,
+            num_turns=2,
+            issued_at_ns=1000,
+        )
+
+        await strategy.handle_credit_return(credit)
+
+        assert strategy._session_to_user == root_users
+        strategy._conversation_source.release_marker_for_correlation_id.assert_not_called()
+        strategy._scheduler.schedule_later.assert_not_called()
+        strategy._scheduler.schedule_at_perf_sec.assert_not_called()
+
     async def test_continuation_turn_carries_has_forks(self) -> None:
         """has_forks from the NEXT turn's metadata must ride onto the
         continuation turn (the sticky router defers parent-entry eviction until
@@ -231,8 +324,8 @@ class TestUserCentricCreditReturn:
         meta.turns[1].has_forks = True
 
         captured: list = []
-        strategy._credit_issuer.issue_credit = (
-            lambda turn: captured.append(turn) or True
+        strategy._credit_issuer.issue_credit = lambda turn: (
+            captured.append(turn) or True
         )
         # setup_phase registered the t=0 replacement user; use its session id.
         x_correlation_id = next(iter(strategy._session_to_user))

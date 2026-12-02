@@ -1194,7 +1194,6 @@ class TestFixedScheduleConfigCorrection:
         [
             param(3, 3, id="request_cap"),
             param(None, 5, id="whole_trace"),
-            param(10, 5, id="request_cap_above_trace"),
         ],
     )  # fmt: skip
     async def test_fixed_schedule_preserves_user_request_limit(

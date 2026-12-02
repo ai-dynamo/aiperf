@@ -64,12 +64,15 @@ from dataclasses import dataclass
 from math import gcd
 from typing import TYPE_CHECKING
 
+from aiperf.common.constants import MILLIS_PER_SECOND
 from aiperf.common.mixins import AIPerfLoggerMixin
+from aiperf.credit.dispatch import ChildDispatchResult
 from aiperf.credit.structs import Credit, TurnToSend
 
 if TYPE_CHECKING:
     from aiperf.common.loop_scheduler import LoopScheduler
     from aiperf.credit.issuer import CreditIssuer
+    from aiperf.timing.branch_orchestrator import BranchOrchestrator
     from aiperf.timing.config import CreditPhaseConfig
     from aiperf.timing.conversation_source import ConversationSource, SampledSession
     from aiperf.timing.phase.lifecycle import PhaseLifecycle
@@ -130,6 +133,7 @@ class UserCentricStrategy(AIPerfLoggerMixin):
         stop_checker: StopConditionChecker,
         credit_issuer: CreditIssuer,
         lifecycle: PhaseLifecycle,
+        branch_orchestrator: BranchOrchestrator | None = None,
         **kwargs,
     ):
         """Initialize user-centric timing strategy with all dependencies."""
@@ -140,6 +144,7 @@ class UserCentricStrategy(AIPerfLoggerMixin):
         self._stop_checker = stop_checker
         self._credit_issuer = credit_issuer
         self._lifecycle = lifecycle
+        self._branch_orchestrator = branch_orchestrator
 
         self._num_users = self._config.num_users
         self._request_rate = self._config.request_rate
@@ -403,6 +408,18 @@ class UserCentricStrategy(AIPerfLoggerMixin):
         This maintains ideal pacing when responses arrive on time, but if the
         response is late, the max() re-aligns to current time (sends immediately).
         """
+        if credit.agent_depth > 0:
+            if not credit.is_final_turn:
+                meta = self._conversation_source.get_next_turn_metadata(credit)
+                turn = TurnToSend.from_previous_credit(credit, meta)
+                if self._branch_orchestrator is not None:
+                    self._branch_orchestrator.park_child_turn(turn.x_correlation_id)
+                self._scheduler.schedule_later(
+                    (meta.delay_ms or 0) / MILLIS_PER_SECOND,
+                    self._issue_parked_child_continuation(turn),
+                )
+            return
+
         if credit.is_final_turn:
             # User finished all their turns. New users continue spawning in execute_phase.
             self._session_to_user.pop(credit.x_correlation_id, None)
@@ -432,3 +449,21 @@ class UserCentricStrategy(AIPerfLoggerMixin):
             user.next_send_time,
             self._credit_issuer.issue_credit(turn),
         )
+
+    async def _issue_parked_child_continuation(self, turn: TurnToSend) -> None:
+        """Keep timer-held children tracked until dispatch or sending cutoff."""
+        if (
+            self._branch_orchestrator is not None
+            and not self._branch_orchestrator.try_claim_parked_child_turn(
+                turn.x_correlation_id
+            )
+        ):
+            return
+        result = ChildDispatchResult.normalize(
+            await self._credit_issuer.dispatch_child_turn(turn)
+        )
+        if (
+            result is ChildDispatchResult.REJECTED
+            and self._branch_orchestrator is not None
+        ):
+            await self._branch_orchestrator.on_child_stopped(turn.x_correlation_id)
