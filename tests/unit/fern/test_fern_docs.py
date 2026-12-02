@@ -200,9 +200,11 @@ def _invalidate_interrupted_preview_bundle() -> None:
         )
     try:
         shutil.rmtree(app_preview)
-    except FileNotFoundError:
-        return  # nothing to invalidate
     except OSError as exc:
+        # Before Python 3.13, rmtree also raises FileNotFoundError when a
+        # nested entry vanishes mid-delete and leaves the rest of the tree.
+        if isinstance(exc, FileNotFoundError) and not os.path.lexists(app_preview):
+            return
         raise RuntimeError(
             f"could not invalidate interrupted fern preview bundle at "
             f"{app_preview}: {exc}; retrying would risk reusing unfinished "
