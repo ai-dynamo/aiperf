@@ -151,7 +151,7 @@ class TestInputsJsonLoad:
             "jev-preview",
         ]
         for conversation, session in zip(conversations, data["data"], strict=True):
-            assert all(turn.source_kind == "inputs_json" for turn in conversation.turns)
+            assert all(turn.source_kind is None for turn in conversation.turns)
             assert [turn.raw_payload for turn in conversation.turns] == session[
                 "payloads"
             ]
@@ -181,6 +181,7 @@ class TestInputsJsonLoad:
         turn = loader.convert_to_conversations(loader.load_dataset())[0].turns[0]
 
         assert turn.model is None
+        assert turn.source_kind is None
         assert turn.raw_payload == payload
 
     @pytest.mark.asyncio
@@ -265,6 +266,6 @@ class TestInputsJsonLoad:
 
         assert record.model_name == expected
         assert record.request_info is not request_info
-        assert record.request_info.source_kind == "inputs_json"
+        assert record.request_info.source_kind is None
         assert record.request_info.payload_bytes == orjson.dumps(payload)
         assert record.responses[0].get_json()["model"] == "resolved-revision"

@@ -80,12 +80,11 @@ _logger = AIPerfLogger(__name__)
 # Version 5 fixed the Conversation.metadata() projection of per-turn
 # theoretical prefix-cache block counts for realtime infinite-cache hit rate.
 MANIFEST_VERSION = (
+    # v34: Inputs JSON leaves source_kind unset; tokenizer fallback uses request hints.
     # v33: PAYLOAD_BYTES indexes preserve distinct authored model identities
     # for tokenizer fallback after formatting changes the wire model.
     # v32: PAYLOAD_BYTES indexes retain the effective wire model after
     # formatting overrides, not the authored Turn.model.
-    # v31: Inputs JSON origin metadata keeps serving aliases separate from
-    # configured tokenizer identities during record processing.
     # v30: Inputs JSON turns and PAYLOAD_BYTES index entries preserve the
     # requested model name instead of attributing requests to the run default.
     # v29: a weka request's hashed partial last block now holds its own hash
@@ -200,7 +199,7 @@ MANIFEST_VERSION = (
     # v10: merge of the flattened-agent-splitting lineage and the
     # tool-shaping lineage (boundary-cut overhang strip; shaping decided at
     # first emission so reset re-emits reproduce the first-sent shape).
-    33
+    34
 )
 MANIFEST_FILENAME = "manifest.json"
 INPUTS_JSON_FILENAME = "inputs.json"

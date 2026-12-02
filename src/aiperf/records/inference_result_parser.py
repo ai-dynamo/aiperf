@@ -183,11 +183,11 @@ class InferenceResultParser(CommunicationMixin):
             or any(model == item.name for item in self.model_endpoint.models.models)
         ):
             return model
-        if record.request_info is not None:
-            if record.request_info.tokenizer_model_name is not None:
-                return record.request_info.tokenizer_model_name
-            if record.request_info.source_kind == "inputs_json":
-                return self.model_endpoint.primary_model_name
+        if (
+            record.request_info is not None
+            and record.request_info.tokenizer_model_name is not None
+        ):
+            return record.request_info.tokenizer_model_name
         return model
 
     async def _load_tokenizer(self, model: str) -> Tokenizer:

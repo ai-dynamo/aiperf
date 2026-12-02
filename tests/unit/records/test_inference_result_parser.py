@@ -119,11 +119,11 @@ def setup_parser_responses(parser, responses: list[ParsedResponse]) -> None:
 @pytest.mark.parametrize(
     "source_kind,tokenizer_model,explicit_name,resolved_names,expected_source",
     [
-        param("inputs_json", None, None, None, None, id="raw-serving-alias-reuses-configured-tokenizer"),
-        param("inputs_json", None, None, {"configured-model": "canonical-configured"}, None, id="raw-unmapped-alias-with-configured-resolution"),
-        param("inputs_json", None, None, {"fleet/internal-gpt2": "mapped-tokenizer"}, "mapped-tokenizer", id="explicit-alias-map"),
-        param("inputs_json", None, "global-tokenizer", None, "global-tokenizer", id="explicit-global-tokenizer"),
-        param("inputs_json", None, "global-tokenizer", {"fleet/internal-gpt2": "mapped-tokenizer"}, "mapped-tokenizer", id="alias-map-before-global-tokenizer"),
+        param(None, "configured-model", None, None, None, id="raw-serving-alias-reuses-configured-tokenizer"),
+        param(None, "configured-model", None, {"configured-model": "canonical-configured"}, None, id="raw-unmapped-alias-with-configured-resolution"),
+        param(None, "configured-model", None, {"fleet/internal-gpt2": "mapped-tokenizer"}, "mapped-tokenizer", id="explicit-alias-map"),
+        param(None, "configured-model", "global-tokenizer", None, "global-tokenizer", id="explicit-global-tokenizer"),
+        param(None, "configured-model", "global-tokenizer", {"fleet/internal-gpt2": "mapped-tokenizer"}, "mapped-tokenizer", id="alias-map-before-global-tokenizer"),
         param(None, None, None, None, "fleet/internal-gpt2", id="structured-per-turn-model"),
         param("coding", None, None, None, "fleet/internal-gpt2", id="other-loader-model"),
         param("coding", "configured-model", None, None, None, id="preformatted-hint-with-loadable-alias"),
@@ -159,7 +159,7 @@ async def test_requested_model_attribution_is_separate_from_tokenizer_selection(
     loaded._tokenizer.apply_chat_template.return_value = [1, 2, 3, 4, 5]
     parser.tokenizers = {"configured-model": cached}
     factory = MagicMock(return_value=loaded)
-    if expected_source is None and tokenizer_model is None:
+    if expected_source is None:
         factory.side_effect = AssertionError(
             "A serving alias is not a tokenizer repository"
         )
@@ -298,7 +298,6 @@ async def test_raw_wire_alias_uses_replay_tokenizer_not_indexed_secondary(
         "indexed-secondary": secondary_tokenizer,
     }
     info = create_test_request_info(turns=[Turn(model="indexed-secondary")])
-    info.source_kind = "inputs_json"
     info.tokenizer_model_name = "configured-primary"
     info.payload_bytes = (
         b'{"model":"wire-model-alias","messages":[{"role":"user","content":"input"}]}'
@@ -385,7 +384,9 @@ async def test_request_id_model_override_matches_unmodified_tokenizer_selection(
     }
     preformatted = replay_path in ("preformatted", "inputs_json_bytes")
     inputs_json = replay_path.startswith("inputs_json")
-    fallback_hint = "configured-primary" if preformatted else None
+    fallback_hint = (
+        "configured-primary" if preformatted or inputs_json else requested_model
+    )
     template = create_test_request_info(
         turns=[
             Turn(
@@ -397,7 +398,6 @@ async def test_request_id_model_override_matches_unmodified_tokenizer_selection(
     )
     template.model_endpoint = parser.model_endpoint
     template.payload_bytes = orjson.dumps(payload) if preformatted else None
-    template.source_kind = "inputs_json" if inputs_json else None
     template.tokenizer_model_name = fallback_hint
     responses = [
         ParsedResponse(
@@ -1235,7 +1235,6 @@ def test_raw_payload_preserves_configured_secondary_tokenizer(
         }
     )
     info = create_test_request_info()
-    info.source_kind = "inputs_json"
     info.tokenizer_model_name = parser.model_endpoint.primary_model_name
     record = RequestRecord(request_info=info, model_name="secondary-model")
 
