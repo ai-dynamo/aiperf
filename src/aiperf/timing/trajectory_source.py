@@ -678,22 +678,27 @@ class TrajectorySource(ConversationSource):
 
         Those requests are the recorded ones inside the start window of a timestamped trace, and turn ``k + 1`` for
         every eligible start turn ``k`` of a timestamp-less one. The weight is the sum of their recorded output
-        lengths: output length stands for the time a request holds its lane. Every turn of the trace must record
-        one, including the turns outside that sum.
+        lengths: output length stands for the time a request holds its lane. Every turn of every stream of the
+        trace must record one, including the turns outside that sum.
         """
         meta = self._metadata_lookup.get(root_id)
         if meta is None or not meta.turns:
             return 0.0
+        every_turn = [
+            turn
+            for cid in self._collect_trace_conversation_ids(root_id)
+            if (stream := self._metadata_lookup.get(cid)) is not None
+            for turn in stream.turns
+        ]
         bounds = self._trace_time_bounds(root_id)
         if bounds is not None:
             start_ms, end_ms = bounds
             lo = start_ms + self._start_min_ratio * (end_ms - start_ms)
             hi = start_ms + self._start_max_ratio * (end_ms - start_ms)
-            requests = self._trace_requests(root_id)
-            every_turn = [turn for turn, _ in requests]
-            turns = [turn for turn, t_ms in requests if lo <= t_ms <= hi]
+            turns = [
+                turn for turn, t_ms in self._trace_requests(root_id) if lo <= t_ms <= hi
+            ]
         else:
-            every_turn = meta.turns
             turns = [meta.turns[k + 1] for k in self._legacy_start_candidates(meta)]
         for turn in every_turn:
             self._recorded_output_tokens(root_id, turn)

@@ -195,7 +195,6 @@ def test_output_tokens_weight_sums_the_output_of_the_turns_a_lane_can_profile_fi
 
 
 def test_output_tokens_keeps_the_start_turn_uniform_inside_the_trace():
-    # One turn generates almost all of the trace's output; lanes still start at every turn equally often.
     outputs = [100] * 12
     outputs[6] = 50_000
     md = _legacy_dataset({"trace": outputs})
@@ -206,24 +205,36 @@ def test_output_tokens_keeps_the_start_turn_uniform_inside_the_trace():
 
 
 @pytest.mark.parametrize(
-    "outputs",
+    "turns",
     [
-        param([100, None], id="turn-a-lane-can-profile-first"),
-        param([None, 100, 100], id="turn-outside-the-weight"),
+        param(
+            [TurnMetadata(delay_ms=1.0, max_tokens=100), TurnMetadata(delay_ms=1.0)],
+            id="turn-a-lane-can-profile-first",
+        ),
+        param(
+            [
+                TurnMetadata(delay_ms=1.0),
+                TurnMetadata(delay_ms=1.0, max_tokens=100),
+                TurnMetadata(delay_ms=1.0, max_tokens=100),
+            ],
+            id="turn-outside-the-weight",
+        ),
+        param(
+            [
+                TurnMetadata(timestamp_ms=0.0, max_tokens=100),
+                TurnMetadata(),
+                TurnMetadata(timestamp_ms=500.0, max_tokens=100),
+                TurnMetadata(timestamp_ms=1_000.0, max_tokens=100),
+            ],
+            id="turn-without-a-timestamp",
+        ),
     ],
 )
 def test_output_tokens_needs_a_recorded_output_length_on_every_turn(
-    outputs: list[int | None],
+    turns: list[TurnMetadata],
 ):
     md = DatasetMetadata(
-        conversations=[
-            ConversationMetadata(
-                conversation_id="trace",
-                turns=[
-                    TurnMetadata(delay_ms=1.0, max_tokens=tokens) for tokens in outputs
-                ],
-            )
-        ],
+        conversations=[ConversationMetadata(conversation_id="trace", turns=turns)],
         sampling_strategy=DatasetSamplingStrategy.SEQUENTIAL,
     )
     with pytest.raises(ValueError, match="recorded output length"):
