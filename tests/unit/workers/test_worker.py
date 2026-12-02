@@ -1638,8 +1638,13 @@ class TestFinalizeSessionResponseChaining:
         original = record.model_dump(exclude={"error", "response_body_eof_perf_ns"})
         emitted_eof_state = []
         emitted_parsed_responses: list[tuple[ParsedResponse, ...] | None] = []
+        emitted_error_state: list[tuple[str | None, str] | None] = []
 
         async def capture_emitted_eof(emitted_record: RequestRecord) -> None:
+            error = emitted_record.error
+            emitted_error_state.append(
+                (error.type, error.message) if error is not None else None
+            )
             emitted_parsed_responses.append(
                 None
                 if emitted_record._parsed_responses_cache is None
@@ -1677,7 +1682,13 @@ class TestFinalizeSessionResponseChaining:
         assert emitted_eof_state == [
             (*((None,) * 5 if malformed else (250, 1250, 250, 10, 2)), False)
         ]
-        if not malformed:
+        if malformed:
+            (error,) = emitted_error_state
+            assert error is not None
+            assert error[0] == "ValueError"
+            assert "Missing decision answers" in error[1]
+        else:
+            assert emitted_error_state == [None]
             (parsed_responses,) = emitted_parsed_responses
             assert parsed_responses is not None
             assert len(parsed_responses) == 1
