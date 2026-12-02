@@ -86,6 +86,25 @@ class TestDataLoaderLoadRun:
         assert run.metadata.request_count == expected
         assert run.aggregated["input_config"]["phases"][0]["requests"] == authored
 
+    def test_confidence_aggregate_sums_fractional_counts_before_conversion(
+        self, tmp_path: Path
+    ) -> None:
+        payload = {
+            "aggregation_type": "confidence",
+            "metrics": {
+                "request_count": {"mean": 1.5, "unit": "requests"},
+                "error_request_count": {"mean": 1.5, "unit": "requests"},
+            },
+        }
+        (tmp_path / "profile_export_aiperf_aggregate.json").write_bytes(
+            orjson.dumps(payload)
+        )
+
+        run = DataLoader().load_run(tmp_path)
+
+        assert run.requests is None
+        assert run.metadata.request_count == 3
+
     def test_load_run_nonexistent_path(self, tmp_path: Path) -> None:
         """Test loading from nonexistent path raises error.
 

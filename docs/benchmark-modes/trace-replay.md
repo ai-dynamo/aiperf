@@ -100,7 +100,7 @@ When you supply a trace dataset (`--custom-dataset-type mooncake_trace`, `bailia
 
 For every fixed-schedule dataset, the default request total comes from the loaded, filtered HTTP request metadata, including DAG child requests and excluding virtual `no_request` turns. It is not a raw file-entry or line count. An explicit `--request-count` instead caps requests actually sent across roots and children. Virtual turns marked `no_request` send no HTTP request and do not consume this explicit wire-request cap. A request cap can stop replay before every loaded turn is sent.
 
-The exported `input_config` preserves the resolved input: `phases.profiling.requests` is `null` when the request limit was omitted, and contains the explicit limit when supplied. The actual replayed request count is reported by the export's `request_count` metric; the loaded dataset determines the runtime total. Plot metadata uses observed successful plus errored requests when the input has no request bound.
+The exported `input_config` preserves the resolved input: `phases.profiling.requests` is `null` when the request limit was omitted, and contains the explicit limit when supplied. Observed successful and errored requests are reported by the export's `request_count` and `error_request_count` metrics; the loaded dataset determines the runtime total. Plot metadata uses observed successful plus errored requests when the input has no request bound.
 
 BurstGPT rows with invalid timestamps or non-positive/invalid token counts are skipped. At most ten warnings identify their CSV lines and validation reasons, followed by one summary of all invalid rows and suppressed warnings. A file with no replayable rows fails before any benchmark request is sent.
 

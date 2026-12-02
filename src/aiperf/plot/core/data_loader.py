@@ -1735,10 +1735,11 @@ class DataLoader(AIPerfLoggerMixin):
                 if isinstance(metric := aggregated.get(tag), dict)
             ]
             observed = [
-                int(count) for count in counts if is_finite_value(count) and count >= 0
+                count for count in counts if is_finite_value(count) and count >= 0
             ]
-            if observed:
-                request_count = sum(observed)
+            total = sum(observed) if observed else None
+            if is_finite_value(total):
+                request_count = int(total)
 
         if aggregated:
             start_time = aggregated.get("start_time")
