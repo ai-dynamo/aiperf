@@ -6,11 +6,11 @@ sidebar-title: Raw Payload Replay
 
 # Raw Payload Replay
 
-Benchmark LLM servers by replaying pre-built API request bodies verbatim.
+Benchmark LLM servers by replaying pre-built API request bodies without endpoint formatting.
 
 ## Overview
 
-The `raw_payload` dataset type replays complete API request bodies exactly as written in your JSONL files. Unlike other dataset types where AIPerf constructs the request payload from structured fields, raw payload replay sends each JSON object directly to the server with no transformation.
+The `raw_payload` dataset type replays complete API request bodies from your JSONL files without reconstructing them through an endpoint formatter. Explicit body overrides can still change fields on endpoint types that permit them. For example, request-ID body injection can replace an authored Chat field; avoid such overrides when payload fidelity is required.
 
 This is useful when you:
 
@@ -51,7 +51,7 @@ payloads/
 
 ## File Format
 
-For `--custom-dataset-type raw_payload`, each JSONL line must be a valid JSON object containing at minimum a `messages` key with a list value. Any additional fields (model, temperature, max_tokens, tools, stream, etc.) are preserved and sent verbatim. These loader requirements do not apply to `inputs_json` decision payloads.
+For `--custom-dataset-type raw_payload`, each JSONL line must be a valid JSON object containing at minimum a `messages` key with a list value. Additional fields (model, temperature, max_tokens, tools, stream, etc.) are retained unless an explicitly configured, supported body override replaces them. These loader requirements do not apply to `inputs_json` decision payloads.
 
 ### Single-Turn Example
 
@@ -138,7 +138,7 @@ aiperf profile \
 
 ## Endpoint Type
 
-Choose an endpoint type compatible with the retained request shape and response contract. Raw payloads bypass payload formatting, but endpoint-specific validation, headers, URL paths, and response parsing still apply. The `raw_payload` loader requires a chat `messages` array; payloads with other shapes need a compatible loader. For OpenAI Decisions and Jev System One, use `inputs_json` as shown in the [structured decision examples](#structured-decision-apis).
+Choose an endpoint type compatible with the retained request shape and response contract. Raw payloads bypass payload formatting, but endpoint-specific validation, headers, URL paths, response parsing, and permitted explicit body overrides still apply. On Chat replay, `AIPERF_ENDPOINT_REQUEST_ID_FIELD=model` replaces the authored `model` with the request ID, not the configured model. Structured turns converted into preformatted payloads can also inherit `--extra-inputs` overrides. The `raw_payload` loader requires a chat `messages` array; payloads with other shapes need a compatible loader. For OpenAI Decisions and Jev System One, use `inputs_json` as shown in the [structured decision examples](#structured-decision-apis).
 
 Using a regular endpoint type (e.g., the default `chat`) is recommended because it provides structured response parsing (token counts, finish reasons, choices) instead of generic auto-detection.
 
@@ -163,7 +163,7 @@ For non-standard APIs where no built-in endpoint matches, use `--endpoint-type r
 
 ## Context Mode
 
-Raw payload conversations use `message_array_with_responses` [context mode](../reference/conversation-context-mode.md) by default. Each turn is sent exactly as written -- AIPerf does not accumulate prior turns or inject server responses into subsequent requests.
+Raw payload conversations use `message_array_with_responses` [context mode](../reference/conversation-context-mode.md) by default. AIPerf does not accumulate prior turns or inject server responses into subsequent raw requests. Explicit body overrides supported by the selected endpoint can still replace authored fields.
 
 This is the correct behavior because raw payloads already contain the complete message history for each turn. In directory mode, each line in a session file should include all prior context needed for that point in the conversation (see the multi-turn examples above).
 
@@ -209,7 +209,7 @@ With a positive `--wait-for-model-timeout`, inference readiness probes call the 
 
 For a complete decision URL, catalog-fallback liveness probes the derived service prefix, not the POST-only inference route. Tenant prefixes and query parameters are preserved.
 
-Unset `AIPERF_ENDPOINT_REQUEST_ID_FIELD` for either decision endpoint. Configuration rejects request-ID body injection before dispatch because it would change the exact replay payload, potentially overwriting `model` or `questions`. Header-based request IDs remain available; other endpoint types keep their existing body-injection behavior.
+Unset `AIPERF_ENDPOINT_REQUEST_ID_FIELD` for either decision endpoint. Decision configuration rejects request-ID body injection before dispatch because it would change the exact replay payload, potentially overwriting `model` or `questions`. This restriction does not apply to ordinary Chat replay. Header-based request IDs remain available; other endpoint types keep their existing body-injection behavior.
 
 Each replay payload must contain the model alias the server should evaluate. Without readiness enabled, the server receives that payload model, not the configured `--model`. Enabled readiness checks use the configured model rather than checking each payload model. The adapters do not merge generation settings, replace the model, coerce choice values, or rewrite questions. OpenAI string and boolean choices remain distinct, and answer arrays are checked positionally against question names; choice distributions must contain every typed candidate exactly once, in any order. OpenAI score entries bind probabilities and level labels by their zero-based `value`, regardless of distribution order. System One answer and candidate maps are matched by key, regardless of JSON object serialization order; score criteria remain an ordered array. Both adapters check answer counts. Malformed HTTP-200 responses become record errors; infrastructure errors and genuine OpenAI refusals remain distinct. Confidence is checked as a finite probability, not against an invented universal calibration formula. Missing usage remains unknown, and actual nonzero output-token usage is retained when a backend performs an internal decode.
 
@@ -223,7 +223,7 @@ Reported `input_tokens_details.cached_tokens` and `cache_write_tokens` are inclu
 
 For both contracts, a score is the probability-weighted mean of zero-based level indices, not a value normalized to 0–1. For example, probabilities `[0.2, 0.3, 0.5]` over three levels produce a score of `1.3`. Scores must lie between zero and the highest level index, inclusive. The adapters check the weighted-mean relationship and distribution normalization within an absolute tolerance of `1e-6`. System One choices must select a highest-probability candidate, allowing ties within that tolerance. Servers that round probabilities or scores beyond this tolerance produce record errors; send full-precision values for this adapter. This is an AIPerf validation boundary, not a precision guarantee in either provider's schema. See the [OpenAI score contract](https://developers.openai.com/api/docs/guides/decisions#score-against-a-rubric) and [System One score contract](https://docs.typesafe.ai/primitives/score).
 
-These adapters provide structural validation, not complete official SDK/schema conformance or an aggregate question-throughput report. Internal parsed-response question/refusal counts are not exported. Request latency and HTTP throughput are not question throughput. Generated-text TTFT, inter-token latency and output-token-throughput metrics are not applicable. Raw exports retain the wire evidence for auditing. Configuration rejects `AIPERF_RECORD_STRIP_PAYLOAD_BYTES=true` for these endpoints before dispatch because response reconciliation needs the original payload. Model quality, numerical parity, physical GPU cancellation and performance qualification need separate campaigns. See [enhancement #1536](https://github.com/ai-dynamo/aiperf/issues/1536) and the [Dynamo benchmark workstream](https://github.com/ai-dynamo/dynamo/pull/15886) for remaining scope.
+These adapters provide structural validation, not complete official SDK/schema conformance or an aggregate question-throughput report. Validation uses decoded JSON: `orjson` retains the last occurrence of duplicate object member names, so duplicate raw JSON keys are not separately detected; raw exports preserve the original evidence. Internal parsed-response question/refusal counts are not exported. Request latency and HTTP throughput are not question throughput. Generated-text TTFT, inter-token latency and output-token-throughput metrics are not applicable. Raw exports retain the wire evidence for auditing. Configuration rejects `AIPERF_RECORD_STRIP_PAYLOAD_BYTES=true` for these endpoints before dispatch because response reconciliation needs the original payload. Model quality, numerical parity, physical GPU cancellation and performance qualification need separate campaigns. See [enhancement #1536](https://github.com/ai-dynamo/aiperf/issues/1536) and the [Dynamo benchmark workstream](https://github.com/ai-dynamo/dynamo/pull/15886) for remaining scope.
 
 ## Tips
 
@@ -232,5 +232,5 @@ These adapters provide structural validation, not complete official SDK/schema c
 - **The `raw_payload` loader skips empty lines** in both file and directory modes.
 - **The `raw_payload` loader sorts directory files alphabetically.** Name files with zero-padded numbers (e.g., `session_001.jsonl`) for predictable ordering.
 - **The `raw_payload` loader ignores non-`.jsonl` files** in directory mode.
-- **Replay preserves payload fields, not a validation bypass.** The loader checks its input structure; the selected endpoint can validate request and response contracts. The `inputs_json` Decisions and System One adapters validate supported schemas without rewriting valid payloads.
+- **Replay bypasses formatting, not validation or permitted explicit overrides.** The loader checks its input structure; the selected endpoint can validate request and response contracts. Endpoints that allow explicit body overrides can replace authored fields. The `inputs_json` Decisions and System One adapters validate supported schemas without rewriting valid payloads.
 - **Default sampling is `sequential`**. Use `--dataset-sampling-strategy shuffle` or `random` for varied ordering.
