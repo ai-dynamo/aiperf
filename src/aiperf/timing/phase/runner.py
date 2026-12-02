@@ -246,6 +246,7 @@ class PhaseRunner(TaskManagerMixin):
         self._execution_task: asyncio.Task | None = None
         self._progress_task: asyncio.Task | None = None
         self._return_wait_task: asyncio.Task | None = None
+        self._child_cutoff_task: asyncio.Task | None = None
         self._router_phase_started = False
         self._was_cancelled = False
         self._cancel_event = asyncio.Event()
@@ -511,6 +512,7 @@ class PhaseRunner(TaskManagerMixin):
             self._progress_task.cancel()
         if self._return_wait_task:
             self._return_wait_task.cancel()
+        self._disarm_retained_child_cutoff()
         for ramper in self._rampers:
             ramper.stop()
         self._scheduler.cancel_all()
@@ -1257,6 +1259,8 @@ class PhaseRunner(TaskManagerMixin):
                     await orchestrator.expire_replay_deadlines(
                         preserve_child_dispatches=preserve_children
                     )
+                    if preserve_children:
+                        self._arm_retained_child_cutoff()
                 else:
                     self._scheduler.cancel_all_pending()
                 self._progress.all_credits_sent_event.set()
@@ -1270,6 +1274,59 @@ class PhaseRunner(TaskManagerMixin):
             self.notice(self._format_phase_sending_complete(stats))
             await self._phase_publisher.publish_progress(stats)
             await self._phase_publisher.publish_phase_sending_complete(stats)
+
+    def _arm_retained_child_cutoff(self) -> None:
+        """Watch for a later request-count or duration cutoff closing the child gate."""
+        if not self._credit_issuer.can_dispatch_child_turn():
+            self._on_retained_child_gate_closed()
+            return
+        self._credit_issuer.set_on_child_gate_closed(
+            self._on_retained_child_gate_closed
+        )
+        if self._lifecycle.time_left_in_seconds() is not None:
+            self._child_cutoff_task = self.execute_async(
+                self._watch_child_duration_cutoff()
+            )
+
+    def _disarm_retained_child_cutoff(self) -> None:
+        """Clear post-cutoff child-gate watchers."""
+        self._credit_issuer.set_on_child_gate_closed(None)
+        if self._child_cutoff_task is not None:
+            if self._child_cutoff_task is not asyncio.current_task():
+                self._child_cutoff_task.cancel()
+            self._child_cutoff_task = None
+
+    def _on_retained_child_gate_closed(self) -> None:
+        """Synchronously cancel retained timers and schedule orchestrator rollback."""
+        self._disarm_retained_child_cutoff()
+        self._scheduler.cancel_all_pending()
+        if self._branch_orchestrator is not None:
+            self.execute_async(self._abandon_retained_child_dispatches())
+
+    async def _abandon_retained_child_dispatches(self) -> None:
+        """Cancel any remaining child timers and roll back their DAG bookkeeping."""
+        if self._lifecycle.is_complete or self._was_cancelled:
+            return
+        self._disarm_retained_child_cutoff()
+        self._scheduler.cancel_all_pending()
+        if self._branch_orchestrator is not None:
+            await self._branch_orchestrator.expire_replay_deadlines(
+                preserve_child_dispatches=False
+            )
+
+    async def _watch_child_duration_cutoff(self) -> None:
+        """Abandon retained child timers as soon as benchmark duration expires."""
+        try:
+            while not self._lifecycle.is_complete and not self._was_cancelled:
+                remaining = self._lifecycle.time_left_in_seconds()
+                if remaining is None:
+                    return
+                if remaining <= 0:
+                    await self._abandon_retained_child_dispatches()
+                    return
+                await asyncio.sleep(remaining)
+        except asyncio.CancelledError:
+            pass
 
     async def _wait_for_returning_complete(
         self,
@@ -1338,6 +1395,7 @@ class PhaseRunner(TaskManagerMixin):
                     f"cancelled={stats.requests_cancelled}, "
                     f"in_flight={stats.in_flight_requests}"
                 )
+                self._disarm_retained_child_cutoff()
                 self._credit_issuer.stop_issuing()
                 self._scheduler.cancel_all_pending()
                 if self._branch_orchestrator is not None:
@@ -1386,6 +1444,7 @@ class PhaseRunner(TaskManagerMixin):
                         self._progress.freeze_completed_counts()
                     self._progress.all_credits_returned_event.set()
         finally:
+            self._disarm_retained_child_cutoff()
             if not self._lifecycle.is_complete:
                 self._lifecycle.mark_complete(grace_period_triggered=timed_out)
                 self._progress.freeze_completed_counts()

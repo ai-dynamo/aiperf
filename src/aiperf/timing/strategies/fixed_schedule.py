@@ -13,11 +13,13 @@ from typing import TYPE_CHECKING, NamedTuple
 
 from aiperf.common.constants import MILLIS_PER_SECOND
 from aiperf.common.mixins import AIPerfLoggerMixin
+from aiperf.credit.dispatch import ChildDispatchResult
 from aiperf.credit.structs import Credit, TurnToSend
 
 if TYPE_CHECKING:
     from aiperf.common.loop_scheduler import LoopScheduler
     from aiperf.credit.issuer import CreditIssuer
+    from aiperf.timing.branch_orchestrator import BranchOrchestrator
     from aiperf.timing.config import CreditPhaseConfig
     from aiperf.timing.conversation_source import ConversationSource
     from aiperf.timing.phase.lifecycle import PhaseLifecycle
@@ -50,6 +52,7 @@ class FixedScheduleStrategy(AIPerfLoggerMixin):
         credit_issuer: CreditIssuer,
         lifecycle: PhaseLifecycle,
         stop_checker: StopConditionChecker,
+        branch_orchestrator: BranchOrchestrator | None = None,
         **kwargs,
     ) -> None:
         """Initialize fixed schedule timing strategy with all dependencies."""
@@ -59,6 +62,7 @@ class FixedScheduleStrategy(AIPerfLoggerMixin):
         self._scheduler = scheduler
         self._credit_issuer = credit_issuer
         self._lifecycle = lifecycle
+        self._branch_orchestrator = branch_orchestrator
 
         # Computed in setup_phase
         self._absolute_schedule: list[ScheduleEntry] = []
@@ -191,6 +195,33 @@ class FixedScheduleStrategy(AIPerfLoggerMixin):
         # (dropping it premature-evicts a fork-bearing parent's later turns).
         turn = TurnToSend.from_previous_credit(credit, next_meta)
 
+        if credit.agent_depth > 0:
+            if next_meta.timestamp_ms is not None:
+                timer = self._issue_parked_child_continuation(turn, credit)
+                if self._branch_orchestrator is not None:
+                    self._branch_orchestrator.park_child_turn(
+                        credit.x_correlation_id, timer
+                    )
+                self._scheduler.schedule_at_perf_sec(
+                    self.schedule_target_perf_sec(next_meta.timestamp_ms),
+                    timer,
+                )
+            elif next_meta.delay_ms is not None:
+                timer = self._issue_parked_child_continuation(turn, credit)
+                if self._branch_orchestrator is not None:
+                    self._branch_orchestrator.park_child_turn(
+                        credit.x_correlation_id, timer
+                    )
+                self._scheduler.schedule_later(
+                    next_meta.delay_ms / MILLIS_PER_SECOND,
+                    timer,
+                )
+            else:
+                self._scheduler.execute_async(
+                    self._issue_child_continuation_or_release(turn, credit)
+                )
+            return
+
         if next_meta.timestamp_ms is not None:
             self._scheduler.schedule_at_perf_sec(
                 self.schedule_target_perf_sec(next_meta.timestamp_ms),
@@ -205,3 +236,42 @@ class FixedScheduleStrategy(AIPerfLoggerMixin):
             self._scheduler.execute_async(
                 self._credit_issuer.issue_credit(turn),
             )
+
+    async def _issue_parked_child_continuation(
+        self, turn: TurnToSend, child_returning_credit: Credit
+    ) -> None:
+        """Timer body for a delayed child continuation parked with the orchestrator.
+
+        If ``PhaseRunner`` cancelled this timer at the sending cutoff, the
+        orchestrator has already stopped the child, so nothing is dispatched.
+        """
+        if (
+            self._branch_orchestrator is None
+            or self._branch_orchestrator.try_claim_parked_child_turn(
+                child_returning_credit.x_correlation_id
+            )
+        ):
+            await self._issue_child_continuation_or_release(
+                turn, child_returning_credit
+            )
+
+    async def _issue_child_continuation_or_release(
+        self, turn: TurnToSend, child_returning_credit: Credit
+    ) -> None:
+        """Issue a child continuation turn, releasing it from join tracking on refusal."""
+        result = ChildDispatchResult.normalize(
+            await self._credit_issuer.dispatch_child_turn(turn)
+        )
+        if (
+            result is ChildDispatchResult.REJECTED
+            and self._branch_orchestrator is not None
+        ):
+            try:
+                await self._branch_orchestrator.on_child_stopped(
+                    child_returning_credit.x_correlation_id
+                )
+            except Exception as exc:
+                self.warning(
+                    f"on_child_stopped failed for x_correlation_id="
+                    f"{child_returning_credit.x_correlation_id}: {exc!r}"
+                )

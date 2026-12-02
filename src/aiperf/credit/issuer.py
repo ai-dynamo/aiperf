@@ -138,10 +138,15 @@ class CreditIssuer:
         self._turn_admission: Callable[[TurnToSend], TurnAdmission | bool] | None = None
         self._send_pacer: Callable[[TurnToSend], Awaitable[None]] | None = None
         self._on_paced_turn_unsent: Callable[[TurnToSend], None] | None = None
+        self._on_child_gate_closed: Callable[[], None] | None = None
         # Paced send task -> its turn, or None once the credit was handed to
         # the router (from then on the return path owns the turn's slots).
         self._paced_sends: dict[asyncio.Task[None], TurnToSend | None] = {}
         self.replay_gate = ReplayIssueGate(replay_barrier)
+
+    def set_on_child_gate_closed(self, callback: Callable[[], None] | None) -> None:
+        """Install a synchronous callback invoked when a post-cutoff send closes the child gate."""
+        self._on_child_gate_closed = callback
 
     def set_turn_admission(
         self, callback: Callable[[TurnToSend], TurnAdmission | bool]
@@ -642,6 +647,12 @@ class CreditIssuer:
                 raise RuntimeError("Finite replay cannot issue a capped final credit")
             self._progress.freeze_sent_counts()
             self._progress.all_credits_sent_event.set()
+            if (
+                self._on_child_gate_closed is not None
+                and self._lifecycle.is_sending_complete
+                and not self.can_dispatch_child_turn()
+            ):
+                self._on_child_gate_closed()
 
         return not is_final_credit
 

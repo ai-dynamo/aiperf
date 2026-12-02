@@ -1216,6 +1216,144 @@ class TestEdgeCases:
         assert final_stats.final_requests_cancelled == 1
         assert r._progress.all_credits_returned_event.is_set()
 
+    async def test_retained_child_timers_cancelled_when_request_cap_closes_gate(
+        self,
+        conv_src: MagicMock,
+        pub: MagicMock,
+        router: MagicMock,
+        conc: MagicMock,
+        cancel: MagicMock,
+        cb: MagicMock,
+    ) -> None:
+        """With sessions=1 and requests=2, a sibling reaching the request cap
+        cancels and abandons another retained child's 1-hour timer immediately."""
+        r = make_runner(
+            CreditPhaseConfig(
+                phase=CreditPhase.PROFILING,
+                timing_mode=TimingMode.REQUEST_RATE,
+                expected_num_sessions=1,
+                total_expected_requests=2,
+            ),
+            conv_src,
+            pub,
+            router,
+            conc,
+            cancel,
+            cb,
+        )
+        orchestrator = MagicMock()
+        orchestrator.expire_replay_deadlines = AsyncMock()
+        r._branch_orchestrator = orchestrator
+
+        # Root turn 0 satisfies expected_num_sessions=1 while requests=2 remains open.
+        r._lifecycle.start()
+        r._progress.increment_sent(
+            TurnToSend(
+                conversation_id="root",
+                turn_index=0,
+                num_turns=1,
+                x_correlation_id="r1",
+            )
+        )
+        r._progress.freeze_sent_counts()
+        r._progress.all_credits_sent_event.set()
+
+        async def _hour_long_child() -> None:
+            raise AssertionError("1-hour retained child timer should be cancelled")
+
+        retained_timer = _hour_long_child()
+        r._scheduler.schedule_later(3600.0, retained_timer)
+        orchestrator.pending_child_dispatches.return_value = {retained_timer}
+
+        await r._wait_for_sending_complete(MagicMock())
+        assert r._scheduler.pending_count == 1
+        orchestrator.expire_replay_deadlines.assert_awaited_once_with(
+            preserve_child_dispatches=True
+        )
+
+        # First child now dispatches and hits total_expected_requests=2.
+        await r._credit_issuer._issue_credit_internal(
+            TurnToSend(
+                conversation_id="child-a",
+                turn_index=0,
+                num_turns=1,
+                x_correlation_id="ca",
+                agent_depth=1,
+                counts_toward_phase_target=False,
+            )
+        )
+        await asyncio.sleep(0)
+
+        assert r._scheduler.pending_count == 0
+        assert orchestrator.expire_replay_deadlines.await_count == 2
+        orchestrator.expire_replay_deadlines.assert_awaited_with(
+            preserve_child_dispatches=False
+        )
+
+    async def test_retained_child_timers_cancelled_when_duration_expires(
+        self,
+        time_traveler,
+        conv_src: MagicMock,
+        pub: MagicMock,
+        router: MagicMock,
+        conc: MagicMock,
+        cancel: MagicMock,
+        cb: MagicMock,
+    ) -> None:
+        """With sessions=1 and expected_duration_sec=0.2, expiring duration
+        cancels and abandons a retained 1-hour child timer without waiting."""
+        r = make_runner(
+            CreditPhaseConfig(
+                phase=CreditPhase.PROFILING,
+                timing_mode=TimingMode.REQUEST_RATE,
+                expected_num_sessions=1,
+                expected_duration_sec=0.2,
+                grace_period_sec=10.0,
+            ),
+            conv_src,
+            pub,
+            router,
+            conc,
+            cancel,
+            cb,
+        )
+        orchestrator = MagicMock()
+        orchestrator.expire_replay_deadlines = AsyncMock()
+        r._branch_orchestrator = orchestrator
+
+        r._lifecycle.start()
+        r._progress.increment_sent(
+            TurnToSend(
+                conversation_id="root",
+                turn_index=0,
+                num_turns=1,
+                x_correlation_id="r1",
+            )
+        )
+        r._progress.freeze_sent_counts()
+        r._progress.all_credits_sent_event.set()
+
+        async def _hour_long_child() -> None:
+            raise AssertionError("1-hour retained child timer should be cancelled")
+
+        retained_timer = _hour_long_child()
+        r._scheduler.schedule_later(3600.0, retained_timer)
+        orchestrator.pending_child_dispatches.return_value = {retained_timer}
+
+        await r._wait_for_sending_complete(MagicMock())
+        assert r._scheduler.pending_count == 1
+        assert r._credit_issuer.can_dispatch_child_turn()
+
+        # Advance virtual clock past expected_duration_sec=0.2s (well before 10s grace).
+        await time_traveler.sleep(0.25)
+
+        assert not r._credit_issuer.can_dispatch_child_turn()
+        assert r._scheduler.pending_count == 0
+        assert orchestrator.expire_replay_deadlines.await_count == 2
+        orchestrator.expire_replay_deadlines.assert_awaited_with(
+            preserve_child_dispatches=False
+        )
+
     async def test_accelerated_warmup_drain_cancels_paced_sends_first(
         self,
         conv_src: MagicMock,

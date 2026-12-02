@@ -1,6 +1,8 @@
 # SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
-from unittest.mock import MagicMock
+import asyncio
+import time
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from pydantic import ValidationError
@@ -357,3 +359,106 @@ class TestFixedScheduleEdgeCases:
         await strategy.setup_phase()
         assert len(strategy._absolute_schedule) == 1
         assert strategy._absolute_schedule[0][0] == 0
+
+
+@pytest.mark.asyncio
+class TestFixedScheduleChildContinuations:
+    @pytest.mark.parametrize("use_timestamp", [True, False])
+    async def test_child_continuation_parks_and_survives_root_cutoff(
+        self, time_traveler, use_timestamp: bool
+    ) -> None:
+        """Fixed-schedule child continuations park their timer so root-quota
+        cleanup preserves them and terminal refusal calls on_child_stopped."""
+        from aiperf.common.loop_scheduler import LoopScheduler
+        from aiperf.credit.dispatch import ChildDispatchResult
+
+        scheduler = LoopScheduler()
+        stop_checker = MagicMock()
+        stop_checker.can_send_any_turn.return_value = True
+        stop_checker.can_start_new_session.return_value = True
+        issuer = MagicMock()
+        issuer.dispatch_child_turn = AsyncMock(
+            return_value=ChildDispatchResult.REJECTED
+        )
+        lifecycle = MagicMock()
+        now_perf = time.perf_counter()
+        lifecycle.started_at_perf_ns = int(now_perf * 1_000_000_000)
+        lifecycle.started_at_perf_sec = now_perf
+
+        parked_timers: dict[str, object] = {}
+        orchestrator = MagicMock()
+        orchestrator.park_child_turn.side_effect = (
+            lambda corr, timer=None: parked_timers.__setitem__(corr, timer)
+        )
+        orchestrator.pending_child_dispatches.side_effect = lambda: set(
+            parked_timers.values()
+        )
+        orchestrator.try_claim_parked_child_turn.side_effect = (
+            lambda corr: parked_timers.pop(corr, None) is not None
+        )
+        orchestrator.on_child_stopped = AsyncMock()
+
+        next_turn = (
+            TurnMetadata(timestamp_ms=50)
+            if use_timestamp
+            else TurnMetadata(delay_ms=50)
+        )
+        ds = DatasetMetadata(
+            conversations=[
+                ConversationMetadata(
+                    conversation_id="root",
+                    turns=[TurnMetadata(timestamp_ms=0)],
+                ),
+                ConversationMetadata(
+                    conversation_id="child-1",
+                    is_root=False,
+                    turns=[TurnMetadata(timestamp_ms=10), next_turn],
+                ),
+            ],
+            sampling_strategy=DatasetSamplingStrategy.SEQUENTIAL,
+        )
+        sampler = make_sampler(["root"], DatasetSamplingStrategy.SEQUENTIAL)
+        src = ConversationSource(ds, sampler)
+        cfg = CreditPhaseConfig(
+            phase=CreditPhase.PROFILING,
+            timing_mode=TimingMode.FIXED_SCHEDULE,
+            expected_num_sessions=1,
+            auto_offset_timestamps=False,
+        )
+        strategy = FixedScheduleStrategy(
+            config=cfg,
+            conversation_source=src,
+            scheduler=scheduler,
+            stop_checker=stop_checker,
+            credit_issuer=issuer,
+            lifecycle=lifecycle,
+            branch_orchestrator=orchestrator,
+        )
+        await strategy.setup_phase()
+
+        child_credit = Credit(
+            id=2,
+            phase=CreditPhase.PROFILING,
+            conversation_id="child-1",
+            x_correlation_id="corr-child-1",
+            turn_index=0,
+            num_turns=2,
+            agent_depth=1,
+            parent_correlation_id="corr-root",
+            root_correlation_id="corr-root",
+            issued_at_ns=1_010_000_000,
+        )
+        await strategy.handle_credit_return(child_credit)
+
+        orchestrator.park_child_turn.assert_called_once()
+        assert "corr-child-1" in parked_timers
+
+        # Root-quota cancellation keeps parked child continuations alive.
+        scheduler.cancel_all_pending(keep=orchestrator.pending_child_dispatches())
+        assert scheduler.pending_count == 1
+
+        # Wait for the preserved continuation timer to fire and route REJECTED to on_child_stopped.
+        await asyncio.sleep(0.15)
+        orchestrator.try_claim_parked_child_turn.assert_called_once_with("corr-child-1")
+        issuer.dispatch_child_turn.assert_awaited_once()
+        orchestrator.on_child_stopped.assert_awaited_once_with("corr-child-1")

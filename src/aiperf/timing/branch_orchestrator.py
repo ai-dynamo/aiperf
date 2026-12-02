@@ -1192,8 +1192,6 @@ class BranchOrchestrator:
                 )
             return
 
-        # Positive first-turn offsets use the shared replay scheduler.
-        # Children with no offset dispatch immediately.
         # Terminal refusals roll back per-child bookkeeping. Deferred children
         # retain it so their joins survive phase handoff.
         immediate_children: list = []
