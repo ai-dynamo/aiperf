@@ -34,7 +34,7 @@ DecisionCase = tuple[
 
 
 @pytest.fixture(params=["decisions", "systemone"])
-def case(request):
+def case(request: pytest.FixtureRequest) -> DecisionCase:
     dialect = request.param
     endpoint_type = (
         OpenAIDecisionsEndpoint if dialect == "decisions" else SystemOneEndpoint
@@ -64,7 +64,7 @@ def create_record(body: dict, response: dict) -> Mock:
     return record
 
 
-def test_exact_raw_payload_and_no_mutation(case):
+def test_exact_raw_payload_and_no_mutation(case: DecisionCase) -> None:
     endpoint, body, _ = case
     original = deepcopy(body)
     info = create_request_info(endpoint.model_endpoint, turns=[Turn(raw_payload=body)])
@@ -86,7 +86,7 @@ def test_raw_header_validation_does_not_copy_payload(case: DecisionCase) -> None
     assert copied["questions"] is not body["questions"]
 
 
-def test_structured_response_is_not_text_and_usage_unknown(case):
+def test_structured_response_is_not_text_and_usage_unknown(case: DecisionCase) -> None:
     endpoint, _, body = case
     parsed = endpoint.parse_response(create_mock_response(json_data=body))
     assert parsed.data.body == body
@@ -96,7 +96,7 @@ def test_structured_response_is_not_text_and_usage_unknown(case):
     assert parsed.metadata["decision_refusal_count"] == 0
 
 
-def test_measured_generated_usage_is_not_forced_to_zero(case):
+def test_measured_generated_usage_is_not_forced_to_zero(case: DecisionCase) -> None:
     endpoint, _, body = case
     body["usage"] = {"input_tokens": 10, "output_tokens": 1}
     parsed = endpoint.parse_response(create_mock_response(json_data=body))
@@ -124,7 +124,9 @@ def test_validated_cache_writes_are_included_in_input_total(case: DecisionCase) 
 @pytest.mark.parametrize(
     "selector", [{}, {"format": "oai"}, {"format": "sglang_native"}]
 )
-def test_rejects_all_nvext_envelopes(case, selector):
+def test_rejects_all_nvext_envelopes(
+    case: DecisionCase, selector: dict[str, Any]
+) -> None:
     endpoint, body, _ = case
     body["nvext"] = selector
     info = create_request_info(endpoint.model_endpoint, turns=[Turn(raw_payload=body)])
@@ -135,7 +137,7 @@ def test_rejects_all_nvext_envelopes(case, selector):
 @pytest.mark.parametrize(
     "bad", [None, {}, {"error": "failure"}, {"model": "x", "answers": []}]
 )
-def test_malformed_http_success_rejected(case, bad):
+def test_malformed_http_success_rejected(case: DecisionCase, bad: Any) -> None:
     endpoint, _, _ = case
     with pytest.raises(ValueError):
         endpoint.parse_response(create_mock_response(json_data=bad))
@@ -209,7 +211,7 @@ def test_nullable_decision_error_requires_null_for_success(
 
 
 @pytest.mark.parametrize("value", [-0.1, 1.1, True, "0.8", float("inf"), float("nan")])
-def test_invalid_probability_rejected(case, value):
+def test_invalid_probability_rejected(case: DecisionCase, value: Any) -> None:
     endpoint, _, body = case
     answers = body["answers"]
     answer = answers[0] if isinstance(answers, list) else answers["q"]
@@ -218,7 +220,7 @@ def test_invalid_probability_rejected(case, value):
         endpoint.parse_response(create_mock_response(json_data=body))
 
 
-def test_question_count_mismatch_becomes_record_error(case):
+def test_question_count_mismatch_becomes_record_error(case: DecisionCase) -> None:
     endpoint, body, response = case
     if isinstance(body["questions"], list):
         body["questions"].append(deepcopy(body["questions"][0]))
@@ -238,7 +240,7 @@ def test_registry_non_generating_non_streaming(name):
     assert entry.metadata["requires_request_payload"] is True
 
 
-def test_complete_choice_and_score_correlation(case):
+def test_complete_choice_and_score_correlation(case: DecisionCase) -> None:
     endpoint, body, response = case
     questions = [
         {
@@ -438,7 +440,9 @@ def test_single_json_decision_response_is_accepted(case: DecisionCase) -> None:
 @pytest.mark.parametrize(
     "key,value", [("input_tokens", -1), ("output_tokens", True), ("total_tokens", 12)]
 )
-def test_invalid_measured_usage_is_unknown(case, key, value):
+def test_invalid_measured_usage_is_unknown(
+    case: DecisionCase, key: str, value: Any
+) -> None:
     endpoint, _, body = case
     body["usage"] = {
         "input_tokens": 10,
@@ -452,7 +456,9 @@ def test_invalid_measured_usage_is_unknown(case, key, value):
 
 
 @pytest.mark.parametrize("wrong", [False, True])
-def test_missing_or_wrong_score_labels_rejected(case, wrong):
+def test_missing_or_wrong_score_labels_rejected(
+    case: DecisionCase, wrong: bool
+) -> None:
     endpoint, body, response = case
     if endpoint.systemone:
         body["questions"] = {"q": {"type": "score", "criteria": ["low", "high"]}}
@@ -513,7 +519,9 @@ def test_omitted_optional_answer_name_is_valid():
         {"output_tokens_details": {"reasoning_tokens": 2}},
     ],
 )
-def test_invalid_nested_token_usage_is_unknown(case, details):
+def test_invalid_nested_token_usage_is_unknown(
+    case: DecisionCase, details: dict[str, Any]
+) -> None:
     endpoint, _, body = case
     body["usage"] = {"input_tokens": 10, "output_tokens": 1, **details}
     parsed = endpoint.parse_response(create_mock_response(json_data=body))
@@ -524,7 +532,9 @@ def test_invalid_nested_token_usage_is_unknown(case, details):
 
 
 @pytest.mark.parametrize("score", [1.3, 0.65, float("nan"), float("inf")])
-def test_three_level_score_is_expected_zero_based_ordinal(case, score):
+def test_three_level_score_is_expected_zero_based_ordinal(
+    case: DecisionCase, score: float
+) -> None:
     endpoint, _, response = case
     labels = ["low", "medium", "high"]
     probabilities = [0.2, 0.3, 0.5]
@@ -1383,7 +1393,7 @@ def test_openai_choice_probabilities_can_be_reordered() -> None:
     assert record.error is None
 
 
-def test_explicit_zero_usage_remains_measured(case):
+def test_explicit_zero_usage_remains_measured(case: DecisionCase) -> None:
     endpoint, _, response = case
     response["usage"] = {"input_tokens": 0, "output_tokens": 0}
     parsed = endpoint.parse_response(create_mock_response(json_data=response))
@@ -1392,7 +1402,9 @@ def test_explicit_zero_usage_remains_measured(case):
 
 
 @pytest.mark.parametrize("missing_context", [False, True])
-def test_missing_request_context_or_payload_is_record_error(case, missing_context):
+def test_missing_request_context_or_payload_is_record_error(
+    case: DecisionCase, missing_context: bool
+) -> None:
     endpoint, _, response = case
     record = Mock(error=None, status=200, _parsed_responses_cache=None)
     record.request_info.payload_bytes = None
@@ -1417,7 +1429,9 @@ def test_missing_request_context_or_payload_is_record_error(case, missing_contex
         },
     ],
 )
-def test_only_validated_decision_usage_fields_feed_metrics(case, aliases):
+def test_only_validated_decision_usage_fields_feed_metrics(
+    case: DecisionCase, aliases: dict[str, Any]
+) -> None:
     endpoint, _, response = case
     response["usage"] = {
         "input_tokens": 10,
@@ -1437,7 +1451,7 @@ def test_only_validated_decision_usage_fields_feed_metrics(case, aliases):
 
 
 @pytest.fixture
-def systemone_mixed_case():
+def systemone_mixed_case() -> DecisionCase:
     endpoint = SystemOneEndpoint(create_model_endpoint("systemone"))
     body = {
         "model": "test-model",
@@ -1473,7 +1487,9 @@ def systemone_mixed_case():
 @pytest.mark.parametrize(
     "reorder", ["answers", "choice", "probabilities", "legend", "all"]
 )
-def test_systemone_maps_are_correlated_by_key_not_order(systemone_mixed_case, reorder):
+def test_systemone_maps_are_correlated_by_key_not_order(
+    systemone_mixed_case: DecisionCase, reorder: str
+) -> None:
     endpoint, body, response = systemone_mixed_case
     answers = response["answers"]
     if reorder in ("answers", "all"):
@@ -1492,8 +1508,8 @@ def test_systemone_maps_are_correlated_by_key_not_order(systemone_mixed_case, re
 
 @pytest.mark.parametrize("mismatch", [False, True])
 def test_systemone_structured_score_legend_matches_criteria(
-    systemone_mixed_case, mismatch
-):
+    systemone_mixed_case: DecisionCase, mismatch: bool
+) -> None:
     endpoint, body, response = systemone_mixed_case
     levels = [
         "low",
@@ -1529,8 +1545,8 @@ def test_systemone_structured_score_legend_matches_criteria(
     ],
 )  # fmt: skip
 def test_systemone_structured_score_labels_preserve_json_types(
-    systemone_mixed_case, expected, actual, matches
-):
+    systemone_mixed_case: DecisionCase, expected: Any, actual: Any, matches: bool
+) -> None:
     endpoint, body, response = systemone_mixed_case
     body["questions"]["score"]["criteria"] = ["low", expected, "high"]
     response["answers"]["score"]["legend"] = {"0": "low", "1": actual, "2": "high"}
@@ -1548,7 +1564,9 @@ def test_systemone_structured_score_labels_preserve_json_types(
 @pytest.mark.parametrize(
     "invalid", ["missing", "extra", "ordinal", "legend", "candidate", "criteria"]
 )
-def test_systemone_map_changes_still_rejected(systemone_mixed_case, invalid):
+def test_systemone_map_changes_still_rejected(
+    systemone_mixed_case: DecisionCase, invalid: str
+) -> None:
     endpoint, body, response = systemone_mixed_case
     if invalid == "missing":
         del response["answers"]["a"]
