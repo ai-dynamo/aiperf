@@ -72,6 +72,14 @@ class HCuaPerfFilters(AIPerfBaseModel):
         ge=1,
         description="Truncate trajectories to their first N requests.",
     )
+    max_trace_screenshots: int | None = Field(
+        default=None,
+        ge=1,
+        description="Drop trajectories with more than N distinct screenshots "
+        "within their requests kept after max_trace_length. Counts the "
+        "trajectory's own screenshots, whatever n_screenshots restores. "
+        "Reads the whole trace once before the selection.",
+    )
     avg_trace_length: float | None = Field(
         default=None,
         gt=0,
@@ -112,11 +120,14 @@ def select_trace_lengths(
     turns: dict[str, int],
     *,
     first_n: int | None = None,
+    screenshots: dict[str, list[int]] | None = None,
 ) -> dict[str, int]:
     """Requests to keep per selected trajectory, in file order.
 
-    Filtered on ``min_trace_length``, capped at ``max_trace_length``, cut to the
-    first ``first_n`` eligible trajectories, then fitted to ``avg_trace_length``.
+    Filtered on ``min_trace_length``, capped at ``max_trace_length``, filtered on
+    ``max_trace_screenshots`` (``screenshots`` holds each trajectory's running
+    count of distinct screenshots per request), cut to the first ``first_n``
+    eligible trajectories, then fitted to ``avg_trace_length``.
     """
     selected = {
         session_id: n
@@ -125,10 +136,27 @@ def select_trace_lengths(
         for session_id, n in turns.items()
         if n >= filters.min_trace_length
     }
+    if filters.max_trace_screenshots is not None:
+        if screenshots is None:
+            raise ValueError(
+                "max_trace_screenshots needs the trace's screenshot counts"
+            )
+        selected = {
+            session_id: n
+            for session_id, n in selected.items()
+            if screenshots[session_id][n - 1] <= filters.max_trace_screenshots
+        }
     if first_n is not None:
         selected = dict(islice(selected.items(), first_n))
     if not selected:
-        raise ValueError(f"No trajectory has {filters.min_trace_length}+ requests")
+        raise ValueError(
+            f"No trajectory has {filters.min_trace_length}+ requests"
+            + (
+                f" and at most {filters.max_trace_screenshots} screenshots"
+                if filters.max_trace_screenshots is not None
+                else ""
+            )
+        )
     if filters.avg_trace_length is not None:
         lengths = fit_lengths(
             list(selected.values()),
@@ -137,6 +165,30 @@ def select_trace_lengths(
         )
         selected = dict(zip(selected, lengths, strict=True))
     return selected
+
+
+def count_trace_screenshots(
+    records: Iterator[dict[str, Any]],
+) -> dict[str, list[int]]:
+    """Per trajectory, the running count of distinct screenshots after each request.
+
+    Screenshots are told apart by ``uuid``, falling back to the tail of the data
+    URL; the placeholder left by context cleaning is not a screenshot.
+    """
+    counts: dict[str, list[int]] = {}
+    for session_id, session in groupby(records, key=itemgetter("session_id")):
+        seen: set[str] = set()
+        running = counts.setdefault(session_id, [])
+        for record in session:
+            for message in record["messages"]:
+                content = message.get("content")
+                if not isinstance(content, list):
+                    continue
+                for part in content:
+                    if _is_image(part):
+                        seen.add(part.get("uuid") or part["image_url"]["url"][-64:])
+            running.append(len(seen))
+    return counts
 
 
 def fit_lengths(lengths: list[int], avg: float, floor: int) -> list[int]:
