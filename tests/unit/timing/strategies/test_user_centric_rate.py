@@ -6,13 +6,20 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 from pytest import param
 
-from aiperf.common.enums import CreditPhase
-from aiperf.common.models import ConversationMetadata, DatasetMetadata, TurnMetadata
+from aiperf.common.enums import ConversationBranchMode, CreditPhase
+from aiperf.common.models import (
+    ConversationBranchInfo,
+    ConversationMetadata,
+    DatasetMetadata,
+    TurnMetadata,
+)
 from aiperf.credit.dispatch import ChildDispatchResult
+from aiperf.credit.messages import CreditPhaseCompleteMessage
 from aiperf.credit.structs import Credit
 from aiperf.plugin.enums import DatasetSamplingStrategy, TimingMode
 from aiperf.timing.config import CreditPhaseConfig
 from aiperf.timing.conversation_source import ConversationSource
+from aiperf.timing.phase_orchestrator import PhaseOrchestrator
 from aiperf.timing.strategies.user_centric_rate import User, UserCentricStrategy
 from tests.unit.timing.conftest import OrchestratorHarness, make_sampler
 
@@ -215,6 +222,77 @@ async def test_user_centric_mixed_conversation_lengths(
         credit.num_turns <= lengths[credit.conversation_id]
         for credit in harness.sent_credits
     )
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("request_count,rate,child_turns", [(4, 1, 2), (3, 10, 1)])
+async def test_internal_user_centric_dag_metadata_completes_and_drains_cutoff(
+    create_orchestrator_harness: Callable[..., OrchestratorHarness],
+    request_count: int,
+    rate: int,
+    child_turns: int,
+) -> None:
+    """Exercise the internal metadata contract; file-config DAG formats are refused."""
+    harness = create_orchestrator_harness(
+        conversations=[("root", 2)],
+        user_centric_rate=rate,
+        num_users=1,
+        request_count=request_count,
+    )
+    metadata = DatasetMetadata(
+        sampling_strategy=DatasetSamplingStrategy.SEQUENTIAL,
+        conversations=[
+            ConversationMetadata(
+                conversation_id="root",
+                turns=[TurnMetadata(branch_ids=["root:0"]), TurnMetadata()],
+                branches=[
+                    ConversationBranchInfo(
+                        branch_id="root:0",
+                        child_conversation_ids=["child"],
+                        mode=ConversationBranchMode.SPAWN,
+                        is_background=True,
+                    )
+                ],
+            ),
+            ConversationMetadata(
+                conversation_id="child",
+                turns=[TurnMetadata(), TurnMetadata(delay_ms=500)],
+                is_root=False,
+                agent_depth=1,
+                parent_conversation_id="root",
+            ),
+        ],
+    )
+    publisher = harness.orchestrator._phase_publisher
+    publisher._pub_client.publish = AsyncMock()
+    harness.orchestrator = PhaseOrchestrator(
+        config=harness.orchestrator._config,
+        phase_publisher=publisher,
+        credit_router=harness.router,
+        dataset_metadata=metadata,
+    )
+
+    await harness.run_with_auto_return()
+
+    assert len(harness.sent_credits) == request_count
+    assert [
+        credit.turn_index
+        for credit in harness.sent_credits
+        if credit.conversation_id == "root"
+    ] == [0, 1]
+    assert [
+        credit.turn_index
+        for credit in harness.sent_credits
+        if credit.conversation_id == "child"
+    ] == list(range(child_turns))
+    complete = next(
+        call.args[0]
+        for call in publisher._pub_client.publish.call_args_list
+        if isinstance(call.args[0], CreditPhaseCompleteMessage)
+    )
+    assert complete.branch_stats.children_spawned == 1
+    assert complete.branch_stats.children_completed == int(child_turns == 2)
+    assert complete.branch_stats.children_truncated == int(child_turns == 1)
 
 
 @pytest.mark.asyncio

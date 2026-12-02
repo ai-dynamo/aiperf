@@ -24,6 +24,7 @@ from aiperf.plugin.enums import DatasetSamplingStrategy, TimingMode
 from aiperf.timing.branch_orchestrator import BranchOrchestrator
 from aiperf.timing.config import CreditPhaseConfig
 from aiperf.timing.strategies.fixed_schedule import FixedScheduleStrategy
+from aiperf.timing.strategies.user_centric_rate import UserCentricStrategy
 
 
 async def _tick(n: int = 3) -> None:
@@ -653,5 +654,75 @@ async def test_fixed_schedule_cutoff_retires_scheduled_child_continuation(
     assert not orch.has_pending_branch_work()
     assert orch.stats.children_truncated == 1
     issuer.dispatch_child_turn.assert_not_awaited()
+    issuer.issue_credit.assert_not_awaited()
+    scheduler.cancel_all()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("outcome", ["completed", "rejected", "cutoff"])
+async def test_user_centric_background_child_continuation_drains(
+    outcome: str,
+) -> None:
+    parent = _parent_conv([_spawn_branch("b0", ["kid"], start_timestamp_ms=0.0)])
+    child = _mk_conv(
+        "kid",
+        [TurnMetadata(), TurnMetadata(delay_ms=60_000 if outcome == "cutoff" else 0)],
+    )
+    scheduler = LoopScheduler()
+    orch, source, issuer = _mk_harness([parent, child], scheduler=scheduler)
+    source.get_next_turn_metadata.return_value = child.turns[1]
+    issuer.issue_credit = AsyncMock()
+    issuer.dispatch_child_turn = AsyncMock(
+        return_value=(
+            ChildDispatchResult.REJECTED
+            if outcome == "rejected"
+            else ChildDispatchResult.ISSUED
+        )
+    )
+    strategy = UserCentricStrategy(
+        config=CreditPhaseConfig(
+            phase=CreditPhase.PROFILING,
+            timing_mode=TimingMode.USER_CENTRIC_RATE,
+            total_expected_requests=4,
+            request_rate=1,
+            num_users=1,
+        ),
+        conversation_source=source,
+        scheduler=scheduler,
+        stop_checker=MagicMock(),
+        credit_issuer=issuer,
+        lifecycle=MagicMock(),
+        branch_orchestrator=orch,
+    )
+    await orch.intercept(_mk_credit("parent", "P", 0))
+    assert orch.stats.children_spawned == 1
+    child_credit = Credit(
+        id=1,
+        phase=CreditPhase.PROFILING,
+        conversation_id="kid",
+        x_correlation_id="corr-kid",
+        turn_index=0,
+        num_turns=2,
+        issued_at_ns=0,
+        agent_depth=1,
+        parent_correlation_id="P",
+    )
+
+    await strategy.handle_credit_return(child_credit)
+    assert orch.has_pending_branch_work()
+    if outcome == "cutoff":
+        await _stop_sending(orch, scheduler)
+        issuer.dispatch_child_turn.assert_not_awaited()
+    else:
+        await _tick(5)
+        issuer.dispatch_child_turn.assert_awaited_once()
+        if outcome == "completed":
+            assert orch.has_pending_branch_work()
+            assert orch.stats.children_truncated == 0
+            await orch.on_child_leaf_reached("corr-kid")
+
+    assert not orch.has_pending_branch_work()
+    assert orch.stats.children_truncated == int(outcome != "completed")
+    assert orch.stats.children_completed == int(outcome == "completed")
     issuer.issue_credit.assert_not_awaited()
     scheduler.cancel_all()
