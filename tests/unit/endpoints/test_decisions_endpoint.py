@@ -5,7 +5,7 @@ import logging
 import traceback
 from copy import deepcopy
 from typing import Any
-from unittest.mock import Mock, patch
+from unittest.mock import AsyncMock, Mock, patch
 
 import orjson
 import pytest
@@ -22,6 +22,7 @@ from aiperf.common.models import (
 from aiperf.endpoints.decisions import OpenAIDecisionsEndpoint, SystemOneEndpoint
 from aiperf.plugin import plugins
 from aiperf.plugin.enums import PluginType
+from aiperf.workers.inference_client import InferenceClient
 from tests.unit.endpoints.conftest import (
     create_mock_response,
     create_model_endpoint,
@@ -778,6 +779,87 @@ def test_question_instructions_remain_text_only(
     else:
         with pytest.raises(ValueError, match="text content"):
             endpoint.get_endpoint_headers(info)
+
+
+@pytest.mark.parametrize("kind", ["predicate", "choice", "score"])
+@pytest.mark.parametrize("breakpoint", [None, {}, {"mode": "explicit"}])
+@pytest.mark.parametrize("preformatted", [False, True])
+def test_openai_question_cache_breakpoints_rejected_before_dispatch(
+    kind: str, breakpoint: Any, preformatted: bool
+) -> None:
+    endpoint = OpenAIDecisionsEndpoint(create_model_endpoint("decisions"))
+    question: dict[str, Any] = {
+        "type": kind,
+        "instructions": [
+            {
+                "type": "input_text",
+                "text": "Useful?",
+                "prompt_cache_breakpoint": breakpoint,
+            }
+        ],
+    }
+    if kind == "choice":
+        question["choices"] = [{"value": True}, {"value": False}]
+    elif kind == "score":
+        question["levels"] = [{"label": "low"}, {"label": "high"}]
+    body = {"model": "test-model", "input": "evidence", "questions": [question]}
+    original = deepcopy(body)
+    info = create_request_info(endpoint.model_endpoint, turns=[Turn(raw_payload=body)])
+    if preformatted:
+        info.payload_bytes = orjson.dumps(body)
+    with pytest.raises(ValueError, match="breakpoints"):
+        endpoint.get_endpoint_headers(info)
+    assert body == original
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "instructions",
+    [
+        "Explain prompt_cache_breakpoint usage.",
+        [{"type": "input_text", "text": "Useful?"}],
+        [
+            {
+                "type": "input_json",
+                "data": {"prompt_cache_breakpoint": {"mode": "explicit"}},
+            }
+        ],
+        [{"type": "input_json", "data": [{"prompt_cache_breakpoint": True}]}],
+    ],
+)
+async def test_openai_shared_input_cache_breakpoint_preserves_wire(
+    instructions: Any,
+) -> None:
+    endpoint = OpenAIDecisionsEndpoint(create_model_endpoint("decisions"))
+    body = {
+        "model": "test-model",
+        "input": [
+            {
+                "role": "user",
+                "content": [
+                    {
+                        "type": "input_text",
+                        "text": "evidence",
+                        "prompt_cache_breakpoint": {"mode": "explicit"},
+                    }
+                ],
+            }
+        ],
+        "questions": [{"type": "predicate", "instructions": instructions}],
+    }
+    wire = orjson.dumps(body)
+    info = create_request_info(endpoint.model_endpoint)
+    info.payload_bytes = wire
+    client = Mock(spec=InferenceClient)
+    client.endpoint = endpoint
+    client._request_id_field = None
+    client._is_multipart = False
+    client.transport = Mock(send_request=AsyncMock())
+    await InferenceClient._send_request_to_transport(client, info)
+    client.transport.send_request.assert_awaited_once()
+    assert client.transport.send_request.call_args.kwargs["payload"] is wire
+    assert info.payload_bytes is wire
+    assert orjson.loads(wire) == body
 
 
 @pytest.mark.parametrize(

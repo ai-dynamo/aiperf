@@ -181,6 +181,13 @@ class _DecisionEndpoint(BaseEndpoint):
                     "Invalid decision question name",
                 )
                 _require_text_content(instructions)
+                _require(
+                    not isinstance(instructions, list)
+                    or all(
+                        "prompt_cache_breakpoint" not in part for part in instructions
+                    ),
+                    "Cache breakpoints are not allowed in question instructions",
+                )
             if self.systemone and question["type"] == "noul":
                 criteria = question.get("criteria")
                 _require(
