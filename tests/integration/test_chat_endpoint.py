@@ -65,6 +65,20 @@ class TestChatEndpoint:
             ).save_pretrained,
             tokenizer_dir,
         )
+        explicit_tokenizer_dir = tmp_path / "explicit tokenizer files"
+        if explicit_tokenizer:
+            override_tokenizer = Tokenizer(
+                models.WordLevel({"[UNK]": 0}, unk_token="[UNK]")
+            )
+            override_tokenizer.pre_tokenizer = pre_tokenizers.Split(
+                "", behavior="isolated"
+            )
+            await asyncio.to_thread(
+                PreTrainedTokenizerFast(
+                    tokenizer_object=override_tokenizer, unk_token="[UNK]"
+                ).save_pretrained,
+                explicit_tokenizer_dir,
+            )
         body = {
             "model": "fleet/internal-gpt2",
             "messages": [{"role": "user", "content": "Hello"}],
@@ -125,7 +139,7 @@ class TestChatEndpoint:
             monkeypatch.delenv("AIPERF_RECORD_STRIP_PAYLOAD_BYTES", raising=False)
             monkeypatch.delenv("AIPERF_ENDPOINT_REQUEST_ID_FIELD", raising=False)
             tokenizer_option = (
-                f'--tokenizer "{tokenizer_dir}"' if explicit_tokenizer else ""
+                f'--tokenizer "{explicit_tokenizer_dir}"' if explicit_tokenizer else ""
             )
             count_option = (
                 "--num-conversations 1" if spawn_child else "--request-count 1"
@@ -172,8 +186,9 @@ class TestChatEndpoint:
             )
         assert result.json.request_count.avg == expected_count
         assert result.json.error_request_count is None
-        assert result.json.input_sequence_length.avg > 0
-        assert result.json.output_sequence_length.avg > 0
+        expected_input, expected_output = (5, 2) if explicit_tokenizer else (1, 1)
+        assert result.json.input_sequence_length.avg == expected_input
+        assert result.json.output_sequence_length.avg == expected_output
 
     async def test_basic_chat(
         self, cli: AIPerfCLI, aiperf_mock_server: AIPerfMockServer

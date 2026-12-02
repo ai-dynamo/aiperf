@@ -212,7 +212,58 @@ async def test_requested_model_attribution_is_separate_from_tokenizer_selection(
     if expected_source is None:
         factory.assert_not_called()
     else:
+        factory.assert_called_once()
         assert factory.call_args.args[0] == expected_source
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "explicit_name,resolved_names,expected_source,expected_count",
+    [
+        param(None, None, "primary", 1, id="sent-model-before-replay-hint"),
+        param("explicit-tokenizer", None, "explicit-tokenizer", 5, id="explicit-tokenizer"),
+        param(None, {"primary": "mapped-tokenizer"}, "mapped-tokenizer", 7, id="mapped-tokenizer"),
+    ],
+)  # fmt: skip
+async def test_sent_model_controls_all_token_counts_independent_of_replay_hint(
+    inference_result_parser: InferenceResultParser,
+    monkeypatch: pytest.MonkeyPatch,
+    explicit_name: str | None,
+    resolved_names: dict[str, str] | None,
+    expected_source: str,
+    expected_count: int,
+) -> None:
+    parser = inference_result_parser
+    parser.model_endpoint = create_model_endpoint(
+        EndpointType.CHAT, model_name="primary"
+    )
+    parser.run.cfg.tokenizer = TokenizerConfig(
+        name=explicit_name, resolved_names=resolved_names
+    )
+    selected = MagicMock()
+    selected.encode.return_value = list(range(expected_count))
+    factory = MagicMock(return_value=selected)
+    monkeypatch.setattr(
+        "aiperf.records.inference_result_parser.Tokenizer.from_pretrained", factory
+    )
+    info = create_test_request_info()
+    info.tokenizer_model_name = "secondary"
+    info.payload_bytes = (
+        b'{"model":"primary","messages":[{"role":"user","content":"input"}]}'
+    )
+    record = RequestRecord(request_info=info, model_name="primary")
+    responses = [
+        ParsedResponse(
+            perf_ns=10,
+            data=ReasoningResponseData(content="answer", reasoning="thinking"),
+        )
+    ]
+
+    counts = await parser._compute_client_side_token_counts(record, responses)
+
+    assert (counts.input, counts.output, counts.reasoning) == (expected_count,) * 3
+    factory.assert_called_once()
+    assert factory.call_args.args[0] == expected_source
 
 
 @pytest.mark.asyncio

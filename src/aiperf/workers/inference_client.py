@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import time
+from contextlib import suppress
 from typing import TYPE_CHECKING, Any
 from urllib.parse import urlparse
 
@@ -302,7 +303,17 @@ class InferenceClient(AIPerfLifecycleMixin):
         """
         last_turn = request_info.turns[-1] if request_info.turns else None
         turn_model = last_turn.model if last_turn else None
-        record.model_name = turn_model or self.model_endpoint.primary_model_name
+        model_name = turn_model or self.model_endpoint.primary_model_name
+        if request_info.tokenizer_model_name is not None and request_info.payload_bytes:
+            with suppress(orjson.JSONDecodeError):
+                payload = orjson.loads(request_info.payload_bytes)
+                if (
+                    isinstance(payload, dict)
+                    and isinstance(sent_model := payload.get("model"), str)
+                    and sent_model
+                ):
+                    model_name = sent_model
+        record.model_name = model_name
         self._enrich_request_record(record, request_info)
 
         if record.request_info is not None:

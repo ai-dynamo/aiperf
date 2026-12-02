@@ -21,6 +21,7 @@ from aiperf.common.models.model_endpoint_info import (
 from aiperf.common.models.record_models import RequestInfo, RequestRecord
 from aiperf.common.monotonic_clock import process_clock
 from aiperf.common.redact import REDACTED_VALUE
+from aiperf.endpoints.openai_chat import ChatEndpoint
 from aiperf.plugin.enums import EndpointType, TransportType
 from aiperf.workers.inference_client import InferenceClient, detect_transport_from_url
 
@@ -293,6 +294,48 @@ class TestInferenceClient:
         # orjson.dumps and the record carries the exact wire payload).
         assert call_args.kwargs["payload"] == orjson.dumps(raw_payload)
 
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("pre_encoded", [False, True])
+    async def test_send_request_attributes_model_from_sent_payload(
+        self,
+        inference_client: InferenceClient,
+        sample_request_info: RequestInfo,
+        pre_encoded: bool,
+    ) -> None:
+        inference_client.model_endpoint.models.models = [
+            ModelInfo(name="primary"),
+            ModelInfo(name="secondary"),
+        ]
+        inference_client.model_endpoint.endpoint.extra = {"model": "primary"}
+        inference_client.endpoint = ChatEndpoint(inference_client.model_endpoint)
+        sample_request_info.model_endpoint = inference_client.model_endpoint
+        sample_request_info.turns = [
+            Turn(
+                model="secondary",
+                raw_messages=[{"role": "user", "content": "actual request"}],
+            )
+        ]
+        sample_request_info.tokenizer_model_name = "primary"
+        payload = inference_client.endpoint.format_payload(sample_request_info)
+        assert payload["model"] == "primary"
+        if pre_encoded:
+            sample_request_info.payload_bytes = orjson.dumps(payload)
+        else:
+            sample_request_info.turns = [
+                sample_request_info.turns[0].model_copy(update={"raw_payload": payload})
+            ]
+        inference_client.transport.send_request = AsyncMock(
+            return_value=RequestRecord()
+        )
+
+        record = await inference_client.send_request(sample_request_info)
+
+        assert inference_client.transport.send_request.call_args.kwargs[
+            "payload"
+        ] == orjson.dumps(payload)
+        assert record.model_name == "primary"
+        assert sample_request_info.turns[-1].model == "secondary"
+
     @pytest.mark.parametrize(
         "pre_encoded,expected",
         [
@@ -450,6 +493,33 @@ class TestInferenceClient:
         )
 
         assert result.model_name == "standalone-model"
+
+    @pytest.mark.parametrize(
+        "payload",
+        [
+            None,
+            b"not-json",
+            b"[]",
+            b'{"model":null}',
+            b'{"model":false}',
+            b'{"model":""}',
+        ],
+    )
+    def test_finalize_request_record_without_sent_model_keeps_turn_model(
+        self,
+        inference_client: InferenceClient,
+        sample_request_info: RequestInfo,
+        payload: bytes | None,
+    ) -> None:
+        sample_request_info.turns = [Turn(model="authored-model")]
+        sample_request_info.tokenizer_model_name = "primary"
+        sample_request_info.payload_bytes = payload
+
+        record = inference_client._finalize_request_record(
+            record=RequestRecord(), request_info=sample_request_info
+        )
+
+        assert record.model_name == "authored-model"
 
     def test_finalize_request_record_hoists_per_turn_scalars(self, inference_client):
         """max_tokens / audio_duration_seconds / scheduled_send_ms must be
