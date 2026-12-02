@@ -861,10 +861,7 @@ class PhaseRunner(TaskManagerMixin):
         if self._config.finite_replay:
             self._log_finite_replay_diagnostics()
 
-        for ramper in self._rampers:
-            ramper.stop()
-        if not detached_return_wait:
-            self._scheduler.cancel_all()
+        self._stop_rampers_and_scheduler(cancel_scheduler=not detached_return_wait)
 
         # Accelerated cache-pressure warmup persists its drained DAG state into
         # the shared TrajectorySource here -- after returns are complete and
@@ -883,6 +880,13 @@ class PhaseRunner(TaskManagerMixin):
             self._report_warmup_failures(strategy)
 
         return self._create_final_stats()
+
+    def _stop_rampers_and_scheduler(self, *, cancel_scheduler: bool) -> None:
+        """Stop phase rampers and cancel scheduler tasks when not detached."""
+        for ramper in self._rampers:
+            ramper.stop()
+        if cancel_scheduler:
+            self._scheduler.cancel_all()
 
     async def _finish_cancelled_phase(self, phase_id: str) -> CreditPhaseStats:
         if not self._lifecycle.is_complete:
