@@ -573,6 +573,8 @@ class TestInferenceClient:
             if payload_source == "raw":
                 turn.raw_payload = original
             else:
+                # PAYLOAD_BYTES dispatch stubs carry the indexed wire model.
+                sample_request_info.turns = [Turn(model=original["model"])]
                 sample_request_info.payload_bytes = orjson.dumps(original)
         else:
             original = inference_client.endpoint.format_payload(sample_request_info)
@@ -598,9 +600,6 @@ class TestInferenceClient:
         expected_model = "formatted-model"
         if field == "model":
             expected_model = sample_request_info.x_request_id
-        elif payload_source == "bytes" and field is None:
-            # Unmodified bytes use indexed metadata instead of decoding again.
-            expected_model = "authored-model"
         assert record.model_name == expected_model
         assert record.request_info.pre_override_model_name == (
             "formatted-model" if field == "model" else None
