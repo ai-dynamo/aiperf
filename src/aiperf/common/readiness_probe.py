@@ -368,7 +368,7 @@ def _decision_catalog_paths(
     service base by their suffix; versioned endpoints and slash-only overrides
     use the final ``/v1`` boundary. Thus a relative route and its complete URL
     share a catalog without treating literal service-prefix segments as APIs.
-    Explicit API roots and unchanged service bases retain their fallback path.
+    Configured API roots retain their fallback path only when a route is appended.
     """
     normalized_base = base_path.rstrip("/")
     endpoint_path = (
@@ -385,7 +385,12 @@ def _decision_catalog_paths(
         prefix = inference_path.rsplit("/v1/", 1)[0]
     else:
         prefix = inference_path
-    fallback_path = base_path if normalized_base in (prefix, prefix + "/v1") else prefix
+    appended = inference_path != normalized_base
+    fallback_path = (
+        base_path
+        if appended and normalized_base in (prefix, prefix + "/v1")
+        else prefix
+    )
     # The inferred service prefix may itself end in a literal "v1".
     return prefix + "/v1/models", fallback_path
 

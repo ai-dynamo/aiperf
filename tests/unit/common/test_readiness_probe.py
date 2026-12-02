@@ -830,7 +830,7 @@ def test_typesafe_catalog_works_with_model_wait_modes(
         param("/tenant/v1/", None, "/tenant/v1/models", "/tenant/v1/", id="explicit-api-root"),
         param("/tenant/v1/{endpoint_type}", None, "/tenant/v1/models", "/tenant", id="complete-builtin-route"),
         param("/tenant/v1/{endpoint_type}", "", "/tenant/v1/models", "/tenant", id="empty-override"),
-        param("/gateway/v1/tenant/v1", "/", "/gateway/v1/tenant/v1/models", "/gateway/v1/tenant/v1", id="nested-explicit-api-root"),
+        param("/gateway/v1/tenant/v1", "/", "/gateway/v1/tenant/v1/models", "/gateway/v1/tenant", id="nested-explicit-version-ending-route"),
         param("/tenant", "/v1/team/v1/evaluate", "/tenant/v1/models", "/tenant", id="api-relative-base"),
         param("/tenant/v1/team/v1/evaluate", "/v1/team/v1/evaluate", "/tenant/v1/models", "/tenant", id="api-relative-complete"),
         param("/tenant", "/team/v1/evaluate", "/tenant/team/v1/models", "/tenant/team", id="relative-version-base"),
@@ -923,6 +923,7 @@ def test_root_override_preserves_nested_version_base(
     param("/v1/{endpoint_type}", None, "", "", id="complete-endpoint"),
     param("/tenant/v1/evaluate", "/", "/tenant", "/tenant", id="tenant-custom-route"),
     param("/gateway/v1/tenant/v1/evaluate", "/gateway/v1/tenant/v1/evaluate", "/gateway/v1/tenant", "/gateway/v1/tenant", id="nested-full-route"),
+    param("/gateway/v1/tenant/v1", "/", "/gateway/v1/tenant", "/gateway/v1/tenant", id="nested-explicit-version-ending-route"),
     param("/v1", None, "", "/v1", id="explicit-api-base"),
     param("/tenant/v1", None, "/tenant", "/tenant/v1", id="explicit-tenant-api-base"),
 ])  # fmt: skip
@@ -964,7 +965,9 @@ def test_decision_catalog_404_falls_back_to_service_base(
         "http://server" + fallback_path + query,
     ]
     inference_url = endpoint_url + (
-        "/" + endpoint_type if base_path.endswith("/v1") else ""
+        "/" + endpoint_type
+        if custom_endpoint is None and base_path.endswith("/v1")
+        else ""
     )
     assert client.urls == ([inference_url + query] if mode == "both" else [])
 
