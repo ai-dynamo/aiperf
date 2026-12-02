@@ -271,9 +271,20 @@ async def test_internal_user_centric_dag_metadata_completes_and_drains_cutoff(
         credit_router=harness.router,
         dataset_metadata=metadata,
     )
+    return_errors: list[Exception] = []
+    return_credit = harness.router._do_return
+
+    async def capture_return_errors(credit: Credit) -> None:
+        try:
+            await return_credit(credit)
+        except Exception as exc:
+            return_errors.append(exc)
+
+    harness.router._do_return = capture_return_errors
 
     await harness.run_with_auto_return()
 
+    assert not return_errors
     assert len(harness.sent_credits) == request_count
     assert [
         credit.turn_index
