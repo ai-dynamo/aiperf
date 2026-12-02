@@ -364,11 +364,14 @@ class RequestRateStrategy(AIPerfLoggerMixin):
 
         if credit.agent_depth > 0:
             if meta.delay_ms is not None:
+                timer = self._issue_parked_child_continuation(turn, credit)
                 if self._branch_orchestrator is not None:
-                    self._branch_orchestrator.park_child_turn(credit.x_correlation_id)
+                    self._branch_orchestrator.park_child_turn(
+                        credit.x_correlation_id, timer
+                    )
                 self._scheduler.schedule_later(
                     meta.delay_ms / MILLIS_PER_SECOND,
-                    self._issue_parked_child_continuation(turn, credit),
+                    timer,
                 )
             else:
                 await self._issue_child_continuation_or_release(turn, credit)

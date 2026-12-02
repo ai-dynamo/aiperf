@@ -10,6 +10,7 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 
 from aiperf.common.enums import ConversationBranchMode, PrerequisiteKind
+from aiperf.common.environment import Environment
 from aiperf.common.loop_scheduler import LoopScheduler
 from aiperf.common.models import (
     ConversationBranchInfo,
@@ -21,6 +22,7 @@ from aiperf.common.models import (
 from aiperf.credit.dispatch import ChildDispatchResult
 from aiperf.plugin.enums import DatasetSamplingStrategy
 from aiperf.timing.branch_orchestrator import BranchOrchestrator
+from tests.harness.time_traveler import TimeTraveler
 
 
 async def _tick(n: int = 3) -> None:
@@ -133,6 +135,7 @@ def _mk_credit(conv_id: str, corr_id: str, turn_index: int):
         parent_correlation_id=None,
         phase=None,
         finite_replay=False,
+        no_request=False,
     )
 
 
@@ -170,8 +173,150 @@ def _parent_conv(
     return _mk_conv("parent", turns, branches)
 
 
-def _child_conv(cid: str, turn0_ts_ms: float | None) -> ConversationMetadata:
-    return _mk_conv(cid, [TurnMetadata(timestamp_ms=turn0_ts_ms)])
+def _child_conv(
+    cid: str, turn0_ts_ms: float | None, *, delay_ms: float | None = None
+) -> ConversationMetadata:
+    return _mk_conv(cid, [TurnMetadata(timestamp_ms=turn0_ts_ms, delay_ms=delay_ms)])
+
+
+@pytest.mark.asyncio
+async def test_authored_spawn_delays_run_concurrently_and_hold_join(
+    time_traveler_no_patch_sleep: TimeTraveler,
+) -> None:
+    siblings = ["first", "second", "third", "fourth"]
+    branch = _spawn_branch("b0", siblings, start_timestamp_ms=None, is_background=False)
+    parent = _parent_conv([branch], gated_turn=1)
+    parent.turns[1].timestamp_ms = None
+    children = [_child_conv(cid, None, delay_ms=150.0) for cid in siblings]
+    for child in children:
+        child.turns.append(TurnMetadata())
+
+    scheduler = LoopScheduler()
+    orch, _, issuer = _mk_harness([parent, *children], scheduler=scheduler)
+    loop = asyncio.get_running_loop()
+    start = loop.time()
+    dispatch_times: dict[str, float] = {}
+
+    async def record_dispatch(child: MagicMock) -> bool:
+        dispatch_times[child.x_correlation_id] = loop.time() - start
+        return True
+
+    issuer.dispatch_first_turn.side_effect = record_dispatch
+
+    try:
+        assert await orch.intercept(_mk_credit("parent", "P", 0))
+        assert scheduler.pending_count == len(children)
+        assert orch.stats.children_delayed == len(children)
+
+        await asyncio.sleep(0.149)
+        issuer.dispatch_first_turn.assert_not_awaited()
+        issuer.dispatch_join_turn.assert_not_awaited()
+
+        await asyncio.sleep(0.002)
+        assert dispatch_times == pytest.approx(
+            {f"corr-{cid}": 0.15 for cid in siblings}
+        )
+        issuer.dispatch_join_turn.assert_not_awaited()
+
+        for cid in siblings:
+            first_credit = _mk_credit(cid, f"corr-{cid}", 0)
+            first_credit.agent_depth = 1
+            first_credit.is_final_turn = False
+            assert not await orch.intercept(first_credit)
+        issuer.dispatch_join_turn.assert_not_awaited()
+
+        for cid in siblings[:-1]:
+            await orch.on_child_leaf_reached(f"corr-{cid}")
+        issuer.dispatch_join_turn.assert_not_awaited()
+        await orch.on_child_leaf_reached(f"corr-{siblings[-1]}")
+        issuer.dispatch_join_turn.assert_awaited_once()
+    finally:
+        scheduler.cancel_all()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("turn0_ts_ms", "delay_ms", "expected_ms"),
+    [
+        (1_050.0, 150.0, 150.0),
+        (1_200.0, 150.0, 200.0),
+        (1_200.0, 0.0, 200.0),
+        (900.0, 150.0, 150.0),
+    ],
+)
+async def test_spawn_uses_later_of_timestamp_offset_and_delay(
+    turn0_ts_ms: float, delay_ms: float, expected_ms: float
+) -> None:
+    parent = _parent_conv([_spawn_branch("b0", ["kid"], start_timestamp_ms=1_000.0)])
+    child = _child_conv("kid", turn0_ts_ms, delay_ms=delay_ms)
+    orch, _, issuer = _mk_harness([parent, child])
+    gate = _SleepGate()
+    orch._sleep_offset_ms = gate
+
+    await orch.intercept(_mk_credit("parent", "P", 0))
+    await _tick()
+    issuer.dispatch_first_turn.assert_not_awaited()
+    assert gate.offsets == [expected_ms]
+    gate.release()
+    await _tick()
+    issuer.dispatch_first_turn.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_fork_dispatches_immediately_with_authored_turn0_delay() -> None:
+    branch = ConversationBranchInfo(
+        branch_id="b0", child_conversation_ids=["kid"], mode=ConversationBranchMode.FORK
+    )
+    orch, _, issuer = _mk_harness(
+        [_parent_conv([branch]), _child_conv("kid", None, delay_ms=150.0)]
+    )
+
+    await orch.intercept(_mk_credit("parent", "P", 0))
+
+    issuer.dispatch_first_turn.assert_awaited_once()
+    assert orch.stats.children_delayed == 0
+
+
+@pytest.mark.asyncio
+async def test_virtual_spawn_turn_applies_its_think_time_on_return() -> None:
+    parent = _parent_conv([_spawn_branch("b0", ["kid"], start_timestamp_ms=None)])
+    child = _child_conv("kid", None, delay_ms=150.0)
+    child.turns[0].no_request = True
+    orch, _, issuer = _mk_harness([parent, child])
+
+    await orch.intercept(_mk_credit("parent", "P", 0))
+
+    issuer.dispatch_first_turn.assert_awaited_once()
+    assert orch.stats.children_delayed == 0
+
+
+@pytest.mark.asyncio
+async def test_fail_fast_cancels_pending_sibling_dispatch(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(Environment.DAG, "FAIL_FAST", True)
+    branch = _spawn_branch("b0", ["now", "later"], start_timestamp_ms=None)
+    scheduler = LoopScheduler()
+    orch, _, issuer = _mk_harness(
+        [
+            _parent_conv([branch]),
+            _child_conv("now", None),
+            _child_conv("later", None, delay_ms=150.0),
+        ],
+        scheduler=scheduler,
+    )
+    issuer.abort_session = AsyncMock()
+
+    try:
+        await orch.intercept(_mk_credit("parent", "P", 0))
+        assert scheduler.pending_count == 1
+        await orch.on_child_errored("corr-now")
+
+        assert scheduler.pending_count == 0
+        assert not orch.has_pending_branch_work()
+        issuer.dispatch_first_turn.assert_awaited_once()
+    finally:
+        scheduler.cancel_all()
 
 
 @pytest.mark.asyncio
@@ -196,10 +341,12 @@ async def test_offset_child_dispatches_after_sleep_not_during_intercept():
 
 
 @pytest.mark.asyncio
-async def test_missing_timestamps_keep_immediate_dispatch():
-    """None timestamps (e.g. --ignore-trace-delays) mean offset 0, so dispatch happens during intercept as before the offset mechanism."""
+@pytest.mark.parametrize("delay_ms", [None, 0.0])
+async def test_missing_timestamps_keep_immediate_dispatch(
+    delay_ms: float | None,
+) -> None:
     parent = _parent_conv([_spawn_branch("b0", ["kid"], start_timestamp_ms=None)])
-    orch, _, issuer = _mk_harness([parent, _child_conv("kid", None)])
+    orch, _, issuer = _mk_harness([parent, _child_conv("kid", None, delay_ms=delay_ms)])
     gate = _SleepGate()
     orch._sleep_offset_ms = gate
 

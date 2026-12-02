@@ -219,8 +219,8 @@ async def test_delayed_child_continuation_parks_until_timer_fires(
 
     await strategy.handle_credit_return(_child_credit())
 
-    orch.park_child_turn.assert_called_once_with("child-xcid")
     _, coro = strategy._scheduler.schedule_later.call_args.args
+    orch.park_child_turn.assert_called_once_with("child-xcid", coro)
     await coro
     orch.try_claim_parked_child_turn.assert_called_once_with("child-xcid")
     assert credit_issuer.dispatch_child_turn.await_count == int(expect_dispatch)

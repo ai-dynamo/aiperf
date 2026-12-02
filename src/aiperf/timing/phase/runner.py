@@ -1244,12 +1244,21 @@ class PhaseRunner(TaskManagerMixin):
             if not self._lifecycle.is_sending_complete:
                 self._lifecycle.mark_sending_complete(timeout_triggered=timed_out)
                 self._progress.freeze_sent_counts()
-                self._scheduler.cancel_all_pending()
-                if (
-                    self._branch_orchestrator is not None
-                    and not preserve_branch_handoff
-                ):
-                    await self._branch_orchestrator.expire_replay_deadlines()
+                orchestrator = self._branch_orchestrator
+                if orchestrator is not None and not preserve_branch_handoff:
+                    preserve_children = (
+                        not timed_out and self._credit_issuer.can_dispatch_child_turn()
+                    )
+                    self._scheduler.cancel_all_pending(
+                        keep=orchestrator.pending_child_dispatches()
+                        if preserve_children
+                        else None
+                    )
+                    await orchestrator.expire_replay_deadlines(
+                        preserve_child_dispatches=preserve_children
+                    )
+                else:
+                    self._scheduler.cancel_all_pending()
                 self._progress.all_credits_sent_event.set()
 
             if not preserve_branch_handoff:

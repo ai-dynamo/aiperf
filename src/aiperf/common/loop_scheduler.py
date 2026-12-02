@@ -335,13 +335,20 @@ class LoopScheduler:
         coro.close()
         return True
 
-    def cancel_all_pending(self) -> None:
-        """
-        Cancel all pending timers and close their coroutines.
+    def cancel_pending_coroutines(self, coroutines: set[Coroutine]) -> None:
+        """Cancel timers by coroutine identity, even after their handles move."""
+        for handle_id, (_, coro) in list(self._handles.items()):
+            if coro in coroutines:
+                self.cancel_handle_id(handle_id)
 
-        Order: snapshot → clear dict → cancel handles → close coroutines.
-        This prevents races with callbacks firing during iteration.
-        """
+    def cancel_all_pending(self, *, keep: set[Coroutine] | None = None) -> None:
+        """Cancel pending timers and close their coroutines, except those kept."""
+        if keep:
+            for handle_id, (_, coro) in list(self._handles.items()):
+                if coro not in keep:
+                    self.cancel_handle_id(handle_id)
+            return
+
         items = list(self._handles.values())
         self._handles.clear()
         self._handle_groups.clear()

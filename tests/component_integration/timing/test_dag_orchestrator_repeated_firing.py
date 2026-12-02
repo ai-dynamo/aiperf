@@ -39,6 +39,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import orjson
 import pytest
 
 from aiperf.credit.structs import Credit
@@ -173,15 +174,27 @@ class TestOrchestratorRepeatedFiring:
             f"{analyzer.total_returns} returned"
         )
 
-    def test_num_conversations_one_still_spawns_children(self, cli: AIPerfCLI) -> None:
+    @pytest.mark.parametrize("delay_ms", [0.0, 150.0])
+    def test_num_conversations_one_still_spawns_children(
+        self, cli: AIPerfCLI, tmp_path: Path, delay_ms: float
+    ) -> None:
         """Regression (dynamo review): with ``--num-conversations 1`` the phase
         completes on the single session's drain, not a request-count cap. The
         orchestrator root's virtual return both completes the session AND spawns
         the children -- so the session must stay in-flight until the spawned
         children are registered and drained, otherwise the phase completes with
         zero child wire requests. Both fan-out children must fire exactly once."""
+        conversations = [
+            orjson.loads(line) for line in FIXTURE.read_bytes().splitlines()
+        ]
+        for conversation in conversations:
+            if conversation["session_id"] in CHILD_IDS:
+                conversation["turns"][0]["delay"] = delay_ms
+        dataset = tmp_path / "fan-out.dag.jsonl"
+        dataset.write_bytes(b"\n".join(orjson.dumps(row) for row in conversations))
+
         result = cli.run_sync(
-            _build_num_conv_command(FIXTURE, num_conversations=1),
+            _build_num_conv_command(dataset, num_conversations=1),
             timeout=60.0,
             assert_success=True,
         )
@@ -200,6 +213,8 @@ class TestOrchestratorRepeatedFiring:
         assert per_child == {"fan-out-a": 1, "fan-out-b": 1}, (
             f"one conversation => exactly one child pair; got {per_child}"
         )
+        assert result.json.branch_stats.children_delayed == (2 if delay_ms else 0)
+        assert result.json.branch_stats.children_truncated == 0
         assert analyzer.credits_balanced(), (
             f"credit leak: {analyzer.total_credits} issued, "
             f"{analyzer.total_returns} returned"
