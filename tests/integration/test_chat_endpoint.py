@@ -195,6 +195,63 @@ class TestChatEndpoint:
         assert result.json.input_sequence_length.avg == expected_input
         assert result.json.output_sequence_length.avg == expected_output
 
+    async def test_complete_url_trailing_slash_uses_slashless_chat_route(
+        self, cli: AIPerfCLI, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        seen = []
+
+        async def handle(request: web.Request) -> web.Response:
+            seen.append((request.path, await request.json(loads=orjson.loads)))
+            return web.Response(
+                body=orjson.dumps(
+                    {
+                        "id": "chatcmpl-fixture",
+                        "created": 1,
+                        "model": "fixture",
+                        "object": "chat.completion",
+                        "choices": [
+                            {
+                                "index": 0,
+                                "message": {"role": "assistant", "content": "OK"},
+                                "finish_reason": "stop",
+                            }
+                        ],
+                    }
+                ),
+                content_type="application/json",
+            )
+
+        app = web.Application()
+        app.router.add_post("/v1/chat/completions", handle)
+        server = web.AppRunner(app)
+        await server.setup()
+        try:
+            await web.TCPSite(server, "127.0.0.1", 0).start()
+            port = server.addresses[0][1]
+            monkeypatch.setenv("HF_HUB_OFFLINE", "1")
+            monkeypatch.setenv("TRANSFORMERS_OFFLINE", "1")
+            monkeypatch.delenv("AIPERF_ENDPOINT_REQUEST_ID_FIELD", raising=False)
+            result = await cli.run(
+                f"""
+                aiperf profile --model fixture --endpoint-type chat
+                    --url http://127.0.0.1:{port}/v1/chat/completions/
+                    --wait-for-model-timeout 10 --wait-for-model-mode inference
+                    --request-count 1 --concurrency 1 --workers-max 1
+                    --tokenizer builtin --isl 8 --osl 4
+                    --ui none --no-gpu-telemetry
+                """,
+                timeout=120,
+            )
+        finally:
+            await server.cleanup()
+
+        assert [path for path, _ in seen] == ["/v1/chat/completions"] * 2
+        assert seen[0][1]["messages"] == [{"role": "user", "content": "Lo"}]
+        assert seen[0][1]["max_tokens"] == 1
+        assert seen[1][1]["max_completion_tokens"] == 4
+        assert result.json.request_count.avg == 1
+        assert result.json.error_request_count is None
+
     async def test_basic_chat(
         self, cli: AIPerfCLI, aiperf_mock_server: AIPerfMockServer
     ):

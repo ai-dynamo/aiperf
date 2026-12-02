@@ -22,10 +22,19 @@ from tests.unit.transports.conftest import create_model_endpoint_info
 from tests.unit.transports.test_aiohttp_transport import create_request_info
 
 
-def _get_url(base_url: str, custom_endpoint: str | None) -> str:
+def _get_url(
+    base_url: str, custom_endpoint: str | None, endpoint_type: str = "chat"
+) -> str:
     """Build a transport, call get_url, and return the result."""
     model_endpoint = create_model_endpoint_info(
         base_url=base_url, custom_endpoint=custom_endpoint
+    )
+    model_endpoint = model_endpoint.model_copy(
+        update={
+            "endpoint": model_endpoint.endpoint.model_copy(
+                update={"type": endpoint_type}
+            )
+        }
     )
     transport = AioHttpTransport(model_endpoint=model_endpoint)
     request_info = create_request_info(model_endpoint)
@@ -145,7 +154,7 @@ def test_build_url_trailing_custom_decision_endpoint(
     expected = (
         "http://server" + expected_path.format(endpoint_type=endpoint_type) + query
     )
-    assert _get_url(base_url, custom_endpoint) == expected
+    assert _get_url(base_url, custom_endpoint, endpoint_type=endpoint_type) == expected
 
 
 @pytest.mark.parametrize(

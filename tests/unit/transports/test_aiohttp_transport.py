@@ -163,7 +163,7 @@ class TestAioHttpTransport:
             (
                 "http://localhost:8000/v1/chat/completions/",
                 "/v1/chat/completions",
-                "http://localhost:8000/v1/chat/completions/",
+                "http://localhost:8000/v1/chat/completions",
             ),
         ],
         ids=[
