@@ -19,9 +19,15 @@ from aiperf.credit.structs import Credit
 from aiperf.plugin.enums import DatasetSamplingStrategy, TimingMode
 from aiperf.timing.config import CreditPhaseConfig
 from aiperf.timing.conversation_source import ConversationSource
+from aiperf.timing.phase.publisher import PhasePublisher
 from aiperf.timing.phase_orchestrator import PhaseOrchestrator
 from aiperf.timing.strategies.user_centric_rate import User, UserCentricStrategy
-from tests.unit.timing.conftest import OrchestratorHarness, make_sampler
+from tests.unit.timing.conftest import (
+    MockCreditRouter,
+    OrchestratorHarness,
+    make_sampler,
+    make_timing_config,
+)
 
 TWO_TURN = [("c1", 2), ("c2", 2), ("c3", 2), ("c4", 2), ("c5", 2)]
 MULTI_TURN = [("c1", 3), ("c2", 3), ("c3", 3), ("c4", 3)]
@@ -227,18 +233,12 @@ async def test_user_centric_mixed_conversation_lengths(
 @pytest.mark.asyncio
 @pytest.mark.parametrize("request_count,rate,child_turns", [(4, 1, 2), (3, 10, 1)])
 async def test_internal_user_centric_dag_metadata_completes_and_drains_cutoff(
-    create_orchestrator_harness: Callable[..., OrchestratorHarness],
+    mock_zmq: None,
     request_count: int,
     rate: int,
     child_turns: int,
 ) -> None:
     """Exercise the internal metadata contract; file-config DAG formats are refused."""
-    harness = create_orchestrator_harness(
-        conversations=[("root", 2)],
-        user_centric_rate=rate,
-        num_users=1,
-        request_count=request_count,
-    )
     metadata = DatasetMetadata(
         sampling_strategy=DatasetSamplingStrategy.SEQUENTIAL,
         conversations=[
@@ -263,14 +263,25 @@ async def test_internal_user_centric_dag_metadata_completes_and_drains_cutoff(
             ),
         ],
     )
-    publisher = harness.orchestrator._phase_publisher
-    publisher._pub_client.publish = AsyncMock()
-    harness.orchestrator = PhaseOrchestrator(
-        config=harness.orchestrator._config,
+    publisher = PhasePublisher(
+        pub_client=MagicMock(publish=AsyncMock()),
+        service_id="test",
+        profile_cancel_sender=AsyncMock(),
+    )
+    router = MockCreditRouter()
+    orchestrator = PhaseOrchestrator(
+        config=make_timing_config(
+            timing_mode=TimingMode.USER_CENTRIC_RATE,
+            request_rate=rate,
+            num_users=1,
+            request_count=request_count,
+            concurrency=1,
+        ),
         phase_publisher=publisher,
-        credit_router=harness.router,
+        credit_router=router,
         dataset_metadata=metadata,
     )
+    harness = OrchestratorHarness(orchestrator=orchestrator, router=router)
     return_errors: list[Exception] = []
     return_credit = harness.router._do_return
 
