@@ -175,6 +175,8 @@ The serving model in a replay payload and the model used to resolve a tokenizer 
 
 Structured Chat records retain the effective formatted wire model, including model overrides from endpoint extras or per-turn extra body fields. Explicit tokenizer settings, mapped wire aliases, and configured wire models take precedence. When formatting selects a different, unmapped serving alias, tokenizer resolution falls back to the authored model identity; preformatted replay retains that identity in its index metadata, including secondary models. This is a declared identity fallback, not recovery from a tokenizer-loading error. Request-ID injection does not change the selection, whether it targets `model`, another field, or no body field. An unavailable selected tokenizer produces a record error; AIPerf does not substitute another tokenizer because of a temporary loading failure. Tokenizer load failures reported as `TokenizerError` share a one-second cooldown per effective tokenizer source and load options; later records can retry after expiry without replaying HTTP requests. Ambiguous alias errors retain their original diagnostic and are not cached. Decision endpoints do not perform client-side tokenization.
 
+Structured turns whose unconfigured authored model already equals the wire model retain a legacy difference: preformatted payload-byte dispatch uses the configured primary tokenizer fallback, while session dispatch attempts the authored model. Configure an explicit tokenizer or model-to-tokenizer mapping for comparable counts across preformatting modes.
+
 ---
 
 ## Structured decision APIs
