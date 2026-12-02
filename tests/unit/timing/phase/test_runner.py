@@ -19,7 +19,7 @@ from aiperf.common.monotonic_clock import MonotonicClock
 from aiperf.config.flags.cli_config import CLIConfig
 from aiperf.config.rate_series import RateSeriesConfig
 from aiperf.credit.sticky_router import StickyCreditRouter
-from aiperf.credit.structs import Credit
+from aiperf.credit.structs import Credit, TurnToSend
 from aiperf.plugin.enums import (
     ArrivalPattern,
     DatasetSamplingStrategy,
@@ -1124,6 +1124,97 @@ class TestEdgeCases:
         router.cancel_all_credits.assert_awaited_once()
         assert r._progress.all_credits_returned_event.is_set()
         r._concurrency_manager.release_stuck_slots.assert_not_called()
+
+    async def test_timeout_cancels_preserved_child_timers_before_draining(
+        self,
+        conv_src: MagicMock,
+        pub: MagicMock,
+        router: MagicMock,
+        conc: MagicMock,
+        cancel: MagicMock,
+        cb: MagicMock,
+    ) -> None:
+        """Grace-period timeout stops preserved child timers and waits for sent children."""
+        r = make_runner(
+            CreditPhaseConfig(
+                phase=CreditPhase.PROFILING,
+                timing_mode=TimingMode.REQUEST_RATE,
+                expected_num_sessions=1,
+                grace_period_sec=1.0,
+            ),
+            conv_src,
+            pub,
+            router,
+            conc,
+            cancel,
+            cb,
+        )
+        orchestrator = MagicMock()
+        orchestrator.has_pending_branch_work.return_value = True
+        orchestrator.expire_replay_deadlines = AsyncMock()
+        r._branch_orchestrator = orchestrator
+
+        # Root sent and frozen, then one preserved child already fired while another
+        # timer is still pending on the scheduler.
+        r._progress.increment_sent(
+            TurnToSend(
+                conversation_id="root",
+                turn_index=0,
+                num_turns=1,
+                x_correlation_id="r1",
+            )
+        )
+        r._progress.freeze_sent_counts()
+        r._progress.increment_sent(
+            TurnToSend(
+                conversation_id="child-a",
+                turn_index=0,
+                num_turns=1,
+                x_correlation_id="ca",
+                agent_depth=1,
+                counts_toward_phase_target=False,
+            )
+        )
+        r._progress.increment_returned(is_final_turn=True, cancelled=False)
+
+        async def _never_fire() -> None:
+            raise AssertionError("pending child timer must be cancelled on timeout")
+
+        r._scheduler.schedule_later(60.0, _never_fire())
+        r._lifecycle.start()
+        r._lifecycle.mark_sending_complete()
+
+        async def _complete_child_on_cancel() -> None:
+            # child-a returns cancelled asynchronously after cancel_all_credits,
+            # so runner must compute need == 1 and wait for the drain event.
+            def _return_child() -> None:
+                if r._progress.increment_returned(
+                    is_final_turn=True, cancelled=True, is_child=True
+                ):
+                    r._progress.all_credits_returned_event.set()
+
+            asyncio.get_running_loop().call_soon(_return_child)
+
+        router.cancel_all_credits.side_effect = _complete_child_on_cancel
+
+        with patch.object(
+            r,
+            "_wait_for_event_with_timeout",
+            new=AsyncMock(return_value=True),
+        ):
+            await r._wait_for_returning_complete(MagicMock())
+
+        assert not r._credit_issuer.can_dispatch_child_turn()
+        assert r._scheduler.pending_count == 0
+        orchestrator.expire_replay_deadlines.assert_awaited_once_with(
+            preserve_child_dispatches=False
+        )
+        router.cancel_all_credits.assert_awaited_once()
+        final_stats = r._progress.create_stats(r._lifecycle)
+        assert final_stats.final_requests_sent == 2
+        assert final_stats.final_requests_completed == 1
+        assert final_stats.final_requests_cancelled == 1
+        assert r._progress.all_credits_returned_event.is_set()
 
     async def test_accelerated_warmup_drain_cancels_paced_sends_first(
         self,

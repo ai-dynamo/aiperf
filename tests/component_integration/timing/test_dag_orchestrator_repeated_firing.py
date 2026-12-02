@@ -37,11 +37,14 @@ Asserts:
 
 from __future__ import annotations
 
+import shlex
 from pathlib import Path
 
 import orjson
 import pytest
 
+from aiperf.common.enums import CreditPhase
+from aiperf.credit.messages import CreditPhaseCompleteMessage
 from aiperf.credit.structs import Credit
 from tests.component_integration.conftest import AIPerfRunnerResultWithSharedBus
 from tests.component_integration.timing.conftest import defaults
@@ -61,7 +64,7 @@ def _build_command(input_file: Path, request_count: int, concurrency: int = 1) -
             --model {defaults.model} \
             --streaming \
             --custom-dataset-type dag_jsonl \
-            --input-file {input_file} \
+            --input-file {shlex.quote(str(input_file))} \
             --concurrency {concurrency} \
             --request-count {request_count} \
             --record-processor-service-count 1 \
@@ -79,7 +82,7 @@ def _build_num_conv_command(
             --model {defaults.model} \
             --streaming \
             --custom-dataset-type dag_jsonl \
-            --input-file {input_file} \
+            --input-file {shlex.quote(str(input_file))} \
             --concurrency {concurrency} \
             --num-conversations {num_conversations} \
             --record-processor-service-count 1 \
@@ -215,6 +218,14 @@ class TestOrchestratorRepeatedFiring:
         )
         assert result.json.branch_stats.children_delayed == (2 if delay_ms else 0)
         assert result.json.branch_stats.children_truncated == 0
+        profiling_complete = [
+            p.payload.stats
+            for p in runner.payloads_by_type(CreditPhaseCompleteMessage, sent=True)
+            if p.payload.stats.phase == CreditPhase.PROFILING
+        ]
+        assert len(profiling_complete) == 1
+        assert profiling_complete[0].final_requests_sent == 2
+        assert profiling_complete[0].final_requests_completed == 2
         assert analyzer.credits_balanced(), (
             f"credit leak: {analyzer.total_credits} issued, "
             f"{analyzer.total_returns} returned"

@@ -1338,6 +1338,12 @@ class PhaseRunner(TaskManagerMixin):
                     f"cancelled={stats.requests_cancelled}, "
                     f"in_flight={stats.in_flight_requests}"
                 )
+                self._credit_issuer.stop_issuing()
+                self._scheduler.cancel_all_pending()
+                if self._branch_orchestrator is not None:
+                    await self._branch_orchestrator.expire_replay_deadlines(
+                        preserve_child_dispatches=False
+                    )
                 await self._credit_router.cancel_all_credits()
                 stats = self._progress.create_stats(self._lifecycle)
                 need = (
