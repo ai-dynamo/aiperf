@@ -1563,8 +1563,14 @@ class TestFinalizeSessionResponseChaining:
         )
         original = record.model_dump(exclude={"error", "response_body_eof_perf_ns"})
         emitted_eof_state = []
+        emitted_parsed_responses: list[tuple[ParsedResponse, ...] | None] = []
 
         async def capture_emitted_eof(emitted_record: RequestRecord) -> None:
+            emitted_parsed_responses.append(
+                None
+                if emitted_record._parsed_responses_cache is None
+                else tuple(emitted_record._parsed_responses_cache)
+            )
             emitted_eof_state.append(
                 (
                     emitted_record.response_body_eof_perf_ns,
@@ -1597,6 +1603,11 @@ class TestFinalizeSessionResponseChaining:
         assert emitted_eof_state == [
             (*((None,) * 5 if malformed else (250, 1250, 250, 10, 2)), False)
         ]
+        if not malformed:
+            (parsed_responses,) = emitted_parsed_responses
+            assert parsed_responses is not None
+            assert len(parsed_responses) == 1
+            assert isinstance(parsed_responses[0], ParsedResponse)
         assert (
             record.response_body_eof_perf_ns,
             sample_credit_context.transport_eof_wall_ns,
