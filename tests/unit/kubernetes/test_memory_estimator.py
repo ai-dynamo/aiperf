@@ -7,7 +7,6 @@ from __future__ import annotations
 import asyncio
 import gc
 import math
-import os
 import tracemalloc
 from collections.abc import Callable
 from types import SimpleNamespace
@@ -1325,7 +1324,6 @@ def _sse_chunk_json(request_idx: int, chunk_idx: int) -> str:
 # Deep enough that the factory's frame survives below the Pydantic/orjson
 # internals where most of the measured allocations are made.
 _TRACEMALLOC_FRAMES = 25
-_MODULE_FILE = os.path.abspath(__file__)
 
 
 def _amortized_heap_bytes(factory: Callable[[int], object], n: int) -> float:
@@ -1339,41 +1337,40 @@ def _amortized_heap_bytes(factory: Callable[[int], object], n: int) -> float:
     top-level object, missing ``__dict__`` / ``__pydantic_extra__`` and every
     referenced string.
 
-    The diff is attributed to the factory's call stack: a stat counts only
-    when its traceback passes through this module. A bare process-wide diff
-    also counts unrelated allocations that background threads in the shared
-    pytest-suite process retain between the two snapshots — in the Nightly
-    in-container unit runs of 2026-10-13/10-15/10-22 that background added
-    ~0.1-0.2 MB to the ~1.6 MB measurement window, inflating the result by
-    ~5-12% and flapping the conservatism assert in
-    ``TestPerRequestBytesAgainstMeasuredHeap``. Attribution cannot hide real
-    drift in the objects being measured: their allocations are made under the
-    factory call stack regardless of which library internals perform them.
+    Only allocations whose traceback passes through this module count, so
+    memory that other threads of the pytest process keep between the two
+    snapshots does not inflate the result.
     """
+    # Frames carry the code objects' co_filename, which can differ from
+    # __file__ when pytest loads a cached rewritten .pyc from a moved tree.
+    module_file = _amortized_heap_bytes.__code__.co_filename
     warmup = [factory(i) for i in range(16)]
     del warmup
     gc.collect()
 
+    was_tracing = tracemalloc.is_tracing()
+    previous_limit = tracemalloc.get_traceback_limit()
     # start() keeps the frame limit of a tracer that is already running (for
     # example PYTHONTRACEMALLOC=1), and one frame drops the factory's frame.
-    if tracemalloc.is_tracing() and (
-        tracemalloc.get_traceback_limit() < _TRACEMALLOC_FRAMES
-    ):
+    if was_tracing and previous_limit < _TRACEMALLOC_FRAMES:
         tracemalloc.stop()
     tracemalloc.start(_TRACEMALLOC_FRAMES)
-    gc.collect()
-    before = tracemalloc.take_snapshot()
-    live = [factory(i) for i in range(n)]
-    gc.collect()
-    after = tracemalloc.take_snapshot()
+    try:
+        gc.collect()
+        before = tracemalloc.take_snapshot()
+        live = [factory(i) for i in range(n)]
+        gc.collect()
+        after = tracemalloc.take_snapshot()
+    finally:
+        tracemalloc.stop()
+        if was_tracing:
+            tracemalloc.start(previous_limit)
     total = sum(
         stat.size_diff
         for stat in after.compare_to(before, "traceback")
-        if any(
-            os.path.abspath(frame.filename) == _MODULE_FILE for frame in stat.traceback
-        )
+        if any(frame.filename == module_file for frame in stat.traceback)
     )
-    tracemalloc.stop()
+    assert total > 0, f"no traced allocation passed through {module_file}"
 
     del live
     gc.collect()
