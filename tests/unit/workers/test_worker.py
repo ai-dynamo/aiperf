@@ -1647,6 +1647,13 @@ class TestFinalizeSessionResponseChaining:
             )
             monkeypatch.setattr(mock_worker, method, failing_hook)
         original = record.model_dump(exclude={"error", "response_body_eof_perf_ns"})
+        emitted_eof_state: list[int | None] = []
+
+        async def capture_emitted_eof(emitted_record: RequestRecord) -> None:
+            emitted_eof_state.append(emitted_record.response_body_eof_perf_ns)
+            await Worker._send_inference_result_message(mock_worker, emitted_record)
+
+        emitted.side_effect = capture_emitted_eof
 
         await mock_worker._on_credit_drop_message_task(sample_credit_context)
 
@@ -1662,6 +1669,7 @@ class TestFinalizeSessionResponseChaining:
         if failure == "transport-error":
             assert record.error is transport_error
         assert sample_credit_context.error is record.error
+        assert emitted_eof_state == [None]
         assert record.response_body_eof_perf_ns is None
         assert sample_credit_context.transport_eof_perf_ns is None
         assert sample_credit_context.ended_on_truncation is False
