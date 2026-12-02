@@ -505,13 +505,14 @@ class TestInferenceClient:
         second_dispatch: str,
     ) -> None:
         sample_request_info.turns = [
-            Turn(model="indexed-secondary", raw_payload={"model": "indexed-secondary"})
+            Turn(model="indexed-secondary", raw_payload={"model": "formatted-first"})
         ]
         inference_client.transport.send_request = AsyncMock(
             side_effect=lambda *_, **__: RequestRecord()
         )
         first = await inference_client.send_request(sample_request_info)
         assert first.model_name == sample_request_info.x_request_id
+        assert first.request_info.pre_override_model_name == "formatted-first"
         if second_dispatch == "nonobject":
             sample_request_info.payload_bytes = b"null"
         elif second_dispatch == "headers":
@@ -528,7 +529,108 @@ class TestInferenceClient:
 
         assert second.model_name == "indexed-secondary"
         assert second.request_info.pre_override_model_name is None
+        assert sample_request_info._request_id_original_model is None
         assert (second.error is not None) == (second_dispatch != "nonobject")
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("inference_client", ["model", "rid"], indirect=True)
+    @pytest.mark.parametrize(
+        "payload_source", ["endpoint_extra", "extra_body", "raw", "bytes"]
+    )
+    async def test_request_id_model_override_preserves_formatted_model_identity(
+        self,
+        inference_client: InferenceClient,
+        sample_request_info: RequestInfo,
+        payload_source: str,
+    ) -> None:
+        inference_client.endpoint = ChatEndpoint(inference_client.model_endpoint)
+        sample_request_info.model_endpoint = inference_client.model_endpoint
+        turn = Turn(
+            model="authored-model",
+            raw_messages=[{"role": "user", "content": "input"}],
+        )
+        sample_request_info.turns = [turn]
+        sample_request_info.tokenizer_model_name = "fallback-primary"
+        if payload_source == "endpoint_extra":
+            inference_client.model_endpoint.endpoint.extra = [
+                ("model", "formatted-model")
+            ]
+        elif payload_source == "extra_body":
+            turn.extra_body = {"model": "formatted-model"}
+        if payload_source in ("raw", "bytes"):
+            original = {
+                "model": "formatted-model",
+                "messages": [{"role": "user", "content": "input"}],
+            }
+            if payload_source == "raw":
+                turn.raw_payload = original
+            else:
+                sample_request_info.payload_bytes = orjson.dumps(original)
+        else:
+            original = inference_client.endpoint.format_payload(sample_request_info)
+        assert original["model"] == "formatted-model"
+        inference_client.transport.send_request = AsyncMock(
+            return_value=RequestRecord()
+        )
+
+        with patch(
+            "aiperf.workers.inference_client.orjson.loads", wraps=orjson.loads
+        ) as decode:
+            record = await inference_client.send_request(sample_request_info)
+
+        field = inference_client._request_id_field
+        expected = orjson.dumps({**original, field: sample_request_info.x_request_id})
+        assert (
+            inference_client.transport.send_request.call_args.kwargs["payload"]
+            == expected
+        )
+        assert decode.call_count == int(payload_source == "bytes")
+        assert record.model_name == (
+            sample_request_info.x_request_id if field == "model" else "authored-model"
+        )
+        assert record.request_info.pre_override_model_name == (
+            "formatted-model" if field == "model" else None
+        )
+        assert record.request_info.tokenizer_model_name == "fallback-primary"
+        assert turn.model == "authored-model"
+        assert original["model"] == "formatted-model"
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("inference_client", ["model"], indirect=True)
+    @pytest.mark.parametrize("pre_encoded", [False, True])
+    @pytest.mark.parametrize(
+        "payload",
+        [
+            param({}, id="missing"),
+            param({"model": None}, id="null"),
+            param({"model": ""}, id="empty"),
+            param({"model": 3}, id="number"),
+            param({"model": False}, id="boolean"),
+        ],
+    )  # fmt: skip
+    async def test_request_id_model_override_uses_index_when_original_model_is_invalid(
+        self,
+        inference_client: InferenceClient,
+        sample_request_info: RequestInfo,
+        pre_encoded: bool,
+        payload: dict,
+    ) -> None:
+        sample_request_info.turns = [
+            Turn(
+                model="indexed-secondary", raw_payload=None if pre_encoded else payload
+            )
+        ]
+        sample_request_info.payload_bytes = (
+            orjson.dumps(payload) if pre_encoded else None
+        )
+        inference_client.transport.send_request = AsyncMock(
+            return_value=RequestRecord()
+        )
+
+        record = await inference_client.send_request(sample_request_info)
+
+        assert record.model_name == sample_request_info.x_request_id
+        assert record.request_info.pre_override_model_name == "indexed-secondary"
 
     @pytest.mark.asyncio
     async def test_send_request_sends_empty_raw_payload_without_formatting(

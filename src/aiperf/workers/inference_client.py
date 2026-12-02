@@ -68,16 +68,25 @@ def with_request_id(
     dataset turn, and pre-encoded bytes are shared by every play of the turn.
     Bytes that do not decode to a JSON object are returned unchanged.
     """
+    return _with_request_id_and_model(payload, field, request_id)[0]
+
+
+def _with_request_id_and_model(
+    payload: dict[str, Any] | bytes, field: str, request_id: str
+) -> tuple[dict[str, Any] | bytes, str | None]:
+    """Rewrite an object while retaining its pre-override model identity."""
     if isinstance(payload, dict):
-        return {**payload, field: request_id}
-    try:
-        decoded = orjson.loads(payload)
-    except orjson.JSONDecodeError:
-        return payload
+        decoded = payload
+    else:
+        try:
+            decoded = orjson.loads(payload)
+        except orjson.JSONDecodeError:
+            return payload, None
     if not isinstance(decoded, dict):
-        return payload
-    decoded[field] = request_id
-    return decoded
+        return payload, None
+    model = decoded.get("model")
+    original_model = model if isinstance(model, str) and model else None
+    return {**decoded, field: request_id}, original_model
 
 
 class InferenceClient(AIPerfLifecycleMixin):
@@ -153,6 +162,7 @@ class InferenceClient(AIPerfLifecycleMixin):
             RequestRecord containing the response data and metadata.
         """
         request_info._request_id_model_override_applied = False
+        request_info._request_id_original_model = None
         request_info.endpoint_headers = self.endpoint.get_endpoint_headers(request_info)
         request_info.endpoint_params = self.endpoint.get_endpoint_params(request_info)
         if request_info.payload_bytes is not None:
@@ -164,8 +174,10 @@ class InferenceClient(AIPerfLifecycleMixin):
             else:
                 formatted_payload = self.endpoint.format_payload(request_info)
         if self._request_id_field and request_info.x_request_id:
-            formatted_payload = with_request_id(
-                formatted_payload, self._request_id_field, request_info.x_request_id
+            formatted_payload, request_info._request_id_original_model = (
+                _with_request_id_and_model(
+                    formatted_payload, self._request_id_field, request_info.x_request_id
+                )
             )
         # Canonicalise to bytes and stash on request_info. Two wins: (1) the
         # transport skips its own orjson.dumps on the dict path, (2) the
@@ -311,6 +323,7 @@ class InferenceClient(AIPerfLifecycleMixin):
         requested_model = turn_model or self.model_endpoint.primary_model_name
         record.model_name = requested_model
         if request_info._request_id_model_override_applied:
+            requested_model = request_info._request_id_original_model or requested_model
             record.model_name = request_info.x_request_id
         self._enrich_request_record(record, request_info)
 
