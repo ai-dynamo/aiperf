@@ -92,8 +92,8 @@ class TestDataLoaderLoadRun:
         payload = {
             "aggregation_type": "confidence",
             "metrics": {
-                "request_count": {"mean": 1.5, "unit": "requests"},
-                "error_request_count": {"mean": 1.5, "unit": "requests"},
+                "request_count_avg": {"mean": 1.5, "unit": "requests"},
+                "error_request_count_avg": {"mean": 1.5, "unit": "requests"},
             },
         }
         (tmp_path / "profile_export_aiperf_aggregate.json").write_bytes(
