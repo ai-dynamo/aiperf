@@ -180,6 +180,69 @@ class TestInferenceClient:
                 model_endpoint=model_endpoint, service_id="test-service-id"
             )
 
+    @pytest.mark.parametrize(
+        "endpoint_type", [EndpointType.DECISIONS, EndpointType.SYSTEMONE]
+    )
+    @pytest.mark.parametrize("request_id_field", ["rid", "model"])
+    def test_constructor_rejects_worker_local_body_injection_for_exact_replay(
+        self,
+        model_endpoint: ModelEndpointInfo,
+        monkeypatch: pytest.MonkeyPatch,
+        endpoint_type: EndpointType,
+        request_id_field: str,
+    ) -> None:
+        configured = model_endpoint.model_copy(
+            update={
+                "endpoint": model_endpoint.endpoint.model_copy(
+                    update={"type": endpoint_type}
+                ),
+                "transport": TransportType.HTTP,
+            }
+        )
+        monkeypatch.setattr(Environment.ENDPOINT, "REQUEST_ID_FIELD", request_id_field)
+        with patch("aiperf.workers.inference_client.plugins.get_class") as get_class:
+            with pytest.raises(ValueError, match="AIPERF_ENDPOINT_REQUEST_ID_FIELD"):
+                InferenceClient(model_endpoint=configured, service_id="worker-local")
+            get_class.assert_not_called()
+
+    @pytest.mark.parametrize(
+        "endpoint_type",
+        [EndpointType.DECISIONS, EndpointType.SYSTEMONE, EndpointType.CHAT],
+    )
+    @pytest.mark.parametrize("strip_payload", [False, True])
+    def test_constructor_preserves_required_payload_bytes(
+        self,
+        model_endpoint: ModelEndpointInfo,
+        monkeypatch: pytest.MonkeyPatch,
+        endpoint_type: EndpointType,
+        strip_payload: bool,
+    ) -> None:
+        configured = model_endpoint.model_copy(
+            update={
+                "endpoint": model_endpoint.endpoint.model_copy(
+                    update={"type": endpoint_type}
+                ),
+                "transport": TransportType.HTTP,
+            }
+        )
+        monkeypatch.setattr(Environment.ENDPOINT, "REQUEST_ID_FIELD", None)
+        with patch("aiperf.workers.inference_client.plugins.get_class") as get_class:
+            if strip_payload and endpoint_type != EndpointType.CHAT:
+                with pytest.raises(ValueError, match="requires request payload bytes"):
+                    InferenceClient(
+                        model_endpoint=configured,
+                        service_id="worker-local",
+                        strip_record_payload_bytes=True,
+                    )
+                get_class.assert_not_called()
+            else:
+                client = InferenceClient(
+                    model_endpoint=configured,
+                    service_id="worker-local",
+                    strip_record_payload_bytes=strip_payload,
+                )
+                assert client.strip_record_payload_bytes is strip_payload
+
     @pytest.mark.asyncio
     async def test_send_request_forwards_transport_boundaries(
         self, inference_client, sample_request_info
