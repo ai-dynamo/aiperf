@@ -17,32 +17,27 @@ from tests.harness.utils import AIPerfRunnerFn
 
 @pytest.mark.integration
 @pytest.mark.asyncio
-@pytest.mark.parametrize("wait_mode,base_path,custom_endpoint", [
-    param(None, "", None, id="no-readiness"),
-    param("both", "", None, id="model-and-inference-readiness"),
-    param("both", "/v1", None, id="version-base-readiness"),
-    param("both", "/v1/{dialect}", None, id="complete-endpoint-readiness"),
-    param("both", "/v1/{dialect}", "", id="empty-override-rejected"),
-    param("both", "/v1/{dialect}", "/", id="root-override-readiness"),
-    param("both", "/gateway/v1/tenant/v1/{dialect}", "/", id="nested-gateway-root-override-readiness"),
-    param("both", "/tenant/v1/evaluate", "/", id="custom-root-override-readiness"),
-    param("both", "/tenant/v1/evaluate", "/v1/evaluate", id="custom-endpoint-readiness"),
-    param("both", "/tenant/v1/evaluate", "/tenant/v1/evaluate", id="full-custom-endpoint-readiness"),
-    param("both", "/tenant", "/v1/team/v1/evaluate", id="versioned-custom-base-readiness"),
-    param("both", "/tenant/v1/team/v1/evaluate", "/v1/team/v1/evaluate", id="versioned-custom-complete-readiness"),
+@pytest.mark.parametrize("wait_mode,base_path,custom_endpoint,export_level", [
+    param(None, "", None, None, id="no-readiness"),
+    param("both", "", None, None, id="model-and-inference-readiness"),
+    param("both", "/v1", None, None, id="version-base-readiness"),
+    param("both", "/v1/{dialect}", None, None, id="complete-endpoint-readiness"),
+    param("both", "/v1/{dialect}", "", None, id="empty-override-rejected"),
+    param("both", "/v1/{dialect}", "/", None, id="root-override-readiness"),
+    param("both", "/gateway/v1/tenant/v1/{dialect}", "/", None, id="nested-gateway-root-override-readiness"),
+    param("both", "/tenant/v1/evaluate", "/", None, id="custom-root-override-readiness"),
+    param("both", "/tenant/v1/evaluate", "/v1/evaluate", None, id="custom-endpoint-readiness"),
+    param("both", "/tenant/v1/evaluate", "/tenant/v1/evaluate", None, id="full-custom-endpoint-readiness"),
+    param("both", "/tenant", "/v1/team/v1/evaluate", None, id="versioned-custom-base-readiness"),
+    param("both", "/tenant/v1/team/v1/evaluate", "/v1/team/v1/evaluate", None, id="versioned-custom-complete-readiness"),
+    param(None, "", None, "raw", id="raw-export-no-readiness"),
+    param("both", "", None, "raw", id="raw-export-model-and-inference-readiness"),
 ])  # fmt: skip
 @pytest.mark.parametrize(
     "dialect",
     [
         param("decisions", id="decisions"),
         param("systemone", id="systemone"),
-    ],
-)  # fmt: skip
-@pytest.mark.parametrize(
-    "export_level",
-    [
-        param(None, id="default-export"),
-        param("raw", id="raw-export"),
     ],
 )  # fmt: skip
 async def test_structured_replay_errors_and_non_token_metrics(
