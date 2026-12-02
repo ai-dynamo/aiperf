@@ -271,12 +271,14 @@ class CLIConfig(BaseConfig):
         Field(
             description=(
                 "How readiness probes the endpoint: 'models' checks OpenAI or TypeSafe "
-                "catalogs at /v1/models without an inference request; 'inference' sends "
+                "catalogs at /v1/models without an inference request. If /v1/models "
+                "returns 404, a 2xx GET on the base URL establishes liveness only, "
+                "not model registration. 'inference' sends "
                 "a canned request (one token, or a predicate/noul question for decision "
                 "endpoints). Decision inference probes require HTTP 200 with a matching "
                 "answer and finite probability in [0, 1]; other inference probes accept "
-                "HTTP status < 500 (signed 401/403 fails fast). 'both' checks the catalog "
-                "first, then applies the same inference check."
+                "HTTP status < 500 (signed 401/403 fails fast). 'both' runs the same "
+                "catalog-or-liveness check first, then applies the inference check."
             ),
         ),
         CLIParameter(

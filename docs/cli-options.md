@@ -520,7 +520,7 @@ Timeout in seconds per readiness check and URL/model pair before benchmarking (0
 
 #### `--wait-for-model-mode` `<str>`
 
-How readiness probes the endpoint: 'models' checks OpenAI or TypeSafe catalogs at /v1/models without an inference request; 'inference' sends a canned request (one token, or a predicate/noul question for decision endpoints). Decision inference probes require HTTP 200 with a matching answer and finite probability in [0, 1]; other inference probes accept HTTP status &lt; 500 (signed 401/403 fails fast). 'both' checks the catalog first, then applies the same inference check.
+How readiness probes the endpoint: 'models' checks OpenAI or TypeSafe catalogs at /v1/models without an inference request. If /v1/models returns 404, a 2xx GET on the base URL establishes liveness only, not model registration. 'inference' sends a canned request (one token, or a predicate/noul question for decision endpoints). Decision inference probes require HTTP 200 with a matching answer and finite probability in [0, 1]; other inference probes accept HTTP status &lt; 500 (signed 401/403 fails fast). 'both' runs the same catalog-or-liveness check first, then applies the inference check.
 <br/>_Default: `inference`_
 
 #### `--wait-for-model-interval` `<float>`
@@ -2201,7 +2201,7 @@ Timeout in seconds per readiness check and URL/model pair before benchmarking (0
 
 #### `--wait-for-model-mode` `<str>`
 
-How readiness probes the endpoint: 'models' checks OpenAI or TypeSafe catalogs at /v1/models without an inference request; 'inference' sends a canned request (one token, or a predicate/noul question for decision endpoints). Decision inference probes require HTTP 200 with a matching answer and finite probability in [0, 1]; other inference probes accept HTTP status &lt; 500 (signed 401/403 fails fast). 'both' checks the catalog first, then applies the same inference check.
+How readiness probes the endpoint: 'models' checks OpenAI or TypeSafe catalogs at /v1/models without an inference request. If /v1/models returns 404, a 2xx GET on the base URL establishes liveness only, not model registration. 'inference' sends a canned request (one token, or a predicate/noul question for decision endpoints). Decision inference probes require HTTP 200 with a matching answer and finite probability in [0, 1]; other inference probes accept HTTP status &lt; 500 (signed 401/403 fails fast). 'both' runs the same catalog-or-liveness check first, then applies the inference check.
 <br/>_Default: `inference`_
 
 #### `--wait-for-model-interval` `<float>`
@@ -3877,7 +3877,7 @@ Timeout in seconds per readiness check and URL/model pair before benchmarking (0
 
 #### `--wait-for-model-mode` `<str>`
 
-How readiness probes the endpoint: 'models' checks OpenAI or TypeSafe catalogs at /v1/models without an inference request; 'inference' sends a canned request (one token, or a predicate/noul question for decision endpoints). Decision inference probes require HTTP 200 with a matching answer and finite probability in [0, 1]; other inference probes accept HTTP status &lt; 500 (signed 401/403 fails fast). 'both' checks the catalog first, then applies the same inference check.
+How readiness probes the endpoint: 'models' checks OpenAI or TypeSafe catalogs at /v1/models without an inference request. If /v1/models returns 404, a 2xx GET on the base URL establishes liveness only, not model registration. 'inference' sends a canned request (one token, or a predicate/noul question for decision endpoints). Decision inference probes require HTTP 200 with a matching answer and finite probability in [0, 1]; other inference probes accept HTTP status &lt; 500 (signed 401/403 fails fast). 'both' runs the same catalog-or-liveness check first, then applies the inference check.
 <br/>_Default: `inference`_
 
 #### `--wait-for-model-interval` `<float>`
@@ -6060,7 +6060,7 @@ Timeout in seconds per readiness check and URL/model pair before benchmarking (0
 
 #### `--wait-for-model-mode` `<str>`
 
-How readiness probes the endpoint: 'models' checks OpenAI or TypeSafe catalogs at /v1/models without an inference request; 'inference' sends a canned request (one token, or a predicate/noul question for decision endpoints). Decision inference probes require HTTP 200 with a matching answer and finite probability in [0, 1]; other inference probes accept HTTP status &lt; 500 (signed 401/403 fails fast). 'both' checks the catalog first, then applies the same inference check.
+How readiness probes the endpoint: 'models' checks OpenAI or TypeSafe catalogs at /v1/models without an inference request. If /v1/models returns 404, a 2xx GET on the base URL establishes liveness only, not model registration. 'inference' sends a canned request (one token, or a predicate/noul question for decision endpoints). Decision inference probes require HTTP 200 with a matching answer and finite probability in [0, 1]; other inference probes accept HTTP status &lt; 500 (signed 401/403 fails fast). 'both' runs the same catalog-or-liveness check first, then applies the inference check.
 <br/>_Default: `inference`_
 
 #### `--wait-for-model-interval` `<float>`

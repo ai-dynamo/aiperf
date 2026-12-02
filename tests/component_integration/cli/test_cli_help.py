@@ -27,6 +27,16 @@ def disabled_parameters() -> list[str]:
 
 
 class TestCLIHelp:
+    def test_profile_readiness_help_describes_models_fallback(
+        self, cli: AIPerfCLI
+    ) -> None:
+        result = cli.run_sync("aiperf profile --help")
+        help_text = " ".join(result.stdout.replace("│", " ").split())
+        assert "404" in help_text
+        assert "2xx" in help_text
+        assert "liveness only" in help_text
+        assert "catalog-or-liveness check" in help_text
+
     def test_profile_help_does_not_show_parameters(self, cli: AIPerfCLI):
         """Ensure help text for profile command does not show miscellaneous un-grouped parameters."""
         result = cli.run_sync("aiperf profile -h", assert_success=False)
