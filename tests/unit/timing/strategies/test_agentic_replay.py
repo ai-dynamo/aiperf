@@ -112,6 +112,7 @@ def _make_strategy(
     cfg.agentic_cache_warmup_duration_sec = cache_warmup_duration
     cfg.warmup_requests_per_lane = cache_warmup_requests_per_lane
     issuer = issuer if issuer is not None else AsyncMock()
+    issuer.cancel_paced_sends = MagicMock(return_value=0)
     issuer.replay_gate = MagicMock()
     issuer.replay_gate.completed_prefixes.return_value = ()
     issuer.replay_gate.pending_turns.return_value = ()
@@ -3783,6 +3784,305 @@ async def test_profiling_setup_logs_rootless_lane_count(caplog):
 
     msgs = [r.getMessage() for r in caplog.records]
     assert any("rootless" in m and "1" in m for m in msgs), msgs
+
+
+def _burst_lane_trajectory() -> Trajectory:
+    """Lane 0: live root + one live child (primed at t*) + two children the trace
+    had not started by t* (next_turn_index=0)."""
+    return Trajectory(
+        conversation_id="trace_0",
+        start_turn_index=0,
+        snapshot=TrajectorySnapshot(
+            t_star_ms=0.0,
+            states=(
+                ConversationState(
+                    conversation_id="trace_0",
+                    x_correlation_id="lane-0-root",
+                    next_turn_index=1,
+                ),
+                ConversationState(
+                    conversation_id="trace_0",
+                    x_correlation_id="lane-0-child-live",
+                    next_turn_index=1,
+                    agent_depth=1,
+                    root_correlation_id="lane-0-root",
+                ),
+                ConversationState(
+                    conversation_id="trace_0",
+                    x_correlation_id="lane-0-child-new-a",
+                    next_turn_index=0,
+                    agent_depth=1,
+                    root_correlation_id="lane-0-root",
+                ),
+                ConversationState(
+                    conversation_id="trace_0",
+                    x_correlation_id="lane-0-child-new-b",
+                    next_turn_index=0,
+                    agent_depth=1,
+                    root_correlation_id="lane-0-root",
+                ),
+            ),
+        ),
+    )
+
+
+async def _burst_strategy(
+    *, requests_per_lane: int | None, duration: float | None = None
+) -> tuple[AgenticReplayStrategy, AsyncMock, list[tuple[str, int]]]:
+    """Strategy in the pressure stage whose mocked issuer runs admission and the
+    send pacer exactly where the real issuer does."""
+    strategy, issuer, _, _ = _make_strategy(
+        phase=CreditPhase.WARMUP,
+        trajectories=[_burst_lane_trajectory()],
+        cache_warmup_duration=duration,
+        cache_warmup_requests_per_lane=requests_per_lane,
+    )
+    issuer.set_turn_admission = MagicMock()
+    issuer.set_send_pacer = MagicMock()
+    await strategy.setup_phase()
+    strategy._baseline_correlations.update({"lane-0-root", "lane-0-child-live"})
+    strategy._baseline_warmup_turns.update(
+        {("lane-0-root", 0), ("lane-0-child-live", 0)}
+    )
+    issued: list[tuple[str, int]] = []
+
+    sends: set[asyncio.Task] = set()
+
+    async def paced_send(turn: TurnToSend) -> None:
+        await strategy._pace_burst_send(turn)
+        issued.append((turn.x_correlation_id, turn.turn_index))
+
+    async def issue(turn: TurnToSend) -> bool:
+        # Mirrors the real issuer: admission inline, the send in a task that
+        # waits for the lane slot so the caller never blocks.
+        if strategy._admit_cache_warmup_turn(turn) is TurnAdmission.ADMIT:
+            task = asyncio.ensure_future(paced_send(turn))
+            sends.add(task)
+            task.add_done_callback(sends.discard)
+        return True
+
+    strategy._test_sends = sends
+
+    issuer.issue_credit = AsyncMock(side_effect=issue)
+    issuer.dispatch_child_turn = AsyncMock(side_effect=issue)
+    strategy._accelerated_warmup_started = True
+    return strategy, issuer, issued
+
+
+def _warmup_return(x_correlation_id: str, turn_index: int, *, depth: int = 0) -> Credit:
+    return _make_credit(
+        conversation_id="trace_0",
+        x_correlation_id=x_correlation_id,
+        turn_index=turn_index,
+        num_turns=4,
+        phase=CreditPhase.WARMUP,
+        agent_depth=depth,
+        root_correlation_id=None if depth == 0 else "lane-0-root",
+    )
+
+
+def _lane_slots_held(strategy: AgenticReplayStrategy, lane: int) -> int:
+    """Lane slots held by sent, unreturned pressure turns."""
+    return sum(1 for held in strategy._burst_slot_lane.values() if held == lane)
+
+
+def _assert_lane_slots_full(
+    strategy: AgenticReplayStrategy, lane: int, cap: int
+) -> None:
+    """Every one of the lane's ``cap`` slots is held and none is free."""
+    assert _lane_slots_held(strategy, lane) == cap
+    assert strategy._burst_sem_by_lane[lane].locked()
+
+
+async def _return_credit(strategy: AgenticReplayStrategy, credit: Credit) -> None:
+    """Deliver a warmup return the way the callback handler does."""
+    strategy.observe_credit_return(credit)
+    await strategy._handle_accelerated_warmup_return(credit)
+
+
+@pytest.mark.asyncio
+async def test_cache_pressure_admits_every_state_at_once_and_paces_sends():
+    strategy, _, issued = await _burst_strategy(requests_per_lane=10)
+    trajectory = strategy.conversation_source.trajectories[0]
+
+    await strategy._dispatch_accelerated_trajectory(trajectory, 0)
+    for _ in range(3):
+        await asyncio.sleep(0)
+    # All four first turns are admitted (quota 4 of 10) but only the two
+    # streams the trace had live at t* are sent; the other two wait for a slot.
+    assert strategy._cache_warmup_requests_by_lane[0] == 4
+    _assert_lane_slots_full(strategy, 0, cap=2)
+    assert issued == [("lane-0-root", 1), ("lane-0-child-live", 1)]
+    assert len(strategy._test_sends) == 2
+
+    await _return_credit(strategy, _warmup_return("lane-0-root", 1))
+    for _ in range(3):
+        await asyncio.sleep(0)
+    # The freed slot goes to the next waiting first turn; the root's follow-up
+    # was admitted at return time (quota 5) and now waits for a slot itself.
+    assert issued[2:] == [("lane-0-child-new-a", 0)]
+    assert strategy._cache_warmup_requests_by_lane[0] == 5
+    _assert_lane_slots_full(strategy, 0, cap=2)
+
+    await _return_credit(strategy, _warmup_return("lane-0-child-live", 1, depth=1))
+    for _ in range(3):
+        await asyncio.sleep(0)
+    assert issued[3:] == [("lane-0-child-new-b", 0)]
+    await _return_credit(strategy, _warmup_return("lane-0-child-new-a", 0, depth=1))
+    for _ in range(3):
+        await asyncio.sleep(0)
+    assert issued[4:] == [("lane-0-root", 2)]
+    for task in list(strategy._test_sends):
+        task.cancel()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "requests_per_lane, duration",
+    [
+        pytest.param(10, None, id="count_mode"),
+        pytest.param(None, 5.0, id="duration_mode"),
+    ],
+)  # fmt: skip
+async def test_cache_pressure_installs_admission_and_pacer_in_both_modes(
+    requests_per_lane: int | None, duration: float | None
+):
+    strategy, issuer, _ = await _burst_strategy(
+        requests_per_lane=requests_per_lane, duration=duration
+    )
+
+    issuer.set_turn_admission.assert_called_once_with(strategy._admit_cache_warmup_turn)
+    issuer.set_send_pacer.assert_called_once_with(
+        strategy._pace_burst_send, on_unsent=strategy._on_pressure_turn_unsent
+    )
+
+
+@pytest.mark.asyncio
+async def test_cache_pressure_duration_mode_paces_sends_without_a_quota():
+    strategy, _, issued = await _burst_strategy(requests_per_lane=None, duration=5.0)
+    trajectory = strategy.conversation_source.trajectories[0]
+
+    await strategy._dispatch_accelerated_trajectory(trajectory, 0)
+    for _ in range(3):
+        await asyncio.sleep(0)
+
+    # All four first turns are admitted, and only the lane's two slots send.
+    assert issued == [("lane-0-root", 1), ("lane-0-child-live", 1)]
+    assert len(strategy._test_sends) == 2
+    for task in list(strategy._test_sends):
+        task.cancel()
+
+
+@pytest.mark.asyncio
+async def test_cache_pressure_unsent_turn_frees_its_lane_slot():
+    strategy, issuer, issued = await _burst_strategy(requests_per_lane=10)
+    trajectory = strategy.conversation_source.trajectories[0]
+    on_unsent = issuer.set_send_pacer.call_args.kwargs["on_unsent"]
+
+    await strategy._dispatch_accelerated_trajectory(trajectory, 0)
+    for _ in range(3):
+        await asyncio.sleep(0)
+    assert issued == [("lane-0-root", 1), ("lane-0-child-live", 1)]
+
+    # The issuer reports a turn that took a lane slot but was never sent.
+    unsent = TurnToSend(
+        conversation_id="trace_0",
+        x_correlation_id="lane-0-root",
+        turn_index=1,
+        num_turns=4,
+    )
+    on_unsent(unsent)
+    on_unsent(unsent)
+    for _ in range(3):
+        await asyncio.sleep(0)
+
+    # Exactly one slot came back: one waiting turn is sent, not two.
+    assert issued[2:] == [("lane-0-child-new-a", 0)]
+    _assert_lane_slots_full(strategy, 0, cap=2)
+    for task in list(strategy._test_sends):
+        task.cancel()
+
+
+@pytest.mark.asyncio
+async def test_cache_pressure_unsent_first_turns_reach_the_profiling_handoff():
+    strategy, issuer, issued = await _burst_strategy(
+        requests_per_lane=None, duration=5.0
+    )
+    trajectory = strategy.conversation_source.trajectories[0]
+    on_unsent = issuer.set_send_pacer.call_args.kwargs["on_unsent"]
+
+    await strategy._dispatch_accelerated_trajectory(trajectory, 0)
+    for _ in range(3):
+        await asyncio.sleep(0)
+    assert issued == [("lane-0-root", 1), ("lane-0-child-live", 1)]
+
+    # The duration ends with two first turns still queued behind the lane's
+    # slots; the issuer drops them and reports each one.
+    admitted = [
+        call.args[0]
+        for call in (
+            *issuer.issue_credit.call_args_list,
+            *issuer.dispatch_child_turn.call_args_list,
+        )
+    ]
+    queued = [turn for turn in admitted if turn.turn_index == 0]
+    assert len(queued) == 2
+    for task in list(strategy._test_sends):
+        task.cancel()
+    for turn in queued:
+        on_unsent(turn)
+
+    # Streams with no returned credit would otherwise be missing from profiling.
+    handoff = {
+        (state.x_correlation_id, state.next_turn_index)
+        for state in strategy._build_handoff_states()[0]
+    }
+    assert {("lane-0-child-new-a", 0), ("lane-0-child-new-b", 0)} <= handoff
+
+
+@pytest.mark.asyncio
+async def test_finalize_phase_cancels_paced_sends():
+    strategy, issuer, _ = await _burst_strategy(requests_per_lane=10)
+    issuer.cancel_paced_sends.return_value = 2
+
+    await strategy.finalize_phase()
+
+    issuer.cancel_paced_sends.assert_called_once_with()
+
+
+@pytest.mark.asyncio
+async def test_cache_pressure_quota_is_consumed_in_dispatch_order():
+    strategy, _, issued = await _burst_strategy(requests_per_lane=2)
+    trajectory = strategy.conversation_source.trajectories[0]
+    await strategy._dispatch_accelerated_trajectory(trajectory, 0)
+    for _ in range(3):
+        await asyncio.sleep(0)
+    # The first two states take the quota and are sent; the rest defer into
+    # the profiling handoff exactly as an all-at-once dispatch would.
+    assert issued == [("lane-0-root", 1), ("lane-0-child-live", 1)]
+    assert set(strategy._quota_handoff_turns) == {
+        ("trace_0", "lane-0-child-new-a", 0),
+        ("trace_0", "lane-0-child-new-b", 0),
+    }
+
+
+@pytest.mark.asyncio
+async def test_cache_pressure_slot_is_released_on_every_return():
+    strategy, _, issued = await _burst_strategy(requests_per_lane=10)
+    trajectory = strategy.conversation_source.trajectories[0]
+    await strategy._dispatch_accelerated_trajectory(trajectory, 0)
+    for _ in range(3):
+        await asyncio.sleep(0)
+    _assert_lane_slots_full(strategy, 0, cap=2)
+    # A return the orchestrator intercepts only reaches observe_credit_return.
+    strategy.observe_credit_return(_warmup_return("lane-0-child-live", 1, depth=1))
+    for _ in range(3):
+        await asyncio.sleep(0)
+    _assert_lane_slots_full(strategy, 0, cap=2)  # slot moved to child-new-a
+    assert issued[2:] == [("lane-0-child-new-a", 0)]
+    assert ("lane-0-child-live", 1) not in strategy._burst_slot_lane
+    for task in list(strategy._test_sends):
+        task.cancel()
 
 
 @pytest.mark.asyncio
