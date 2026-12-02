@@ -908,15 +908,21 @@ class TestIssuedAtTimestamp:
 
         slack_ns = 50_000_000 if sys.platform == "win32" else 0  # 50ms on Windows
         # Anchor the clock now: a wall-clock step after fixture setup would put
-        # issued_at_ns and the time.time_ns() bracket in different frames.
-        mock_lifecycle._clock = MonotonicClock()
+        # issued_at_ns and the time.time_ns() bracket in different frames. A
+        # pause between the anchor's two reads moves every derived timestamp
+        # forward by up to anchor_error_ns, so the upper bound allows for it.
+        perf_anchor_ns = time.perf_counter_ns()
+        wall_anchor_ns = time.time_ns()
+        anchor_error_ns = time.perf_counter_ns() - perf_anchor_ns
+        mock_lifecycle._clock = MonotonicClock(perf_anchor_ns, wall_anchor_ns)
         issued: list[int] = []
         for _ in range(2):
             before = time.time_ns()
             await credit_issuer.issue_credit(make_turn())
             after = time.time_ns()
             sent_credit = mock_router.send_credit.call_args.kwargs["credit"]
-            assert (before - slack_ns) <= sent_credit.issued_at_ns <= (after + slack_ns)
+            assert (before - slack_ns) <= sent_credit.issued_at_ns
+            assert sent_credit.issued_at_ns <= after + slack_ns + anchor_error_ns
             issued.append(sent_credit.issued_at_ns)
 
         assert issued[1] >= issued[0]
