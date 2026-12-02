@@ -126,7 +126,11 @@ def test_build_url_dedups_in_custom_endpoint_branch(
     ("base_path", "custom_path", "expected_path"),
     [
         param("/tenant/v1/{endpoint_type}", "/v1/{endpoint_type}/", "/tenant/v1/{endpoint_type}", id="matching-route"),
-        param("/tenant/v1/{endpoint_type}/", "/v1/{endpoint_type}/", "/tenant/v1/{endpoint_type}", id="matching-route-base-slash"),
+        param("/tenant/v1/{endpoint_type}/", "/v1/{endpoint_type}/", "/tenant/v1/{endpoint_type}/", id="matching-route-base-slash"),
+        param("/tenant/v1/evaluate/", "/v1/evaluate/", "/tenant/v1/evaluate/", id="authored-custom-route-slash"),
+        param("/tenant/v1/evaluate/", "/", "/tenant/v1/evaluate/", id="authored-custom-route-slash-only"),
+        param("/tenant/v1/evaluate/", "", "/tenant/v1/evaluate/", id="authored-custom-route-empty-override"),
+        param("/tenant/v1/", "/v1/evaluate/", "/tenant/v1/evaluate/", id="custom-route-api-root-slash"),
         param("/tenant/v1/{endpoint_type}", "/tenant/v1/{endpoint_type}/", "/tenant/v1/{endpoint_type}", id="full-matching-route"),
         param("/tenant", "/v1/{endpoint_type}/", "/tenant/v1/{endpoint_type}/", id="no-overlap-retains-slash"),
         param("/tenant/v1", "/v1/{endpoint_type}/", "/tenant/v1/{endpoint_type}/", id="version-overlap-retains-slash"),

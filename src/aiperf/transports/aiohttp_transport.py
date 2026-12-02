@@ -339,7 +339,7 @@ class AioHttpTransport(BaseTransport):
             raw_base_url = f"http://{raw_base_url}"
 
         split = urlsplit(raw_base_url)
-        base_path = split.path.rstrip("/")
+        base_path = split.path
 
         # Determine the endpoint path component to append.
         # custom_endpoint is checked with `is not None` so that the empty string

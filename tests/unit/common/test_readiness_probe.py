@@ -633,12 +633,17 @@ class _DecisionProbeClient(_FakeMultiClient):
         param("", None, "/v1/{endpoint_type}", id="default-path"),
         param("/v1", None, "/v1/{endpoint_type}", id="version-base"),
         param("/v1/", None, "/v1/{endpoint_type}", id="version-base-slash"),
-        param("/v1/{endpoint_type}/", None, "/v1/{endpoint_type}", id="complete-endpoint"),
+        param("/v1/{endpoint_type}/", None, "/v1/{endpoint_type}/", id="complete-endpoint"),
         param("/gateway", None, "/gateway/v1/{endpoint_type}", id="gateway-prefix"),
         param("/proxy;tenant=blue/", "/decision-probe", "/proxy;tenant=blue/decision-probe", id="custom-path"),
         param("/v1/{endpoint_type}", "/v1/{endpoint_type}", "/v1/{endpoint_type}", id="custom-overlap"),
         param("/tenant/v1/{endpoint_type}", "/v1/{endpoint_type}/", "/tenant/v1/{endpoint_type}", id="trailing-custom-overlap"),
-        param("/tenant/v1/{endpoint_type}/", "/tenant/v1/{endpoint_type}/", "/tenant/v1/{endpoint_type}", id="trailing-custom-full-overlap"),
+        param("/tenant/v1/{endpoint_type}/", "/tenant/v1/{endpoint_type}/", "/tenant/v1/{endpoint_type}/", id="trailing-custom-full-overlap"),
+        param("/tenant/v1/evaluate/", "/v1/evaluate/", "/tenant/v1/evaluate/", id="authored-custom-route-slash"),
+        param("/tenant/v1/evaluate/", "/", "/tenant/v1/evaluate/", id="authored-custom-route-slash-only"),
+        param("/tenant/v1/evaluate/", "", "/tenant/v1/evaluate/", id="authored-custom-route-empty-override"),
+        param("/tenant/v1/", "/v1/evaluate/", "/tenant/v1/evaluate/", id="custom-route-api-root-slash"),
+        param("/tenant/v1/team/v1", "/tenant/v1/team/v1", "/tenant/v1/team/v1", id="ambiguous-catalog-inference-only"),
         param("/tenant", "/v1/{endpoint_type}/", "/tenant/v1/{endpoint_type}/", id="trailing-custom-no-overlap"),
         param("", "", "", id="empty-custom"),
         param("/proxy", "", "/proxy", id="empty-custom-prefix"),
@@ -816,6 +821,8 @@ def test_typesafe_catalog_works_with_model_wait_modes(
             if base_path.endswith("/evaluate") or (custom_endpoint or "").lstrip("/")
             else endpoint_type
         )
+    if base_path.endswith("/{endpoint_type}/"):
+        route += "/"
     assert client.urls == [prefix + "/v1/models"] + (
         [prefix + "/v1/" + route] if mode == "both" else []
     )
@@ -860,6 +867,37 @@ def test_decision_catalog_paths(
     assert readiness_probe._decision_catalog_paths(
         base_path, endpoint_type, custom_endpoint
     ) == (models_path, fallback_path)
+
+
+@pytest.mark.parametrize("endpoint_type", ["decisions", "systemone"])
+@pytest.mark.parametrize("mode", ["models", "both"])
+@pytest.mark.parametrize("trailing_slash", ["", "/"])
+def test_ambiguous_complete_custom_catalog_requires_api_relative_override(
+    monkeypatch: pytest.MonkeyPatch,
+    endpoint_type: str,
+    mode: str,
+    trailing_slash: str,
+) -> None:
+    client = _FakeMultiClient()
+    monkeypatch.setattr(
+        "aiperf.transports.aiohttp_client.AioHttpClient", lambda **kwargs: client
+    )
+    path = "/tenant/v1/team/v1" + trailing_slash
+    with pytest.raises(ValueError, match="service base.*API-relative"):
+        asyncio.run(
+            readiness_probe.wait_for_endpoint(
+                urls=["http://server" + path],
+                model_names=["served-model"],
+                mode=mode,
+                endpoint_type=endpoint_type,
+                custom_endpoint=path,
+                timeout_s=1.0,
+                interval_s=0.1,
+                headers={},
+                signer=None,
+            )
+        )
+    assert client.urls == []
 
 
 @pytest.mark.parametrize("full_custom_path", [False, True])
