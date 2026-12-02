@@ -613,13 +613,7 @@ class TrajectorySource(ConversationSource):
         return Trajectory(conversation_id=cid, start_turn_index=k_i)
 
     def _legacy_start_candidates(self, meta) -> list[int]:
-        """Warmup turns ``k`` a timestamp-less trace can start a lane at (profiling resumes at ``k + 1``).
-
-        For n<=1 there is no profile turn at all. For n==2 only k=0 leaves a profile turn (turn 1). For n>=3 the
-        range is [int(start_min_ratio * n), int(start_max_ratio * n)], capped at n-2 so k+1 < n always holds (avoids
-        the immediate-recycle pathology where PROFILING resume index == num_turns and the trajectory dies on its
-        first credit). The lower bound is also clamped to n-2.
-        """
+        """Warmup turns ``k`` a timestamp-less trace can start a lane at (profiling resumes at ``k + 1``)."""
         n = len(meta.turns)
         if n <= 1:
             return []
