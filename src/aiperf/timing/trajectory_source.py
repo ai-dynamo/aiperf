@@ -899,6 +899,16 @@ class TrajectorySource(ConversationSource):
 
         for runtime in branch_runtimes:
             start_ts = runtime.start_timestamp_ms
+            # A root that still has to send the spawning turn starts the branch
+            # itself; seeding the children too would run them twice. This also
+            # covers a snapshot taken at the timestamp the spawning turn and the
+            # branch start share.
+            if (
+                runtime.spawning_turn_index is not None
+                and root_next_idx is not None
+                and root_next_idx <= runtime.spawning_turn_index
+            ):
+                continue
             if start_ts is not None and t_star_ms < start_ts:
                 spawn_ts = (
                     _turn_timestamp_ms(root_meta, runtime.spawning_turn_index)
@@ -909,10 +919,6 @@ class TrajectorySource(ConversationSource):
                     runtime.spawning_turn_index is None
                     or spawn_ts is None
                     or t_star_ms < spawn_ts
-                    or (
-                        root_next_idx is not None
-                        and root_next_idx <= runtime.spawning_turn_index
-                    )
                 )
                 if spawn_turn_not_completed:
                     continue

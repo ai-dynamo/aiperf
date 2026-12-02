@@ -9,12 +9,19 @@ import pytest
 from pydantic import ValidationError
 from pytest import param
 
-from aiperf.common.enums import AgenticReplayLifecycle, TrajectoryStartWeighting
+from aiperf.common.enums import (
+    AgenticReplayLifecycle,
+    ConversationBranchMode,
+    PrerequisiteKind,
+    TrajectoryStartWeighting,
+)
 from aiperf.common.models import (
+    ConversationBranchInfo,
     ConversationMetadata,
     DatasetMetadata,
     Turn,
     TurnMetadata,
+    TurnPrerequisite,
 )
 from aiperf.common.scenario.base import EmptyTracePoolError
 from aiperf.config.phases import ConcurrencyPhase
@@ -284,6 +291,61 @@ def test_timestamped_traces_start_at_a_recorded_request():
     assert _share(src, "many") == pytest.approx(9 / 12, abs=0.02)
     recorded = {0.0, 1_000.0, 2_000.0, *(float(t) for t in range(0, 9_000, 1_000))}
     assert {t.snapshot.t_star_ms for t in src.trajectories} <= recorded
+
+
+def test_weighted_start_at_a_spawning_turn_leaves_its_branch_to_the_root():
+    branch_id = "trace:spawn:agent_0"
+    child_id = "trace::sa:agent_0"
+    md = DatasetMetadata(
+        conversations=[
+            ConversationMetadata(
+                conversation_id="trace",
+                turns=[
+                    TurnMetadata(timestamp_ms=0.0, max_tokens=100),
+                    TurnMetadata(
+                        timestamp_ms=12_000.0, max_tokens=100, branch_ids=[branch_id]
+                    ),
+                    TurnMetadata(
+                        timestamp_ms=20_000.0,
+                        max_tokens=100,
+                        prerequisites=[
+                            TurnPrerequisite(
+                                kind=PrerequisiteKind.SPAWN_JOIN, branch_id=branch_id
+                            )
+                        ],
+                    ),
+                ],
+                branches=[
+                    ConversationBranchInfo(
+                        branch_id=branch_id,
+                        child_conversation_ids=[child_id],
+                        mode=ConversationBranchMode.SPAWN,
+                        start_timestamp_ms=12_000.0,
+                    )
+                ],
+            ),
+            ConversationMetadata(
+                conversation_id=child_id,
+                turns=[
+                    TurnMetadata(timestamp_ms=12_000.0, max_tokens=100),
+                    TurnMetadata(timestamp_ms=14_000.0, max_tokens=100),
+                ],
+                is_root=False,
+                agent_depth=1,
+                parent_conversation_id="trace",
+            ),
+        ],
+        sampling_strategy=DatasetSamplingStrategy.SEQUENTIAL,
+    )
+    src = _source(md, concurrency=200)
+    at_the_spawning_turn = [
+        t.snapshot for t in src.trajectories if t.snapshot.t_star_ms == 12_000.0
+    ]
+    assert at_the_spawning_turn
+    for snapshot in at_the_spawning_turn:
+        assert [(s.conversation_id, s.next_turn_index) for s in snapshot.states] == [
+            ("trace", 1)
+        ]
 
 
 def test_output_tokens_of_timestamped_traces_sums_the_output_of_the_requests_in_the_window():
