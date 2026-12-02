@@ -312,21 +312,22 @@ class TestInferenceClient:
         monkeypatch: pytest.MonkeyPatch,
     ) -> None:
         inference_client.model_endpoint.models.models = [
-            ModelInfo(name="primary"),
-            ModelInfo(name="secondary"),
+            ModelInfo(name="configured-primary"),
+            ModelInfo(name="authored-secondary"),
+            ModelInfo(name="sent-model"),
         ]
-        inference_client.model_endpoint.endpoint.extra = {"model": "primary"}
+        inference_client.model_endpoint.endpoint.extra = {"model": "sent-model"}
         inference_client.endpoint = ChatEndpoint(inference_client.model_endpoint)
         sample_request_info.model_endpoint = inference_client.model_endpoint
         sample_request_info.turns = [
             Turn(
-                model="secondary",
+                model="authored-secondary",
                 raw_messages=[{"role": "user", "content": "actual request"}],
             )
         ]
-        sample_request_info.tokenizer_model_name = "primary"
+        sample_request_info.tokenizer_model_name = "configured-primary"
         payload = inference_client.endpoint.format_payload(sample_request_info)
-        assert payload["model"] == "primary"
+        assert payload["model"] == "sent-model"
         authored_turn = sample_request_info.turns[0].model_copy(
             update={"raw_payload": payload}
         )
@@ -347,7 +348,7 @@ class TestInferenceClient:
             try:
                 entry = client.get_payload_turn("session", 0)
                 assert entry is not None
-                assert entry.model == "primary"
+                assert entry.model == "sent-model"
                 sample_request_info.turns = [
                     Turn(model=entry.model)
                     if pre_encoded
@@ -369,8 +370,8 @@ class TestInferenceClient:
                     inference_client.transport.send_request.call_args.kwargs["payload"]
                     == entry.payload_bytes
                 )
-                assert record.model_name == "primary"
-                assert authored_turn.model == "secondary"
+                assert record.model_name == "sent-model"
+                assert authored_turn.model == "authored-secondary"
             finally:
                 client.close()
         finally:
@@ -652,8 +653,11 @@ class TestInferenceClient:
 
     @pytest.mark.parametrize("tokenizer_model", [None, "test-model"])
     def test_finalize_request_record_strips_without_decoding(
-        self, inference_client, sample_request_info, tokenizer_model
-    ):
+        self,
+        inference_client: InferenceClient,
+        sample_request_info: RequestInfo,
+        tokenizer_model: str | None,
+    ) -> None:
         """Stripping keeps the worker-provided count and never decodes bytes."""
         inference_client.strip_record_payload_bytes = True
         sample_request_info.tokenizer_model_name = tokenizer_model
