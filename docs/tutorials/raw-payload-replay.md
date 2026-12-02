@@ -150,10 +150,10 @@ For non-standard APIs where no built-in endpoint matches, use `--endpoint-type r
 
 | Option | Required | Default | Description |
 |--------|----------|---------|-------------|
-| `--input-file` | Yes | -- | Path to a JSONL file or directory of JSONL files |
+| `--input-file` | Yes | -- | Path to an InputsFile JSON file for structured decision replay, or a JSONL file or directory of JSONL files for chat replay |
 | `--model` | Yes | -- | Model name (e.g., `Qwen/Qwen3-0.6B`) |
 | `--endpoint-type` | No | `chat` | Match the payload and response schema; `raw` is available for non-standard APIs |
-| `--custom-dataset-type` | No | Auto-detected | Set to `raw_payload` to force this loader |
+| `--custom-dataset-type` | No | Auto-detected | Use `inputs_json` for structured decision replay or `raw_payload` for the chat JSONL workflow |
 | `--streaming` | No | `false` | Enable streaming responses |
 | `--url` | No | `localhost:8000` | Server base URL or a supported full endpoint URL; `raw` requires the full path |
 | `--concurrency` | No | -- | Number of concurrent users |
