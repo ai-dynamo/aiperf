@@ -1730,6 +1730,8 @@ def test_systemone_structured_score_labels_preserve_json_types(
         param(b'["low","high"]', b'["high","low"]', False, id="array-order"),
         param(b'{"blocked":true}', b'{"blocked":1}', False, id="boolean-number"),
         param(b'{"blocked":1}', b'{"blocked":true}', False, id="number-boolean"),
+        param(b'{"threshold":1}', b'{"threshold":1.0000000000000001}', True, id="decoded-binary64-number"),
+        param(b'{"threshold":"1"}', b'{"threshold":"1.0000000000000001"}', False, id="exact-decimal-string"),
     ],
 )  # fmt: skip
 def test_systemone_deep_score_rubric_uses_iterative_json_comparison(
