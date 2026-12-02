@@ -82,7 +82,7 @@ class InferenceResultParser(CommunicationMixin):
         self.tokenizers: dict[str, Tokenizer] = {}
         self._tokenizers_by_source: dict[tuple[str, bool, str, bool], Tokenizer] = {}
         self._tokenizer_failures: OrderedDict[
-            tuple[str, bool, str, bool], tuple[float, str, str | None]
+            tuple[str, bool, str, bool], tuple[float, str, str | None, ErrorDetails]
         ] = OrderedDict()
         self._unmapped_tokenizer_warning_emitted = False
         # Spec-decode detection problems already warned about this run; see
@@ -206,9 +206,13 @@ class InferenceResultParser(CommunicationMixin):
             return self._tokenizers_by_source[key]
         failure = self._tokenizer_failures.get(key)
         if failure is not None:
-            expires_at, message, tokenizer_name = failure
+            expires_at, message, tokenizer_name, error_details = failure
             if monotonic() < expires_at:
-                raise TokenizerError(message, tokenizer_name=tokenizer_name)
+                raise TokenizerError(
+                    message,
+                    tokenizer_name=tokenizer_name,
+                    error_details=error_details.model_copy(deep=True),
+                )
             del self._tokenizer_failures[key]
         try:
             tokenizer = await asyncio.to_thread(
@@ -224,6 +228,7 @@ class InferenceResultParser(CommunicationMixin):
                 monotonic() + _TOKENIZER_FAILURE_TTL_SECONDS,
                 str(error),
                 error.tokenizer_name,
+                ErrorDetails.from_exception(error),
             )
             if len(self._tokenizer_failures) > _TOKENIZER_FAILURE_CACHE_MAX_SIZE:
                 self._tokenizer_failures.popitem(last=False)

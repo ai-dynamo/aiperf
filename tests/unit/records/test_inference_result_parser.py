@@ -560,6 +560,66 @@ async def test_tokenizer_load_failure_does_not_reload_within_same_parse(
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("explicit_cause", [False, True])
+async def test_tokenizer_cooldown_preserves_first_record_cause_details(
+    inference_result_parser: InferenceResultParser,
+    monkeypatch: pytest.MonkeyPatch,
+    explicit_cause: bool,
+) -> None:
+    parser = inference_result_parser
+    parser.disable_tokenization = False
+    parser.run.cfg.tokenizer = TokenizerConfig()
+    parser.endpoint.extract_response_data = MagicMock(
+        return_value=[make_parsed_response()]
+    )
+
+    def fail_load(source: str, **_: object) -> None:
+        try:
+            raise OSError("repository unavailable")
+        except OSError as cause:
+            if explicit_cause:
+                raise TokenizerError("load failed", tokenizer_name=source) from cause
+            raise TokenizerError("load failed", tokenizer_name=source)  # noqa: B904
+
+    factory = MagicMock(side_effect=fail_load)
+    monkeypatch.setattr(
+        "aiperf.records.inference_result_parser.Tokenizer.from_pretrained", factory
+    )
+    clock = MagicMock(return_value=100.0)
+    monkeypatch.setattr("aiperf.records.inference_result_parser.monotonic", clock)
+
+    async def parse_failure() -> ErrorDetails:
+        info = create_test_request_info()
+        info.payload_bytes = b'{"messages":[{"role":"user","content":"input"}]}'
+        result = await parser.parse_request_record(
+            RequestRecord(
+                request_info=info,
+                model_name="fleet/serving-alias",
+                status=200,
+                timestamp_ns=1,
+                start_perf_ns=10,
+                end_perf_ns=30,
+                responses=[TextResponse(perf_ns=20, text="answer")],
+            )
+        )
+        assert result.request.error is not None
+        return result.request.error
+
+    initial = await parse_failure()
+    expected = initial.model_dump()
+    initial.cause_chain.append("mutated")
+    cooled = await parse_failure()
+
+    assert cooled.model_dump() == expected
+    assert cooled.cause_chain == ["TokenizerError", "OSError"]
+    factory.assert_called_once()
+    clock.return_value = 101.0
+    retried = await parse_failure()
+    assert retried.model_dump() == expected
+    assert factory.call_count == 2
+
+
+@pytest.mark.asyncio
 @pytest.mark.parametrize(
     "config_update,second_source,expected_loads",
     [
@@ -664,7 +724,9 @@ async def test_tokenizer_failure_cache_is_bounded_and_retains_only_error_data(
         expires_at == 101.0
         and message == "repository unavailable"
         and isinstance(name, str)
-        for expires_at, message, name in parser._tokenizer_failures.values()
+        and isinstance(details, ErrorDetails)
+        and details.cause_chain == ["TokenizerError"]
+        for expires_at, message, name, details in parser._tokenizer_failures.values()
     )
     with pytest.raises(TokenizerError):
         await parser.get_tokenizer("fleet/0")
