@@ -12,6 +12,8 @@ import itertools
 import warnings
 from typing import TYPE_CHECKING, Any
 
+from aiperf.config.loader.normalizers import normalize_dataset_shorthand
+
 if TYPE_CHECKING:
     from aiperf.config.sweep.config import SweepVariation
 
@@ -496,8 +498,13 @@ def _set_nested_value(data: dict, path: str, value: Any) -> None:
     ``profiling`` exists, fall back to the unique profiling-kind phase.
     Legacy pre-kind configs with exactly one non-warmup phase keep the
     old recipe-friendly fallback. See ``_find_phase_or_recipe_alias``.
+
+    Dataset paths promote the singular ``dataset:`` shorthand to the same
+    named list used by BenchmarkConfig before resolving the dataset name.
     """
     keys = path.split(".")
+    if keys[0] == "datasets":
+        normalize_dataset_shorthand(data)
     current: Any = data
     for i, key in enumerate(keys[:-1]):
         if isinstance(current, list) and _is_named_dict_list(current):
