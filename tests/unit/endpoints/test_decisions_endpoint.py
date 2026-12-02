@@ -88,6 +88,28 @@ def test_raw_header_validation_does_not_copy_payload(case: DecisionCase) -> None
     assert copied["questions"] is not body["questions"]
 
 
+@pytest.mark.parametrize("valid_current", [True, False])
+def test_raw_header_validation_uses_current_turn(
+    case: DecisionCase, valid_current: bool
+) -> None:
+    endpoint, body, _ = case
+    invalid = {**body, "model": ""}
+    info = create_request_info(
+        endpoint.model_endpoint,
+        turns=[
+            Turn(raw_payload=invalid if valid_current else body),
+            Turn(raw_payload=body if valid_current else invalid),
+        ],
+    )
+    if valid_current:
+        assert endpoint.get_endpoint_headers(info) == {}
+    else:
+        with pytest.raises(ValueError, match="Explicit model is required"):
+            endpoint.get_endpoint_headers(info)
+    with pytest.raises(ValueError, match="exactly one raw payload"):
+        endpoint.format_payload(info)
+
+
 def test_structured_response_is_not_text_and_usage_unknown(case: DecisionCase) -> None:
     endpoint, _, body = case
     parsed = endpoint.parse_response(create_mock_response(json_data=body))

@@ -172,10 +172,10 @@ class _DecisionEndpoint(BaseEndpoint):
         """Validate mmap/raw requests too: these bypass format_payload on send."""
         if (
             request_info.payload_bytes is None
-            and len(request_info.turns) == 1
-            and request_info.turns[0].raw_payload is not None
+            and request_info.turns
+            and request_info.turns[-1].raw_payload is not None
         ):
-            self._validate_request(request_info.turns[0].raw_payload)
+            self._validate_request(request_info.turns[-1].raw_payload)
         else:
             self.format_payload(request_info)
         return super().get_endpoint_headers(request_info)
