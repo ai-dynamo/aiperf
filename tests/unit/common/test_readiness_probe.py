@@ -840,6 +840,8 @@ def test_typesafe_catalog_works_with_model_wait_modes(
         param("/tenant/v1/{endpoint_type}", "", "/tenant/v1/models", "/tenant", id="empty-override"),
         param("/gateway/v1/tenant/v1", "/", "/gateway/v1/tenant/v1/models", "/gateway/v1/tenant", id="nested-explicit-version-ending-route"),
         param("/tenant", "/v1/team/v1/evaluate", "/tenant/v1/models", "/tenant", id="api-relative-base"),
+        param("", "/v1/team/v1/evaluate", "/v1/models", "", id="api-relative-origin"),
+        param("/gateway/tenant", "/v1/team/v1/evaluate", "/gateway/tenant/v1/models", "/gateway/tenant", id="api-relative-qualified-service-base"),
         param("/tenant/v1/team/v1/evaluate", "/v1/team/v1/evaluate", "/tenant/v1/models", "/tenant", id="api-relative-complete"),
         param("/tenant", "/team/v1/evaluate", "/tenant/team/v1/models", "/tenant/team", id="relative-version-base"),
         param("/tenant/team/v1/evaluate", "/team/v1/evaluate", "/tenant/team/v1/models", "/tenant/team", id="relative-version-complete"),
@@ -901,6 +903,32 @@ def test_ambiguous_complete_custom_catalog_requires_api_relative_override(
                 mode=mode,
                 endpoint_type=endpoint_type,
                 custom_endpoint=path,
+                timeout_s=1.0,
+                interval_s=0.1,
+                headers={},
+                signer=None,
+            )
+        )
+    assert client.urls == []
+
+
+@pytest.mark.parametrize("endpoint_type", ["decisions", "systemone"])
+@pytest.mark.parametrize("base_path,custom_endpoint", [
+    param("", "/tenant/v1/team/v1/evaluate", id="origin-qualified-custom"),
+    param("/gateway", "tenant/v1/team/v1/evaluate", id="prefixed-relative-qualified-custom"),
+])  # fmt: skip
+def test_ambiguous_qualified_custom_catalog_rejected_before_http(
+    endpoint_type: str, base_path: str, custom_endpoint: str
+) -> None:
+    client = _FakeMultiClient()
+    with pytest.raises(ValueError, match="service base.*API-relative"):
+        asyncio.run(
+            readiness_probe._wait_models(
+                client=cast(Any, client),
+                url="http://server" + base_path,
+                model_name="served-model",
+                endpoint_type=endpoint_type,
+                custom_endpoint=custom_endpoint,
                 timeout_s=1.0,
                 interval_s=0.1,
                 headers={},
