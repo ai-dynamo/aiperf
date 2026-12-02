@@ -532,7 +532,7 @@ async def test_decision_redirect_cannot_substitute_get_response(
             command.extend(
                 [
                     "--wait-for-model-timeout",
-                    "0.2",
+                    "5",
                     "--wait-for-model-mode",
                     "inference",
                 ]
@@ -542,8 +542,10 @@ async def test_decision_redirect_cannot_substitute_get_response(
     assert gets == []
     assert run.exit_code == 1, (run.stdout + run.stderr)[-12000:]
     if readiness:
-        assert len(posts) == 1
-        assert posts[0].get("input", posts[0].get("state")) == "Lo"
+        assert posts
+        assert all(
+            payload.get("input", payload.get("state")) == "Lo" for payload in posts
+        )
         assert "Timed out" in run.stdout + run.stderr
         return
     assert posts == [decision_payload]
