@@ -795,6 +795,7 @@ class TestNestedCacheWriteUsage:
             param({"input_tokens_details": None}, None, id="null-details"),
             param({"input_tokens_details": []}, None, id="malformed-details"),
             param({"prompt_tokens_details": {"cache_write_tokens": 1}, "input_tokens_details": {"cache_write_tokens": 2}}, 1, id="prompt-alias-first"),
+            param({"prompt_tokens_details": {"cache_write_tokens": -1}, "input_tokens_details": {"cache_write_tokens": 7}, "cache_creation_input_tokens": 9}, 9, id="invalid-first-nested-falls-back-to-legacy"),
             param({"input_tokens_details": {"cache_write_tokens": 0}, "cache_creation_input_tokens": 9}, 0, id="zero-beats-legacy"),
             param({"input_tokens_details": {"cache_write_tokens": 7}, "cache_creation_input_tokens": 9}, 7, id="nested-beats-anthropic"),
             param({"input_tokens_details": {"cache_write_tokens": 7}, "cacheWriteInputTokens": 9}, 7, id="nested-beats-bedrock"),
