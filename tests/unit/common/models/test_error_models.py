@@ -100,6 +100,31 @@ def test_non_tokenizer_error_does_not_use_snapshot_attribute() -> None:
     assert details.details == {"operation": "ordinary"}
 
 
+def test_tokenizer_error_snapshot_restores_only_diagnostic_fields() -> None:
+    snapshot = ErrorDetails(
+        code=503,
+        type="TokenizerError",
+        message="load failed",
+        cause="OSError('unavailable')",
+        cause_chain=["TokenizerError", "OSError"],
+        local_context=object(),
+    )
+
+    restored = ErrorDetails.from_exception(
+        TokenizerError("load failed", error_details=snapshot), operation="current"
+    )
+
+    assert restored.model_dump() == {
+        "code": 503,
+        "type": "TokenizerError",
+        "message": "load failed",
+        "cause": "OSError('unavailable')",
+        "cause_chain": ["TokenizerError", "OSError"],
+        "details": {"operation": "current"},
+    }
+    assert restored.model_dump_json()
+
+
 def test_tokenizer_error_snapshot_preserves_error_details_subclass() -> None:
     class DerivedErrorDetails(ErrorDetails):
         pass
