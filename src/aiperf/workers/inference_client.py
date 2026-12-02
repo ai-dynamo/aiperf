@@ -113,18 +113,6 @@ class InferenceClient(AIPerfLifecycleMixin):
         )
         # Multipart bodies are form data, not JSON, so they are sent unchanged.
         self._request_id_field = Environment.ENDPOINT.REQUEST_ID_FIELD
-        metadata = plugins.get_endpoint_metadata(model_endpoint.endpoint.type)
-        if metadata.requires_request_payload:
-            if self._request_id_field:
-                raise ValueError(
-                    f"Endpoint type '{model_endpoint.endpoint.type}' requires exact payload replay. "
-                    "Unset AIPERF_ENDPOINT_REQUEST_ID_FIELD to prevent request-ID body injection."
-                )
-            if strip_record_payload_bytes:
-                raise ValueError(
-                    f"Endpoint type '{model_endpoint.endpoint.type}' requires request payload bytes "
-                    "for response validation; strip_record_payload_bytes must be false."
-                )
         if self._request_id_field and self._is_multipart:
             self.warning(
                 f"AIPERF_ENDPOINT_REQUEST_ID_FIELD={self._request_id_field!r} is ignored: "
