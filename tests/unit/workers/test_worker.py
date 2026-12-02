@@ -1687,6 +1687,14 @@ class TestFinalizeSessionResponseChaining:
             == original
         )
         assert record.error is not None
+        diagnostic = (
+            "upstream unavailable"
+            if failure == "transport-error"
+            else "object has no attribute"
+            if failure == "malformed-chat"
+            else failure
+        )
+        assert diagnostic in record.error.message
         if failure == "transport-error":
             assert record.error is transport_error
         assert sample_credit_context.error is record.error
@@ -1702,6 +1710,7 @@ class TestFinalizeSessionResponseChaining:
         ) == (1, 0, 1)
         returned.assert_awaited_once()
         assert returned.call_args.args[0].error == str(record.error)
+        assert diagnostic in returned.call_args.args[0].error
         assert returned.call_args.args[0].ended_on_truncation is False
         assert returned.call_args.args[0].transport_eof_perf_ns is None
 
