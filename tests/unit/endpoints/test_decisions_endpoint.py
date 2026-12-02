@@ -750,6 +750,9 @@ def test_image_request_fields_rejected_before_dispatch(
     [
         param("Useful?", True, id="string"),
         param([{"type": "input_text", "text": "Useful?"}], True, id="text-parts"),
+        param([{"text": "Useful?"}], True, id="default-text-part"),
+        param([{"type": None, "text": "Useful?"}], False, id="null-part-type"),
+        param([{"type": "unknown", "text": "Useful?"}], False, id="unknown-part-type"),
         param([{"type": "input_json", "data": {"urgent": True}}], True, id="json-object"),
         param([{"type": "input_json", "data": [{"urgent": True}]}], True, id="json-objects"),
         param([{"type": "input_json", "data": []}], True, id="empty-json-objects"),
@@ -814,6 +817,7 @@ def test_openai_question_cache_breakpoints_rejected_before_dispatch(
 
 
 @pytest.mark.parametrize("preformatted", [False, True])
+@pytest.mark.parametrize("explicit_type", [False, True])
 @pytest.mark.parametrize(
     "marker,valid",
     [
@@ -830,7 +834,7 @@ def test_openai_question_cache_breakpoints_rejected_before_dispatch(
     ],
 )  # fmt: skip
 def test_openai_shared_input_cache_breakpoint_validation(
-    marker: Any, valid: bool, preformatted: bool
+    marker: Any, valid: bool, preformatted: bool, explicit_type: bool
 ) -> None:
     endpoint = OpenAIDecisionsEndpoint(create_model_endpoint("decisions"))
     body = {
@@ -840,7 +844,7 @@ def test_openai_shared_input_cache_breakpoint_validation(
                 "role": "user",
                 "content": [
                     {
-                        "type": "input_text",
+                        **({"type": "input_text"} if explicit_type else {}),
                         "text": "evidence",
                         "prompt_cache_breakpoint": marker,
                     }

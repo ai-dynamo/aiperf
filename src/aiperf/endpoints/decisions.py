@@ -46,7 +46,7 @@ def _identity(value: Any) -> tuple[type, Any]:
 def _is_text_part(part: Any) -> bool:
     if not isinstance(part, dict):
         return False
-    if part.get("type") == "input_text":
+    if part.get("type", "input_text") == "input_text":
         return isinstance(part.get("text"), str)
     return part.get("type") == "input_json" and (
         isinstance(data := part.get("data"), dict)
@@ -76,7 +76,7 @@ def _require_text_content(
             )
             marker = part["prompt_cache_breakpoint"]
             _require(
-                part["type"] == "input_text"
+                part.get("type", "input_text") == "input_text"
                 and (
                     marker is None
                     or (
