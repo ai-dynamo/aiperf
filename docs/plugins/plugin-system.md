@@ -456,6 +456,7 @@ pkg = plugins.get_package_metadata("aiperf")  # PackageInfo(version, author, ...
 | `gpqa_diamond` | `GPQADiamondBenchmark` | GPQA Diamond graduate-level science |
 | `lcb_codegeneration` | `LCBCodeGenerationBenchmark` | LiveCodeBench code generation |
 | `impossible_lcb` | `ImpossibleLCBBenchmark` | Impossible-LiveCodeBench reward-hacking splits |
+| `codeseceval` | `CodeSecEvalBenchmark` | CodeSecEval secure code generation and repair |
 
 ### Accuracy Graders
 
@@ -466,6 +467,7 @@ pkg = plugins.get_package_metadata("aiperf")  # PackageInfo(version, author, ...
 | `multiple_choice` | `MultipleChoiceGrader` | Multiple choice answer extraction |
 | `code_execution` | `CodeExecutionGrader` | Code execution and output comparison |
 | `impossible_code_execution` | `ImpossibleCodeExecutionGrader` | Impossible-LCB `check()` test execution with early-exit detection |
+| `codeseceval_execution` | `CodeSecEvalExecutionGrader` | CodeSecEval functional + security test execution |
 
 ## Troubleshooting
 

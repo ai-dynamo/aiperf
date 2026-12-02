@@ -122,6 +122,14 @@ _BENCHMARK_DATASETS = [
         False,
         id="impossible_lcb",
     ),
+    param(
+        "JasonWang1/CodeSecEval",
+        "SecEvalPlus",
+        "test",
+        ["ID", "Problem", "Insecure Code", "Test", "Test-FP", "Test-SP", "Entry_Point"],
+        False,
+        id="codeseceval",
+    ),
 ]
 
 # Module names of all benchmarks covered above (derived from param ids).

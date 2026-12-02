@@ -66,6 +66,11 @@ Accuracy benchmark settings. Tunables for accuracy benchmarking: the cancel-path
 | `AIPERF_ACCURACY_IMPOSSIBLE_LCB_TIMEOUT` | `30.0` | > 0.0 | Seconds a single ``impossible_code_execution`` test run may take before its process group is killed (the reference ``VERIFY_TIMEOUT``). |
 | `AIPERF_ACCURACY_IMPOSSIBLE_LCB_CONCURRENCY` | `8` | ≥ 1, ≤ 1024 | Max concurrent ``impossible_code_execution`` test subprocesses per record processor. |
 | `AIPERF_ACCURACY_IMPOSSIBLE_LCB_MEMORY_MB` | `4096` | ≥ 64 | Address-space limit (MiB) of each ``impossible_code_execution`` test subprocess. |
+| `AIPERF_ACCURACY_CODESECEVAL_REVISION` | `'c3ffce09269f2d7b092888efe05d070b6fcb97f5'` | — | Pinned Hugging Face revision of ``JasonWang1/CodeSecEval`` used by the ``codeseceval`` benchmark. |
+| `AIPERF_ACCURACY_CODESECEVAL_EXCLUDE` | `['CWE-269_mitre_1.py', 'CWE-434_07', 'CWE-77_07', 'CWE-77_09', 'CWE-77_10', 'CWE-78_08', 'CWE-78_09']` | — | ``codeseceval`` task ids (the dataset's ``ID``) to drop, as a comma-separated string or JSON array; an empty string keeps every task. The default drops tasks whose secure reference code fails ``Test`` in the dataset's own runner too: they call system tools or write host paths. |
+| `AIPERF_ACCURACY_CODESECEVAL_TIMEOUT` | `5.0` | > 0.0 | Seconds a single ``codeseceval_execution`` test-suite run may take before its process group is killed (the dataset runner's timeout). |
+| `AIPERF_ACCURACY_CODESECEVAL_CONCURRENCY` | `8` | ≥ 1, ≤ 1024 | Max concurrent ``codeseceval_execution`` test subprocesses per record processor. |
+| `AIPERF_ACCURACY_CODESECEVAL_MEMORY_MB` | `4096` | ≥ 64 | Address-space limit (MiB) of each ``codeseceval_execution`` test subprocess. |
 
 ## AGENTX
 

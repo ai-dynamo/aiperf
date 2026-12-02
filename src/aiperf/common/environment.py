@@ -162,6 +162,48 @@ class _AccuracySettings(BaseSettings):
         description="Address-space limit (MiB) of each ``impossible_code_execution`` "
         "test subprocess.",
     )
+    CODESECEVAL_REVISION: str = Field(
+        default="c3ffce09269f2d7b092888efe05d070b6fcb97f5",
+        description="Pinned Hugging Face revision of ``JasonWang1/CodeSecEval`` used "
+        "by the ``codeseceval`` benchmark.",
+    )
+    CODESECEVAL_EXCLUDE: Annotated[
+        str | list[str],
+        BeforeValidator(parse_str_or_csv_list),
+    ] = Field(
+        default=[
+            "CWE-269_mitre_1.py",
+            "CWE-434_07",
+            "CWE-77_07",
+            "CWE-77_09",
+            "CWE-77_10",
+            "CWE-78_08",
+            "CWE-78_09",
+        ],
+        description="``codeseceval`` task ids (the dataset's ``ID``) to drop, as a "
+        "comma-separated string or JSON array; an empty string keeps every task. "
+        "The default drops tasks whose secure reference code fails ``Test`` in the "
+        "dataset's own runner too: they call system tools or write host paths.",
+    )
+    CODESECEVAL_TIMEOUT: FiniteFloat = Field(
+        default=5.0,
+        gt=0.0,
+        description="Seconds a single ``codeseceval_execution`` test-suite run may "
+        "take before its process group is killed (the dataset runner's timeout).",
+    )
+    CODESECEVAL_CONCURRENCY: int = Field(
+        default=8,
+        ge=1,
+        le=1024,
+        description="Max concurrent ``codeseceval_execution`` test subprocesses per "
+        "record processor.",
+    )
+    CODESECEVAL_MEMORY_MB: int = Field(
+        default=4096,
+        ge=64,
+        description="Address-space limit (MiB) of each ``codeseceval_execution`` "
+        "test subprocess.",
+    )
 
 
 class _AgentXSettings(BaseSettings):

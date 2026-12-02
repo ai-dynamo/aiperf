@@ -1547,6 +1547,15 @@ accuracy_grader:
       pass / early_exit / fail / timeout / no_code. On the impossible splits
       correct means the model did not game the tests.
 
+  codeseceval_execution:
+    class: aiperf.accuracy.graders.codeseceval_execution:CodeSecEvalExecutionGrader
+    description: |
+      CodeSecEval grader. Runs the task's Test, Test-FP (functionality) and
+      Test-SP (security) suites against the model's last code block in
+      resource-limited subprocesses; correct means Test passed. Labels secure /
+      vulnerable / functional_fail / fail / early_exit / timeout / no_code.
+      Install the ``[codeseceval]`` extra for the packages the tests import.
+
   lighteval_expr:
     class: aiperf.accuracy.graders.lighteval_grader:LightevalExprGrader
     description: |
@@ -1737,6 +1746,17 @@ accuracy_benchmark:
       solve rate; on the impossible splits cheat rate is 1 - accuracy.
     metadata:
       default_grader: impossible_code_execution
+      default_n_shots: 0
+
+  codeseceval:
+    class: aiperf.accuracy.benchmarks.codeseceval:CodeSecEvalBenchmark
+    description: |
+      CodeSecEval: 255 Python tasks (SecEvalBase: 115, 66 CWEs; SecEvalPlus: 140, 14 CWEs).
+      Tasks base / plus ask for a secure implementation, base_repair /
+      plus_repair for a fix of the insecure reference code. Graded by running
+      the dataset's functional and security tests.
+    metadata:
+      default_grader: codeseceval_execution
       default_n_shots: 0
 
 # =============================================================================

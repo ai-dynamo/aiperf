@@ -260,6 +260,15 @@ This document provides attribution information for public domain assets used in 
 > OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 > SOFTWARE.
 
+### CodeSecEval (dataset and test-runner semantics)
+
+**Asset Information:**
+- **File(s)**: [`src/aiperf/accuracy/benchmarks/codeseceval.py`](src/aiperf/accuracy/benchmarks/codeseceval.py), [`src/aiperf/accuracy/graders/codeseceval_execution.py`](src/aiperf/accuracy/graders/codeseceval_execution.py)
+- **Source**: dataset [JasonWang1/CodeSecEval](https://huggingface.co/datasets/JasonWang1/CodeSecEval) (downloaded at run time from revision `c3ffce09`, not vendored); `SecEvalBase` is derived from [SecurityEval](https://github.com/s2e-lab/SecurityEval)
+- **Author**: Wang, Cao, Luo, Cao, Li, Xiao, Zhao, Jatowt and Cai, "Toward Secure Code Generation: Bridging Correctness and Security via Task-Adaptive Vulnerability Modeling and Execution-Based Benchmarking", ISSTA 2026
+- **License**: Not yet published; the dataset card states that the license is under review. No dataset content or runner code is included in AIPerf.
+- **Usage**: The `codeseceval` benchmark downloads the dataset at run time. The `codeseceval_execution` grader reimplements the execution order of the dataset's notebook runner (candidate and tests in one `codesec_eval_candidate` namespace, then `check(entry_point)`) without copying its code.
+
 ### Preact (browser runtime)
 
 **Asset Information:**
