@@ -51,17 +51,25 @@ def _is_input_json_data(data: Any) -> bool:
         return False
     pending = [(data, 1)]
     count = 0
+    minimum_bytes = 0
     while pending:
         value, depth = pending.pop()
         count += 1
         if isinstance(value, (dict, list)):
             if depth > 32 or count + len(pending) + len(value) > 10_000:
                 return False
+            if isinstance(value, dict):
+                minimum_bytes += sum(len(key) for key in value if isinstance(key, str))
             children = value.values() if isinstance(value, dict) else value
             pending.extend((child, depth + 1) for child in children)
+        elif type(value) is str:
+            minimum_bytes += len(value)
         elif type(value) not in (str, int, float, bool, type(None)) or (
             type(value) is float and not is_finite_value(value)
         ):
+            return False
+        # Code points are a lower bound; UTF-8, escaping, and syntax add bytes.
+        if minimum_bytes > 256 * 1024:
             return False
     try:
         return len(orjson.dumps(data)) <= 256 * 1024

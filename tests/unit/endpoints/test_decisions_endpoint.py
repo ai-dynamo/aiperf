@@ -799,6 +799,8 @@ def test_question_instructions_remain_text_only(
         param("bytes", 256 * 1024 + 1, False, id="compact-byte-overflow"),
         param("utf8-bytes", 256 * 1024, True, id="compact-utf8-byte-limit"),
         param("utf8-bytes", 256 * 1024 + 1, False, id="compact-utf8-byte-overflow"),
+        param("escaped-bytes", 256 * 1024, True, id="compact-escaped-byte-limit"),
+        param("escaped-bytes", 256 * 1024 + 1, False, id="compact-escaped-byte-overflow"),
     ],
 )  # fmt: skip
 def test_openai_input_json_data_limits(
@@ -816,11 +818,12 @@ def test_openai_input_json_data_limits(
     else:
         empty_size = len(orjson.dumps({"text": ""}))
         size = limit - empty_size
-        text = (
-            "é" * (size // 2) + "a" * (size % 2)
-            if shape == "utf8-bytes"
-            else "a" * size
-        )
+        if shape == "utf8-bytes":
+            text = "é" * (size // 2) + "a" * (size % 2)
+        elif shape == "escaped-bytes":
+            text = "\n" * (size // 2) + "a" * (size % 2)
+        else:
+            text = "a" * size
         data = {"text": text}
         assert len(orjson.dumps(data)) == limit
     endpoint = OpenAIDecisionsEndpoint(create_model_endpoint("decisions"))
@@ -839,6 +842,38 @@ def test_openai_input_json_data_limits(
         with pytest.raises(ValueError, match="text content"):
             endpoint.get_endpoint_headers(info)
     assert orjson.dumps(body) == before
+
+
+@pytest.mark.parametrize(
+    "shape", ["value", "key", "multiple-values", "keys-and-values"]
+)
+def test_openai_input_json_obviously_oversized_data_rejected_before_encoding(
+    shape: str,
+) -> None:
+    large = "a" * (256 * 1024 + 1)
+    if shape == "value":
+        data = {"text": large}
+    elif shape == "key":
+        data = {large: None}
+    elif shape == "multiple-values":
+        data = {"nested": [{"a": large[:150_000]}, {"b": large[150_000:]}]}
+    else:
+        data = {large[:150_000]: large[150_000:]}
+    endpoint = OpenAIDecisionsEndpoint(create_model_endpoint("decisions"))
+    body = {
+        "model": "test-model",
+        "input": [{"role": "user", "content": [{"type": "input_json", "data": data}]}],
+        "questions": [{"type": "predicate", "instructions": "Useful?"}],
+    }
+    info = create_request_info(endpoint.model_endpoint, turns=[Turn(raw_payload=body)])
+    with (
+        patch(
+            "aiperf.endpoints.decisions.orjson.dumps",
+            side_effect=AssertionError("Oversized data must not be encoded"),
+        ),
+        pytest.raises(ValueError, match="text content"),
+    ):
+        endpoint.get_endpoint_headers(info)
 
 
 @pytest.mark.parametrize("kind", ["predicate", "choice", "score"])
