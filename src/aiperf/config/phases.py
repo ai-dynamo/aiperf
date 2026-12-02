@@ -339,10 +339,11 @@ class BasePhaseConfig(AdaptiveScalePhaseMixin, BaseConfig):
             default=TrajectoryStartWeighting.NONE,
             description="AGENTIC_REPLAY only: how the lanes the run starts with weight "
             "the traces they draw. 'none' takes the next trace from the dataset "
-            "sampler, whatever its length. 'output-tokens' draws each trace in "
-            "proportion to the recorded output tokens of its eligible start turns, an "
-            "estimate of the time lanes spend on it. It draws with replacement, so it "
-            "needs a cache-bust target or allow_dataset_wrap. The start turn inside "
+            "sampler, whatever its length. 'request-count' draws each trace in "
+            "proportion to its eligible start turns. 'output-tokens' draws each trace "
+            "in proportion to the recorded output tokens of those turns, an estimate of "
+            "the time lanes spend on it. Both draw with replacement, so they need a "
+            "cache-bust target or allow_dataset_wrap. The start turn inside "
             "the trace stays uniform. Lanes started later always take the next trace "
             "from the sampler, from its first turn.",
         ),

@@ -154,7 +154,7 @@ class TimingConfig(AIPerfBaseModel):
     trajectory_start_weighting: TrajectoryStartWeighting = Field(
         default=TrajectoryStartWeighting.NONE,
         description="AGENTIC_REPLAY: how the lanes the run starts with weight the "
-        "traces they draw (none or output-tokens).",
+        "traces they draw (none, request-count or output-tokens).",
     )
     allow_dataset_wrap: bool = Field(
         default=False,

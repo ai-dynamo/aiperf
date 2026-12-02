@@ -2613,11 +2613,12 @@ class CLIConfig(BaseConfig):
         Field(
             description="AGENTIC_REPLAY only: how the lanes the run starts with weight "
             "the traces they draw. 'none' (default) takes the next trace from the "
-            "dataset sampler, whatever its length. 'output-tokens' draws each trace in "
-            "proportion to the recorded output tokens of its eligible start turns, an "
-            "estimate of the time lanes spend on it, so traces that take longer to "
-            "replay hold more of the starting lanes, as in a long run. It draws with "
-            "replacement and needs a cache-bust target or --allow-dataset-wrap. The "
+            "dataset sampler, whatever its length. 'request-count' draws each trace in "
+            "proportion to its eligible start turns. 'output-tokens' draws each trace in "
+            "proportion to the recorded output tokens of those turns, an estimate of "
+            "the time lanes spend on it, so traces that take longer to replay hold more "
+            "of the starting lanes, as in a long run. Both draw with replacement and "
+            "need a cache-bust target or --allow-dataset-wrap. The "
             "start turn inside the trace stays uniform. Lanes started later always "
             "take the next trace from the sampler, from its first turn.",
         ),

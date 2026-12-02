@@ -277,6 +277,11 @@ class TrajectoryStartWeighting(CaseInsensitiveStrEnum):
     NONE = "none"
     """No weighting: each starting lane takes the next trace from the dataset sampler, whatever its length."""
 
+    REQUEST_COUNT = "request-count"
+    """Each starting lane draws a trace with probability proportional to its eligible start turns (about its
+    request count), with replacement: every eligible start turn of the dataset is equally likely. Exact when every
+    turn takes as long. Needs no recorded output length."""
+
     OUTPUT_TOKENS = "output-tokens"
     """Each starting lane draws a trace with probability proportional to the recorded output tokens of its eligible
     start turns, with replacement. Output length stands for the time a turn holds its lane, so traces whose turns

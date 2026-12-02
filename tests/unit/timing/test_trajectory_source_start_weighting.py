@@ -29,6 +29,10 @@ from aiperf.plugin.enums import DatasetSamplingStrategy, PhaseType
 from aiperf.timing.trajectory_source import TrajectorySource
 
 LANES = 4000
+WEIGHTED = (
+    param(TrajectoryStartWeighting.OUTPUT_TOKENS, id="output-tokens"),
+    param(TrajectoryStartWeighting.REQUEST_COUNT, id="request-count"),
+)
 
 
 def _legacy_dataset(turns_by_id: dict[str, int | list[int]]) -> DatasetMetadata:
@@ -134,9 +138,12 @@ def test_no_weighting_is_the_default_and_keeps_the_start_selection():
     assert _picks(default) == _picks(explicit)
 
 
-def test_equal_output_per_turn_draws_traces_in_proportion_to_their_eligible_start_turns():
+@pytest.mark.parametrize("weighting", WEIGHTED)
+def test_equal_output_per_turn_draws_traces_in_proportion_to_their_eligible_start_turns(
+    weighting: TrajectoryStartWeighting,
+):
     md = _legacy_dataset({"short": 4, "long": 31})
-    src = _source(md)
+    src = _source(md, weighting)
     assert _share(src, "long") == pytest.approx(30 / 33, abs=0.02)
     starts = Counter(
         t.start_turn_index for t in src.trajectories if t.conversation_id == "long"
@@ -145,9 +152,12 @@ def test_equal_output_per_turn_draws_traces_in_proportion_to_their_eligible_star
     assert max(starts.values()) / min(starts.values()) < 1.6
 
 
-def test_equal_output_per_turn_makes_every_eligible_start_turn_equally_likely():
+@pytest.mark.parametrize("weighting", WEIGHTED)
+def test_equal_output_per_turn_makes_every_eligible_start_turn_equally_likely(
+    weighting: TrajectoryStartWeighting,
+):
     md = _legacy_dataset({"a": 3, "b": 6, "c": 11})
-    src = _source(md, concurrency=30_000)
+    src = _source(md, weighting, concurrency=30_000)
     counts = Counter(_picks(src))
     eligible = {
         (cid, k) for cid, n in (("a", 3), ("b", 6), ("c", 11)) for k in range(n - 1)
@@ -235,7 +245,7 @@ def test_output_tokens_keeps_the_start_turn_uniform_inside_the_trace():
         ),
     ],
 )
-def test_output_tokens_needs_a_recorded_output_length_on_every_turn(
+def test_only_output_tokens_needs_a_recorded_output_length_on_every_turn(
     turns: list[TurnMetadata],
 ):
     md = DatasetMetadata(
@@ -244,8 +254,44 @@ def test_output_tokens_needs_a_recorded_output_length_on_every_turn(
     )
     with pytest.raises(ValueError, match="recorded output length"):
         _source(md, concurrency=2)
-    unweighted = _source(md, TrajectoryStartWeighting.NONE, concurrency=2)
-    assert len(unweighted.trajectories) == 2
+    for weighting in (
+        TrajectoryStartWeighting.NONE,
+        TrajectoryStartWeighting.REQUEST_COUNT,
+    ):
+        assert len(_source(md, weighting, concurrency=2).trajectories) == 2
+
+
+def test_request_count_draws_traces_in_proportion_to_their_eligible_start_turns_whatever_their_output():
+    md = _legacy_dataset({"brief": [100] * 11, "wordy": [900] * 11, "long": [100] * 31})
+    src = _source(md, TrajectoryStartWeighting.REQUEST_COUNT)
+    assert _share(src, "wordy") == pytest.approx(10 / 50, abs=0.02)
+    assert _share(src, "long") == pytest.approx(30 / 50, abs=0.02)
+
+
+def test_request_count_weight_counts_the_requests_a_lane_can_profile_first():
+    legacy = _legacy_dataset({"trace": [5000, 10, 20, 30], "other": [100] * 5})
+    src = _source(legacy, TrajectoryStartWeighting.REQUEST_COUNT, concurrency=2)
+    assert src._start_weight("trace") == 3
+    timestamped = _timestamped_dataset(
+        {
+            "trace": [
+                (0.0, 5_000),
+                (1_000.0, 5_000),
+                (2_000.0, 100),
+                (3_000.0, 200),
+                (4_000.0, 300),
+            ],
+            "other": [0.0, 1_000.0],
+        }
+    )
+    src = _source(
+        timestamped,
+        TrajectoryStartWeighting.REQUEST_COUNT,
+        concurrency=2,
+        start_min_ratio=0.5,
+        start_max_ratio=1.0,
+    )
+    assert src._start_weight("trace") == 3
 
 
 def test_turn_metadata_carries_the_recorded_output_length():
@@ -253,9 +299,12 @@ def test_turn_metadata_carries_the_recorded_output_length():
     assert Turn().metadata().max_tokens is None
 
 
-def test_weighted_start_never_draws_a_trace_without_an_eligible_start_turn():
+@pytest.mark.parametrize("weighting", WEIGHTED)
+def test_weighted_start_never_draws_a_trace_without_an_eligible_start_turn(
+    weighting: TrajectoryStartWeighting,
+):
     md = _legacy_dataset({"single": 1, "multi": 6})
-    src = _source(md, concurrency=200)
+    src = _source(md, weighting, concurrency=200)
     assert {t.conversation_id for t in src.trajectories} == {"multi"}
 
 
@@ -274,20 +323,26 @@ def test_weight_skips_start_turns_that_cannot_open_a_session():
     assert {t.start_turn_index for t in src.trajectories} == {0, 3, 4}
 
 
-def test_weighted_start_fails_when_no_trace_has_an_eligible_start_turn():
+@pytest.mark.parametrize("weighting", WEIGHTED)
+def test_weighted_start_fails_when_no_trace_has_an_eligible_start_turn(
+    weighting: TrajectoryStartWeighting,
+):
     md = _legacy_dataset({"a": 1, "b": 1})
     with pytest.raises(EmptyTracePoolError, match="no trace has an eligible start"):
-        _source(md, concurrency=2)
+        _source(md, weighting, concurrency=2)
 
 
-def test_timestamped_traces_start_at_a_recorded_request():
+@pytest.mark.parametrize("weighting", WEIGHTED)
+def test_timestamped_traces_start_at_a_recorded_request(
+    weighting: TrajectoryStartWeighting,
+):
     md = _timestamped_dataset(
         {
             "few": [0.0, 1_000.0, 2_000.0],
             "many": [float(t) for t in range(0, 9_000, 1_000)],
         }
     )
-    src = _source(md)
+    src = _source(md, weighting)
     assert _share(src, "many") == pytest.approx(9 / 12, abs=0.02)
     recorded = {0.0, 1_000.0, 2_000.0, *(float(t) for t in range(0, 9_000, 1_000))}
     assert {t.snapshot.t_star_ms for t in src.trajectories} <= recorded
@@ -381,21 +436,27 @@ def test_weight_of_a_timestamped_trace_covers_the_start_window_only():
     assert src._start_weight("trace") == 600
 
 
-def test_weighted_start_leaves_the_sampler_to_the_recycled_lanes():
+@pytest.mark.parametrize("weighting", WEIGHTED)
+def test_weighted_start_leaves_the_sampler_to_the_recycled_lanes(
+    weighting: TrajectoryStartWeighting,
+):
     md = _legacy_dataset({"a": 5, "b": 5, "c": 5})
     sampler = MagicMock()
     sampler.next_conversation_id.side_effect = ["a", "b", "c"]
-    src = _source(md, concurrency=8, sampler=sampler)
+    src = _source(md, weighting, concurrency=8, sampler=sampler)
     assert len(src.trajectories) == 8
     sampler.next_conversation_id.assert_not_called()
     assert src.next_recycle_conversation_id() == "a"
 
 
-def test_weighted_start_is_deterministic_in_the_seed():
+@pytest.mark.parametrize("weighting", WEIGHTED)
+def test_weighted_start_is_deterministic_in_the_seed(
+    weighting: TrajectoryStartWeighting,
+):
     md = _legacy_dataset({f"t{i}": 5 + i for i in range(6)})
 
     def picks(seed: int) -> list[tuple[str, int]]:
-        return _picks(_source(md, concurrency=50, seed=seed))
+        return _picks(_source(md, weighting, concurrency=50, seed=seed))
 
     def traces(seed: int) -> list[str]:
         return [cid for cid, _ in picks(seed)]
@@ -404,7 +465,10 @@ def test_weighted_start_is_deterministic_in_the_seed():
     assert traces(3) != traces(4)
 
 
-def test_weighted_start_needs_cache_bust_or_dataset_wrap():
+@pytest.mark.parametrize("weighting", WEIGHTED)
+def test_weighted_start_needs_cache_bust_or_dataset_wrap(
+    weighting: TrajectoryStartWeighting,
+):
     md = _legacy_dataset({"a": 5, "b": 5})
     with pytest.raises(ValueError, match="cache-bust target"):
         TrajectorySource(
@@ -412,20 +476,23 @@ def test_weighted_start_needs_cache_bust_or_dataset_wrap():
             dataset_sampler=MagicMock(),
             concurrency=2,
             random_seed=1,
-            start_weighting=TrajectoryStartWeighting.OUTPUT_TOKENS,
+            start_weighting=weighting,
         )
     src = TrajectorySource(
         dataset_metadata=md,
         dataset_sampler=MagicMock(),
         concurrency=2,
         random_seed=1,
-        start_weighting=TrajectoryStartWeighting.OUTPUT_TOKENS,
+        start_weighting=weighting,
         allow_dataset_wrap=True,
     )
     assert len(src.trajectories) == 2
 
 
-def test_weighted_start_does_not_apply_to_finite_replay():
+@pytest.mark.parametrize("weighting", WEIGHTED)
+def test_weighted_start_does_not_apply_to_finite_replay(
+    weighting: TrajectoryStartWeighting,
+):
     md = _timestamped_dataset({"a": [0.0, 1_000.0], "b": [0.0, 2_000.0]})
     with pytest.raises(ValueError, match="does not apply to finite replay"):
         TrajectorySource(
@@ -433,13 +500,16 @@ def test_weighted_start_does_not_apply_to_finite_replay():
             dataset_sampler=_round_robin_sampler(md),
             concurrency=2,
             random_seed=1,
-            start_weighting=TrajectoryStartWeighting.OUTPUT_TOKENS,
+            start_weighting=weighting,
             cache_bust_enabled=True,
             finite_replay=True,
         )
 
 
-def test_finite_lifecycle_rejects_trajectory_start_weighting():
+@pytest.mark.parametrize("weighting", WEIGHTED)
+def test_finite_lifecycle_rejects_trajectory_start_weighting(
+    weighting: TrajectoryStartWeighting,
+):
     with pytest.raises(
         ValidationError, match="conflicts with trajectory_start_weighting"
     ):
@@ -449,5 +519,5 @@ def test_finite_lifecycle_rejects_trajectory_start_weighting():
             type=PhaseType.CONCURRENCY,
             concurrency=2,
             agentic_replay_lifecycle=AgenticReplayLifecycle.FINITE,
-            trajectory_start_weighting=TrajectoryStartWeighting.OUTPUT_TOKENS,
+            trajectory_start_weighting=weighting,
         )

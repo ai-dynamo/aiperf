@@ -12,10 +12,11 @@ its first turn.
 | Value | Each starting lane draws |
 |---|---|
 | `none` (default) | the next trace from the dataset sampler, whatever its length |
+| `request-count` | a trace in proportion to its eligible start turns, with replacement |
 | `output-tokens` | a trace in proportion to the recorded output tokens of its eligible start turns, with replacement |
 
 The start turn inside the drawn trace is uniform in the start range (`--trajectory-start-min-ratio` /
-`--trajectory-start-max-ratio`) with both values: the weighting only changes which trace a lane draws.
+`--trajectory-start-max-ratio`) with every value: the weighting only changes which trace a lane draws.
 
 ## Why the starting traces matter
 
@@ -43,7 +44,12 @@ time it takes to replay, and the recorded output length of a turn stands for the
 more turns, or with turns that generate more, holds more of the starting lanes. Each lane then sends its own
 trace's turns at that trace's pace.
 
-It does not change anything else about the start of a run. Every starting lane sends its first request at the same
+`request-count` draws a trace in proportion to its eligible start turns, so every eligible start turn of the
+dataset is equally likely. It treats every turn as taking as long: the starting lanes match a long run along trace
+length, but traces whose turns generate more hold fewer of them than in a long run. It needs no recorded output
+length.
+
+Neither value changes anything else about the start of a run. Every starting lane sends its first request at the same
 moment, from the request's first token, and the server begins with whatever caches and queues the warmup left it.
 
 Use it when:
@@ -61,18 +67,18 @@ Use it when:
 - Timestamped traces: the recorded requests (root and subagents) inside the start window. The lane starts at one
   of them, drawn uniformly, instead of at a uniform instant of the window.
 
-The weight of a trace is the sum of the `max_tokens` of the requests a starting lane can profile first: turn
-`k + 1` for each eligible start turn `k`, or the recorded requests inside the start window. Trace loaders set
-`max_tokens` from the recorded output length (for example `output_length` of a Mooncake trace). The run fails at
-startup when a turn has none.
+The weight of a trace is taken over the requests a starting lane can profile first: turn `k + 1` for each
+eligible start turn `k`, or the recorded requests inside the start window. `request-count` counts them.
+`output-tokens` sums their `max_tokens`, which trace loaders set from the recorded output length (for example
+`output_length` of a Mooncake trace); the run fails at startup when a turn has none.
 
-Use the option with datasets that record the output length of every turn. Some loaders fill `max_tokens` with
+Use `output-tokens` with datasets that record the output length of every turn, and `request-count` otherwise. Some loaders fill `max_tokens` with
 another value: the Exgentic loader uses the limit of the original request when there is one. The weight then follows
 that limit, and when every turn has the same limit it is the same as weighting by the number of requests.
 
 Output length is an estimate of replay time, not a measurement. It ignores the recorded delay between turns and the
 time a request spends before its first token. It suits replays where generating the output takes most of a turn;
-where the delays between turns dominate, the estimate is poor.
+where the delays between turns dominate, `request-count` is the closer of the two.
 
 ## Requirements and notes
 
@@ -84,7 +90,7 @@ where the delays between turns dominate, the estimate is poor.
 - The draws are deterministic in `--random-seed`.
 - A single run still replays only the traces its lanes draw. Pool several runs with different `--random-seed`
   values when the dataset has few, very long traces.
-- The first request of each starting lane is longer than the dataset's average, because more lanes start on the
+- With `output-tokens`, the first request of each starting lane is longer than the dataset's average, because more lanes start on the
   traces that generate more. It is one request per lane.
 - It does not apply to `--agentic-replay-lifecycle finite`, which starts every trace at its first turn.
 - A run that uses it cannot have a `sessions: all` phase (one full pass): a trace drawn for several starting lanes
@@ -92,7 +98,7 @@ where the delays between turns dominate, the estimate is poor.
 
 ## Configuration
 
-**CLI:** add `--trajectory-start-weighting output-tokens` to an `agentic_replay` run that sets a cache-bust target
+**CLI:** add `--trajectory-start-weighting output-tokens` (or `request-count`) to an `agentic_replay` run that sets a cache-bust target
 (for example `--cache-bust system_suffix`) or `--allow-dataset-wrap`.
 
 **YAML (profiling phase):**
@@ -103,5 +109,5 @@ benchmark:
     kind: profiling
     type: concurrency
     timingMode: agentic_replay
-    trajectoryStartWeighting: output-tokens
+    trajectoryStartWeighting: output-tokens  # or request-count
 ```
