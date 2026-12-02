@@ -618,8 +618,8 @@ class EndpointConfig(BaseConfig):
             "inference checks separate timeouts. Worst-case wall-clock time can be roughly this "
             "timeout multiplied by the total number of checks across all URLs and models. "
             "The probe strategy is controlled by `--wait-for-model-mode`, which "
-            "defaults to sending an inference probe (one generated token, or a predicate/noul "
-            "question for decision endpoints). 0 (default) disables the probe. "
+            "defaults to sending a canned endpoint-specific inference request (a "
+            "predicate/noul question for decision endpoints). 0 (default) disables the probe. "
             "Eliminates the need for external shell-based readiness loops in containers and Kubernetes recipes.",
             ge=0.0,
         ),

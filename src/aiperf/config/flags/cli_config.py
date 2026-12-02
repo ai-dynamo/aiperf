@@ -275,7 +275,7 @@ class CLIConfig(BaseConfig):
                 "returns 404, a 2xx GET on the service base establishes liveness only, "
                 "not model registration; decision routes derive that base from the "
                 "configured route when applicable. 'inference' sends "
-                "a canned request (one token, or a predicate/noul question for decision "
+                "a canned endpoint-specific request (a predicate/noul question for decision "
                 "endpoints). Decision inference probes require HTTP 200 with a matching "
                 "answer and finite probability in [0, 1]; other inference probes accept "
                 "HTTP status < 500 (signed 401/403 fails fast). 'both' runs the same "
