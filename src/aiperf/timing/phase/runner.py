@@ -1276,6 +1276,7 @@ class PhaseRunner(TaskManagerMixin):
             preserve_branch_handoff = self._preserve_replay_gate_until_finalize(
                 strategy
             )
+            preserve_children = False
             if not self._lifecycle.is_sending_complete:
                 self._lifecycle.mark_sending_complete(timeout_triggered=timed_out)
                 self._progress.freeze_sent_counts()
@@ -1298,7 +1299,7 @@ class PhaseRunner(TaskManagerMixin):
                     self._scheduler.cancel_all_pending()
                 self._progress.all_credits_sent_event.set()
 
-            if not preserve_branch_handoff:
+            if not preserve_branch_handoff and not preserve_children:
                 await self._credit_issuer.replay_gate.cancel(
                     notify_refused=self._config.phase == CreditPhase.PROFILING
                 )
@@ -1342,6 +1343,9 @@ class PhaseRunner(TaskManagerMixin):
             return
         self._disarm_retained_child_cutoff()
         self._scheduler.cancel_all_pending()
+        await self._credit_issuer.replay_gate.cancel(
+            notify_refused=self._config.phase == CreditPhase.PROFILING
+        )
         if self._branch_orchestrator is not None:
             await self._branch_orchestrator.expire_replay_deadlines(
                 preserve_child_dispatches=False
@@ -1432,12 +1436,7 @@ class PhaseRunner(TaskManagerMixin):
                 self._credit_issuer.stop_issuing()
                 self._scheduler.cancel_all_pending()
                 await self._credit_router.cancel_all_credits()
-                if self._branch_orchestrator is not None:
-                    self.execute_async(
-                        self._branch_orchestrator.expire_replay_deadlines(
-                            preserve_child_dispatches=False
-                        )
-                    )
+                self.execute_async(self._abandon_retained_child_dispatches())
                 stats = self._progress.create_stats(self._lifecycle)
                 need = (
                     stats.final_requests_sent
@@ -1480,6 +1479,8 @@ class PhaseRunner(TaskManagerMixin):
                     self._progress.all_credits_returned_event.set()
         finally:
             self._disarm_retained_child_cutoff()
+            if not self._preserve_replay_gate_until_finalize(strategy):
+                await self._credit_issuer.replay_gate.cancel(notify_refused=False)
             if not self._lifecycle.is_complete:
                 self._lifecycle.mark_complete(grace_period_triggered=timed_out)
                 self._progress.freeze_completed_counts()

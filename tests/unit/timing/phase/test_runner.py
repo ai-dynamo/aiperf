@@ -1347,11 +1347,14 @@ class TestEdgeCases:
         r._scheduler.schedule_later(3600.0, retained_timer)
         orchestrator.pending_child_dispatches.return_value = {retained_timer}
 
+        r._credit_issuer.replay_gate.cancel = AsyncMock()
+
         await r._wait_for_sending_complete(MagicMock())
         assert r._scheduler.pending_count == 1
         orchestrator.expire_replay_deadlines.assert_awaited_once_with(
             preserve_child_dispatches=True
         )
+        r._credit_issuer.replay_gate.cancel.assert_not_awaited()
 
         # First child now dispatches and hits total_expected_requests=2.
         await r._credit_issuer._issue_credit_internal(
@@ -1367,6 +1370,9 @@ class TestEdgeCases:
         await asyncio.sleep(0)
 
         assert r._scheduler.pending_count == 0
+        r._credit_issuer.replay_gate.cancel.assert_awaited_once_with(
+            notify_refused=True
+        )
         assert orchestrator.expire_replay_deadlines.await_count == 2
         orchestrator.expire_replay_deadlines.assert_awaited_with(
             preserve_child_dispatches=False
