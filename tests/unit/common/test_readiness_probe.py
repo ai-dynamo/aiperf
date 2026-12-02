@@ -14,7 +14,7 @@ from pytest import param
 
 from aiperf.auth.base_signer import SignedRequest
 from aiperf.common import readiness_probe
-from aiperf.common.models import BinaryResponse
+from aiperf.common.models import BinaryResponse, ErrorDetails
 from aiperf.config.flags.cli_config import CLIConfig
 
 
@@ -1374,3 +1374,100 @@ def test_origin_complete_url_does_not_probe_equivalent_slash_root(
         "http://server/v1/models",
     ]
     assert len({call.kwargs["deadline"] for call in timeout_check.call_args_list}) == 1
+
+
+@pytest.mark.parametrize(
+    "endpoint_type", ["decisions", "systemone", "chat", "completions"]
+)
+@pytest.mark.parametrize("status,read_error,expire", [
+    param(200, True, False, id="incomplete-200-retries"),
+    param(204, True, False, id="incomplete-204-retries"),
+    param(200, True, True, id="incomplete-response-times-out"),
+    param(204, False, False, id="complete-204-is-live"),
+])  # fmt: skip
+def test_catalog_liveness_read_error_gate_is_decision_only(
+    monkeypatch: pytest.MonkeyPatch,
+    endpoint_type: str,
+    status: int,
+    read_error: bool,
+    expire: bool,
+) -> None:
+    missing, first, live = (_FakeReadyRecord("") for _ in range(3))
+    missing.status, first.status, live.status = 404, status, 204
+    if read_error:
+        first.error = ErrorDetails(type="ClientPayloadError", message="incomplete read")
+    getter = AsyncMock(side_effect=[missing, first, missing, live])
+    client = _FakeMultiClient()
+    monkeypatch.setattr(client, "get_request", getter)
+    url = "http://server/tenant/v1/" + endpoint_type
+    original_timeout = readiness_probe._models_timeout
+
+    def check_timeout(**kwargs: Any) -> Any:
+        if expire and timeout_check.call_count == 3:
+            assert kwargs["url"] == url
+            raise TimeoutError("catalog deadline exhausted")
+        return original_timeout(**kwargs)
+
+    timeout_check = Mock(side_effect=check_timeout)
+    monkeypatch.setattr(readiness_probe, "_models_timeout", timeout_check)
+    probe = readiness_probe._wait_models(
+        client=cast(Any, client),
+        url=url,
+        model_name="served-model",
+        endpoint_type=endpoint_type,
+        timeout_s=1.0,
+        interval_s=0.1,
+        headers={},
+        signer=None,
+    )
+    decision = endpoint_type in ("decisions", "systemone")
+    if decision and expire:
+        with pytest.raises(TimeoutError, match="catalog deadline exhausted"):
+            asyncio.run(probe)
+    else:
+        asyncio.run(probe)
+
+    assert getter.await_count == (4 if decision and read_error and not expire else 2)
+    assert "http://server/tenant/" not in [
+        call.args[0] for call in getter.call_args_list
+    ]
+
+
+@pytest.mark.parametrize("status", [200, 503])
+def test_decision_rejection_logs_fixed_validation_reason_without_body(
+    caplog: pytest.LogCaptureFixture,
+    decision_probe_case: tuple[str, dict, dict],
+    status: int,
+) -> None:
+    endpoint_type, _, response = decision_probe_case
+    private_name = "private-question-content"
+    invalid = deepcopy(response)
+    if endpoint_type == "systemone":
+        invalid["answers"] = {private_name: response["answers"]["readiness"]}
+    else:
+        invalid["answers"][0]["name"] = private_name
+    rejected = _FakeReadyRecord(orjson.dumps(invalid).decode())
+    rejected.status = status
+    client = _DecisionProbeClient(
+        [rejected, _FakeReadyRecord(orjson.dumps(response).decode())]
+    )
+    caplog.set_level(logging.INFO, logger="aiperf.common.readiness_probe")
+
+    asyncio.run(
+        readiness_probe._wait_inference(
+            client=cast(Any, client),
+            url="http://server",
+            model_name="served-model",
+            endpoint_type=endpoint_type,
+            custom_endpoint=None,
+            timeout_s=1.0,
+            interval_s=0.1,
+            headers={},
+            signer=None,
+        )
+    )
+
+    reason = "expected one readiness predicate answer"
+    assert (reason in caplog.text) is (status == 200)
+    assert private_name not in caplog.text
+    assert orjson.dumps(invalid).decode() not in caplog.text

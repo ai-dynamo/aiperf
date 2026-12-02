@@ -293,6 +293,7 @@ async def _base_url_ready_after_models_404(
     headers: dict[str, str],
     signer: RequestSignerProtocol | None,
     trailing_slash_url: str | None = None,
+    require_error_free: bool = False,
 ) -> bool:
     candidates = (url, trailing_slash_url) if trailing_slash_url is not None else (url,)
     for candidate_url in candidates:
@@ -313,7 +314,11 @@ async def _base_url_ready_after_models_404(
             timeout=fallback_timeout,
             **no_redirect_kwargs(signer),
         )
-        if fallback.status is not None and 200 <= fallback.status < 300:
+        if (
+            fallback.status is not None
+            and 200 <= fallback.status < 300
+            and (not require_error_free or fallback.error is None)
+        ):
             _logger.info(
                 f"/v1/models not available at {candidate_url}; base URL responded "
                 f"{fallback.status} — accepting as ready"
@@ -512,6 +517,7 @@ async def _wait_models(
                 headers=headers,
                 signer=signer,
                 trailing_slash_url=trailing_slash_url,
+                require_error_free=endpoint_type in ("decisions", "systemone"),
             ):
                 return
         else:
@@ -624,6 +630,8 @@ async def _wait_inference(
             return
 
         status_repr, error_repr = _response_status_and_error(record)
+        if is_decision and status == 200:
+            error_repr = "expected one readiness predicate answer"
         _logger.info(
             f"Inference probe to {request_url} returned {status_repr} "
             f"{('(' + error_repr + ') ') if error_repr else ''}"
