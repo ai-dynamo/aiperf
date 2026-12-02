@@ -181,6 +181,8 @@ Structured Chat turns outside the preformatted path use their per-turn model's t
 
 Use `--endpoint-type decisions` for OpenAI-schema `POST /v1/decisions` or `--endpoint-type systemone` for Jev `POST /v1/systemone`. Both adapters are text-only and non-streaming, preserve structured responses rather than converting JSON into generated text, and reject `nvext` and SGLang-native Decisions formats. The OpenAI adapter requires text `instructions` for every question and accepts only `user` messages in `input`; `system` and `developer` messages are rejected. Engine selection is independent: qualify each SGLang or vLLM serving profile separately.
 
+Decision inference probes and measured requests do not follow HTTP redirects. Configure the final POST URL directly so a redirect cannot change the request method or discard the authored body.
+
 Both decision endpoint types accept a server base URL or the complete matching route, such as `--url http://localhost:8000/v1/decisions` or `--url http://localhost:8000/v1/systemone`; the route is not appended twice.
 
 The `raw_payload` JSONL loader requires a chat `messages` array. For decisions, use the existing `inputs_json` loader instead: it accepts complete payloads without inventing chat fields. Save this example as `decisions.json`:

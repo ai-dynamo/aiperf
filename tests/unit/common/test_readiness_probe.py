@@ -627,6 +627,32 @@ class _DecisionProbeClient(_FakeMultiClient):
         return next(self.records)
 
 
+@pytest.mark.parametrize("signed", [False, True])
+def test_decision_inference_probe_disables_redirects(
+    monkeypatch: pytest.MonkeyPatch,
+    decision_probe_case: tuple[str, dict, dict],
+    signed: bool,
+) -> None:
+    endpoint_type, _, response = decision_probe_case
+    client = _DecisionProbeClient([])
+    poster = AsyncMock(return_value=_FakeReadyRecord(orjson.dumps(response).decode()))
+    monkeypatch.setattr(client, "post_request", poster)
+    asyncio.run(
+        readiness_probe._wait_inference(
+            client=cast(Any, client),
+            url="http://server",
+            model_name="served-model",
+            endpoint_type=endpoint_type,
+            custom_endpoint=None,
+            timeout_s=1.0,
+            interval_s=0.1,
+            headers={},
+            signer=cast(Any, _FakeSigner()) if signed else None,
+        )
+    )
+    assert poster.call_args.kwargs.get("allow_redirects") is False
+
+
 @pytest.mark.parametrize(
     "base_path,custom_endpoint,expected_path",
     [
@@ -691,6 +717,11 @@ def test_decision_probe_uses_own_contract_and_preserves_request_settings(
 @pytest.mark.parametrize(
     "status,bad_body",
     [
+        param(301, "valid", id="moved-permanently"),
+        param(302, "valid", id="found-redirect"),
+        param(303, "valid", id="see-other"),
+        param(307, "valid", id="temporary-redirect"),
+        param(308, "valid", id="permanent-redirect"),
         param(401, "valid", id="unauthorized"),
         param(403, "valid", id="forbidden"),
         param(404, "valid", id="wrong-route"),

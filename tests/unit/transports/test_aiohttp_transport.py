@@ -213,6 +213,38 @@ class TestAioHttpTransport:
         assert url == expected_url
 
     @pytest.mark.asyncio
+    @pytest.mark.parametrize("endpoint_type", ["decisions", "systemone"])
+    @pytest.mark.parametrize("cancel_after_ns", [None, 1_000_000_000])
+    async def test_decision_posts_disable_redirects(
+        self, endpoint_type: str, cancel_after_ns: int | None
+    ) -> None:
+        model_endpoint = create_model_endpoint_info(
+            custom_endpoint=f"/v1/{endpoint_type}"
+        )
+        model_endpoint = model_endpoint.model_copy(
+            update={
+                "endpoint": model_endpoint.endpoint.model_copy(
+                    update={"type": endpoint_type}
+                )
+            }
+        )
+        transport = AioHttpTransport(model_endpoint=model_endpoint)
+        await transport.initialize()
+        redirected = RequestRecord(status=307)
+        poster = AsyncMock(return_value=redirected)
+        transport.aiohttp_client.post_request = poster
+        try:
+            record = await transport.send_request(
+                create_request_info(model_endpoint, cancel_after_ns=cancel_after_ns),
+                b"{}",
+            )
+            assert poster.call_args.kwargs.get("allow_redirects") is False
+            assert record is redirected
+            assert record.status == 307
+        finally:
+            await transport.stop()
+
+    @pytest.mark.asyncio
     async def test_send_request_success(self, transport, model_endpoint_non_streaming):
         """Test successful HTTP request."""
         await transport.initialize()

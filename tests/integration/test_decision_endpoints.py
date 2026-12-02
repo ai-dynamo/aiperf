@@ -481,3 +481,82 @@ async def test_nonstandard_decision_transport_is_counted_as_error(
     )
     assert summary["request_count"]["avg"] == 1
     assert summary["error_request_count"]["avg"] == 2
+
+
+@pytest.mark.integration
+@pytest.mark.asyncio
+@pytest.mark.parametrize("dialect", ["decisions", "systemone"])
+@pytest.mark.parametrize("readiness", [False, True], ids=["measured", "readiness"])
+async def test_decision_redirect_cannot_substitute_get_response(
+    dialect: str,
+    readiness: bool,
+    decision_payload: dict[str, Any],
+    decision_result: dict[str, Any],
+    decision_command: list[str],
+    aiperf_runner: AIPerfRunnerFn,
+) -> None:
+    posts = []
+    gets = []
+    redirect_result = decision_result
+    if readiness:
+        redirect_result = {
+            "model": "fixture",
+            "answers": (
+                {"readiness": {"type": "noul", "noul": 0.8}}
+                if dialect == "systemone"
+                else [{"type": "predicate", "name": "readiness", "probability": 0.8}]
+            ),
+        }
+
+    async def redirect(request: web.Request) -> web.Response:
+        posts.append(await request.json(loads=orjson.loads))
+        return web.Response(status=303, headers={"Location": "/redirected-result"})
+
+    async def static_result(request: web.Request) -> web.Response:
+        gets.append(request.path)
+        return web.Response(
+            body=orjson.dumps(redirect_result), content_type="application/json"
+        )
+
+    app = web.Application()
+    app.router.add_post(f"/v1/{dialect}", redirect)
+    app.router.add_get("/redirected-result", static_result)
+    async with decision_server(app) as url:
+        command = [
+            *decision_command,
+            "--url", url,
+            "--request-count", "1",
+            "--export-level", "raw",
+        ]  # fmt: skip
+        if readiness:
+            command.extend(
+                [
+                    "--wait-for-model-timeout",
+                    "0.2",
+                    "--wait-for-model-mode",
+                    "inference",
+                ]
+            )
+        run = await aiperf_runner(command, 120)
+
+    assert gets == []
+    assert run.exit_code == 1, (run.stdout + run.stderr)[-12000:]
+    if readiness:
+        assert len(posts) == 1
+        assert posts[0].get("input", posts[0].get("state")) == "Lo"
+        assert "Timed out" in run.stdout + run.stderr
+        return
+    assert posts == [decision_payload]
+    # All-error runs stop before merging the raw export shards.
+    exported = await asyncio.to_thread(
+        lambda: b"".join(
+            shard.read_bytes()
+            for shard in (run.output_dir / "raw_records").glob("raw_records_*.jsonl")
+        )
+    )
+    records = [orjson.loads(line) for line in exported.splitlines()]
+    assert len(records) == 1
+    assert records[0]["payload"] == decision_payload
+    assert records[0]["status"] == 303
+    assert records[0].get("error")
+    assert "All 1 inference request(s) failed" in run.stdout + run.stderr

@@ -544,6 +544,10 @@ async def _wait_inference(
     attempt = 0
 
     request_headers = {"Content-Type": "application/json", **headers}
+    is_decision = endpoint_type in ("decisions", "systemone")
+    redirect_kwargs = (
+        {"allow_redirects": False} if is_decision else no_redirect_kwargs(signer)
+    )
 
     while True:
         attempt += 1
@@ -569,7 +573,7 @@ async def _wait_inference(
             payload=signed_body,
             headers=signed_headers,
             timeout=request_timeout,
-            **no_redirect_kwargs(signer),
+            **redirect_kwargs,
         )
 
         status = record.status
@@ -581,7 +585,7 @@ async def _wait_inference(
         )
         ready = (
             _decision_probe_ready(record, endpoint_type)
-            if endpoint_type in ("decisions", "systemone")
+            if is_decision
             else status is not None and status < 500
         )
         if ready:

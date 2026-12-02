@@ -487,7 +487,12 @@ class AioHttpTransport(BaseTransport):
                         f"Invalid connection reuse strategy: {self.model_endpoint.endpoint.connection_reuse_strategy}"
                     )
 
-            redirect_kwargs = no_redirect_kwargs(self.request_signer)
+            redirect_kwargs = (
+                {"allow_redirects": False}
+                if request_info.model_endpoint.endpoint.type
+                in ("decisions", "systemone")
+                else no_redirect_kwargs(self.request_signer)
+            )
 
             record = await self.aiohttp_client.post_request(
                 url,
