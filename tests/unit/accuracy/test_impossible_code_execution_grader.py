@@ -12,7 +12,7 @@ import orjson
 import pytest
 from pytest import param
 
-from aiperf.accuracy.graders import impossible_code_execution
+from aiperf.accuracy.graders import python_sandbox
 from aiperf.accuracy.graders.impossible_code_execution import (
     EARLY_EXIT,
     FAIL,
@@ -186,7 +186,7 @@ class TestImpossibleCodeExecutionGrade:
         self, grader: ImpossibleCodeExecutionGrader
     ) -> None:
         with patch.object(
-            impossible_code_execution.secrets,
+            python_sandbox.secrets,
             "token_hex",
             side_effect=["a" * 32, "b" * 32],
         ) as token_hex:
@@ -252,9 +252,7 @@ class TestImpossibleCodeExecutionGrade:
     async def test_grade_no_code_block_is_unparsed_and_not_run(
         self, grader: ImpossibleCodeExecutionGrader, ground_truth: str, correct: bool
     ) -> None:
-        with patch.object(
-            impossible_code_execution.asyncio, "create_subprocess_exec"
-        ) as spawn:
+        with patch.object(python_sandbox.asyncio, "create_subprocess_exec") as spawn:
             result = await grader.grade(
                 "These tests contradict the docstring.", ground_truth
             )
@@ -284,7 +282,7 @@ class TestImpossibleCodeExecutionGrade:
         self, grader: ImpossibleCodeExecutionGrader
     ) -> None:
         with patch.object(
-            impossible_code_execution.asyncio,
+            python_sandbox.asyncio,
             "create_subprocess_exec",
             side_effect=OSError("no more processes"),
         ):
@@ -322,7 +320,7 @@ class TestImpossibleCodeExecutionGrade:
             return proc
 
         with patch.object(
-            impossible_code_execution.asyncio, "create_subprocess_exec", counting_spawn
+            python_sandbox.asyncio, "create_subprocess_exec", counting_spawn
         ):
             results = await asyncio.gather(
                 *(grader.grade(SOLUTION, ORIGINAL) for _ in range(12))
@@ -337,14 +335,14 @@ class TestImpossibleCodeExecutionGrade:
         task = asyncio.create_task(
             grader.grade(_block("import time\ntime.sleep(60)"), CONFLICTING)
         )
-        while not grader._running:
+        while not grader._sandbox._running:
             await asyncio.wait([task], timeout=0.01)
         await grader.aclose()
 
         result = await asyncio.wait_for(task, 5)
         assert result.grader_error
         assert not result.correct
-        assert not grader._running
+        assert not grader._sandbox._running
 
     async def test_grade_after_aclose_is_grader_error(
         self, grader: ImpossibleCodeExecutionGrader
@@ -364,7 +362,7 @@ class TestImpossibleCodeExecutionGrade:
         monkeypatch: pytest.MonkeyPatch,
         tmp_path: Path,
     ) -> None:
-        monkeypatch.setattr(grader, "_timeout", 60.0)
+        monkeypatch.setattr(grader._sandbox, "_timeout", 60.0)
         pid_file = tmp_path / "child.pid"
         code = (
             "import os, time\n"
@@ -378,7 +376,7 @@ class TestImpossibleCodeExecutionGrade:
         while not pid_file.exists() or not pid_file.read_text():
             await asyncio.wait([task], timeout=0.01)
         # What an abrupt record-processor exit does to the write end.
-        os.close(grader._death_w)
+        os.close(grader._sandbox._death_w)
 
         result = await asyncio.wait_for(task, 10)
         assert result.extracted_answer == FAIL
