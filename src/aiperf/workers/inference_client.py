@@ -303,6 +303,18 @@ class InferenceClient(AIPerfLifecycleMixin):
         last_turn = request_info.turns[-1] if request_info.turns else None
         turn_model = last_turn.model if last_turn else None
         record.model_name = turn_model or self.model_endpoint.primary_model_name
+        if (
+            self._request_id_field == "model"
+            and request_info.x_request_id
+            and request_info.payload_bytes is not None
+        ):
+            # The body override can invalidate the mmap index's model metadata.
+            try:
+                payload = orjson.loads(request_info.payload_bytes)
+            except orjson.JSONDecodeError:
+                payload = None
+            if isinstance(payload, dict) and isinstance(payload.get("model"), str):
+                record.model_name = payload["model"]
         self._enrich_request_record(record, request_info)
 
         if record.request_info is not None:

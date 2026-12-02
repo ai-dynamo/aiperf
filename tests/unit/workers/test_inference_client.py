@@ -137,8 +137,13 @@ class TestInferenceClient:
         )
 
     @pytest.fixture
-    def inference_client(self, model_endpoint, mock_http_transport_entry):
+    def inference_client(
+        self, model_endpoint, mock_http_transport_entry, request, monkeypatch
+    ):
         """Create an InferenceClient instance."""
+        monkeypatch.setattr(
+            Environment.ENDPOINT, "REQUEST_ID_FIELD", getattr(request, "param", None)
+        )
         mock_transport = MagicMock()
         mock_endpoint = MagicMock()
         mock_endpoint.get_endpoint_headers.return_value = {}
@@ -400,6 +405,84 @@ class TestInferenceClient:
         await inference_client.send_request(sample_request_info)
 
         assert sample_request_info.num_choices == expected
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("inference_client", ["model"], indirect=True)
+    @pytest.mark.parametrize("pre_encoded", [False, True])
+    @pytest.mark.parametrize("strip_payload", [False, True])
+    async def test_request_id_model_override_attributes_final_wire_model(
+        self,
+        inference_client: InferenceClient,
+        sample_request_info: RequestInfo,
+        pre_encoded: bool,
+        strip_payload: bool,
+    ) -> None:
+        inference_client.model_endpoint.models.models = [
+            ModelInfo(name="configured-primary"),
+            ModelInfo(name="indexed-secondary"),
+        ]
+        inference_client.strip_record_payload_bytes = strip_payload
+        payload = {
+            "model": "indexed-secondary",
+            "messages": [{"role": "user", "content": "input"}],
+        }
+        turn = Turn(
+            model="indexed-secondary",
+            raw_payload=None if pre_encoded else payload,
+            max_tokens=9,
+        )
+        sample_request_info.turns = [turn]
+        sample_request_info.source_kind = "inputs_json"
+        sample_request_info.tokenizer_model_name = "configured-primary"
+        sample_request_info.x_request_id = "wire-model-alias"
+        original_bytes = orjson.dumps(payload)
+        sample_request_info.payload_bytes = original_bytes if pre_encoded else None
+        inference_client.transport.send_request = AsyncMock(
+            return_value=RequestRecord()
+        )
+
+        record = await inference_client.send_request(sample_request_info)
+
+        expected_bytes = orjson.dumps({**payload, "model": "wire-model-alias"})
+        assert (
+            inference_client.transport.send_request.call_args.kwargs["payload"]
+            == expected_bytes
+        )
+        assert record.model_name == "wire-model-alias"
+        assert record.request_info.source_kind == "inputs_json"
+        assert record.request_info.tokenizer_model_name == "configured-primary"
+        assert record.request_info.max_tokens == 9
+        assert record.request_info.payload_bytes == (
+            None if strip_payload else expected_bytes
+        )
+        assert turn.model == "indexed-secondary"
+        assert payload["model"] == "indexed-secondary"
+        assert original_bytes == orjson.dumps(payload)
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("inference_client", ["model"], indirect=True)
+    @pytest.mark.parametrize("payload", [b"not json", b"[]", b"null"])
+    async def test_request_id_model_override_preserves_non_object_bytes_attribution(
+        self,
+        inference_client: InferenceClient,
+        sample_request_info: RequestInfo,
+        payload: bytes,
+    ) -> None:
+        sample_request_info.turns = [Turn(model="indexed-secondary")]
+        sample_request_info.payload_bytes = payload
+        inference_client.transport.send_request = AsyncMock(
+            return_value=RequestRecord()
+        )
+
+        record = await inference_client.send_request(sample_request_info)
+
+        assert record.error is None
+        assert record.model_name == "indexed-secondary"
+        assert (
+            inference_client.transport.send_request.call_args.kwargs["payload"]
+            is payload
+        )
+        assert record.request_info.payload_bytes is payload
 
     @pytest.mark.asyncio
     async def test_send_request_sends_empty_raw_payload_without_formatting(

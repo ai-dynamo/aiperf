@@ -26,6 +26,7 @@ from aiperf.common.models import (
     Turn,
     Usage,
 )
+from aiperf.common.tokenizer import AmbiguousTokenizerNameError
 from aiperf.config.tokenizer import TokenizerConfig
 from aiperf.endpoints.anthropic_messages import MessagesEndpoint
 from aiperf.endpoints.openai_chat import ChatEndpoint
@@ -265,6 +266,44 @@ async def test_sent_model_controls_all_token_counts_independent_of_replay_hint(
     assert (counts.input, counts.output, counts.reasoning) == (expected_count,) * 3
     factory.assert_called_once()
     assert factory.call_args.args[0] == expected_source
+
+
+@pytest.mark.asyncio
+async def test_raw_wire_alias_uses_replay_tokenizer_not_indexed_secondary(
+    inference_result_parser: InferenceResultParser,
+) -> None:
+    parser = inference_result_parser
+    parser.model_endpoint = create_model_endpoint(
+        EndpointType.CHAT, model_name="configured-primary"
+    )
+    secondary = parser.model_endpoint.models.models[0].model_copy(
+        update={"name": "indexed-secondary"}
+    )
+    parser.model_endpoint.models.models = [
+        *parser.model_endpoint.models.models,
+        secondary,
+    ]
+    parser.run.cfg.tokenizer = TokenizerConfig()
+    primary_tokenizer = MagicMock()
+    primary_tokenizer.encode.return_value = [1, 2, 3]
+    secondary_tokenizer = MagicMock()
+    parser.tokenizers = {
+        "configured-primary": primary_tokenizer,
+        "indexed-secondary": secondary_tokenizer,
+    }
+    info = create_test_request_info(turns=[Turn(model="indexed-secondary")])
+    info.source_kind = "inputs_json"
+    info.tokenizer_model_name = "configured-primary"
+    info.payload_bytes = (
+        b'{"model":"wire-model-alias","messages":[{"role":"user","content":"input"}]}'
+    )
+    record = RequestRecord(request_info=info, model_name="wire-model-alias")
+
+    assert await parser.compute_input_token_count(record) == 3
+
+    primary_tokenizer.encode.assert_called_once_with("input")
+    secondary_tokenizer.encode.assert_not_called()
+    assert record.model_name == "wire-model-alias"
 
 
 @pytest.mark.asyncio
@@ -534,6 +573,34 @@ async def test_non_tokenizer_failure_is_not_cached(
     assert parser._tokenizer_failures == {}
     assert await parser.get_tokenizer("fleet/a") is recovered
     assert loader.await_count == 2
+
+
+@pytest.mark.asyncio
+async def test_ambiguous_tokenizer_name_preserves_diagnostics_without_caching(
+    inference_result_parser: InferenceResultParser,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    parser = inference_result_parser
+    suggestions = [("org/tokenizer-a", 10), ("org/tokenizer-b", 5)]
+
+    def fail_load(*_: object, **__: object) -> None:
+        raise AmbiguousTokenizerNameError("ambiguous-tokenizer", suggestions)
+
+    factory = MagicMock(side_effect=fail_load)
+    monkeypatch.setattr(
+        "aiperf.records.inference_result_parser.Tokenizer.from_pretrained", factory
+    )
+
+    for _ in range(2):
+        with pytest.raises(AmbiguousTokenizerNameError) as error:
+            await parser.get_tokenizer("ambiguous-tokenizer")
+        assert error.value.name == "ambiguous-tokenizer"
+        assert error.value.suggestions == suggestions
+        assert "org/tokenizer-a, org/tokenizer-b" in str(error.value)
+
+    assert factory.call_count == 2
+    assert parser._tokenizer_failures == {}
+    assert parser.tokenizers == {}
 
 
 @pytest.mark.asyncio
