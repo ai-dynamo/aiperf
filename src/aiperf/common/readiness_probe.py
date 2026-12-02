@@ -454,7 +454,11 @@ async def _wait_models(
             parsed.path, endpoint_type, custom_endpoint
         )
         fallback_url = urlunsplit(parsed._replace(path=fallback_path))
-        if fallback_path != parsed.path and not fallback_path.endswith("/"):
+        if (
+            fallback_path
+            and fallback_path != parsed.path
+            and not fallback_path.endswith("/")
+        ):
             trailing_slash_url = urlunsplit(parsed._replace(path=fallback_path + "/"))
     else:
         models_path = base_path + "/v1/models"

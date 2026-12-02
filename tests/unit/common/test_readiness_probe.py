@@ -1335,3 +1335,42 @@ def test_service_prefix_slash_alternate_is_only_tried_after_404(
 
     assert result is ready
     assert getter.await_count == requests
+
+
+@pytest.mark.parametrize("endpoint_type", ["decisions", "systemone"])
+def test_origin_complete_url_does_not_probe_equivalent_slash_root(
+    monkeypatch: pytest.MonkeyPatch, endpoint_type: str
+) -> None:
+    missing = _FakeReadyRecord("")
+    missing.status = 404
+    getter = AsyncMock(
+        side_effect=[
+            missing,
+            missing,
+            _FakeReadyRecord('{"data":[{"id":"served-model"}]}'),
+        ]
+    )
+    client = _FakeMultiClient()
+    monkeypatch.setattr(client, "get_request", getter)
+    timeout_check = Mock(wraps=readiness_probe._models_timeout)
+    monkeypatch.setattr(readiness_probe, "_models_timeout", timeout_check)
+
+    asyncio.run(
+        readiness_probe._wait_models(
+            client=cast(Any, client),
+            url="http://server/v1/" + endpoint_type,
+            model_name="served-model",
+            endpoint_type=endpoint_type,
+            timeout_s=1.0,
+            interval_s=0.1,
+            headers={},
+            signer=None,
+        )
+    )
+
+    assert [call.args[0] for call in getter.call_args_list] == [
+        "http://server/v1/models",
+        "http://server",
+        "http://server/v1/models",
+    ]
+    assert len({call.kwargs["deadline"] for call in timeout_check.call_args_list}) == 1
