@@ -119,12 +119,12 @@ class TestMaxTraceScreenshots:
     def test_first_n_applies_after_the_screenshot_filter(self) -> None:
         screenshots = count_trace_screenshots(iter(RECORDS))
         plan = select_trace_lengths(
-            HCuaPerfFilters(max_trace_screenshots=3),
+            HCuaPerfFilters(max_trace_screenshots=2),
             TURNS,
             first_n=2,
             screenshots=screenshots,
         )
-        assert plan == {"traj-a": 3, "traj-b": 1}
+        assert plan == {"traj-b": 1, "traj-c": 2}
 
     def test_nothing_eligible_raises(self) -> None:
         screenshots = {sid: [5] * n for sid, n in TURNS.items()}
