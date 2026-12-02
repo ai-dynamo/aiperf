@@ -339,6 +339,10 @@ Category-specific metadata is validated against Pydantic models in `aiperf.plugi
 | `aiperf plugins endpoint chat` | Details: class path, package, metadata |
 | `aiperf plugins --validate` | Validates class paths and existence |
 
+Looking up an unregistered plugin with `aiperf plugins <category> <name>` prints
+`Not found` and any available types, then exits with status 1 so scripts can detect
+the failed lookup.
+
 ```bash
 $ aiperf plugins endpoint chat
 ╭───────────────── endpoint:chat ─────────────────╮
