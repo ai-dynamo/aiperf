@@ -368,9 +368,10 @@ class TestInferenceClient:
                 with patch(
                     "aiperf.workers.inference_client.orjson.loads",
                     side_effect=AssertionError("decoded"),
-                ):
+                ) as decode:
                     record = await inference_client.send_request(sample_request_info)
 
+                decode.assert_not_called()
                 assert (
                     inference_client.transport.send_request.call_args.kwargs["payload"]
                     == entry.payload_bytes
