@@ -371,7 +371,7 @@ class InferenceResultParser(CommunicationMixin):
                 request_record.error = ErrorDetails.from_exception(e)
                 input_token_count = None
 
-                if not self.disable_tokenization:
+                if not self.disable_tokenization and not isinstance(e, TokenizerError):
                     # Suppress exceptions during token counting for error records to avoid masking the original error.
                     # If token counting fails, we still return the error record with token_counts.input=None.
                     with suppress(Exception):

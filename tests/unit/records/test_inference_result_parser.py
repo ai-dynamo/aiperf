@@ -3,6 +3,8 @@
 
 import asyncio
 import logging
+from collections.abc import Callable
+from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import orjson
@@ -555,8 +557,120 @@ async def test_tokenizer_load_failure_does_not_reload_within_same_parse(
     assert result.request.error.type == "TokenizerError"
     assert result.token_counts.input is None
     assert result.responses == []
-    assert compute.await_count == 2
+    assert compute.await_count == 1
     factory.assert_called_once()
+
+
+@pytest.mark.asyncio
+async def test_failed_record_does_not_retry_after_queued_lookup_expires_cooldown(
+    inference_result_parser: InferenceResultParser,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    parser = inference_result_parser
+    parser.disable_tokenization = False
+    parser.run.cfg.endpoint.use_server_token_count = False
+    parser.run.cfg.tokenizer = TokenizerConfig()
+    parser.endpoint.extract_response_data = MagicMock(
+        return_value=[make_parsed_response(perf_ns=20)]
+    )
+    recovered = MagicMock()
+    recovered.encode.return_value = [1, 2, 3]
+    factory = MagicMock(
+        side_effect=[TokenizerError("unavailable"), MagicMock(), recovered]
+    )
+    monkeypatch.setattr(
+        "aiperf.records.inference_result_parser.Tokenizer.from_pretrained", factory
+    )
+    clock = MagicMock(return_value=100.0)
+    monkeypatch.setattr("aiperf.records.inference_result_parser.monotonic", clock)
+    first_load_started, release_failure, queued_started = (
+        asyncio.Event(),
+        asyncio.Event(),
+        asyncio.Event(),
+    )
+
+    async def controlled_to_thread(
+        function: Callable[..., Any], *args: Any, **kwargs: Any
+    ) -> Any:
+        if function is factory and not factory.called:
+            first_load_started.set()
+            await release_failure.wait()
+        if function is factory and args[0] == "queued-model":
+            clock.return_value = 102.0
+        return function(*args, **kwargs)
+
+    monkeypatch.setattr(
+        "aiperf.records.inference_result_parser.asyncio.to_thread", controlled_to_thread
+    )
+    records = [
+        RequestRecord(
+            request_info=create_test_request_info().model_copy(
+                update={
+                    "payload_bytes": b'{"messages":[{"role":"user","content":"input"}]}',
+                    "source_kind": "coding",
+                }
+            ),
+            model_name="fleet/serving-alias",
+            status=200,
+            timestamp_ns=1,
+            start_perf_ns=10,
+            end_perf_ns=30,
+            responses=[TextResponse(perf_ns=20, text="answer")],
+        )
+        for _ in range(2)
+    ]
+
+    async def queued_lookup() -> None:
+        queued_started.set()
+        await parser.get_tokenizer("queued-model")
+
+    parsing = asyncio.create_task(parser.parse_request_record(records[0]))
+    await first_load_started.wait()
+    queued = asyncio.create_task(queued_lookup())
+    await queued_started.wait()
+    release_failure.set()
+    result, _ = await asyncio.gather(parsing, queued)
+
+    assert result.request.error.type == "TokenizerError"
+    assert result.token_counts.input is None
+    assert [call.args[0] for call in factory.call_args_list] == [
+        "fleet/serving-alias",
+        "queued-model",
+    ]
+    later = await parser.parse_request_record(records[1])
+    assert later.request.error is None
+    assert later.token_counts.input == 3
+    assert later.token_counts.output == 3
+    assert factory.call_count == 3
+
+
+@pytest.mark.asyncio
+async def test_non_tokenizer_parse_error_still_counts_input(
+    inference_result_parser: InferenceResultParser,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    parser = inference_result_parser
+    parser.disable_tokenization = False
+    processor = AsyncMock(side_effect=ValueError("response parsing failed"))
+    compute = AsyncMock(return_value=7)
+    monkeypatch.setattr(parser, "process_valid_record", processor)
+    monkeypatch.setattr(parser, "compute_input_token_count", compute)
+    record = RequestRecord(
+        request_info=create_test_request_info(),
+        model_name="test-model",
+        status=200,
+        timestamp_ns=1,
+        start_perf_ns=10,
+        end_perf_ns=30,
+        responses=[TextResponse(perf_ns=20, text="answer")],
+    )
+
+    result = await parser.parse_request_record(record)
+
+    processor.assert_awaited_once()
+    compute.assert_awaited_once()
+    assert result.request.error.type == "ValueError"
+    assert result.token_counts.input == 7
 
 
 @pytest.mark.asyncio
