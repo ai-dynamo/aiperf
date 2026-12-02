@@ -370,7 +370,8 @@ class AioHttpTransport(BaseTransport):
 
         * ``sub_path`` is empty: the base path is returned unchanged.
         * ``base_path`` already ends with the full ``sub_path`` (e.g. user wrote
-          the complete endpoint URL): the base path is returned unchanged.
+          the complete endpoint URL), ignoring trailing slashes: the base path
+          is returned unchanged.
         * ``base_path`` ends with ``/v1`` and ``sub_path`` starts with ``v1/``:
           the leading ``v1/`` on the sub-path is dropped before joining, so a
           ``/v1`` base plus a metadata path of ``v1/chat/completions`` produces
@@ -380,7 +381,7 @@ class AioHttpTransport(BaseTransport):
         """
         if not sub_path:
             return base_path
-        if base_path.endswith("/" + sub_path):
+        if base_path.endswith("/" + sub_path.rstrip("/")):
             return base_path
         if base_path.endswith("/v1") and sub_path.startswith("v1/"):
             sub_path = sub_path.removeprefix("v1/")

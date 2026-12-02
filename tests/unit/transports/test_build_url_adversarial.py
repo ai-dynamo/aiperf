@@ -121,6 +121,29 @@ def test_build_url_dedups_in_custom_endpoint_branch(
     assert _get_url(base_url, custom_endpoint) == expected
 
 
+@pytest.mark.parametrize("endpoint_type", ["decisions", "systemone"])
+@pytest.mark.parametrize(
+    ("base_path", "custom_path", "expected_path"),
+    [
+        param("/tenant/v1/{endpoint_type}", "/v1/{endpoint_type}/", "/tenant/v1/{endpoint_type}", id="matching-route"),
+        param("/tenant/v1/{endpoint_type}/", "/v1/{endpoint_type}/", "/tenant/v1/{endpoint_type}", id="matching-route-base-slash"),
+        param("/tenant/v1/{endpoint_type}", "/tenant/v1/{endpoint_type}/", "/tenant/v1/{endpoint_type}", id="full-matching-route"),
+        param("/tenant", "/v1/{endpoint_type}/", "/tenant/v1/{endpoint_type}/", id="no-overlap-retains-slash"),
+        param("/tenant/v1", "/v1/{endpoint_type}/", "/tenant/v1/{endpoint_type}/", id="version-overlap-retains-slash"),
+    ],
+)  # fmt: skip
+def test_build_url_trailing_custom_decision_endpoint(
+    endpoint_type: str, base_path: str, custom_path: str, expected_path: str
+) -> None:
+    query = "?tenant=blue&prefix=%2Fraw/#section"
+    base_url = "http://server" + base_path.format(endpoint_type=endpoint_type) + query
+    custom_endpoint = custom_path.format(endpoint_type=endpoint_type)
+    expected = (
+        "http://server" + expected_path.format(endpoint_type=endpoint_type) + query
+    )
+    assert _get_url(base_url, custom_endpoint) == expected
+
+
 @pytest.mark.parametrize(
     ("base_url", "custom_endpoint"),
     [

@@ -637,6 +637,9 @@ class _DecisionProbeClient(_FakeMultiClient):
         param("/gateway", None, "/gateway/v1/{endpoint_type}", id="gateway-prefix"),
         param("/proxy;tenant=blue/", "/decision-probe", "/proxy;tenant=blue/decision-probe", id="custom-path"),
         param("/v1/{endpoint_type}", "/v1/{endpoint_type}", "/v1/{endpoint_type}", id="custom-overlap"),
+        param("/tenant/v1/{endpoint_type}", "/v1/{endpoint_type}/", "/tenant/v1/{endpoint_type}", id="trailing-custom-overlap"),
+        param("/tenant/v1/{endpoint_type}/", "/tenant/v1/{endpoint_type}/", "/tenant/v1/{endpoint_type}", id="trailing-custom-full-overlap"),
+        param("/tenant", "/v1/{endpoint_type}/", "/tenant/v1/{endpoint_type}/", id="trailing-custom-no-overlap"),
         param("", "", "", id="empty-custom"),
         param("/proxy", "", "/proxy", id="empty-custom-prefix"),
     ],
@@ -810,6 +813,40 @@ def test_typesafe_catalog_works_with_model_wait_modes(
     assert client.urls == [prefix + "/v1/models"] + (
         [prefix + "/v1/" + route] if mode == "both" else []
     )
+
+
+@pytest.mark.parametrize("full_custom_path", [False, True])
+def test_decision_readiness_trailing_custom_endpoint_uses_single_route(
+    monkeypatch: pytest.MonkeyPatch,
+    decision_probe_case: tuple[str, dict, dict],
+    full_custom_path: bool,
+) -> None:
+    endpoint_type, _, response = decision_probe_case
+    client = _DecisionProbeClient([_FakeReadyRecord(orjson.dumps(response).decode())])
+    monkeypatch.setattr(
+        "aiperf.transports.aiohttp_client.AioHttpClient", lambda **kwargs: client
+    )
+    custom_endpoint = (
+        f"/tenant/v1/{endpoint_type}/" if full_custom_path else f"/v1/{endpoint_type}/"
+    )
+    query = "?tenant=blue&prefix=%2Fraw/"
+    asyncio.run(
+        readiness_probe.wait_for_endpoint(
+            urls=[f"http://server/tenant/v1/{endpoint_type}" + query],
+            model_names=["served-model"],
+            mode="both",
+            endpoint_type=endpoint_type,
+            custom_endpoint=custom_endpoint,
+            timeout_s=1.0,
+            interval_s=0.1,
+            headers={},
+            signer=None,
+        )
+    )
+    assert client.urls == [
+        "http://server/tenant/v1/models" + query,
+        f"http://server/tenant/v1/{endpoint_type}" + query,
+    ]
 
 
 @pytest.mark.parametrize("endpoint_type", ["decisions", "systemone"])

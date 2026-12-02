@@ -387,7 +387,7 @@ async def _wait_models(
     if endpoint_type in ("decisions", "systemone"):
         from aiperf.transports.aiohttp_transport import AioHttpTransport
 
-        endpoint_path = (custom_endpoint or "").lstrip("/")
+        endpoint_path = (custom_endpoint or "").strip("/")
         endpoint_path = endpoint_path or _DEFAULT_PATHS[endpoint_type].lstrip("/")
         if base_path.endswith("/" + endpoint_path):
             base_path = (
