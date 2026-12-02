@@ -248,11 +248,15 @@ class MemoryMapDatasetBackingStore(AIPerfLifecycleMixin):
                 turn_offsets: list[PayloadOffset] = []
                 for turn in conversation.turns:
                     size = next(record_sizes)
+                    raw = turn.raw_payload
+                    sent_model = raw.get("model") if isinstance(raw, dict) else None
                     turn_offsets.append(
                         PayloadOffset(
                             offset=offset,
                             size=size,
-                            model=turn.model,
+                            model=sent_model
+                            if isinstance(sent_model, str) and sent_model
+                            else turn.model,
                             max_tokens=_resolve_turn_max_tokens(turn),
                             timestamp=turn.timestamp,
                             source_kind=turn.source_kind,
@@ -546,7 +550,7 @@ class PayloadOffset(AIPerfBaseModel):
     size: int = Field(ge=0, description="Size of the payload data in bytes")
     model: str | None = Field(
         default=None,
-        description="Requested model name from Turn.model for record attribution.",
+        description="Effective model from the wire payload, falling back to Turn.model for record attribution.",
     )
     max_tokens: int | None = Field(
         default=None,

@@ -4,14 +4,16 @@
 import contextlib
 import time
 import warnings
+from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import orjson
 import pytest
 from pytest import param
 
-from aiperf.common.enums import CreditPhase, ModelSelectionStrategy
-from aiperf.common.models.dataset_models import Text, Turn
+from aiperf.common.enums import CreditPhase, MemoryMapFormat, ModelSelectionStrategy
+from aiperf.common.environment import Environment
+from aiperf.common.models.dataset_models import Conversation, Text, Turn
 from aiperf.common.models.model_endpoint_info import (
     EndpointInfo,
     ModelEndpointInfo,
@@ -21,6 +23,11 @@ from aiperf.common.models.model_endpoint_info import (
 from aiperf.common.models.record_models import RequestInfo, RequestRecord
 from aiperf.common.monotonic_clock import process_clock
 from aiperf.common.redact import REDACTED_VALUE
+from aiperf.dataset.memory_map_utils import (
+    MemoryMapDatasetBackingStore,
+    MemoryMapDatasetClient,
+    turn_from_payload_turn,
+)
 from aiperf.endpoints.openai_chat import ChatEndpoint
 from aiperf.plugin.enums import EndpointType, TransportType
 from aiperf.workers.inference_client import InferenceClient, detect_transport_from_url
@@ -296,11 +303,13 @@ class TestInferenceClient:
 
     @pytest.mark.asyncio
     @pytest.mark.parametrize("pre_encoded", [False, True])
-    async def test_send_request_attributes_model_from_sent_payload(
+    async def test_preformatted_index_preserves_sent_model_through_dispatch(
         self,
         inference_client: InferenceClient,
         sample_request_info: RequestInfo,
         pre_encoded: bool,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
     ) -> None:
         inference_client.model_endpoint.models.models = [
             ModelInfo(name="primary"),
@@ -318,23 +327,54 @@ class TestInferenceClient:
         sample_request_info.tokenizer_model_name = "primary"
         payload = inference_client.endpoint.format_payload(sample_request_info)
         assert payload["model"] == "primary"
-        if pre_encoded:
-            sample_request_info.payload_bytes = orjson.dumps(payload)
-        else:
-            sample_request_info.turns = [
-                sample_request_info.turns[0].model_copy(update={"raw_payload": payload})
-            ]
-        inference_client.transport.send_request = AsyncMock(
-            return_value=RequestRecord()
+        authored_turn = sample_request_info.turns[0].model_copy(
+            update={"raw_payload": payload}
         )
+        monkeypatch.setattr(Environment.DATASET, "MMAP_BASE_PATH", tmp_path)
+        store = MemoryMapDatasetBackingStore(
+            benchmark_id="sent_model", format=MemoryMapFormat.PAYLOAD_BYTES
+        )
+        await store.initialize()
+        try:
+            await store.add_conversation(
+                "session", Conversation(session_id="session", turns=[authored_turn])
+            )
+            await store.finalize()
+            metadata = store.get_client_metadata()
+            client = MemoryMapDatasetClient(
+                metadata.data_file_path, metadata.index_file_path
+            )
+            try:
+                entry = client.get_payload_turn("session", 0)
+                assert entry is not None
+                assert entry.model == "primary"
+                sample_request_info.turns = [
+                    Turn(model=entry.model)
+                    if pre_encoded
+                    else turn_from_payload_turn(entry)
+                ]
+                sample_request_info.payload_bytes = (
+                    entry.payload_bytes if pre_encoded else None
+                )
+                inference_client.transport.send_request = AsyncMock(
+                    return_value=RequestRecord()
+                )
+                with patch(
+                    "aiperf.workers.inference_client.orjson.loads",
+                    side_effect=AssertionError("decoded"),
+                ):
+                    record = await inference_client.send_request(sample_request_info)
 
-        record = await inference_client.send_request(sample_request_info)
-
-        assert inference_client.transport.send_request.call_args.kwargs[
-            "payload"
-        ] == orjson.dumps(payload)
-        assert record.model_name == "primary"
-        assert sample_request_info.turns[-1].model == "secondary"
+                assert (
+                    inference_client.transport.send_request.call_args.kwargs["payload"]
+                    == entry.payload_bytes
+                )
+                assert record.model_name == "primary"
+                assert authored_turn.model == "secondary"
+            finally:
+                client.close()
+        finally:
+            await store.stop()
 
     @pytest.mark.parametrize(
         "pre_encoded,expected",
@@ -494,33 +534,6 @@ class TestInferenceClient:
 
         assert result.model_name == "standalone-model"
 
-    @pytest.mark.parametrize(
-        "payload",
-        [
-            None,
-            b"not-json",
-            b"[]",
-            b'{"model":null}',
-            b'{"model":false}',
-            b'{"model":""}',
-        ],
-    )
-    def test_finalize_request_record_without_sent_model_keeps_turn_model(
-        self,
-        inference_client: InferenceClient,
-        sample_request_info: RequestInfo,
-        payload: bytes | None,
-    ) -> None:
-        sample_request_info.turns = [Turn(model="authored-model")]
-        sample_request_info.tokenizer_model_name = "primary"
-        sample_request_info.payload_bytes = payload
-
-        record = inference_client._finalize_request_record(
-            record=RequestRecord(), request_info=sample_request_info
-        )
-
-        assert record.model_name == "authored-model"
-
     def test_finalize_request_record_hoists_per_turn_scalars(self, inference_client):
         """max_tokens / audio_duration_seconds / scheduled_send_ms must be
         hoisted from the turns onto the RecordContext so record metrics can
@@ -637,11 +650,13 @@ class TestInferenceClient:
 
         assert result.request_info.payload_bytes == expected_payload_bytes
 
+    @pytest.mark.parametrize("tokenizer_model", [None, "test-model"])
     def test_finalize_request_record_strips_without_decoding(
-        self, inference_client, sample_request_info
+        self, inference_client, sample_request_info, tokenizer_model
     ):
         """Stripping keeps the worker-provided count and never decodes bytes."""
         inference_client.strip_record_payload_bytes = True
+        sample_request_info.tokenizer_model_name = tokenizer_model
         sample_request_info.payload_bytes = b'{"prompt": ["a", "b"]}'
         sample_request_info.num_choices = 2
         record = RequestRecord(request_info=sample_request_info)
