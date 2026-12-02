@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 import logging
+import sys
 import traceback
 from copy import deepcopy
 from typing import Any
@@ -1641,6 +1642,66 @@ def test_systemone_structured_score_labels_preserve_json_types(
         assert parsed == []
         assert "Score labels differ" in record.error.message
         assert record._parsed_responses_cache == []
+
+
+@pytest.mark.parametrize(
+    "expected,actual,matches",
+    [
+        param(b'{"a":true,"b":[1,null]}', b'{"b":[1.0,null],"a":true}', True, id="object-order"),
+        param(b'["low","high"]', b'["high","low"]', False, id="array-order"),
+        param(b'{"blocked":true}', b'{"blocked":1}', False, id="boolean-number"),
+        param(b'{"blocked":1}', b'{"blocked":true}', False, id="number-boolean"),
+    ],
+)  # fmt: skip
+def test_systemone_deep_score_rubric_uses_iterative_json_comparison(
+    expected: bytes, actual: bytes, matches: bool
+) -> None:
+    endpoint = SystemOneEndpoint(create_model_endpoint("systemone"))
+    depth = 600
+    request_bytes = (
+        b'{"model":"test-model","state":"evidence","questions":'
+        b'{"q":{"type":"score","criteria":['
+        + b"[" * depth
+        + expected
+        + b"]" * depth
+        + b"]}}}"
+    )
+    response_bytes = (
+        b'{"model":"test-model","answers":{"q":{"type":"score",'
+        b'"score":0,"confidence":1,"probabilities":{"0":1},"legend":{"0":'
+        + b"[" * depth
+        + actual
+        + b"]" * depth
+        + b"}}}}"
+    )
+    wire = TextResponse(
+        perf_ns=123, text=response_bytes.decode(), content_type="application/json"
+    )
+    record = Mock(error=None, status=200, _parsed_responses_cache=None)
+    record.request_info.payload_bytes = request_bytes
+    record.responses = [wire]
+    original_limit = sys.getrecursionlimit()
+    try:
+        sys.setrecursionlimit(200)
+        parsed = endpoint.extract_response_data(record)
+    finally:
+        sys.setrecursionlimit(original_limit)
+
+    if matches:
+        assert record.error is None
+        assert len(parsed) == 1
+        level = parsed[0].data.body["answers"]["q"]["legend"]["0"]
+        for _ in range(depth):
+            assert isinstance(level, list) and len(level) == 1
+            level = level[0]
+        assert level == orjson.loads(actual)
+    else:
+        assert parsed == []
+        assert "Score labels differ from request" in record.error.message
+    assert record._parsed_responses_cache is parsed
+    assert record.request_info.payload_bytes == request_bytes
+    assert record.responses == [wire]
+    assert wire.get_raw() == response_bytes.decode()
 
 
 @pytest.mark.parametrize(
