@@ -457,7 +457,6 @@ class TestFixedScheduleChildContinuations:
         scheduler.cancel_all_pending(keep=orchestrator.pending_child_dispatches())
         assert scheduler.pending_count == 1
 
-        # Wait for the preserved continuation timer to fire and route REJECTED to on_child_stopped.
         await asyncio.sleep(0.15)
         orchestrator.try_claim_parked_child_turn.assert_called_once_with("corr-child-1")
         issuer.dispatch_child_turn.assert_awaited_once()

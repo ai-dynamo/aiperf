@@ -13,8 +13,11 @@ from typing import TYPE_CHECKING, NamedTuple
 
 from aiperf.common.constants import MILLIS_PER_SECOND
 from aiperf.common.mixins import AIPerfLoggerMixin
-from aiperf.credit.dispatch import ChildDispatchResult
 from aiperf.credit.structs import Credit, TurnToSend
+from aiperf.timing.strategies.child_continuation import (
+    issue_child_continuation_or_release,
+    issue_parked_child_continuation,
+)
 
 if TYPE_CHECKING:
     from aiperf.common.loop_scheduler import LoopScheduler
@@ -197,7 +200,13 @@ class FixedScheduleStrategy(AIPerfLoggerMixin):
 
         if credit.agent_depth > 0:
             if next_meta.timestamp_ms is not None:
-                timer = self._issue_parked_child_continuation(turn, credit)
+                timer = issue_parked_child_continuation(
+                    self._credit_issuer,
+                    self._branch_orchestrator,
+                    turn,
+                    credit,
+                    log_exception=self.exception,
+                )
                 if self._branch_orchestrator is not None:
                     self._branch_orchestrator.park_child_turn(
                         credit.x_correlation_id, timer
@@ -207,7 +216,13 @@ class FixedScheduleStrategy(AIPerfLoggerMixin):
                     timer,
                 )
             elif next_meta.delay_ms is not None:
-                timer = self._issue_parked_child_continuation(turn, credit)
+                timer = issue_parked_child_continuation(
+                    self._credit_issuer,
+                    self._branch_orchestrator,
+                    turn,
+                    credit,
+                    log_exception=self.exception,
+                )
                 if self._branch_orchestrator is not None:
                     self._branch_orchestrator.park_child_turn(
                         credit.x_correlation_id, timer
@@ -218,7 +233,13 @@ class FixedScheduleStrategy(AIPerfLoggerMixin):
                 )
             else:
                 self._scheduler.execute_async(
-                    self._issue_child_continuation_or_release(turn, credit)
+                    issue_child_continuation_or_release(
+                        self._credit_issuer,
+                        self._branch_orchestrator,
+                        turn,
+                        credit,
+                        log_exception=self.exception,
+                    )
                 )
             return
 
@@ -236,42 +257,3 @@ class FixedScheduleStrategy(AIPerfLoggerMixin):
             self._scheduler.execute_async(
                 self._credit_issuer.issue_credit(turn),
             )
-
-    async def _issue_parked_child_continuation(
-        self, turn: TurnToSend, child_returning_credit: Credit
-    ) -> None:
-        """Timer body for a delayed child continuation parked with the orchestrator.
-
-        If ``PhaseRunner`` cancelled this timer at the sending cutoff, the
-        orchestrator has already stopped the child, so nothing is dispatched.
-        """
-        if (
-            self._branch_orchestrator is None
-            or self._branch_orchestrator.try_claim_parked_child_turn(
-                child_returning_credit.x_correlation_id
-            )
-        ):
-            await self._issue_child_continuation_or_release(
-                turn, child_returning_credit
-            )
-
-    async def _issue_child_continuation_or_release(
-        self, turn: TurnToSend, child_returning_credit: Credit
-    ) -> None:
-        """Issue a child continuation turn, releasing it from join tracking on refusal."""
-        result = ChildDispatchResult.normalize(
-            await self._credit_issuer.dispatch_child_turn(turn)
-        )
-        if (
-            result is ChildDispatchResult.REJECTED
-            and self._branch_orchestrator is not None
-        ):
-            try:
-                await self._branch_orchestrator.on_child_stopped(
-                    child_returning_credit.x_correlation_id
-                )
-            except Exception as exc:
-                self.warning(
-                    f"on_child_stopped failed for x_correlation_id="
-                    f"{child_returning_credit.x_correlation_id}: {exc!r}"
-                )

@@ -12,11 +12,14 @@ from aiperf.common.constants import IS_LINUX, MILLIS_PER_SECOND, NANOS_PER_SECON
 from aiperf.common.environment import Environment
 from aiperf.common.mixins import AIPerfLoggerMixin
 from aiperf.common.utils import yield_to_event_loop
-from aiperf.credit.dispatch import ChildDispatchResult
 from aiperf.credit.structs import Credit, TurnToSend
 from aiperf.plugin import plugins
 from aiperf.plugin.enums import PluginType
 from aiperf.timing.intervals import IntervalGeneratorConfig
+from aiperf.timing.strategies.child_continuation import (
+    issue_child_continuation_or_release,
+    issue_parked_child_continuation,
+)
 
 if TYPE_CHECKING:
     from aiperf.common.loop_scheduler import LoopScheduler
@@ -364,7 +367,13 @@ class RequestRateStrategy(AIPerfLoggerMixin):
 
         if credit.agent_depth > 0:
             if meta.delay_ms is not None:
-                timer = self._issue_parked_child_continuation(turn, credit)
+                timer = issue_parked_child_continuation(
+                    self._credit_issuer,
+                    self._branch_orchestrator,
+                    turn,
+                    credit,
+                    log_exception=self.exception,
+                )
                 if self._branch_orchestrator is not None:
                     self._branch_orchestrator.park_child_turn(
                         credit.x_correlation_id, timer
@@ -394,66 +403,17 @@ class RequestRateStrategy(AIPerfLoggerMixin):
         else:
             self._continuation_turns.put_nowait(turn)
 
-    async def _issue_parked_child_continuation(
-        self, turn: TurnToSend, child_returning_credit: Credit
-    ) -> None:
-        """Timer body for a delayed child continuation parked with the orchestrator.
-
-        If ``PhaseRunner`` cancelled this timer at the sending cutoff, the
-        orchestrator has already stopped the child, so nothing is dispatched.
-        """
-        if (
-            self._branch_orchestrator is None
-            or self._branch_orchestrator.try_claim_parked_child_turn(
-                child_returning_credit.x_correlation_id
-            )
-        ):
-            await self._issue_child_continuation_or_release(
-                turn, child_returning_credit
-            )
-
     async def _issue_child_continuation_or_release(
         self, turn: TurnToSend, child_returning_credit: Credit
     ) -> None:
-        """Issue a child continuation turn, releasing it from join tracking on refusal.
-
-        ``CreditCallbackHandler`` already gates non-final child returns behind
-        ``can_send_child_turn`` and routes stop-blocked ones to
-        ``BranchOrchestrator.on_child_stopped`` directly. This wrapper covers
-        the residual race where the cap is reached between that gate check
-        and this issuance (e.g. a delay-deferred continuation arrives after
-        the cap fires, or another in-flight credit pushes ``requests_sent``
-        past the cap during a yield window).
-
-        ``child_returning_credit`` is the just-returned credit whose
-        continuation we're about to issue — its ``x_correlation_id`` is
-        the *child*'s correlation id (the one tracked in
-        ``BranchOrchestrator._child_to_parent``).
-
-        We use ``dispatch_child_turn`` rather than ``issue_credit`` because
-        the latter's False return is overloaded — it conflates "gate refused,
-        credit NOT on wire" with "credit issued, was the final one". Calling
-        ``on_child_stopped`` in the latter case prematurely drains a child
-        whose return is still in flight, leading to a deadlock when that
-        return arrives at an empty join. ``dispatch_child_turn`` gives the
-        caller an explicit issued/deferred/rejected disposition.
-        """
-        result = ChildDispatchResult.normalize(
-            await self._credit_issuer.dispatch_child_turn(turn)
+        """Issue a child continuation turn, releasing it from join tracking on refusal."""
+        await issue_child_continuation_or_release(
+            self._credit_issuer,
+            self._branch_orchestrator,
+            turn,
+            child_returning_credit,
+            log_exception=self.exception,
         )
-        if (
-            result is ChildDispatchResult.REJECTED
-            and self._branch_orchestrator is not None
-        ):
-            try:
-                await self._branch_orchestrator.on_child_stopped(
-                    child_returning_credit.x_correlation_id
-                )
-            except Exception:
-                self.exception(
-                    f"on_child_stopped failed for x_correlation_id="
-                    f"{child_returning_credit.x_correlation_id}"
-                )
 
     def set_request_rate(self, new_rate: float) -> None:
         """Update the request rate dynamically.
