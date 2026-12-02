@@ -555,7 +555,6 @@ class TestPluginsCliCommand:
     def test_registered_plugin_succeeds(
         self, capture_console: tuple[Console, StringIO]
     ) -> None:
-        """Registered plugin details remain a successful command."""
         app(["endpoint", "chat"], result_action="return_value")
 
         assert "endpoint:chat" in get_console_output(capture_console)
