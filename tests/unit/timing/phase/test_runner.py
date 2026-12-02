@@ -1510,7 +1510,6 @@ class TestEdgeCases:
         assert not child_fired.is_set()
         orchestrator.cleanup.assert_not_called()
 
-        # Advance virtual time so the preserved child timer fires and completes the wait.
         await asyncio.sleep(0.15)
         await r._return_wait_task
 

@@ -1068,7 +1068,6 @@ class BranchOrchestrator:
             for gate in branch_gates:
                 expected_gates.add(gate)
 
-            # Only SPAWN children use first-turn delays or recorded offsets.
             branch_start_ms = (
                 self._branch_start_timestamp_ms(branch)
                 if branch.mode == ConversationBranchMode.SPAWN
