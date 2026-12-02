@@ -91,8 +91,8 @@ class ErrorDetails(AIPerfBaseModel):
         """
         details = {k: v for k, v in kwargs.items() if v is not None} or None
         if isinstance(e, TokenizerError) and e.error_details is not None:
-            snapshot = e.error_details.model_copy(deep=True)
-            return cls(**{**snapshot.model_dump(), "details": details})
+            snapshot = e.error_details.model_dump(exclude={"details"})
+            return cls(**snapshot, details=details)
 
         error_details = cls(
             type=e.__class__.__name__,

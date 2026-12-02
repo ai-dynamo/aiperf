@@ -3,6 +3,8 @@
 
 """Tests for ErrorDetails cause chain building."""
 
+from tempfile import TemporaryFile
+
 import pytest
 
 from aiperf.common.exceptions import TokenizerError
@@ -55,6 +57,35 @@ def test_tokenizer_error_snapshot_isolates_copies_and_applies_current_details() 
     assert second.cause_chain == snapshot.cause_chain == ["TokenizerError", "OSError"]
     assert snapshot.details is None
     assert ErrorDetails.from_exception(cached).details is None
+
+
+@pytest.mark.parametrize("with_current_details", [False, True])
+def test_tokenizer_error_snapshot_discards_uncopyable_stale_details(
+    with_current_details: bool,
+) -> None:
+    with TemporaryFile() as handle:
+        snapshot = ErrorDetails(
+            type="TokenizerError",
+            message="TokenizerError('load failed')",
+            cause_chain=["TokenizerError", "OSError"],
+            details={"handle": handle},
+        )
+        cached = TokenizerError("load failed", error_details=snapshot)
+        kwargs = (
+            {"operation": "current", "omitted": None} if with_current_details else {}
+        )
+
+        restored = ErrorDetails.from_exception(cached, **kwargs)
+
+        assert restored.details == (
+            {"operation": "current"} if with_current_details else None
+        )
+        assert restored.cause_chain == snapshot.cause_chain
+        assert restored.cause_chain is not snapshot.cause_chain
+        restored.cause_chain.append("mutated")
+        assert snapshot.cause_chain == ["TokenizerError", "OSError"]
+        assert snapshot.details["handle"] is handle
+        assert not handle.closed
 
 
 def test_non_tokenizer_error_does_not_use_snapshot_attribute() -> None:
