@@ -1,6 +1,8 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 
+import logging
+import traceback
 from copy import deepcopy
 from typing import Any
 from unittest.mock import Mock, patch
@@ -11,6 +13,7 @@ from pytest import param
 
 from aiperf.common.models import (
     AwsEventStreamMessage,
+    BinaryResponse,
     ErrorDetails,
     SSEMessage,
     TextResponse,
@@ -136,6 +139,48 @@ def test_malformed_http_success_rejected(case, bad):
     endpoint, _, _ = case
     with pytest.raises(ValueError):
         endpoint.parse_response(create_mock_response(json_data=bad))
+
+
+def test_malformed_decision_json_keeps_response_private(
+    case: DecisionCase, caplog: pytest.LogCaptureFixture
+) -> None:
+    endpoint, body, response = case
+    marker = "SYNTHETIC_PRIVATE_DECISION_PAYLOAD_1644_QUIET_DECODE"
+    raw = '{"sensitive":"' + marker + '","unfinished":'
+    wire = TextResponse(perf_ns=123, text=raw, content_type="application/json")
+    record = create_record(body, response)
+    record.responses = [wire]
+    with caplog.at_level(logging.WARNING):
+        assert endpoint.extract_response_data(record) == []
+        with pytest.raises(ValueError) as error:
+            endpoint.parse_response(wire)
+    assert record.error is not None
+    assert marker not in record.error.model_dump_json()
+    assert marker not in str(error.value)
+    assert marker not in "".join(traceback.format_exception(error.value))
+    assert error.value.__cause__ is None
+    assert error.value.__context__ is None
+    assert not caplog.records
+    assert record._parsed_responses_cache == []
+    assert endpoint.extract_response_data(record) == []
+    assert record.responses == [wire]
+    assert record.responses[0] is wire
+    assert wire.get_raw() == raw
+
+
+def test_non_text_decision_response_is_record_error(case: DecisionCase) -> None:
+    endpoint, body, response = case
+    wire = BinaryResponse(
+        perf_ns=123,
+        raw_bytes=orjson.dumps(response),
+        content_type="application/octet-stream",
+    )
+    record = create_record(body, response)
+    record.responses = [wire]
+    assert endpoint.extract_response_data(record) == []
+    assert record.error is not None
+    assert record.responses == [wire]
+    assert wire.get_raw() == orjson.dumps(response)
 
 
 @pytest.mark.parametrize(

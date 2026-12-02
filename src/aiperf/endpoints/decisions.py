@@ -21,6 +21,7 @@ from aiperf.common.models import (
     RequestInfo,
     RequestRecord,
     SSEMessage,
+    TextResponse,
 )
 from aiperf.endpoints.base_endpoint import BaseEndpoint
 
@@ -259,7 +260,13 @@ class _DecisionEndpoint(BaseEndpoint):
             not isinstance(response, (SSEMessage, AwsEventStreamMessage)),
             "Decisions must be non-streaming",
         )
-        body = response.get_json()
+        if isinstance(response, TextResponse):
+            try:
+                body = orjson.loads(response.text)
+            except orjson.JSONDecodeError:
+                body = None
+        else:
+            body = response.get_json()
         _require(
             isinstance(body, dict) and body.get("error") is None,
             "Expected successful decision JSON",
