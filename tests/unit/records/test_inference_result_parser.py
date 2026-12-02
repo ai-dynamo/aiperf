@@ -961,6 +961,61 @@ async def test_non_tokenizer_failure_is_not_cached(
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("ambiguous", [False, True])
+async def test_input_lookup_failure_runs_once_per_record_without_caching(
+    inference_result_parser: InferenceResultParser,
+    monkeypatch: pytest.MonkeyPatch,
+    ambiguous: bool,
+) -> None:
+    parser = inference_result_parser
+    parser.disable_tokenization = False
+    parser.run.cfg.endpoint.use_server_token_count = False
+    parser.run.cfg.tokenizer = TokenizerConfig()
+    parser.endpoint.extract_response_data = MagicMock(
+        return_value=[make_parsed_response(perf_ns=20)]
+    )
+    suggestions = [("org/tokenizer-a", 10), ("org/tokenizer-b", 5)]
+    failure = (
+        AmbiguousTokenizerNameError("fleet/serving-alias", suggestions)
+        if ambiguous
+        else RuntimeError("tokenizer lookup failed")
+    )
+    factory = MagicMock(side_effect=failure)
+    monkeypatch.setattr(
+        "aiperf.records.inference_result_parser.Tokenizer.from_pretrained", factory
+    )
+
+    for _ in range(2):
+        record = RequestRecord(
+            request_info=create_test_request_info().model_copy(
+                update={
+                    "source_kind": "coding",
+                    "payload_bytes": b'{"messages":[{"role":"user","content":"input"}]}',
+                }
+            ),
+            model_name="fleet/serving-alias",
+            status=200,
+            timestamp_ns=1,
+            start_perf_ns=10,
+            end_perf_ns=30,
+            responses=[TextResponse(perf_ns=20, text="answer")],
+        )
+        result = await parser.parse_request_record(record)
+        assert result.request.error.type == type(failure).__name__
+        assert result.token_counts.input is None
+        if ambiguous:
+            assert "fleet/serving-alias" in result.request.error.message
+            assert "org/tokenizer-a, org/tokenizer-b" in result.request.error.message
+            assert failure.name == "fleet/serving-alias"
+            assert failure.suggestions == suggestions
+
+    assert factory.call_count == 2
+    assert parser._tokenizer_failures == {}
+    assert parser._tokenizers_by_source == {}
+    assert parser.tokenizers == {}
+
+
+@pytest.mark.asyncio
 async def test_ambiguous_tokenizer_name_preserves_diagnostics_without_caching(
     inference_result_parser: InferenceResultParser,
     monkeypatch: pytest.MonkeyPatch,
