@@ -3,7 +3,7 @@
 
 import asyncio
 import logging
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -589,12 +589,18 @@ async def test_failed_record_does_not_retry_after_queued_lookup_expires_cooldown
         asyncio.Event(),
     )
 
+    async def wait_for_stage(awaitable: Awaitable[Any], stage: str) -> Any:
+        try:
+            return await asyncio.wait_for(awaitable, timeout=5.0)
+        except TimeoutError:
+            pytest.fail(f"Timed out during tokenizer test stage: {stage}")
+
     async def controlled_to_thread(
         function: Callable[..., Any], *args: Any, **kwargs: Any
     ) -> Any:
         if function is factory and not factory.called:
             first_load_started.set()
-            await release_failure.wait()
+            await wait_for_stage(release_failure.wait(), "release tokenizer failure")
         if function is factory and args[0] == "queued-model":
             clock.return_value = 102.0
         return function(*args, **kwargs)
@@ -624,12 +630,20 @@ async def test_failed_record_does_not_retry_after_queued_lookup_expires_cooldown
         queued_started.set()
         await parser.get_tokenizer("queued-model")
 
-    parsing = asyncio.create_task(parser.parse_request_record(records[0]))
-    await first_load_started.wait()
-    queued = asyncio.create_task(queued_lookup())
-    await queued_started.wait()
-    release_failure.set()
-    result, _ = await asyncio.gather(parsing, queued)
+    tasks = [asyncio.create_task(parser.parse_request_record(records[0]))]
+    try:
+        await wait_for_stage(first_load_started.wait(), "first tokenizer load")
+        tasks.append(asyncio.create_task(queued_lookup()))
+        await wait_for_stage(queued_started.wait(), "queued tokenizer lookup")
+        release_failure.set()
+        result, _ = await wait_for_stage(asyncio.gather(*tasks), "parse completion")
+    finally:
+        for task in tasks:
+            if not task.done():
+                task.cancel()
+        await wait_for_stage(
+            asyncio.gather(*tasks, return_exceptions=True), "task cleanup"
+        )
 
     assert result.request.error.type == "TokenizerError"
     assert result.token_counts.input is None
