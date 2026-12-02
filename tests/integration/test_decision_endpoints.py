@@ -114,6 +114,10 @@ async def decision_server(app: web.Application) -> AsyncIterator[str]:
     param("both", "/tenant/v1/evaluate", "/tenant/v1/evaluate", id="full-custom-endpoint-readiness"),
     param("both", "/tenant", "/v1/team/v1/evaluate", id="versioned-custom-base-readiness"),
     param("both", "/tenant/v1/team/v1/evaluate", "/v1/team/v1/evaluate", id="versioned-custom-complete-readiness"),
+    param("both", "/gateway/v1/tenant", "/evaluate", id="gateway-custom-base-readiness"),
+    param("both", "/gateway/v1/tenant/evaluate", "/evaluate", id="gateway-custom-complete-readiness"),
+    param("both", "/tenant", "/v1/team/v1", id="terminal-version-custom-base-readiness"),
+    param("both", "/tenant/v1/team/v1", "/v1/team/v1", id="terminal-version-custom-complete-readiness"),
 ])  # fmt: skip
 @pytest.mark.parametrize(
     "dialect",
@@ -136,8 +140,11 @@ async def test_decision_url_readiness_routes(
     seen = []
     probes = []
     readiness_events: list[str] = []
-    catalog_missing = base_path == "/v1" or (
-        base_path == "/v1/{dialect}" and custom_endpoint == "/"
+    custom_fallback = custom_endpoint in {"/evaluate", "/v1/team/v1"}
+    catalog_missing = (
+        custom_fallback
+        or base_path == "/v1"
+        or (base_path == "/v1/{dialect}" and custom_endpoint == "/")
     )
 
     async def handle(request: web.Request) -> web.Response:
@@ -171,8 +178,10 @@ async def test_decision_url_readiness_routes(
     inference_path = (
         "/tenant/v1/evaluate" if has_custom_path else gateway_prefix + f"/v1/{dialect}"
     )
-    if custom_endpoint == "/v1/team/v1/evaluate":
+    if custom_endpoint in {"/v1/team/v1/evaluate", "/v1/team/v1"}:
         inference_path = "/tenant" + custom_endpoint
+    elif custom_endpoint == "/evaluate":
+        inference_path = gateway_prefix + custom_endpoint
     app.router.add_post(inference_path, handle)
 
     async def list_models(request: web.Request) -> web.Response:
@@ -191,12 +200,13 @@ async def test_decision_url_readiness_routes(
         readiness_events.append("liveness")
         return web.Response(status=204)
 
+    models_prefix = gateway_prefix or ("/tenant" if has_custom_path else "")
     if catalog_missing:
-        app.router.add_get("/v1" if base_path == "/v1" else "/", service_liveness)
-    models_path = (
-        "/tenant/v1/models" if has_custom_path else gateway_prefix + "/v1/models"
-    )
-    app.router.add_get(models_path, list_models)
+        liveness_path = (
+            models_prefix if custom_fallback else "/v1" if base_path == "/v1" else "/"
+        )
+        app.router.add_get(liveness_path, service_liveness)
+    app.router.add_get(models_prefix + "/v1/models", list_models)
     async with decision_server(app) as url:
         command = [
             *decision_command,
@@ -392,24 +402,15 @@ async def test_structured_replay_errors_and_non_token_metrics(
 @pytest.mark.parametrize("dialect", ["decisions", "systemone"])
 @pytest.mark.parametrize("transport", ["http-202", "single-sse"])
 async def test_nonstandard_decision_transport_is_counted_as_error(
-    tmp_path: Path,
     dialect: str,
     transport: str,
+    decision_payload: dict[str, Any],
+    decision_command: list[str],
     aiperf_runner: AIPerfRunnerFn,
-    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    body = {
-        "model": "fixture",
-        "input": "evidence",
-        "questions": [{"type": "predicate", "instructions": "Useful?"}],
-    }
+    body = decision_payload
     answer = [{"type": "predicate", "name": None, "probability": 0.8}]
     if dialect == "systemone":
-        body = {
-            "model": "fixture",
-            "state": "evidence",
-            "questions": {"q": {"type": "noul", "instructions": "Useful?"}},
-        }
         answer = {"q": {"type": "noul", "noul": 0.8}}
     result = orjson.dumps({"model": "fixture", "answers": answer})
     seen = []
@@ -428,51 +429,20 @@ async def test_nonstandard_decision_transport_is_counted_as_error(
 
     app = web.Application()
     app.router.add_post(f"/v1/{dialect}", handle)
-    runner = web.AppRunner(app)
-    await runner.setup()
-    try:
-        site = web.TCPSite(runner, "127.0.0.1", 0)
-        await site.start()
-        dataset = tmp_path / "payload.json"
-        await asyncio.to_thread(
-            dataset.write_bytes,
-            orjson.dumps({"data": [{"session_id": "fixture", "payloads": [body]}]}),
-        )
-        monkeypatch.setenv("HF_HUB_OFFLINE", "1")
-        monkeypatch.setenv("TRANSFORMERS_OFFLINE", "1")
-        monkeypatch.delenv("AIPERF_RECORD_STRIP_PAYLOAD_BYTES", raising=False)
-        monkeypatch.delenv("AIPERF_ENDPOINT_REQUEST_ID_FIELD", raising=False)
+    async with decision_server(app) as url:
         run = await aiperf_runner(
             [
-                "profile",
-                "--model",
-                "fixture",
-                "--endpoint-type",
-                dialect,
+                *decision_command,
                 "--url",
-                f"http://127.0.0.1:{runner.addresses[0][1]}",
-                "--input-file",
-                str(dataset),
-                "--custom-dataset-type",
-                "inputs_json",
+                url,
                 "--request-count",
                 "3",
-                "--concurrency",
-                "1",
-                "--workers-max",
-                "1",
                 "--export-level",
                 "raw",
-                "--ui",
-                "none",
-                "--no-gpu-telemetry",
-                "--use-server-token-count",
             ],
             120,
         )
         assert run.exit_code == 0, (run.stdout + run.stderr)[-12000:]
-    finally:
-        await runner.cleanup()
     assert seen == [body] * 3
     exported = await asyncio.to_thread(
         (run.output_dir / "profile_export_raw.jsonl").read_bytes
