@@ -777,6 +777,9 @@ def test_decision_probe_retries_non_serving_responses(
     param("/tenant", "/team/v1/evaluate", "/tenant/team", id="relative-nested-version-base"),
     param("/tenant/team/v1/evaluate", "/team/v1/evaluate", "/tenant/team", id="relative-nested-version-complete"),
     param("/tenant", "team/v1/evaluate", "/tenant/team", id="bare-relative-nested-version-base"),
+    param("/tenant/v1/v1/{endpoint_type}", None, "/tenant/v1", id="literal-version-prefix-builtin"),
+    param("/tenant/v1/v1/evaluate", "/v1/evaluate", "/tenant/v1", id="literal-version-prefix-relative"),
+    param("/tenant/v1/v1/evaluate", "/tenant/v1/v1/evaluate", "/tenant/v1", id="literal-version-prefix-full"),
 ])  # fmt: skip
 def test_typesafe_catalog_works_with_model_wait_modes(
     monkeypatch: pytest.MonkeyPatch,
@@ -837,6 +840,9 @@ def test_typesafe_catalog_works_with_model_wait_modes(
         param("/tenant/v1/evaluate", "/tenant/v1/evaluate/", "/tenant/v1/models", "/tenant", id="custom-trailing-slash"),
         param("/tenant", "/evaluate", "/tenant/v1/models", "/tenant", id="unversioned-relative-base"),
         param("/tenant/evaluate", "/evaluate", "/tenant/v1/models", "/tenant", id="unversioned-relative-complete"),
+        param("/tenant/v1/v1/{endpoint_type}", None, "/tenant/v1/v1/models", "/tenant/v1", id="literal-version-prefix-builtin"),
+        param("/tenant/v1/v1/evaluate", "/v1/evaluate", "/tenant/v1/v1/models", "/tenant/v1", id="literal-version-prefix-relative"),
+        param("/tenant/v1/v1/evaluate", "/tenant/v1/v1/evaluate", "/tenant/v1/v1/models", "/tenant/v1", id="literal-version-prefix-full"),
     ],
 )  # fmt: skip
 def test_decision_catalog_paths(

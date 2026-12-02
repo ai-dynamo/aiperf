@@ -389,7 +389,8 @@ def _decision_catalog_paths(
         if prefix == normalized_base or normalized_base.endswith("/v1")
         else prefix
     )
-    return join_endpoint_path(prefix, "v1/models"), fallback_path
+    # The inferred service prefix may itself end in a literal "v1".
+    return prefix + "/v1/models", fallback_path
 
 
 async def _wait_models(
