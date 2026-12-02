@@ -9,7 +9,7 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from aiperf.common.enums import ConversationBranchMode, PrerequisiteKind
+from aiperf.common.enums import ConversationBranchMode, CreditPhase, PrerequisiteKind
 from aiperf.common.loop_scheduler import LoopScheduler
 from aiperf.common.models import (
     ConversationBranchInfo,
@@ -19,8 +19,11 @@ from aiperf.common.models import (
     TurnPrerequisite,
 )
 from aiperf.credit.dispatch import ChildDispatchResult
-from aiperf.plugin.enums import DatasetSamplingStrategy
+from aiperf.credit.structs import Credit
+from aiperf.plugin.enums import DatasetSamplingStrategy, TimingMode
 from aiperf.timing.branch_orchestrator import BranchOrchestrator
+from aiperf.timing.config import CreditPhaseConfig
+from aiperf.timing.strategies.fixed_schedule import FixedScheduleStrategy
 
 
 async def _tick(n: int = 3) -> None:
@@ -592,3 +595,63 @@ async def test_unparked_child_turn_is_not_stopped_at_cutoff() -> None:
     assert orch.stats.children_truncated == 0
     assert "corr-kid" in orch._child_to_join
     assert orch.has_pending_branch_work()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("timestamp_ms,delay_ms", [(5000.0, None), (None, 5000.0)])
+async def test_fixed_schedule_cutoff_retires_scheduled_child_continuation(
+    timestamp_ms: float | None, delay_ms: float | None
+) -> None:
+    parent = _parent_conv([_spawn_branch("b0", ["kid"], start_timestamp_ms=0.0)])
+    child = _mk_conv(
+        "kid",
+        [
+            TurnMetadata(timestamp_ms=0.0),
+            TurnMetadata(
+                timestamp_ms=timestamp_ms,
+                delay_ms=delay_ms,
+            ),
+        ],
+    )
+    scheduler = LoopScheduler()
+    orch, source, issuer = _mk_harness([parent, child], scheduler=scheduler)
+    source.get_next_turn_metadata.return_value = child.turns[1]
+    issuer.issue_credit = AsyncMock(return_value=True)
+    issuer.dispatch_child_turn = AsyncMock(return_value=ChildDispatchResult.ISSUED)
+    lifecycle = MagicMock()
+    lifecycle.started_at_perf_sec = scheduler._loop.time()
+    strategy = FixedScheduleStrategy(
+        config=CreditPhaseConfig(
+            phase=CreditPhase.PROFILING,
+            timing_mode=TimingMode.FIXED_SCHEDULE,
+            total_expected_requests=3,
+        ),
+        conversation_source=source,
+        scheduler=scheduler,
+        stop_checker=MagicMock(),
+        credit_issuer=issuer,
+        lifecycle=lifecycle,
+        branch_orchestrator=orch,
+    )
+    await orch.intercept(_mk_credit("parent", "P", 0))
+    child_credit = Credit(
+        id=1,
+        phase=CreditPhase.PROFILING,
+        conversation_id="kid",
+        x_correlation_id="corr-kid",
+        turn_index=0,
+        num_turns=2,
+        issued_at_ns=0,
+        agent_depth=1,
+        parent_correlation_id="P",
+    )
+
+    await strategy.handle_credit_return(child_credit)
+    assert orch.has_pending_branch_work()
+    await _stop_sending(orch, scheduler)
+
+    assert not orch.has_pending_branch_work()
+    assert orch.stats.children_truncated == 1
+    issuer.dispatch_child_turn.assert_not_awaited()
+    issuer.issue_credit.assert_not_awaited()
+    scheduler.cancel_all()
