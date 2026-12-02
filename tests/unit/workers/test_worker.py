@@ -491,6 +491,10 @@ class TestCreateRequestInfo:
         max_tokens_override: int | None,
     ) -> None:
         mock_worker._is_payload_bytes = preformatted
+        mock_worker._dataset_client = AsyncMock()
+        mock_worker._dataset_client.get_payload_turn.return_value = PayloadTurnData(
+            payload_bytes=b'{"model":"fleet/serving-alias","messages":[]}'
+        )
         credit_context = CreditContext(
             credit=replace(
                 sample_credit_context.credit,
@@ -511,6 +515,7 @@ class TestCreateRequestInfo:
             x_request_id="request-id",
             first_token_callback=None,
         )
+        mock_worker._dataset_client.get_payload_turn.assert_not_awaited()
         request_info = mock_worker._create_request_info(
             x_request_id="request-id", credit_context=credit_context, session=session
         )
@@ -1145,10 +1150,10 @@ class TestPayloadBytesFastPath:
         """PAYLOAD_BYTES fast path must hoist turn scalars (max_tokens, timestamp, source_kind, audio_duration_seconds) for metric enrichment, else OSL-mismatch, schedule-lag, and audio-duration/RTFx metrics go silent and every record is attributed to the run-level label."""
         mock_worker._is_payload_bytes = True
         mock_worker._dataset_client = AsyncMock()
-        payload = b'{"messages":[{"role":"user","content":"hi"}],"max_tokens":64}'
+        payload = b'{"model":"fleet/internal-gpt2","messages":[{"role":"user","content":"hi"}],"max_tokens":64}'
         mock_worker._dataset_client.get_payload_turn.return_value = PayloadTurnData(
             payload_bytes=payload,
-            model="payload-model",
+            model="fleet/internal-gpt2",
             max_tokens=64,
             timestamp=1234.5,
             source_kind="coding",
@@ -1158,8 +1163,8 @@ class TestPayloadBytesFastPath:
 
         success_record = RequestRecord(
             timestamp_ns=1,
-            start_perf_ns=1,
-            end_perf_ns=2,
+            start_perf_ns=sample_credit_context.drop_perf_ns + 1,
+            end_perf_ns=sample_credit_context.drop_perf_ns + 2,
         )
         mock_worker.inference_client.send_request = AsyncMock(
             return_value=success_record
@@ -1174,7 +1179,7 @@ class TestPayloadBytesFastPath:
         sent_request_info = mock_worker.inference_client.send_request.call_args.args[0]
         assert sent_request_info.payload_bytes == payload
         assert len(sent_request_info.turns) == 1
-        assert sent_request_info.turns[0].model == "payload-model"
+        assert sent_request_info.turns[0].model == "fleet/internal-gpt2"
         assert sent_request_info.turns[0].max_tokens == 64
         assert sent_request_info.turns[0].timestamp == 1234.5
         assert sent_request_info.turns[0].source_kind == "coding"
@@ -1185,8 +1190,13 @@ class TestPayloadBytesFastPath:
             sent_request_info.tokenizer_model_name
             == mock_worker.model_endpoint.primary_model_name
         )
-        InferenceClient._enrich_request_record(success_record, sent_request_info)
+        InferenceClient._finalize_request_record(
+            mock_worker.inference_client,
+            record=success_record,
+            request_info=sent_request_info,
+        )
         restored = RequestRecord.model_validate_json(success_record.model_dump_json())
+        assert restored.model_name == "fleet/internal-gpt2"
         assert type(restored.request_info) is RecordContext
         assert restored.request_info.tokenizer_model_name == (
             mock_worker.model_endpoint.primary_model_name

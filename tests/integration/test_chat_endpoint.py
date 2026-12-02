@@ -20,13 +20,19 @@ class TestChatEndpoint:
     """Tests for /v1/chat/completions endpoint."""
 
     @pytest.mark.parametrize(
-        "dataset_type,preformat_payloads,explicit_tokenizer",
+        "dataset_type,preformat_payloads,explicit_tokenizer,spawn_child",
         [
-            pytest.param("inputs_json", "false", False, id="raw-session"),
-            pytest.param("inputs_json", "true", False, id="raw-preformatted"),
-            pytest.param("dag_jsonl", "true", False, id="dag-preformatted"),
-            pytest.param("dag_jsonl", "false", False, id="dag-unmapped-fails-closed"),
-            pytest.param("dag_jsonl", "false", True, id="dag-explicit-tokenizer"),
+            pytest.param(
+                "dag_jsonl", "true", False, True, id="preformatted-session-child"
+            ),
+            pytest.param("inputs_json", "true", False, False, id="raw-preformatted"),
+            pytest.param("dag_jsonl", "true", False, False, id="dag-preformatted"),
+            pytest.param(
+                "dag_jsonl", "false", False, False, id="dag-unmapped-fails-closed"
+            ),
+            pytest.param(
+                "dag_jsonl", "false", True, False, id="dag-explicit-tokenizer"
+            ),
         ],
     )
     async def test_replay_model_attribution_and_tokenizer_selection(
@@ -37,6 +43,7 @@ class TestChatEndpoint:
         preformat_payloads: str,
         dataset_type: str,
         explicit_tokenizer: bool,
+        spawn_child: bool,
     ) -> None:
         expects_tokenizer_error = (
             dataset_type == "dag_jsonl"
@@ -66,9 +73,17 @@ class TestChatEndpoint:
         await asyncio.to_thread(dataset_dir.mkdir)
         dataset = dataset_dir / "payload.json"
         if dataset_type == "dag_jsonl":
-            dataset_bytes = (
-                orjson.dumps({"session_id": "alias", "turns": [body]}) + b"\n"
-            )
+            rows = [
+                {
+                    "session_id": "alias",
+                    "turns": [
+                        {**body, **({"spawns": ["child"]} if spawn_child else {})}
+                    ],
+                }
+            ]
+            if spawn_child:
+                rows.append({"session_id": "child", "turns": [body]})
+            dataset_bytes = b"\n".join(orjson.dumps(row) for row in rows) + b"\n"
         else:
             dataset_bytes = orjson.dumps(
                 {"data": [{"session_id": "alias", "payloads": [body]}]}
@@ -112,13 +127,16 @@ class TestChatEndpoint:
             tokenizer_option = (
                 f'--tokenizer "{tokenizer_dir}"' if explicit_tokenizer else ""
             )
+            count_option = (
+                "--num-conversations 1" if spawn_child else "--request-count 1"
+            )
             result = await cli.run(
                 f"""
                 aiperf profile --model "{tokenizer_dir}" --endpoint-type chat
                     --url http://127.0.0.1:{port}
                     --input-file "{dataset}" --custom-dataset-type {dataset_type}
                     {tokenizer_option}
-                    --request-count 1 --concurrency 1 --workers-max 1
+                    {count_option} --concurrency 1 --workers-max 1
                     --ui none --no-gpu-telemetry --export-level raw
                 """,
                 timeout=120,
@@ -128,21 +146,31 @@ class TestChatEndpoint:
             await server.cleanup()
 
         assert result.exit_code == (1 if expects_tokenizer_error else 0)
-        assert seen == [
-            {**body, **({"stream": False} if dataset_type == "dag_jsonl" else {})}
-        ]
+        expected_count = 2 if spawn_child else 1
+        assert (
+            seen
+            == [{**body, **({"stream": False} if dataset_type == "dag_jsonl" else {})}]
+            * expected_count
+        )
         if expects_tokenizer_error:
             output = result.stdout + result.stderr + (result.log or "")
             assert "All 1 inference request(s) failed" in output
             assert "TokenizerError" in output
             assert "fleet/internal-gpt2" in output
             return
-        assert len(result.raw_records) == 1
-        assert result.raw_records[0].payload["model"] == "fleet/internal-gpt2"
-        assert (
-            result.raw_records[0].responses[0].get_json()["model"] == "resolved-fixture"
-        )
-        assert result.json.request_count.avg == 1
+        assert len(result.raw_records) == expected_count
+        for record in result.raw_records:
+            assert record.payload["model"] == "fleet/internal-gpt2"
+            assert record.responses[0].get_json()["model"] == "resolved-fixture"
+        if spawn_child:
+            root, child = sorted(
+                result.raw_records, key=lambda record: record.metadata.agent_depth
+            )
+            assert (root.metadata.agent_depth, child.metadata.agent_depth) == (0, 1)
+            assert (
+                child.metadata.parent_correlation_id == root.metadata.x_correlation_id
+            )
+        assert result.json.request_count.avg == expected_count
         assert result.json.error_request_count is None
         assert result.json.input_sequence_length.avg > 0
         assert result.json.output_sequence_length.avg > 0
