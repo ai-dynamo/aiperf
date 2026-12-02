@@ -107,13 +107,17 @@ _MIN_REQUEST_TIMEOUT_S = 5.0
 ReadyCheckMode = Literal["models", "inference", "both"]
 
 
-def _model_in_payload(payload_text: str, model_name: str) -> bool:
+def _model_in_payload(
+    payload_text: str, model_name: str, *, reject_error: bool = False
+) -> bool:
     """Recognize OpenAI `data[].id` and TypeSafe `models[].name` catalogs."""
     try:
         payload = orjson.loads(payload_text)
     except (orjson.JSONDecodeError, ValueError):
         return False
-    if not isinstance(payload, dict):
+    if not isinstance(payload, dict) or (
+        reject_error and payload.get("error") is not None
+    ):
         return False
     return any(
         isinstance(entries := payload.get(key), list)
@@ -263,9 +267,10 @@ def _models_response_ready(
     models_url: str,
     attempt: int,
     interval_s: float,
+    reject_error: bool = False,
 ) -> bool:
     body = record.responses[0].text if hasattr(record.responses[0], "text") else ""
-    if _model_in_payload(body, model_name):
+    if _model_in_payload(body, model_name, reject_error=reject_error):
         _logger.info(f"Model '{model_name}' ready at {url} after {attempt} attempt(s)")
         return True
     _logger.info(
@@ -471,6 +476,7 @@ async def _wait_models(
                 models_url=models_url,
                 attempt=attempt,
                 interval_s=interval_s,
+                reject_error=endpoint_type in ("decisions", "systemone"),
             ):
                 return
         elif record.status == 404:

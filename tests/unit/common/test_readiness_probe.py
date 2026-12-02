@@ -576,6 +576,45 @@ def test_catalog_error_gate_preserves_legacy_openai_matching(
     )
 
 
+@pytest.mark.parametrize(
+    "endpoint_type", ["decisions", "systemone", "chat", "completions"]
+)
+@pytest.mark.parametrize("catalog,field", [("data", "id"), ("models", "name")])
+@pytest.mark.parametrize("error", [None, {"message": "loading"}, False, 0, ""])
+def test_models_readiness_error_gate_is_endpoint_specific(
+    monkeypatch: pytest.MonkeyPatch,
+    endpoint_type: str,
+    catalog: str,
+    field: str,
+    error: Any,
+) -> None:
+    entries = {catalog: [{field: "served-model"}]}
+    getter = AsyncMock(
+        side_effect=[
+            _FakeReadyRecord(orjson.dumps({**entries, "error": error}).decode()),
+            _FakeReadyRecord(orjson.dumps(entries).decode()),
+        ]
+    )
+    client = _FakeMultiClient()
+    monkeypatch.setattr(client, "get_request", getter)
+
+    asyncio.run(
+        readiness_probe._wait_models(
+            client=cast(Any, client),
+            url="http://server",
+            model_name="served-model",
+            endpoint_type=endpoint_type,
+            timeout_s=1.0,
+            interval_s=0.1,
+            headers={},
+            signer=None,
+        )
+    )
+
+    rejects_error = catalog == "models" or endpoint_type in ("decisions", "systemone")
+    assert getter.await_count == (2 if rejects_error and error is not None else 1)
+
+
 @pytest.fixture(params=["decisions", "systemone"])
 def decision_probe_case(request: pytest.FixtureRequest) -> tuple[str, dict, dict]:
     endpoint_type = request.param
