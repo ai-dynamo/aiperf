@@ -311,7 +311,11 @@ async def test_structured_serving_alias_retries_tokenizer_after_temporary_failur
     recovered.encode.return_value = [1, 2, 3]
     parser.tokenizers = {"configured-model": configured}
     factory = MagicMock(
-        side_effect=[TokenizerError("temporarily unavailable"), recovered]
+        side_effect=[
+            TokenizerError("temporarily unavailable"),
+            TokenizerError("temporarily unavailable"),
+            recovered,
+        ]
     )
     monkeypatch.setattr(
         "aiperf.records.inference_result_parser.Tokenizer.from_pretrained", factory
@@ -320,7 +324,7 @@ async def test_structured_serving_alias_retries_tokenizer_after_temporary_failur
         RequestRecord(
             request_info=create_test_request_info(), model_name="fleet/serving-alias"
         )
-        for _ in range(2)
+        for _ in range(3)
     ]
     for record in records:
         record.request_info.source_kind = "coding"
@@ -328,31 +332,43 @@ async def test_structured_serving_alias_retries_tokenizer_after_temporary_failur
             b'{"messages":[{"role":"user","content":"input"}]}'
         )
 
-    with pytest.raises(TokenizerError, match="temporarily unavailable"):
-        await parser.compute_input_token_count(records[0])
-    assert await parser.compute_input_token_count(records[1]) == 3
+    for record in records[:2]:
+        with pytest.raises(TokenizerError, match="temporarily unavailable"):
+            await parser.compute_input_token_count(record)
+    assert factory.call_count == 2
+    parser.warning.assert_called_once()
+    warning = parser.warning.call_args.args[0]
+    assert "--tokenizer" in warning
+    assert "mapping" in warning
+    assert "fleet/serving-alias" not in warning
+    assert "temporarily unavailable" not in warning
+    assert await parser.compute_input_token_count(records[2]) == 3
     configured.encode.assert_not_called()
     recovered.encode.assert_called_once_with("input")
-    assert factory.call_count == 2
+    assert factory.call_count == 3
     assert [call.args[0] for call in factory.call_args_list] == [
+        "fleet/serving-alias",
         "fleet/serving-alias",
         "fleet/serving-alias",
     ]
     assert parser.tokenizers["fleet/serving-alias"] is recovered
+    parser.warning.assert_called_once()
 
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
-    "config,expected_source",
+    "config,model_name,expected_source",
     [
-        param(TokenizerConfig(name="explicit-tokenizer"), "explicit-tokenizer", id="explicit"),
-        param(TokenizerConfig(resolved_names={"fleet/serving-alias": "mapped-tokenizer"}), "mapped-tokenizer", id="mapped"),
+        param(TokenizerConfig(name="explicit-tokenizer"), "fleet/serving-alias", "explicit-tokenizer", id="explicit"),
+        param(TokenizerConfig(resolved_names={"fleet/serving-alias": "mapped-tokenizer"}), "fleet/serving-alias", "mapped-tokenizer", id="mapped"),
+        param(TokenizerConfig(), "configured-model", "configured-model", id="registered-model"),
     ],
 )  # fmt: skip
 async def test_explicit_tokenizer_failure_does_not_fall_back(
     inference_result_parser: InferenceResultParser,
     monkeypatch: pytest.MonkeyPatch,
     config: TokenizerConfig,
+    model_name: str,
     expected_source: str,
 ) -> None:
     parser = inference_result_parser
@@ -360,20 +376,21 @@ async def test_explicit_tokenizer_failure_does_not_fall_back(
         EndpointType.CHAT, model_name="configured-model"
     )
     parser.run.cfg.tokenizer = config
-    parser.tokenizers = {"configured-model": MagicMock()}
+    parser.tokenizers = {}
     factory = MagicMock(side_effect=TokenizerError("repository unavailable"))
     monkeypatch.setattr(
         "aiperf.records.inference_result_parser.Tokenizer.from_pretrained",
         factory,
     )
     record = RequestRecord(
-        request_info=create_test_request_info(), model_name="fleet/serving-alias"
+        request_info=create_test_request_info(), model_name=model_name
     )
 
     with pytest.raises(TokenizerError, match="repository unavailable"):
         await parser.get_tokenizer(parser._tokenizer_model_for_record(record))
     factory.assert_called_once()
     assert factory.call_args.args[0] == expected_source
+    parser.warning.assert_not_called()
 
 
 @pytest.mark.asyncio

@@ -10,6 +10,7 @@ import orjson
 
 from aiperf.common.aiperf_logger import AIPerfLogger
 from aiperf.common.enums import ExportLevel
+from aiperf.common.exceptions import TokenizerError
 from aiperf.common.hooks import on_init
 from aiperf.common.mixins import CommunicationMixin
 from aiperf.common.models import (
@@ -76,6 +77,7 @@ class InferenceResultParser(CommunicationMixin):
         )
         self.tokenizers: dict[str, Tokenizer] = {}
         self._tokenizers_by_source: dict[tuple[str, bool, str, bool], Tokenizer] = {}
+        self._unmapped_tokenizer_warning_emitted = False
         # Spec-decode detection problems already warned about this run; see
         # _warn_once.
         self._spec_decode_warned: set[str] = set()
@@ -201,7 +203,26 @@ class InferenceResultParser(CommunicationMixin):
         """Get the tokenizer for a given model or create it if it doesn't exist."""
         async with self.tokenizer_lock:
             if model not in self.tokenizers:
-                self.tokenizers[model] = await self._load_tokenizer(model)
+                try:
+                    self.tokenizers[model] = await self._load_tokenizer(model)
+                except TokenizerError:
+                    config = self.run.cfg.tokenizer
+                    if (
+                        not self._unmapped_tokenizer_warning_emitted
+                        and not config.name
+                        and model not in (config.resolved_names or {})
+                        and all(
+                            model != item.name
+                            for item in self.model_endpoint.models.models
+                        )
+                    ):
+                        self.warning(
+                            "Unable to load a tokenizer for an unconfigured model. "
+                            "For serving aliases, set --tokenizer or a tokenizer mapping. "
+                            "Requests fail closed; later records retry loading."
+                        )
+                        self._unmapped_tokenizer_warning_emitted = True
+                    raise
             return self.tokenizers[model]
 
     async def parse_request_record(
