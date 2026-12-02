@@ -2481,6 +2481,7 @@ class Worker(BaseComponentService, ProcessHealthMixin):
             model_endpoint=self.model_endpoint,
             tokenizer_model_name=self.model_endpoint.primary_model_name
             if self._is_payload_bytes
+            or (source_turn is not None and source_turn.raw_payload is not None)
             else None,
             credit_num=credit.id,
             credit_phase=credit.phase,

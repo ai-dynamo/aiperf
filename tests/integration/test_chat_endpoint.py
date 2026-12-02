@@ -26,6 +26,13 @@ class TestChatEndpoint:
                 "dag_jsonl", "true", False, True, id="preformatted-session-child"
             ),
             pytest.param("inputs_json", "true", False, False, id="raw-preformatted"),
+            pytest.param("inputs_json", "false", False, False, id="inputs-unformatted"),
+            pytest.param(
+                "raw_payload", "false", False, False, id="raw-payload-unformatted"
+            ),
+            pytest.param(
+                "mooncake_trace", "false", False, False, id="mixed-raw-and-formatted"
+            ),
             pytest.param("dag_jsonl", "true", False, False, id="dag-preformatted"),
             pytest.param(
                 "dag_jsonl", "false", False, False, id="dag-unmapped-fails-closed"
@@ -81,7 +88,7 @@ class TestChatEndpoint:
             )
         request_model = (
             str(tmp_path / "missing-tokenizer")
-            if expects_tokenizer_error
+            if expects_tokenizer_error or dataset_type == "mooncake_trace"
             else "fleet/internal-gpt2"
         )
         body = {
@@ -103,6 +110,19 @@ class TestChatEndpoint:
             if spawn_child:
                 rows.append({"session_id": "child", "turns": [body]})
             dataset_bytes = b"\n".join(orjson.dumps(row) for row in rows) + b"\n"
+        elif dataset_type == "raw_payload":
+            dataset_bytes = orjson.dumps(body) + b"\n"
+        elif dataset_type == "mooncake_trace":
+            dataset_bytes = (
+                b"\n".join(
+                    orjson.dumps(row)
+                    for row in [
+                        {"session_id": "raw", "payload": body},
+                        {"session_id": "formatted", "messages": body["messages"]},
+                    ]
+                )
+                + b"\n"
+            )
         else:
             dataset_bytes = orjson.dumps(
                 {"data": [{"session_id": "alias", "payloads": [body]}]}
@@ -147,7 +167,9 @@ class TestChatEndpoint:
                 f'--tokenizer "{explicit_tokenizer_dir}"' if explicit_tokenizer else ""
             )
             count_option = (
-                "--num-conversations 1" if spawn_child else "--request-count 1"
+                "--num-conversations 1"
+                if spawn_child
+                else f"--request-count {2 if dataset_type == 'mooncake_trace' else 1}"
             )
             result = await cli.run(
                 f"""
@@ -165,11 +187,24 @@ class TestChatEndpoint:
             await server.cleanup()
 
         assert result.exit_code == (1 if expects_tokenizer_error else 0)
-        expected_count = 2 if spawn_child else 1
-        assert (
-            seen
-            == [{**body, **({"stream": False} if dataset_type == "dag_jsonl" else {})}]
-            * expected_count
+        expected_count = 2 if spawn_child or dataset_type == "mooncake_trace" else 1
+        expected_payloads = [
+            {**body, **({"stream": False} if dataset_type == "dag_jsonl" else {})}
+        ] * expected_count
+        if dataset_type == "mooncake_trace":
+            expected_payloads = [
+                body,
+                {
+                    "model": str(tokenizer_dir),
+                    "messages": body["messages"],
+                    "stream": False,
+                },
+            ]
+        assert Counter(
+            orjson.dumps(payload, option=orjson.OPT_SORT_KEYS) for payload in seen
+        ) == Counter(
+            orjson.dumps(payload, option=orjson.OPT_SORT_KEYS)
+            for payload in expected_payloads
         )
         if expects_tokenizer_error:
             output = result.stdout + result.stderr + (result.log or "")
@@ -178,8 +213,10 @@ class TestChatEndpoint:
             assert request_model in output
             return
         assert len(result.raw_records) == expected_count
+        assert Counter(
+            record.payload["model"] for record in result.raw_records
+        ) == Counter(payload["model"] for payload in expected_payloads)
         for record in result.raw_records:
-            assert record.payload["model"] == "fleet/internal-gpt2"
             assert record.responses[0].get_json()["model"] == "resolved-fixture"
         if spawn_child:
             root, child = sorted(
