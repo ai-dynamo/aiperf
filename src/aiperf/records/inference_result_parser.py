@@ -241,7 +241,7 @@ class InferenceResultParser(CommunicationMixin):
         async with self.tokenizer_lock:
             if model not in self.tokenizers:
                 try:
-                    self.tokenizers[model] = await self._load_tokenizer(model)
+                    return await self._load_tokenizer(model)
                 except TokenizerError:
                     config = self.run.cfg.tokenizer
                     if (

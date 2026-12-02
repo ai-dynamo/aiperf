@@ -514,7 +514,7 @@ async def test_structured_serving_alias_retries_tokenizer_after_temporary_failur
         "fleet/serving-alias",
         "fleet/serving-alias",
     ]
-    assert parser.tokenizers["fleet/serving-alias"] is recovered
+    assert await parser.get_tokenizer("fleet/serving-alias") is recovered
     parser.warning.assert_called_once()
 
 
@@ -1013,6 +1013,49 @@ async def test_tokenizer_aliases_reuse_effective_source(
     assert first is configured
     assert (second is configured) == (len(expected_sources) == 1)
     assert [call.args[0] for call in factory.call_args_list] == expected_sources
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("use_bundles", [False, True])
+async def test_dynamic_aliases_reuse_sources_without_growing_model_index(
+    inference_result_parser: InferenceResultParser,
+    monkeypatch: pytest.MonkeyPatch,
+    use_bundles: bool,
+) -> None:
+    parser = inference_result_parser
+    parser.model_endpoint = create_model_endpoint(
+        EndpointType.CHAT, model_name="test-model"
+    )
+    parser.run.cfg.tokenizer = TokenizerConfig(
+        name="shared-tokenizer", resolved_names={"fleet/pinned": "mapped-tokenizer"}
+    )
+    parser.disable_tokenization = False
+    if use_bundles:
+        parser._tokenizer_bundles = {
+            "shared-tokenizer": "bundled-shared",
+            "mapped-tokenizer": "bundled-mapped",
+        }
+    factory = MagicMock(side_effect=lambda *args, **kwargs: MagicMock())
+    monkeypatch.setattr(
+        "aiperf.records.inference_result_parser.Tokenizer.from_pretrained", factory
+    )
+    await parser.configure()
+    configured = parser.tokenizers["test-model"]
+
+    for index in range(256):
+        assert await parser.get_tokenizer(f"fleet/{index}") is configured
+
+    assert len(parser.tokenizers) == 1
+    mapped = await parser.get_tokenizer("fleet/pinned")
+    assert mapped is not configured
+    assert await parser.get_tokenizer("fleet/pinned") is mapped
+    assert parser.tokenizers == {"test-model": configured}
+    assert len(parser._tokenizers_by_source) == 2
+    assert [call.args[0] for call in factory.call_args_list] == (
+        ["bundled-shared", "bundled-mapped"]
+        if use_bundles
+        else ["shared-tokenizer", "mapped-tokenizer"]
+    )
 
 
 @pytest.mark.asyncio
