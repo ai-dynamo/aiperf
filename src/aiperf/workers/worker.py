@@ -2035,6 +2035,7 @@ class Worker(BaseComponentService, ProcessHealthMixin):
             credit_context=credit_context,
             x_request_id=x_request_id,
             payload_bytes=payload_turn.payload_bytes,
+            tokenizer_model_name=payload_turn.tokenizer_model_name,
             # Scalars only — payload_bytes carries the wire body; enrichment
             # reads max_tokens / timestamp off this turn for OSL-mismatch and
             # schedule-lag metrics, source_kind for per-row attribution, and
@@ -2432,6 +2433,7 @@ class Worker(BaseComponentService, ProcessHealthMixin):
         user_context_message: str | None = None,
         payload_bytes: bytes | None = None,
         turns: list[Turn] | None = None,
+        tokenizer_model_name: str | None = None,
     ) -> RequestInfo:
         """Create RequestInfo for inference request.
 
@@ -2452,6 +2454,7 @@ class Worker(BaseComponentService, ProcessHealthMixin):
             payload_bytes: Pre-encoded payload bytes from mmap (raw payload path)
             turns: Explicit turns list (raw payload fast path with image metadata).
                    Takes precedence over session-derived turns when provided.
+            tokenizer_model_name: Authored tokenizer fallback retained in payload metadata.
 
         Returns:
             RequestInfo with all data needed to send inference request
@@ -2477,12 +2480,24 @@ class Worker(BaseComponentService, ProcessHealthMixin):
                 )
             turns = [*turns[:-1], last_turn.model_copy(update=update)]
         source_turn = turns[-1] if turns else None
+        authored_model = None
+        if source_turn is not None:
+            if source_turn.raw_payload is None:
+                if not self._is_payload_bytes:
+                    authored_model = source_turn.model
+            else:
+                wire_model = source_turn.raw_payload.get("model")
+                if (
+                    isinstance(wire_model, str)
+                    and wire_model
+                    and wire_model != source_turn.model
+                ):
+                    authored_model = source_turn.model
         return RequestInfo(
             model_endpoint=self.model_endpoint,
-            tokenizer_model_name=self.model_endpoint.primary_model_name
-            if self._is_payload_bytes
-            or (source_turn is not None and source_turn.raw_payload is not None)
-            else None,
+            tokenizer_model_name=tokenizer_model_name
+            or authored_model
+            or self.model_endpoint.primary_model_name,
             credit_num=credit.id,
             credit_phase=credit.phase,
             phase_index=credit.phase_index,

@@ -80,6 +80,8 @@ _logger = AIPerfLogger(__name__)
 # Version 5 fixed the Conversation.metadata() projection of per-turn
 # theoretical prefix-cache block counts for realtime infinite-cache hit rate.
 MANIFEST_VERSION = (
+    # v33: PAYLOAD_BYTES indexes preserve distinct authored model identities
+    # for tokenizer fallback after formatting changes the wire model.
     # v32: PAYLOAD_BYTES indexes retain the effective wire model after
     # formatting overrides, not the authored Turn.model.
     # v31: Inputs JSON origin metadata keeps serving aliases separate from
@@ -198,7 +200,7 @@ MANIFEST_VERSION = (
     # v10: merge of the flattened-agent-splitting lineage and the
     # tool-shaping lineage (boundary-cut overhang strip; shaping decided at
     # first emission so reset re-emits reproduce the first-sent shape).
-    32
+    33
 )
 MANIFEST_FILENAME = "manifest.json"
 INPUTS_JSON_FILENAME = "inputs.json"

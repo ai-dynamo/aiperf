@@ -16,6 +16,7 @@ from aiperf.dataset.memory_map_utils import (
     MemoryMapDatasetBackingStore,
     MemoryMapDatasetClient,
     MemoryMapDatasetClientStore,
+    PayloadOffset,
     turn_from_payload_turn,
 )
 
@@ -118,7 +119,13 @@ async def test_payload_index_preserves_effective_wire_model(
             assert entry is not None
             assert client.index.payload_offsets["session"][0].model == expected_model
             assert entry.model == expected_model
-            assert turn_from_payload_turn(entry).model == expected_model
+            expected_hint = "secondary" if expected_model != "secondary" else None
+            assert entry.tokenizer_model_name == expected_hint
+            assert (
+                client.index.payload_offsets["session"][0].tokenizer_model_name
+                == expected_hint
+            )
+            assert turn_from_payload_turn(entry).model == "secondary"
             assert conversation.turns[0].model == "secondary"
         finally:
             client.close()
@@ -444,7 +451,6 @@ async def test_payload_mmap_persists_turn_scalars(tmp_path, monkeypatch):
     per-category split collapses to a single run-level label.
     """
     from aiperf.dataset.memory_map_utils import (
-        PayloadOffset,
         max_tokens_from_wire_payload,
         turn_from_payload_turn,
     )
@@ -502,6 +508,7 @@ async def test_payload_mmap_persists_turn_scalars(tmp_path, monkeypatch):
     # (legacy PayloadOffset with only offset/size).
     legacy = PayloadOffset(offset=0, size=0)
     assert legacy.model is None
+    assert legacy.tokenizer_model_name is None
     assert legacy.max_tokens is None
     assert legacy.source_kind is None
     assert legacy.audio_duration_seconds is None
@@ -514,6 +521,25 @@ async def test_payload_mmap_persists_turn_scalars(tmp_path, monkeypatch):
 
     client.close()
     await store.stop()
+
+
+@pytest.mark.parametrize(
+    "hint,valid",
+    [(None, True), ("secondary", True), ("", False), (False, False), (7, False)],
+)
+def test_payload_tokenizer_hint_accepts_only_nonempty_model_names(
+    hint: object, valid: bool
+) -> None:
+    if valid:
+        assert (
+            PayloadOffset(
+                offset=0, size=0, tokenizer_model_name=hint
+            ).tokenizer_model_name
+            == hint
+        )
+    else:
+        with pytest.raises(ValueError):
+            PayloadOffset(offset=0, size=0, tokenizer_model_name=hint)
 
 
 @pytest.mark.asyncio

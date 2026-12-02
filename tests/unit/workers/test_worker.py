@@ -561,11 +561,30 @@ class TestCreateRequestInfo:
             x_request_id="request-id", credit_context=credit_context, session=session
         )
         assert request_info.tokenizer_model_name == (
-            mock_worker.model_endpoint.primary_model_name
-            if preformatted or raw_payload is not None
-            else None
+            "fleet/serving-alias"
+            if not preformatted and raw_payload is None
+            else mock_worker.model_endpoint.primary_model_name
         )
         assert request_info.turns[-1].model == "fleet/serving-alias"
+
+    @pytest.mark.parametrize("raw_payload", [None, {"model": "wire-alias"}])
+    async def test_distinct_authored_model_is_retained_as_tokenizer_fallback(
+        self,
+        mock_worker: Worker,
+        sample_credit_context: CreditContext,
+        raw_payload: dict | None,
+    ) -> None:
+        mock_worker._is_payload_bytes = False
+        turn = Turn(model="configured-secondary", raw_payload=raw_payload)
+
+        request = mock_worker._create_request_info(
+            x_request_id="request-id",
+            credit_context=sample_credit_context,
+            turns=[turn],
+        )
+
+        assert request.tokenizer_model_name == "configured-secondary"
+        assert request.turns[-1] is turn
 
     @pytest.mark.parametrize(
         "endpoint_type",
@@ -1208,8 +1227,9 @@ class TestPayloadBytesFastPath:
             success_record
         )
 
+    @pytest.mark.parametrize("tokenizer_model_name", [None, "configured-secondary"])
     async def test_fast_path_turn_carries_max_tokens_and_timestamp(
-        self, mock_worker, sample_credit_context
+        self, mock_worker, sample_credit_context, tokenizer_model_name: str | None
     ):
         """PAYLOAD_BYTES fast path must hoist turn scalars (max_tokens, timestamp, source_kind, audio_duration_seconds) for metric enrichment, else OSL-mismatch, schedule-lag, and audio-duration/RTFx metrics go silent and every record is attributed to the run-level label."""
         mock_worker._is_payload_bytes = True
@@ -1218,6 +1238,7 @@ class TestPayloadBytesFastPath:
         mock_worker._dataset_client.get_payload_turn.return_value = PayloadTurnData(
             payload_bytes=payload,
             model="fleet/internal-gpt2",
+            tokenizer_model_name=tokenizer_model_name,
             max_tokens=64,
             timestamp=1234.5,
             source_kind="coding",
@@ -1250,9 +1271,8 @@ class TestPayloadBytesFastPath:
         assert sent_request_info.turns[0].audio_duration_seconds == 30.0
         assert sent_request_info.source_kind == "coding"
         assert sent_request_info.num_choices == 2
-        assert (
-            sent_request_info.tokenizer_model_name
-            == mock_worker.model_endpoint.primary_model_name
+        assert sent_request_info.tokenizer_model_name == (
+            tokenizer_model_name or mock_worker.model_endpoint.primary_model_name
         )
         InferenceClient._finalize_request_record(
             mock_worker.inference_client,
@@ -1263,19 +1283,27 @@ class TestPayloadBytesFastPath:
         assert restored.model_name == "fleet/internal-gpt2"
         assert type(restored.request_info) is RecordContext
         assert restored.request_info.tokenizer_model_name == (
-            mock_worker.model_endpoint.primary_model_name
+            tokenizer_model_name or mock_worker.model_endpoint.primary_model_name
         )
         assert restored.request_info.source_kind == "coding"
 
+    @pytest.mark.parametrize("tokenizer_model_name", [None, "configured-secondary"])
+    @pytest.mark.parametrize("agent_depth,max_tokens_override", [(1, None), (0, 1)])
     async def test_retrieve_conversation_for_session_restores_scalars(
-        self, mock_worker, sample_credit_context
+        self,
+        mock_worker,
+        sample_credit_context,
+        tokenizer_model_name: str | None,
+        agent_depth: int,
+        max_tokens_override: int | None,
     ):
         """Session-path reconstruction must restore max_tokens, timestamp, source_kind, and audio_duration_seconds."""
         mock_worker._is_payload_bytes = True
         mock_worker._dataset_client = AsyncMock()
         mock_worker._dataset_client.get_payload_turn.return_value = PayloadTurnData(
-            payload_bytes=b'{"max_completion_tokens":32,"messages":[]}',
+            payload_bytes=b'{"model":"session-model","max_completion_tokens":32,"messages":[]}',
             model="session-model",
+            tokenizer_model_name=tokenizer_model_name,
             max_tokens=32,
             timestamp=99,
             source_kind="math",
@@ -1283,21 +1311,39 @@ class TestPayloadBytesFastPath:
         )
         mock_worker.session_manager = MagicMock()
         mock_worker.session_manager.default_context_mode = None
+        sample_credit_context.credit = replace(
+            sample_credit_context.credit,
+            agent_depth=agent_depth,
+            max_tokens_override=max_tokens_override,
+        )
+        assert not await mock_worker._try_payload_bytes_fast_path(
+            sample_credit_context, "request-id", None
+        )
+        mock_worker._dataset_client.get_payload_turn.assert_not_awaited()
 
         conversation = await mock_worker._retrieve_conversation_for_session(
             credit_context=sample_credit_context
         )
 
         assert len(conversation.turns) == 1
-        assert conversation.turns[0].model == "session-model"
+        assert conversation.turns[0].model == (tokenizer_model_name or "session-model")
         assert conversation.turns[0].max_tokens == 32
         assert conversation.turns[0].timestamp == 99
         assert conversation.turns[0].source_kind == "math"
         assert conversation.turns[0].audio_duration_seconds == 45.0
         assert conversation.turns[0].raw_payload == {
+            "model": "session-model",
             "max_completion_tokens": 32,
             "messages": [],
         }
+        request = mock_worker._create_request_info(
+            x_request_id="request-id",
+            credit_context=sample_credit_context,
+            turns=conversation.turns,
+        )
+        assert request.tokenizer_model_name == (
+            tokenizer_model_name or mock_worker.model_endpoint.primary_model_name
+        )
 
 
 @pytest.mark.asyncio

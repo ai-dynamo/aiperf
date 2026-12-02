@@ -232,22 +232,42 @@ class TestChatEndpoint:
         assert result.json.input_sequence_length.avg == expected_input
         assert result.json.output_sequence_length.avg == expected_output
 
-    @pytest.mark.parametrize("request_id_field", [None, "rid", "model"])
+    @pytest.mark.parametrize(
+        "request_id_field,preformat_payloads,wire_model_configured,authored_secondary",
+        [
+            pytest.param(None, "false", True, False, id="configured-wire-no-injection"),
+            pytest.param("rid", "false", True, False, id="configured-wire-rid-injection"),
+            pytest.param("model", "false", True, False, id="configured-wire-model-injection"),
+            pytest.param(None, "false", False, False, id="unmapped-wire-primary-unformatted"),
+            pytest.param(None, "false", False, True, id="unmapped-wire-secondary-unformatted"),
+            pytest.param(None, "true", False, False, id="unmapped-wire-primary-preformatted"),
+            pytest.param(None, "true", False, True, id="unmapped-wire-secondary-preformatted"),
+        ],
+    )  # fmt: skip
     async def test_formatted_model_tokenizer_is_independent_of_request_id_injection(
         self,
         cli: AIPerfCLI,
         tmp_path: Path,
         monkeypatch: pytest.MonkeyPatch,
         request_id_field: str | None,
+        preformat_payloads: str,
+        wire_model_configured: bool,
+        authored_secondary: bool,
     ) -> None:
         monkeypatch.setattr(
             "tests.integration.conftest._needs_tokenizer", lambda args: False
         )
-        authored_model = str(tmp_path / "authored-alias")
-        formatted_model = str(tmp_path / "formatted-alias")
+        primary_model = str(tmp_path / "primary-tokenizer")
+        secondary_model = str(tmp_path / "secondary-tokenizer")
+        authored_model = secondary_model if authored_secondary else primary_model
+        formatted_model = (
+            secondary_model
+            if wire_model_configured
+            else str(tmp_path / "unmapped-serving-alias")
+        )
         for model, pre_tokenizer in (
-            (authored_model, pre_tokenizers.Whitespace()),
-            (formatted_model, pre_tokenizers.Split("", behavior="isolated")),
+            (primary_model, pre_tokenizers.Whitespace()),
+            (secondary_model, pre_tokenizers.Split("", behavior="isolated")),
         ):
             tokenizer = Tokenizer(
                 models.WordLevel({"[UNK]": 0, "Hello": 1, "OK": 2}, unk_token="[UNK]")
@@ -302,7 +322,7 @@ class TestChatEndpoint:
             port = server.addresses[0][1]
             monkeypatch.setenv("HF_HUB_OFFLINE", "1")
             monkeypatch.setenv("TRANSFORMERS_OFFLINE", "1")
-            monkeypatch.setenv("AIPERF_DATASET_PREFORMAT_PAYLOADS", "false")
+            monkeypatch.setenv("AIPERF_DATASET_PREFORMAT_PAYLOADS", preformat_payloads)
             monkeypatch.delenv("AIPERF_RECORD_STRIP_PAYLOAD_BYTES", raising=False)
             if request_id_field is None:
                 monkeypatch.delenv("AIPERF_ENDPOINT_REQUEST_ID_FIELD", raising=False)
@@ -310,7 +330,7 @@ class TestChatEndpoint:
                 monkeypatch.setenv("AIPERF_ENDPOINT_REQUEST_ID_FIELD", request_id_field)
             result = await cli.run(
                 f"""
-                aiperf profile --model "{authored_model},{formatted_model}" --endpoint-type chat
+                aiperf profile --model "{primary_model},{secondary_model}" --endpoint-type chat
                     --url http://127.0.0.1:{port}
                     --input-file "{dataset}" --custom-dataset-type dag_jsonl
                     --request-count 1 --concurrency 1 --workers-max 1
@@ -337,8 +357,11 @@ class TestChatEndpoint:
         assert record.payload == expected_payload
         assert result.json.request_count.avg == 1
         assert result.json.error_request_count is None
-        assert result.json.input_sequence_length.avg == 5
-        assert result.json.output_sequence_length.avg == 2
+        expected_input, expected_output = (
+            (5, 2) if wire_model_configured or authored_secondary else (1, 1)
+        )
+        assert result.json.input_sequence_length.avg == expected_input
+        assert result.json.output_sequence_length.avg == expected_output
 
     @pytest.mark.parametrize(
         "base_path,custom_endpoint,expected_path",
