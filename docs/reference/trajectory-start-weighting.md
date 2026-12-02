@@ -87,8 +87,8 @@ where the delays between turns dominate, the estimate is poor.
 - The first request of each starting lane is longer than the dataset's average, because more lanes start on the
   traces that generate more. It is one request per lane.
 - It does not apply to `--agentic-replay-lifecycle finite`, which starts every trace at its first turn.
-- It cannot be combined with `sessions: all` (one full pass): a trace drawn for several starting lanes would leave
-  another trace without a session.
+- A run that uses it cannot have a `sessions: all` phase (one full pass): a trace drawn for several starting lanes
+  would leave another trace without a session.
 
 ## Configuration
 

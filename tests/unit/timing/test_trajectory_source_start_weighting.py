@@ -393,23 +393,3 @@ def test_finite_lifecycle_rejects_trajectory_start_weighting():
             agentic_replay_lifecycle=AgenticReplayLifecycle.FINITE,
             trajectory_start_weighting=TrajectoryStartWeighting.OUTPUT_TOKENS,
         )
-
-
-def test_full_pass_rejects_trajectory_start_weighting():
-    with pytest.raises(ValidationError, match="sessions: all"):
-        ConcurrencyPhase(
-            name="profiling",
-            kind="profiling",
-            type=PhaseType.CONCURRENCY,
-            concurrency=2,
-            sessions="all",
-            trajectory_start_weighting=TrajectoryStartWeighting.OUTPUT_TOKENS,
-        )
-    phase = ConcurrencyPhase(
-        name="profiling",
-        kind="profiling",
-        type=PhaseType.CONCURRENCY,
-        concurrency=2,
-        sessions="all",
-    )
-    assert phase.trajectory_start_weighting == TrajectoryStartWeighting.NONE
