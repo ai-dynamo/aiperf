@@ -123,6 +123,26 @@ class TestRecordPayloadBytesRequired:
 class TestResolveStripRecordPayloadBytes:
     """Tri-state resolution: None auto-detects, True/False override."""
 
+    @pytest.mark.parametrize("endpoint_type", ["decisions", "systemone"])
+    @pytest.mark.parametrize("worker_setting", [True, False, None])
+    def test_worker_environment_cannot_strip_validation_payload(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+        endpoint_type: str,
+        worker_setting: bool | None,
+    ) -> None:
+        monkeypatch.setattr(Environment.RECORD, "STRIP_PAYLOAD_BYTES", None)
+        monkeypatch.setattr(Environment.ENDPOINT, "REQUEST_ID_FIELD", None)
+        run = _make_run(endpoint_type=endpoint_type, use_server_token_count=True)
+        model_endpoint = _model_endpoint(run)
+        monkeypatch.setattr(Environment.RECORD, "STRIP_PAYLOAD_BYTES", worker_setting)
+
+        if worker_setting is True:
+            with pytest.raises(ValueError, match="AIPERF_RECORD_STRIP_PAYLOAD_BYTES"):
+                resolve_strip_record_payload_bytes(run.cfg, model_endpoint)
+        else:
+            assert resolve_strip_record_payload_bytes(run.cfg, model_endpoint) is False
+
     def test_none_auto_strips_when_not_required(self, monkeypatch):
         monkeypatch.setattr(Environment.RECORD, "STRIP_PAYLOAD_BYTES", None)
         uc = _make_run(use_server_token_count=True)  # predicate False

@@ -152,7 +152,7 @@ def resolve_strip_record_payload_bytes(
     needs the bytes (``not record_payload_bytes_required``). An explicit ``True``
     forces stripping for other endpoints (accepting the loss of client-side
     tokenization, media counting, and raw export). Decisions and System One
-    reject forced stripping during endpoint configuration because response
+    reject forced stripping during endpoint configuration and resolution because response
     validation requires the payload. ``False`` always retains the bytes.
 
     Args:
@@ -163,6 +163,17 @@ def resolve_strip_record_payload_bytes(
         True when the worker should omit ``payload_bytes`` from records.
     """
     setting = Environment.RECORD.STRIP_PAYLOAD_BYTES
+    if (
+        setting is True
+        and plugins.get_endpoint_metadata(
+            model_endpoint.endpoint.type
+        ).requires_request_payload
+    ):
+        raise ValueError(
+            f"Endpoint type '{model_endpoint.endpoint.type}' requires request payload "
+            "bytes for response validation. Unset AIPERF_RECORD_STRIP_PAYLOAD_BYTES "
+            "or set it to false; true would disable required validation."
+        )
     if setting is not None:
         return setting
     return not record_payload_bytes_required(cfg, model_endpoint)
