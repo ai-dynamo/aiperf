@@ -1874,12 +1874,25 @@ class TestFinalizeSessionResponseChaining:
         record.error = error
         finalizer = Mock(side_effect=RuntimeError("finalization failed"))
         monkeypatch.setattr(mock_worker, "_finalize_session_response", finalizer)
+        emitted_error_state: list[tuple[str | None, str] | None] = []
+
+        async def capture_emitted_error(emitted_record: RequestRecord) -> None:
+            emitted_error = emitted_record.error
+            emitted_error_state.append(
+                (emitted_error.type, emitted_error.message)
+                if emitted_error is not None
+                else None
+            )
+            await Worker._send_inference_result_message(mock_worker, emitted_record)
+
+        emitted.side_effect = capture_emitted_error
 
         await mock_worker._on_credit_drop_message_task(sample_credit_context)
 
         finalizer.assert_called_once()
         assert emitted.call_count == 1
         assert emitted.call_args.args[0] is record
+        assert emitted_error_state == [("TransportError", "upstream unavailable")]
         assert record.error is error
         assert sample_credit_context.error is error
         assert returned.call_args.args[0].error == str(error)
@@ -1976,15 +1989,18 @@ class TestFinalizeSessionResponseChaining:
         process_responses = Mock(wraps=endpoint.process_responses)
         monkeypatch.setattr(endpoint, "process_responses", process_responses)
         send_record = mock_worker._send_inference_result_message
-        emitted_errors = []
-        emitted_parsed_responses = []
+        emitted_errors: list[tuple[str | None, str] | None] = []
+        emitted_parsed_responses: list[tuple[ParsedResponse, ...] | None] = []
 
         async def capture_emitted_error(record: RequestRecord) -> None:
-            emitted_errors.append(record.error)
+            error = record.error
+            emitted_errors.append(
+                (error.type, error.message) if error is not None else None
+            )
             emitted_parsed_responses.append(
                 None
                 if record._parsed_responses_cache is None
-                else list(record._parsed_responses_cache)
+                else tuple(record._parsed_responses_cache)
             )
             await send_record(record)
 
@@ -2006,17 +2022,25 @@ class TestFinalizeSessionResponseChaining:
         assert mock_worker.task_stats.total == 1
         assert mock_worker.task_stats.completed == int(not malformed)
         assert mock_worker.task_stats.failed == int(malformed)
-        assert emitted_errors == [record.error]
-        assert emitted_parsed_responses == [record._parsed_responses_cache]
         assert sample_credit_context.record_emitted is True
         process_responses.assert_called_once_with(record, capture_assistant_turn=True)
         if malformed:
+            (error,) = emitted_errors
+            assert error is not None
+            assert error[0] == "ValueError"
+            assert "Missing decision answers" in error[1]
+            assert emitted_parsed_responses == [()]
             assert record.error is not None
             assert sample_credit_context.error is record.error
             assert record._parsed_responses_cache == []
             assert returned.error is not None
             assert "Missing decision answers" in returned.error
         else:
+            assert emitted_errors == [None]
+            (parsed_responses,) = emitted_parsed_responses
+            assert parsed_responses is not None
+            assert len(parsed_responses) == 1
+            assert isinstance(parsed_responses[0], ParsedResponse)
             assert record.error is None
             assert sample_credit_context.error is None
             assert len(record._parsed_responses_cache) == 1
