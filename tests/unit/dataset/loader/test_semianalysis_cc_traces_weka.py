@@ -152,9 +152,14 @@ class TestConstructorWiring:
             patch.object(BaseHFDatasetLoader, "_load_hf_dataset") as load,
         ):
             api.return_value.dataset_info.return_value.sha = "a" * 40
-            load.return_value = SimpleNamespace(
-                cache_files=[{"filename": f"/cache/{'a' * 40}/data.arrow"}]
-            )
+
+            def load_pinned_dataset() -> SimpleNamespace:
+                assert loader.hf_revision == "a" * 40
+                return SimpleNamespace(
+                    cache_files=[{"filename": f"/cache/{'a' * 40}/data.arrow"}]
+                )
+
+            load.side_effect = load_pinned_dataset
             loader._load_hf_dataset()
 
         assert loader.hf_revision == "a" * 40
@@ -172,12 +177,36 @@ class TestConstructorWiring:
             patch.object(BaseHFDatasetLoader, "_load_hf_dataset") as load,
         ):
             api.return_value.dataset_info.return_value.sha = "b" * 40
-            load.return_value = SimpleNamespace(
-                cache_files=[{"filename": f"/cache/{'a' * 40}/data.arrow"}]
-            )
+
+            def load_pinned_dataset() -> SimpleNamespace:
+                assert loader.hf_revision == "b" * 40
+                return SimpleNamespace(
+                    cache_files=[{"filename": f"/cache/{'a' * 40}/data.arrow"}]
+                )
+
+            load.side_effect = load_pinned_dataset
             loader._load_hf_dataset()
 
         assert loader.hf_revision == "b" * 40
+        assert loader.source_hf_commit is None
+
+    async def test_cache_root_named_for_commit_does_not_confirm_cached_revision(
+        self, loader: SemiAnalysisCCTracesWekaLoader
+    ) -> None:
+        with (
+            patch("huggingface_hub.HfApi") as api,
+            patch.object(BaseHFDatasetLoader, "_load_hf_dataset") as load,
+        ):
+            api.return_value.dataset_info.return_value.sha = "b" * 40
+            load.return_value = SimpleNamespace(
+                cache_files=[
+                    {
+                        "filename": f"/cache/{'b' * 40}/repo/default/0.0.0/{'a' * 40}/data.arrow"
+                    }
+                ]
+            )
+            loader._load_hf_dataset()
+
         assert loader.source_hf_commit is None
 
 

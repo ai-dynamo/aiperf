@@ -97,7 +97,7 @@ class SemiAnalysisCCTracesWekaLoader(BaseHFDatasetLoader):
             and cache_files
             and all(
                 entry.get("filename")
-                and resolved_commit in Path(entry["filename"]).parts
+                and Path(entry["filename"]).parent.name == resolved_commit
                 for entry in cache_files
             )
         ):
