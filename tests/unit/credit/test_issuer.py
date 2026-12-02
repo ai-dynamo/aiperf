@@ -894,10 +894,7 @@ class TestIssuedAtTimestamp:
         wall-clock bracket of the call that produced it: fresh within the
         platform slack and not from the future. There is deliberately no
         fixed bound on ``after - issued_at_ns``: that would assert the
-        test's own execution speed, and on a loaded CI runner the event
-        loop can stall for over a second between the in-call timestamp and
-        the post-await clock read (Nightly 2026-10-16 failed at 1.02 s),
-        which says nothing about timestamp freshness.
+        test's own execution speed, which says nothing about freshness.
 
         This real-clock smoke cannot fully reject a cached timestamp: on
         Windows the 50 ms slack can still contain the previous call's
