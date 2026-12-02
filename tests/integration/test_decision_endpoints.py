@@ -118,6 +118,9 @@ async def decision_server(app: web.Application) -> AsyncIterator[str]:
     param("both", "/gateway/v1/tenant/evaluate", "/evaluate", id="gateway-custom-complete-readiness"),
     param("both", "/tenant", "/v1/team/v1", id="terminal-version-custom-base-readiness"),
     param("both", "/tenant/v1/team/v1", "/v1/team/v1", id="terminal-version-custom-complete-readiness"),
+    param("both", "/tenant", "/v1/evaluate/", id="trailing-slash-custom-base-readiness"),
+    param("both", "/tenant/v1/evaluate/", "/v1/evaluate/", id="trailing-slash-custom-complete-readiness"),
+    param("both", "/tenant/v1/evaluate/", "/", id="trailing-slash-root-override-readiness"),
 ])  # fmt: skip
 @pytest.mark.parametrize(
     "dialect",
@@ -173,7 +176,7 @@ async def test_decision_url_readiness_routes(
     app = web.Application()
     has_custom_path = bool(
         custom_endpoint and custom_endpoint.lstrip("/")
-    ) or base_path.endswith("/evaluate")
+    ) or base_path.rstrip("/").endswith("/evaluate")
     gateway_prefix = "/gateway/v1/tenant" if base_path.startswith("/gateway/") else ""
     inference_path = (
         "/tenant/v1/evaluate" if has_custom_path else gateway_prefix + f"/v1/{dialect}"
@@ -182,6 +185,9 @@ async def test_decision_url_readiness_routes(
         inference_path = "/tenant" + custom_endpoint
     elif custom_endpoint == "/evaluate":
         inference_path = gateway_prefix + custom_endpoint
+    authored_path = base_path if custom_endpoint == "/" else custom_endpoint
+    if authored_path and authored_path.endswith("/"):
+        inference_path += "/"
     app.router.add_post(inference_path, handle)
 
     async def list_models(request: web.Request) -> web.Response:
@@ -367,9 +373,12 @@ async def test_structured_replay_errors_and_non_token_metrics(
             record for record in raw_records if not record.get("error")
         ]
         assert len(successful_raw_records) == 2
-        nested = orjson.loads(successful_raw_records[0]["responses"][0]["text"])[
-            "extra"
-        ]
+        deep_record = next(
+            record
+            for record in successful_raw_records
+            if "extra" in orjson.loads(record["responses"][0]["text"])
+        )
+        nested = orjson.loads(deep_record["responses"][0]["text"])["extra"]
         for _ in range(600):
             assert isinstance(nested, list) and len(nested) == 1
             nested = nested[0]
@@ -449,9 +458,11 @@ async def test_nonstandard_decision_transport_is_counted_as_error(
     )
     records = [orjson.loads(line) for line in exported.splitlines()]
     assert len(records) == 3
-    assert not records[0].get("error")
-    for record in records[1:]:
-        assert record.get("error")
+    successful_records = [record for record in records if not record.get("error")]
+    error_records = [record for record in records if record.get("error")]
+    assert len(successful_records) == 1
+    assert len(error_records) == 2
+    for record in error_records:
         assert record["payload"] == body
         assert record["status"] == (202 if transport == "http-202" else 200)
         response = record["responses"][0]

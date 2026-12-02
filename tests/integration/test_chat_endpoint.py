@@ -79,8 +79,13 @@ class TestChatEndpoint:
                 ).save_pretrained,
                 explicit_tokenizer_dir,
             )
+        request_model = (
+            str(tmp_path / "missing-tokenizer")
+            if expects_tokenizer_error
+            else "fleet/internal-gpt2"
+        )
         body = {
-            "model": "fleet/internal-gpt2",
+            "model": request_model,
             "messages": [{"role": "user", "content": "Hello"}],
         }
         dataset_dir = tmp_path / "dataset files"
@@ -170,7 +175,7 @@ class TestChatEndpoint:
             output = result.stdout + result.stderr + (result.log or "")
             assert "All 1 inference request(s) failed" in output
             assert "TokenizerError" in output
-            assert "fleet/internal-gpt2" in output
+            assert request_model in output
             return
         assert len(result.raw_records) == expected_count
         for record in result.raw_records:
