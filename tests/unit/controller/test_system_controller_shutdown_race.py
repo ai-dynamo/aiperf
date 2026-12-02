@@ -16,6 +16,7 @@ def _controller(state: SystemState) -> MagicMock:
     """Build a controller stub with the real shutdown check bound."""
     controller = MagicMock()
     controller._system_state = state
+    controller.stop_requested = False
     controller._shutdown_triggered = False
     controller._result_join_coordinator = ResultJoinCoordinator()
     controller.debug = MagicMock()

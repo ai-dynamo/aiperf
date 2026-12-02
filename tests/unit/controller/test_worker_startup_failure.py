@@ -31,6 +31,7 @@ from aiperf.common.enums import (
     ServiceRegistrationStatus,
     SystemState,
 )
+from aiperf.common.exceptions import AIPerfError
 from aiperf.common.messages import BaseServiceErrorMessage
 from aiperf.common.models import ErrorDetails, ServiceRunInfo
 from aiperf.controller.multiprocess_service_manager import MultiProcessServiceManager
@@ -453,13 +454,10 @@ class TestRegisteredThenReapedWorkers:
 
 
 @pytest.mark.asyncio
-async def test_a_failure_during_profile_start_cancels_on_the_start_up_task(
+async def test_a_failure_during_profile_start_aborts_before_profiling(
     system_controller: SystemController,
 ) -> None:
-    """Every worker failing while PROFILE_START is in flight is past the last
-    start-up checkpoint. The handler defers to the start-up task, so the end of
-    _start_services must run the cancel itself, on that task."""
-    tasks: dict[str, asyncio.Task | None] = {}
+    """A failure during PROFILE_START must unwind startup before teardown."""
     system_controller._profile_configure_all_services = AsyncMock()
     system_controller._initial_workers_spawned.set()
     system_controller._verify_pods_healthy = AsyncMock()
@@ -467,19 +465,17 @@ async def test_a_failure_during_profile_start_cancels_on_the_start_up_task(
     system_controller._check_and_trigger_shutdown = AsyncMock()
 
     async def workers_fail_during_profile_start() -> None:
-        tasks["start_up"] = asyncio.current_task()
         system_controller._startup_abort_reason = "Every worker failed to start (1)"
-
-    async def record_cancel() -> None:
-        tasks["cancel"] = asyncio.current_task()
+        system_controller._startup_abort_event.set()
 
     system_controller._start_profiling_all_services = AsyncMock(
         side_effect=workers_fail_during_profile_start
     )
-    system_controller._cancel_profiling = AsyncMock(side_effect=record_cancel)
+    system_controller._cancel_profiling = AsyncMock()
 
-    await system_controller._start_services()
+    with pytest.raises(AIPerfError, match="Every worker failed to start"):
+        await system_controller._start_services()
 
-    system_controller._cancel_profiling.assert_awaited_once()
-    assert tasks["cancel"] is tasks["start_up"]
+    assert system_controller._system_state is SystemState.READY
+    system_controller._cancel_profiling.assert_not_awaited()
     system_controller._check_and_trigger_shutdown.assert_not_awaited()
