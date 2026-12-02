@@ -1,6 +1,7 @@
 # SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 
+import asyncio
 from pathlib import Path
 from typing import Any
 from unittest.mock import AsyncMock
@@ -10,6 +11,7 @@ import pytest
 from pytest import param
 
 from aiperf.common.enums import ConversationContextMode, CreditPhase, MemoryMapFormat
+from aiperf.common.environment import Environment
 from aiperf.common.models import (
     ModelEndpointInfo,
     RequestInfo,
@@ -200,26 +202,34 @@ class TestInputsJsonLoad:
         if requested_model is not None:
             payload["model"] = requested_model
         path = tmp_path / "inputs.json"
-        path.write_bytes(
-            orjson.dumps({"data": [{"session_id": "s", "payloads": [payload]}]})
+        await asyncio.to_thread(
+            path.write_bytes,
+            orjson.dumps({"data": [{"session_id": "s", "payloads": [payload]}]}),
         )
         loader = InputsJsonPayloadLoader(filename=path)
-        conversation = loader.convert_to_conversations(loader.load_dataset())[0]
-        monkeypatch.setenv("AIPERF_DATASET_MMAP_BASE_PATH", str(tmp_path))
+        dataset = await asyncio.to_thread(loader.load_dataset)
+        conversation = loader.convert_to_conversations(dataset)[0]
+        monkeypatch.setattr(Environment.DATASET, "MMAP_BASE_PATH", tmp_path)
         store = MemoryMapDatasetBackingStore(
             benchmark_id="loader-model", format=MemoryMapFormat.PAYLOAD_BYTES
         )
+        assert store._data_path.is_relative_to(tmp_path)
         await store.initialize()
         try:
             await store.add_conversation("s", conversation)
             await store.finalize()
             metadata = store.get_client_metadata()
-            with MemoryMapDatasetClient(
-                metadata.data_file_path, metadata.index_file_path
-            ) as mapped:
-                entry = mapped.get_payload_turn("s", 0)
+            mapped = await asyncio.to_thread(
+                MemoryMapDatasetClient,
+                metadata.data_file_path,
+                metadata.index_file_path,
+            )
+            try:
+                entry = await asyncio.to_thread(mapped.get_payload_turn, "s", 0)
                 assert entry is not None
                 turns = [turn_from_payload_turn(entry)]
+            finally:
+                await asyncio.to_thread(mapped.close)
         finally:
             await store.stop()
         model_endpoint = ModelEndpointInfo(
