@@ -82,6 +82,9 @@ async def test_structured_replay_errors_and_non_token_metrics(
     seen = []
     probes = []
     readiness_events: list[str] = []
+    catalog_missing = base_path == "/v1" or (
+        base_path == "/v1/{dialect}" and custom_endpoint == "/"
+    )
 
     async def handle(request: web.Request) -> web.Response:
         payload = await request.json(loads=orjson.loads)
@@ -139,8 +142,15 @@ async def test_structured_replay_errors_and_non_token_metrics(
                 else {"models": [{"name": "configured-alias"}], "error": None}
             ),
             content_type="application/json",
+            status=404 if catalog_missing else 200,
         )
 
+    async def service_liveness(request: web.Request) -> web.Response:
+        readiness_events.append("liveness")
+        return web.Response(status=204)
+
+    if catalog_missing:
+        app.router.add_get("/v1" if base_path == "/v1" else "/", service_liveness)
     models_path = (
         "/tenant/v1/models" if has_custom_path else gateway_prefix + "/v1/models"
     )
@@ -227,7 +237,12 @@ async def test_structured_replay_errors_and_non_token_metrics(
         }
     assert probes == ([expected_probe] if wait_mode else [])
     assert readiness_events == (
-        (["models", "inference"] if wait_mode else []) + ["measured-request"] * 5
+        (
+            ["models"] + (["liveness"] if catalog_missing else []) + ["inference"]
+            if wait_mode
+            else []
+        )
+        + ["measured-request"] * 5
     )
     exported = await asyncio.to_thread(
         (run.output_dir / "profile_export.jsonl").read_bytes

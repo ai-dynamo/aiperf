@@ -6,6 +6,7 @@ import asyncio
 import logging
 from copy import deepcopy
 from typing import Any, cast
+from unittest.mock import AsyncMock
 
 import orjson
 import pytest
@@ -826,3 +827,54 @@ def test_root_override_preserves_nested_version_base(
         )
     )
     assert client.urls == ["http://server/gateway/v1/tenant/v1/models"]
+
+
+@pytest.mark.parametrize("mode", ["models", "both"])
+@pytest.mark.parametrize("base_path,custom_endpoint,prefix,fallback_path", [
+    param("/v1/{endpoint_type}", None, "", "", id="complete-endpoint"),
+    param("/tenant/v1/evaluate", "/", "/tenant", "/tenant", id="tenant-custom-route"),
+    param("/gateway/v1/tenant/v1/evaluate", "/gateway/v1/tenant/v1/evaluate", "/gateway/v1/tenant", "/gateway/v1/tenant", id="nested-full-route"),
+    param("/v1", None, "", "/v1", id="explicit-api-base"),
+    param("/tenant/v1", None, "/tenant", "/tenant/v1", id="explicit-tenant-api-base"),
+])  # fmt: skip
+def test_decision_catalog_404_falls_back_to_service_base(
+    monkeypatch: pytest.MonkeyPatch,
+    decision_probe_case: tuple[str, dict, dict],
+    mode: str,
+    base_path: str,
+    custom_endpoint: str | None,
+    prefix: str,
+    fallback_path: str,
+) -> None:
+    endpoint_type, _, response = decision_probe_case
+    client = _DecisionProbeClient([_FakeReadyRecord(orjson.dumps(response).decode())])
+    unavailable, live = _FakeReadyRecord(""), _FakeReadyRecord("")
+    unavailable.status, live.status = 404, 204
+    getter = AsyncMock(side_effect=[unavailable, live])
+    monkeypatch.setattr(client, "get_request", getter)
+    monkeypatch.setattr(
+        "aiperf.transports.aiohttp_client.AioHttpClient", lambda **kwargs: client
+    )
+    endpoint_url = "http://server" + base_path.format(endpoint_type=endpoint_type)
+    query = "?client=fixture"
+    asyncio.run(
+        readiness_probe.wait_for_endpoint(
+            urls=[endpoint_url + query],
+            model_names=["served-model"],
+            mode=mode,
+            endpoint_type=endpoint_type,
+            custom_endpoint=custom_endpoint,
+            timeout_s=1.0,
+            interval_s=0.1,
+            headers={},
+            signer=None,
+        )
+    )
+    assert [call.args[0] for call in getter.call_args_list] == [
+        "http://server" + prefix + "/v1/models" + query,
+        "http://server" + fallback_path + query,
+    ]
+    inference_url = endpoint_url + (
+        "/" + endpoint_type if base_path.endswith("/v1") else ""
+    )
+    assert client.urls == ([inference_url + query] if mode == "both" else [])

@@ -383,6 +383,7 @@ async def _wait_models(
     deadline = time.monotonic() + timeout_s
     parsed = urlsplit(url)
     base_path = parsed.path.rstrip("/")
+    fallback_url = url
     if endpoint_type in ("decisions", "systemone"):
         from aiperf.transports.aiohttp_transport import AioHttpTransport
 
@@ -402,6 +403,10 @@ async def _wait_models(
         ):
             base_path = base_path.rsplit("/v1/", 1)[0] + "/v1"
         models_path = AioHttpTransport._dedup_path_overlap(base_path, "v1/models")
+        if base_path != parsed.path.rstrip("/"):
+            fallback_url = urlunsplit(
+                parsed._replace(path=models_path.removesuffix("/v1/models"))
+            )
     else:
         models_path = base_path + "/v1/models"
     models_url = urlunsplit(parsed._replace(path=models_path))
@@ -443,7 +448,7 @@ async def _wait_models(
         elif record.status == 404:
             if await _base_url_ready_after_models_404(
                 client=client,
-                url=url,
+                url=fallback_url,
                 model_name=model_name,
                 deadline=deadline,
                 timeout_s=timeout_s,
