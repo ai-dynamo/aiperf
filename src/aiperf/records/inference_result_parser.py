@@ -335,10 +335,21 @@ class InferenceResultParser(CommunicationMixin):
             )
 
         else:
+            input_token_count = None
+            input_count_completed = False
+
+            def retain_input_count(count: int | None) -> None:
+                nonlocal input_token_count, input_count_completed
+                input_token_count = count
+                input_count_completed = True
+
             try:
                 raw_response_count = len(request_record.responses)
                 record = await self.process_valid_record(
-                    request_record, inputs=inputs, media_counts=media_counts
+                    request_record,
+                    inputs=inputs,
+                    media_counts=media_counts,
+                    on_input_token_count=retain_input_count,
                 )
 
                 # Check if the parsed record is actually valid (e.g., has content responses)
@@ -369,9 +380,11 @@ class InferenceResultParser(CommunicationMixin):
                 # TODO: We should add an ErrorDetails to the response record and not the request record.
                 self.exception(f"Error processing valid record: {e}")
                 request_record.error = ErrorDetails.from_exception(e)
-                input_token_count = None
-
-                if not self.disable_tokenization and not isinstance(e, TokenizerError):
+                if (
+                    not self.disable_tokenization
+                    and not input_count_completed
+                    and not isinstance(e, TokenizerError)
+                ):
                     # Suppress exceptions during token counting for error records to avoid masking the original error.
                     # If token counting fails, we still return the error record with token_counts.input=None.
                     with suppress(Exception):
@@ -418,6 +431,7 @@ class InferenceResultParser(CommunicationMixin):
         *,
         inputs: ExtractedPayload | None = None,
         media_counts: MediaCounts | None = None,
+        on_input_token_count: Callable[[int | None], None] | None = None,
     ) -> ParsedResponseRecord:
         """Process a valid request record.
 
@@ -450,7 +464,10 @@ class InferenceResultParser(CommunicationMixin):
             token_counts = await self._compute_server_token_counts(resp)
         elif not self.disable_tokenization:
             token_counts = await self._compute_client_side_token_counts(
-                request_record, resp, inputs=inputs
+                request_record,
+                resp,
+                inputs=inputs,
+                on_input_token_count=on_input_token_count,
             )
         else:
             token_counts = TokenCounts()
@@ -863,6 +880,7 @@ class InferenceResultParser(CommunicationMixin):
         responses: list[ParsedResponse],
         *,
         inputs: ExtractedPayload | None = None,
+        on_input_token_count: Callable[[int | None], None] | None = None,
     ) -> TokenCounts:
         """Compute token counts using client-side tokenization.
 
@@ -873,6 +891,8 @@ class InferenceResultParser(CommunicationMixin):
                 path in ``parse_request_record`` (single payload decode).
                 ``None`` triggers a fresh decode inside
                 ``compute_input_token_count``.
+            on_input_token_count: Optional callback retaining a completed input
+                count before output tokenization can fail.
 
         Returns:
             TokenCounts populated with client-side tokenized values
@@ -880,6 +900,8 @@ class InferenceResultParser(CommunicationMixin):
         input_token_count = await self.compute_input_token_count(
             request_record, inputs=inputs
         )
+        if on_input_token_count is not None:
+            on_input_token_count(input_token_count)
 
         tokenizer = await self.get_tokenizer(
             self._tokenizer_model_for_record(request_record)

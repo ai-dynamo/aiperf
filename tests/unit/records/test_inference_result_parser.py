@@ -34,6 +34,7 @@ from aiperf.common.tokenizer import AmbiguousTokenizerNameError
 from aiperf.config.tokenizer import TokenizerConfig
 from aiperf.endpoints.anthropic_messages import MessagesEndpoint
 from aiperf.endpoints.openai_chat import ChatEndpoint
+from aiperf.endpoints.openai_completions import CompletionsEndpoint
 from aiperf.plugin.enums import EndpointType, PluginType, TransportType
 from aiperf.records.inference_result_parser import InferenceResultParser
 from aiperf.workers.inference_client import InferenceClient
@@ -557,6 +558,81 @@ async def test_tokenizer_load_failure_does_not_reload_within_same_parse(
     assert result.request.error.type == "TokenizerError"
     assert result.token_counts.input is None
     assert result.responses == []
+    assert compute.await_count == 1
+    factory.assert_called_once()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "failure_stage",
+    ["output-load", "output-encode", "output-value-error", "unknown-input"],
+)
+async def test_output_tokenizer_failure_preserves_completed_input_count(
+    inference_result_parser: InferenceResultParser,
+    monkeypatch: pytest.MonkeyPatch,
+    failure_stage: str,
+) -> None:
+    parser = inference_result_parser
+    parser.model_endpoint = create_model_endpoint(EndpointType.COMPLETIONS)
+    parser.endpoint = CompletionsEndpoint(model_endpoint=parser.model_endpoint)
+    parser.disable_tokenization = False
+    parser.run.cfg.endpoint.use_server_token_count = False
+    parser.run.cfg.tokenizer = TokenizerConfig()
+    tokenizer = MagicMock()
+    tokenizer.encode.side_effect = [
+        [11, 12, 13],
+        ValueError("output encode failed")
+        if failure_stage == "output-value-error"
+        else TokenizerError("output encode failed"),
+        [99],
+    ]
+    factory = (
+        MagicMock(side_effect=TokenizerError("output tokenizer unavailable"))
+        if failure_stage == "output-load"
+        else MagicMock(return_value=tokenizer)
+    )
+    monkeypatch.setattr(
+        "aiperf.records.inference_result_parser.Tokenizer.from_pretrained", factory
+    )
+    prompt = [11, 12, 13] if failure_stage == "output-load" else "input text"
+    if failure_stage == "unknown-input":
+        tokenizer.encode.side_effect = ValueError("output encode failed")
+    record = RequestRecord(
+        request_info=create_test_request_info().model_copy(
+            update={
+                "model_endpoint": parser.model_endpoint,
+                "payload_bytes": None
+                if failure_stage == "unknown-input"
+                else orjson.dumps({"prompt": prompt}),
+            }
+        ),
+        model_name="test-model",
+        status=200,
+        timestamp_ns=1,
+        start_perf_ns=10,
+        end_perf_ns=30,
+        responses=[
+            TextResponse(
+                perf_ns=20,
+                text='{"object":"text_completion","choices":[{"text":"answer"}]}',
+            )
+        ],
+    )
+
+    with patch.object(
+        parser, "compute_input_token_count", wraps=parser.compute_input_token_count
+    ) as compute:
+        result = await parser.parse_request_record(record)
+
+    assert result.request.error.type == (
+        "ValueError"
+        if failure_stage in ("output-value-error", "unknown-input")
+        else "TokenizerError"
+    )
+    assert result.token_counts.input == (
+        None if failure_stage == "unknown-input" else 3
+    )
+    assert result.token_counts.output is None
     assert compute.await_count == 1
     factory.assert_called_once()
 
