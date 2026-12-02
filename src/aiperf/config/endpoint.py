@@ -647,7 +647,9 @@ class EndpointConfig(BaseConfig):
             "accept HTTP status < 500 (signed 401/403 requests fail fast). "
             "'models': GET `/v1/models` and verify the model appears in OpenAI `data[].id` "
             "or TypeSafe `models[].name` "
-            "(no inference request or tokens consumed; falls back to a plain GET on the base URL on 404). "
+            "(no inference request or tokens consumed; on 404, a 2xx GET on the service base "
+            "establishes liveness only, not model registration; decision routes derive that "
+            "base from the configured route when applicable). "
             "'both': check the catalog first, then apply the same inference check. "
             "Only consulted when `--wait-for-model-timeout` is positive.",
         ),
