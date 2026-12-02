@@ -1687,6 +1687,7 @@ class TestFinalizeSessionResponseChaining:
             assert error is not None
             assert error[0] == "ValueError"
             assert "Missing decision answers" in error[1]
+            assert emitted_parsed_responses == [()]
         else:
             assert emitted_error_state == [None]
             (parsed_responses,) = emitted_parsed_responses
