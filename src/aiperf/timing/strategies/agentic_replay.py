@@ -66,7 +66,6 @@ from typing import TYPE_CHECKING
 
 from msgspec.structs import replace as _struct_replace
 
-from aiperf.common import random_generator as rng
 from aiperf.common.constants import MILLIS_PER_SECOND
 from aiperf.common.enums import CacheBustTarget, CreditPhase
 from aiperf.common.environment import Environment
@@ -286,8 +285,13 @@ class AgenticReplayStrategy(AIPerfLoggerMixin):
             if run is not None
             else None
         )
+        self._trace_idle_gap_cap_seconds: float | None = (
+            float(trace_idle_cap_s)
+            if isinstance(trace_idle_cap_s, int | float)
+            else None
+        )
         if (
-            isinstance(trace_idle_cap_s, int | float)
+            self._trace_idle_gap_cap_seconds is not None
             and self._system_idle_gap_cap_seconds is None
         ):
             self.warning(
@@ -1518,8 +1522,13 @@ class AgenticReplayStrategy(AIPerfLoggerMixin):
             return
 
         phase_t0_offset_ms = self._profiling_phase_t0_offset_ms()
+        lane_t0_offsets_ms = self._staggered_lane_t0_offsets_ms()
         spread_s = self._profiling_spread_seconds()
         mode = "burst" if self._burst_phase_starts else "spread"
+        if lane_t0_offsets_ms:
+            lanes = len(lane_t0_offsets_ms)
+            spread_s = self._trace_idle_gap_cap_seconds * (lanes - 1) / lanes
+            mode = "staggered across the idle cap"
         self.info(
             f"PROFILING execute: resuming {len(self.conversation_source.trajectories)} "
             f"trajectory sessions ({mode}; first-request spread {spread_s:.1f}s)"
@@ -1531,7 +1540,7 @@ class AgenticReplayStrategy(AIPerfLoggerMixin):
         results = await asyncio.gather(
             *(
                 self._dispatch_one_profiling_trajectory(
-                    trajectory, lane, phase_t0_offset_ms
+                    trajectory, lane, lane_t0_offsets_ms.get(lane, phase_t0_offset_ms)
                 )
                 for lane, trajectory in enumerate(self.conversation_source.trajectories)
             ),
@@ -1629,6 +1638,42 @@ class AgenticReplayStrategy(AIPerfLoggerMixin):
         if not first_offsets:
             return 0.0
         return (max(first_offsets) - min(first_offsets)) / MILLIS_PER_SECOND
+
+    def _staggered_lane_t0_offsets_ms(self) -> dict[int, float]:
+        """Per-lane anchors that place first requests evenly across the idle cap.
+
+        Under a per-trace idle cap every lane starts its first idle interval at
+        the same instant, so each lane whose first request is further away than
+        the cap would be released together, exactly one cap into the phase.
+        Instead, lanes take evenly spaced first-request times across the cap
+        interval, in recorded order, starting at phase zero. A lane's streams
+        shift together, so timing within a lane is unchanged. Empty without a
+        cap or with ``--burst-phase-starts``.
+        """
+        cap_s = self._trace_idle_gap_cap_seconds
+        if cap_s is None or self._burst_phase_starts:
+            return {}
+        first_offset_ms: dict[int, float] = {}
+        for lane, trajectory in enumerate(self.conversation_source.trajectories):
+            if trajectory.snapshot is None:
+                continue
+            offsets = [
+                state.next_dispatch_offset_ms
+                for state in trajectory.snapshot.states
+                if not state.waiting_on_children
+            ]
+            if offsets:
+                first_offset_ms[lane] = min(offsets)
+        if not first_offset_ms:
+            return {}
+        step_ms = cap_s * MILLIS_PER_SECOND / len(first_offset_ms)
+        ordered = sorted(
+            first_offset_ms, key=lambda lane: (first_offset_ms[lane], lane)
+        )
+        return {
+            lane: first_offset_ms[lane] - rank * step_ms
+            for rank, lane in enumerate(ordered)
+        }
 
     def _profiling_phase_t0_offset_ms(self) -> float:
         """Global spread anchor that starts the earliest request at phase zero."""
@@ -2102,26 +2147,7 @@ class AgenticReplayStrategy(AIPerfLoggerMixin):
 
         root_correlation_id = self._lane_root_corr(snapshot)
         if root_correlation_id is not None:
-            first_request_delay_ms = min(
-                (
-                    offset_by_corr[s.x_correlation_id] - t0_offset_ms
-                    for s in dispatchable
-                ),
-                default=0.0,
-            )
-            # Seeded per lane, so a run reproduces under --random-seed.
-            stagger = (
-                1.0
-                - rng.derive(
-                    f"timing.agentic_replay.initial_idle_cap:"
-                    f"{trajectory.conversation_id}:{lane}"
-                ).random()
-            )
-            self.credit_issuer.replay_gate.observe_idle_root(
-                root_correlation_id,
-                first_request_delay_s=first_request_delay_ms / MILLIS_PER_SECOND,
-                stagger=stagger,
-            )
+            self.credit_issuer.replay_gate.observe_idle_root(root_correlation_id)
 
     def _get_snapshot(self, trajectory: Trajectory) -> TrajectorySnapshot:
         """Return the persistent sampled snapshot for a trajectory lane.

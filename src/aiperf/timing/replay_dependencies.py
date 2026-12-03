@@ -281,36 +281,19 @@ class ReplayBarrierCoordinator:
                 f"in_flight={state.in_flight}"
             )
 
-    def observe_idle_root(
-        self,
-        root_id: str,
-        *,
-        first_request_delay_s: float = 0.0,
-        stagger: float = 1.0,
-    ) -> None:
+    def observe_idle_root(self, root_id: str) -> None:
         """Start monitoring a known-idle tree with pending runtime work.
 
         Profiling snapshots may begin with every stream scheduled in the
         future, before any request from that runtime root has reached the wire.
         Registering the root after those timers are installed lets the same
         completion-driven watchdog cover that initial idle interval.
-
-        Every tree is registered at the same instant, so each one whose first
-        request is further away than the cap would be released together, one
-        cap later. ``stagger`` in (0, 1] arms such a tree's first watchdog with
-        that share of the cap instead, as if the tree had already been idle for
-        the rest. Trees whose first request is due within the cap are not
-        affected.
         """
         if not self._active:
             return
         state = self._root_state(root_id)
         if state.in_flight == 0:
-            cap = self._root_idle_gap_cap_seconds
-            cap_fraction = (
-                stagger if cap is not None and first_request_delay_s > cap else 1.0
-            )
-            self._arm_root_idle_watchdog(root_id, state, cap_fraction)
+            self._arm_root_idle_watchdog(root_id, state)
 
     @staticmethod
     def _raise_finite(error: BaseException) -> None:
@@ -737,9 +720,7 @@ class ReplayBarrierCoordinator:
                 f"in_flight={state.in_flight}"
             )
 
-    def _arm_root_idle_watchdog(
-        self, root_id: str, state: _RootBarrierState, cap_fraction: float = 1.0
-    ) -> None:
+    def _arm_root_idle_watchdog(self, root_id: str, state: _RootBarrierState) -> None:
         """Advance only this tree's timers after a fully idle capped gap."""
         cap = self._root_idle_gap_cap_seconds
         if cap is None or cap < 0 or self._scheduler is None:
@@ -750,7 +731,7 @@ class ReplayBarrierCoordinator:
             )
             return
         loop = asyncio.get_running_loop()
-        delay = 0.0 if state.idle_cap_expired else cap * cap_fraction
+        delay = 0.0 if state.idle_cap_expired else cap
         state.idle_watchdog = loop.call_later(
             delay, self._enforce_root_idle_cap, root_id
         )
@@ -1209,19 +1190,9 @@ class ReplayIssueGate:
         if self._coordinator is not None:
             self._coordinator.complete(credit)
 
-    def observe_idle_root(
-        self,
-        root_correlation_id: str,
-        *,
-        first_request_delay_s: float = 0.0,
-        stagger: float = 1.0,
-    ) -> None:
+    def observe_idle_root(self, root_correlation_id: str) -> None:
         if self._coordinator is not None:
-            self._coordinator.observe_idle_root(
-                root_correlation_id,
-                first_request_delay_s=first_request_delay_s,
-                stagger=stagger,
-            )
+            self._coordinator.observe_idle_root(root_correlation_id)
 
     def register_credit(self, credit: Credit) -> None:
         if self._coordinator is not None:
