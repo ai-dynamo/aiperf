@@ -25,7 +25,7 @@ If you want **simple local GPU monitoring without DCGM**, use `--gpu-telemetry p
 If you're benchmarking against an inference server running on **AMD ROCm GPUs** (Instinct MI300X, MI355X, etc.) **on the same machine**, use `--gpu-telemetry amdsmi`. This uses the `amdsmi` Python bindings shipped with ROCm to collect metrics directly from the AMD driver. No HTTP endpoints required. Install the bindings via `pip install /opt/rocm/share/amd_smi/amdsmi-*.whl` if not already present (they ship with ROCm).
 
 ### Path 5: AMD ROCm GPUs (AMD DME - Remote)
-If you're benchmarking against an inference server running on **AMD ROCm GPUs on a different machine** or in a **multi-node cluster**, use AMD's Device Metrics Exporter (DME). This provides HTTP-based telemetry collection similar to NVIDIA DCGM. Provide the exporter URL with the `amd_dme:` prefix: `--gpu-telemetry amd_dme:http://node:5000/metrics`.
+If you're benchmarking against an inference server running on **AMD ROCm GPUs on a different machine** or in a **multi-node cluster**, use AMD's Device Metrics Exporter (DME). This provides HTTP-based telemetry collection similar to NVIDIA DCGM. Provide the exporter URL with the `amd_dme:` prefix, for example: `--gpu-telemetry amd_dme:http://node:5000/metrics`.
 
 ## Prerequisites
 
@@ -55,7 +55,7 @@ interval would suggest.
 | **pynvml + dashboard** | `aiperf profile --model MODEL ... --gpu-telemetry pynvml dashboard` | Local GPUs via pynvml library | ✅ Yes | ✅ Yes ([see dashboard](#real-time-dashboard-view)) | ✅ Yes |
 | **amdsmi mode** | `aiperf profile --model MODEL ... --gpu-telemetry amdsmi` | Local AMD ROCm GPUs via amdsmi library | ✅ Yes | ❌ No | ✅ Yes |
 | **AMD DME mode** | `aiperf profile --model MODEL ... --gpu-telemetry amd_dme:http://node:5000/metrics` | Remote AMD GPUs via AMD DME HTTP exporter ([see AMD DME section](#5-using-amd-dme-remote-amd-gpu-monitoring)) | ✅ Yes | ❌ No | ✅ Yes |
-| **AMD DME auto-detect** | `aiperf profile --model MODEL ... --gpu-telemetry http://node:5000/metrics` | Remote AMD GPUs if the startup probe finds AMD metrics, otherwise DCGM | ✅ Yes | ❌ No | ✅ Yes |
+| **AMD DME auto-detect** | `aiperf profile --model MODEL ... --gpu-telemetry http://node:5000/metrics` | Remote AMD GPUs are used if the startup probe finds AMD metrics; otherwise, the DCGM collector is used. | ✅ Yes | ❌ No | ✅ Yes |
 | **Disabled** | `aiperf profile --model MODEL ... --no-gpu-telemetry` | None | ❌ No | ❌ No | ❌ No |
 
 > [!WARNING]
@@ -67,7 +67,7 @@ interval would suggest.
 >
 > **amdsmi mode:** When using `--gpu-telemetry amdsmi`, DCGM endpoints are NOT used. Metrics are collected directly from local AMD GPUs via the amdsmi library and emitted under vendor-namespaced `amd_*` field names (`amd_power`, `amd_gfx_activity`, `amd_temperature`, etc.) rather than NVML-shaped names. On Instinct datacenter parts `amd_mm_activity` is generally absent (sensor returns `'N/A'`); `amd_throttle_status` is a 0.0/1.0 snapshot per scrape (amdsmi exposes a boolean state, not a duration counter).
 >
-> **AMD DME mode:** Prefix AMD DME HTTP endpoints with `amd_dme:` (e.g., `amd_dme:http://node:5000/metrics`) to use the AMD DME collector. Metrics are emitted under vendor-namespaced `amd_*` field names. A URL without a prefix is probed at startup for AMD-specific metrics like `gpu_package_power` and `gpu_gfx_activity`; if the probe fails or finds none, the run uses the DCGM collector.
+> **AMD DME mode:** Add the `amd_dme:` prefix to AMD DME HTTP endpoints, for example `amd_dme:http://node:5000/metrics`, to use the AMD DME collector. Metrics are emitted with vendor-namespaced `amd_*` field names. If the URL has no prefix, AIPerf probes it at startup for AMD-specific metrics such as `gpu_package_power` and `gpu_gfx_activity`. If the probe fails or does not find any AMD-specific metrics, the run uses the DCGM collector.
 >
 > To completely disable GPU telemetry collection, use `--no-gpu-telemetry`.
 
@@ -550,7 +550,7 @@ kubectl port-forward -n kube-amd-gpu \
 
 ### Run AIPerf with AMD DME
 
-Provide the HTTP endpoint with the `amd_dme:` prefix:
+Provide the HTTP endpoint with the `amd_dme:` prefix.
 
 ```bash
 # Explicit collector type (recommended)
@@ -573,7 +573,7 @@ aiperf profile \
 ```
 
 > [!TIP]
-> Auto-detection is a convenience. Without a prefix, AIPerf probes the URL at startup for AMD-specific metrics like `gpu_package_power` and `gpu_gfx_activity`. If the probe fails, for example because the exporter is slow to answer, the run falls back to the DCGM collector with a warning and collects no AMD metrics. The `amd_dme:` prefix skips the probe, so it is the reliable form.
+> Auto-detection is provided as a convenience. If no prefix is supplied, AIPerf probes the URL at startup for AMD-specific metrics such as `gpu_package_power` and `gpu_gfx_activity`. If the probe fails, for example because the exporter is slow to respond, the run falls back to the DCGM collector and does not collect AMD metrics. Using the `amd_dme:` prefix skips the probe and is the more reliable option.
 
 ### Metrics Collected via AMD DME
 
@@ -593,6 +593,8 @@ AMD DME collects metrics from the Prometheus exporter and emits them under vendo
 | `amd_ecc_uncorrectable` (count) | `gpu_ecc_uncorrect_total` | Total uncorrectable ECC error count. |
 | `amd_gfx_clock` (MHz) | `gpu_clock{clock_type="system"}` | System clock frequency, from the lowest `clock_index` of that type. Older DME releases label the type `GPU_CLOCK_TYPE_SYSTEM`; both are read. |
 | `amd_mem_clock` (MHz) | `gpu_clock{clock_type="memory"}` | Memory clock frequency, read the same way. |
+
+If the exporter uses `MetricsFieldPrefix`, make sure the value ends with an underscore, for example `amd_`. DME prepends the prefix exactly as provided. Without the trailing underscore, `amd` produces names such as `amdgpu_package_power`, which the collector does not recognise, so no records are collected.
 
 **Example Console Output:**
 
