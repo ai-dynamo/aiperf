@@ -1688,6 +1688,18 @@ class DataLoader(AIPerfLoggerMixin):
                 return names[0]
         return None
 
+    @staticmethod
+    def _observed_request_count(aggregated: dict[str, Any]) -> int | None:
+        """Resolve a finite observed total when no request bound was authored."""
+        counts = [
+            metric.get("avg")
+            for tag in ("request_count", "error_request_count")
+            if isinstance(metric := aggregated.get(tag), dict)
+        ]
+        observed = [count for count in counts if is_finite_value(count) and count >= 0]
+        total = sum(observed) if observed else None
+        return int(total) if is_finite_value(total) else None
+
     def _extract_metadata(
         self,
         run_path: Path,
@@ -1729,17 +1741,7 @@ class DataLoader(AIPerfLoggerMixin):
         if request_count is None:
             # Request counts in input_config describe an authored bound. Trace
             # replay can omit that bound, so display the observed total instead.
-            counts = [
-                metric.get("avg")
-                for tag in ("request_count", "error_request_count")
-                if isinstance(metric := aggregated.get(tag), dict)
-            ]
-            observed = [
-                count for count in counts if is_finite_value(count) and count >= 0
-            ]
-            total = sum(observed) if observed else None
-            if is_finite_value(total):
-                request_count = int(total)
+            request_count = self._observed_request_count(aggregated)
 
         if aggregated:
             start_time = aggregated.get("start_time")

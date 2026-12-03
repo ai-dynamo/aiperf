@@ -85,11 +85,12 @@ class TestTraceReplayRequestCap:
         ]
         rows.insert(1, {"Timestamp": 0, "Request tokens": 8, "Response tokens": 0})
         trace = create_burst_gpt_csv_file(tmp_path, rows)
+        trace = trace.rename(tmp_path / "author's trace.csv")
         url, wire = wire_server
         limit = f"--request-count {cap}" if cap is not None else ""
         result = await cli.run(
             f"aiperf profile --model test-model --tokenizer builtin --url {url} "
-            f"--endpoint-type chat --input-file {trace} --custom-dataset-type burst_gpt_trace "
+            f'--endpoint-type chat --input-file "{trace}" --custom-dataset-type burst_gpt_trace '
             f"--fixed-schedule --fixed-schedule-auto-offset {limit} "
             "--workers-max 1 --export-level raw --ui simple",
             timeout=120,
@@ -110,7 +111,7 @@ class TestTraceReplayRequestCap:
         cap: int | None,
         expected: int,
     ) -> None:
-        trace = tmp_path / "virtual.dag.jsonl"
+        trace = tmp_path / "author's virtual trace.dag.jsonl"
         trace.write_bytes(
             b"\n".join(
                 orjson.dumps(row)
@@ -134,7 +135,7 @@ class TestTraceReplayRequestCap:
         limit = f"--request-count {cap}" if cap is not None else ""
         result = await cli.run(
             f"aiperf profile --model test-model --tokenizer builtin --url {url} "
-            f"--endpoint-type chat --input-file {trace} --custom-dataset-type dag_jsonl "
+            f'--endpoint-type chat --input-file "{trace}" --custom-dataset-type dag_jsonl '
             f"--num-conversations 1 {limit} --workers-max 1 --export-level raw --ui simple",
             timeout=120,
         )
@@ -174,11 +175,12 @@ class TestTraceReplayRequestCap:
         else:
             trace = tmp_path / "empty.csv"
             trace.write_text("Timestamp,Request tokens,Response tokens\n")
+        trace = trace.rename(tmp_path / "author's invalid trace.csv")
         url, wire = wire_server
         limit = "--request-count 0" if case == "zero_cap" else ""
         result = await cli.run(
             f"aiperf profile --model test-model --tokenizer builtin --url {url} "
-            f"--endpoint-type chat --input-file {trace} --custom-dataset-type burst_gpt_trace "
+            f'--endpoint-type chat --input-file "{trace}" --custom-dataset-type burst_gpt_trace '
             f"--fixed-schedule {limit} --workers-max 1 --ui simple",
             timeout=120,
             assert_success=False,
