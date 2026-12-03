@@ -17,13 +17,14 @@ from aiperf.plugin.enums import DatasetSamplingStrategy
 def metadata_for(
     graph: dict[str, list[str]], virtual: set[str], pre: bool = False
 ) -> DatasetMetadata:
-    """Project valid branch topology with one turn per template."""
+    """Project a branch graph, placing repeated invocations on separate turns."""
     children = {child for targets in graph.values() for child in targets}
     conversations = []
     for cid, targets in graph.items():
+        repeated_rounds = len(targets) != len(set(targets))
         branches = [
             ConversationBranchInfo(
-                branch_id=f"{cid}:0:spawn{index}",
+                branch_id=f"{cid}:{index if repeated_rounds else 0}:spawn{index}",
                 child_conversation_ids=[child],
                 mode=ConversationBranchMode.SPAWN,
                 dispatch_timing="pre" if pre else "post",
@@ -39,8 +40,13 @@ def metadata_for(
                 turns=[
                     TurnMetadata(
                         no_request=cid in virtual,
-                        branch_ids=[b.branch_id for b in branches],
+                        branch_ids=[
+                            branch.branch_id
+                            for index, branch in enumerate(branches)
+                            if not repeated_rounds or index == turn
+                        ],
                     )
+                    for turn in range(len(branches) if repeated_rounds else 1)
                 ],
             )
         )
@@ -57,7 +63,7 @@ def metadata_for(
         ({"a": ["c"], "c": []}, set(), False, 2),
         ({"a": ["c"], "b": ["c"], "c": []}, set(), False, 4),
         ({"a": ["c"], "b": ["c"], "c": ["d"], "d": []}, set(), False, 6),
-        ({"a": ["c", "c"], "c": []}, set(), False, 3),
+        ({"a": ["c", "c"], "c": []}, set(), False, 4),
         ({"a": ["c"], "b": ["c"], "c": []}, {"a", "b"}, False, 2),
         ({"a": ["c"], "b": ["c"], "c": ["d"], "d": []}, {"c"}, False, 4),
         ({"a": ["c"], "b": ["c"], "c": []}, set(), True, 4),
