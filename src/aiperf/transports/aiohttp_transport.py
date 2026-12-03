@@ -41,6 +41,7 @@ from aiperf.common.url_origin import (
     same_origin,
     strip_credentials_for_foreign_origin,
 )
+from aiperf.common.url_paths import join_endpoint_path
 from aiperf.plugin import plugins
 from aiperf.plugin.enums import TransportType
 from aiperf.transports.aiohttp_client import (
@@ -338,7 +339,8 @@ class AioHttpTransport(BaseTransport):
             raw_base_url = f"http://{raw_base_url}"
 
         split = urlsplit(raw_base_url)
-        base_path = split.path.rstrip("/")
+        is_decision = endpoint_info.type in ("decisions", "systemone")
+        base_path = split.path if is_decision else split.path.rstrip("/")
 
         # Determine the endpoint path component to append.
         # custom_endpoint is checked with `is not None` so that the empty string
@@ -356,35 +358,24 @@ class AioHttpTransport(BaseTransport):
             sub_path = (endpoint_path or "").lstrip("/")
 
         # Path overlap dedup is exact-match on raw path; %-encoded slashes are not decoded.
-        new_path = self._dedup_path_overlap(base_path, sub_path)
+        new_path = self._dedup_path_overlap(
+            base_path, sub_path, allow_trailing_slash_overlap=is_decision
+        )
 
         return urlunsplit(
             (split.scheme, split.netloc, new_path, split.query, split.fragment)
         )
 
     @staticmethod
-    def _dedup_path_overlap(base_path: str, sub_path: str) -> str:
-        """Join ``base_path`` and ``sub_path`` while collapsing tail/head overlap.
-
-        Three cases are deduped:
-
-        * ``sub_path`` is empty: the base path is returned unchanged.
-        * ``base_path`` already ends with the full ``sub_path`` (e.g. user wrote
-          the complete endpoint URL): the base path is returned unchanged.
-        * ``base_path`` ends with ``/v1`` and ``sub_path`` starts with ``v1/``:
-          the leading ``v1/`` on the sub-path is dropped before joining, so a
-          ``/v1`` base plus a metadata path of ``v1/chat/completions`` produces
-          ``/v1/chat/completions`` rather than ``/v1/v1/chat/completions``.
-
-        Otherwise the two are joined with a single ``/``.
-        """
-        if not sub_path:
-            return base_path
-        if base_path.endswith("/" + sub_path):
-            return base_path
-        if base_path.endswith("/v1") and sub_path.startswith("v1/"):
-            sub_path = sub_path.removeprefix("v1/")
-        return f"{base_path}/{sub_path}"
+    def _dedup_path_overlap(
+        base_path: str, sub_path: str, *, allow_trailing_slash_overlap: bool = False
+    ) -> str:
+        """Delegate path composition to the shared endpoint joiner."""
+        return join_endpoint_path(
+            base_path,
+            sub_path,
+            allow_trailing_slash_overlap=allow_trailing_slash_overlap,
+        )
 
     async def send_request(
         self,
@@ -496,7 +487,12 @@ class AioHttpTransport(BaseTransport):
                         f"Invalid connection reuse strategy: {self.model_endpoint.endpoint.connection_reuse_strategy}"
                     )
 
-            redirect_kwargs = no_redirect_kwargs(self.request_signer)
+            redirect_kwargs = (
+                {"allow_redirects": False}
+                if request_info.model_endpoint.endpoint.type
+                in ("decisions", "systemone")
+                else no_redirect_kwargs(self.request_signer)
+            )
 
             record = await self.aiohttp_client.post_request(
                 url,

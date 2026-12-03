@@ -254,9 +254,10 @@ class CLIConfig(BaseConfig):
         Field(
             ge=0,
             description=(
-                "Seconds to wait for endpoint readiness before benchmarking "
-                "(0 = skip). Sends a real inference request to verify the model "
-                "is loaded and can generate output."
+                "Timeout in seconds per readiness check and URL/model pair before "
+                "benchmarking (0 = skip). 'both' gives the catalog and inference "
+                "checks separate timeouts; multiple URLs/models also add checks. "
+                "See --wait-for-model-mode."
             ),
         ),
         CLIParameter(
@@ -269,9 +270,16 @@ class CLIConfig(BaseConfig):
         Literal["models", "inference", "both"],
         Field(
             description=(
-                "How readiness probes the endpoint: 'models' checks /v1/models, "
-                "'inference' sends a canned one-token inference request, and "
-                "'both' runs the models check before inference."
+                "How readiness probes the endpoint: 'models' checks OpenAI or TypeSafe "
+                "catalogs at /v1/models without an inference request. If /v1/models "
+                "returns 404, a 2xx GET on the service base establishes liveness only, "
+                "not model registration; decision routes derive that base from the "
+                "configured route when applicable. 'inference' sends "
+                "a canned endpoint-specific request (a predicate/noul question for decision "
+                "endpoints). Decision inference probes require HTTP 200 with a matching "
+                "answer and finite probability in [0, 1]; other inference probes accept "
+                "HTTP status < 500 (signed 401/403 fails fast). 'both' runs the same "
+                "catalog-or-liveness check first, then applies the inference check."
             ),
         ),
         CLIParameter(

@@ -1,18 +1,23 @@
 # SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 
+import asyncio
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 from threading import Barrier
 
 import orjson
 import pytest
 
 from aiperf.common.enums import MemoryMapFormat
+from aiperf.common.environment import Environment
 from aiperf.common.models import Conversation, Turn
 from aiperf.dataset.memory_map_utils import (
     MemoryMapDatasetBackingStore,
     MemoryMapDatasetClient,
     MemoryMapDatasetClientStore,
+    PayloadOffset,
+    turn_from_payload_turn,
 )
 
 
@@ -23,6 +28,109 @@ def _make_raw_conversation(
     """Create a conversation where every turn has a raw_payload."""
     turns = [Turn(role="user", raw_payload=p) for p in payloads]
     return Conversation(session_id=session_id, turns=turns)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "scalar_depth,accepted",
+    [
+        pytest.param(254, True, id="payload-root-depth-254"),
+        pytest.param(255, False, id="payload-root-depth-255"),
+    ],
+)
+async def test_payload_mmap_encoder_depth_includes_input_json_wrappers(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    scalar_depth: int,
+    accepted: bool,
+) -> None:
+    """The local encoder counts depth from the complete request root at zero."""
+    nested = 0
+    # The input array and part object put the json value at depth three.
+    for _ in range(scalar_depth - 3):
+        nested = {"next": nested}
+    payload = {
+        "model": "fixture",
+        "input": [{"type": "input_json", "json": nested}],
+        "questions": [{"type": "predicate", "instructions": "Useful?"}],
+    }
+    monkeypatch.setattr(Environment.DATASET, "MMAP_BASE_PATH", tmp_path)
+    store = MemoryMapDatasetBackingStore(
+        benchmark_id="encoder-depth", format=MemoryMapFormat.PAYLOAD_BYTES
+    )
+    await store.initialize()
+    try:
+        conversation = _make_raw_conversation("session", [payload])
+        if not accepted:
+            with pytest.raises(orjson.JSONEncodeError, match="Recursion limit reached"):
+                await store.add_conversation("session", conversation)
+            return
+        await store.add_conversation("session", conversation)
+        await store.finalize()
+        metadata = store.get_client_metadata()
+        client = await asyncio.to_thread(
+            MemoryMapDatasetClient, metadata.data_file_path, metadata.index_file_path
+        )
+        try:
+            encoded = await asyncio.to_thread(client.get_payload_bytes, "session", 0)
+            assert encoded == orjson.dumps(payload)
+        finally:
+            await asyncio.to_thread(client.close)
+    finally:
+        await store.stop()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "payload,expected_model",
+    [
+        pytest.param({"model": "primary"}, "primary", id="wire-model-before-authored"),
+        pytest.param({}, "secondary", id="missing-wire-model"),
+        pytest.param({"model": ""}, "secondary", id="empty-wire-model"),
+        pytest.param({"model": None}, "secondary", id="null-wire-model"),
+        pytest.param({"model": False}, "secondary", id="boolean-wire-model"),
+        pytest.param({"model": 12}, "secondary", id="numeric-wire-model"),
+    ],
+)
+async def test_payload_index_preserves_effective_wire_model(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    payload: dict,
+    expected_model: str,
+) -> None:
+    monkeypatch.setattr(Environment.DATASET, "MMAP_BASE_PATH", tmp_path)
+    store = MemoryMapDatasetBackingStore(
+        benchmark_id="wire_model", format=MemoryMapFormat.PAYLOAD_BYTES
+    )
+    await store.initialize()
+    try:
+        conversation = Conversation(
+            session_id="session",
+            turns=[Turn(model="secondary", raw_payload=payload)],
+        )
+        await store.add_conversation("session", conversation)
+        await store.finalize()
+        metadata = store.get_client_metadata()
+        client = MemoryMapDatasetClient(
+            metadata.data_file_path, metadata.index_file_path
+        )
+        try:
+            entry = client.get_payload_turn("session", 0)
+            assert entry is not None
+            assert client.index.payload_offsets["session"][0].model == expected_model
+            assert entry.model == expected_model
+            expected_hint = "secondary" if expected_model != "secondary" else None
+            assert entry.tokenizer_model_name == expected_hint
+            assert (
+                client.index.payload_offsets["session"][0].tokenizer_model_name
+                == expected_hint
+            )
+            assert turn_from_payload_turn(entry).model == "secondary"
+            assert conversation.turns[0].model == "secondary"
+        finally:
+            client.close()
+    finally:
+        await store.stop()
 
 
 @pytest.mark.asyncio
@@ -343,7 +451,6 @@ async def test_payload_mmap_persists_turn_scalars(tmp_path, monkeypatch):
     per-category split collapses to a single run-level label.
     """
     from aiperf.dataset.memory_map_utils import (
-        PayloadOffset,
         max_tokens_from_wire_payload,
         turn_from_payload_turn,
     )
@@ -363,6 +470,7 @@ async def test_payload_mmap_persists_turn_scalars(tmp_path, monkeypatch):
             Turn(
                 role="user",
                 raw_payload=payload,
+                model="m",
                 max_tokens=128,
                 timestamp=42.5,
                 source_kind="coding",
@@ -381,6 +489,7 @@ async def test_payload_mmap_persists_turn_scalars(tmp_path, monkeypatch):
 
     entry = client.get_payload_turn("conv-1", 0)
     assert entry is not None
+    assert entry.model == "m"
     assert entry.max_tokens == 128
     assert entry.timestamp == 42.5
     assert entry.source_kind == "coding"
@@ -388,6 +497,7 @@ async def test_payload_mmap_persists_turn_scalars(tmp_path, monkeypatch):
     assert orjson.loads(entry.payload_bytes) == payload
 
     turn = turn_from_payload_turn(entry)
+    assert turn.model == "m"
     assert turn.max_tokens == 128
     assert turn.timestamp == 42.5
     assert turn.source_kind == "coding"
@@ -397,6 +507,8 @@ async def test_payload_mmap_persists_turn_scalars(tmp_path, monkeypatch):
     # Wire-JSON fallback recovers max_tokens when index scalars are absent
     # (legacy PayloadOffset with only offset/size).
     legacy = PayloadOffset(offset=0, size=0)
+    assert legacy.model is None
+    assert legacy.tokenizer_model_name is None
     assert legacy.max_tokens is None
     assert legacy.source_kind is None
     assert legacy.audio_duration_seconds is None
@@ -409,6 +521,25 @@ async def test_payload_mmap_persists_turn_scalars(tmp_path, monkeypatch):
 
     client.close()
     await store.stop()
+
+
+@pytest.mark.parametrize(
+    "hint,valid",
+    [(None, True), ("secondary", True), ("", False), (False, False), (7, False)],
+)
+def test_payload_tokenizer_hint_accepts_only_nonempty_model_names(
+    hint: object, valid: bool
+) -> None:
+    if valid:
+        assert (
+            PayloadOffset(
+                offset=0, size=0, tokenizer_model_name=hint
+            ).tokenizer_model_name
+            == hint
+        )
+    else:
+        with pytest.raises(ValueError):
+            PayloadOffset(offset=0, size=0, tokenizer_model_name=hint)
 
 
 @pytest.mark.asyncio

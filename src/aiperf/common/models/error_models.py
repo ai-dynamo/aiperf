@@ -4,7 +4,7 @@ from typing import Any
 
 from pydantic import Field
 
-from aiperf.common.exceptions import LifecycleOperationError
+from aiperf.common.exceptions import LifecycleOperationError, TokenizerError
 from aiperf.common.models.base_models import AIPerfBaseModel
 from aiperf.common.redact import redact_string
 
@@ -90,6 +90,11 @@ class ErrorDetails(AIPerfBaseModel):
                 Values that are None are filtered out.
         """
         details = {k: v for k, v in kwargs.items() if v is not None} or None
+        if isinstance(e, TokenizerError) and e.error_details is not None:
+            snapshot = e.error_details.model_dump(
+                include={"code", "type", "message", "cause", "cause_chain"}
+            )
+            return cls(**snapshot, details=details)
 
         error_details = cls(
             type=e.__class__.__name__,

@@ -68,16 +68,25 @@ def with_request_id(
     dataset turn, and pre-encoded bytes are shared by every play of the turn.
     Bytes that do not decode to a JSON object are returned unchanged.
     """
+    return _with_request_id_and_model(payload, field, request_id)[0]
+
+
+def _with_request_id_and_model(
+    payload: dict[str, Any] | bytes, field: str, request_id: str
+) -> tuple[dict[str, Any] | bytes, str | None]:
+    """Rewrite an object while retaining its pre-override model identity."""
     if isinstance(payload, dict):
-        return {**payload, field: request_id}
-    try:
-        decoded = orjson.loads(payload)
-    except orjson.JSONDecodeError:
-        return payload
+        decoded = payload
+    else:
+        try:
+            decoded = orjson.loads(payload)
+        except orjson.JSONDecodeError:
+            return payload, None
     if not isinstance(decoded, dict):
-        return payload
-    decoded[field] = request_id
-    return decoded
+        return payload, None
+    model = decoded.get("model")
+    original_model = model if isinstance(model, str) and model else None
+    return {**decoded, field: request_id}, original_model
 
 
 class InferenceClient(AIPerfLifecycleMixin):
@@ -152,6 +161,8 @@ class InferenceClient(AIPerfLifecycleMixin):
         Returns:
             RequestRecord containing the response data and metadata.
         """
+        request_info._request_id_model_override_applied = False
+        request_info._request_payload_model = None
         request_info.endpoint_headers = self.endpoint.get_endpoint_headers(request_info)
         request_info.endpoint_params = self.endpoint.get_endpoint_params(request_info)
         if request_info.payload_bytes is not None:
@@ -163,8 +174,14 @@ class InferenceClient(AIPerfLifecycleMixin):
             else:
                 formatted_payload = self.endpoint.format_payload(request_info)
         if self._request_id_field and request_info.x_request_id:
-            formatted_payload = with_request_id(
+            formatted_payload, payload_model = _with_request_id_and_model(
                 formatted_payload, self._request_id_field, request_info.x_request_id
+            )
+        else:
+            payload_model = (
+                formatted_payload.get("model")
+                if isinstance(formatted_payload, dict)
+                else None
             )
         # Canonicalise to bytes and stash on request_info. Two wins: (1) the
         # transport skips its own orjson.dumps on the dict path, (2) the
@@ -181,6 +198,14 @@ class InferenceClient(AIPerfLifecycleMixin):
             wire_payload = formatted_payload if self._is_multipart else encoded
         else:
             request_info.payload_bytes = formatted_payload
+        request_info._request_payload_model = (
+            payload_model if isinstance(payload_model, str) and payload_model else None
+        )
+        request_info._request_id_model_override_applied = (
+            self._request_id_field == "model"
+            and bool(request_info.x_request_id)
+            and isinstance(formatted_payload, dict)
+        )
         kwargs: dict[str, Any] = {"first_token_callback": first_token_callback}
         if transport_start_callback is not None:
             kwargs["transport_start_callback"] = transport_start_callback
@@ -302,10 +327,19 @@ class InferenceClient(AIPerfLifecycleMixin):
         """
         last_turn = request_info.turns[-1] if request_info.turns else None
         turn_model = last_turn.model if last_turn else None
-        record.model_name = turn_model or self.model_endpoint.primary_model_name
+        requested_model = (
+            request_info._request_payload_model
+            or turn_model
+            or self.model_endpoint.primary_model_name
+        )
+        record.model_name = requested_model
+        if request_info._request_id_model_override_applied:
+            record.model_name = request_info.x_request_id
         self._enrich_request_record(record, request_info)
 
         if record.request_info is not None:
+            if record.model_name != requested_model:
+                record.request_info.pre_override_model_name = requested_model
             record.request_info.max_tokens = last_turn.max_tokens if last_turn else None
             record.request_info.audio_duration_seconds = (
                 last_turn.audio_duration_seconds if last_turn else None

@@ -22,6 +22,7 @@ import pytest
 from pytest import param
 
 from aiperf.common.enums import ModelSelectionStrategy
+from aiperf.common.environment import Environment
 from aiperf.common.models.model_endpoint_info import (
     EndpointInfo,
     ModelEndpointInfo,
@@ -29,7 +30,16 @@ from aiperf.common.models.model_endpoint_info import (
     ModelListInfo,
 )
 from aiperf.config.endpoint import EndpointConfig, EndpointDefaults
+from aiperf.config.flags.cli_config import CLIConfig
+from aiperf.plugin import plugins
 from aiperf.plugin.enums import EndpointType, TransportType
+from tests.unit.conftest import make_run_from_cli
+
+
+@pytest.fixture(autouse=True)
+def isolate_replay_settings(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(Environment.ENDPOINT, "REQUEST_ID_FIELD", None)
+    monkeypatch.setattr(Environment.RECORD, "STRIP_PAYLOAD_BYTES", None)
 
 
 def test_endpoint_config_normalizes_schemeless_urls() -> None:
@@ -40,6 +50,139 @@ def test_endpoint_config_normalizes_schemeless_urls() -> None:
 def test_endpoint_config_timeout_uses_endpoint_default() -> None:
     endpoint = EndpointConfig(urls=["http://localhost:8000"])
     assert endpoint.timeout == EndpointDefaults.TIMEOUT
+
+
+def _endpoint_config(endpoint_type: str, resolve_run: bool) -> EndpointConfig:
+    if resolve_run:
+        return make_run_from_cli(
+            CLIConfig(model_names=["test-model"], endpoint_type=endpoint_type)
+        ).cfg.endpoint
+    return EndpointConfig(urls=["http://localhost:8000"], type=endpoint_type)
+
+
+@pytest.mark.parametrize("endpoint_type", [
+    param("decisions", id="decisions"),
+    param("systemone", id="systemone"),
+])  # fmt: skip
+@pytest.mark.parametrize("field", [
+    param("model", id="model"),
+    param("questions", id="questions"),
+    param("rid", id="new-field"),
+])  # fmt: skip
+@pytest.mark.parametrize("resolve_run", [
+    param(False, id="endpoint"),
+    param(True, id="run"),
+])  # fmt: skip
+def test_decision_replay_rejects_request_id_body_injection(
+    monkeypatch: pytest.MonkeyPatch,
+    endpoint_type: str,
+    field: str,
+    resolve_run: bool,
+) -> None:
+    monkeypatch.setattr(Environment.ENDPOINT, "REQUEST_ID_FIELD", field)
+    with pytest.raises(ValueError, match="AIPERF_ENDPOINT_REQUEST_ID_FIELD"):
+        _endpoint_config(endpoint_type, resolve_run)
+
+
+@pytest.mark.parametrize("endpoint_type", [
+    param("decisions", id="decisions"),
+    param("systemone", id="systemone"),
+])  # fmt: skip
+@pytest.mark.parametrize("field", [
+    param(None, id="unset"),
+    param("", id="empty"),
+])  # fmt: skip
+def test_decision_replay_allows_header_request_ids(
+    monkeypatch: pytest.MonkeyPatch, endpoint_type: str, field: str | None
+) -> None:
+    monkeypatch.setattr(Environment.ENDPOINT, "REQUEST_ID_FIELD", field)
+    assert _endpoint_config(endpoint_type, True).type == endpoint_type
+
+
+def test_chat_keeps_request_id_body_injection(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(Environment.ENDPOINT, "REQUEST_ID_FIELD", "rid")
+    assert _endpoint_config("chat", True).type == EndpointType.CHAT
+    assert Environment.ENDPOINT.REQUEST_ID_FIELD == "rid"
+
+
+@pytest.mark.parametrize("requires_payload", [True, False])
+def test_request_id_body_guard_uses_endpoint_metadata(
+    monkeypatch: pytest.MonkeyPatch, requires_payload: bool
+) -> None:
+    metadata = plugins.get_endpoint_metadata(EndpointType.CHAT).model_copy(
+        update={"requires_request_payload": requires_payload}
+    )
+    monkeypatch.setattr(plugins, "get_endpoint_metadata", lambda _: metadata)
+    monkeypatch.setattr(Environment.ENDPOINT, "REQUEST_ID_FIELD", "rid")
+    if requires_payload:
+        with pytest.raises(ValueError, match="AIPERF_ENDPOINT_REQUEST_ID_FIELD"):
+            _endpoint_config("chat", False)
+    else:
+        assert _endpoint_config("chat", False).type == EndpointType.CHAT
+
+
+@pytest.mark.parametrize("endpoint_type", [
+    param("decisions", id="decisions"),
+    param("systemone", id="systemone"),
+])  # fmt: skip
+@pytest.mark.parametrize("resolve_run", [
+    param(False, id="endpoint"),
+    param(True, id="run"),
+])  # fmt: skip
+def test_required_payload_rejects_forced_stripping_at_config_validation(
+    monkeypatch: pytest.MonkeyPatch, endpoint_type: str, resolve_run: bool
+) -> None:
+    monkeypatch.setenv("AIPERF_RECORD_STRIP_PAYLOAD_BYTES", "true")
+    monkeypatch.setattr(Environment, "RECORD", type(Environment.RECORD)())
+
+    with pytest.raises(ValueError, match="AIPERF_RECORD_STRIP_PAYLOAD_BYTES"):
+        _endpoint_config(endpoint_type, resolve_run)
+
+
+@pytest.mark.parametrize("endpoint_type", [
+    param("decisions", id="decisions"),
+    param("systemone", id="systemone"),
+])  # fmt: skip
+@pytest.mark.parametrize("setting", [
+    param(False, id="retain"),
+    param(None, id="automatic"),
+])  # fmt: skip
+@pytest.mark.parametrize("resolve_run", [
+    param(False, id="endpoint"),
+    param(True, id="run"),
+])  # fmt: skip
+def test_required_payload_allows_retention_and_auto_detection(
+    monkeypatch: pytest.MonkeyPatch,
+    endpoint_type: str,
+    setting: bool | None,
+    resolve_run: bool,
+) -> None:
+    monkeypatch.setattr(Environment.RECORD, "STRIP_PAYLOAD_BYTES", setting)
+
+    endpoint = _endpoint_config(endpoint_type, resolve_run)
+
+    assert endpoint.type == endpoint_type
+    assert Environment.RECORD.STRIP_PAYLOAD_BYTES is setting
+
+
+@pytest.mark.parametrize("setting", [
+    param(True, id="strip"),
+    param(False, id="retain"),
+    param(None, id="automatic"),
+])  # fmt: skip
+@pytest.mark.parametrize("resolve_run", [
+    param(False, id="endpoint"),
+    param(True, id="run"),
+])  # fmt: skip
+def test_chat_preserves_payload_stripping_settings(
+    monkeypatch: pytest.MonkeyPatch, setting: bool | None, resolve_run: bool
+) -> None:
+    monkeypatch.setattr(Environment.RECORD, "STRIP_PAYLOAD_BYTES", setting)
+
+    endpoint = _endpoint_config("chat", resolve_run)
+
+    assert endpoint.type == EndpointType.CHAT
+    assert Environment.RECORD.STRIP_PAYLOAD_BYTES is setting
 
 
 def test_uuid_and_strip_rejects_non_chat_endpoint() -> None:

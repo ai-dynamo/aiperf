@@ -22,14 +22,43 @@ from tests.unit.transports.conftest import create_model_endpoint_info
 from tests.unit.transports.test_aiohttp_transport import create_request_info
 
 
-def _get_url(base_url: str, custom_endpoint: str | None) -> str:
+def _get_url(
+    base_url: str, custom_endpoint: str | None, endpoint_type: str = "chat"
+) -> str:
     """Build a transport, call get_url, and return the result."""
     model_endpoint = create_model_endpoint_info(
         base_url=base_url, custom_endpoint=custom_endpoint
     )
+    model_endpoint = model_endpoint.model_copy(
+        update={
+            "endpoint": model_endpoint.endpoint.model_copy(
+                update={"type": endpoint_type}
+            )
+        }
+    )
     transport = AioHttpTransport(model_endpoint=model_endpoint)
     request_info = create_request_info(model_endpoint)
     return transport.get_url(request_info)
+
+
+@pytest.mark.parametrize("base_path,custom_path,expected_path", [
+    param("/tenant/chat", "/chat/", "/tenant/chat/chat/", id="unversioned-custom-slash"),
+    param("/tenant/v1/completions", "/v1/completions/", "/tenant/v1/completions/v1/completions/", id="versioned-custom-slash"),
+    param("/tenant/v1/chat/completions/", "/v1/chat/completions/", "/tenant/v1/chat/completions/v1/chat/completions/", id="complete-url-and-custom-slash"),
+    param("/tenant/v1/chat/completions/", "/v1/chat/completions", "/tenant/v1/chat/completions", id="complete-url-exact-custom"),
+])  # fmt: skip
+def test_chat_custom_suffix_overlap_keeps_legacy_exact_matching(
+    base_path: str, custom_path: str, expected_path: str
+) -> None:
+    assert _get_url("http://server" + base_path, custom_path) == (
+        "http://server" + expected_path
+    )
+    assert (
+        AioHttpTransport._dedup_path_overlap(
+            base_path.rstrip("/"), custom_path.lstrip("/")
+        )
+        == expected_path
+    )
 
 
 @pytest.mark.parametrize(
@@ -112,6 +141,12 @@ def test_build_url_preserves_fragment_in_base(
             "http://h/v1/chat",
             id="v1-base-trailing-slash-custom",
         ),
+        param(
+            "http://h/tenant/v1",
+            "/v1/",
+            "http://h/tenant/v1/",
+            id="explicit-version-root-retains-custom-slash",
+        ),
     ],
 )  # fmt: skip
 def test_build_url_dedups_in_custom_endpoint_branch(
@@ -119,6 +154,35 @@ def test_build_url_dedups_in_custom_endpoint_branch(
 ) -> None:
     """``/v1`` overlap dedup must apply to the custom-endpoint branch too."""
     assert _get_url(base_url, custom_endpoint) == expected
+
+
+@pytest.mark.parametrize("endpoint_type", ["decisions", "systemone"])
+@pytest.mark.parametrize(
+    ("base_path", "custom_path", "expected_path"),
+    [
+        param("/tenant/v1/{endpoint_type}", "/v1/{endpoint_type}/", "/tenant/v1/{endpoint_type}", id="matching-route"),
+        param("/tenant/v1/{endpoint_type}/", "/v1/{endpoint_type}/", "/tenant/v1/{endpoint_type}/", id="matching-route-base-slash"),
+        param("/tenant/v1/evaluate/", "/v1/evaluate/", "/tenant/v1/evaluate/", id="authored-custom-route-slash"),
+        param("/tenant/v1/evaluate/", "/", "/tenant/v1/evaluate/", id="authored-custom-route-slash-only"),
+        param("/tenant/v1/evaluate/", "", "/tenant/v1/evaluate/", id="authored-custom-route-empty-override"),
+        param("/tenant/v1/", "/v1/evaluate/", "/tenant/v1/evaluate/", id="custom-route-api-root-slash"),
+        param("/tenant/v1", "/v1/", "/tenant/v1/", id="explicit-version-root-retains-custom-slash"),
+        param("/tenant/v1/", "v1/", "/tenant/v1/", id="explicit-version-root-retains-base-slash"),
+        param("/tenant/v1/{endpoint_type}", "/tenant/v1/{endpoint_type}/", "/tenant/v1/{endpoint_type}", id="full-matching-route"),
+        param("/tenant", "/v1/{endpoint_type}/", "/tenant/v1/{endpoint_type}/", id="no-overlap-retains-slash"),
+        param("/tenant/v1", "/v1/{endpoint_type}/", "/tenant/v1/{endpoint_type}/", id="version-overlap-retains-slash"),
+    ],
+)  # fmt: skip
+def test_build_url_trailing_custom_decision_endpoint(
+    endpoint_type: str, base_path: str, custom_path: str, expected_path: str
+) -> None:
+    query = "?tenant=blue&prefix=%2Fraw/#section"
+    base_url = "http://server" + base_path.format(endpoint_type=endpoint_type) + query
+    custom_endpoint = custom_path.format(endpoint_type=endpoint_type)
+    expected = (
+        "http://server" + expected_path.format(endpoint_type=endpoint_type) + query
+    )
+    assert _get_url(base_url, custom_endpoint, endpoint_type=endpoint_type) == expected
 
 
 @pytest.mark.parametrize(

@@ -4,6 +4,7 @@
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
+    from aiperf.common.models.error_models import ErrorDetails
     from aiperf.common.types import ServiceTypeT
 
 
@@ -331,9 +332,16 @@ class SSEResponseError(AIPerfError):
 class TokenizerError(AIPerfError):
     """Exception raised when a tokenizer fails to load or encounters an error."""
 
-    def __init__(self, message: str, tokenizer_name: str | None = None) -> None:
+    def __init__(
+        self,
+        message: str,
+        tokenizer_name: str | None = None,
+        *,
+        error_details: "ErrorDetails | None" = None,
+    ) -> None:
         super().__init__(message)
         self.tokenizer_name = tokenizer_name
+        self.error_details = error_details
 
 
 class UnsupportedHookError(AIPerfError):

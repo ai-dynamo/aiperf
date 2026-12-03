@@ -481,7 +481,7 @@ Set a custom API endpoint path (e.g., `/v1/custom`, `/my-api/chat`). By default,
 #### `--endpoint-type` `<str>`
 
 The API endpoint type to benchmark. Determines request/response format and supported features. Common types: `chat` (multi-modal conversations), `embeddings` (vector generation), `completions` (text completion). See enum documentation for all supported endpoint types.
-<br/>_Choices: [`audio_transcription`, `chat`, `cohere_rankings`, `completions`, `responses`, `messages`, `chat_embeddings`, `embeddings`, `hf_tei_rankings`, `huggingface_generate`, `image_generation`, `image_edit`, `video_generation`, `image_retrieval`, `nim_embeddings`, `nim_rankings`, `solido_rag`, `raw`, `template`]_
+<br/>_Choices: [`decisions`, `systemone`, `audio_transcription`, `chat`, `cohere_rankings`, `completions`, `responses`, `messages`, `chat_embeddings`, `embeddings`, `hf_tei_rankings`, `huggingface_generate`, `image_generation`, `image_edit`, `video_generation`, `image_retrieval`, `nim_embeddings`, `nim_rankings`, `solido_rag`, `raw`, `template`]_
 <br/>_Default: `chat`_
 
 #### `--streaming`
@@ -514,13 +514,13 @@ Maximum time in seconds to wait for each HTTP request to complete, including con
 
 #### `--wait-for-model-timeout` `<float>`
 
-Seconds to wait for endpoint readiness before benchmarking (0 = skip). Sends a real inference request to verify the model is loaded and can generate output.
+Timeout in seconds per readiness check and URL/model pair before benchmarking (0 = skip). 'both' gives the catalog and inference checks separate timeouts; multiple URLs/models also add checks. See --wait-for-model-mode.
 <br/>_Constraints: ≥ 0_
 <br/>_Default: `0.0`_
 
 #### `--wait-for-model-mode` `<str>`
 
-How readiness probes the endpoint: 'models' checks /v1/models, 'inference' sends a canned one-token inference request, and 'both' runs the models check before inference.
+How readiness probes the endpoint: 'models' checks OpenAI or TypeSafe catalogs at /v1/models without an inference request. If /v1/models returns 404, a 2xx GET on the service base establishes liveness only, not model registration; decision routes derive that base from the configured route when applicable. 'inference' sends a canned endpoint-specific request (a predicate/noul question for decision endpoints). Decision inference probes require HTTP 200 with a matching answer and finite probability in [0, 1]; other inference probes accept HTTP status &lt; 500 (signed 401/403 fails fast). 'both' runs the same catalog-or-liveness check first, then applies the inference check.
 <br/>_Default: `inference`_
 
 #### `--wait-for-model-interval` `<float>`
@@ -2162,7 +2162,7 @@ Set a custom API endpoint path (e.g., `/v1/custom`, `/my-api/chat`). By default,
 #### `--endpoint-type` `<str>`
 
 The API endpoint type to benchmark. Determines request/response format and supported features. Common types: `chat` (multi-modal conversations), `embeddings` (vector generation), `completions` (text completion). See enum documentation for all supported endpoint types.
-<br/>_Choices: [`audio_transcription`, `chat`, `cohere_rankings`, `completions`, `responses`, `messages`, `chat_embeddings`, `embeddings`, `hf_tei_rankings`, `huggingface_generate`, `image_generation`, `image_edit`, `video_generation`, `image_retrieval`, `nim_embeddings`, `nim_rankings`, `solido_rag`, `raw`, `template`]_
+<br/>_Choices: [`decisions`, `systemone`, `audio_transcription`, `chat`, `cohere_rankings`, `completions`, `responses`, `messages`, `chat_embeddings`, `embeddings`, `hf_tei_rankings`, `huggingface_generate`, `image_generation`, `image_edit`, `video_generation`, `image_retrieval`, `nim_embeddings`, `nim_rankings`, `solido_rag`, `raw`, `template`]_
 <br/>_Default: `chat`_
 
 #### `--streaming`
@@ -2195,13 +2195,13 @@ Maximum time in seconds to wait for each HTTP request to complete, including con
 
 #### `--wait-for-model-timeout` `<float>`
 
-Seconds to wait for endpoint readiness before benchmarking (0 = skip). Sends a real inference request to verify the model is loaded and can generate output.
+Timeout in seconds per readiness check and URL/model pair before benchmarking (0 = skip). 'both' gives the catalog and inference checks separate timeouts; multiple URLs/models also add checks. See --wait-for-model-mode.
 <br/>_Constraints: ≥ 0_
 <br/>_Default: `0.0`_
 
 #### `--wait-for-model-mode` `<str>`
 
-How readiness probes the endpoint: 'models' checks /v1/models, 'inference' sends a canned one-token inference request, and 'both' runs the models check before inference.
+How readiness probes the endpoint: 'models' checks OpenAI or TypeSafe catalogs at /v1/models without an inference request. If /v1/models returns 404, a 2xx GET on the service base establishes liveness only, not model registration; decision routes derive that base from the configured route when applicable. 'inference' sends a canned endpoint-specific request (a predicate/noul question for decision endpoints). Decision inference probes require HTTP 200 with a matching answer and finite probability in [0, 1]; other inference probes accept HTTP status &lt; 500 (signed 401/403 fails fast). 'both' runs the same catalog-or-liveness check first, then applies the inference check.
 <br/>_Default: `inference`_
 
 #### `--wait-for-model-interval` `<float>`
@@ -3838,7 +3838,7 @@ Set a custom API endpoint path (e.g., `/v1/custom`, `/my-api/chat`). By default,
 #### `--endpoint-type` `<str>`
 
 The API endpoint type to benchmark. Determines request/response format and supported features. Common types: `chat` (multi-modal conversations), `embeddings` (vector generation), `completions` (text completion). See enum documentation for all supported endpoint types.
-<br/>_Choices: [`audio_transcription`, `chat`, `cohere_rankings`, `completions`, `responses`, `messages`, `chat_embeddings`, `embeddings`, `hf_tei_rankings`, `huggingface_generate`, `image_generation`, `image_edit`, `video_generation`, `image_retrieval`, `nim_embeddings`, `nim_rankings`, `solido_rag`, `raw`, `template`]_
+<br/>_Choices: [`decisions`, `systemone`, `audio_transcription`, `chat`, `cohere_rankings`, `completions`, `responses`, `messages`, `chat_embeddings`, `embeddings`, `hf_tei_rankings`, `huggingface_generate`, `image_generation`, `image_edit`, `video_generation`, `image_retrieval`, `nim_embeddings`, `nim_rankings`, `solido_rag`, `raw`, `template`]_
 <br/>_Default: `chat`_
 
 #### `--streaming`
@@ -3871,13 +3871,13 @@ Maximum time in seconds to wait for each HTTP request to complete, including con
 
 #### `--wait-for-model-timeout` `<float>`
 
-Seconds to wait for endpoint readiness before benchmarking (0 = skip). Sends a real inference request to verify the model is loaded and can generate output.
+Timeout in seconds per readiness check and URL/model pair before benchmarking (0 = skip). 'both' gives the catalog and inference checks separate timeouts; multiple URLs/models also add checks. See --wait-for-model-mode.
 <br/>_Constraints: ≥ 0_
 <br/>_Default: `0.0`_
 
 #### `--wait-for-model-mode` `<str>`
 
-How readiness probes the endpoint: 'models' checks /v1/models, 'inference' sends a canned one-token inference request, and 'both' runs the models check before inference.
+How readiness probes the endpoint: 'models' checks OpenAI or TypeSafe catalogs at /v1/models without an inference request. If /v1/models returns 404, a 2xx GET on the service base establishes liveness only, not model registration; decision routes derive that base from the configured route when applicable. 'inference' sends a canned endpoint-specific request (a predicate/noul question for decision endpoints). Decision inference probes require HTTP 200 with a matching answer and finite probability in [0, 1]; other inference probes accept HTTP status &lt; 500 (signed 401/403 fails fast). 'both' runs the same catalog-or-liveness check first, then applies the inference check.
 <br/>_Default: `inference`_
 
 #### `--wait-for-model-interval` `<float>`
@@ -6021,7 +6021,7 @@ Set a custom API endpoint path (e.g., `/v1/custom`, `/my-api/chat`). By default,
 #### `--endpoint-type` `<str>`
 
 The API endpoint type to benchmark. Determines request/response format and supported features. Common types: `chat` (multi-modal conversations), `embeddings` (vector generation), `completions` (text completion). See enum documentation for all supported endpoint types.
-<br/>_Choices: [`audio_transcription`, `chat`, `cohere_rankings`, `completions`, `responses`, `messages`, `chat_embeddings`, `embeddings`, `hf_tei_rankings`, `huggingface_generate`, `image_generation`, `image_edit`, `video_generation`, `image_retrieval`, `nim_embeddings`, `nim_rankings`, `solido_rag`, `raw`, `template`]_
+<br/>_Choices: [`decisions`, `systemone`, `audio_transcription`, `chat`, `cohere_rankings`, `completions`, `responses`, `messages`, `chat_embeddings`, `embeddings`, `hf_tei_rankings`, `huggingface_generate`, `image_generation`, `image_edit`, `video_generation`, `image_retrieval`, `nim_embeddings`, `nim_rankings`, `solido_rag`, `raw`, `template`]_
 <br/>_Default: `chat`_
 
 #### `--streaming`
@@ -6054,13 +6054,13 @@ Maximum time in seconds to wait for each HTTP request to complete, including con
 
 #### `--wait-for-model-timeout` `<float>`
 
-Seconds to wait for endpoint readiness before benchmarking (0 = skip). Sends a real inference request to verify the model is loaded and can generate output.
+Timeout in seconds per readiness check and URL/model pair before benchmarking (0 = skip). 'both' gives the catalog and inference checks separate timeouts; multiple URLs/models also add checks. See --wait-for-model-mode.
 <br/>_Constraints: ≥ 0_
 <br/>_Default: `0.0`_
 
 #### `--wait-for-model-mode` `<str>`
 
-How readiness probes the endpoint: 'models' checks /v1/models, 'inference' sends a canned one-token inference request, and 'both' runs the models check before inference.
+How readiness probes the endpoint: 'models' checks OpenAI or TypeSafe catalogs at /v1/models without an inference request. If /v1/models returns 404, a 2xx GET on the service base establishes liveness only, not model registration; decision routes derive that base from the configured route when applicable. 'inference' sends a canned endpoint-specific request (a predicate/noul question for decision endpoints). Decision inference probes require HTTP 200 with a matching answer and finite probability in [0, 1]; other inference probes accept HTTP status &lt; 500 (signed 401/403 fails fast). 'both' runs the same catalog-or-liveness check first, then applies the inference check.
 <br/>_Default: `inference`_
 
 #### `--wait-for-model-interval` `<float>`

@@ -318,6 +318,8 @@ spec:
                       type:
                         type: string
                         enum:
+                        - decisions
+                        - systemone
                         - audio_transcription
                         - chat
                         - cohere_rankings
@@ -502,11 +504,13 @@ spec:
                       waitForModelTimeout:
                         type: number
                         description: Enable a pre-flight readiness probe by setting this to a positive value (seconds). aiperf
-                          applies this timeout to each URL/model probe before starting the benchmark, aborting with a non-zero
-                          exit if any probe times out. For multiple URLs or models, worst-case wall-clock time can be roughly
-                          this timeout multiplied by the number of URL/model probes. The probe strategy is controlled by `--wait-for-model-mode`,
-                          which defaults to sending a 1-token inference request. 0 (default) disables the probe. Eliminates
-                          the need for external shell-based readiness loops in containers and Kubernetes recipes.
+                          applies this timeout separately to each readiness check for each URL/model pair, aborting with a
+                          non-zero exit if any check times out. 'both' gives the catalog and inference checks separate timeouts.
+                          Worst-case wall-clock time can be roughly this timeout multiplied by the total number of checks
+                          across all URLs and models. The probe strategy is controlled by `--wait-for-model-mode`, which defaults
+                          to sending a canned endpoint-specific inference request (a predicate/noul question for decision
+                          endpoints). 0 (default) disables the probe. Eliminates the need for external shell-based readiness
+                          loops in containers and Kubernetes recipes.
                         default: 0.0
                         minimum: 0.0
                       waitForModelInterval:
@@ -518,12 +522,15 @@ spec:
                         minimum: 0.0
                       waitForModelMode:
                         type: string
-                        description: 'Strategy for the readiness probe. ''inference'' (default): POST a 1-token inference
-                          request to the configured endpoint; this is the strongest signal — it proves the full stack (frontend,
-                          scheduler, worker, forward pass) is live. Any HTTP status < 500 counts as ready. ''models'': GET
-                          `/v1/models` and verify the model id appears in `data[]` (cheaper, no tokens consumed; falls back
-                          to a plain GET on the base URL on 404). ''both'': run ''models'' first, then ''inference''. Only
-                          consulted when `--wait-for-model-timeout` is positive.'
+                        description: 'Strategy for the readiness probe. ''inference'' (default): POST a canned inference request
+                          to the configured endpoint; this is the strongest signal — it proves the full stack (frontend, scheduler,
+                          worker, forward pass) is live. Decision inference probes require HTTP 200 with a matching predicate/noul
+                          answer and a finite probability in [0, 1]. Other inference probes accept HTTP status < 500 (signed
+                          401/403 requests fail fast). ''models'': GET `/v1/models` and verify the model appears in OpenAI
+                          `data[].id` or TypeSafe `models[].name` (no inference request or tokens consumed; on 404, a 2xx
+                          GET on the service base establishes liveness only, not model registration; decision routes derive
+                          that base from the configured route when applicable). ''both'': check the catalog first, then apply
+                          the same inference check. Only consulted when `--wait-for-model-timeout` is positive.'
                         enum:
                         - models
                         - inference

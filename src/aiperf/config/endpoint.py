@@ -613,11 +613,13 @@ class EndpointConfig(BaseConfig):
         Field(
             default=0.0,
             description="Enable a pre-flight readiness probe by setting this to a positive value (seconds). "
-            "aiperf applies this timeout to each URL/model probe before starting the benchmark, "
-            "aborting with a non-zero exit if any probe times out. For multiple URLs or models, "
-            "worst-case wall-clock time can be roughly this timeout multiplied by the number of "
-            "URL/model probes. The probe strategy is controlled by `--wait-for-model-mode`, which "
-            "defaults to sending a 1-token inference request. 0 (default) disables the probe. "
+            "aiperf applies this timeout separately to each readiness check for each URL/model pair, "
+            "aborting with a non-zero exit if any check times out. 'both' gives the catalog and "
+            "inference checks separate timeouts. Worst-case wall-clock time can be roughly this "
+            "timeout multiplied by the total number of checks across all URLs and models. "
+            "The probe strategy is controlled by `--wait-for-model-mode`, which "
+            "defaults to sending a canned endpoint-specific inference request (a "
+            "predicate/noul question for decision endpoints). 0 (default) disables the probe. "
             "Eliminates the need for external shell-based readiness loops in containers and Kubernetes recipes.",
             ge=0.0,
         ),
@@ -638,12 +640,17 @@ class EndpointConfig(BaseConfig):
         Field(
             default="inference",
             description="Strategy for the readiness probe. "
-            "'inference' (default): POST a 1-token inference request to the configured endpoint; "
+            "'inference' (default): POST a canned inference request to the configured endpoint; "
             "this is the strongest signal — it proves the full stack (frontend, scheduler, worker, "
-            "forward pass) is live. Any HTTP status < 500 counts as ready. "
-            "'models': GET `/v1/models` and verify the model id appears in `data[]` "
-            "(cheaper, no tokens consumed; falls back to a plain GET on the base URL on 404). "
-            "'both': run 'models' first, then 'inference'. "
+            "forward pass) is live. Decision inference probes require HTTP 200 with a matching "
+            "predicate/noul answer and a finite probability in [0, 1]. Other inference probes "
+            "accept HTTP status < 500 (signed 401/403 requests fail fast). "
+            "'models': GET `/v1/models` and verify the model appears in OpenAI `data[].id` "
+            "or TypeSafe `models[].name` "
+            "(no inference request or tokens consumed; on 404, a 2xx GET on the service base "
+            "establishes liveness only, not model registration; decision routes derive that "
+            "base from the configured route when applicable). "
+            "'both': check the catalog first, then apply the same inference check. "
             "Only consulted when `--wait-for-model-timeout` is positive.",
         ),
     ]
@@ -944,10 +951,26 @@ class EndpointConfig(BaseConfig):
 
     @model_validator(mode="after")
     def _validate_request_content_type(self) -> Self:
-        """Auto-select multipart for endpoints that declare requires_form_data."""
+        """Validate endpoint metadata requirements and auto-select multipart."""
+        from aiperf.common.environment import Environment
         from aiperf.plugin import plugins
 
         metadata = plugins.get_endpoint_metadata(self.type)
+        if metadata.requires_request_payload and Environment.ENDPOINT.REQUEST_ID_FIELD:
+            raise ValueError(
+                f"Endpoint type '{self.type}' requires exact payload replay. "
+                "Unset AIPERF_ENDPOINT_REQUEST_ID_FIELD to prevent request-ID "
+                "body injection; header-based request IDs remain available."
+            )
+        if (
+            metadata.requires_request_payload
+            and Environment.RECORD.STRIP_PAYLOAD_BYTES is True
+        ):
+            raise ValueError(
+                f"Endpoint type '{self.type}' requires request payload bytes for "
+                "response validation. Unset AIPERF_RECORD_STRIP_PAYLOAD_BYTES "
+                "or set it to false; true would disable required validation."
+            )
         requires_form_data = getattr(metadata, "requires_form_data", False)
 
         if self.request_content_type is None:

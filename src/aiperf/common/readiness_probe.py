@@ -5,7 +5,7 @@
 Probes every configured (URL, model) pair before benchmarking starts. Three
 probe strategies, selected via ``endpoint.wait_for_model_mode``:
 
-- ``inference`` (default) — POST a canned 1-token inference request to the
+- ``inference`` (default) — POST a minimal endpoint-specific inference request to the
   configured endpoint. Strongest signal: proves the full serving stack
   (frontend, scheduler, worker, forward pass) is live. Any HTTP status
   below 500 counts as ready — 4xx surfaces the same way on the first real
@@ -13,9 +13,10 @@ probe strategies, selected via ``endpoint.wait_for_model_mode``:
   401/403 from a *signed* request (a request signer is configured) fails
   fast instead, since that almost always means the signature itself is
   misconfigured rather than something the benchmark run would surface on
-  its own.
+  its own. Decision endpoints instead require HTTP 200 with a valid answer
+  to their text-only predicate probe.
 - ``models`` — GET ``{url}/v1/models`` and verify the model id appears in
-  ``data[]``. Cheap, no tokens consumed. Falls back to a plain GET on the
+  ``data[].id`` or TypeSafe's ``models[].name``. Cheap, no tokens consumed. Falls back to a plain GET on the
   base URL if ``/v1/models`` returns 404 so servers without a model list
   still pass when they're responsive. Note: some frontends (including
   Dynamo) can return 200 from ``/v1/models`` before the backend workers
@@ -36,6 +37,8 @@ import orjson
 
 from aiperf.common.aiperf_logger import AIPerfLogger
 from aiperf.common.endpoint_auth import no_redirect_kwargs, sign_request
+from aiperf.common.finite import is_finite_value
+from aiperf.common.url_paths import join_endpoint_path
 
 if TYPE_CHECKING:
     from aiperf.auth.base_signer import RequestSignerProtocol
@@ -67,6 +70,25 @@ _CANNED_PAYLOADS: dict[str, dict] = {
     "embeddings": {
         "input": _READINESS_PROMPT,
     },
+    "decisions": {
+        "input": _READINESS_PROMPT,
+        "questions": [
+            {
+                "name": "readiness",
+                "type": "predicate",
+                "instructions": "Does the input contain text?",
+            }
+        ],
+    },
+    "systemone": {
+        "state": _READINESS_PROMPT,
+        "questions": {
+            "readiness": {
+                "type": "noul",
+                "instructions": "Does the input contain text?",
+            }
+        },
+    },
 }
 
 _DEFAULT_PATHS: dict[str, str] = {
@@ -74,6 +96,8 @@ _DEFAULT_PATHS: dict[str, str] = {
     "messages": "/v1/messages",
     "completions": "/v1/completions",
     "embeddings": "/v1/embeddings",
+    "decisions": "/v1/decisions",
+    "systemone": "/v1/systemone",
 }
 
 # Floor on per-request HTTP timeout. Retry interval can be small for tests
@@ -83,17 +107,64 @@ _MIN_REQUEST_TIMEOUT_S = 5.0
 ReadyCheckMode = Literal["models", "inference", "both"]
 
 
-def _model_in_payload(payload_text: str, model_name: str) -> bool:
-    """Return True if `model_name` appears as a `data[].id` entry in the JSON body."""
+def _model_in_payload(
+    payload_text: str, model_name: str, *, reject_error: bool = False
+) -> bool:
+    """Recognize OpenAI `data[].id` and TypeSafe `models[].name` catalogs."""
     try:
         payload = orjson.loads(payload_text)
     except (orjson.JSONDecodeError, ValueError):
         return False
-    data = payload.get("data") if isinstance(payload, dict) else None
-    if not isinstance(data, list):
+    if not isinstance(payload, dict) or (
+        reject_error and payload.get("error") is not None
+    ):
         return False
     return any(
-        isinstance(entry, dict) and entry.get("id") == model_name for entry in data
+        isinstance(entries := payload.get(key), list)
+        and any(
+            isinstance(entry, dict) and entry.get(field) == model_name
+            for entry in entries
+        )
+        for key, field in (("data", "id"), ("models", "name"))
+        if key == "data" or payload.get("error") is None
+    )
+
+
+def _decision_probe_ready(record: Any, endpoint_type: str) -> bool:
+    if record.status != 200 or record.error is not None or len(record.responses) != 1:
+        return False
+    text = getattr(record.responses[0], "text", None)
+    if not isinstance(text, str):
+        return False
+    try:
+        payload = orjson.loads(text)
+    except (ValueError, TypeError):
+        return False
+    if (
+        not isinstance(payload, dict)
+        or payload.get("error") is not None
+        or not isinstance(payload.get("model"), str)
+        or not payload["model"]
+    ):
+        return False
+    answers = payload.get("answers")
+    if endpoint_type == "systemone":
+        if not isinstance(answers, dict) or answers.keys() != {"readiness"}:
+            return False
+        answer, kind, field = answers["readiness"], "noul", "noul"
+    else:
+        if not isinstance(answers, list) or len(answers) != 1:
+            return False
+        answer, kind, field = answers[0], "predicate", "probability"
+        if not isinstance(answer, dict) or answer.get("name") != "readiness":
+            return False
+    if not isinstance(answer, dict) or answer.get("type") != kind:
+        return False
+    probability = answer.get(field)
+    return (
+        type(probability) in (int, float)
+        and is_finite_value(probability)
+        and 0 <= probability <= 1
     )
 
 
@@ -196,9 +267,10 @@ def _models_response_ready(
     models_url: str,
     attempt: int,
     interval_s: float,
+    reject_error: bool = False,
 ) -> bool:
     body = record.responses[0].text if hasattr(record.responses[0], "text") else ""
-    if _model_in_payload(body, model_name):
+    if _model_in_payload(body, model_name, reject_error=reject_error):
         _logger.info(f"Model '{model_name}' ready at {url} after {attempt} attempt(s)")
         return True
     _logger.info(
@@ -220,39 +292,49 @@ async def _base_url_ready_after_models_404(
     interval_s: float,
     headers: dict[str, str],
     signer: RequestSignerProtocol | None,
+    trailing_slash_url: str | None = None,
+    require_error_free: bool = False,
 ) -> bool:
-    fallback_timeout = _models_timeout(
-        deadline=deadline,
-        request_timeout_base=request_timeout_base,
-        timeout_s=timeout_s,
-        model_name=model_name,
-        url=url,
-        checked_attempts=attempt,
-    )
-    fallback_url, fallback_headers, _ = await sign_request(
-        signer, method="GET", url=url, headers=headers
-    )
-    fallback = await client.get_request(
-        fallback_url,
-        headers=fallback_headers,
-        timeout=fallback_timeout,
-        **no_redirect_kwargs(signer),
-    )
-    if fallback.status is not None and 200 <= fallback.status < 300:
-        _logger.info(
-            f"/v1/models not available at {url}; base URL responded "
-            f"{fallback.status} — accepting as ready"
+    candidates = (url, trailing_slash_url) if trailing_slash_url is not None else (url,)
+    for candidate_url in candidates:
+        fallback_timeout = _models_timeout(
+            deadline=deadline,
+            request_timeout_base=request_timeout_base,
+            timeout_s=timeout_s,
+            model_name=model_name,
+            url=candidate_url,
+            checked_attempts=attempt,
         )
-        return True
-    _raise_if_signed_auth_rejected(
-        status=fallback.status,
-        signer=signer,
-        request_url=url,
-        detail=_response_status_and_error(fallback)[1],
-    )
+        fallback_url, fallback_headers, _ = await sign_request(
+            signer, method="GET", url=candidate_url, headers=headers
+        )
+        fallback = await client.get_request(
+            fallback_url,
+            headers=fallback_headers,
+            timeout=fallback_timeout,
+            **no_redirect_kwargs(signer),
+        )
+        if (
+            fallback.status is not None
+            and 200 <= fallback.status < 300
+            and (not require_error_free or fallback.error is None)
+        ):
+            _logger.info(
+                f"/v1/models not available at {candidate_url}; base URL responded "
+                f"{fallback.status} — accepting as ready"
+            )
+            return True
+        _raise_if_signed_auth_rejected(
+            status=fallback.status,
+            signer=signer,
+            request_url=candidate_url,
+            detail=_response_status_and_error(fallback)[1],
+        )
+        if fallback.status != 404:
+            break
     _logger.info(
         f"/v1/models returned 404 and base URL returned "
-        f"{fallback.status or 'error'} at {url} (attempt {attempt}), "
+        f"{fallback.status or 'error'} at {candidate_url} (attempt {attempt}), "
         f"retrying in {interval_s}s"
     )
     return False
@@ -276,7 +358,12 @@ def _build_inference_probe_request(
             f"readiness for that endpoint type."
         )
 
-    if custom_endpoint:
+    if endpoint_type in ("decisions", "systemone"):
+        sub_path = custom_endpoint if custom_endpoint is not None else endpoint_path
+        request_path = join_endpoint_path(
+            parsed.path, sub_path, allow_trailing_slash_overlap=True
+        )
+    elif custom_endpoint:
         request_path = parsed.path.rstrip("/") + "/" + custom_endpoint.lstrip("/")
     elif parsed.path and parsed.path != "/":
         request_path = parsed.path.rstrip("/")
@@ -288,6 +375,60 @@ def _build_inference_probe_request(
     return urlunsplit(parsed._replace(path=request_path)), orjson.dumps(payload)
 
 
+def _decision_catalog_paths(
+    base_path: str, endpoint_type: str, custom_endpoint: str | None
+) -> tuple[str, str]:
+    """Return model-catalog and fallback-liveness paths for decision routes.
+
+    ``None`` selects the built-in route; empty or slash-only overrides keep the
+    base path. API-relative ``v1/...`` overrides own their entire suffix,
+    including nested version segments. Unversioned endpoints identify the
+    service base by their suffix; unambiguous versioned endpoints and slash-only
+    overrides use the final ``/v1`` boundary. Thus a relative route and its complete URL
+    share a catalog without treating literal service-prefix segments as APIs.
+    Configured API roots retain their fallback path only when a route is appended.
+    """
+    normalized_base = base_path.rstrip("/")
+    endpoint_path = (
+        _DEFAULT_PATHS[endpoint_type] if custom_endpoint is None else custom_endpoint
+    ).strip("/")
+    if (
+        not endpoint_path.startswith("v1/") and endpoint_path.split("/").count("v1") > 1
+    ) or (
+        not endpoint_path
+        and normalized_base.split("/").count("v1") > 1
+        and not normalized_base.endswith(
+            (_DEFAULT_PATHS["decisions"], _DEFAULT_PATHS["systemone"])
+        )
+    ):
+        raise ValueError(
+            "Ambiguous model-catalog service boundary for an inference route "
+            "with multiple /v1 segments; set --url to the service base and --custom-endpoint "
+            "to an API-relative /v1/... path"
+        )
+    inference_path = join_endpoint_path(
+        normalized_base, endpoint_path, allow_trailing_slash_overlap=True
+    ).rstrip("/")
+    if endpoint_path and "v1" not in endpoint_path.split("/"):
+        prefix = inference_path.removesuffix("/" + endpoint_path).removesuffix("/v1")
+    elif endpoint_path.startswith("v1/"):
+        prefix = inference_path.removesuffix("/" + endpoint_path)
+    elif inference_path.endswith("/v1"):
+        prefix = inference_path.removesuffix("/v1")
+    elif "/v1/" in inference_path:
+        prefix = inference_path.rsplit("/v1/", 1)[0]
+    else:
+        prefix = inference_path
+    appended = inference_path != normalized_base
+    fallback_path = (
+        base_path
+        if appended and normalized_base in (prefix, prefix + "/v1")
+        else prefix
+    )
+    # The inferred service prefix may itself end in a literal "v1".
+    return prefix + "/v1/models", fallback_path
+
+
 async def _wait_models(
     *,
     client: AioHttpClient,
@@ -297,8 +438,10 @@ async def _wait_models(
     interval_s: float,
     headers: dict[str, str],
     signer: RequestSignerProtocol | None,
+    endpoint_type: str | None = None,
+    custom_endpoint: str | None = None,
 ) -> None:
-    """Poll ``{url}/v1/models`` until ``model_name`` appears in ``data[]``.
+    """Poll ``{url}/v1/models`` until the OpenAI or TypeSafe catalog lists the model.
 
     Falls back to a single GET on the base URL if ``/v1/models`` returns 404
     on any attempt — so servers that don't expose a model list still pass
@@ -308,9 +451,23 @@ async def _wait_models(
     """
     deadline = time.monotonic() + timeout_s
     parsed = urlsplit(url)
-    models_url = urlunsplit(
-        parsed._replace(path=parsed.path.rstrip("/") + "/v1/models")
-    )
+    base_path = parsed.path.rstrip("/")
+    fallback_url = url
+    trailing_slash_url = None
+    if endpoint_type in ("decisions", "systemone"):
+        models_path, fallback_path = _decision_catalog_paths(
+            parsed.path, endpoint_type, custom_endpoint
+        )
+        fallback_url = urlunsplit(parsed._replace(path=fallback_path))
+        if (
+            fallback_path
+            and fallback_path != parsed.path
+            and not fallback_path.endswith("/")
+        ):
+            trailing_slash_url = urlunsplit(parsed._replace(path=fallback_path + "/"))
+    else:
+        models_path = base_path + "/v1/models"
+    models_url = urlunsplit(parsed._replace(path=models_path))
     request_timeout_base = max(interval_s, _MIN_REQUEST_TIMEOUT_S)
     attempt = 0
 
@@ -344,12 +501,13 @@ async def _wait_models(
                 models_url=models_url,
                 attempt=attempt,
                 interval_s=interval_s,
+                reject_error=endpoint_type in ("decisions", "systemone"),
             ):
                 return
         elif record.status == 404:
             if await _base_url_ready_after_models_404(
                 client=client,
-                url=url,
+                url=fallback_url,
                 model_name=model_name,
                 deadline=deadline,
                 timeout_s=timeout_s,
@@ -358,6 +516,8 @@ async def _wait_models(
                 interval_s=interval_s,
                 headers=headers,
                 signer=signer,
+                trailing_slash_url=trailing_slash_url,
+                require_error_free=endpoint_type in ("decisions", "systemone"),
             ):
                 return
         else:
@@ -389,7 +549,7 @@ async def _wait_inference(
     headers: dict[str, str],
     signer: RequestSignerProtocol | None,
 ) -> None:
-    """POST a canned 1-token request to the inference endpoint until it works.
+    """POST a canned inference request to the endpoint until it works.
 
     Any response with ``status < 500`` counts as ready — 4xx means the
     server is live but our payload was rejected (bad auth / bad model /
@@ -401,7 +561,8 @@ async def _wait_inference(
     retrying — a rejected *signed* request almost always means the
     signature itself is wrong (credentials/region/service), which no amount
     of retrying will fix. Unsigned 401/403 keeps the documented behavior
-    above.
+    above. Decision endpoints require HTTP 200 and the expected predicate/noul
+    answer; rejected requests and malformed success bodies are retried.
     """
     request_url, body = _build_inference_probe_request(
         url=url,
@@ -417,6 +578,10 @@ async def _wait_inference(
     attempt = 0
 
     request_headers = {"Content-Type": "application/json", **headers}
+    is_decision = endpoint_type in ("decisions", "systemone")
+    redirect_kwargs = (
+        {"allow_redirects": False} if is_decision else no_redirect_kwargs(signer)
+    )
 
     while True:
         attempt += 1
@@ -442,7 +607,7 @@ async def _wait_inference(
             payload=signed_body,
             headers=signed_headers,
             timeout=request_timeout,
-            **no_redirect_kwargs(signer),
+            **redirect_kwargs,
         )
 
         status = record.status
@@ -452,7 +617,12 @@ async def _wait_inference(
             request_url=request_url,
             detail=_response_status_and_error(record)[1],
         )
-        if status is not None and status < 500:
+        ready = (
+            _decision_probe_ready(record, endpoint_type)
+            if is_decision
+            else status is not None and status < 500
+        )
+        if ready:
             _logger.info(
                 f"Inference probe ready at {request_url} "
                 f"(status={status}, attempt {attempt})"
@@ -460,6 +630,8 @@ async def _wait_inference(
             return
 
         status_repr, error_repr = _response_status_and_error(record)
+        if is_decision and status == 200:
+            error_repr = "expected one readiness predicate answer"
         _logger.info(
             f"Inference probe to {request_url} returned {status_repr} "
             f"{('(' + error_repr + ') ') if error_repr else ''}"
@@ -485,8 +657,9 @@ async def wait_for_endpoint(
 
     URLs and models are checked sequentially so log output stays legible at
     typical fleet sizes (1-4 URLs, 1-2 models). The caller's ``timeout_s``
-    is applied per probe invocation, so the worst-case total wall-clock is
-    roughly ``timeout_s * len(urls) * len(models)`` — pick a generous value.
+    is applied separately to each catalog or inference check. The worst-case
+    total wall-clock is roughly ``timeout_s * len(urls) * len(models)``,
+    doubled in ``both`` mode — pick a generous value.
     """
     # Imported lazily to avoid a circular import: aiperf.common is imported
     # before aiperf.transports, and AioHttpClient pulls in a mixin that
@@ -519,6 +692,8 @@ async def wait_for_endpoint(
                         interval_s=interval_s,
                         headers=headers,
                         signer=signer,
+                        endpoint_type=endpoint_type,
+                        custom_endpoint=custom_endpoint,
                     )
             if mode in ("inference", "both"):
                 # Probe every configured model. In a multi-model deployment

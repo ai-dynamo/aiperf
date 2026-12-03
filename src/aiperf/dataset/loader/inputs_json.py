@@ -28,7 +28,8 @@ class InputsJsonPayloadLoader(BaseRawPayloadLoader):
 
     Each session maps to a multi-turn Conversation. Each payload in the
     ``payloads`` list becomes a Turn with ``raw_payload`` set, so the
-    transport sends it verbatim without endpoint formatting.
+    transport sends it verbatim without endpoint formatting. Nonempty string
+    model names also populate turn metadata for accurate record attribution.
     """
 
     @classmethod
@@ -114,7 +115,16 @@ class InputsJsonPayloadLoader(BaseRawPayloadLoader):
         conversations: list[Conversation] = []
         for session_id, sessions in data.items():
             for session in sessions:
-                turns = [Turn(role="user", raw_payload=p) for p in session.payloads]
+                turns = [
+                    Turn(
+                        role="user",
+                        raw_payload=payload,
+                        model=model
+                        if isinstance(model := payload.get("model"), str) and model
+                        else None,
+                    )
+                    for payload in session.payloads
+                ]
                 conversations.append(
                     Conversation(
                         session_id=session_id,

@@ -1990,8 +1990,20 @@ class Worker(BaseComponentService, ProcessHealthMixin):
             credit_context, request_info, first_token_callback
         )
 
-        self._finalize_session_response(session, credit_context, record, request_info)
-        self._detect_ended_on_truncation(credit_context, record)
+        try:
+            self._finalize_session_response(
+                session, credit_context, record, request_info
+            )
+        except Exception as error:
+            if record.error is None:
+                record.error = ErrorDetails.from_exception(error)
+            self.exception(f"Error finalizing response: {error!r}")
+        if record.error is not None:
+            credit_context.error = record.error
+            credit_context.ended_on_truncation = False
+        _clear_transport_eof_on_error(record, credit_context)
+        await self._send_inference_result_message(record)
+        credit_context.record_emitted = True
 
     async def _try_payload_bytes_fast_path(
         self,
@@ -2034,6 +2046,7 @@ class Worker(BaseComponentService, ProcessHealthMixin):
             credit_context=credit_context,
             x_request_id=x_request_id,
             payload_bytes=payload_turn.payload_bytes,
+            tokenizer_model_name=payload_turn.tokenizer_model_name,
             # Scalars only — payload_bytes carries the wire body; enrichment
             # reads max_tokens / timestamp off this turn for OSL-mismatch and
             # schedule-lag metrics, source_kind for per-row attribution, and
@@ -2041,6 +2054,7 @@ class Worker(BaseComponentService, ProcessHealthMixin):
             turns=[
                 Turn(
                     role="user",
+                    model=payload_turn.model,
                     max_tokens=payload_turn.max_tokens,
                     timestamp=payload_turn.timestamp,
                     source_kind=payload_turn.source_kind,
@@ -2058,12 +2072,19 @@ class Worker(BaseComponentService, ProcessHealthMixin):
             transport_eof_callback=self._make_transport_eof_callback(credit_context),
         )
         _clear_transport_eof_on_error(record, credit_context)
-        self._populate_response_metrics(credit_context, record)
-        self._detect_ended_on_truncation(credit_context, record)
-        await self._send_inference_result_message(record)
-        credit_context.record_emitted = True
+        try:
+            self._populate_response_metrics(credit_context, record)
+            self._detect_ended_on_truncation(credit_context, record)
+        except Exception as error:
+            if record.error is None:
+                record.error = ErrorDetails.from_exception(error)
+            self.exception(f"Error finalizing response: {error!r}")
         if record.error is not None:
             credit_context.error = record.error
+            credit_context.ended_on_truncation = False
+        _clear_transport_eof_on_error(record, credit_context)
+        await self._send_inference_result_message(record)
+        credit_context.record_emitted = True
         return True
 
     def _process_responses_for_record(
@@ -2106,12 +2127,17 @@ class Worker(BaseComponentService, ProcessHealthMixin):
         ``request_info`` is the full request that produced ``record``; the
         record itself only carries the slim ``RecordContext``.
         """
+        original_error = record.error
         parsed_responses, assistant_turn = self._process_responses_for_record(
             record,
             capture_assistant_turn=session.should_store_response(),
         )
-        if assistant_turn is not None:
-            session.store_response(assistant_turn)
+        self._populate_response_metrics(credit_context, record, parsed_responses)
+        if record.error is not None:
+            credit_context.error = record.error
+            if record.error is original_error and assistant_turn is not None:
+                session.store_response(assistant_turn)
+            return
         # Response-ID chaining is only coherent for the mode that captures live
         # responses and accumulates genuine deltas (DELTAS_WITHOUT_RESPONSES).
         # In the *_WITH_RESPONSES modes ``turns[-1]`` already carries the full
@@ -2119,29 +2145,33 @@ class Worker(BaseComponentService, ProcessHealthMixin):
         # A failed turn may still emit a ``response.created`` id for a partial or
         # aborted response; chaining onto it would corrupt the server context, so
         # keep the last good id (from a prior successful turn) instead.
-        if (
-            not record.has_error
-            and session.should_store_response()
-            and (
-                extract_response_id := getattr(
-                    self.inference_client.endpoint, "extract_response_id", None
-                )
-            )
-        ):
+        extract_response_id = (
+            getattr(self.inference_client.endpoint, "extract_response_id", None)
+            if session.should_store_response()
+            else None
+        )
+        if extract_response_id:
             compute_stored_flag = getattr(
                 self.inference_client.endpoint,
                 "stored_history_has_system_prompt",
                 None,
             )
-            session.store_response_id(
-                extract_response_id(record),
-                system_prompt_in_history=bool(
-                    compute_stored_flag
-                    and request_info is not None
-                    and compute_stored_flag(request_info)
-                ),
+            response_id = extract_response_id(record)
+            system_prompt_in_history = bool(
+                compute_stored_flag
+                and request_info is not None
+                and compute_stored_flag(request_info)
             )
-        self._populate_response_metrics(credit_context, record, parsed_responses)
+        self._detect_ended_on_truncation(credit_context, record)
+        if record.has_error:
+            return
+        if assistant_turn is not None:
+            session.store_response(assistant_turn)
+        if extract_response_id:
+            session.store_response_id(
+                response_id,
+                system_prompt_in_history=system_prompt_in_history,
+            )
 
     def _detect_ended_on_truncation(
         self, credit_context: CreditContext, record: RequestRecord
@@ -2385,10 +2415,10 @@ class Worker(BaseComponentService, ProcessHealthMixin):
         request_info: RequestInfo,
         first_token_callback: FirstTokenCallback | None,
     ) -> RequestRecord:
-        """Send request, record result, and propagate errors to credit context.
+        """Send request and propagate transport errors to credit context.
 
-        Metrics/response storage are handled once by the caller
-        (``_finalize_session_response``) from a single response-processing pass.
+        The caller finalizes responses before emitting the result so endpoint
+        validation errors are reflected in worker statistics and the record.
         """
         self.task_stats.total += 1
         record = await self.inference_client.send_request(
@@ -2400,8 +2430,6 @@ class Worker(BaseComponentService, ProcessHealthMixin):
             transport_eof_callback=self._make_transport_eof_callback(credit_context),
         )
         _clear_transport_eof_on_error(record, credit_context)
-        await self._send_inference_result_message(record)
-        credit_context.record_emitted = True
         if record.error is not None:
             credit_context.error = record.error
         return record
@@ -2416,6 +2444,7 @@ class Worker(BaseComponentService, ProcessHealthMixin):
         user_context_message: str | None = None,
         payload_bytes: bytes | None = None,
         turns: list[Turn] | None = None,
+        tokenizer_model_name: str | None = None,
     ) -> RequestInfo:
         """Create RequestInfo for inference request.
 
@@ -2436,6 +2465,7 @@ class Worker(BaseComponentService, ProcessHealthMixin):
             payload_bytes: Pre-encoded payload bytes from mmap (raw payload path)
             turns: Explicit turns list (raw payload fast path with image metadata).
                    Takes precedence over session-derived turns when provided.
+            tokenizer_model_name: Authored tokenizer fallback retained in payload metadata.
 
         Returns:
             RequestInfo with all data needed to send inference request
@@ -2443,7 +2473,13 @@ class Worker(BaseComponentService, ProcessHealthMixin):
         credit = credit_context.credit
         if turns is None:
             turns = session.turn_list if session else []
-        if credit.max_tokens_override is not None and turns:
+        if (
+            credit.max_tokens_override is not None
+            and turns
+            and not plugins.get_endpoint_metadata(
+                self.model_endpoint.endpoint.type
+            ).requires_request_payload
+        ):
             last_turn = turns[-1]
             update: dict[str, Any] = {"max_tokens": credit.max_tokens_override}
             # A verbatim raw_payload dict is shipped as-is by inference_client,
@@ -2455,8 +2491,24 @@ class Worker(BaseComponentService, ProcessHealthMixin):
                 )
             turns = [*turns[:-1], last_turn.model_copy(update=update)]
         source_turn = turns[-1] if turns else None
+        authored_model = None
+        if source_turn is not None:
+            if source_turn.raw_payload is None:
+                if not self._is_payload_bytes:
+                    authored_model = source_turn.model
+            else:
+                wire_model = source_turn.raw_payload.get("model")
+                if (
+                    isinstance(wire_model, str)
+                    and wire_model
+                    and wire_model != source_turn.model
+                ):
+                    authored_model = source_turn.model
         return RequestInfo(
             model_endpoint=self.model_endpoint,
+            tokenizer_model_name=tokenizer_model_name
+            or authored_model
+            or self.model_endpoint.primary_model_name,
             credit_num=credit.id,
             credit_phase=credit.phase,
             phase_index=credit.phase_index,

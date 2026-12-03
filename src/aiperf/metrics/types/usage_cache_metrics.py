@@ -6,8 +6,9 @@
 These track prompt tokens that participate in the API's prompt-caching
 mechanism. The vendors expose this differently:
 
-- OpenAI surfaces only cache reads, nested under
-  prompt_tokens_details.cached_tokens (writes are transparent and free).
+- OpenAI surfaces cache reads in prompt_tokens_details.cached_tokens or
+  input_tokens_details.cached_tokens. Decisions also reports cache writes
+  in input_tokens_details.cache_write_tokens, included in input_tokens.
 - Anthropic surfaces both reads and writes at the top level of usage,
   as cache_read_input_tokens and cache_creation_input_tokens
   (writes are billed at a +25% premium, reads at -90%).
@@ -35,7 +36,7 @@ class UsagePromptCacheReadTokensMetric(BaseUsageRecordMetric[int]):
     API usage field prompt cache-read token count metric.
 
     Counts prompt tokens served from cache (cache hits). OpenAI surfaces this
-    as prompt_tokens_details.cached_tokens (writes are transparent). Anthropic
+    as prompt_tokens_details.cached_tokens or input_tokens_details.cached_tokens. Anthropic
     surfaces it at the top level as cache_read_input_tokens; cache writes are
     a separate metric (UsagePromptCacheWriteTokensMetric).
 
@@ -66,14 +67,14 @@ class UsagePromptCacheWriteTokensMetric(BaseUsageRecordMetric[int]):
     """
     API usage field prompt cache-write (cache creation) token count metric.
 
-    Counts prompt tokens written to cache. Reported only by APIs that bill
-    cache writes separately — Anthropic surfaces this at the top level as
-    cache_creation_input_tokens. OpenAI does not surface writes, so this
-    metric raises NoMetricValue for OpenAI-shaped responses.
+    Counts prompt tokens reported as written to cache. OpenAI Decisions reports
+    input_tokens_details.cache_write_tokens; prompt_tokens_details is also
+    supported. Anthropic and Bedrock use top-level cache_creation_input_tokens
+    and cacheWriteInputTokens. Missing counts raise NoMetricValue.
 
-    LARGER_IS_BETTER is intentionally omitted: writes cost more than ordinary
-    input tokens but enable cheap reads on subsequent requests, so larger is
-    not unambiguously better.
+    LARGER_IS_BETTER is intentionally omitted: cache-write volume is not an
+    unambiguous performance improvement. These are server-reported accounting
+    counters, not measurements of physical KV writes.
 
     Formula:
         Usage Prompt Cache Write Tokens = response.usage.prompt_cache_write_tokens (last non-None)
@@ -92,8 +93,9 @@ class UsagePromptCacheWriteTokensMetric(BaseUsageRecordMetric[int]):
     usage_field = "prompt_cache_write_tokens"
     missing_message = (
         "Usage prompt cache-write token count not available: no response "
-        "had top-level `cache_creation_input_tokens` "
-        "(this field is Anthropic-specific; OpenAI does not surface writes)."
+        "had nested `prompt_tokens_details.cache_write_tokens` or "
+        "`input_tokens_details.cache_write_tokens`, or top-level "
+        "`cache_creation_input_tokens` or `cacheWriteInputTokens`."
     )
 
 

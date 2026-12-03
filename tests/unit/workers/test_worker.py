@@ -5,7 +5,9 @@ import time
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, Mock
 
+import orjson
 import pytest
+from msgspec.structs import replace
 from pytest import param
 
 from aiperf.common.enums import ConversationContextMode, CreditPhase
@@ -15,10 +17,12 @@ from aiperf.common.models import (
     ErrorDetails,
     ParsedResponse,
     ProcessHealth,
+    RecordContext,
     RequestInfo,
     RequestRecord,
     SSEMessage,
     Text,
+    TextResponse,
     TextResponseData,
     Turn,
 )
@@ -26,8 +30,11 @@ from aiperf.common.monotonic_clock import process_clock
 from aiperf.config.phases import ConcurrencyPhase
 from aiperf.credit.structs import Credit, CreditContext
 from aiperf.dataset.memory_map_utils import PayloadTurnData
+from aiperf.endpoints.decisions import OpenAIDecisionsEndpoint, SystemOneEndpoint
+from aiperf.endpoints.openai_chat import ChatEndpoint
 from aiperf.endpoints.openai_responses import ResponsesEndpoint
 from aiperf.plugin.enums import EndpointType
+from aiperf.workers.inference_client import InferenceClient
 from aiperf.workers.session_manager import UserSession
 from aiperf.workers.worker import (
     Worker,
@@ -38,7 +45,7 @@ from tests.harness.fake_communication import FakeCommunication as FakeCommunicat
 from tests.harness.fake_service_manager import FakeServiceManager as FakeServiceManager
 from tests.harness.fake_tokenizer import FakeTokenizer
 from tests.harness.fake_transport import FakeTransport as FakeTransport
-from tests.unit.endpoints.conftest import create_model_endpoint
+from tests.unit.endpoints.conftest import create_model_endpoint, create_request_info
 
 
 @pytest.mark.parametrize(
@@ -473,8 +480,132 @@ class TestWorkerRequestLatency:
 
 @pytest.mark.asyncio
 class TestCreateRequestInfo:
-    async def test_create_request_info_overrides_only_outgoing_turn(self, mock_worker):
-        original = Turn(max_tokens=4096)
+    @pytest.mark.parametrize(
+        "endpoint_type", [EndpointType.DECISIONS, EndpointType.SYSTEMONE]
+    )
+    async def test_decision_warmup_preserves_authored_body(
+        self, mock_worker: Worker, endpoint_type: EndpointType
+    ) -> None:
+        mock_worker.model_endpoint = create_model_endpoint(endpoint_type)
+        body = (
+            {
+                "model": "m",
+                "input": "evidence",
+                "questions": [{"type": "predicate", "instructions": "Useful?"}],
+            }
+            if endpoint_type == EndpointType.DECISIONS
+            else {
+                "model": "m",
+                "state": "evidence",
+                "questions": {"q": {"type": "noul"}},
+            }
+        )
+        original = Turn(raw_payload=body)
+        request = mock_worker._create_request_info(
+            x_request_id="warmup",
+            credit_context=self._warmup_override_credit(),
+            turns=[original],
+        )
+        assert request.turns[-1] is original
+        assert request.turns[-1].raw_payload == body
+        assert request.turns[-1].max_tokens is None
+
+    @pytest.mark.parametrize("preformatted", [True, False])
+    @pytest.mark.parametrize("agent_depth,max_tokens_override", [(1, None), (0, 1)])
+    @pytest.mark.parametrize(
+        "raw_payload",
+        [
+            param(None, id="structured-turn"),
+            param({}, id="empty-raw-payload"),
+            param({"model": "fleet/serving-alias", "messages": []}, id="raw-serving-alias"),
+        ],
+    )  # fmt: skip
+    async def test_session_path_preserves_replay_tokenizer_hint(
+        self,
+        mock_worker: Worker,
+        sample_credit_context: CreditContext,
+        preformatted: bool,
+        agent_depth: int,
+        max_tokens_override: int | None,
+        raw_payload: dict | None,
+    ) -> None:
+        mock_worker._is_payload_bytes = preformatted
+        mock_worker._dataset_client = AsyncMock()
+        mock_worker._dataset_client.get_payload_turn.return_value = PayloadTurnData(
+            payload_bytes=b'{"model":"fleet/serving-alias","messages":[]}'
+        )
+        credit_context = CreditContext(
+            credit=replace(
+                sample_credit_context.credit,
+                agent_depth=agent_depth,
+                max_tokens_override=max_tokens_override,
+            ),
+            drop_perf_ns=0,
+        )
+        turn = Turn(
+            model="fleet/serving-alias", source_kind="custom", raw_payload=raw_payload
+        )
+        session = UserSession(
+            x_correlation_id="session-correlation",
+            num_turns=1,
+            conversation=Conversation(conversation_id="replay", turns=[turn]),
+        )
+        session.advance_turn(0)
+        assert not await mock_worker._try_payload_bytes_fast_path(
+            credit_context=credit_context,
+            x_request_id="request-id",
+            first_token_callback=None,
+        )
+        mock_worker._dataset_client.get_payload_turn.assert_not_awaited()
+        request_info = mock_worker._create_request_info(
+            x_request_id="request-id", credit_context=credit_context, session=session
+        )
+        assert request_info.tokenizer_model_name == (
+            "fleet/serving-alias"
+            if not preformatted and raw_payload is None
+            else mock_worker.model_endpoint.primary_model_name
+        )
+        assert request_info.turns[-1].model == "fleet/serving-alias"
+
+    @pytest.mark.parametrize("raw_payload", [None, {"model": "wire-alias"}])
+    async def test_distinct_authored_model_is_retained_as_tokenizer_fallback(
+        self,
+        mock_worker: Worker,
+        sample_credit_context: CreditContext,
+        raw_payload: dict | None,
+    ) -> None:
+        mock_worker._is_payload_bytes = False
+        turn = Turn(model="configured-secondary", raw_payload=raw_payload)
+
+        request = mock_worker._create_request_info(
+            x_request_id="request-id",
+            credit_context=sample_credit_context,
+            turns=[turn],
+        )
+
+        assert request.tokenizer_model_name == "configured-secondary"
+        assert request.turns[-1] is turn
+
+    @pytest.mark.parametrize(
+        "endpoint_type",
+        [
+            endpoint_type
+            for endpoint_type in EndpointType
+            if endpoint_type not in {EndpointType.DECISIONS, EndpointType.SYSTEMONE}
+        ],
+    )
+    @pytest.mark.parametrize("raw_payload", [False, True], ids=["formatted", "raw"])
+    async def test_create_request_info_overrides_only_outgoing_turn(
+        self,
+        mock_worker: Worker,
+        endpoint_type: EndpointType,
+        raw_payload: bool,
+    ) -> None:
+        mock_worker.model_endpoint = create_model_endpoint(endpoint_type)
+        original = Turn(
+            max_tokens=4096,
+            raw_payload={"model": "m", "max_tokens": 4096} if raw_payload else None,
+        )
         turns = [original]
         credit_context = CreditContext(
             credit=Credit(
@@ -498,6 +629,9 @@ class TestCreateRequestInfo:
 
         assert request_info.turns[-1].max_tokens == 1
         assert original.max_tokens == 4096
+        if raw_payload:
+            assert request_info.turns[-1].raw_payload["max_tokens"] == 1
+            assert original.raw_payload["max_tokens"] == 4096
 
     @pytest.mark.parametrize(
         "recorded_payload, cap_key",
@@ -1116,15 +1250,18 @@ class TestPayloadBytesFastPath:
             success_record
         )
 
+    @pytest.mark.parametrize("tokenizer_model_name", [None, "configured-secondary"])
     async def test_fast_path_turn_carries_max_tokens_and_timestamp(
-        self, mock_worker, sample_credit_context
+        self, mock_worker, sample_credit_context, tokenizer_model_name: str | None
     ):
         """PAYLOAD_BYTES fast path must hoist turn scalars (max_tokens, timestamp, source_kind, audio_duration_seconds) for metric enrichment, else OSL-mismatch, schedule-lag, and audio-duration/RTFx metrics go silent and every record is attributed to the run-level label."""
         mock_worker._is_payload_bytes = True
         mock_worker._dataset_client = AsyncMock()
-        payload = b'{"messages":[{"role":"user","content":"hi"}],"max_tokens":64}'
+        payload = b'{"model":"fleet/internal-gpt2","messages":[{"role":"user","content":"hi"}],"max_tokens":64}'
         mock_worker._dataset_client.get_payload_turn.return_value = PayloadTurnData(
             payload_bytes=payload,
+            model="fleet/internal-gpt2",
+            tokenizer_model_name=tokenizer_model_name,
             max_tokens=64,
             timestamp=1234.5,
             source_kind="coding",
@@ -1134,8 +1271,8 @@ class TestPayloadBytesFastPath:
 
         success_record = RequestRecord(
             timestamp_ns=1,
-            start_perf_ns=1,
-            end_perf_ns=2,
+            start_perf_ns=sample_credit_context.drop_perf_ns + 1,
+            end_perf_ns=sample_credit_context.drop_perf_ns + 2,
         )
         mock_worker.inference_client.send_request = AsyncMock(
             return_value=success_record
@@ -1150,21 +1287,46 @@ class TestPayloadBytesFastPath:
         sent_request_info = mock_worker.inference_client.send_request.call_args.args[0]
         assert sent_request_info.payload_bytes == payload
         assert len(sent_request_info.turns) == 1
+        assert sent_request_info.turns[0].model == "fleet/internal-gpt2"
         assert sent_request_info.turns[0].max_tokens == 64
         assert sent_request_info.turns[0].timestamp == 1234.5
         assert sent_request_info.turns[0].source_kind == "coding"
         assert sent_request_info.turns[0].audio_duration_seconds == 30.0
         assert sent_request_info.source_kind == "coding"
         assert sent_request_info.num_choices == 2
+        assert sent_request_info.tokenizer_model_name == (
+            tokenizer_model_name or mock_worker.model_endpoint.primary_model_name
+        )
+        InferenceClient._finalize_request_record(
+            mock_worker.inference_client,
+            record=success_record,
+            request_info=sent_request_info,
+        )
+        restored = RequestRecord.model_validate_json(success_record.model_dump_json())
+        assert restored.model_name == "fleet/internal-gpt2"
+        assert type(restored.request_info) is RecordContext
+        assert restored.request_info.tokenizer_model_name == (
+            tokenizer_model_name or mock_worker.model_endpoint.primary_model_name
+        )
+        assert restored.request_info.source_kind == "coding"
 
+    @pytest.mark.parametrize("tokenizer_model_name", [None, "configured-secondary"])
+    @pytest.mark.parametrize("agent_depth,max_tokens_override", [(1, None), (0, 1)])
     async def test_retrieve_conversation_for_session_restores_scalars(
-        self, mock_worker, sample_credit_context
+        self,
+        mock_worker,
+        sample_credit_context,
+        tokenizer_model_name: str | None,
+        agent_depth: int,
+        max_tokens_override: int | None,
     ):
         """Session-path reconstruction must restore max_tokens, timestamp, source_kind, and audio_duration_seconds."""
         mock_worker._is_payload_bytes = True
         mock_worker._dataset_client = AsyncMock()
         mock_worker._dataset_client.get_payload_turn.return_value = PayloadTurnData(
-            payload_bytes=b'{"max_completion_tokens":32,"messages":[]}',
+            payload_bytes=b'{"model":"session-model","max_completion_tokens":32,"messages":[]}',
+            model="session-model",
+            tokenizer_model_name=tokenizer_model_name,
             max_tokens=32,
             timestamp=99,
             source_kind="math",
@@ -1172,20 +1334,39 @@ class TestPayloadBytesFastPath:
         )
         mock_worker.session_manager = MagicMock()
         mock_worker.session_manager.default_context_mode = None
+        sample_credit_context.credit = replace(
+            sample_credit_context.credit,
+            agent_depth=agent_depth,
+            max_tokens_override=max_tokens_override,
+        )
+        assert not await mock_worker._try_payload_bytes_fast_path(
+            sample_credit_context, "request-id", None
+        )
+        mock_worker._dataset_client.get_payload_turn.assert_not_awaited()
 
         conversation = await mock_worker._retrieve_conversation_for_session(
             credit_context=sample_credit_context
         )
 
         assert len(conversation.turns) == 1
+        assert conversation.turns[0].model == (tokenizer_model_name or "session-model")
         assert conversation.turns[0].max_tokens == 32
         assert conversation.turns[0].timestamp == 99
         assert conversation.turns[0].source_kind == "math"
         assert conversation.turns[0].audio_duration_seconds == 45.0
         assert conversation.turns[0].raw_payload == {
+            "model": "session-model",
             "max_completion_tokens": 32,
             "messages": [],
         }
+        request = mock_worker._create_request_info(
+            x_request_id="request-id",
+            credit_context=sample_credit_context,
+            turns=conversation.turns,
+        )
+        assert request.tokenizer_model_name == (
+            tokenizer_model_name or mock_worker.model_endpoint.primary_model_name
+        )
 
 
 @pytest.mark.asyncio
@@ -1203,6 +1384,691 @@ class TestFinalizeSessionResponseChaining:
             conversation=conv,
             context_mode=ConversationContextMode.DELTAS_WITHOUT_RESPONSES,
         )
+
+    def _prepare_session_result(
+        self,
+        mock_worker: Worker,
+        monkeypatch: pytest.MonkeyPatch,
+        credit_context: CreditContext,
+    ) -> tuple[UserSession, RequestRecord, Mock, AsyncMock]:
+        endpoint = ChatEndpoint(create_model_endpoint(EndpointType.CHAT))
+        session = self._chaining_session()
+        request = create_request_info(endpoint.model_endpoint)
+        request.payload_bytes = b'{"model":"test-model","messages":[]}'
+        response = {
+            "object": "chat.completion",
+            "choices": [
+                {
+                    "message": {"role": "assistant", "content": "OK"},
+                    "finish_reason": "length",
+                }
+            ],
+        }
+        record = RequestRecord(
+            request_info=request,
+            status=200,
+            timestamp_ns=1001,
+            start_perf_ns=100,
+            end_perf_ns=300,
+            response_body_eof_perf_ns=250,
+            responses=[TextResponse(perf_ns=200, text=orjson.dumps(response).decode())],
+        )
+        monkeypatch.setattr(mock_worker.inference_client, "endpoint", endpoint)
+        monkeypatch.setattr(
+            mock_worker.inference_client, "send_request", AsyncMock(return_value=record)
+        )
+        monkeypatch.setattr(
+            mock_worker.session_manager, "get", Mock(return_value=session)
+        )
+        monkeypatch.setattr(
+            mock_worker, "_create_request_info", Mock(return_value=request)
+        )
+        monkeypatch.setattr(
+            mock_worker, "_try_payload_bytes_fast_path", AsyncMock(return_value=False)
+        )
+        emitted = Mock(wraps=mock_worker._send_inference_result_message)
+        monkeypatch.setattr(mock_worker, "_send_inference_result_message", emitted)
+        monkeypatch.setattr(
+            mock_worker.inference_results_push_client, "push", AsyncMock()
+        )
+        returned = AsyncMock()
+        monkeypatch.setattr(mock_worker.credit_return_push_client, "send", returned)
+        credit_context.transport_eof_wall_ns = 1250
+        credit_context.transport_eof_perf_ns = 250
+        credit_context.transport_eof_correction_ns = 10
+        credit_context.transport_eof_clock_offset_spread_ns = 2
+        return session, record, emitted, returned
+
+    @pytest.mark.parametrize(
+        "failure",
+        [
+            param("success", id="success"),
+            param("malformed-chat", id="malformed-chat"),
+            param("store-response", id="store-response"),
+            param("extract-id", id="extract-id"),
+            param("stored-flag", id="stored-flag"),
+            param("metrics", id="metrics"),
+            param("truncation", id="truncation"),
+            param("partial-error", id="partial-error"),
+        ],
+    )  # fmt: skip
+    async def test_session_finalization_preserves_record_and_error_eof_policy(
+        self,
+        mock_worker: Worker,
+        sample_credit_context: CreditContext,
+        monkeypatch: pytest.MonkeyPatch,
+        failure: str,
+    ) -> None:
+        session, record, emitted, returned = self._prepare_session_result(
+            mock_worker, monkeypatch, sample_credit_context
+        )
+        sample_credit_context.credit = replace(
+            sample_credit_context.credit, num_turns=2
+        )
+        mock_worker._end_conversation_on_truncation = True
+        session.num_turns = 2
+        session.conversation.turns = [
+            *session.conversation.turns,
+            Turn(raw_messages=[{"role": "user", "content": "NEXT"}]),
+        ]
+        session.store_response_id("resp_good", system_prompt_in_history=True)
+        endpoint = mock_worker.inference_client.endpoint
+        monkeypatch.setattr(
+            endpoint, "extract_response_id", Mock(return_value="resp_new")
+        )
+        monkeypatch.setattr(
+            endpoint,
+            "stored_history_has_system_prompt",
+            Mock(return_value=False),
+            raising=False,
+        )
+        if failure == "malformed-chat":
+            response = {
+                "object": "chat.completion",
+                "choices": [{"message": {"role": "assistant", "tool_calls": [None]}}],
+            }
+            record.responses = [
+                TextResponse(perf_ns=200, text=orjson.dumps(response).decode())
+            ]
+        elif failure == "partial-error":
+            record.error = ErrorDetails(
+                message="partial response", type="PartialResponseError"
+            )
+            record.responses = [
+                TextResponse(
+                    perf_ns=200 + index,
+                    text=orjson.dumps(
+                        {
+                            "object": "chat.completion.chunk",
+                            "choices": [{"index": 0, "delta": {"content": content}}],
+                        }
+                    ).decode(),
+                )
+                for index, content in enumerate(["Partial ", "assistant"])
+            ]
+        elif failure != "success":
+            target, method = {
+                "store-response": (session, "store_response"),
+                "extract-id": (
+                    mock_worker.inference_client.endpoint,
+                    "extract_response_id",
+                ),
+                "stored-flag": (endpoint, "stored_history_has_system_prompt"),
+                "metrics": (mock_worker, "_populate_response_metrics"),
+                "truncation": (mock_worker, "_detect_ended_on_truncation"),
+            }[failure]
+            monkeypatch.setattr(target, method, Mock(side_effect=RuntimeError(failure)))
+        original_error = record.error
+        original = record.model_dump(exclude={"error", "response_body_eof_perf_ns"})
+        emitted_eof_state = []
+        emitted_error_state: list[tuple[str | None, str] | None] = []
+
+        async def capture_emitted_eof(emitted_record: RequestRecord) -> None:
+            emitted_eof_state.append(emitted_record.response_body_eof_perf_ns)
+            error = emitted_record.error
+            emitted_error_state.append(
+                (error.type, error.message) if error is not None else None
+            )
+            await Worker._send_inference_result_message(mock_worker, emitted_record)
+
+        emitted.side_effect = capture_emitted_eof
+
+        await mock_worker._on_credit_drop_message_task(sample_credit_context)
+
+        emitted.assert_called_once_with(record)
+        assert emitted.call_args.args[0] is record
+        assert (
+            record.model_dump(exclude={"error", "response_body_eof_perf_ns"})
+            == original
+        )
+        assert (record.error is None) == (failure == "success")
+        if failure == "partial-error":
+            assert record.error is original_error
+            assert returned.call_args.args[0].error == str(original_error)
+            assert "partial response" in returned.call_args.args[0].error
+        assert sample_credit_context.error is record.error
+        assert emitted_eof_state == [250 if failure == "success" else None]
+        if failure == "success":
+            assert emitted_error_state == [None]
+        elif failure == "partial-error":
+            assert emitted_error_state == [("PartialResponseError", "partial response")]
+        elif failure == "malformed-chat":
+            assert emitted_error_state == [("AttributeError", record.error.message)]
+        else:
+            assert emitted_error_state == [
+                ("RuntimeError", f"RuntimeError({failure!r})")
+            ]
+        assert (
+            record.response_body_eof_perf_ns,
+            sample_credit_context.transport_eof_wall_ns,
+            sample_credit_context.transport_eof_perf_ns,
+            sample_credit_context.transport_eof_correction_ns,
+            sample_credit_context.transport_eof_clock_offset_spread_ns,
+        ) == ((250, 1250, 250, 10, 2) if failure == "success" else (None,) * 5)
+        assert sample_credit_context.record_emitted is True
+        assert (
+            mock_worker.task_stats.total,
+            mock_worker.task_stats.completed,
+            mock_worker.task_stats.failed,
+        ) == (1, int(failure == "success"), int(failure != "success"))
+        returned.assert_awaited_once()
+        assert returned.call_args.args[0].error == (
+            str(record.error) if record.error else None
+        )
+        if failure != "success":
+            diagnostic = (
+                "partial response"
+                if failure == "partial-error"
+                else "object has no attribute"
+                if failure == "malformed-chat"
+                else failure
+            )
+            assert diagnostic in record.error.message
+            assert diagnostic in returned.call_args.args[0].error
+        assert returned.call_args.args[0].transport_eof_perf_ns == (
+            250 if failure == "success" else None
+        )
+        assert sample_credit_context.ended_on_truncation == (failure == "success")
+        assert returned.call_args.args[0].ended_on_truncation == (failure == "success")
+        assert session.previous_response_id == (
+            "resp_new" if failure == "success" else "resp_good"
+        )
+        assert session.system_prompt_in_stored_history == (failure != "success")
+        if failure in {"success", "partial-error"}:
+            assert len(session.turn_list) == 2
+            assert session.turn_list[-1].role == "assistant"
+            assert session.turn_list[-1].texts[0].contents == [
+                "Partial assistant" if failure == "partial-error" else "OK"
+            ]
+        else:
+            assert session.turn_list == [session.conversation.turns[0]]
+        prefix = list(session.turn_list)
+        session.advance_turn(1)
+        next_request = Worker._create_request_info(
+            mock_worker,
+            session=session,
+            credit_context=sample_credit_context,
+            x_request_id="next-request",
+        )
+        assert next_request.previous_response_id == session.previous_response_id
+        assert (
+            next_request.system_prompt_in_stored_history
+            == session.system_prompt_in_stored_history
+        )
+        assert next_request.turns == [*prefix, session.conversation.turns[1]]
+
+    @pytest.mark.parametrize(
+        "malformed", [param(False, id="success"), param(True, id="late-validation-error")]
+    )  # fmt: skip
+    async def test_raw_validation_preserves_record_and_error_eof_policy(
+        self,
+        mock_worker: Worker,
+        sample_credit_context: CreditContext,
+        monkeypatch: pytest.MonkeyPatch,
+        malformed: bool,
+    ) -> None:
+        _, record, emitted, returned = self._prepare_session_result(
+            mock_worker, monkeypatch, sample_credit_context
+        )
+        endpoint = OpenAIDecisionsEndpoint(
+            create_model_endpoint(EndpointType.DECISIONS)
+        )
+        payload = orjson.dumps(
+            {
+                "model": "test-model",
+                "input": "evidence",
+                "questions": [{"type": "predicate", "instructions": "Useful?"}],
+            }
+        )
+        record.request_info.payload_bytes = payload
+        record.request_info.num_choices = 1
+        record.request_info.tokenizer_model_name = (
+            mock_worker.model_endpoint.primary_model_name
+        )
+        response = {
+            "model": "test-model",
+            "answers": [] if malformed else [{"type": "predicate", "probability": 0.8}],
+        }
+        record.responses = [
+            TextResponse(perf_ns=200, text=orjson.dumps(response).decode())
+        ]
+        monkeypatch.setattr(mock_worker.inference_client, "endpoint", endpoint)
+        mock_worker._is_payload_bytes = True
+        mock_worker._dataset_client = AsyncMock()
+        mock_worker._dataset_client.get_payload_turn.return_value = PayloadTurnData(
+            payload_bytes=payload
+        )
+        original = record.model_dump(exclude={"error", "response_body_eof_perf_ns"})
+        emitted_eof_state = []
+        emitted_parsed_responses: list[tuple[ParsedResponse, ...] | None] = []
+        emitted_error_state: list[tuple[str | None, str] | None] = []
+
+        async def capture_emitted_eof(emitted_record: RequestRecord) -> None:
+            error = emitted_record.error
+            emitted_error_state.append(
+                (error.type, error.message) if error is not None else None
+            )
+            emitted_parsed_responses.append(
+                None
+                if emitted_record._parsed_responses_cache is None
+                else tuple(emitted_record._parsed_responses_cache)
+            )
+            emitted_eof_state.append(
+                (
+                    emitted_record.response_body_eof_perf_ns,
+                    sample_credit_context.transport_eof_wall_ns,
+                    sample_credit_context.transport_eof_perf_ns,
+                    sample_credit_context.transport_eof_correction_ns,
+                    sample_credit_context.transport_eof_clock_offset_spread_ns,
+                    sample_credit_context.ended_on_truncation,
+                )
+            )
+            await Worker._send_inference_result_message(mock_worker, emitted_record)
+
+        emitted.side_effect = capture_emitted_eof
+
+        assert await Worker._try_payload_bytes_fast_path(
+            mock_worker, sample_credit_context, "x-req", None
+        )
+        await mock_worker._send_ordered_credit_return(sample_credit_context)
+
+        emitted.assert_called_once_with(record)
+        assert emitted.call_args.args[0] is record
+        assert (
+            record.model_dump(exclude={"error", "response_body_eof_perf_ns"})
+            == original
+        )
+        assert (record.error is not None) == malformed
+        if malformed:
+            assert "Missing decision answers" in str(record.error)
+        assert sample_credit_context.error is record.error
+        assert emitted_eof_state == [
+            (*((None,) * 5 if malformed else (250, 1250, 250, 10, 2)), False)
+        ]
+        if malformed:
+            (error,) = emitted_error_state
+            assert error is not None
+            assert error[0] == "ValueError"
+            assert "Missing decision answers" in error[1]
+            assert emitted_parsed_responses == [()]
+        else:
+            assert emitted_error_state == [None]
+            (parsed_responses,) = emitted_parsed_responses
+            assert parsed_responses is not None
+            assert len(parsed_responses) == 1
+            assert isinstance(parsed_responses[0], ParsedResponse)
+        assert (
+            record.response_body_eof_perf_ns,
+            sample_credit_context.transport_eof_wall_ns,
+            sample_credit_context.transport_eof_perf_ns,
+            sample_credit_context.transport_eof_correction_ns,
+            sample_credit_context.transport_eof_clock_offset_spread_ns,
+        ) == ((None,) * 5 if malformed else (250, 1250, 250, 10, 2))
+        assert (
+            mock_worker.task_stats.total,
+            mock_worker.task_stats.completed,
+            mock_worker.task_stats.failed,
+        ) == (1, int(not malformed), int(malformed))
+        assert sample_credit_context.record_emitted is True
+        returned.assert_awaited_once()
+        if malformed:
+            assert "Missing decision answers" in returned.call_args.args[0].error
+        else:
+            assert returned.call_args.args[0].error is None
+        assert returned.call_args.args[0].transport_eof_perf_ns == (
+            None if malformed else 250
+        )
+
+    @pytest.mark.parametrize(
+        "failure", [param("malformed-chat", id="malformed-chat"), param("metrics", id="metrics"), param("truncation", id="truncation"), param("transport-error", id="preserve-transport-error")]
+    )  # fmt: skip
+    async def test_raw_processing_failure_preserves_original_record(
+        self,
+        mock_worker: Worker,
+        sample_credit_context: CreditContext,
+        monkeypatch: pytest.MonkeyPatch,
+        failure: str,
+    ) -> None:
+        _, record, emitted, returned = self._prepare_session_result(
+            mock_worker, monkeypatch, sample_credit_context
+        )
+        mock_worker._is_payload_bytes = True
+        mock_worker._dataset_client = AsyncMock()
+        mock_worker._dataset_client.get_payload_turn.return_value = PayloadTurnData(
+            payload_bytes=record.request_info.payload_bytes
+        )
+        monkeypatch.setattr(
+            mock_worker,
+            "_try_payload_bytes_fast_path",
+            Worker._try_payload_bytes_fast_path.__get__(mock_worker),
+        )
+        record.request_info.num_choices = 1
+        transport_error = ErrorDetails(
+            code=503, type="TransportError", message="upstream unavailable"
+        )
+        record.request_info.tokenizer_model_name = (
+            mock_worker.model_endpoint.primary_model_name
+        )
+        failing_hook = Mock(side_effect=RuntimeError(failure))
+        if failure == "malformed-chat":
+            response = {
+                "object": "chat.completion",
+                "choices": [{"message": {"role": "assistant", "tool_calls": [None]}}],
+            }
+            record.responses = [
+                TextResponse(perf_ns=200, text=orjson.dumps(response).decode())
+            ]
+        else:
+            if failure == "transport-error":
+                record.error = transport_error
+            method = (
+                "_detect_ended_on_truncation"
+                if failure == "truncation"
+                else "_populate_response_metrics"
+            )
+            monkeypatch.setattr(mock_worker, method, failing_hook)
+        original = record.model_dump(exclude={"error", "response_body_eof_perf_ns"})
+        emitted_eof_state: list[int | None] = []
+        emitted_error_state: list[tuple[str | None, str] | None] = []
+
+        async def capture_emitted_eof(emitted_record: RequestRecord) -> None:
+            emitted_eof_state.append(emitted_record.response_body_eof_perf_ns)
+            error = emitted_record.error
+            emitted_error_state.append(
+                (error.type, error.message) if error is not None else None
+            )
+            await Worker._send_inference_result_message(mock_worker, emitted_record)
+
+        emitted.side_effect = capture_emitted_eof
+
+        await mock_worker._on_credit_drop_message_task(sample_credit_context)
+
+        if failure != "malformed-chat":
+            failing_hook.assert_called_once_with(sample_credit_context, record)
+        emitted.assert_called_once_with(record)
+        assert emitted.call_args.args[0] is record
+        assert (
+            record.model_dump(exclude={"error", "response_body_eof_perf_ns"})
+            == original
+        )
+        assert record.error is not None
+        diagnostic = (
+            "upstream unavailable"
+            if failure == "transport-error"
+            else "object has no attribute"
+            if failure == "malformed-chat"
+            else failure
+        )
+        assert diagnostic in record.error.message
+        if failure == "transport-error":
+            assert record.error is transport_error
+        assert sample_credit_context.error is record.error
+        assert emitted_eof_state == [None]
+        if failure == "transport-error":
+            assert emitted_error_state == [("TransportError", "upstream unavailable")]
+        elif failure == "malformed-chat":
+            assert emitted_error_state == [("AttributeError", record.error.message)]
+        else:
+            assert emitted_error_state == [
+                ("RuntimeError", f"RuntimeError({failure!r})")
+            ]
+        assert record.response_body_eof_perf_ns is None
+        assert sample_credit_context.transport_eof_perf_ns is None
+        assert sample_credit_context.ended_on_truncation is False
+        assert sample_credit_context.record_emitted is True
+        assert (
+            mock_worker.task_stats.total,
+            mock_worker.task_stats.completed,
+            mock_worker.task_stats.failed,
+        ) == (1, 0, 1)
+        returned.assert_awaited_once()
+        assert returned.call_args.args[0].error == str(record.error)
+        assert diagnostic in returned.call_args.args[0].error
+        assert returned.call_args.args[0].ended_on_truncation is False
+        assert returned.call_args.args[0].transport_eof_perf_ns is None
+
+    @pytest.mark.parametrize(
+        "stage", [param("_populate_response_metrics", id="metrics"), param("_detect_ended_on_truncation", id="truncation")]
+    )  # fmt: skip
+    async def test_raw_processing_cancellation_propagates(
+        self,
+        mock_worker: Worker,
+        sample_credit_context: CreditContext,
+        monkeypatch: pytest.MonkeyPatch,
+        stage: str,
+    ) -> None:
+        _, record, emitted, _ = self._prepare_session_result(
+            mock_worker, monkeypatch, sample_credit_context
+        )
+        mock_worker._is_payload_bytes = True
+        mock_worker._dataset_client = AsyncMock()
+        mock_worker._dataset_client.get_payload_turn.return_value = PayloadTurnData(
+            payload_bytes=record.request_info.payload_bytes
+        )
+        monkeypatch.setattr(
+            mock_worker, stage, Mock(side_effect=asyncio.CancelledError())
+        )
+
+        with pytest.raises(asyncio.CancelledError):
+            await Worker._try_payload_bytes_fast_path(
+                mock_worker, sample_credit_context, "x-req", None
+            )
+
+        emitted.assert_not_called()
+        assert record.error is None
+        assert sample_credit_context.record_emitted is False
+        assert (
+            mock_worker.task_stats.total,
+            mock_worker.task_stats.completed,
+            mock_worker.task_stats.failed,
+        ) == (1, 0, 0)
+
+    async def test_session_finalization_failure_preserves_transport_error(
+        self,
+        mock_worker: Worker,
+        sample_credit_context: CreditContext,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        _, record, emitted, returned = self._prepare_session_result(
+            mock_worker, monkeypatch, sample_credit_context
+        )
+        error = ErrorDetails(
+            code=503, type="TransportError", message="upstream unavailable"
+        )
+        record.error = error
+        finalizer = Mock(side_effect=RuntimeError("finalization failed"))
+        monkeypatch.setattr(mock_worker, "_finalize_session_response", finalizer)
+        emitted_error_state: list[tuple[str | None, str] | None] = []
+
+        async def capture_emitted_error(emitted_record: RequestRecord) -> None:
+            emitted_error = emitted_record.error
+            emitted_error_state.append(
+                (emitted_error.type, emitted_error.message)
+                if emitted_error is not None
+                else None
+            )
+            await Worker._send_inference_result_message(mock_worker, emitted_record)
+
+        emitted.side_effect = capture_emitted_error
+
+        await mock_worker._on_credit_drop_message_task(sample_credit_context)
+
+        finalizer.assert_called_once()
+        assert emitted.call_count == 1
+        assert emitted.call_args.args[0] is record
+        assert emitted_error_state == [("TransportError", "upstream unavailable")]
+        assert record.error is error
+        assert sample_credit_context.error is error
+        assert returned.call_args.args[0].error == str(error)
+        assert (
+            mock_worker.task_stats.total,
+            mock_worker.task_stats.completed,
+            mock_worker.task_stats.failed,
+        ) == (1, 0, 1)
+
+    @pytest.mark.parametrize(
+        "stage", [param("_finalize_session_response", id="finalizer"), param("_populate_response_metrics", id="metrics"), param("_detect_ended_on_truncation", id="truncation")]
+    )  # fmt: skip
+    async def test_session_finalization_cancellation_propagates(
+        self,
+        mock_worker: Worker,
+        sample_credit_context: CreditContext,
+        monkeypatch: pytest.MonkeyPatch,
+        stage: str,
+    ) -> None:
+        session, record, emitted, _ = self._prepare_session_result(
+            mock_worker, monkeypatch, sample_credit_context
+        )
+        session.store_response_id("resp_good", system_prompt_in_history=True)
+        monkeypatch.setattr(
+            mock_worker,
+            stage,
+            Mock(side_effect=asyncio.CancelledError()),
+        )
+
+        with pytest.raises(asyncio.CancelledError):
+            await mock_worker._process_credit_with_session(
+                sample_credit_context, "x-req", "test-corr", None
+            )
+
+        emitted.assert_not_called()
+        assert record.error is None
+        assert sample_credit_context.record_emitted is False
+        assert session.previous_response_id == "resp_good"
+        assert session.system_prompt_in_stored_history is True
+        assert session.turn_list == [session.conversation.turns[0]]
+
+    @pytest.mark.parametrize("dialect", ["decisions", "systemone"])
+    @pytest.mark.parametrize("malformed", [False, True])
+    async def test_session_validation_precedes_record_emission_and_statistics(
+        self,
+        mock_worker: Worker,
+        sample_credit_context: CreditContext,
+        monkeypatch: pytest.MonkeyPatch,
+        dialect: str,
+        malformed: bool,
+    ) -> None:
+        endpoint_type = (
+            SystemOneEndpoint if dialect == "systemone" else OpenAIDecisionsEndpoint
+        )
+        endpoint = endpoint_type(create_model_endpoint(dialect))
+        body = {
+            "model": "test-model",
+            "input": "evidence",
+            "questions": [{"type": "predicate", "instructions": "Useful?"}],
+        }
+        response = {
+            "model": "test-model",
+            "answers": [{"type": "predicate", "probability": 0.8}],
+        }
+        if dialect == "systemone":
+            body = {
+                "model": "test-model",
+                "state": "evidence",
+                "questions": {"q": {"type": "noul"}},
+            }
+            response["answers"] = {"q": {"type": "noul", "noul": 0.8}}
+        if malformed:
+            response["answers"] = {} if dialect == "systemone" else []
+        record = RequestRecord(
+            timestamp_ns=1, start_perf_ns=1, end_perf_ns=2, status=200
+        )
+        record.request_info = create_request_info(endpoint.model_endpoint)
+        record.request_info.payload_bytes = orjson.dumps(body)
+        record.responses = [
+            TextResponse(perf_ns=2, text=orjson.dumps(response).decode())
+        ]
+        monkeypatch.setattr(mock_worker.inference_client, "endpoint", endpoint)
+        monkeypatch.setattr(
+            mock_worker.inference_client, "send_request", AsyncMock(return_value=record)
+        )
+        monkeypatch.setattr(
+            mock_worker.session_manager,
+            "get",
+            Mock(return_value=self._chaining_session()),
+        )
+        monkeypatch.setattr(
+            mock_worker, "_create_request_info", Mock(return_value=record.request_info)
+        )
+        process_responses = Mock(wraps=endpoint.process_responses)
+        monkeypatch.setattr(endpoint, "process_responses", process_responses)
+        send_record = mock_worker._send_inference_result_message
+        emitted_errors: list[tuple[str | None, str] | None] = []
+        emitted_parsed_responses: list[tuple[ParsedResponse, ...] | None] = []
+
+        async def capture_emitted_error(record: RequestRecord) -> None:
+            error = record.error
+            emitted_errors.append(
+                (error.type, error.message) if error is not None else None
+            )
+            emitted_parsed_responses.append(
+                None
+                if record._parsed_responses_cache is None
+                else tuple(record._parsed_responses_cache)
+            )
+            await send_record(record)
+
+        monkeypatch.setattr(
+            mock_worker, "_send_inference_result_message", capture_emitted_error
+        )
+        monkeypatch.setattr(
+            mock_worker.inference_results_push_client, "push", AsyncMock()
+        )
+        send_return = AsyncMock()
+        monkeypatch.setattr(mock_worker.credit_return_push_client, "send", send_return)
+
+        await mock_worker._process_credit_with_session(
+            sample_credit_context, "x-req", "test-corr", None
+        )
+        await mock_worker._send_ordered_credit_return(sample_credit_context)
+        returned = send_return.call_args.args[0]
+
+        assert mock_worker.task_stats.total == 1
+        assert mock_worker.task_stats.completed == int(not malformed)
+        assert mock_worker.task_stats.failed == int(malformed)
+        assert sample_credit_context.record_emitted is True
+        process_responses.assert_called_once_with(record, capture_assistant_turn=True)
+        if malformed:
+            (error,) = emitted_errors
+            assert error is not None
+            assert error[0] == "ValueError"
+            assert "Missing decision answers" in error[1]
+            assert emitted_parsed_responses == [()]
+            assert record.error is not None
+            assert sample_credit_context.error is record.error
+            assert record._parsed_responses_cache == []
+            assert returned.error is not None
+            assert "Missing decision answers" in returned.error
+        else:
+            assert emitted_errors == [None]
+            (parsed_responses,) = emitted_parsed_responses
+            assert parsed_responses is not None
+            assert len(parsed_responses) == 1
+            assert isinstance(parsed_responses[0], ParsedResponse)
+            assert record.error is None
+            assert sample_credit_context.error is None
+            assert len(record._parsed_responses_cache) == 1
+            assert returned.error is None
 
     async def test_finalize_session_response_error_keeps_last_good_id(
         self,

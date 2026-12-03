@@ -971,6 +971,14 @@ class RecordContext(AIPerfBaseModel):
 
     # --- Identity / routing (read by MetricRecordMetadata builder) -----------
 
+    tokenizer_model_name: str | None = Field(
+        default=None,
+        description="Model identity used for tokenizer resolution by verbatim payload replay, independent of the requested serving model.",
+    )
+    pre_override_model_name: str | None = Field(
+        default=None,
+        description="Requested model identity before a request-ID body override changed the wire model, preserving tokenizer selection precedence.",
+    )
     credit_num: int = Field(
         ...,
         ge=0,
@@ -1140,6 +1148,9 @@ class RequestInfo(RecordContext):
     on-the-fly during transport dispatch; ``_enrich_request_record``
     down-casts to a pure ``RecordContext`` before attaching to the record.
     """
+
+    _request_id_model_override_applied: bool = PrivateAttr(default=False)
+    _request_payload_model: str | None = PrivateAttr(default=None)
 
     model_endpoint: ModelEndpointInfo = Field(
         ...,

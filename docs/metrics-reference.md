@@ -999,8 +999,9 @@ usage_prompt_tokens = response.usage.prompt_tokens  # from last non-None respons
 ```
 
 **Notes:**
-- Taken from the API response `usage` object, not computed by AIPerf.
+- Derived from API-reported `usage` counters, not client-side tokenization.
 - May differ from client-side Input Sequence Length due to different tokenizers or special tokens.
+- AIPerf normalizes provider aliases to a total input count. OpenAI-style nested cache reads and writes are already included and are not added again. Anthropic and Claude-on-Bedrock disjoint accounting adds their separately reported cache reads and writes to the uncached input remainder.
 - For streaming responses, uses the last non-None value reported.
 
 ---
@@ -1075,7 +1076,7 @@ usage_prompt_cache_read_tokens = response.usage.cache_read_input_tokens  # from 
 
 **Notes:**
 - Taken from the API response `usage` object, not computed by AIPerf.
-- OpenAI surfaces cache reads as `prompt_tokens_details.cached_tokens` (or `input_tokens_details.cached_tokens`); writes are transparent and not reported.
+- OpenAI-style APIs surface cache reads as `prompt_tokens_details.cached_tokens` or `input_tokens_details.cached_tokens`. OpenAI Decisions also reports cache writes in `input_tokens_details.cache_write_tokens`; see [Usage Prompt Cache Write Tokens](#usage-prompt-cache-write-tokens).
 - Anthropic surfaces cache reads at the top level as `cache_read_input_tokens`; writes are reported separately as [Usage Prompt Cache Write Tokens](#usage-prompt-cache-write-tokens).
 - **Self-hosted servers gate this behind a flag:** vLLM needs `--enable-prompt-tokens-details` and SGLang needs `--enable-cache-report` (both default off); TRT-LLM emits `cached_tokens` by default. Without the flag these metrics read all-None even when the server is caching — see [Vendor Usage Field Reference](reference/vendor-usage-fields.md).
 - For streaming responses, uses the last non-None value reported.
@@ -1086,17 +1087,21 @@ usage_prompt_cache_read_tokens = response.usage.cache_read_input_tokens  # from 
 
 **Type:** [Record Metric](#record-metrics)
 
-The number of prompt tokens written to cache (cache creations) as reported by the API's `usage.cache_creation_input_tokens` field for a single request. Anthropic-specific.
+The API-reported prompt cache-write (cache creation) token count for a single request, normalized across supported nested OpenAI-style fields and top-level Anthropic and Bedrock aliases.
 
 **Formula:**
 ```python
-usage_prompt_cache_write_tokens = response.usage.cache_creation_input_tokens  # from last non-None response
+# AIPerf's normalized Usage property, from the last non-None response
+usage_prompt_cache_write_tokens = response.usage.prompt_cache_write_tokens
 ```
 
 **Notes:**
 - Taken from the API response `usage` object, not computed by AIPerf.
-- Reported only by APIs that bill cache writes separately (Anthropic). OpenAI does not surface cache writes — they happen transparently and are not billed separately, so this metric is empty for OpenAI workloads.
-- Cache writes are typically billed at a premium relative to ordinary input tokens but enable cheap reads on subsequent requests, so the metric is intentionally not flagged "larger is better."
+- The first present nested field is selected in this order: `prompt_tokens_details.cache_write_tokens`, then `input_tokens_details.cache_write_tokens` (OpenAI Decisions). An exact nonnegative integer, including zero, takes precedence over top-level aliases. If that selected nested value is invalid or absent, AIPerf checks `cache_creation_input_tokens` (Anthropic), then `cacheWriteInputTokens` (Bedrock).
+- Missing counts remain unknown and produce no metric value; they are not converted to zero. An explicitly reported zero is retained as reported.
+- Nested writes are already included in `prompt_tokens` or `input_tokens`, so AIPerf does not add them again. Anthropic and Claude-on-Bedrock disjoint input accounting is normalized separately; do not add this metric to the normalized prompt-token total.
+- These are server-reported accounting counters, not physical KV-write measurements. A Dynamo profile that uses an unmeasured compatibility zero does not establish that no KV blocks were written.
+- Cache-write volume is not unambiguously better when larger; its performance and billing implications depend on the serving profile.
 - For streaming responses, uses the last non-None value reported.
 
 ---
@@ -1329,7 +1334,7 @@ overall_usage_prompt_cache_read_pct = (
 
 **Type:** [Derived Metric](#derived-metrics)
 
-The sum of all API-reported prompt cache-write (cache creation) tokens across all requests. Anthropic-specific.
+The sum of available API-reported prompt cache-write (cache creation) token counts across valid requests, using the same provider normalization as the per-request metric.
 
 **Formula:**
 ```python
@@ -1337,7 +1342,9 @@ total_usage_prompt_cache_write_tokens = sum(r.usage_prompt_cache_write_tokens fo
 ```
 
 **Notes:**
-- Aggregates server-reported cache-write prompt tokens across all requests (Anthropic top-level `cache_creation_input_tokens`). Empty for OpenAI workloads.
+- Aggregates normalized nested `prompt_tokens_details.cache_write_tokens` or `input_tokens_details.cache_write_tokens`, or top-level `cache_creation_input_tokens` or `cacheWriteInputTokens`, as described in [Usage Prompt Cache Write Tokens](#usage-prompt-cache-write-tokens).
+- Requests without a reported count do not become measured zeros. The total is unavailable if no contributing request reports a count, and a partial total does not imply complete reporting coverage.
+- This is a separate accounting breakdown, not additional input tokens or evidence of physical KV writes.
 
 ---
 

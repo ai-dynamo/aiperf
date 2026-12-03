@@ -3,9 +3,136 @@
 
 """Tests for ErrorDetails cause chain building."""
 
+from tempfile import TemporaryFile
+
 import pytest
 
+from aiperf.common.exceptions import TokenizerError
 from aiperf.common.models.error_models import ErrorDetails
+
+
+@pytest.mark.parametrize("explicit_cause", [False, True])
+def test_tokenizer_error_snapshot_preserves_structured_diagnostics(
+    explicit_cause: bool,
+) -> None:
+    try:
+        try:
+            raise OSError("repository unavailable")
+        except OSError as cause:
+            if explicit_cause:
+                raise TokenizerError("load failed") from cause
+            raise TokenizerError("load failed")  # noqa: B904
+    except TokenizerError as error:
+        snapshot = ErrorDetails.from_exception(error)
+    cached = TokenizerError("load failed", error_details=snapshot)
+
+    restored = ErrorDetails.from_exception(cached)
+
+    assert restored.model_dump() == snapshot.model_dump()
+    assert restored is not snapshot
+    assert restored.cause_chain is not snapshot.cause_chain
+    assert restored.cause_chain == ["TokenizerError", "OSError"]
+    assert restored.cause == (
+        "OSError('repository unavailable')" if explicit_cause else None
+    )
+    assert cached.__cause__ is None
+    assert cached.__context__ is None
+
+
+def test_tokenizer_error_snapshot_isolates_copies_and_applies_current_details() -> None:
+    snapshot = ErrorDetails(
+        type="TokenizerError",
+        message="TokenizerError('load failed')",
+        cause="OSError('repository unavailable')",
+        cause_chain=["TokenizerError", "OSError"],
+    )
+    cached = TokenizerError("load failed", error_details=snapshot)
+
+    first = ErrorDetails.from_exception(cached, operation="first", omitted=None)
+    first.cause_chain.append("mutated")
+    second = ErrorDetails.from_exception(cached, operation="second")
+
+    assert first.details == {"operation": "first"}
+    assert second.details == {"operation": "second"}
+    assert second.cause_chain == snapshot.cause_chain == ["TokenizerError", "OSError"]
+    assert snapshot.details is None
+    assert ErrorDetails.from_exception(cached).details is None
+
+
+@pytest.mark.parametrize("with_current_details", [False, True])
+def test_tokenizer_error_snapshot_discards_uncopyable_stale_details(
+    with_current_details: bool,
+) -> None:
+    with TemporaryFile() as handle:
+        snapshot = ErrorDetails(
+            type="TokenizerError",
+            message="TokenizerError('load failed')",
+            cause_chain=["TokenizerError", "OSError"],
+            details={"handle": handle},
+        )
+        cached = TokenizerError("load failed", error_details=snapshot)
+        kwargs = (
+            {"operation": "current", "omitted": None} if with_current_details else {}
+        )
+
+        restored = ErrorDetails.from_exception(cached, **kwargs)
+
+        assert restored.details == (
+            {"operation": "current"} if with_current_details else None
+        )
+        assert restored.cause_chain == snapshot.cause_chain
+        assert restored.cause_chain is not snapshot.cause_chain
+        restored.cause_chain.append("mutated")
+        assert snapshot.cause_chain == ["TokenizerError", "OSError"]
+        assert snapshot.details["handle"] is handle
+        assert not handle.closed
+
+
+def test_non_tokenizer_error_does_not_use_snapshot_attribute() -> None:
+    error = ValueError("ordinary error")
+    error.error_details = ErrorDetails(type="OtherError", message="ignored")
+
+    details = ErrorDetails.from_exception(error, operation="ordinary")
+
+    assert details.type == "ValueError"
+    assert details.message == "ValueError('ordinary error')"
+    assert details.cause_chain == ["ValueError"]
+    assert details.details == {"operation": "ordinary"}
+
+
+def test_tokenizer_error_snapshot_restores_only_diagnostic_fields() -> None:
+    snapshot = ErrorDetails(
+        code=503,
+        type="TokenizerError",
+        message="load failed",
+        cause="OSError('unavailable')",
+        cause_chain=["TokenizerError", "OSError"],
+        local_context=object(),
+    )
+
+    restored = ErrorDetails.from_exception(
+        TokenizerError("load failed", error_details=snapshot), operation="current"
+    )
+
+    assert restored.model_dump() == {
+        "code": 503,
+        "type": "TokenizerError",
+        "message": "load failed",
+        "cause": "OSError('unavailable')",
+        "cause_chain": ["TokenizerError", "OSError"],
+        "details": {"operation": "current"},
+    }
+    assert restored.model_dump_json()
+
+
+def test_tokenizer_error_snapshot_preserves_error_details_subclass() -> None:
+    class DerivedErrorDetails(ErrorDetails):
+        pass
+
+    snapshot = ErrorDetails.from_exception(TokenizerError("load failed"))
+    error = TokenizerError("load failed", error_details=snapshot)
+
+    assert isinstance(DerivedErrorDetails.from_exception(error), DerivedErrorDetails)
 
 
 class TestBuildCauseChain:
