@@ -95,10 +95,12 @@ The Dataset Manager handles all aspects of input data management during benchmar
 
 Custom and synthetic dataset composition, including composer construction and
 tokenization, runs in a background thread so the Dataset Manager can keep sending
-heartbeats during large loads. Composer results and format metadata are adopted
-on the event loop after composition succeeds. Cancelling configuration discards
-the result; the synchronous composer may finish in its thread, but cannot publish
-dataset readiness or initialize a backing store afterwards.
+heartbeats during large loads. Public dataset composer construction also runs in
+a background thread, while loading retains its asynchronous interface on the
+event loop. Composer results and format metadata are adopted on the event loop
+after composition succeeds. Cancelling configuration discards the result; the
+synchronous work may finish in its thread, but cannot publish dataset readiness
+or initialize a backing store afterwards.
 
 **Remote `--input-file` references.** A `--input-file` of the form `hf://...`, `s3://...`, or `https://...` is parsed into a `RemoteRef` and resolved by the `dataset_source_resolver` plugin registered for its scheme. Resolution runs in two dataset preflight stages: the access stage probes the source, pins one exact version, applies the publisher's `aiperf.json` manifest, and settles fixed-schedule auto-promotion from the first record; the materialize stage, after the endpoint probe, downloads the pinned version into a version-keyed local cache. `DatasetManager` and the composers only ever see a cached local path, so a remote dataset replays exactly like the same file on disk. See [Run a Published Trace](tutorials/remote-datasets.md).
 

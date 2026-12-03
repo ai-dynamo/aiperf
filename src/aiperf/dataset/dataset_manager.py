@@ -571,9 +571,16 @@ class DatasetManager(ReplyClientMixin, BaseComponentService):
         ComposerClass = plugins.get_class(
             PluginType.DATASET_COMPOSER, ComposerType.PUBLIC
         )
-        composer = ComposerClass(run=self.run, tokenizer=self.tokenizer)
+        composer = await asyncio.to_thread(
+            ComposerClass, run=self.run, tokenizer=self.tokenizer
+        )
+        if self.stop_requested:
+            raise asyncio.CancelledError
+        conversations = await composer.create_dataset_async()
+        if self.stop_requested:
+            raise asyncio.CancelledError
         self._default_context_mode = composer.get_default_context_mode()
-        return await composer.create_dataset_async()
+        return conversations
 
     async def _load_composed_dataset(
         self, composer_type: ComposerType
