@@ -737,13 +737,13 @@ class SystemController(
             await asyncio.sleep(poll_interval)
 
     async def _watch_pod_failure_abort(self) -> None:
-        """Cancel the benchmark when failed worker pods breach the threshold.
+        """Abort startup or profiling when failed worker pods breach the threshold.
 
         The Kubernetes service manager's monitoring loop sets the event; the
-        controller reacts through the same ``_cancel_profiling`` path a Ctrl+C
-        takes, so partial results are still exported.
+        controller unwinds pending startup before teardown. Once startup has
+        finished, cancellation still exports partial results.
 
-        Only armed for the load phase. Worker pods exit legitimately once
+        Armed just before PROFILE_START. Worker pods exit legitimately once
         credits are complete, so a breach observed after that is normal
         teardown, not a failure -- see ``_disarm_pod_failure_watcher``.
         """
@@ -759,7 +759,9 @@ class SystemController(
         self.error(
             f"Aborting benchmark: {self.service_manager.pod_failure_abort_reason}"
         )
-        await self._cancel_profiling()
+        await self._abort_for_required_service_failure(
+            self.service_manager.pod_failure_abort_reason
+        )
 
     def _disarm_pod_failure_watcher(self) -> None:
         """Stop treating worker-pod exits as benchmark failures.
