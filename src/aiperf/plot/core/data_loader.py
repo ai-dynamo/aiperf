@@ -1689,8 +1689,12 @@ class DataLoader(AIPerfLoggerMixin):
         return None
 
     @staticmethod
-    def _observed_request_count(aggregated: dict[str, Any]) -> int | None:
-        """Resolve a finite observed total when no request bound was authored."""
+    def _resolve_request_count(
+        authored: int | None, aggregated: dict[str, Any]
+    ) -> int | None:
+        """Preserve authored bounds, otherwise use a finite observed total."""
+        if authored is not None:
+            return authored
         counts = [
             metric.get("avg")
             for tag in ("request_count", "error_request_count")
@@ -1738,10 +1742,9 @@ class DataLoader(AIPerfLoggerMixin):
             if "endpoint" in config and "type" in config["endpoint"]:
                 endpoint_type = config["endpoint"]["type"]
 
-        if request_count is None:
-            # Request counts in input_config describe an authored bound. Trace
-            # replay can omit that bound, so display the observed total instead.
-            request_count = self._observed_request_count(aggregated)
+        # Request counts in input_config describe an authored bound. Trace
+        # replay can omit that bound, so display the observed total instead.
+        request_count = self._resolve_request_count(request_count, aggregated)
 
         if aggregated:
             start_time = aggregated.get("start_time")
