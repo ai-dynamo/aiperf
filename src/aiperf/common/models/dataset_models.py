@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 from functools import cached_property
+from graphlib import TopologicalSorter
 from pathlib import Path
 from typing import Any, ClassVar
 
@@ -684,12 +685,24 @@ class DatasetMetadata(AIPerfBaseModel):
 
     @cached_property
     def total_request_count(self) -> int:
-        """Count HTTP requests, excluding request-free DAG orchestration turns."""
-        return sum(
-            not turn.no_request
-            for conversation in self.conversations
-            for turn in conversation.turns
-        )
+        """Count wire requests for one pass, expanding shared child instances."""
+        conversations = {c.conversation_id: c for c in self.conversations}
+        children = {
+            cid: [
+                child
+                for branch in conversation.branches
+                for child in branch.child_conversation_ids
+            ]
+            for cid, conversation in conversations.items()
+        }
+        requests: dict[str, int] = {}
+        # Dependencies precede their parents; memoize template totals while
+        # retaining every edge, including repeated/shared SPAWN invocations.
+        for cid in TopologicalSorter(children).static_order():
+            requests[cid] = sum(
+                not turn.no_request for turn in conversations[cid].turns
+            ) + sum(requests[child] for child in children[cid])
+        return sum(requests[cid] for cid in self.sampleable_conversation_ids)
 
     @cached_property
     def average_turn_count(self) -> float:

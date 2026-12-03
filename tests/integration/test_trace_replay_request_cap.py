@@ -151,6 +151,64 @@ class TestTraceReplayRequestCap:
         assert result.json.branch_stats.children_spawned == 1
         assert result.json.branch_stats.children_errored == 0
 
+    @pytest.mark.parametrize("cap,expected", [(None, 4), (3, 3)])
+    async def test_shared_spawn_templates_create_distinct_wire_instances(
+        self,
+        cli: AIPerfCLI,
+        wire_server: tuple[str, Path],
+        tmp_path: Path,
+        cap: int | None,
+        expected: int,
+    ) -> None:
+        trace = tmp_path / "shared spawn trace.jsonl"
+        rows = [
+            {
+                "session_id": parent,
+                "turns": [
+                    {
+                        "messages": [{"role": "user", "content": parent}],
+                        "max_tokens": 4,
+                        "spawns": ["shared"],
+                    }
+                ],
+            }
+            for parent in ("p1", "p2")
+        ]
+        rows.append(
+            {
+                "session_id": "shared",
+                "turns": [
+                    {
+                        "messages": [{"role": "user", "content": "shared child"}],
+                        "max_tokens": 4,
+                    }
+                ],
+            }
+        )
+        trace.write_bytes(b"\n".join(orjson.dumps(row) for row in rows) + b"\n")
+        url, wire = wire_server
+        limit = f"--request-count {cap}" if cap is not None else ""
+        result = await cli.run(
+            f"aiperf profile --model test-model --tokenizer builtin --url {url} "
+            f'--endpoint-type chat --input-file "{trace}" --custom-dataset-type dag_jsonl '
+            f"--num-conversations 2 {limit} --workers-max 1 --export-level raw --ui simple",
+            timeout=120,
+        )
+        assert len(_wire_records(wire)) == expected
+        assert result.request_count == expected
+        assert result.raw_records is not None and len(result.raw_records) == expected
+        children = [
+            record
+            for record in result.raw_records
+            if record.metadata.conversation_id == "shared"
+        ]
+        assert len(children) == expected - 2
+        assert len({record.metadata.x_correlation_id for record in children}) == len(
+            children
+        )
+        assert result.json is not None and result.json.branch_stats is not None
+        assert result.json.branch_stats.children_errored == 0
+
     @pytest.mark.parametrize("case", ["empty", "all_invalid", "zero_cap"])
     async def test_invalid_trace_or_zero_cap_fails_before_http(
         self,

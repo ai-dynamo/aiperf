@@ -1695,12 +1695,19 @@ class DataLoader(AIPerfLoggerMixin):
         """Preserve authored bounds, otherwise use a finite observed total."""
         if authored is not None:
             return authored
+        metrics = aggregated.get("metrics")
+        if not isinstance(metrics, dict):
+            metrics = aggregated
         counts = [
-            metric.get("avg")
+            metric.avg if isinstance(metric, JsonMetricResult) else metric.get("avg")
             for tag in ("request_count", "error_request_count")
-            if isinstance(metric := aggregated.get(tag), dict)
+            if isinstance(metric := metrics.get(tag), JsonMetricResult | dict)
         ]
-        observed = [count for count in counts if is_finite_value(count) and count >= 0]
+        observed = [
+            count
+            for count in counts
+            if isinstance(count, int | float) and is_finite_value(count) and count >= 0
+        ]
         total = sum(observed) if observed else None
         return int(total) if is_finite_value(total) else None
 
