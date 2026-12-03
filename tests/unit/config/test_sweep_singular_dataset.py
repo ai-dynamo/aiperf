@@ -81,13 +81,12 @@ def test_singular_dataset_sweep_rejects_unknown_name() -> None:
 
 
 @pytest.mark.parametrize("sweep_type", ["sobol", "latin_hypercube"])
-@pytest.mark.parametrize("name", [None, "eval"])
 @pytest.mark.parametrize("canonical_first", [True, False])
 def test_qmc_mixed_dataset_paths_preserve_values_and_label_order(
-    sweep_type: str, name: str | None, canonical_first: bool
+    sweep_type: str, canonical_first: bool
 ) -> None:
-    data = _sweep_data(sweep_type, name)
-    canonical_path = f"datasets.{name or 'default'}.prompts.isl"
+    data = _sweep_data(sweep_type)
+    canonical_path = "datasets.default.prompts.isl"
     dimensions = [
         {"path": canonical_path, "kind": "int", "lo": 128, "hi": 2048},
         {"path": "dataset.prompts.osl", "kind": "int", "lo": 32, "hi": 256},
@@ -106,7 +105,7 @@ def test_qmc_mixed_dataset_paths_preserve_values_and_label_order(
             f"{path}={value}" for path, value in variation.values.items()
         )
         dataset = config.datasets[0]
-        assert dataset.name == (name or "default")
+        assert dataset.name == "default"
         assert dataset.entries == 500
         assert dataset.prompts.isl.value == variation.values[canonical_path]
         assert dataset.prompts.osl.value == variation.values["dataset.prompts.osl"]
@@ -186,6 +185,64 @@ def test_whole_singular_dataset_override_rejects_plural_base() -> None:
     original = copy.deepcopy(data)
     with pytest.raises(ValueError, match=r"dataset.*datasets\.<name>"):
         _set_nested_value(data, "dataset", {"entries": 100})
+    assert data == original
+
+
+@pytest.mark.parametrize("sweep_type", ["grid", "zip"])
+def test_mapping_values_are_owned_by_each_variant(sweep_type: str) -> None:
+    """A child override must not mutate another variation or its input values."""
+    data = _sweep_data(sweep_type, "eval")
+    data["sweep"]["parameters"] = {
+        "dataset.prompts": [
+            {"isl": 512, "osl": 128},
+            {"isl": 512, "osl": 128},
+        ],
+        "datasets.eval.prompts.isl": [64, 256],
+    }
+    original = copy.deepcopy(data)
+    expanded = expand_sweep(data)
+    plan = build_benchmark_plan(load_config_from_string(yaml.safe_dump(data)))
+    assert data == original
+    for (variant, variation), config in zip(expanded, plan.configs, strict=True):
+        assert variant["benchmark"]["datasets"][0]["prompts"] == {
+            "isl": variation.values["datasets.eval.prompts.isl"],
+            "osl": 128,
+        }
+        assert (
+            config.datasets[0].prompts.isl.value
+            == variation.values["datasets.eval.prompts.isl"]
+        )
+        assert variation.values["dataset.prompts"] == {"isl": 512, "osl": 128}
+    expanded[0][0]["benchmark"]["datasets"][0]["prompts"]["osl"] = 999
+    assert expanded[1][0]["benchmark"]["datasets"][0]["prompts"]["osl"] == 128
+    assert data == original
+
+
+@pytest.mark.parametrize("sweep_type", ["grid", "zip", "sobol", "latin_hypercube"])
+@pytest.mark.parametrize("name", [None, "eval"])
+@pytest.mark.parametrize("plural_base", [True, False])
+@pytest.mark.parametrize("canonical_first", [True, False])
+def test_aliases_of_same_dataset_field_are_rejected(
+    sweep_type: str, name: str | None, plural_base: bool, canonical_first: bool
+) -> None:
+    """Distinct spellings must not silently overwrite the same dataset field."""
+    data = _sweep_data(sweep_type, name)
+    if plural_base:
+        dataset = data["benchmark"].pop("dataset")
+        data["benchmark"]["datasets"] = [{"name": name or "default", **dataset}]
+    paths = [f"datasets.{name or 'default'}.prompts.osl", "dataset.prompts.osl"]
+    if not canonical_first:
+        paths.reverse()
+    if sweep_type in {"grid", "zip"}:
+        data["sweep"]["parameters"] = {path: [64, 256] for path in paths}
+    else:
+        data["sweep"]["dimensions"] = [
+            {"path": path, "kind": "int", "lo": 64, "hi": 256} for path in paths
+        ]
+    original = copy.deepcopy(data)
+    with pytest.raises(ValueError, match="same dataset field") as exc:
+        expand_sweep(data)
+    assert all(path in str(exc.value) for path in paths)
     assert data == original
 
 

@@ -417,6 +417,11 @@ named `datasets.<name>.*` paths in either dimension order. With a `datasets:`
 base containing exactly one entry, `dataset.*` paths target that entry,
 regardless of its name. With multiple datasets, use `datasets.<name>.*` paths;
 singular paths raise an error instead of choosing a dataset implicitly.
+Do not sweep both spellings of the same field, such as `dataset.prompts.osl`
+and `datasets.eval.prompts.osl` for a sole dataset named `eval`; expansion
+rejects these duplicate targets. Mapping-valued overrides are copied for each
+variation, so later child-path overrides cannot change earlier variations or
+the authored parameter values.
 Scenario overrides using `datasets:` also merge into a singular `dataset:`
 base by dataset name, preserving settings that the scenario does not override.
 

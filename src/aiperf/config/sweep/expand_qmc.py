@@ -68,7 +68,14 @@ def expand_qmc_sweep(
     import warnings
 
     from aiperf.config.sweep import SweepVariation
-    from aiperf.config.sweep.expand import _set_nested_value
+    from aiperf.config.sweep.expand import (
+        _set_nested_value,
+        _validate_dataset_path_collisions,
+    )
+
+    _validate_dataset_path_collisions(
+        data.get("benchmark"), (dim.path for dim in dimensions)
+    )
 
     if sweep_type == "sobol" and samples & (samples - 1) != 0:
         warnings.warn(
