@@ -571,12 +571,17 @@ class DatasetManager(ReplyClientMixin, BaseComponentService):
         ComposerClass = plugins.get_class(
             PluginType.DATASET_COMPOSER, ComposerType.PUBLIC
         )
-        composer = await asyncio.to_thread(
-            ComposerClass, run=self.run, tokenizer=self.tokenizer
-        )
-        if self.stop_requested:
-            raise asyncio.CancelledError
-        conversations = await composer.create_dataset_async()
+        try:
+            composer = await asyncio.to_thread(
+                ComposerClass, run=self.run, tokenizer=self.tokenizer
+            )
+            if self.stop_requested:
+                raise asyncio.CancelledError
+            conversations = await composer.create_dataset_async()
+        except Exception as error:
+            if self.stop_requested:
+                raise asyncio.CancelledError from error
+            raise
         if self.stop_requested:
             raise asyncio.CancelledError
         self._default_context_mode = composer.get_default_context_mode()
@@ -603,7 +608,14 @@ class DatasetManager(ReplyClientMixin, BaseComponentService):
 
         # Constructors also tokenize/generate prompts. Keep the whole composer
         # in one thread; cancellation must not let it mutate manager state later.
-        conversations, context_mode, detected_type = await asyncio.to_thread(compose)
+        try:
+            conversations, context_mode, detected_type = await asyncio.to_thread(
+                compose
+            )
+        except Exception as error:
+            if self.stop_requested:
+                raise asyncio.CancelledError from error
+            raise
         if self.stop_requested:
             raise asyncio.CancelledError
         self._default_context_mode = context_mode

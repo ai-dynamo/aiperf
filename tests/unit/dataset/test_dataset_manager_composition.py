@@ -7,7 +7,7 @@ from __future__ import annotations
 import asyncio
 import threading
 from pathlib import Path
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, Mock
 
 import orjson
 import pytest
@@ -23,6 +23,7 @@ from aiperf.common.messages import (
 from aiperf.common.models import Conversation, Turn
 from aiperf.config.flags.cli_config import CLIConfig
 from aiperf.dataset.dataset_manager import DatasetManager
+from aiperf.dataset.generator import corpus
 from aiperf.plugin import plugins
 from aiperf.plugin.enums import (
     ComposerType,
@@ -41,8 +42,17 @@ def composer_type(request: pytest.FixtureRequest) -> ComposerType:
 
 
 @pytest.fixture
+def public_dataset_type() -> PublicDatasetType:
+    """Use ShareGPT unless a test needs a public trace dataset."""
+    return PublicDatasetType.SHAREGPT
+
+
+@pytest.fixture
 def manager(
-    composer_type: ComposerType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    composer_type: ComposerType,
+    public_dataset_type: PublicDatasetType,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> DatasetManager:
     """Create an isolated manager with deterministic, small datasets."""
     monkeypatch.setattr(Environment.DATASET, "MMAP_BASE_PATH", tmp_path / "mmap")
@@ -53,7 +63,11 @@ def manager(
         input_file.write_text('{"text": "hello"}\n')
         kwargs["input_file"] = str(input_file)
     elif composer_type == ComposerType.PUBLIC:
-        kwargs["public_dataset"] = PublicDatasetType.SHAREGPT
+        kwargs["public_dataset"] = public_dataset_type
+        if public_dataset_type == PublicDatasetType.MOONCAKE_HF:
+            kwargs["hf_mooncake_dataset"] = "nvidia/test-trace"
+        elif public_dataset_type == PublicDatasetType.WEKA_HF:
+            kwargs["hf_weka_dataset"] = "nvidia/test-trace"
     else:
         kwargs.update(
             conversation_num_dataset_entries=3,
@@ -189,22 +203,25 @@ async def test_composer_exception_publishes_failure_without_readiness(
 ) -> None:
     """Propagate worker exceptions through the existing failure notification."""
 
+    error = ValueError("invalid trace")
+
     class FailingComposer:
         def __init__(self, **kwargs: object) -> None:
             pass
 
         def create_dataset(self) -> list[Conversation]:
-            raise ValueError("invalid trace")
+            raise error
 
     manager._configure_tokenizer = AsyncMock()
     with (
         mock_plugin(PluginType.DATASET_COMPOSER, composer_type, FailingComposer),
-        pytest.raises(ValueError, match="invalid trace"),
+        pytest.raises(ValueError, match="invalid trace") as caught,
     ):
         await manager._profile_configure_command(
             Command(cid="configure", cmd=CommandType.PROFILE_CONFIGURE)
         )
 
+    assert caught.value is error
     manager.publish.assert_awaited_once()
     assert isinstance(
         manager.publish.await_args.args[0], DatasetConfigurationFailedNotification
@@ -301,6 +318,10 @@ async def test_composition_matches_synchronous_composer(
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
+    "composition_error",
+    [param(None, id="success"), param(ValueError("late failure"), id="failure")],
+)  # fmt: skip
+@pytest.mark.parametrize(
     ("composer_type", "slow_phase"),
     [
         param(ComposerType.CUSTOM, "create_dataset", id="custom"),
@@ -313,6 +334,7 @@ async def test_composition_finishing_during_shutdown_discards_result(
     manager: DatasetManager,
     composer_type: ComposerType,
     slow_phase: str,
+    composition_error: Exception | None,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Reject results after cleanup starts, before lifecycle cancellation runs."""
@@ -323,6 +345,8 @@ async def test_composition_finishing_during_shutdown_discards_result(
     shutdown_paused = asyncio.Event()
     continue_shutdown = asyncio.Event()
     cancel_tasks = manager.cancel_all_tasks
+    manager._configure_tokenizer = AsyncMock()
+    finish = Mock(return_value=[], side_effect=composition_error)
 
     class SlowComposer:
         detected_dataset_type = CustomDatasetType.RAW_PAYLOAD
@@ -336,13 +360,13 @@ async def test_composition_finishing_during_shutdown_discards_result(
                 pytest.fail("public loading must not start during shutdown")
             started.set()
             await release_loading.wait()
-            return []
+            return finish()
 
         def create_dataset(self) -> list[Conversation]:
             loop.call_soon_threadsafe(started.set)
             if not release.wait(timeout=3):
                 raise TimeoutError("test did not release composer")
-            return []
+            return finish()
 
         def get_default_context_mode(self) -> ConversationContextMode:
             return ConversationContextMode.MESSAGE_ARRAY_WITH_RESPONSES
@@ -354,7 +378,11 @@ async def test_composition_finishing_during_shutdown_discards_result(
 
     monkeypatch.setattr(manager, "cancel_all_tasks", pause_before_cancellation)
     with mock_plugin(PluginType.DATASET_COMPOSER, composer_type, SlowComposer):
-        configure = manager.execute_async(manager._configure_dataset())
+        configure = manager.execute_async(
+            manager._profile_configure_command(
+                Command(cid="configure", cmd=CommandType.PROFILE_CONFIGURE)
+            )
+        )
         stop = None
         try:
             await asyncio.wait_for(started.wait(), timeout=5)
@@ -403,13 +431,15 @@ async def test_public_composition_failure_does_not_adopt_context(
 ) -> None:
     """Keep context unset when either public construction or loading fails."""
 
+    error = ValueError("invalid public dataset")
+
     class FailingComposer:
         def __init__(self, **kwargs: object) -> None:
             if fail_in_constructor:
-                raise ValueError("invalid public dataset")
+                raise error
 
         async def create_dataset_async(self) -> list[Conversation]:
-            raise ValueError("invalid public dataset")
+            raise error
 
         def get_default_context_mode(self) -> ConversationContextMode:
             return ConversationContextMode.MESSAGE_ARRAY_WITH_RESPONSES
@@ -417,12 +447,13 @@ async def test_public_composition_failure_does_not_adopt_context(
     manager._configure_tokenizer = AsyncMock()
     with (
         mock_plugin(PluginType.DATASET_COMPOSER, ComposerType.PUBLIC, FailingComposer),
-        pytest.raises(ValueError, match="invalid public dataset"),
+        pytest.raises(ValueError, match="invalid public dataset") as caught,
     ):
         await manager._profile_configure_command(
             Command(cid="configure", cmd=CommandType.PROFILE_CONFIGURE)
         )
 
+    assert caught.value is error
     assert manager._default_context_mode is None
     assert manager._backing_store is None
     assert not manager.dataset_configured.is_set()
@@ -474,3 +505,72 @@ async def test_public_async_loading_cancellation_does_not_adopt_context(
     assert manager.dataset == {}
     assert not manager.dataset_configured.is_set()
     manager.publish.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("composer_type", [ComposerType.PUBLIC])
+@pytest.mark.parametrize(
+    "public_dataset_type", [PublicDatasetType.MOONCAKE_HF, PublicDatasetType.WEKA_HF]
+)
+async def test_public_trace_prompt_generator_allows_control_heartbeats(
+    manager: DatasetManager,
+    public_dataset_type: PublicDatasetType,
+    mock_tokenizer_cls: type,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Exercise the real second generator in public trace loader kwargs."""
+    manager.tokenizer = mock_tokenizer_cls.from_pretrained("test-model")
+    loop = asyncio.get_running_loop()
+    loop_thread = threading.get_ident()
+    started = asyncio.Event()
+    release = threading.Event()
+    generator_threads = []
+    loader_threads = []
+    resolve_generator = corpus.resolve_prompt_generator
+    conversations = [Conversation(session_id="trace", turns=[Turn()])]
+
+    def construct_generator(**kwargs: object) -> object:
+        generator_threads.append(threading.get_ident())
+        loop.call_soon_threadsafe(started.set)
+        if not release.wait(timeout=3):
+            raise TimeoutError("trace generator blocked service heartbeats")
+        return resolve_generator(**kwargs)
+
+    async def load_dataset(self: object) -> dict:
+        loader_threads.append(threading.get_ident())
+        return {}
+
+    async def convert_to_conversations(self: object, data: dict) -> list[Conversation]:
+        loader_threads.append(threading.get_ident())
+        return conversations
+
+    loader_class = plugins.get_class(
+        PluginType.PUBLIC_DATASET_LOADER, public_dataset_type
+    )
+    monkeypatch.setattr(corpus, "resolve_prompt_generator", construct_generator)
+    monkeypatch.setattr(loader_class, "load_dataset", load_dataset)
+    monkeypatch.setattr(
+        loader_class, "convert_to_conversations", convert_to_conversations
+    )
+    configure = asyncio.create_task(manager._configure_dataset())
+    try:
+        await asyncio.wait_for(started.wait(), timeout=5)
+        assert not configure.done()
+        for _ in range(3):
+            await manager._heartbeat_task()
+        assert all(
+            isinstance(call.args[0], Heartbeat)
+            for call in manager.control_client.send.await_args_list
+        )
+        assert manager.control_client.send.await_count == 3
+        assert manager._backing_store is None
+        release.set()
+        await asyncio.wait_for(configure, timeout=5)
+        assert len(generator_threads) == 1
+        assert loop_thread not in generator_threads
+        assert loader_threads == [loop_thread, loop_thread]
+        assert list(manager.dataset) == ["trace"]
+    finally:
+        release.set()
+        await asyncio.gather(configure, return_exceptions=True)
+        await manager._cleanup()
