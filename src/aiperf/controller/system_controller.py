@@ -575,8 +575,23 @@ class SystemController(
             self._service_startup_task = None
 
         if self._startup_cancel_requested:
-            self._raise_if_startup_aborted()
+            if self._startup_abort_reason is not None:
+                # Preserve the failure verdict without skipping cancellation's
+                # RecordsManager flush and partial-result export.
+                self._exit_errors.append(
+                    ExitErrorInfo(
+                        error_details=ErrorDetails.from_exception(
+                            AIPerfError(self._startup_abort_reason)
+                        ),
+                        operation="startup_abort",
+                        service_id=self.id,
+                    )
+                )
             await self._cancel_profiling()
+        else:
+            # A short run may finish before PROFILE_START acknowledgements arrive.
+            # Recheck only after bootstrap is joined, from the lifecycle owner.
+            await self._check_and_trigger_shutdown()
 
     async def _bootstrap_services(self) -> None:
         """Bootstrap the system services.
@@ -667,11 +682,6 @@ class SystemController(
         await self._set_system_state(SystemState.PROFILING)
         self.info("AIPerf System is PROFILING")
         self._raise_if_startup_aborted()
-        # A very short run can publish its terminal result while PROFILE_START
-        # acknowledgements are still being collected. Re-check after leaving
-        # the startup states so an earlier, deliberately ignored readiness
-        # notification cannot strand the controller.
-        await self._check_and_trigger_shutdown()
 
     async def _verify_pods_healthy(self) -> None:
         """Gate PROFILE_START on worker-pod health.
@@ -1941,9 +1951,13 @@ class SystemController(
         ``_shutdown_triggered`` atomic against concurrently-arriving result
         messages, preventing double-triggering of stop().
         """
-        # Lifecycle failure can start stop() without the result/cancel gates.
-        # Notifications from services exiting during that stop must not reenter it.
-        if self.stop_requested:
+        # Bootstrap must be joined before readiness can close the control channel.
+        # Startup cancellation owns teardown even after bootstrap has unwound.
+        if (
+            self.stop_requested
+            or self._service_startup_task is not None
+            or self._startup_cancel_requested
+        ):
             return
         self.debug(
             lambda: (

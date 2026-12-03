@@ -6,10 +6,19 @@ import asyncio
 import signal
 from unittest.mock import AsyncMock, MagicMock
 
+import orjson
 import pytest
 
-from aiperf.common.exceptions import AIPerfError
-from aiperf.common.models import ErrorDetails, ExitErrorInfo
+from aiperf.common.control_structs import CommandOk
+from aiperf.common.enums import CommandType
+from aiperf.common.environment import Environment
+from aiperf.common.models import (
+    ErrorDetails,
+    ExitErrorInfo,
+    MetricResult,
+    ProcessRecordsResult,
+    ProfileResults,
+)
 from aiperf.controller.system_controller import SystemController
 
 
@@ -90,7 +99,7 @@ async def test_signal_unwinds_startup_before_graceful_teardown(
 
 
 @pytest.mark.asyncio
-async def test_failure_during_signal_unwind_is_not_silenced(
+async def test_failure_during_signal_unwind_collects_results_before_stopping(
     system_controller: SystemController,
 ) -> None:
     entered = asyncio.Event()
@@ -108,6 +117,35 @@ async def test_failure_during_signal_unwind_is_not_silenced(
     system_controller._bootstrap_services = blocked
     system_controller._print_cancel_warning = MagicMock()
     system_controller._broadcast_control_command = AsyncMock()
+    partial = ProcessRecordsResult(
+        results=ProfileResults(
+            records=[
+                MetricResult(
+                    tag="request_count", header="Request Count", unit="requests", avg=1
+                )
+            ],
+            completed=1,
+            start_ns=1,
+            end_ns=2,
+            was_cancelled=True,
+        )
+    )
+    system_controller._records_manager_ids = MagicMock(return_value=["records_manager"])
+    system_controller._send_control_command_to_all = AsyncMock(
+        return_value=[
+            CommandOk(
+                cid="cancel",
+                cmd=CommandType.PROFILE_CANCEL,
+                sid="records_manager",
+                payload=orjson.dumps(partial.model_dump(mode="json")),
+            )
+        ]
+    )
+    system_controller._print_post_benchmark_info_and_metrics = AsyncMock()
+    system_controller._print_exit_errors_and_log_file = MagicMock()
+    system_controller.stop = AsyncMock(
+        side_effect=system_controller._report_post_shutdown_results_and_errors
+    )
     startup = asyncio.create_task(system_controller._start_services())
     try:
         await asyncio.wait_for(entered.wait(), timeout=20)
@@ -117,10 +155,21 @@ async def test_failure_during_signal_unwind_is_not_silenced(
             "worker pods failed"
         )
         release.set()
-        with pytest.raises(AIPerfError, match="worker pods failed"):
-            await asyncio.wait_for(startup, timeout=20)
-        system_controller._broadcast_control_command.assert_not_awaited()
-        system_controller.stop.assert_not_awaited()
+        await asyncio.wait_for(startup, timeout=20)
+        system_controller._send_control_command_to_all.assert_awaited_once_with(
+            CommandType.PROFILE_CANCEL,
+            ["records_manager"],
+            timeout=Environment.SERVICE.PROFILE_CANCEL_TIMEOUT,
+        )
+        assert system_controller._profile_results == partial
+        assert any(
+            error.error_details.type == "AIPerfError"
+            and "worker pods failed" in error.error_details.message
+            for error in system_controller._exit_errors
+        )
+        system_controller.stop.assert_awaited_once()
+        system_controller._print_post_benchmark_info_and_metrics.assert_awaited_once()
+        system_controller._print_exit_errors_and_log_file.assert_called_once()
     finally:
         release.set()
         startup.cancel()
