@@ -66,6 +66,7 @@ from typing import TYPE_CHECKING
 
 from msgspec.structs import replace as _struct_replace
 
+from aiperf.common import random_generator as rng
 from aiperf.common.constants import MILLIS_PER_SECOND
 from aiperf.common.enums import CacheBustTarget, CreditPhase
 from aiperf.common.environment import Environment
@@ -2101,7 +2102,26 @@ class AgenticReplayStrategy(AIPerfLoggerMixin):
 
         root_correlation_id = self._lane_root_corr(snapshot)
         if root_correlation_id is not None:
-            self.credit_issuer.replay_gate.observe_idle_root(root_correlation_id)
+            first_request_delay_ms = min(
+                (
+                    offset_by_corr[s.x_correlation_id] - t0_offset_ms
+                    for s in dispatchable
+                ),
+                default=0.0,
+            )
+            # Seeded per lane, so a run reproduces under --random-seed.
+            stagger = (
+                1.0
+                - rng.derive(
+                    f"timing.agentic_replay.initial_idle_cap:"
+                    f"{trajectory.conversation_id}:{lane}"
+                ).random()
+            )
+            self.credit_issuer.replay_gate.observe_idle_root(
+                root_correlation_id,
+                first_request_delay_s=first_request_delay_ms / MILLIS_PER_SECOND,
+                stagger=stagger,
+            )
 
     def _get_snapshot(self, trajectory: Trajectory) -> TrajectorySnapshot:
         """Return the persistent sampled snapshot for a trajectory lane.

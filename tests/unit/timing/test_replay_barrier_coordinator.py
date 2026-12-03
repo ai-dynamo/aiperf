@@ -581,6 +581,31 @@ async def test_idle_watchdog_debug_logs_already_armed(
     await coordinator.cancel_pending(notify_refused=False)
 
 
+@pytest.mark.parametrize(
+    ("first_request_delay_s", "armed_for"),
+    [
+        param(0.06, "0.025", id="first_request_beyond_cap_is_staggered"),
+        param(0.05, "0.050", id="first_request_at_cap_keeps_full_cap"),
+        param(0.01, "0.050", id="first_request_within_cap_keeps_full_cap"),
+    ],
+)
+@pytest.mark.asyncio
+async def test_initial_idle_watchdog_staggers_only_trees_the_cap_would_release(
+    caplog: pytest.LogCaptureFixture, first_request_delay_s: float, armed_for: str
+) -> None:
+    caplog.set_level(logging.DEBUG, logger=replay_dependencies.__name__)
+    coordinator = _watchdog_coordinator(MagicMock())
+
+    coordinator.observe_idle_root(
+        "root", first_request_delay_s=first_request_delay_s, stagger=0.5
+    )
+
+    assert _watchdog_lines(caplog) == [
+        f"Idle watchdog root=root: armed for {armed_for}s, in_flight=0",
+    ]
+    await coordinator.cancel_pending(notify_refused=False)
+
+
 @pytest.mark.asyncio
 async def test_idle_watchdog_debug_logs_fire_with_requests_in_flight(
     caplog: pytest.LogCaptureFixture,

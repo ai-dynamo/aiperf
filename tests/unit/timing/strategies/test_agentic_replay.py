@@ -2039,6 +2039,7 @@ async def test_profiling_globally_anchors_earliest_request_preserving_spacing():
 
     issuer = AsyncMock()
     issuer.issue_credit.side_effect = capture
+    issuer.replay_gate = MagicMock()
     scheduled: list[tuple[float, object]] = []
     scheduler = MagicMock()
     scheduler.schedule_later.side_effect = (
@@ -2066,6 +2067,17 @@ async def test_profiling_globally_anchors_earliest_request_preserving_spacing():
     for _, coro in scheduled:
         await coro
     assert issued == [("trace_0", 0), ("trace_1", 0)]
+
+    # Each lane registers its first idle interval with its own first-request
+    # delay and a seeded share of the cap in (0, 1].
+    idle_roots = issuer.replay_gate.observe_idle_root.call_args_list
+    assert [call.kwargs["first_request_delay_s"] for call in idle_roots] == [
+        pytest.approx(0.0),
+        pytest.approx(30.0),
+    ]
+    staggers = [call.kwargs["stagger"] for call in idle_roots]
+    assert all(0.0 < stagger <= 1.0 for stagger in staggers)
+    assert staggers[0] != staggers[1]
 
 
 @pytest.mark.asyncio
