@@ -689,15 +689,21 @@ class DatasetMetadata(AIPerfBaseModel):
         conversations = {c.conversation_id: c for c in self.conversations}
         children: dict[str, list[str]] = {}
         for cid, conversation in conversations.items():
-            declared = {bid for turn in conversation.turns for bid in turn.branch_ids}
-            # Dormant descriptors are accepted metadata, but neither runtime
-            # dispatch path traverses them; they must not add requests or cycles.
-            children[cid] = [
-                child
-                for branch in conversation.branches
-                if branch.branch_id in declared
-                for child in branch.child_conversation_ids
-            ]
+            branches = {branch.branch_id: branch for branch in conversation.branches}
+            children[cid] = []
+            dispatched_pre: set[str] = set()
+            # Runtime dispatch follows declarations, not descriptor inventory.
+            # POST descriptors can fire on multiple turns; PRE fires only once.
+            for turn in conversation.turns:
+                for bid in turn.branch_ids:
+                    branch = branches.get(bid)
+                    if branch is None:
+                        continue
+                    if branch.dispatch_timing == "pre":
+                        if bid in dispatched_pre:
+                            continue
+                        dispatched_pre.add(bid)
+                    children[cid].extend(branch.child_conversation_ids)
         requests: dict[str, int] = {}
         # Dependencies precede their parents; memoize template totals while
         # retaining every edge, including repeated/shared SPAWN invocations.

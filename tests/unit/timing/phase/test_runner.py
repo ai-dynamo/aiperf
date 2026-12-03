@@ -1354,6 +1354,65 @@ class TestFixedScheduleConfigCorrection:
             assert counter.increment_sent(second)[1] is True
             assert not runner._credit_issuer.can_dispatch_child_turn()
 
+    async def test_fixed_reused_post_descriptor_admits_its_second_child(
+        self, pub, router, conc, cancel, cb
+    ) -> None:
+        metadata = make_dataset_metadata([("root", 2), ("child", 1)])
+        root, child = metadata.conversations
+        root.branches = [
+            ConversationBranchInfo(
+                branch_id="root:0",
+                child_conversation_ids=["child"],
+                mode=ConversationBranchMode.SPAWN,
+                is_background=True,
+            )
+        ]
+        for index, turn in enumerate(root.turns):
+            turn.branch_ids = ["root:0"]
+            turn.timestamp_ms = index
+        child.is_root = False
+        runner = make_runner(
+            cfg(mode=TimingMode.FIXED_SCHEDULE, reqs=None),
+            MagicMock(dataset_metadata=metadata),
+            pub,
+            router,
+            conc,
+            cancel,
+            cb,
+        )
+        assert runner._config.total_expected_requests == 4
+        counter = runner._progress.counter
+        for conv, corr, index, num_turns, depth in [
+            ("root", "parent", 0, 2, 0),
+            ("child", "first-child", 0, 1, 1),
+            ("root", "parent", 1, 2, 0),
+        ]:
+            assert (
+                counter.increment_sent(
+                    TurnToSend(
+                        conversation_id=conv,
+                        x_correlation_id=corr,
+                        turn_index=index,
+                        num_turns=num_turns,
+                        agent_depth=depth,
+                    )
+                )[1]
+                is False
+            )
+        assert runner._credit_issuer.can_dispatch_child_turn()
+        assert (
+            counter.increment_sent(
+                TurnToSend(
+                    conversation_id="child",
+                    x_correlation_id="second-child",
+                    turn_index=0,
+                    num_turns=1,
+                    agent_depth=1,
+                )
+            )[1]
+            is True
+        )
+
     async def test_fixed_schedule_without_metadata_uses_config(
         self,
         pub: MagicMock,

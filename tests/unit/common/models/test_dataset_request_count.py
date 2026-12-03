@@ -104,3 +104,14 @@ def test_empty_parent_does_not_dispatch_dormant_children() -> None:
     metadata.conversations[0].turns = []
     validate_for_orchestrator_v1(metadata)
     assert metadata.total_request_count == 0
+
+
+@pytest.mark.parametrize("pre,expected", [(False, 4), (True, 3)])
+def test_reused_descriptor_matches_post_and_pre_dispatch(
+    pre: bool, expected: int
+) -> None:
+    metadata = metadata_for({"parent": ["child"], "child": []}, set(), pre=pre)
+    parent = metadata.conversations[0]
+    parent.turns.append(TurnMetadata(branch_ids=list(parent.turns[0].branch_ids)))
+    validate_for_orchestrator_v1(metadata)
+    assert metadata.total_request_count == expected
