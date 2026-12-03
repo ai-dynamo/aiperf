@@ -25,6 +25,17 @@ jobs:
         node-version: "22"
     - name: Install Fern CLI
       run: npm install -g fern-api@$(jq -r '.version' fern/fern.config.json)
+    # fern docs dev downloads a ~365 MB preview bundle into ~/.fern. Every run
+    # restores the newest saved bundle. Only main saves one, keyed by the
+    # bundle's ETag, so pull requests add no cache entries.
+    - name: Restore Fern docs preview bundle
+      id: fern-cache
+      uses: actions/cache/restore@v4
+      with:
+        path: ~/.fern
+        key: fern-preview-bundle-${{ runner.os }}-${{ hashFiles('fern/fern.config.json') }}-
+        restore-keys: |
+          fern-preview-bundle-${{ runner.os }}-${{ hashFiles('fern/fern.config.json') }}-
     - name: Set up Python 3.12
       uses: actions/setup-python@v6
       with:
@@ -33,3 +44,20 @@ jobs:
       run: make first-time-setup PYTHON_VERSION=3.12
     - name: Run Fern documentation checks
       run: make test-fern-docs
+    - name: Read the Fern preview bundle ETag
+      id: fern-etag
+      if: github.ref == 'refs/heads/main'
+      run: |
+        etag_file="$HOME/.fern/app-preview/etag"
+        if [ -s "$etag_file" ]; then
+          echo "id=$(sha256sum "$etag_file" | cut -c1-16)" >> "$GITHUB_OUTPUT"
+        fi
+    - name: Save Fern docs preview bundle
+      if: >-
+        github.ref == 'refs/heads/main' && steps.fern-etag.outputs.id != '' &&
+        steps.fern-cache.outputs.cache-matched-key != format('fern-preview-bundle-{0}-{1}-{2}',
+        runner.os, hashFiles('fern/fern.config.json'), steps.fern-etag.outputs.id)
+      uses: actions/cache/save@v4
+      with:
+        path: ~/.fern
+        key: fern-preview-bundle-${{ runner.os }}-${{ hashFiles('fern/fern.config.json') }}-${{ steps.fern-etag.outputs.id }}
