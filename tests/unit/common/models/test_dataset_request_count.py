@@ -11,6 +11,7 @@ from aiperf.common.models.dataset_models import (
     DatasetMetadata,
     TurnMetadata,
 )
+from aiperf.common.validators.orchestrator_v1 import validate_for_orchestrator_v1
 from aiperf.plugin.enums import DatasetSamplingStrategy
 
 
@@ -77,3 +78,29 @@ def test_replay_count_does_not_depend_on_python_recursion_depth() -> None:
     graph = {str(i): [str(i + 1)] for i in range(1100)}
     graph["1100"] = []
     assert metadata_for(graph, set()).total_request_count == 1101
+
+
+def test_dormant_branch_does_not_add_unscheduled_requests() -> None:
+    metadata = metadata_for(
+        {"root": ["active", "unused"], "active": [], "unused": []}, set()
+    )
+    root = metadata.conversations[0]
+    root.turns[0].branch_ids = [root.branches[0].branch_id]
+    validate_for_orchestrator_v1(metadata)
+    assert metadata.total_request_count == 2
+
+
+def test_dormant_cycle_is_not_a_runtime_cycle() -> None:
+    metadata = metadata_for({"a": ["b"], "b": ["a"]}, set())
+    metadata.conversations[0].is_root = True
+    for conversation in metadata.conversations:
+        conversation.turns[0].branch_ids = []
+    validate_for_orchestrator_v1(metadata)
+    assert metadata.total_request_count == 1
+
+
+def test_empty_parent_does_not_dispatch_dormant_children() -> None:
+    metadata = metadata_for({"parent": ["child"], "child": []}, set())
+    metadata.conversations[0].turns = []
+    validate_for_orchestrator_v1(metadata)
+    assert metadata.total_request_count == 0

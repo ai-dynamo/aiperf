@@ -687,14 +687,17 @@ class DatasetMetadata(AIPerfBaseModel):
     def total_request_count(self) -> int:
         """Count wire requests for one pass, expanding shared child instances."""
         conversations = {c.conversation_id: c for c in self.conversations}
-        children = {
-            cid: [
+        children: dict[str, list[str]] = {}
+        for cid, conversation in conversations.items():
+            declared = {bid for turn in conversation.turns for bid in turn.branch_ids}
+            # Dormant descriptors are accepted metadata, but neither runtime
+            # dispatch path traverses them; they must not add requests or cycles.
+            children[cid] = [
                 child
                 for branch in conversation.branches
+                if branch.branch_id in declared
                 for child in branch.child_conversation_ids
             ]
-            for cid, conversation in conversations.items()
-        }
         requests: dict[str, int] = {}
         # Dependencies precede their parents; memoize template totals while
         # retaining every edge, including repeated/shared SPAWN invocations.
