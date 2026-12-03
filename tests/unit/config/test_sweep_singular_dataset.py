@@ -13,6 +13,7 @@ import yaml
 from aiperf.cli_commands.config import expand
 from aiperf.config.loader import build_benchmark_plan, load_config_from_string
 from aiperf.config.sweep import expand_sweep
+from aiperf.config.sweep.expand import _set_nested_value
 
 _BENCHMARK = {
     "model": "meta-llama/Llama-3.1-8B-Instruct",
@@ -109,6 +110,83 @@ def test_qmc_mixed_dataset_paths_preserve_values_and_label_order(
         assert dataset.entries == 500
         assert dataset.prompts.isl.value == variation.values[canonical_path]
         assert dataset.prompts.osl.value == variation.values["dataset.prompts.osl"]
+
+
+@pytest.mark.parametrize("sweep_type", ["grid", "zip", "sobol", "latin_hypercube"])
+@pytest.mark.parametrize("name", ["default", "eval"])
+@pytest.mark.parametrize("canonical_first", [True, False, None])
+@pytest.mark.parametrize("plural_base", [True, False])
+def test_singular_path_targets_only_dataset(
+    sweep_type: str, name: str, canonical_first: bool | None, plural_base: bool
+) -> None:
+    data = _sweep_data(sweep_type, name)
+    if plural_base:
+        dataset = data["benchmark"].pop("dataset")
+        data["benchmark"]["datasets"] = [dataset]
+    canonical_path = f"datasets.{name}.prompts.isl"
+    paths = [canonical_path, "dataset.prompts.osl"]
+    if canonical_first is False:
+        paths.reverse()
+    elif canonical_first is None:
+        paths = ["dataset.prompts.osl"]
+    if sweep_type in {"grid", "zip"}:
+        data["sweep"]["parameters"] = {path: [64, 256] for path in paths}
+    else:
+        data["sweep"].update(
+            dimensions=[
+                {"path": path, "kind": "int", "lo": 64, "hi": 256} for path in paths
+            ],
+            label_format="kv",
+        )
+    original = copy.deepcopy(data)
+    expanded = expand_sweep(data)
+    plan = build_benchmark_plan(load_config_from_string(yaml.safe_dump(data)))
+    assert data == original
+    for (variant, variation), config in zip(expanded, plan.configs, strict=True):
+        assert not {"dataset", "datasets"} <= variant["benchmark"].keys()
+        assert len(config.datasets) == 1
+        result = config.datasets[0]
+        assert result.name == name
+        assert result.entries == 500
+        assert result.prompts.isl.value == variation.values.get(canonical_path, 512)
+        assert result.prompts.osl.value == variation.values["dataset.prompts.osl"]
+        if sweep_type in {"sobol", "latin_hypercube"}:
+            assert list(variation.values) == paths
+            assert variation.label == ", ".join(
+                f"{path}={value}" for path, value in variation.values.items()
+            )
+
+
+@pytest.mark.parametrize("sweep_type", ["grid", "zip", "sobol", "latin_hypercube"])
+def test_singular_sweep_path_rejects_multiple_datasets(sweep_type: str) -> None:
+    data = _sweep_data(sweep_type, "default")
+    dataset = data["benchmark"].pop("dataset")
+    data["benchmark"]["datasets"] = [dataset, {**dataset, "name": "eval"}]
+    if sweep_type in {"grid", "zip"}:
+        data["sweep"]["parameters"] = {"dataset.prompts.osl": [64, 256]}
+    else:
+        data["sweep"]["dimensions"][0]["path"] = "dataset.prompts.osl"
+    original = copy.deepcopy(data)
+    with pytest.raises(ValueError, match=r"dataset\.prompts\.osl.*datasets\.<name>"):
+        expand_sweep(data)
+    assert data == original
+
+
+@pytest.mark.parametrize("datasets", [[], None, {}, [None]])
+def test_singular_path_rejects_invalid_plural_target(datasets: object) -> None:
+    data = {"datasets": datasets}
+    original = copy.deepcopy(data)
+    with pytest.raises(ValueError, match=r"dataset\.prompts\.osl.*datasets\.<name>"):
+        _set_nested_value(data, "dataset.prompts.osl", 64)
+    assert data == original
+
+
+def test_whole_singular_dataset_override_rejects_plural_base() -> None:
+    data = {"datasets": [{"name": "eval", "entries": 500}]}
+    original = copy.deepcopy(data)
+    with pytest.raises(ValueError, match=r"dataset.*datasets\.<name>"):
+        _set_nested_value(data, "dataset", {"entries": 100})
+    assert data == original
 
 
 @pytest.mark.parametrize("name", [None, "eval"])

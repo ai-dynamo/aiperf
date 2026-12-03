@@ -413,9 +413,12 @@ Dataset sweep paths work with both `dataset:` and `datasets:`. If the singular
 dataset has an explicit `name`, use that name in the path, for example
 `datasets.eval.prompts.isl` for `dataset: {name: eval, ...}`.
 Sobol and Latin hypercube sweeps can combine singular `dataset.*` paths with
-named `datasets.<name>.*` paths in either dimension order. Scenario overrides
-using `datasets:` also merge into a singular `dataset:` base by dataset name,
-preserving settings that the scenario does not override.
+named `datasets.<name>.*` paths in either dimension order. With a `datasets:`
+base containing exactly one entry, `dataset.*` paths target that entry,
+regardless of its name. With multiple datasets, use `datasets.<name>.*` paths;
+singular paths raise an error instead of choosing a dataset implicitly.
+Scenario overrides using `datasets:` also merge into a singular `dataset:`
+base by dataset name, preserving settings that the scenario does not override.
 
 The 12 most-swept phase fields also have bare-name sugar: `concurrency`, `prefill_concurrency`, `rate`, `requests`, `duration`, `sessions`, `users`, `smoothness`, `grace_period`, `concurrency_ramp`, `prefill_ramp`, `rate_ramp`. Each expands to `phases.profiling.<name>` and must still resolve unambiguously. The two forms are equivalent — see [Bare-Name Aliases](sweeps.md#bare-name-aliases-for-common-phase-fields).
 

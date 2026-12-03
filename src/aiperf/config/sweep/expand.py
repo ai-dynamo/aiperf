@@ -503,11 +503,10 @@ def _set_nested_value(data: dict, path: str, value: Any) -> None:
 
     Dataset paths promote the singular ``dataset:`` shorthand to the same
     named list used by BenchmarkConfig before resolving the dataset name.
+    A singular ``dataset.<field>`` path targets the sole dataset when the
+    base already uses ``datasets:``; multiple datasets require a named path.
     """
-    keys = path.split(".")
-    if keys[0] == "datasets":
-        normalize_dataset_shorthand(data)
-    current: Any = data
+    current, keys = _resolve_sweep_path_root(data, path)
     for i, key in enumerate(keys[:-1]):
         if isinstance(current, list) and _is_named_dict_list(current):
             match = _find_phase_or_recipe_alias(
@@ -538,6 +537,28 @@ def _set_nested_value(data: dict, path: str, value: Any) -> None:
         current[last] = value
     else:
         _raise_traversal_type_error(path, keys, len(keys) - 1, current, descend=False)
+
+
+def _resolve_sweep_path_root(data: dict[str, Any], path: str) -> tuple[Any, list[str]]:
+    """Resolve dataset shorthand without guessing among dataset entries."""
+    keys = path.split(".")
+    if keys[0] == "datasets":
+        normalize_dataset_shorthand(data)
+    elif keys[0] == "dataset" and "datasets" in data:
+        datasets = data["datasets"]
+        if (
+            len(keys) < 2
+            or not isinstance(datasets, list)
+            or len(datasets) != 1
+            or not isinstance(datasets[0], dict)
+        ):
+            raise ValueError(
+                f"sweep path {path!r}: singular dataset paths require a field "
+                "and exactly one dataset mapping. Use 'datasets.<name>.<field>' "
+                "to select a dataset explicitly."
+            )
+        return datasets[0], keys[1:]
+    return data, keys
 
 
 def _raise_traversal_type_error(
