@@ -18,6 +18,7 @@ from aiperf.common.record_files import (
     count_parquet_rows,
     first_record,
     is_parquet_input,
+    iter_jsonl_records_with_lines,
     iter_records,
     parquet_available,
     parquet_files,
@@ -60,6 +61,33 @@ def test_iter_records_invalid_jsonl_raises_value_error_with_line(
         ValueError, match=r"Invalid JSON in dataset file .*t\.jsonl at line 2"
     ):
         list(iter_records(path))
+
+
+@pytest.mark.parametrize("compressed", [False, True])
+def test_jsonl_coordinates_preserve_blank_lines(
+    tmp_path: Path, compressed: bool
+) -> None:
+    path = tmp_path / ("rows.jsonl.gz" if compressed else "rows.jsonl")
+    content = b'\n{"text":"first"}\n \n{"text":"second"}\n'
+    path.write_bytes(gzip.compress(content) if compressed else content)
+    expected = [(2, {"text": "first"}), (4, {"text": "second"})]
+    assert list(iter_jsonl_records_with_lines(path)) == expected
+    assert list(iter_records(path)) == [record for _, record in expected]
+
+
+@pytest.mark.parametrize("compressed", [False, True])
+def test_jsonl_readers_share_invalid_json_coordinates(
+    tmp_path: Path, compressed: bool
+) -> None:
+    path = tmp_path / ("rows.jsonl.gz" if compressed else "rows.jsonl")
+    content = b'\n{"text":"first"}\n \nnot json\n'
+    path.write_bytes(gzip.compress(content) if compressed else content)
+    errors = []
+    for reader in (iter_jsonl_records_with_lines, iter_records):
+        with pytest.raises(ValueError, match=r"rows\.jsonl.* at line 4") as error:
+            list(reader(path))
+        errors.append(str(error.value))
+    assert errors[0] == errors[1]
 
 
 def test_iter_records_parquet_file_matches_jsonl_rows(tmp_path: Path) -> None:

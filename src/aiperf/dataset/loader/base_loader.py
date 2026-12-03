@@ -8,14 +8,15 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, ClassVar
 
-import orjson
-
 from aiperf.common.enums import ConversationContextMode
 from aiperf.common.mixins import AIPerfLoggerMixin
 from aiperf.common.models import Conversation
-from aiperf.common.record_files import is_parquet_input, iter_records
+from aiperf.common.record_files import (
+    is_parquet_input,
+    iter_jsonl_records_with_lines,
+    iter_records,
+)
 from aiperf.common.session_id_generator import SessionIDGenerator
-from aiperf.common.utils import open_text_maybe_gzip
 from aiperf.dataset.loader.models import CustomDatasetT, MultiTurn, SingleTurn
 from aiperf.plugin.enums import DatasetSamplingStrategy
 
@@ -170,18 +171,10 @@ class BaseFileLoader(BaseLoader):
                     record, model, f"{self.filename or '<inline>'}, record {index}"
                 )
             return
-        with open_text_maybe_gzip(self.filename) as stream:
-            for line_number, line in enumerate(stream, start=1):
-                if line.strip():
-                    try:
-                        record = orjson.loads(line)
-                    except orjson.JSONDecodeError as error:
-                        raise ValueError(
-                            f"Invalid JSON in dataset file {self.filename} at line {line_number}: {error}"
-                        ) from None
-                    yield self._parse_authored_record(
-                        record, model, f"{self.filename}, line {line_number}"
-                    )
+        for line_number, record in iter_jsonl_records_with_lines(self.filename):
+            yield self._parse_authored_record(
+                record, model, f"{self.filename}, line {line_number}"
+            )
 
     def _parse_authored_record(
         self,

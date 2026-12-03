@@ -402,7 +402,7 @@ class FileDataset(SystemPromptMixin, EndOnTruncationMixin):
             ge=1,
             default=None,
             description="For random_pool, number of conversations to generate by sampling from all pool records. "
-            "Does not limit source records for single_turn, multi_turn, raw_payload, or trace files. "
+            "Does not limit source records for single_turn, multi_turn, raw_payload, or most trace files. For weka_trace files, caps the loaded traces to the first eligible entries. "
             "Use --num-conversations to limit conversations issued from ordinary files.",
         ),
     ]
