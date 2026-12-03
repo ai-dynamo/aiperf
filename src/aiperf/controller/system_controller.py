@@ -245,6 +245,7 @@ class SystemController(
         # control channel and cancels its outstanding configure/start commands.
         self._startup_abort_reason: str | None = None
         self._startup_abort_event = asyncio.Event()
+        self._startup_cancel_requested = False
         self._service_startup_task: asyncio.Task | None = None
         # Workers that have ever registered. Kept past reaping, which drops a
         # worker from service_id_map, so a reaped worker is never mistaken for
@@ -554,7 +555,7 @@ class SystemController(
 
     @on_start
     async def _start_services(self) -> None:
-        """Keep fatal startup failures on the lifecycle task that owns teardown."""
+        """Keep startup aborts on the lifecycle task that owns teardown."""
         self._raise_if_startup_aborted()
         startup = asyncio.create_task(self._bootstrap_services())
         self._service_startup_task = startup
@@ -563,14 +564,19 @@ class SystemController(
             done, _ = await asyncio.wait(
                 {startup, aborted}, return_when=asyncio.FIRST_COMPLETED
             )
-            if startup not in done:
-                self._raise_if_startup_aborted()
-            await startup
+            if not self._startup_cancel_requested:
+                if startup not in done:
+                    self._raise_if_startup_aborted()
+                await startup
         finally:
             startup.cancel()
             aborted.cancel()
             await asyncio.gather(startup, aborted, return_exceptions=True)
             self._service_startup_task = None
+
+        if self._startup_cancel_requested:
+            self._raise_if_startup_aborted()
+            await self._cancel_profiling()
 
     async def _bootstrap_services(self) -> None:
         """Bootstrap the system services.
@@ -2064,6 +2070,13 @@ class SystemController(
         self.debug("Cancelling profiling of all services")
         self._was_cancelled = True
         self._disarm_pod_failure_watcher()
+        startup = self._service_startup_task
+        if startup is not None and not startup.done():
+            # The start hook must finish unwinding bootstrap and own teardown;
+            # cancelling its lifecycle task here would let the event loop exit early.
+            self._startup_cancel_requested = True
+            self._startup_abort_event.set()
+            return
         await self._set_system_state(SystemState.STOPPING)
 
         # Mark shutdown as triggered FIRST to prevent _check_and_trigger_shutdown()
@@ -2784,6 +2797,11 @@ class SystemController(
             return
 
         if not self._profile_results or not self._profile_results.results.records:
+            if self._startup_cancel_requested:
+                self.info(
+                    "Benchmark cancelled during startup before collecting records"
+                )
+                return
             self.error("No profile results to export")
             # Record the failure in _exit_errors so the caller's
             # ``os._exit(1 if self._exit_errors else 0)`` exits non-zero.

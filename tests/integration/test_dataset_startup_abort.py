@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 
+from aiperf.common.constants import IS_WINDOWS
 from tests.harness.utils import AIPerfCLI
 
 _FAIL_DATASET_CONFIGURE = """
@@ -25,12 +26,15 @@ class _PatchAfterLoad(importlib.abc.MetaPathFinder):
             original_exec(module)
 
             async def fail(self):
-                import asyncio, os
+                import asyncio, os, signal
                 from aiperf.common.messages import BaseServiceErrorMessage
                 from aiperf.common.models import ErrorDetails
 
                 if os.environ["AIPERF_TEST_DATASET_FAILURE"] == "exit":
                     os._exit(71)
+                if os.environ["AIPERF_TEST_DATASET_FAILURE"] == "signal":
+                    os.kill(os.getppid(), signal.SIGINT)
+                    await asyncio.Event().wait()
                 await self.publish(BaseServiceErrorMessage(
                     service_id=self.service_id,
                     error=ErrorDetails(message="Injected dataset preflight failure"),
@@ -49,8 +53,18 @@ sys.meta_path.insert(0, _PatchAfterLoad())
 
 @pytest.mark.integration
 @pytest.mark.asyncio
-@pytest.mark.parametrize("failure", ["exit", "report"])
-async def test_dataset_failure_during_configure_exits_without_hanging(
+@pytest.mark.parametrize(
+    "failure",
+    [
+        "exit",
+        "report",
+        pytest.param(
+            "signal",
+            marks=pytest.mark.skipif(IS_WINDOWS, reason="Requires POSIX SIGINT"),
+        ),
+    ],
+)
+async def test_dataset_configure_abort_exits_without_hanging(
     cli: AIPerfCLI,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
@@ -65,9 +79,10 @@ async def test_dataset_failure_during_configure_exits_without_hanging(
     )
     monkeypatch.setenv("AIPERF_TEST_DATASET_FAILURE", failure)
     monkeypatch.setenv("AIPERF_DATASET_MMAP_CACHE_ENABLED", "false")
-    monkeypatch.setenv("AIPERF_SERVICE_HEARTBEAT_INTERVAL", "1")
-    monkeypatch.setenv("AIPERF_SERVICE_HEARTBEAT_MISSED_THRESHOLD", "1")
-    monkeypatch.setenv("AIPERF_SERVICE_HEARTBEAT_STALE_CONFIRMATION_TICKS", "1")
+    if failure != "signal":
+        monkeypatch.setenv("AIPERF_SERVICE_HEARTBEAT_INTERVAL", "1")
+        monkeypatch.setenv("AIPERF_SERVICE_HEARTBEAT_MISSED_THRESHOLD", "1")
+        monkeypatch.setenv("AIPERF_SERVICE_HEARTBEAT_STALE_CONFIRMATION_TICKS", "1")
 
     result = await cli.run(
         """
@@ -86,10 +101,14 @@ async def test_dataset_failure_during_configure_exits_without_hanging(
         assert_success=False,
     )
     output = result.stdout + result.stderr
-    assert result.exit_code == 1, output[-3000:]
+    assert result.exit_code == (0 if failure == "signal" else 1), output[-3000:]
     assert "AIPerf System is CONFIGURING" in output
     assert "AIPerf System is CONFIGURED" not in output
     assert "AIPerf System is PROFILING" not in output
     assert "dataset_manager" in output
     if failure == "report":
         assert "Injected dataset preflight failure" in output
+    if failure == "signal":
+        assert "Graceful shutdown requested" in output
+        assert "Service failed during start-up" not in output
+        assert "SystemController (id=system_controller): CancelledError" not in output
