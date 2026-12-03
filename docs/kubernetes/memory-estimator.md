@@ -119,6 +119,7 @@ not yet resolved at that point and so are not reflected in the printed numbers.
 | `max_turns` | Maximum conversation turns (1 for single-turn). |
 | `streaming` | SSE vs. buffered-text responses (changes per-chunk accounting). |
 | `list_metric_backend` | `ragged` keeps every inter-chunk-latency value; `tdigest` uses one bounded sketch. Derived from `AIPERF_METRICS_LIST_BACKEND`. |
+| `verified_token_gaps` | Whether a streaming Chat Completions run opts in to verified token gaps through `benchmark.artifacts.verifiedTokenGaps`. |
 
 ### Observability
 
@@ -204,7 +205,14 @@ responses also contribute no ICL storage. With
 bounded 4 KiB sketch (`_TDIGEST_LIST_BACKEND_BYTES`) regardless of request
 count, and to zero when $O \le 1$.
 
-The final variable estimate is `columns + intern + ICL + 1 MiB tracker`.
+For streaming Chat Completions with verified token gaps enabled, the estimate
+adds one scalar column for request coverage and a separate ragged allocation
+for up to $S$ verified gaps at the estimated output length. The verified gaps
+use exact storage with either ICL backend. This assumes every possible gap is
+observable across the estimated requests, including warmup in the sizing bound.
+
+The final variable estimate includes columns, intern tables, ICL, any exact
+verified gap storage, and a 1 MiB tracker.
 
 Key constants:
 
@@ -230,7 +238,7 @@ streaming ragged run, the warning also identifies
 notes that its ICL percentiles are approximate.
 
 **Scales with:** `total_requests` (linearly rounded up to a power of two) and
-`num_standard_metrics`; with ragged streaming, it also scales with
+`num_standard_metrics`. With ragged ICL or verified gap storage, it also scales with
 `total_requests × (avg_osl_tokens - 1)`.
 
 ### DatasetManager
