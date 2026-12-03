@@ -109,7 +109,7 @@ def expand_qmc_sweep(
         }
         variant = copy.deepcopy(base)
         body = variant.setdefault("benchmark", {})
-        for path, value in values.items():
+        for path, value in sorted(values.items()):
             # Mirror the grid-sweep convention: dotted paths are body-rooted
             # under `benchmark:`. The single envelope-level escape is
             # `variables.<name>`, which writes into the root `variables:`

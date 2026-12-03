@@ -338,6 +338,8 @@ def _normalize_scenario_dataset_form(
     bench = scenario.get("benchmark")
     if not isinstance(bench, dict):
         return
+    if "datasets" in bench:
+        normalize_dataset_shorthand(base.get("benchmark", {}))
     if "dataset" not in bench:
         return
     if "datasets" in bench:

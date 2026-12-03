@@ -79,6 +79,72 @@ def test_singular_dataset_sweep_rejects_unknown_name() -> None:
         expand_sweep(data)
 
 
+@pytest.mark.parametrize("sweep_type", ["sobol", "latin_hypercube"])
+@pytest.mark.parametrize("name", [None, "eval"])
+@pytest.mark.parametrize("canonical_first", [True, False])
+def test_qmc_mixed_dataset_paths_preserve_values_and_label_order(
+    sweep_type: str, name: str | None, canonical_first: bool
+) -> None:
+    data = _sweep_data(sweep_type, name)
+    canonical_path = f"datasets.{name or 'default'}.prompts.isl"
+    dimensions = [
+        {"path": canonical_path, "kind": "int", "lo": 128, "hi": 2048},
+        {"path": "dataset.prompts.osl", "kind": "int", "lo": 32, "hi": 256},
+    ]
+    if not canonical_first:
+        dimensions.reverse()
+    data["sweep"].update(dimensions=dimensions, label_format="kv")
+    original = copy.deepcopy(data)
+    expanded = expand_sweep(data)
+    plan = build_benchmark_plan(load_config_from_string(yaml.safe_dump(data)))
+    assert data == original
+    for (variant, variation), config in zip(expanded, plan.configs, strict=True):
+        assert "dataset" not in variant["benchmark"]
+        assert list(variation.values) == [dim["path"] for dim in dimensions]
+        assert variation.label == ", ".join(
+            f"{path}={value}" for path, value in variation.values.items()
+        )
+        dataset = config.datasets[0]
+        assert dataset.name == (name or "default")
+        assert dataset.entries == 500
+        assert dataset.prompts.isl.value == variation.values[canonical_path]
+        assert dataset.prompts.osl.value == variation.values["dataset.prompts.osl"]
+
+
+@pytest.mark.parametrize("name", [None, "eval"])
+def test_plural_scenario_override_merges_into_singular_base(
+    name: str | None,
+) -> None:
+    data = _sweep_data("grid", name)
+    data["sweep"] = {
+        "type": "scenarios",
+        "runs": [
+            {
+                "name": f"isl_{isl}",
+                "benchmark": {
+                    "datasets": [{"name": name or "default", "prompts": {"isl": isl}}]
+                },
+            }
+            for isl in (128, 2048)
+        ],
+    }
+    original = copy.deepcopy(data)
+    expanded = expand_sweep(data)
+    assert data == original
+    plan = build_benchmark_plan(load_config_from_string(yaml.safe_dump(data)))
+    assert len(plan.configs) == 2
+    for (variant, _), config, isl in zip(
+        expanded, plan.configs, (128, 2048), strict=True
+    ):
+        assert "dataset" not in variant["benchmark"]
+        assert len(config.datasets) == 1
+        dataset = config.datasets[0]
+        assert dataset.name == (name or "default")
+        assert dataset.entries == 500
+        assert dataset.prompts.isl.value == isl
+        assert dataset.prompts.osl.value == 128
+
+
 @pytest.mark.parametrize("full,index", [(False, None), (True, None), (True, 2)])
 def test_documented_dataset_sweep_cli_expand(
     tmp_path: Path,
