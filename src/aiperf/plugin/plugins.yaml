@@ -578,6 +578,15 @@ dataset_composer:
 # Custom dataset loaders parse different JSONL file formats into conversations.
 # Auto-detection: the custom composer tries loaders in priority order based on can_load().
 # =============================================================================
+tool_executor:
+  recorded_delay:
+    class: aiperf.workers.tool_executor:RecordedDelayExecutor
+    description: |
+      Waits each turn's recorded delay in the worker, the pause the timing
+      strategy would have made. A reference for executors that stand in for
+      an agent's tools some other way. The dynamo-sandbox package registers
+      dynamo_sandbox, which runs the recorded tool calls in sandboxes.
+
 custom_dataset_loader:
   burst_gpt_trace:
     class: aiperf.dataset.loader.burst_gpt:BurstGPTTraceDatasetLoader
@@ -634,6 +643,18 @@ custom_dataset_loader:
       Usage: --input-file ./build/h_cua.jsonl.zst --custom-dataset-type h_cua_perf
     metadata:
       is_trace: true
+
+  agentperf:
+    class: aiperf.dataset.loader.agentperf:AgentPerfTrajectoryLoader
+    description: |
+      AgentPerf trajectories (e.g. the AgentPerf v2 coding-agent dataset): one
+      complete chat request per JSONL row with conversation_id, conversation_idx,
+      messages, tools and tool_call_delay_ms. Rows of a conversation replay in
+      order as recorded, waiting each row's tool_call_delay_ms first; with
+      live_tools (--live-tools-*) the recorded tool calls run in a sandbox
+      instead. Never auto-detected (the rows are also valid Mooncake rows);
+      select it by name.
+      Usage: --input-file sessions.jsonl --custom-dataset-type agentperf
 
   raw_payload:
     class: aiperf.dataset.loader.raw_payload:RawPayloadDatasetLoader

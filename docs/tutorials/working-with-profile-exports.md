@@ -83,6 +83,11 @@ clock frame. `metadata.request_end_ns` keeps its existing last-response
 semantics. At raw export level, `response_body_eof_perf_ns` can be compared
 directly with the raw record's `start_perf_ns` on the same worker.
 
+Live-tool mode ([agent sessions with live tools](../benchmark-modes/live-tool-mode.md))
+adds `metadata.live_tools` to every request after a session's first: the
+recorded delay before the request, and the measured tool phase that ran in its
+place (`tool_time_ns` and the calls with their exit codes).
+
 #### Successful Request Record
 
 ```json

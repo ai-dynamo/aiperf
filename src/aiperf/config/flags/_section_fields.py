@@ -92,6 +92,17 @@ INPUT_FIELDS: frozenset[str] = frozenset(
         "conversation_turn_delay_mean",
         "conversation_turn_delay_stddev",
         "conversation_turn_delay_ratio",
+        # ----- live tools (agentperf file datasets) -----
+        "live_tools_executor",
+        "live_tools_driver",
+        "live_tools_driver_options",
+        "live_tools_image",
+        "live_tools_suspend",
+        "live_tools_timeout",
+        "live_tools_repos",
+        "live_tools_network",
+        "live_tools_cpus",
+        "live_tools_memory_gib",
         # ----- prompt modality -----
         "cache_bust",
         "cache_bust_media_uuids",

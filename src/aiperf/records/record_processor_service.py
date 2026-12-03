@@ -487,6 +487,7 @@ class RecordProcessor(PullClientMixin, BaseComponentService):
             request_ack_ns=request_ack_ns,
             request_end_ns=request_end_ns,
             response_body_eof_ns=response_body_eof_ns,
+            live_tools=record.live_tools,
             conversation_id=record.request_info.conversation_id,
             turn_index=record.request_info.turn_index,
             source_trace_id=record.request_info.source_trace_id,

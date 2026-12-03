@@ -248,6 +248,11 @@ class MetricRecordMetadata(AIPerfBaseModel):
         ge=0,
         description="Exact successful client HTTP response-body EOF in the controller's corrected wall-clock frame. Finite replay only; distinct from request_end_ns, which retains its existing last-response semantics.",
     )
+    live_tools: LiveToolsRecord | None = Field(
+        default=None,
+        description="Live-tool mode only: the recorded delay before this request "
+        "and the tool phase that ran in its place.",
+    )
     worker_id: str = Field(
         ..., description="The ID of the AIPerf worker that processed the request."
     )
@@ -1223,6 +1228,110 @@ def _wall_ns_at_start_perf(data: dict[str, Any]) -> int:
     return process_clock().wall_ns_at(data["start_perf_ns"])
 
 
+class LiveToolCallRecord(AIPerfBaseModel):
+    """One recorded tool call run in a sandbox in live-tool mode."""
+
+    tool: str = Field(
+        description="The tool's name as recorded (opencode's bash, read, ...)."
+    )
+    status: str = Field(
+        description="exited, timed_out or error for a call that ran; skipped for a "
+        "tool the agent harness runs itself; invalid for a call missing a "
+        "required argument, which the harness refuses before running."
+    )
+    exit_code: int | None = Field(
+        default=None,
+        ge=-(2**31),
+        le=2**31 - 1,
+        description="The command's exit code, when it exited.",
+    )
+    duration_ns: int | None = Field(
+        default=None,
+        ge=0,
+        description="Wall time of the call in the sandbox in nanoseconds, when it ran.",
+    )
+    queue_ns: int | None = Field(
+        default=None,
+        ge=0,
+        description="Part of duration_ns the call waited for the sandbox, behind "
+        "its other calls' lifecycle operations, in nanoseconds; commands only.",
+    )
+    resume_ns: int | None = Field(
+        default=None,
+        ge=0,
+        description="Part of duration_ns spent resuming a paused or released "
+        "sandbox before the call ran, in nanoseconds; commands only.",
+    )
+    run_ns: int | None = Field(
+        default=None,
+        ge=0,
+        description="Part of duration_ns from starting the command to its exit, "
+        "as the sandbox service saw it, in nanoseconds; commands only.",
+    )
+    guest_run_ns: int | None = Field(
+        default=None,
+        ge=0,
+        description="The command's run time measured inside the sandbox, in "
+        "nanoseconds, when the runtime reports it.",
+    )
+    error: str | None = Field(
+        default=None, description="Why the call failed, when it did."
+    )
+    call_id: str | None = Field(
+        default=None,
+        description="The recorded tool call ID, which names the recorded result "
+        "this call replays.",
+    )
+    out_bytes: int | None = Field(
+        default=None,
+        ge=0,
+        description="Bytes the command printed (stdout and stderr), when it ran; "
+        "0 for edit and write.",
+    )
+
+
+class LiveToolsRecord(AIPerfBaseModel):
+    """The tool phase that replaced a turn's recorded delay in live-tool mode."""
+
+    recorded_delay_ms: FiniteFloat | None = Field(
+        default=None,
+        ge=0,
+        description="The recorded delay before this turn in milliseconds.",
+    )
+    tool_time_ns: int = Field(
+        ge=0,
+        description="Measured wall time of the tool phase before this turn in "
+        "nanoseconds: waiting for the sandbox to be created or resumed, then "
+        "running the calls whose results this turn carries.",
+    )
+    start_wait_ns: int = Field(
+        default=0,
+        ge=0,
+        description="Part of tool_time_ns spent waiting for the session's sandbox to be created.",
+    )
+    suspend_wait_ns: int = Field(
+        default=0,
+        ge=0,
+        description="Part of tool_time_ns spent waiting for the previous turn's suspend to finish.",
+    )
+    create_ns: int | None = Field(
+        default=None,
+        ge=0,
+        description="How long the session's sandbox took to create, in nanoseconds. "
+        "Set on the session's first tool phase only; creation starts with the "
+        "session's first request, so start_wait_ns shows only the part the first "
+        "response did not cover.",
+    )
+    calls: list[LiveToolCallRecord] = Field(
+        default_factory=list, description="The calls, in recorded order."
+    )
+    error: str | None = Field(
+        default=None,
+        description="Set when the calls could not run in a sandbox (no image for "
+        "the session, or the sandbox failed); the recorded delay was waited instead.",
+    )
+
+
 class RequestRecord(AIPerfBaseModel):
     """Record of a request with its associated responses."""
 
@@ -1300,6 +1409,11 @@ class RequestRecord(AIPerfBaseModel):
         "(InferenceX AgentX scenario, RFC section 7). Set on the worker side at "
         "response-parsing time; consumed by the ``ContextOverflowCountMetric`` "
         "aggregate counter.",
+    )
+    live_tools: LiveToolsRecord | None = Field(
+        default=None,
+        description="Live-tool mode only: the tool phase run before this request "
+        "in place of its recorded delay.",
     )
     credit_drop_latency: int | None = Field(
         default=None,

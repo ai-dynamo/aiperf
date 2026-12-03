@@ -59,6 +59,7 @@ from aiperf.common.models import (
     ErrorDetails,
     ExitErrorInfo,
     Image,
+    LiveToolsRecord,
     MemoryMapClientMetadata,
     ModelEndpointInfo,
     ParsedResponse,
@@ -118,6 +119,7 @@ from aiperf.workers.clock_offset_tracker import ClockOffsetTracker
 from aiperf.workers.inference_client import InferenceClient
 from aiperf.workers.return_channel_probe import probe_return_channel
 from aiperf.workers.session_manager import UserSession, UserSessionManager
+from aiperf.workers.tool_executor import ToolExecutorProtocol, tool_executor
 
 if TYPE_CHECKING:
     from aiperf.config.resolution.plan import BenchmarkRun
@@ -902,6 +904,10 @@ class Worker(BaseComponentService, ProcessHealthMixin):
             end_conversation_on_truncation_enabled(self.run.cfg.get_default_dataset())
         )
 
+        self._live_tools: ToolExecutorProtocol | None = tool_executor(
+            self.run, self.service_id
+        )
+
         # Only used as a fallback when dataset client is not initialized
         # or was not available when the credit was dropped. Must be created here
         # so it can be attached to the worker lifecycle.
@@ -911,6 +917,13 @@ class Worker(BaseComponentService, ProcessHealthMixin):
                 bind=False,
             )
         )
+
+    @on_start
+    async def _start_live_tools(self) -> None:
+        """Start the sandbox driver before this worker takes credits, so a
+        missing package or runtime fails the run instead of every session."""
+        if self._live_tools is not None:
+            await self._live_tools.start()
 
     @on_start
     async def _send_worker_ready_message(self) -> None:
@@ -1970,6 +1983,14 @@ class Worker(BaseComponentService, ProcessHealthMixin):
             self._seed_from_parent_if_fork_child(credit, x_correlation_id)
 
         session.advance_turn(credit.turn_index)
+        live_tools = None
+        if self._live_tools is not None:
+            self._live_tools.begin(
+                x_correlation_id,
+                session.conversation,
+                credit.effective_root_correlation_id,
+            )
+            live_tools = self._live_tools.take(x_correlation_id)
 
         system_message = _apply_cache_bust(
             session,
@@ -1987,11 +2008,25 @@ class Worker(BaseComponentService, ProcessHealthMixin):
             user_context_message=session.conversation.user_context_message,
         )
         record: RequestRecord = await self._execute_request(
-            credit_context, request_info, first_token_callback
+            credit_context, request_info, first_token_callback, live_tools
         )
 
         self._finalize_session_response(session, credit_context, record, request_info)
         self._detect_ended_on_truncation(credit_context, record)
+        if (
+            self._live_tools is not None
+            and not credit.is_final_turn
+            and not credit_context.ended_on_truncation
+            and not _is_terminal_context_overflow(credit, credit_context)
+            and credit.turn_index + 1 < len(session.conversation.turns)
+        ):
+            # The next turn's recorded delay stands for these calls; they run
+            # before this credit returns, and the next turn's record reports them.
+            await self._live_tools.run_before(
+                x_correlation_id,
+                session.conversation.turns[credit.turn_index + 1],
+                credit.turn_index + 1,
+            )
 
     async def _try_payload_bytes_fast_path(
         self,
@@ -2021,6 +2056,8 @@ class Worker(BaseComponentService, ProcessHealthMixin):
             or self._dataset_client is None
             or credit.agent_depth != 0
             or credit.max_tokens_override is not None
+            # Live tools read the next turn's recorded calls from the session.
+            or self._live_tools is not None
         ):
             return False
         payload_turn = await self._dataset_client.get_payload_turn(
@@ -2353,6 +2390,8 @@ class Worker(BaseComponentService, ProcessHealthMixin):
         if cur_session is not None and cur_session.is_fork_parent and credit.has_forks:
             cur_session.pending_fork_eviction = True
         self.session_manager.evict_if_unpinned(x_correlation_id)
+        if self._live_tools is not None:
+            self._live_tools.end(x_correlation_id)
 
     def _maybe_warn_cache_bust_silent_drop(
         self,
@@ -2384,6 +2423,7 @@ class Worker(BaseComponentService, ProcessHealthMixin):
         credit_context: CreditContext,
         request_info: RequestInfo,
         first_token_callback: FirstTokenCallback | None,
+        live_tools: LiveToolsRecord | None = None,
     ) -> RequestRecord:
         """Send request, record result, and propagate errors to credit context.
 
@@ -2400,6 +2440,7 @@ class Worker(BaseComponentService, ProcessHealthMixin):
             transport_eof_callback=self._make_transport_eof_callback(credit_context),
         )
         _clear_transport_eof_on_error(record, credit_context)
+        record.live_tools = live_tools
         await self._send_inference_result_message(record)
         credit_context.record_emitted = True
         if record.error is not None:
@@ -2695,6 +2736,8 @@ class Worker(BaseComponentService, ProcessHealthMixin):
 
     @on_stop
     async def _worker_stop(self) -> None:
+        if self._live_tools is not None:
+            await self._live_tools.close()
         # Clean up dataset client resources using protocol lifecycle
         if self._dataset_client is not None:
             dataset_client = self._dataset_client

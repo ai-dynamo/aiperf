@@ -109,6 +109,7 @@ AIPerf's plugin categories are organized by function; the groups below include `
 | `timing_strategy` | `TimingMode` | Request scheduling strategies (fixed schedule, request rate, user-centric) |
 | `arrival_pattern` | `ArrivalPattern` | Inter-arrival time distributions (constant, Poisson, gamma, concurrency burst) |
 | `ramp` | `RampType` | Value ramping strategies (linear, exponential, Poisson) |
+| `tool_executor` | `ToolExecutorType` | What happens in the gap between a session's turns, worker-side (live-tool mode: recorded tool calls in a sandbox, or the recorded delay) |
 
 ### Dataset Categories
 

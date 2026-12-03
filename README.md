@@ -165,6 +165,7 @@ Log File: /home/user/Code/aiperf/artifacts/granite4:350m-openai-chat-concurrency
 
 ### Workloads and Data
 - [Trace Benchmarking](docs/benchmark-modes/trace-replay.md) - Deterministic workload replay
+- [Agent Sessions with Live Tools](docs/benchmark-modes/live-tool-mode.md) - Replay AgentPerf coding-agent sessions, running their recorded tool calls in sandboxes
 - [Bailian Traces](docs/tutorials/bailian-trace.md) - Bailian production trace replay
 - [Baseten Traces](docs/tutorials/baseten-trace.md) - Baseten Parquet production trace replay
 - [BurstGPT Traces](docs/tutorials/burst-gpt-trace.md) - BurstGPT real-world bursty traffic trace replay

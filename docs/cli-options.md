@@ -52,19 +52,19 @@ Validate AIPerfJob and AIPerfSweep YAML files against the CRD schema
 
 Run a benchmark in Kubernetes
 
-[Endpoint](#endpoint) • [Tokenizer](#tokenizer) • [Input](#input) • [Fixed Schedule](#fixed-schedule) • [Goodput](#goodput) • [Conversation Input](#conversation-input) • [Prompt](#prompt) • [Cache Bust](#cache-bust) • [Prefix Prompt](#prefix-prompt) • [Input Sequence Length (ISL)](#input-sequence-length-isl) • [Output Sequence Length (OSL)](#output-sequence-length-osl) • [Audio Input](#audio-input) • [Image Input](#image-input) • [Video Input](#video-input) • [Rankings](#rankings) • [Synthesis](#synthesis) • [Load Generator](#load-generator) • [Scenario](#scenario) • [Warmup](#warmup) • [User-Centric Rate](#user-centric-rate) • [Request Cancellation](#request-cancellation) • [Output](#output) • [HTTP Trace](#http-trace) • [Server Metrics](#server-metrics) • [Network Latency](#network-latency) • [GPU Telemetry](#gpu-telemetry) • [UI](#ui) • [Multi-Run](#multi-run) • [Accuracy](#accuracy) • [Service](#service) • [ZMQ Communication](#zmq-communication) • [Kubernetes](#kubernetes) • [Kubernetes Node Placement](#kubernetes-node-placement) • [Kubernetes Scheduling](#kubernetes-scheduling) • [Kubernetes Metadata](#kubernetes-metadata) • [Kubernetes Secrets](#kubernetes-secrets) • [Parameters](#parameters)
+[Endpoint](#endpoint) • [Tokenizer](#tokenizer) • [Input](#input) • [Fixed Schedule](#fixed-schedule) • [Goodput](#goodput) • [Conversation Input](#conversation-input) • [Prompt](#prompt) • [Cache Bust](#cache-bust) • [Live Tools](#live-tools) • [Prefix Prompt](#prefix-prompt) • [Input Sequence Length (ISL)](#input-sequence-length-isl) • [Output Sequence Length (OSL)](#output-sequence-length-osl) • [Audio Input](#audio-input) • [Image Input](#image-input) • [Video Input](#video-input) • [Rankings](#rankings) • [Synthesis](#synthesis) • [Load Generator](#load-generator) • [Scenario](#scenario) • [Warmup](#warmup) • [User-Centric Rate](#user-centric-rate) • [Request Cancellation](#request-cancellation) • [Output](#output) • [HTTP Trace](#http-trace) • [Server Metrics](#server-metrics) • [Network Latency](#network-latency) • [GPU Telemetry](#gpu-telemetry) • [UI](#ui) • [Multi-Run](#multi-run) • [Accuracy](#accuracy) • [Service](#service) • [ZMQ Communication](#zmq-communication) • [Kubernetes](#kubernetes) • [Kubernetes Node Placement](#kubernetes-node-placement) • [Kubernetes Scheduling](#kubernetes-scheduling) • [Kubernetes Metadata](#kubernetes-metadata) • [Kubernetes Secrets](#kubernetes-secrets) • [Parameters](#parameters)
 
 ### [`kube sweep`](#aiperf-kube-sweep)
 
 Run a parameter sweep or multi-run benchmark in Kubernetes
 
-[Endpoint](#endpoint) • [Tokenizer](#tokenizer) • [Input](#input) • [Fixed Schedule](#fixed-schedule) • [Goodput](#goodput) • [Conversation Input](#conversation-input) • [Prompt](#prompt) • [Cache Bust](#cache-bust) • [Prefix Prompt](#prefix-prompt) • [Input Sequence Length (ISL)](#input-sequence-length-isl) • [Output Sequence Length (OSL)](#output-sequence-length-osl) • [Audio Input](#audio-input) • [Image Input](#image-input) • [Video Input](#video-input) • [Rankings](#rankings) • [Synthesis](#synthesis) • [Load Generator](#load-generator) • [Scenario](#scenario) • [Warmup](#warmup) • [User-Centric Rate](#user-centric-rate) • [Request Cancellation](#request-cancellation) • [Output](#output) • [HTTP Trace](#http-trace) • [Server Metrics](#server-metrics) • [Network Latency](#network-latency) • [GPU Telemetry](#gpu-telemetry) • [UI](#ui) • [Multi-Run](#multi-run) • [Accuracy](#accuracy) • [Service](#service) • [ZMQ Communication](#zmq-communication) • [Kubernetes](#kubernetes) • [Kubernetes Node Placement](#kubernetes-node-placement) • [Kubernetes Scheduling](#kubernetes-scheduling) • [Kubernetes Metadata](#kubernetes-metadata) • [Kubernetes Secrets](#kubernetes-secrets) • [Parameters](#parameters)
+[Endpoint](#endpoint) • [Tokenizer](#tokenizer) • [Input](#input) • [Fixed Schedule](#fixed-schedule) • [Goodput](#goodput) • [Conversation Input](#conversation-input) • [Prompt](#prompt) • [Cache Bust](#cache-bust) • [Live Tools](#live-tools) • [Prefix Prompt](#prefix-prompt) • [Input Sequence Length (ISL)](#input-sequence-length-isl) • [Output Sequence Length (OSL)](#output-sequence-length-osl) • [Audio Input](#audio-input) • [Image Input](#image-input) • [Video Input](#video-input) • [Rankings](#rankings) • [Synthesis](#synthesis) • [Load Generator](#load-generator) • [Scenario](#scenario) • [Warmup](#warmup) • [User-Centric Rate](#user-centric-rate) • [Request Cancellation](#request-cancellation) • [Output](#output) • [HTTP Trace](#http-trace) • [Server Metrics](#server-metrics) • [Network Latency](#network-latency) • [GPU Telemetry](#gpu-telemetry) • [UI](#ui) • [Multi-Run](#multi-run) • [Accuracy](#accuracy) • [Service](#service) • [ZMQ Communication](#zmq-communication) • [Kubernetes](#kubernetes) • [Kubernetes Node Placement](#kubernetes-node-placement) • [Kubernetes Scheduling](#kubernetes-scheduling) • [Kubernetes Metadata](#kubernetes-metadata) • [Kubernetes Secrets](#kubernetes-secrets) • [Parameters](#parameters)
 
 ### [`kube generate`](#aiperf-kube-generate)
 
 Generate Kubernetes YAML manifests
 
-[Endpoint](#endpoint) • [Tokenizer](#tokenizer) • [Input](#input) • [Fixed Schedule](#fixed-schedule) • [Goodput](#goodput) • [Conversation Input](#conversation-input) • [Prompt](#prompt) • [Cache Bust](#cache-bust) • [Prefix Prompt](#prefix-prompt) • [Input Sequence Length (ISL)](#input-sequence-length-isl) • [Output Sequence Length (OSL)](#output-sequence-length-osl) • [Audio Input](#audio-input) • [Image Input](#image-input) • [Video Input](#video-input) • [Rankings](#rankings) • [Synthesis](#synthesis) • [Load Generator](#load-generator) • [Scenario](#scenario) • [Warmup](#warmup) • [User-Centric Rate](#user-centric-rate) • [Request Cancellation](#request-cancellation) • [Output](#output) • [HTTP Trace](#http-trace) • [Server Metrics](#server-metrics) • [Network Latency](#network-latency) • [GPU Telemetry](#gpu-telemetry) • [UI](#ui) • [Multi-Run](#multi-run) • [Accuracy](#accuracy) • [Service](#service) • [ZMQ Communication](#zmq-communication) • [Kubernetes](#kubernetes) • [Kubernetes Node Placement](#kubernetes-node-placement) • [Kubernetes Scheduling](#kubernetes-scheduling) • [Kubernetes Metadata](#kubernetes-metadata) • [Kubernetes Secrets](#kubernetes-secrets) • [Parameters](#parameters)
+[Endpoint](#endpoint) • [Tokenizer](#tokenizer) • [Input](#input) • [Fixed Schedule](#fixed-schedule) • [Goodput](#goodput) • [Conversation Input](#conversation-input) • [Prompt](#prompt) • [Cache Bust](#cache-bust) • [Live Tools](#live-tools) • [Prefix Prompt](#prefix-prompt) • [Input Sequence Length (ISL)](#input-sequence-length-isl) • [Output Sequence Length (OSL)](#output-sequence-length-osl) • [Audio Input](#audio-input) • [Image Input](#image-input) • [Video Input](#video-input) • [Rankings](#rankings) • [Synthesis](#synthesis) • [Load Generator](#load-generator) • [Scenario](#scenario) • [Warmup](#warmup) • [User-Centric Rate](#user-centric-rate) • [Request Cancellation](#request-cancellation) • [Output](#output) • [HTTP Trace](#http-trace) • [Server Metrics](#server-metrics) • [Network Latency](#network-latency) • [GPU Telemetry](#gpu-telemetry) • [UI](#ui) • [Multi-Run](#multi-run) • [Accuracy](#accuracy) • [Service](#service) • [ZMQ Communication](#zmq-communication) • [Kubernetes](#kubernetes) • [Kubernetes Node Placement](#kubernetes-node-placement) • [Kubernetes Scheduling](#kubernetes-scheduling) • [Kubernetes Metadata](#kubernetes-metadata) • [Kubernetes Secrets](#kubernetes-secrets) • [Parameters](#parameters)
 
 ### [`kube delete`](#aiperf-kube-delete)
 
@@ -140,7 +140,7 @@ Open the operator results server UI in your browser
 
 Run the Profile subcommand.
 
-[Endpoint](#endpoint) • [Tokenizer](#tokenizer) • [Input](#input) • [Fixed Schedule](#fixed-schedule) • [Goodput](#goodput) • [Conversation Input](#conversation-input) • [Prompt](#prompt) • [Cache Bust](#cache-bust) • [Prefix Prompt](#prefix-prompt) • [Input Sequence Length (ISL)](#input-sequence-length-isl) • [Output Sequence Length (OSL)](#output-sequence-length-osl) • [Audio Input](#audio-input) • [Image Input](#image-input) • [Video Input](#video-input) • [Rankings](#rankings) • [Synthesis](#synthesis) • [Load Generator](#load-generator) • [Scenario](#scenario) • [Warmup](#warmup) • [User-Centric Rate](#user-centric-rate) • [Request Cancellation](#request-cancellation) • [Output](#output) • [HTTP Trace](#http-trace) • [Server Metrics](#server-metrics) • [Network Latency](#network-latency) • [GPU Telemetry](#gpu-telemetry) • [UI](#ui) • [Multi-Run](#multi-run) • [Accuracy](#accuracy) • [Service](#service) • [Workers](#workers) • [ZMQ Communication](#zmq-communication)
+[Endpoint](#endpoint) • [Tokenizer](#tokenizer) • [Input](#input) • [Fixed Schedule](#fixed-schedule) • [Goodput](#goodput) • [Conversation Input](#conversation-input) • [Prompt](#prompt) • [Cache Bust](#cache-bust) • [Live Tools](#live-tools) • [Prefix Prompt](#prefix-prompt) • [Input Sequence Length (ISL)](#input-sequence-length-isl) • [Output Sequence Length (OSL)](#output-sequence-length-osl) • [Audio Input](#audio-input) • [Image Input](#image-input) • [Video Input](#video-input) • [Rankings](#rankings) • [Synthesis](#synthesis) • [Load Generator](#load-generator) • [Scenario](#scenario) • [Warmup](#warmup) • [User-Centric Rate](#user-centric-rate) • [Request Cancellation](#request-cancellation) • [Output](#output) • [HTTP Trace](#http-trace) • [Server Metrics](#server-metrics) • [Network Latency](#network-latency) • [GPU Telemetry](#gpu-telemetry) • [UI](#ui) • [Multi-Run](#multi-run) • [Accuracy](#accuracy) • [Service](#service) • [Workers](#workers) • [ZMQ Communication](#zmq-communication)
 
 ### [`plot`](#aiperf-plot)
 
@@ -736,7 +736,7 @@ Dataset-specific filter in key=value form. Repeat for multiple filters. Only sup
 #### `--custom-dataset-type` `<str>`
 
 Format specification for custom dataset provided via `--input-file`. Determines parsing logic and expected file structure. Options: `single_turn` (JSONL with single exchanges), `multi_turn` (JSONL with conversation history), `tracelab` (TraceLab agentic-coding corpus, JSONL or gzipped JSONL), `mooncake_trace`/`bailian_trace`/`baseten_trace` (timestamped trace files), `random_pool` (directory of reusable prompts; when using `random_pool`, `--conversation-num` defaults to 100 if not specified; batch sizes > 1 sample each modality independently from a flat pool and do not preserve per-entry associations - use `single_turn` if paired modalities must stay together). Requires `--input-file`. Mutually exclusive with `--public-dataset`.
-<br/>_Choices: [`burst_gpt_trace`, `bailian_trace`, `baseten_trace`, `mooncake_trace`, `h_cua_perf`, `raw_payload`, `inputs_json`, `dag_jsonl`, `sagemaker_data_capture`, `multi_turn`, `random_pool`, `single_turn`, `speed_bench_qualitative`, `speed_bench_throughput_1k`, `speed_bench_throughput_2k`, `speed_bench_throughput_8k`, `speed_bench_throughput_16k`, `speed_bench_throughput_32k`, `speed_bench_throughput_100k`, `tracelab`, `weka_trace`]_
+<br/>_Choices: [`burst_gpt_trace`, `bailian_trace`, `baseten_trace`, `mooncake_trace`, `h_cua_perf`, `agentperf`, `raw_payload`, `inputs_json`, `dag_jsonl`, `sagemaker_data_capture`, `multi_turn`, `random_pool`, `single_turn`, `speed_bench_qualitative`, `speed_bench_throughput_1k`, `speed_bench_throughput_2k`, `speed_bench_throughput_8k`, `speed_bench_throughput_16k`, `speed_bench_throughput_32k`, `speed_bench_throughput_100k`, `tracelab`, `weka_trace`]_
 
 #### `--ignore-trace-delays`
 
@@ -920,6 +920,51 @@ Where (and how) to inject a cache-bust marker. Two families: (1) RID targets (sy
 
 Append the trajectory's RID digest to every media `uuid`, so a replay cannot hit vLLM's multimodal cache entries from an earlier play. Requires a RID --cache-bust target and --endpoint-type chat. See [cache-bust.md](reference/cache-bust.md).
 <br/>_Flag (no value required)_
+
+### Live Tools
+
+#### `--live-tools-executor` `<str>`
+
+The tool_executor plugin that owns the gaps between a session's turns (default dynamo_sandbox, registered by the dynamo-sandbox package; recorded_delay is built in). Maps to `live_tools.executor`.
+
+#### `--live-tools-driver` `<str>`
+
+Turn on live-tool mode for `--custom-dataset-type agentperf`: instead of waiting each turn's recorded `tool_call_delay_ms`, run the recorded tool calls whose results the turn carries in a dynamo.sandbox sandbox (one per session, in the worker that owns the session) and record the measured time beside the recorded delay. The value is the driver: runc, gvisor, docker, noop or module:Class. Needs the dynamo-sandbox package; runc and gvisor need AIPerf to run under rootlesskit. Maps to FileDataset `live_tools.driver`.
+
+#### `--live-tools-driver-options` `<str>`
+
+Driver options as a JSON object, for example `{"state_dir": "/local/dsbx"}`; each worker gets its own subdirectory of `state_dir`. Maps to `live_tools.driver_options`.
+
+#### `--live-tools-image` `<str>`
+
+Image template of a session's sandbox, for example `dir:/stage/rootfs/{repo}`: `{repo}` is the repository of the session's working directory (/home/user/&lt;repo>), `{id}` the conversation ID. Maps to `live_tools.image`.
+
+#### `--live-tools-suspend` `<str>`
+
+Suspend a session's sandbox after each tool phase, while the model works (default none). Maps to `live_tools.suspend`.
+
+#### `--live-tools-timeout` `<float>`
+
+Timeout of one tool call in seconds (default 120). Maps to `live_tools.timeout`.
+<br/>_Constraints: > 0, ≤ 86400_
+
+#### `--live-tools-network` `<str>`
+
+Network of the sessions' sandboxes (default all): none cuts them off. Maps to `live_tools.network`.
+
+#### `--live-tools-cpus` `<float>`
+
+CPUs of each session's sandbox (default 1), e.g. 2 for the DeepSWE tasks' 2 CPU environments. Maps to `live_tools.cpus`.
+<br/>_Constraints: > 0, ≤ 1024_
+
+#### `--live-tools-memory-gib` `<float>`
+
+Memory of each session's sandbox in GiB (default 2), as the runtime is told it; rootless runc and gVisor do not enforce it. Maps to `live_tools.memory_gib`.
+<br/>_Constraints: > 0, ≤ 4096_
+
+#### `--live-tools-repos` `<str>`
+
+JSON file mapping a conversation ID to the `{repo}` of its image, for sessions whose working directory names no /home/user/&lt;repo> (the AgentPerf v2 SWE-bench sessions work in /testbed). Maps to `live_tools.repos`.
 
 ### Prefix Prompt
 
@@ -2417,7 +2462,7 @@ Dataset-specific filter in key=value form. Repeat for multiple filters. Only sup
 #### `--custom-dataset-type` `<str>`
 
 Format specification for custom dataset provided via `--input-file`. Determines parsing logic and expected file structure. Options: `single_turn` (JSONL with single exchanges), `multi_turn` (JSONL with conversation history), `tracelab` (TraceLab agentic-coding corpus, JSONL or gzipped JSONL), `mooncake_trace`/`bailian_trace`/`baseten_trace` (timestamped trace files), `random_pool` (directory of reusable prompts; when using `random_pool`, `--conversation-num` defaults to 100 if not specified; batch sizes > 1 sample each modality independently from a flat pool and do not preserve per-entry associations - use `single_turn` if paired modalities must stay together). Requires `--input-file`. Mutually exclusive with `--public-dataset`.
-<br/>_Choices: [`burst_gpt_trace`, `bailian_trace`, `baseten_trace`, `mooncake_trace`, `h_cua_perf`, `raw_payload`, `inputs_json`, `dag_jsonl`, `sagemaker_data_capture`, `multi_turn`, `random_pool`, `single_turn`, `speed_bench_qualitative`, `speed_bench_throughput_1k`, `speed_bench_throughput_2k`, `speed_bench_throughput_8k`, `speed_bench_throughput_16k`, `speed_bench_throughput_32k`, `speed_bench_throughput_100k`, `tracelab`, `weka_trace`]_
+<br/>_Choices: [`burst_gpt_trace`, `bailian_trace`, `baseten_trace`, `mooncake_trace`, `h_cua_perf`, `agentperf`, `raw_payload`, `inputs_json`, `dag_jsonl`, `sagemaker_data_capture`, `multi_turn`, `random_pool`, `single_turn`, `speed_bench_qualitative`, `speed_bench_throughput_1k`, `speed_bench_throughput_2k`, `speed_bench_throughput_8k`, `speed_bench_throughput_16k`, `speed_bench_throughput_32k`, `speed_bench_throughput_100k`, `tracelab`, `weka_trace`]_
 
 #### `--ignore-trace-delays`
 
@@ -2601,6 +2646,51 @@ Where (and how) to inject a cache-bust marker. Two families: (1) RID targets (sy
 
 Append the trajectory's RID digest to every media `uuid`, so a replay cannot hit vLLM's multimodal cache entries from an earlier play. Requires a RID --cache-bust target and --endpoint-type chat. See [cache-bust.md](reference/cache-bust.md).
 <br/>_Flag (no value required)_
+
+### Live Tools
+
+#### `--live-tools-executor` `<str>`
+
+The tool_executor plugin that owns the gaps between a session's turns (default dynamo_sandbox, registered by the dynamo-sandbox package; recorded_delay is built in). Maps to `live_tools.executor`.
+
+#### `--live-tools-driver` `<str>`
+
+Turn on live-tool mode for `--custom-dataset-type agentperf`: instead of waiting each turn's recorded `tool_call_delay_ms`, run the recorded tool calls whose results the turn carries in a dynamo.sandbox sandbox (one per session, in the worker that owns the session) and record the measured time beside the recorded delay. The value is the driver: runc, gvisor, docker, noop or module:Class. Needs the dynamo-sandbox package; runc and gvisor need AIPerf to run under rootlesskit. Maps to FileDataset `live_tools.driver`.
+
+#### `--live-tools-driver-options` `<str>`
+
+Driver options as a JSON object, for example `{"state_dir": "/local/dsbx"}`; each worker gets its own subdirectory of `state_dir`. Maps to `live_tools.driver_options`.
+
+#### `--live-tools-image` `<str>`
+
+Image template of a session's sandbox, for example `dir:/stage/rootfs/{repo}`: `{repo}` is the repository of the session's working directory (/home/user/&lt;repo>), `{id}` the conversation ID. Maps to `live_tools.image`.
+
+#### `--live-tools-suspend` `<str>`
+
+Suspend a session's sandbox after each tool phase, while the model works (default none). Maps to `live_tools.suspend`.
+
+#### `--live-tools-timeout` `<float>`
+
+Timeout of one tool call in seconds (default 120). Maps to `live_tools.timeout`.
+<br/>_Constraints: > 0, ≤ 86400_
+
+#### `--live-tools-network` `<str>`
+
+Network of the sessions' sandboxes (default all): none cuts them off. Maps to `live_tools.network`.
+
+#### `--live-tools-cpus` `<float>`
+
+CPUs of each session's sandbox (default 1), e.g. 2 for the DeepSWE tasks' 2 CPU environments. Maps to `live_tools.cpus`.
+<br/>_Constraints: > 0, ≤ 1024_
+
+#### `--live-tools-memory-gib` `<float>`
+
+Memory of each session's sandbox in GiB (default 2), as the runtime is told it; rootless runc and gVisor do not enforce it. Maps to `live_tools.memory_gib`.
+<br/>_Constraints: > 0, ≤ 4096_
+
+#### `--live-tools-repos` `<str>`
+
+JSON file mapping a conversation ID to the `{repo}` of its image, for sessions whose working directory names no /home/user/&lt;repo> (the AgentPerf v2 SWE-bench sessions work in /testbed). Maps to `live_tools.repos`.
 
 ### Prefix Prompt
 
@@ -4093,7 +4183,7 @@ Dataset-specific filter in key=value form. Repeat for multiple filters. Only sup
 #### `--custom-dataset-type` `<str>`
 
 Format specification for custom dataset provided via `--input-file`. Determines parsing logic and expected file structure. Options: `single_turn` (JSONL with single exchanges), `multi_turn` (JSONL with conversation history), `tracelab` (TraceLab agentic-coding corpus, JSONL or gzipped JSONL), `mooncake_trace`/`bailian_trace`/`baseten_trace` (timestamped trace files), `random_pool` (directory of reusable prompts; when using `random_pool`, `--conversation-num` defaults to 100 if not specified; batch sizes > 1 sample each modality independently from a flat pool and do not preserve per-entry associations - use `single_turn` if paired modalities must stay together). Requires `--input-file`. Mutually exclusive with `--public-dataset`.
-<br/>_Choices: [`burst_gpt_trace`, `bailian_trace`, `baseten_trace`, `mooncake_trace`, `h_cua_perf`, `raw_payload`, `inputs_json`, `dag_jsonl`, `sagemaker_data_capture`, `multi_turn`, `random_pool`, `single_turn`, `speed_bench_qualitative`, `speed_bench_throughput_1k`, `speed_bench_throughput_2k`, `speed_bench_throughput_8k`, `speed_bench_throughput_16k`, `speed_bench_throughput_32k`, `speed_bench_throughput_100k`, `tracelab`, `weka_trace`]_
+<br/>_Choices: [`burst_gpt_trace`, `bailian_trace`, `baseten_trace`, `mooncake_trace`, `h_cua_perf`, `agentperf`, `raw_payload`, `inputs_json`, `dag_jsonl`, `sagemaker_data_capture`, `multi_turn`, `random_pool`, `single_turn`, `speed_bench_qualitative`, `speed_bench_throughput_1k`, `speed_bench_throughput_2k`, `speed_bench_throughput_8k`, `speed_bench_throughput_16k`, `speed_bench_throughput_32k`, `speed_bench_throughput_100k`, `tracelab`, `weka_trace`]_
 
 #### `--ignore-trace-delays`
 
@@ -4277,6 +4367,51 @@ Where (and how) to inject a cache-bust marker. Two families: (1) RID targets (sy
 
 Append the trajectory's RID digest to every media `uuid`, so a replay cannot hit vLLM's multimodal cache entries from an earlier play. Requires a RID --cache-bust target and --endpoint-type chat. See [cache-bust.md](reference/cache-bust.md).
 <br/>_Flag (no value required)_
+
+### Live Tools
+
+#### `--live-tools-executor` `<str>`
+
+The tool_executor plugin that owns the gaps between a session's turns (default dynamo_sandbox, registered by the dynamo-sandbox package; recorded_delay is built in). Maps to `live_tools.executor`.
+
+#### `--live-tools-driver` `<str>`
+
+Turn on live-tool mode for `--custom-dataset-type agentperf`: instead of waiting each turn's recorded `tool_call_delay_ms`, run the recorded tool calls whose results the turn carries in a dynamo.sandbox sandbox (one per session, in the worker that owns the session) and record the measured time beside the recorded delay. The value is the driver: runc, gvisor, docker, noop or module:Class. Needs the dynamo-sandbox package; runc and gvisor need AIPerf to run under rootlesskit. Maps to FileDataset `live_tools.driver`.
+
+#### `--live-tools-driver-options` `<str>`
+
+Driver options as a JSON object, for example `{"state_dir": "/local/dsbx"}`; each worker gets its own subdirectory of `state_dir`. Maps to `live_tools.driver_options`.
+
+#### `--live-tools-image` `<str>`
+
+Image template of a session's sandbox, for example `dir:/stage/rootfs/{repo}`: `{repo}` is the repository of the session's working directory (/home/user/&lt;repo>), `{id}` the conversation ID. Maps to `live_tools.image`.
+
+#### `--live-tools-suspend` `<str>`
+
+Suspend a session's sandbox after each tool phase, while the model works (default none). Maps to `live_tools.suspend`.
+
+#### `--live-tools-timeout` `<float>`
+
+Timeout of one tool call in seconds (default 120). Maps to `live_tools.timeout`.
+<br/>_Constraints: > 0, ≤ 86400_
+
+#### `--live-tools-network` `<str>`
+
+Network of the sessions' sandboxes (default all): none cuts them off. Maps to `live_tools.network`.
+
+#### `--live-tools-cpus` `<float>`
+
+CPUs of each session's sandbox (default 1), e.g. 2 for the DeepSWE tasks' 2 CPU environments. Maps to `live_tools.cpus`.
+<br/>_Constraints: > 0, ≤ 1024_
+
+#### `--live-tools-memory-gib` `<float>`
+
+Memory of each session's sandbox in GiB (default 2), as the runtime is told it; rootless runc and gVisor do not enforce it. Maps to `live_tools.memory_gib`.
+<br/>_Constraints: > 0, ≤ 4096_
+
+#### `--live-tools-repos` `<str>`
+
+JSON file mapping a conversation ID to the `{repo}` of its image, for sessions whose working directory names no /home/user/&lt;repo> (the AgentPerf v2 SWE-bench sessions work in /testbed). Maps to `live_tools.repos`.
 
 ### Prefix Prompt
 
@@ -6276,7 +6411,7 @@ Dataset-specific filter in key=value form. Repeat for multiple filters. Only sup
 #### `--custom-dataset-type` `<str>`
 
 Format specification for custom dataset provided via `--input-file`. Determines parsing logic and expected file structure. Options: `single_turn` (JSONL with single exchanges), `multi_turn` (JSONL with conversation history), `tracelab` (TraceLab agentic-coding corpus, JSONL or gzipped JSONL), `mooncake_trace`/`bailian_trace`/`baseten_trace` (timestamped trace files), `random_pool` (directory of reusable prompts; when using `random_pool`, `--conversation-num` defaults to 100 if not specified; batch sizes > 1 sample each modality independently from a flat pool and do not preserve per-entry associations - use `single_turn` if paired modalities must stay together). Requires `--input-file`. Mutually exclusive with `--public-dataset`.
-<br/>_Choices: [`burst_gpt_trace`, `bailian_trace`, `baseten_trace`, `mooncake_trace`, `h_cua_perf`, `raw_payload`, `inputs_json`, `dag_jsonl`, `sagemaker_data_capture`, `multi_turn`, `random_pool`, `single_turn`, `speed_bench_qualitative`, `speed_bench_throughput_1k`, `speed_bench_throughput_2k`, `speed_bench_throughput_8k`, `speed_bench_throughput_16k`, `speed_bench_throughput_32k`, `speed_bench_throughput_100k`, `tracelab`, `weka_trace`]_
+<br/>_Choices: [`burst_gpt_trace`, `bailian_trace`, `baseten_trace`, `mooncake_trace`, `h_cua_perf`, `agentperf`, `raw_payload`, `inputs_json`, `dag_jsonl`, `sagemaker_data_capture`, `multi_turn`, `random_pool`, `single_turn`, `speed_bench_qualitative`, `speed_bench_throughput_1k`, `speed_bench_throughput_2k`, `speed_bench_throughput_8k`, `speed_bench_throughput_16k`, `speed_bench_throughput_32k`, `speed_bench_throughput_100k`, `tracelab`, `weka_trace`]_
 
 #### `--ignore-trace-delays`
 
@@ -6460,6 +6595,51 @@ Where (and how) to inject a cache-bust marker. Two families: (1) RID targets (sy
 
 Append the trajectory's RID digest to every media `uuid`, so a replay cannot hit vLLM's multimodal cache entries from an earlier play. Requires a RID --cache-bust target and --endpoint-type chat. See [cache-bust.md](reference/cache-bust.md).
 <br/>_Flag (no value required)_
+
+### Live Tools
+
+#### `--live-tools-executor` `<str>`
+
+The tool_executor plugin that owns the gaps between a session's turns (default dynamo_sandbox, registered by the dynamo-sandbox package; recorded_delay is built in). Maps to `live_tools.executor`.
+
+#### `--live-tools-driver` `<str>`
+
+Turn on live-tool mode for `--custom-dataset-type agentperf`: instead of waiting each turn's recorded `tool_call_delay_ms`, run the recorded tool calls whose results the turn carries in a dynamo.sandbox sandbox (one per session, in the worker that owns the session) and record the measured time beside the recorded delay. The value is the driver: runc, gvisor, docker, noop or module:Class. Needs the dynamo-sandbox package; runc and gvisor need AIPerf to run under rootlesskit. Maps to FileDataset `live_tools.driver`.
+
+#### `--live-tools-driver-options` `<str>`
+
+Driver options as a JSON object, for example `{"state_dir": "/local/dsbx"}`; each worker gets its own subdirectory of `state_dir`. Maps to `live_tools.driver_options`.
+
+#### `--live-tools-image` `<str>`
+
+Image template of a session's sandbox, for example `dir:/stage/rootfs/{repo}`: `{repo}` is the repository of the session's working directory (/home/user/&lt;repo>), `{id}` the conversation ID. Maps to `live_tools.image`.
+
+#### `--live-tools-suspend` `<str>`
+
+Suspend a session's sandbox after each tool phase, while the model works (default none). Maps to `live_tools.suspend`.
+
+#### `--live-tools-timeout` `<float>`
+
+Timeout of one tool call in seconds (default 120). Maps to `live_tools.timeout`.
+<br/>_Constraints: > 0, ≤ 86400_
+
+#### `--live-tools-network` `<str>`
+
+Network of the sessions' sandboxes (default all): none cuts them off. Maps to `live_tools.network`.
+
+#### `--live-tools-cpus` `<float>`
+
+CPUs of each session's sandbox (default 1), e.g. 2 for the DeepSWE tasks' 2 CPU environments. Maps to `live_tools.cpus`.
+<br/>_Constraints: > 0, ≤ 1024_
+
+#### `--live-tools-memory-gib` `<float>`
+
+Memory of each session's sandbox in GiB (default 2), as the runtime is told it; rootless runc and gVisor do not enforce it. Maps to `live_tools.memory_gib`.
+<br/>_Constraints: > 0, ≤ 4096_
+
+#### `--live-tools-repos` `<str>`
+
+JSON file mapping a conversation ID to the `{repo}` of its image, for sessions whose working directory names no /home/user/&lt;repo> (the AgentPerf v2 SWE-bench sessions work in /testbed). Maps to `live_tools.repos`.
 
 ### Prefix Prompt
 
@@ -7632,7 +7812,7 @@ Explore AIPerf plugins: aiperf plugins [category] [type]
 ### `--category` `<str>`
 
 Category to explore.
-<br/>_Choices: [`accumulator`, `accuracy_benchmark`, `accuracy_grader`, `analyzer`, `api_router`, `arrival_pattern`, `communication`, `communication_client`, `console_exporter`, `convergence_criterion`, `custom_dataset_loader`, `data_exporter`, `dataset_backing_store`, `dataset_client_store`, `dataset_composer`, `dataset_sampler`, `dataset_source_resolver`, `endpoint`, `gpu_telemetry_collector`, `plot`, `public_dataset_loader`, `ramp`, `record_observer`, `record_processor`, `request_signer`, `search_planner`, `search_recipe`, `search_recipe_post_process`, `service`, `service_manager`, `spec_decode_adapter`, `stream_exporter`, `timing_strategy`, `transport`, `ui`, `url_selection_strategy`, `zmq_proxy`]_
+<br/>_Choices: [`accumulator`, `accuracy_benchmark`, `accuracy_grader`, `analyzer`, `api_router`, `arrival_pattern`, `communication`, `communication_client`, `console_exporter`, `convergence_criterion`, `custom_dataset_loader`, `data_exporter`, `dataset_backing_store`, `dataset_client_store`, `dataset_composer`, `dataset_sampler`, `dataset_source_resolver`, `endpoint`, `gpu_telemetry_collector`, `plot`, `public_dataset_loader`, `ramp`, `record_observer`, `record_processor`, `request_signer`, `search_planner`, `search_recipe`, `search_recipe_post_process`, `service`, `service_manager`, `spec_decode_adapter`, `stream_exporter`, `timing_strategy`, `tool_executor`, `transport`, `ui`, `url_selection_strategy`, `zmq_proxy`]_
 
 ### `--name` `<str>`
 

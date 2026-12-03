@@ -47,6 +47,16 @@ timing_strategy:
     Determines when requests are sent based on fixed schedules, request rates,
     or user-centric patterns. One-to-one mapping per benchmark run.
 
+tool_executor:
+  protocol: aiperf.workers.tool_executor:ToolExecutorProtocol
+  enum: ToolExecutorType
+  description: |
+    What happens in the gap between a session's turns, worker-side: for
+    example the recorded tool calls run in a sandbox (live-tool mode). One
+    instance per worker, constructed as cls(run, worker_id). Selected with
+    --live-tools-executor. Without live tools, the timing strategy waits
+    each turn's recorded delay instead.
+
 arrival_pattern:
   protocol: aiperf.timing.intervals:IntervalGeneratorProtocol
   enum: ArrivalPattern

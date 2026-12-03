@@ -40,6 +40,7 @@ from aiperf.config.dataset.content import (
     PromptSelectionConfig,
     RankingsConfig,
 )
+from aiperf.config.dataset.live_tools import LIVE_TOOLS_FORMATS, LiveToolsConfig
 from aiperf.config.dataset.remote_ref import (
     RemoteFixedScheduleCheck,
     RemoteRef,
@@ -674,7 +675,46 @@ class FileDataset(SystemPromptMixin, EndOnTruncationMixin):
         ),
     ]
 
+    live_tools: Annotated[
+        LiveToolsConfig | None,
+        Field(
+            default=None,
+            description="Live-tool mode for the agentperf and dag_jsonl formats: "
+            "run each turn's recorded tool calls in a dynamo.sandbox sandbox, one "
+            "per session tree, instead of waiting the turn's recorded delay. None "
+            "(default) waits the recorded delays.",
+        ),
+    ]
+
     _use_think_time_only_explicitly_set: bool = False
+
+    @model_validator(mode="after")
+    def _validate_live_tools_format(self) -> FileDataset:
+        """Only the agentperf and dag_jsonl loaders carry the recorded tool calls."""
+        if self.live_tools is not None and str(self.format) not in LIVE_TOOLS_FORMATS:
+            raise ValueError(
+                f"live_tools (--live-tools-*) needs format {' or '.join(LIVE_TOOLS_FORMATS)} "
+                f"(--custom-dataset-type), not {self.format}."
+            )
+        if self.live_tools is not None:
+            from aiperf.plugin import plugins
+            from aiperf.plugin.enums import PluginType
+
+            executor = self.live_tools.executor
+            if not plugins.has_entry(PluginType.TOOL_EXECUTOR, executor):
+                installed = ", ".join(
+                    e.name for e in plugins.list_entries(PluginType.TOOL_EXECUTOR)
+                )
+                hint = (
+                    " Install the dynamo-sandbox package, which registers it."
+                    if executor == "dynamo_sandbox"
+                    else ""
+                )
+                raise ValueError(
+                    f"live_tools: no tool_executor plugin named {executor!r} is "
+                    f"installed (installed: {installed}).{hint}"
+                )
+        return self
 
     @model_validator(mode="after")
     def _validate_trace_delay_exclusivity(self) -> FileDataset:

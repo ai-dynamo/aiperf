@@ -372,6 +372,7 @@ class TestComputeCacheKey:
             "fixed_schedule_end_offset",
             "ignore_trace_delays",
             "use_think_time_only",
+            "live_tools",
             "inter_turn_delay_cap_seconds",
             "trace_idle_gap_cap_seconds",
             "weka_split_flattened_agents",
