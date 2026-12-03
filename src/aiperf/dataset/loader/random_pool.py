@@ -233,14 +233,21 @@ class RandomPoolDatasetLoader(BaseFileLoader, MediaConversionMixin):
             if isinstance(self.inline_records, dict):
                 return {
                     pool_name: [
-                        RandomPool.model_validate(r)
-                        for r in self._iter_record_dicts(source=pool_name)
+                        self._parse_authored_record(
+                            r, RandomPool, f"<inline> pool {pool_name}, record {index}"
+                        )
+                        for index, r in enumerate(
+                            self._iter_record_dicts(source=pool_name), start=1
+                        )
                     ]
                     for pool_name in self.inline_records
                 }
             return {
                 "<inline>": [
-                    RandomPool.model_validate(r) for r in self._iter_record_dicts()
+                    self._parse_authored_record(
+                        r, RandomPool, f"<inline>, record {index}"
+                    )
+                    for index, r in enumerate(self._iter_record_dicts(), start=1)
                 ]
             }
 
@@ -262,11 +269,14 @@ class RandomPoolDatasetLoader(BaseFileLoader, MediaConversionMixin):
         dataset_pool: list[RandomPool] = []
 
         with open(file_path, encoding="utf-8") as f:
-            for line in f:
+            for line_number, line in enumerate(f, start=1):
                 if (line := line.strip()) == "":
                     continue  # Skip empty lines
 
                 random_pool_data = RandomPool.model_validate_json(line)
+                self._validate_authored_fields(
+                    random_pool_data, f"{file_path}, line {line_number}"
+                )
                 dataset_pool.append(random_pool_data)
 
         return dataset_pool

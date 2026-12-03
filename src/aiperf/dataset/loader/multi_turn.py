@@ -172,8 +172,7 @@ class MultiTurnDatasetLoader(BaseFileLoader, MediaConversionMixin):
         session_id and multiple turns.
         """
         data: dict[str, list[MultiTurn]] = defaultdict(list)
-        for record_dict in self._iter_record_dicts():
-            multi_turn_data = MultiTurn.model_validate(record_dict)
+        for multi_turn_data in self._iter_authored_records(MultiTurn):
             session_id = multi_turn_data.session_id or self.session_id_generator.next()
             data[session_id].append(multi_turn_data)
         return data

@@ -401,8 +401,9 @@ class FileDataset(SystemPromptMixin, EndOnTruncationMixin):
         Field(
             ge=1,
             default=None,
-            description="Limit number of records to use from file. "
-            "If not specified, uses all records in the file.",
+            description="For random_pool, number of conversations to generate by sampling from all pool records. "
+            "Does not limit source records for single_turn, multi_turn, raw_payload, or trace files. "
+            "Use --num-conversations to limit conversations issued from ordinary files.",
         ),
     ]
 

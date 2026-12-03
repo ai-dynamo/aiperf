@@ -1145,7 +1145,9 @@ class CLIConfig(BaseConfig):
             ge=1,
             description="Total number of unique entries to generate for the dataset. Each entry represents one user message that can be "
             "used as a turn in conversations. Entries are reused across conversations and turns according to `--dataset-sampling-strategy`. "
-            "Higher values provide more diversity.",
+            "Higher values provide more diversity. For random_pool files, sizes generated conversations without limiting pool rows. "
+            "Does not cap source records in single_turn, multi_turn, raw_payload, or trace files; "
+            "use --num-conversations to limit conversations issued from ordinary files.",
         ),
         CLIParameter(
             name=(
