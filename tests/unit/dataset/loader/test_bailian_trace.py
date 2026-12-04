@@ -311,7 +311,6 @@ class TestBailianTraceDatasetLoader:
             (None, 3),
             (500, 3),
             (150, 2),
-            (50, 0),
         ],
     )  # fmt: skip
     def test_max_isl_filtering(

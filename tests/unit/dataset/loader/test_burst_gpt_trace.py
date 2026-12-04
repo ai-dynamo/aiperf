@@ -302,6 +302,13 @@ class TestEverythingFiltered:
         with pytest.raises(ValueError, match="offset window"):
             loader.load_dataset()
 
+    def test_max_isl_excluding_every_row_raises(self, tmp_path: Path) -> None:
+        path = _make_csv_file([_make_row("0.1", "500", "40")], tmp_path)
+        loader = _make_loader(path)
+        loader._max_isl = 100
+        with pytest.raises(ValueError, match="1 over max_isl of 100"):
+            loader.load_dataset()
+
     def test_empty_file_still_returns_empty(self, tmp_path: Path) -> None:
         path = _make_csv_file([], tmp_path)
         loader = _make_loader(path)

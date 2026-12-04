@@ -759,7 +759,6 @@ class TestMooncakeTraceDatasetLoader:
             (250, 4, "input_length=250 passes when max_isl=250"),
             (249, 3, "filters traces with input_length > 249"),
             (150, 2, "filters traces with input_length > 150"),
-            (50, 0, "filters all traces when max_isl is very low"),
         ],
     )  # fmt: skip
     def test_load_dataset_with_max_isl_filtering(
@@ -920,6 +919,35 @@ class TestMooncakeTraceDatasetLoader:
         message = str(exc_info.value)
         assert "3 outside the fixed-schedule offset window" in message
         assert "10000" in message and "20000" in message
+
+    def test_load_dataset_max_isl_excluding_everything_is_an_error(
+        self, create_jsonl_file, mock_prompt_generator
+    ):
+        filename = create_jsonl_file(
+            [
+                f'{{"input_length": {isl}, "output_length": 50, "timestamp": 1000}}'
+                for isl in (100, 150, 200)
+            ]
+        )
+        cli_config = CLIConfig(
+            model_names=["test-model"],
+            input_file=filename,
+            custom_dataset_type=CustomDatasetType.MOONCAKE_TRACE,
+            synthesis_max_isl=50,
+        )
+        loader = MooncakeTraceDatasetLoader(
+            filename=filename,
+            run=make_run_from_cli(cli_config),
+            prompt_generator=mock_prompt_generator,
+        )
+
+        with pytest.raises(ValueError, match="No trace entries remain") as exc_info:
+            loader.load_dataset()
+
+        message = str(exc_info.value)
+        assert "3 over max_isl of 50" in message
+        assert "--synthesis-max-isl" in message
+        assert "offset window" not in message
 
     @pytest.mark.parametrize(
         "max_osl,expected_output_lengths,description",

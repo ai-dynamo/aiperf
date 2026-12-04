@@ -119,7 +119,7 @@ class BurstGPTTraceDatasetLoader(BaseTraceDatasetLoader[BurstGPTTrace]):
 
                 items.append(trace)
 
-        if not items and self._skipped_traces:
+        if not items and (self._skipped_traces or self._skipped_max_isl):
             raise ValueError(self._everything_filtered_message())
 
         data = self._group_traces(items)
