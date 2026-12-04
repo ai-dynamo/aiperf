@@ -310,6 +310,11 @@ def test_warmup_only_overrides_max_tokens():
     )
 
 
+def test_warmup_max_tokens_is_ten():
+    """The one place that states the value; other tests reference the constant."""
+    assert _WARMUP_MAX_TOKENS == 10
+
+
 # WARMUP phase
 
 
