@@ -514,6 +514,7 @@ class PhaseRunner(TaskManagerMixin):
         for ramper in self._rampers:
             ramper.stop()
         self._scheduler.cancel_all()
+        self._credit_issuer.cancel_paced_sends()
 
     def _raise_if_phase_failed(self) -> None:
         """Re-raise the first fatal phase error recorded on the progress tracker."""
@@ -1109,7 +1110,7 @@ class PhaseRunner(TaskManagerMixin):
         parts.append(
             f"completed={stats.final_requests_completed:,}, "
             f"cancelled={stats.final_requests_cancelled:,}, "
-            f"errors={stats.final_request_errors:,}"
+            f"worker_errors={stats.final_request_errors:,}"
         )
         if stats.final_sent_sessions and stats.final_sent_sessions > 0:
             parts.append(
@@ -1142,7 +1143,7 @@ class PhaseRunner(TaskManagerMixin):
             returned_desc,
             f"sent={stats.requests_sent:,}",
             f"in_flight={stats.in_flight_requests:,}",
-            f"errors={stats.request_errors:,}",
+            f"worker_errors={stats.request_errors:,}",
             f"elapsed={stats.requests_elapsed_time:.1f}s",
         ]
         return " | ".join(parts)
@@ -1171,6 +1172,9 @@ class PhaseRunner(TaskManagerMixin):
             f"cancelled={stats.requests_cancelled}, "
             f"in_flight={stats.in_flight_requests}"
         )
+        # Turns still queued behind a lane slot give their prefill slots back
+        # now, before any forced release of stuck slots below.
+        self._credit_issuer.cancel_paced_sends()
         await self._credit_router.cancel_all_credits()
         drain_timeout = Environment.TIMING.CANCEL_DRAIN_TIMEOUT
         try:
