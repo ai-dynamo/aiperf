@@ -1118,11 +1118,12 @@ class CLIConfig(BaseConfig):
     conversation_num: Annotated[
         Any,
         Field(
-            description="The total number of unique conversations to generate.\n"
+            description="The total number of conversations to issue during benchmarking, "
+            "including from ordinary file datasets.\n"
             "Each conversation represents a single request session between client and server.\n"
-            "Supported on synthetic mode and the custom random_pool dataset. The number of conversations \n"
-            "will be used to determine the number of entries in both the custom random_pool and synthetic \n"
-            "datasets and will be reused until benchmarking is complete. "
+            "For synthetic mode and custom random_pool datasets, also determines the "
+            "number of unique conversations to generate for the dataset pool. "
+            "Generated conversations are reused until benchmarking is complete. "
             "Pass a comma-separated list (e.g. `--num-conversations 50,100,200`) to sweep over "
             "session-bounded run lengths; the converter promotes the list to a sweep on "
             "phases.profiling.sessions before AIPerfConfig validation. The synthetic dataset "

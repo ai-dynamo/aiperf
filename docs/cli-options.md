@@ -812,7 +812,7 @@ Specify service level objectives (SLOs) for goodput as space-separated 'KEY:VALU
 
 #### `--conversation-num`, `--num-conversations`, `--num-sessions` `<str>`
 
-The total number of unique conversations to generate. Each conversation represents a single request session between client and server. Supported on synthetic mode and the custom random_pool dataset. The number of conversations will be used to determine the number of entries in both the custom random_pool and synthetic datasets and will be reused until benchmarking is complete. Pass a comma-separated list (e.g. `--num-conversations 50,100,200`) to sweep over session-bounded run lengths; the converter promotes the list to a sweep on phases.profiling.sessions before AIPerfConfig validation. The synthetic dataset pool is sized to max(list) so every variation has its full unique-session set.
+The total number of conversations to issue during benchmarking, including from ordinary file datasets. Each conversation represents a single request session between client and server. For synthetic mode and custom random_pool datasets, also determines the number of unique conversations to generate for the dataset pool. Generated conversations are reused until benchmarking is complete. Pass a comma-separated list (e.g. `--num-conversations 50,100,200`) to sweep over session-bounded run lengths; the converter promotes the list to a sweep on phases.profiling.sessions before AIPerfConfig validation. The synthetic dataset pool is sized to max(list) so every variation has its full unique-session set.
 
 #### `--num-dataset-entries`, `--num-prompts` `<int>`
 
@@ -2493,7 +2493,7 @@ Specify service level objectives (SLOs) for goodput as space-separated 'KEY:VALU
 
 #### `--conversation-num`, `--num-conversations`, `--num-sessions` `<str>`
 
-The total number of unique conversations to generate. Each conversation represents a single request session between client and server. Supported on synthetic mode and the custom random_pool dataset. The number of conversations will be used to determine the number of entries in both the custom random_pool and synthetic datasets and will be reused until benchmarking is complete. Pass a comma-separated list (e.g. `--num-conversations 50,100,200`) to sweep over session-bounded run lengths; the converter promotes the list to a sweep on phases.profiling.sessions before AIPerfConfig validation. The synthetic dataset pool is sized to max(list) so every variation has its full unique-session set.
+The total number of conversations to issue during benchmarking, including from ordinary file datasets. Each conversation represents a single request session between client and server. For synthetic mode and custom random_pool datasets, also determines the number of unique conversations to generate for the dataset pool. Generated conversations are reused until benchmarking is complete. Pass a comma-separated list (e.g. `--num-conversations 50,100,200`) to sweep over session-bounded run lengths; the converter promotes the list to a sweep on phases.profiling.sessions before AIPerfConfig validation. The synthetic dataset pool is sized to max(list) so every variation has its full unique-session set.
 
 #### `--num-dataset-entries`, `--num-prompts` `<int>`
 
@@ -4169,7 +4169,7 @@ Specify service level objectives (SLOs) for goodput as space-separated 'KEY:VALU
 
 #### `--conversation-num`, `--num-conversations`, `--num-sessions` `<str>`
 
-The total number of unique conversations to generate. Each conversation represents a single request session between client and server. Supported on synthetic mode and the custom random_pool dataset. The number of conversations will be used to determine the number of entries in both the custom random_pool and synthetic datasets and will be reused until benchmarking is complete. Pass a comma-separated list (e.g. `--num-conversations 50,100,200`) to sweep over session-bounded run lengths; the converter promotes the list to a sweep on phases.profiling.sessions before AIPerfConfig validation. The synthetic dataset pool is sized to max(list) so every variation has its full unique-session set.
+The total number of conversations to issue during benchmarking, including from ordinary file datasets. Each conversation represents a single request session between client and server. For synthetic mode and custom random_pool datasets, also determines the number of unique conversations to generate for the dataset pool. Generated conversations are reused until benchmarking is complete. Pass a comma-separated list (e.g. `--num-conversations 50,100,200`) to sweep over session-bounded run lengths; the converter promotes the list to a sweep on phases.profiling.sessions before AIPerfConfig validation. The synthetic dataset pool is sized to max(list) so every variation has its full unique-session set.
 
 #### `--num-dataset-entries`, `--num-prompts` `<int>`
 
@@ -6352,7 +6352,7 @@ Specify service level objectives (SLOs) for goodput as space-separated 'KEY:VALU
 
 #### `--conversation-num`, `--num-conversations`, `--num-sessions` `<str>`
 
-The total number of unique conversations to generate. Each conversation represents a single request session between client and server. Supported on synthetic mode and the custom random_pool dataset. The number of conversations will be used to determine the number of entries in both the custom random_pool and synthetic datasets and will be reused until benchmarking is complete. Pass a comma-separated list (e.g. `--num-conversations 50,100,200`) to sweep over session-bounded run lengths; the converter promotes the list to a sweep on phases.profiling.sessions before AIPerfConfig validation. The synthetic dataset pool is sized to max(list) so every variation has its full unique-session set.
+The total number of conversations to issue during benchmarking, including from ordinary file datasets. Each conversation represents a single request session between client and server. For synthetic mode and custom random_pool datasets, also determines the number of unique conversations to generate for the dataset pool. Generated conversations are reused until benchmarking is complete. Pass a comma-separated list (e.g. `--num-conversations 50,100,200`) to sweep over session-bounded run lengths; the converter promotes the list to a sweep on phases.profiling.sessions before AIPerfConfig validation. The synthetic dataset pool is sized to max(list) so every variation has its full unique-session set.
 
 #### `--num-dataset-entries`, `--num-prompts` `<int>`
 
