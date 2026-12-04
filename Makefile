@@ -276,15 +276,16 @@ test-ci: #? run the tests using pytest-xdist for CI.
 	@printf "$(bold)$(blue)Running unit and component integration tests (CI mode)...$(reset)\n"
 	@# Run unit tests first, optionally with coverage
 	@printf "$(bold)$(blue)Running unit tests...$(reset)\n"
-	@$(activate_venv) && pytest tests/unit tests/ui -n auto --dist=worksteal \
+	@# Run real-socket zmq transport tests regardless of unit result.
+	@# Run component integration tests regardless of earlier tier results.
+	@exit_code=0; \
+	$(activate_venv) && pytest tests/unit tests/ui -n auto --dist=worksteal \
 	  $$([ "$(COV)" = "1" ] && echo "--cov=src/aiperf --cov-branch --cov-report=" || true) \
 	  -m 'not performance and not stress and not slow' --tb=short $(args) || exit_code=$$?; \
-	# Run real-socket zmq transport tests (real time + real sockets, no looptime) regardless of unit result \
 	printf "$(bold)$(blue)Running zmq real-transport tests...$(reset)\n"; \
 	$(activate_venv) && pytest tests/zmq \
 	  $$([ "$(COV)" = "1" ] && echo "--cov=src/aiperf --cov-branch --cov-append --cov-report=" || true) \
 	  -m 'not performance and not stress and not slow' --no-looptime --tb=short $(args) || exit_code=$$((exit_code + $$?)); \
-	# Run component integration tests with coverage append regardless of unit test result \
 	printf "$(bold)$(blue)Running component integration tests...$(reset)\n"; \
 	$(activate_venv) && MALLOC_ARENA_MAX=2 pytest tests/component_integration -n auto --dist=worksteal \
 	  $$([ "$(COV)" = "1" ] && echo "--cov=src/aiperf --cov-branch --cov-append --cov-report=html --cov-report=xml --cov-report=term" || true) \
