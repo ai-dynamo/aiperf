@@ -10,9 +10,10 @@ import orjson
 import pytest
 
 from aiperf.common.control_structs import CommandOk
-from aiperf.common.enums import CommandType
+from aiperf.common.enums import CommandType, SystemState
 from aiperf.common.environment import Environment
 from aiperf.common.exceptions import AIPerfError
+from aiperf.common.messages import SystemStateChangedMessage
 from aiperf.common.models import (
     ErrorDetails,
     ExitErrorInfo,
@@ -134,6 +135,19 @@ async def test_failure_during_signal_unwind_collects_results_before_stopping(
     system_controller._verify_pods_healthy = AsyncMock()
     system_controller._wait_for_dispatchable_worker_pods = AsyncMock()
     system_controller._start_profiling_all_services = blocked
+
+    async def publish(message: object) -> None:
+        if (
+            isinstance(message, SystemStateChangedMessage)
+            and message.state is SystemState.STOPPING
+        ):
+            system_controller._profile_results = partial
+            system_controller._result_join_coordinator.complete(
+                "profile", "records_manager"
+            )
+            await system_controller._check_and_trigger_shutdown()
+
+    system_controller.publish = AsyncMock(side_effect=publish)
     system_controller._print_cancel_warning = MagicMock()
     system_controller._broadcast_control_command = AsyncMock()
     partial = ProcessRecordsResult(
@@ -149,6 +163,7 @@ async def test_failure_during_signal_unwind_collects_results_before_stopping(
             was_cancelled=True,
         )
     )
+    system_controller._result_join_coordinator.register("profile", "records_manager")
     system_controller._records_manager_ids = MagicMock(return_value=["records_manager"])
     system_controller._send_control_command_to_all = AsyncMock(
         return_value=[
@@ -162,9 +177,12 @@ async def test_failure_during_signal_unwind_collects_results_before_stopping(
     )
     system_controller._print_post_benchmark_info_and_metrics = AsyncMock()
     system_controller._print_exit_errors_and_log_file = MagicMock()
-    system_controller.stop = AsyncMock(
-        side_effect=system_controller._report_post_shutdown_results_and_errors
-    )
+
+    async def stop_after_cancel() -> None:
+        system_controller._send_control_command_to_all.assert_awaited_once()
+        await system_controller._report_post_shutdown_results_and_errors()
+
+    system_controller.stop = AsyncMock(side_effect=stop_after_cancel)
     startup = asyncio.create_task(system_controller._start_services())
     try:
         await asyncio.wait_for(entered.wait(), timeout=20)

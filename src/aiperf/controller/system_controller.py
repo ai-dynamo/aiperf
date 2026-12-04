@@ -591,6 +591,7 @@ class SystemController(
                 self._record_startup_error(startup_result)
 
         if cancel_startup:
+            self._startup_cancel_requested = True
             if self._startup_abort_reason is not None:
                 # Preserve the failure verdict without skipping cancellation's
                 # RecordsManager flush and partial-result export.
