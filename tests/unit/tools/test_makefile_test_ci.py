@@ -69,6 +69,14 @@ def test_ci_recipe_runs_every_tier_and_preserves_failures(
             dict(zip(tiers, statuses, strict=True))
         ).decode(),
     }
+    for variable in (
+        "COMPONENT_TEST_WORKERS",
+        "MAKEFLAGS",
+        "MAKEOVERRIDES",
+        "MFLAGS",
+        "GNUMAKEFLAGS",
+    ):
+        env.pop(variable, None)
     expanded = subprocess.run(
         [
             make,
