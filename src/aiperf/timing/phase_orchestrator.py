@@ -24,7 +24,12 @@ from aiperf.common.control_hooks import (
     stop_server_profiler,
 )
 from aiperf.common.control_plane_http import ControlPlaneHttpError
-from aiperf.common.enums import CacheBustTarget, CreditPhase, ProfileCancelReason
+from aiperf.common.enums import (
+    CacheBustScope,
+    CacheBustTarget,
+    CreditPhase,
+    ProfileCancelReason,
+)
 from aiperf.common.hooks import on_init, on_start, on_stop
 from aiperf.common.mixins import AIPerfLifecycleMixin
 from aiperf.credit.callback_handler import CreditCallbackHandler
@@ -215,6 +220,9 @@ class PhaseOrchestrator(AIPerfLifecycleMixin):
         cache_bust_target = (
             run.cfg.get_cache_bust_target() if run is not None else CacheBustTarget.NONE
         )
+        cache_bust_scope = (
+            run.cfg.get_cache_bust_scope() if run is not None else CacheBustScope.PLAY
+        )
         if is_agentic_replay:
             if config.concurrency is None:
                 raise ValueError(
@@ -250,6 +258,8 @@ class PhaseOrchestrator(AIPerfLifecycleMixin):
                 finite_replay=(
                     profiling.finite_replay if profiling is not None else False
                 ),
+                cache_bust_target=cache_bust_target,
+                cache_bust_scope=cache_bust_scope,
             )
         else:
             self._conversation_source = ConversationSource(
@@ -257,6 +267,7 @@ class PhaseOrchestrator(AIPerfLifecycleMixin):
                 self._dataset_sampler,
                 benchmark_id=benchmark_id,
                 cache_bust_target=cache_bust_target,
+                cache_bust_scope=cache_bust_scope,
             )
         self._concurrency_manager = ConcurrencyManager()
         self._session_tree_registry = (

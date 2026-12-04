@@ -265,6 +265,16 @@ class CacheBustTarget(CaseInsensitiveStrEnum):
     WARMUP_ISOLATION_FIRST_TURN = "warmup_isolation_first_turn"
 
 
+class CacheBustScope(CaseInsensitiveStrEnum):
+    """What a RID cache-bust marker hashes, i.e. which plays share one marker."""
+
+    PLAY = "play"
+    """One marker per play of a conversation (default); no two plays share it."""
+    RUN = "run"
+    """One marker per play index per run: every conversation's n-th play in a run
+    shares a marker, and each run draws new markers."""
+
+
 class PromptCorpus(CaseInsensitiveStrEnum):
     """Corpus used for synthetic prompt text generation."""
 

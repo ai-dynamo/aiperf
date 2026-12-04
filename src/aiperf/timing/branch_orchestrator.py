@@ -99,6 +99,7 @@ from typing import TYPE_CHECKING, Any
 
 from aiperf.common import random_generator as _rng
 from aiperf.common.enums import (
+    CacheBustScope,
     CacheBustTarget,
     ConversationBranchMode,
     CreditPhase,
@@ -581,6 +582,36 @@ class BranchOrchestrator:
             return None
         return self._marker_ledger.session_marker.get(root_correlation_id)
 
+    @property
+    def _run_scope(self) -> bool:
+        """Whether markers are RUN-scoped (minted per play index by the source)."""
+        return getattr(self._cs, "cache_bust_scope", None) == CacheBustScope.RUN
+
+    def _spawn_child_marker(
+        self, credit: Any, child_conversation_id: str, mode: ConversationBranchMode
+    ) -> str | None:
+        """Marker a child spawned from ``credit`` starts with.
+
+        A child normally continues its parent's cache domain: the parent
+        credit's marker, or the tree marker from the ledger. Under RUN scope a
+        DAG SPAWN child is its own play instead, because several parents can
+        spawn the same child conversation and a shared parent marker would let
+        its second start hit the first. Agentic trees (ledger wired) stay one
+        domain keyed by the root trace, and FORK children reuse the parent's
+        history.
+        """
+        if (
+            self._run_scope
+            and self._marker_ledger is None
+            and mode == ConversationBranchMode.SPAWN
+            and self._cache_bust_target != CacheBustTarget.NONE
+        ):
+            return self._cs.mint_run_scope_marker(child_conversation_id)
+        credit_marker = getattr(credit, "cache_bust_marker", None)
+        if isinstance(credit_marker, str):
+            return credit_marker
+        return self._marker_for_root(credit.effective_root_correlation_id)
+
     def _mint_child_marker(self, child_conversation_id: str) -> str | None:
         """Mint a marker for a DAG-authored pre-session (turn-0 background) child.
 
@@ -594,6 +625,8 @@ class BranchOrchestrator:
 
         if self._cache_bust_target == CacheBustTarget.NONE:
             return None
+        if self._run_scope:
+            return self._cs.mint_run_scope_marker(child_conversation_id)
         return build_cache_bust_marker(
             self._benchmark_id,
             0,
@@ -1077,11 +1110,8 @@ class BranchOrchestrator:
 
             for child_conv_id in branch.child_conversation_ids:
                 try:
-                    credit_marker = getattr(credit, "cache_bust_marker", None)
-                    marker = (
-                        credit_marker
-                        if isinstance(credit_marker, str)
-                        else self._marker_for_root(credit.effective_root_correlation_id)
+                    marker = self._spawn_child_marker(
+                        credit, child_conv_id, branch.mode
                     )
                     credit_target = getattr(credit, "cache_bust_target", None)
                     child = self._cs.start_branch_child(

@@ -917,6 +917,14 @@ genuinely need a different cache-bust target for an ablation
 study, pass `--unsafe-override` and accept the
 `submission_valid: false` stamp.
 
+**"scenario `'inferencex-agentx-mvp'` requires `cache_bust.scope=play`; got `run`"**
+You passed `--cache-bust-scope run`. Under `run`, plays with the same play
+index share one marker, which lets one play warm another play's boilerplate,
+the sharing this scenario's `first_turn_prefix` lock exists to prevent. Drop
+the flag, or pass `--unsafe-override` and accept the
+`submission_valid: false` stamp. See
+[Scope](../reference/cache-bust.md#scope-which-plays-share-a-marker).
+
 **"scenario `'inferencex-agentx-mvp'` forbids client-side input truncation; `--synthesis-max-isl` …"**
 You passed `--synthesis-max-isl <N>`, which drops any trace whose recorded
 input length exceeds `N` tokens. Under the scenario that's forbidden because

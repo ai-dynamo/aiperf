@@ -95,6 +95,7 @@ INPUT_FIELDS: frozenset[str] = frozenset(
         # ----- prompt modality -----
         "cache_bust",
         "cache_bust_media_uuids",
+        "cache_bust_scope",
         "prompt_batch_size",
         "prompt_corpus",
         "prompt_input_tokens_mean",
