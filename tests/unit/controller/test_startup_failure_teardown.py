@@ -4,7 +4,7 @@
 
 import asyncio
 import signal
-from unittest.mock import AsyncMock, MagicMock
+from unittest.mock import AsyncMock, MagicMock, PropertyMock
 
 import pytest
 
@@ -46,7 +46,8 @@ async def test_startup_cancel_retains_fatal_shutdown_deadline(
         if AIPerfHook.ON_START in hooks:
             await system_controller._start_services()
 
-    monkeypatch.setattr(SystemController, "failure_shutdown_timeout", 0.01)
+    failure_timeout = PropertyMock(return_value=0.01)
+    monkeypatch.setattr(SystemController, "failure_shutdown_timeout", failure_timeout)
     monkeypatch.setattr(SystemController, "_hard_exit_on_wedged_shutdown", False)
     system_controller._bootstrap_services = bootstrap
     system_controller._broadcast_control_command = AsyncMock()
@@ -62,11 +63,10 @@ async def test_startup_cancel_retains_fatal_shutdown_deadline(
         if not fatal:
             await system_controller._handle_signal(signal.SIGINT)
         await asyncio.wait_for(stop_entered.wait(), timeout=20)
-        done, _ = await asyncio.wait({startup}, timeout=0.1)
         if fatal:
-            assert startup in done, "fatal cancellation lost the shutdown deadline"
             with pytest.raises(asyncio.CancelledError, match="Failed"):
-                await startup
+                await asyncio.wait_for(startup, timeout=20)
+            failure_timeout.assert_called_once()
             assert stop_cancelled.is_set()
             assert system_controller.state is LifecycleState.FAILED
             assert any(
@@ -74,7 +74,8 @@ async def test_startup_cancel_retains_fatal_shutdown_deadline(
                 for error in system_controller._exit_errors
             )
         else:
-            assert startup not in done, "signal-only cancellation acquired a deadline"
+            assert not startup.done()
+            failure_timeout.assert_not_called()
             assert not stop_cancelled.is_set()
             release_stop.set()
             await asyncio.wait_for(startup, timeout=20)
