@@ -1123,7 +1123,7 @@ class CLIConfig(BaseConfig):
             "Each conversation represents a single request session between client and server.\n"
             "When --num-dataset-entries is not explicitly set, also determines the "
             "number of unique conversations to generate for synthetic and custom random_pool datasets, "
-            "and limits Weka source selection to that many eligible traces. "
+            "and limits file-backed Weka source selection to that many eligible traces. "
             "An explicit --num-dataset-entries overrides this dataset-size fallback. "
             "Generated conversations are reused until benchmarking is complete. "
             "Pass a comma-separated list (e.g. `--num-conversations 50,100,200`) to sweep over "
