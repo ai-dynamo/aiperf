@@ -42,7 +42,6 @@ def composer_type(request: pytest.FixtureRequest) -> ComposerType:
 
 @pytest.fixture
 def public_dataset_type() -> PublicDatasetType:
-    """Use ShareGPT unless a test needs a public trace dataset."""
     return PublicDatasetType.SHAREGPT
 
 

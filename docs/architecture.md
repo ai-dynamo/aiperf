@@ -96,7 +96,9 @@ The Dataset Manager handles all aspects of input data management during benchmar
 Custom and synthetic dataset composition, including composer construction and
 tokenization, runs in a background thread so the Dataset Manager can keep sending
 heartbeats during large loads. Public dataset composer construction and trace
-prompt-generator setup also run in background threads. The incremental HF
+prompt-generator setup also run in background threads. Accuracy benchmark
+problem-to-conversation conversion runs in a background thread as well, retaining
+problem order and discarding results on cancellation. The incremental HF
 conversation, instruction, ASR, MMVU, and MT-Bench converters advance one row at a
 time off-loop, checking the accepted-conversation cap before fetching another row. Media codecs, cache reads/writes, parsing, synchronous
 conversion, and public composer finalization also run off-loop. Large ShareGPT
