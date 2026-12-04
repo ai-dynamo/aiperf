@@ -98,9 +98,9 @@ class TestTraceReplayRequestCap:
         )
         requests = _wire_records(wire)
         assert len(requests) == expected
-        assert sorted(request["max_tokens"] for request in requests) == [1] + [4] * (
-            expected - 1
-        )
+        assert sorted(request["max_completion_tokens"] for request in requests) == [
+            1
+        ] + [4] * (expected - 1)
         assert result.request_count == expected
         assert result.raw_records is not None
         assert len(result.raw_records) == expected
