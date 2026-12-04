@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Prove request caps at the CLI, export, and server HTTP boundaries."""
 
+import asyncio
 from collections.abc import AsyncIterator
 from pathlib import Path
 
@@ -14,25 +15,16 @@ from tests.harness.utils import AIPerfCLI
 from tests.integration.utils import create_burst_gpt_csv_file
 
 
-def _wire_records(path: Path) -> list[dict]:
-    return (
-        [orjson.loads(line) for line in path.read_bytes().splitlines()]
-        if path.exists()
-        else []
-    )
-
-
 @pytest_asyncio.fixture
 async def wire_server(
-    tmp_path: Path, unused_tcp_port: int
-) -> AsyncIterator[tuple[str, Path]]:
+    unused_tcp_port: int,
+) -> AsyncIterator[tuple[str, list[dict]]]:
     """Record actual HTTP payloads and answer using the public chat protocol."""
-    wire = tmp_path / "wire.jsonl"
+    wire: list[dict] = []
 
     async def chat(request: web.Request) -> web.Response:
         payload = await request.json()
-        with wire.open("ab") as output:
-            output.write(orjson.dumps(payload) + b"\n")
+        wire.append(payload)
         response = {
             "id": "chatcmpl-cap-test",
             "object": "chat.completion",
@@ -74,7 +66,7 @@ class TestTraceReplayRequestCap:
     async def test_burst_gpt_cap_counts_loaded_requests_on_wire(
         self,
         cli: AIPerfCLI,
-        wire_server: tuple[str, Path],
+        wire_server: tuple[str, list[dict]],
         tmp_path: Path,
         cap: int | None,
         expected: int,
@@ -85,8 +77,8 @@ class TestTraceReplayRequestCap:
         ]
         rows.insert(1, {"Timestamp": 0.005, "Request tokens": 8, "Response tokens": 0})
         rows.append({"Timestamp": 0.03, "Request tokens": 8, "Response tokens": -1})
-        trace = create_burst_gpt_csv_file(tmp_path, rows)
-        trace = trace.rename(tmp_path / "author's trace.csv")
+        trace = await asyncio.to_thread(create_burst_gpt_csv_file, tmp_path, rows)
+        trace = await asyncio.to_thread(trace.rename, tmp_path / "author's trace.csv")
         url, wire = wire_server
         limit = f"--request-count {cap}" if cap is not None else ""
         result = await cli.run(
@@ -96,7 +88,7 @@ class TestTraceReplayRequestCap:
             "--workers-max 1 --export-level raw --ui simple",
             timeout=120,
         )
-        requests = _wire_records(wire)
+        requests = wire
         assert len(requests) == expected
         assert sorted(request["max_completion_tokens"] for request in requests) == [
             1
@@ -111,13 +103,14 @@ class TestTraceReplayRequestCap:
     async def test_virtual_orchestrator_does_not_consume_wire_cap(
         self,
         cli: AIPerfCLI,
-        wire_server: tuple[str, Path],
+        wire_server: tuple[str, list[dict]],
         tmp_path: Path,
         cap: int | None,
         expected: int,
     ) -> None:
         trace = tmp_path / "author's virtual trace.dag.jsonl"
-        trace.write_bytes(
+        await asyncio.to_thread(
+            trace.write_bytes,
             b"\n".join(
                 orjson.dumps(row)
                 for row in [
@@ -144,7 +137,7 @@ class TestTraceReplayRequestCap:
             f"--num-conversations 1 {limit} --workers-max 1 --export-level raw --ui simple",
             timeout=120,
         )
-        assert len(_wire_records(wire)) == expected
+        assert len(wire) == expected
         assert result.request_count == expected
         assert result.raw_records is not None
         assert len(result.raw_records) == expected
@@ -160,7 +153,7 @@ class TestTraceReplayRequestCap:
     async def test_shared_spawn_templates_create_distinct_wire_instances(
         self,
         cli: AIPerfCLI,
-        wire_server: tuple[str, Path],
+        wire_server: tuple[str, list[dict]],
         tmp_path: Path,
         cap: int | None,
         expected: int,
@@ -190,7 +183,9 @@ class TestTraceReplayRequestCap:
                 ],
             }
         )
-        trace.write_bytes(b"\n".join(orjson.dumps(row) for row in rows) + b"\n")
+        await asyncio.to_thread(
+            trace.write_bytes, b"\n".join(orjson.dumps(row) for row in rows) + b"\n"
+        )
         url, wire = wire_server
         limit = f"--request-count {cap}" if cap is not None else ""
         result = await cli.run(
@@ -199,7 +194,7 @@ class TestTraceReplayRequestCap:
             f"--num-conversations 2 {limit} --workers-max 1 --export-level raw --ui simple",
             timeout=120,
         )
-        assert len(_wire_records(wire)) == expected
+        assert len(wire) == expected
         assert result.request_count == expected
         assert result.raw_records is not None and len(result.raw_records) == expected
         children = [
@@ -218,7 +213,7 @@ class TestTraceReplayRequestCap:
     async def test_invalid_trace_or_zero_cap_fails_before_http(
         self,
         cli: AIPerfCLI,
-        wire_server: tuple[str, Path],
+        wire_server: tuple[str, list[dict]],
         tmp_path: Path,
         case: str,
     ) -> None:
@@ -234,11 +229,15 @@ class TestTraceReplayRequestCap:
             ]
         )
         if rows:
-            trace = create_burst_gpt_csv_file(tmp_path, rows)
+            trace = await asyncio.to_thread(create_burst_gpt_csv_file, tmp_path, rows)
         else:
             trace = tmp_path / "empty.csv"
-            trace.write_text("Timestamp,Request tokens,Response tokens\n")
-        trace = trace.rename(tmp_path / "author's invalid trace.csv")
+            await asyncio.to_thread(
+                trace.write_text, "Timestamp,Request tokens,Response tokens\n"
+            )
+        trace = await asyncio.to_thread(
+            trace.rename, tmp_path / "author's invalid trace.csv"
+        )
         url, wire = wire_server
         limit = "--request-count 0" if case == "zero_cap" else ""
         result = await cli.run(
@@ -249,7 +248,7 @@ class TestTraceReplayRequestCap:
             assert_success=False,
         )
         assert result.exit_code != 0
-        assert _wire_records(wire) == []
+        assert wire == []
         diagnostic = result.stdout + result.stderr + result.log
         assert (
             "greater than or equal to 1"
