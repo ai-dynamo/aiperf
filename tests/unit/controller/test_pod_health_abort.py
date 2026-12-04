@@ -16,6 +16,7 @@ import pytest
 
 from aiperf.common.enums import SystemState
 from aiperf.common.exceptions import (
+    AIPerfError,
     LifecycleOperationError,
     ServiceProcessDiedError,
 )
@@ -113,7 +114,8 @@ async def test_pod_failure_unwinds_pending_profile_start_before_teardown(
     entered = asyncio.Event()
     unwound = asyncio.Event()
 
-    async def cancel_after_unwind() -> None:
+    async def cancel_after_unwind(*, stop_on_complete: bool) -> None:
+        assert not stop_on_complete
         assert unwound.is_set()
         assert system_controller._service_startup_task is None
         assert asyncio.current_task() is startup
@@ -133,7 +135,8 @@ async def test_pod_failure_unwinds_pending_profile_start_before_teardown(
         await asyncio.wait_for(entered.wait(), timeout=20)
         assert system_controller._pod_failure_watcher_task is not None
         event.set()
-        await asyncio.wait_for(startup, timeout=20)
+        with pytest.raises(AIPerfError, match=reason):
+            await asyncio.wait_for(startup, timeout=20)
         assert unwound.is_set()
         assert system_controller._service_startup_task is None
         assert system_controller._startup_abort_reason == reason

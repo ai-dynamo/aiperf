@@ -248,6 +248,7 @@ class SystemController(
         self._startup_cancel_requested = False
         self._profiling_start_requested = False
         self._service_startup_task: asyncio.Task | None = None
+        self._startup_owner_task: asyncio.Task | None = None
         # Workers that have ever registered. Kept past reaping, which drops a
         # worker from service_id_map, so a reaped worker is never mistaken for
         # one that failed before registering.
@@ -557,6 +558,7 @@ class SystemController(
     @on_start
     async def _start_services(self) -> None:
         """Keep startup aborts on the lifecycle task that owns teardown."""
+        self._startup_owner_task = asyncio.current_task()
         self._raise_if_startup_aborted()
         startup = asyncio.create_task(self._bootstrap_services())
         self._service_startup_task = startup
@@ -591,23 +593,38 @@ class SystemController(
                 self._record_startup_error(startup_result)
 
         if cancel_startup:
-            self._startup_cancel_requested = True
-            if self._startup_abort_reason is not None:
-                # Preserve the failure verdict without skipping cancellation's
-                # RecordsManager flush and partial-result export.
-                self._record_startup_error(
-                    AIPerfError(self._startup_abort_reason), operation="startup_abort"
-                )
-            elif startup_error is not None and startup_error is not startup_result:
-                self._record_startup_error(startup_error)
-            await self._cancel_profiling()
+            await self._finish_startup_cancellation(startup_error, startup_result)
         elif startup_error is not None:
+            # Signals must still defer while the lifecycle takes over failure teardown.
             raise startup_error
         else:
             self._raise_if_startup_aborted()
+            self._startup_owner_task = None
             # A short run may finish before PROFILE_START acknowledgements arrive.
             # Recheck only after bootstrap is joined, from the lifecycle owner.
             await self._check_and_trigger_shutdown()
+
+    async def _finish_startup_cancellation(
+        self, startup_error: Exception | None, startup_result: object
+    ) -> None:
+        """Collect partial results before returning fatal errors to the lifecycle."""
+        self._startup_cancel_requested = True
+        failure = startup_error
+        if failure is None and isinstance(startup_result, Exception):
+            failure = startup_result
+        if self._startup_abort_reason is not None:
+            abort_error = AIPerfError(self._startup_abort_reason)
+            self._record_startup_error(abort_error, operation="startup_abort")
+            if failure is None:
+                failure = abort_error
+        elif startup_error is not None and startup_error is not startup_result:
+            self._record_startup_error(startup_error)
+        if failure is None:
+            await self._cancel_profiling()
+        else:
+            await self._cancel_profiling(stop_on_complete=False)
+            raise failure
+        self._startup_owner_task = None
 
     def _record_startup_error(
         self, error: Exception, *, operation: str = "startup"
@@ -1126,9 +1143,9 @@ class SystemController(
         """Interrupt startup, or cancel profiling once startup has finished."""
         if self._system_state in {SystemState.STOPPING, SystemState.SHUTDOWN}:
             return
-        startup = self._service_startup_task
-        if self._system_state in _PRE_BENCHMARK_STATES or (
-            startup is not None and not startup.done()
+        if (
+            self._system_state in _PRE_BENCHMARK_STATES
+            or self._startup_owner_task is not None
         ):
             if self._startup_abort_reason is None:
                 self._startup_abort_reason = reason
@@ -1985,6 +2002,7 @@ class SystemController(
         if (
             self.stop_requested
             or self._service_startup_task is not None
+            or self._startup_owner_task is not None
             or self._startup_cancel_requested
         ):
             return
@@ -2109,12 +2127,15 @@ class SystemController(
         console.print()
         console.file.flush()
 
-    async def _cancel_profiling(self) -> None:
+    async def _cancel_profiling(self, *, stop_on_complete: bool = True) -> None:
+        """Flush results, optionally leaving stop to the bounded failure lifecycle."""
         self.debug("Cancelling profiling of all services")
         self._was_cancelled = True
         self._disarm_pod_failure_watcher()
-        startup = self._service_startup_task
-        if startup is not None and not startup.done():
+        if self.stop_requested:
+            return
+        owner = self._startup_owner_task
+        if owner is not None and owner is not asyncio.current_task():
             # The start hook must finish unwinding bootstrap and own teardown;
             # cancelling its lifecycle task here would let the event loop exit early.
             self._startup_cancel_requested = True
@@ -2180,8 +2201,9 @@ class SystemController(
         # Only call stop() if we were the first to trigger shutdown
         if should_call_stop:
             await self._finalize_kubernetes_raw_artifacts()
-            self.debug("Stopping system controller after profiling cancelled")
-            await asyncio.shield(self.stop())
+            if stop_on_complete:
+                self.debug("Stopping system controller after profiling cancelled")
+                await asyncio.shield(self.stop())
 
     def _consume_profile_cancel_responses(
         self, responses: list[CommandResponse | ErrorDetails]

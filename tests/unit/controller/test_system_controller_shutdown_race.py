@@ -19,6 +19,7 @@ def _controller(state: SystemState) -> MagicMock:
     controller._system_state = state
     controller.stop_requested = False
     controller._service_startup_task = None
+    controller._startup_owner_task = None
     controller._startup_cancel_requested = False
     controller._shutdown_triggered = False
     controller._result_join_coordinator = ResultJoinCoordinator()

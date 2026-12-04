@@ -183,7 +183,14 @@ async def test_failure_during_signal_unwind_collects_results_before_stopping(
         await system_controller._report_post_shutdown_results_and_errors()
 
     system_controller.stop = AsyncMock(side_effect=stop_after_cancel)
-    startup = asyncio.create_task(system_controller._start_services())
+
+    async def owner() -> None:
+        try:
+            await system_controller._start_services()
+        except Exception as error:
+            await system_controller._fail(error)
+
+    startup = asyncio.create_task(owner())
     try:
         await asyncio.wait_for(entered.wait(), timeout=20)
         if failure_order in {"failure-first", "failure-only"}:
@@ -201,7 +208,8 @@ async def test_failure_during_signal_unwind_collects_results_before_stopping(
                     "worker pods failed"
                 )
         release.set()
-        await asyncio.wait_for(startup, timeout=20)
+        with pytest.raises(asyncio.CancelledError, match="Failed"):
+            await asyncio.wait_for(startup, timeout=20)
         system_controller._send_control_command_to_all.assert_awaited_once_with(
             CommandType.PROFILE_CANCEL,
             ["records_manager"],
