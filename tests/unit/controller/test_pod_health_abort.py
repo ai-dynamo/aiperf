@@ -16,7 +16,6 @@ import pytest
 
 from aiperf.common.enums import SystemState
 from aiperf.common.exceptions import (
-    AIPerfError,
     LifecycleOperationError,
     ServiceProcessDiedError,
 )
@@ -111,9 +110,15 @@ async def test_pod_failure_unwinds_pending_profile_start_before_teardown(
     system_controller._profile_configure_all_services = AsyncMock(return_value=set())
     system_controller._verify_pods_healthy = AsyncMock()
     system_controller._wait_for_dispatchable_worker_pods = AsyncMock()
-    system_controller._cancel_profiling = AsyncMock()
     entered = asyncio.Event()
     unwound = asyncio.Event()
+
+    async def cancel_after_unwind() -> None:
+        assert unwound.is_set()
+        assert system_controller._service_startup_task is None
+        assert asyncio.current_task() is startup
+
+    system_controller._cancel_profiling = AsyncMock(side_effect=cancel_after_unwind)
 
     async def blocked_profile_start() -> None:
         entered.set()
@@ -128,12 +133,15 @@ async def test_pod_failure_unwinds_pending_profile_start_before_teardown(
         await asyncio.wait_for(entered.wait(), timeout=20)
         assert system_controller._pod_failure_watcher_task is not None
         event.set()
-        with pytest.raises(AIPerfError, match=reason):
-            await asyncio.wait_for(startup, timeout=20)
+        await asyncio.wait_for(startup, timeout=20)
         assert unwound.is_set()
         assert system_controller._service_startup_task is None
         assert system_controller._startup_abort_reason == reason
-        system_controller._cancel_profiling.assert_not_awaited()
+        system_controller._cancel_profiling.assert_awaited_once()
+        assert any(
+            reason in error.error_details.message
+            for error in system_controller._exit_errors
+        )
         system_controller.stop.assert_not_awaited()
     finally:
         startup.cancel()

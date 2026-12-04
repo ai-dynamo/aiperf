@@ -31,7 +31,6 @@ from aiperf.common.enums import (
     ServiceRegistrationStatus,
     SystemState,
 )
-from aiperf.common.exceptions import AIPerfError
 from aiperf.common.messages import BaseServiceErrorMessage
 from aiperf.common.models import ErrorDetails, ServiceRunInfo
 from aiperf.controller.multiprocess_service_manager import MultiProcessServiceManager
@@ -473,9 +472,12 @@ async def test_a_failure_during_profile_start_aborts_before_profiling(
     )
     system_controller._cancel_profiling = AsyncMock()
 
-    with pytest.raises(AIPerfError, match="Every worker failed to start"):
-        await system_controller._start_services()
+    await system_controller._start_services()
 
     assert system_controller._system_state is SystemState.READY
-    system_controller._cancel_profiling.assert_not_awaited()
+    system_controller._cancel_profiling.assert_awaited_once()
+    assert any(
+        "Every worker failed to start" in error.error_details.message
+        for error in system_controller._exit_errors
+    )
     system_controller._check_and_trigger_shutdown.assert_not_awaited()

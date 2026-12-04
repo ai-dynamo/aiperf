@@ -12,6 +12,7 @@ import pytest
 from aiperf.common.control_structs import CommandOk
 from aiperf.common.enums import CommandType
 from aiperf.common.environment import Environment
+from aiperf.common.exceptions import AIPerfError
 from aiperf.common.models import (
     ErrorDetails,
     ExitErrorInfo,
@@ -99,8 +100,20 @@ async def test_signal_unwinds_startup_before_graceful_teardown(
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "failure_order,bootstrap_failure",
+    [
+        ("signal-first", False),
+        ("failure-first", False),
+        ("bootstrap-only", True),
+        ("failure-first", True),
+        ("failure-only", False),
+    ],
+)
 async def test_failure_during_signal_unwind_collects_results_before_stopping(
     system_controller: SystemController,
+    failure_order: str,
+    bootstrap_failure: bool,
 ) -> None:
     entered = asyncio.Event()
     unwinding = asyncio.Event()
@@ -113,8 +126,14 @@ async def test_failure_during_signal_unwind_collects_results_before_stopping(
         finally:
             unwinding.set()
             await release.wait()
+            if bootstrap_failure:
+                raise ValueError("bootstrap failed during unwind")
 
-    system_controller._bootstrap_services = blocked
+    system_controller._is_kubernetes = MagicMock(return_value=True)
+    system_controller._profile_configure_all_services = AsyncMock(return_value=set())
+    system_controller._verify_pods_healthy = AsyncMock()
+    system_controller._wait_for_dispatchable_worker_pods = AsyncMock()
+    system_controller._start_profiling_all_services = blocked
     system_controller._print_cancel_warning = MagicMock()
     system_controller._broadcast_control_command = AsyncMock()
     partial = ProcessRecordsResult(
@@ -149,11 +168,20 @@ async def test_failure_during_signal_unwind_collects_results_before_stopping(
     startup = asyncio.create_task(system_controller._start_services())
     try:
         await asyncio.wait_for(entered.wait(), timeout=20)
-        await system_controller._handle_signal(signal.SIGINT)
-        await asyncio.wait_for(unwinding.wait(), timeout=20)
-        await system_controller._abort_for_required_service_failure(
-            "worker pods failed"
-        )
+        if failure_order in {"failure-first", "failure-only"}:
+            await system_controller._abort_for_required_service_failure(
+                "worker pods failed"
+            )
+            await asyncio.wait_for(unwinding.wait(), timeout=20)
+            if failure_order == "failure-first":
+                await system_controller._handle_signal(signal.SIGINT)
+        else:
+            await system_controller._handle_signal(signal.SIGINT)
+            await asyncio.wait_for(unwinding.wait(), timeout=20)
+            if failure_order == "signal-first":
+                await system_controller._abort_for_required_service_failure(
+                    "worker pods failed"
+                )
         release.set()
         await asyncio.wait_for(startup, timeout=20)
         system_controller._send_control_command_to_all.assert_awaited_once_with(
@@ -162,16 +190,58 @@ async def test_failure_during_signal_unwind_collects_results_before_stopping(
             timeout=Environment.SERVICE.PROFILE_CANCEL_TIMEOUT,
         )
         assert system_controller._profile_results == partial
-        assert any(
-            error.error_details.type == "AIPerfError"
-            and "worker pods failed" in error.error_details.message
-            for error in system_controller._exit_errors
-        )
+        if failure_order != "bootstrap-only":
+            assert any(
+                error.error_details.type == "AIPerfError"
+                and "worker pods failed" in error.error_details.message
+                for error in system_controller._exit_errors
+            )
+        if bootstrap_failure:
+            assert any(
+                error.operation == "startup"
+                and error.error_details.type == "ValueError"
+                and "bootstrap failed during unwind" in error.error_details.message
+                for error in system_controller._exit_errors
+            )
         system_controller.stop.assert_awaited_once()
         system_controller._print_post_benchmark_info_and_metrics.assert_awaited_once()
         system_controller._print_exit_errors_and_log_file.assert_called_once()
     finally:
         release.set()
+        startup.cancel()
+        system_controller._disarm_pod_failure_watcher()
+        await asyncio.gather(startup, return_exceptions=True)
+
+
+@pytest.mark.asyncio
+async def test_service_abort_retains_bootstrap_failure_without_a_signal(
+    system_controller: SystemController,
+) -> None:
+    entered = asyncio.Event()
+
+    async def blocked() -> None:
+        entered.set()
+        try:
+            await asyncio.Event().wait()
+        finally:
+            raise ValueError("bootstrap cleanup failed")
+
+    system_controller._bootstrap_services = blocked
+    startup = asyncio.create_task(system_controller._start_services())
+    try:
+        await asyncio.wait_for(entered.wait(), timeout=20)
+        await system_controller._abort_for_required_service_failure(
+            "worker pods failed"
+        )
+        with pytest.raises(AIPerfError, match="worker pods failed"):
+            await asyncio.wait_for(startup, timeout=20)
+        assert any(
+            error.operation == "startup" and error.error_details.type == "ValueError"
+            for error in system_controller._exit_errors
+        )
+        assert not system_controller._was_cancelled
+        system_controller.stop.assert_not_awaited()
+    finally:
         startup.cancel()
         await asyncio.gather(startup, return_exceptions=True)
 

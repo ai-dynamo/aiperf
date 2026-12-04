@@ -246,6 +246,7 @@ class SystemController(
         self._startup_abort_reason: str | None = None
         self._startup_abort_event = asyncio.Event()
         self._startup_cancel_requested = False
+        self._profiling_start_requested = False
         self._service_startup_task: asyncio.Task | None = None
         # Workers that have ever registered. Kept past reaping, which drops a
         # worker from service_id_map, so a reaped worker is never mistaken for
@@ -560,6 +561,7 @@ class SystemController(
         startup = asyncio.create_task(self._bootstrap_services())
         self._service_startup_task = startup
         aborted = asyncio.create_task(self._startup_abort_event.wait())
+        startup_error: Exception | None = None
         try:
             done, _ = await asyncio.wait(
                 {startup, aborted}, return_when=asyncio.FIRST_COMPLETED
@@ -568,30 +570,55 @@ class SystemController(
                 if startup not in done:
                     self._raise_if_startup_aborted()
                 await startup
+        except Exception as error:
+            startup_error = error
         finally:
             startup.cancel()
             aborted.cancel()
-            await asyncio.gather(startup, aborted, return_exceptions=True)
+            startup_result, _ = await asyncio.gather(
+                startup, aborted, return_exceptions=True
+            )
             self._service_startup_task = None
+            cancel_startup = self._startup_cancel_requested or (
+                self._profiling_start_requested
+                and (
+                    startup_error is not None or self._startup_abort_reason is not None
+                )
+            )
+            if isinstance(startup_result, Exception) and (
+                cancel_startup or startup_result is not startup_error
+            ):
+                self._record_startup_error(startup_result)
 
-        if self._startup_cancel_requested:
+        if cancel_startup:
             if self._startup_abort_reason is not None:
                 # Preserve the failure verdict without skipping cancellation's
                 # RecordsManager flush and partial-result export.
-                self._exit_errors.append(
-                    ExitErrorInfo(
-                        error_details=ErrorDetails.from_exception(
-                            AIPerfError(self._startup_abort_reason)
-                        ),
-                        operation="startup_abort",
-                        service_id=self.id,
-                    )
+                self._record_startup_error(
+                    AIPerfError(self._startup_abort_reason), operation="startup_abort"
                 )
+            elif startup_error is not None and startup_error is not startup_result:
+                self._record_startup_error(startup_error)
             await self._cancel_profiling()
+        elif startup_error is not None:
+            raise startup_error
         else:
+            self._raise_if_startup_aborted()
             # A short run may finish before PROFILE_START acknowledgements arrive.
             # Recheck only after bootstrap is joined, from the lifecycle owner.
             await self._check_and_trigger_shutdown()
+
+    def _record_startup_error(
+        self, error: Exception, *, operation: str = "startup"
+    ) -> None:
+        """Retain startup failures that teardown would otherwise mask."""
+        self._exit_errors.append(
+            ExitErrorInfo(
+                error_details=ErrorDetails.from_exception(error),
+                operation=operation,
+                service_id=self.id,
+            )
+        )
 
     async def _bootstrap_services(self) -> None:
         """Bootstrap the system services.
@@ -677,6 +704,7 @@ class SystemController(
                 self._watch_pod_failure_abort()
             )
         self._raise_if_startup_aborted()
+        self._profiling_start_requested = True
         await self._start_profiling_all_services()
         self._raise_if_startup_aborted()
         await self._set_system_state(SystemState.PROFILING)
