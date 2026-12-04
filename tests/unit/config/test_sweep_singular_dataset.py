@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import copy
 from pathlib import Path
+from typing import Any
 
 import pytest
 import yaml
@@ -45,6 +46,15 @@ def _sweep_data(sweep_type: str, name: str | None = None) -> dict:
             "dimensions": [{"path": path, "kind": "int", "lo": 128, "hi": 2048}],
         }
     return {"schemaVersion": "2.0", "benchmark": benchmark, "sweep": sweep}
+
+
+def _set_sweep_parameters(data: dict, parameters: dict[str, list[Any]]) -> None:
+    if data["sweep"]["type"] in {"grid", "zip"}:
+        data["sweep"]["parameters"] = parameters
+    else:
+        data["sweep"]["dimensions"] = [
+            {"path": path, "choices": choices} for path, choices in parameters.items()
+        ]
 
 
 @pytest.mark.parametrize("sweep_type", ["grid", "zip", "sobol", "latin_hypercube"])
@@ -244,6 +254,85 @@ def test_aliases_of_same_dataset_field_are_rejected(
         expand_sweep(data)
     assert all(path in str(exc.value) for path in paths)
     assert data == original
+
+
+@pytest.mark.parametrize("sweep_type", ["grid", "zip", "sobol", "latin_hypercube"])
+@pytest.mark.parametrize("plural_base", [True, False])
+def test_dataset_rename_cannot_hide_duplicate_field_targets(
+    sweep_type: str, plural_base: bool
+) -> None:
+    """Collision checks must follow the dataset name of each variation."""
+    data = _sweep_data(sweep_type, "eval")
+    if plural_base:
+        data["benchmark"]["datasets"] = [data["benchmark"].pop("dataset")]
+    _set_sweep_parameters(
+        data,
+        {
+            "dataset.name": ["renamed"],
+            "dataset.prompts.osl": [256],
+            "datasets.renamed.prompts.osl": [64],
+        },
+    )
+    original = copy.deepcopy(data)
+    with pytest.raises(ValueError, match="same dataset field"):
+        expand_sweep(data)
+    assert data == original
+
+
+@pytest.mark.parametrize("sweep_type", ["grid", "zip", "sobol", "latin_hypercube"])
+def test_dataset_rename_aliases_cannot_hide_a_second_rename(sweep_type: str) -> None:
+    """A final different name must not conceal two writes to the name field."""
+    data = _sweep_data(sweep_type, "eval")
+    _set_sweep_parameters(
+        data, {"dataset.name": ["renamed"], "datasets.renamed.name": ["again"]}
+    )
+    original = copy.deepcopy(data)
+    with pytest.raises(ValueError, match="same dataset field"):
+        expand_sweep(data)
+    assert data == original
+
+
+@pytest.mark.parametrize("sweep_type", ["grid", "zip"])
+def test_whole_dataset_override_cannot_hide_renamed_aliases(sweep_type: str) -> None:
+    """Replacing the dataset mapping can also change its effective name."""
+    data = _sweep_data(sweep_type, "eval")
+    _set_sweep_parameters(
+        data,
+        {
+            "dataset": [{**data["benchmark"]["dataset"], "name": "renamed"}],
+            "dataset.prompts.osl": [256],
+            "datasets.renamed.prompts.osl": [64],
+        },
+    )
+    original = copy.deepcopy(data)
+    with pytest.raises(ValueError, match="same dataset field"):
+        expand_sweep(data)
+    assert data == original
+
+
+@pytest.mark.parametrize("sweep_type", ["grid", "zip", "sobol", "latin_hypercube"])
+def test_dataset_rename_preserves_mixed_paths_to_distinct_fields(
+    sweep_type: str,
+) -> None:
+    """Renaming remains supported when every swept field is distinct."""
+    data = _sweep_data(sweep_type, "eval")
+    _set_sweep_parameters(
+        data,
+        {
+            "dataset.name": ["renamed"],
+            "dataset.prompts.osl": [256],
+            "datasets.renamed.prompts.isl": [64],
+        },
+    )
+    original = copy.deepcopy(data)
+    plan = build_benchmark_plan(load_config_from_string(yaml.safe_dump(data)))
+    assert data == original
+    for config in plan.configs:
+        dataset = config.datasets[0]
+        assert dataset.name == "renamed"
+        assert dataset.entries == 500
+        assert dataset.prompts.isl.value == 64
+        assert dataset.prompts.osl.value == 256
 
 
 @pytest.mark.parametrize("name", [None, "eval"])

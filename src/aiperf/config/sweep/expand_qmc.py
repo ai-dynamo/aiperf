@@ -128,6 +128,7 @@ def expand_qmc_sweep(
                 _set_nested_value(variant, path, value)
             else:
                 _set_nested_value(body, path, value)
+            _validate_dataset_path_collisions(body, values, changed_path=path)
         if label_format == "kv":
             label = ", ".join(f"{k}={v}" for k, v in values.items())
         else:

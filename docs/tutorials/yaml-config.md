@@ -422,6 +422,9 @@ and `datasets.eval.prompts.osl` for a sole dataset named `eval`; expansion
 rejects these duplicate targets. Mapping-valued overrides are copied for each
 variation, so later child-path overrides cannot change earlier variations or
 the authored parameter values.
+Duplicate-target checks follow dataset renames within each variation, including
+names supplied by whole-dataset overrides. A name change cannot make two paths
+silently overwrite the same field; mixed paths to distinct fields remain valid.
 Scenario overrides using `datasets:` also merge into a singular `dataset:`
 base by dataset name, preserving settings that the scenario does not override.
 

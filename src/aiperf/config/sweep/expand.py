@@ -267,6 +267,9 @@ def _expand_grid_sweep(
                 _set_nested_value(variant, field_path, value)
             else:
                 _set_nested_value(body, field_path, value)
+            _validate_dataset_path_collisions(
+                body, field_names, changed_path=field_path
+            )
             values[field_path] = value
         variant = {k: v for k, v in variant.items() if k != "sweep"}
         label = ", ".join(f"{k}={v}" for k, v in values.items())
@@ -322,6 +325,9 @@ def _expand_zip_sweep(
                 _set_nested_value(variant, field_path, value)
             else:
                 _set_nested_value(body, field_path, value)
+            _validate_dataset_path_collisions(
+                body, field_names, changed_path=field_path
+            )
             values[field_path] = value
         variant = {k: v for k, v in variant.items() if k != "sweep"}
         label = ", ".join(f"{k}={v}" for k, v in values.items())
@@ -542,8 +548,20 @@ def _set_nested_value(data: dict, path: str, value: Any) -> None:
         _raise_traversal_type_error(path, keys, len(keys) - 1, current, descend=False)
 
 
-def _validate_dataset_path_collisions(benchmark: Any, paths: Iterable[str]) -> None:
-    """Reject singular/named spellings that overwrite the same dataset field."""
+def _validate_dataset_path_collisions(
+    benchmark: Any, paths: Iterable[str], *, changed_path: str | None = None
+) -> None:
+    """Reject singular/named spellings that overwrite the same dataset field.
+
+    Recheck name and whole-dataset assignments because they can change
+    which canonical paths resolve to the singular shorthand.
+    """
+    if (
+        changed_path is not None
+        and changed_path not in {"dataset", "datasets"}
+        and not changed_path.endswith(".name")
+    ):
+        return
     if not isinstance(benchmark, dict):
         return
     normalized = benchmark.copy()
