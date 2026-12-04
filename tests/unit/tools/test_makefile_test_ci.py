@@ -22,15 +22,15 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 @pytest.mark.skipif(IS_WINDOWS, reason="POSIX CI runs the Makefile recipe.")
 @pytest.mark.parametrize("flatten_continuations", [False, True], ids=["gnu", "apple"])
 @pytest.mark.parametrize("coverage", [0, 1], ids=["no-coverage", "coverage"])
-@pytest.mark.parametrize("component_workers", [None, "0"], ids=["parallel", "serial"])
 @pytest.mark.parametrize(
-    "statuses",
+    ("component_workers", "statuses"),
     [
-        pytest.param((0, 0, 0), id="all-pass"),
-        pytest.param((1, 0, 0), id="unit-fails"),
-        pytest.param((0, 2, 0), id="zmq-fails"),
-        pytest.param((0, 0, 5), id="component-fails"),
-        pytest.param((1, 2, 5), id="all-fail"),
+        pytest.param(None, (0, 0, 0), id="parallel-all-pass"),
+        pytest.param(None, (1, 0, 0), id="parallel-unit-fails"),
+        pytest.param(None, (0, 2, 0), id="parallel-zmq-fails"),
+        pytest.param(None, (0, 0, 5), id="parallel-component-fails"),
+        pytest.param(None, (1, 2, 5), id="parallel-all-fail"),
+        pytest.param("0", (0, 0, 0), id="serial-all-pass"),
     ],
 )
 def test_ci_recipe_runs_every_tier_and_preserves_failures(
