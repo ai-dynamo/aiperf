@@ -53,6 +53,7 @@ async def test_parse_matches_orjson(document: str, as_bytes: bool) -> None:
     [
         param('[1,]', id="trailing-comma"),
         param('{"é":1,\r\n"x":}', id="coordinates"),
+        param('{"é":1,\r\n"x":}'.encode(), id="bytes-coordinates"),
         param('["\\ud800"]', id="escaped-high-surrogate"),
         param('["\\udc00"]', id="escaped-low-surrogate"),
         param('[1e400]', id="infinite-number"),
