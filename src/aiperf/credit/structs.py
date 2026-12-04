@@ -97,7 +97,7 @@ class Credit(
     """Per-request generation limit override.
 
     Agentic replay uses this for warmup priming requests so they prefill the
-    recorded context but decode only one token. It is intentionally attached
+    recorded context but decode only a few tokens. It is intentionally attached
     to the credit rather than the dataset turn so profiling retains the
     recorded output limit.
     """
