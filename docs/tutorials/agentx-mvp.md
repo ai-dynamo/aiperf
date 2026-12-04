@@ -582,7 +582,7 @@ larger of the benchmark grace period and `min(duration, 300s)` unless
 still on the wire when that limit is reached, AIPerf cancels them and the run
 fails with `Accelerated warmup drain timed out before all wire requests
 returned`. Raise `--agentic-warmup-grace-period` (or pass `inf`) if your
-server is slow to drain deep one-token warmup requests.
+server is slow to drain deep short-output (10-token) warmup requests.
 
 #### Optional cache-pressure warmup
 
