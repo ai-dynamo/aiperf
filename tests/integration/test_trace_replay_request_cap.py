@@ -127,7 +127,7 @@ class TestTraceReplayRequestCap:
                     },
                 ]
             )
-            + b"\n"
+            + b"\n",
         )
         url, wire = wire_server
         limit = f"--request-count {cap}" if cap is not None else ""
