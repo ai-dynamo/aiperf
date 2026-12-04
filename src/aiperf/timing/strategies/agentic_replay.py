@@ -62,12 +62,13 @@ import time
 import uuid
 from collections import Counter, deque
 from collections.abc import Awaitable, Callable
+from functools import partial
 from typing import TYPE_CHECKING
 
 from msgspec.structs import replace as _struct_replace
 
 from aiperf.common.constants import MILLIS_PER_SECOND
-from aiperf.common.enums import CacheBustTarget, CreditPhase
+from aiperf.common.enums import CacheBustScope, CacheBustTarget, CreditPhase
 from aiperf.common.environment import Environment
 from aiperf.common.mixins import AIPerfLoggerMixin
 from aiperf.common.scenario.base import TrajectoryWarmupFailedError
@@ -758,7 +759,10 @@ class AgenticReplayStrategy(AIPerfLoggerMixin):
                 session = self.conversation_source.session_for_state(state)
                 self._correlation_to_lane[session.x_correlation_id] = lane
                 self._mint_marker_for_session(
-                    session.effective_root_correlation_id, state.conversation_id, lane
+                    session.effective_root_correlation_id,
+                    state.conversation_id,
+                    lane,
+                    root_trace_id=trajectory.conversation_id,
                 )
                 turn = self._build_turn_for_session(session, warm_index)
                 lead_ms: float | None = None
@@ -922,6 +926,7 @@ class AgenticReplayStrategy(AIPerfLoggerMixin):
                 state.root_correlation_id or state.x_correlation_id,
                 state.conversation_id,
                 lane,
+                root_trace_id=trajectory.conversation_id,
             )
 
         if self.branch_orchestrator is not None:
@@ -1982,6 +1987,7 @@ class AgenticReplayStrategy(AIPerfLoggerMixin):
                 state.root_correlation_id or state.x_correlation_id,
                 state.conversation_id,
                 lane,
+                root_trace_id=trajectory.conversation_id,
             )
 
         dispatchable = [s for s in snapshot.states if not s.waiting_on_children]
@@ -2199,7 +2205,12 @@ class AgenticReplayStrategy(AIPerfLoggerMixin):
         return _struct_replace(base, **updates)
 
     def _mint_marker_for_session(
-        self, root_correlation_id: str, conversation_id: str, trajectory_index: int
+        self,
+        root_correlation_id: str,
+        conversation_id: str,
+        trajectory_index: int,
+        *,
+        root_trace_id: str | None = None,
     ) -> str | None:
         """Mint (or reuse) the cache-bust marker for a session's trajectory TREE.
 
@@ -2217,8 +2228,20 @@ class AgenticReplayStrategy(AIPerfLoggerMixin):
         The ledger survives the WARMUP -> PROFILING boundary (strategies are
         constructed fresh per phase), so a tree continuing across the boundary
         keeps its marker (idempotent reuse) while fresh trees draw a new pass.
+
+        Under RUN scope a fresh tree instead takes the next play index of its
+        root trace. ``root_trace_id`` names that trace when ``conversation_id``
+        is a tree member's id (snapshot states); it defaults to
+        ``conversation_id`` for callers that already pass the root.
         """
         from aiperf.timing.strategies.cache_bust import resolve_tree_marker
+
+        source = self.conversation_source
+        run_scope_mint = (
+            partial(source.mint_run_scope_marker, root_trace_id or conversation_id)
+            if source.cache_bust_scope == CacheBustScope.RUN
+            else None
+        )
 
         return resolve_tree_marker(
             self._cache_bust_ledger,
@@ -2227,6 +2250,7 @@ class AgenticReplayStrategy(AIPerfLoggerMixin):
             trajectory_index=trajectory_index,
             conversation_id=conversation_id,
             target=self._cache_bust_target,
+            run_scope_mint=run_scope_mint,
         )
 
     def record_warmup_failure(self, trace_id: str) -> None:

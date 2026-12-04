@@ -6,7 +6,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from aiperf.common.enums import CacheBustTarget
+from aiperf.common.enums import CacheBustScope, CacheBustTarget
 from aiperf.timing.strategies.cache_bust import (
     WARMUP_ISOLATION_MARKER,
     build_cache_bust_marker,
@@ -252,3 +252,53 @@ def test_rid_digest_returns_marker_digest(target):
 @pytest.mark.parametrize("marker", [None, WARMUP_ISOLATION_MARKER, "no marker"])
 def test_rid_digest_without_rid_marker_returns_none(marker):
     assert rid_digest(marker) is None
+
+
+def test_play_scope_digest_is_unchanged():
+    """Golden: sha256("bench-1:2:3:trace_a")[:12]. The default scope must keep
+    emitting the digests it always has."""
+    marker = build_cache_bust_marker(
+        "bench-1", 2, 3, "trace_a", target=CacheBustTarget.SYSTEM_PREFIX
+    )
+    assert marker == "[rid:8cb79b17e203]\n\n"
+    assert marker == build_cache_bust_marker(
+        "bench-1",
+        2,
+        3,
+        "trace_a",
+        target=CacheBustTarget.SYSTEM_PREFIX,
+        scope=CacheBustScope.PLAY,
+    )
+
+
+def test_run_scope_digest_covers_only_key_and_play_index():
+    """Golden: sha256("key:1")[:12]; lane and trace id do not enter the hash."""
+
+    def run_marker(key: str, play: int, lane: int, trace: str) -> str | None:
+        return build_cache_bust_marker(
+            key,
+            play,
+            lane,
+            trace,
+            target=CacheBustTarget.FIRST_TURN_SUFFIX,
+            scope=CacheBustScope.RUN,
+        )
+
+    assert run_marker("key", 1, 0, "trace_a") == "\n\n[rid:bd24723ab694]"
+    assert run_marker("key", 1, 7, "trace_b") == run_marker("key", 1, 0, "trace_a")
+    assert run_marker("key", 2, 0, "trace_a") != run_marker("key", 1, 0, "trace_a")
+    assert run_marker("other", 1, 0, "trace_a") != run_marker("key", 1, 0, "trace_a")
+
+
+@pytest.mark.parametrize(
+    "target,expected",
+    [
+        (CacheBustTarget.NONE, None),
+        (CacheBustTarget.WARMUP_ISOLATION_SYSTEM, WARMUP_ISOLATION_MARKER),
+    ],
+)
+def test_run_scope_leaves_non_rid_targets_alone(target, expected):
+    marker = build_cache_bust_marker(
+        "key", 0, 0, "", target=target, scope=CacheBustScope.RUN
+    )
+    assert marker == expected

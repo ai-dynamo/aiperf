@@ -18,7 +18,11 @@ Terminology:
 import uuid
 from dataclasses import dataclass
 
-from aiperf.common.enums import CacheBustTarget, ConversationBranchMode
+from aiperf.common.enums import (
+    CacheBustScope,
+    CacheBustTarget,
+    ConversationBranchMode,
+)
 from aiperf.common.models import ConversationMetadata, DatasetMetadata, TurnMetadata
 from aiperf.credit.structs import Credit, TurnToSend
 from aiperf.dataset.protocols import DatasetSamplingStrategyProtocol
@@ -168,6 +172,10 @@ class ConversationSource:
     Generates unique x_correlation_id per session for sticky routing.
     """
 
+    # Class-level default so sources built through ``__new__`` in tests still
+    # report a scope.
+    _cache_bust_scope: CacheBustScope = CacheBustScope.PLAY
+
     def __init__(
         self,
         dataset_metadata: DatasetMetadata,
@@ -175,12 +183,19 @@ class ConversationSource:
         *,
         benchmark_id: str = "unknown",
         cache_bust_target: CacheBustTarget = CacheBustTarget.NONE,
+        cache_bust_scope: CacheBustScope = CacheBustScope.PLAY,
     ) -> None:
         """Initialize conversation source."""
         self._dataset_metadata = dataset_metadata
         self._dataset_sampler = dataset_sampler
         self._benchmark_id = benchmark_id
         self._cache_bust_target = cache_bust_target
+        self._cache_bust_scope = cache_bust_scope
+        # RUN scope only. The key lives here and nowhere else: a new source (one
+        # per run) means new markers, and every mint site goes through
+        # ``mint_run_scope_marker`` so they all hash the same key.
+        self._cache_bust_run_key = uuid.uuid4().hex
+        self._play_counts: dict[str, int] = {}
         self._cache_bust_pass = 0
         self._cache_bust_markers: dict[str, str | None] = {}
         self._metadata_lookup: dict[str, ConversationMetadata] = {
@@ -214,6 +229,10 @@ class ConversationSource:
         """
         if self._cache_bust_target == CacheBustTarget.NONE:
             return None
+        if self._cache_bust_scope == CacheBustScope.RUN:
+            # No stored-marker lookup: a caller-named correlation id that comes
+            # back (fixed schedule per phase, user ids restarting) is a new play.
+            return self.mint_run_scope_marker(conversation_id or x_correlation_id)
         if x_correlation_id in self._cache_bust_markers:
             return self._cache_bust_markers[x_correlation_id]
         marker = build_cache_bust_marker(
@@ -227,6 +246,29 @@ class ConversationSource:
         if retain:
             self._cache_bust_markers[x_correlation_id] = marker
         return marker
+
+    @property
+    def cache_bust_scope(self) -> CacheBustScope:
+        """Which plays share one RID marker."""
+        return self._cache_bust_scope
+
+    def mint_run_scope_marker(self, conversation_id: str) -> str | None:
+        """Count one play of ``conversation_id`` and mint its RUN-scope marker.
+
+        The n-th play of every conversation in this run gets the same marker, so
+        a replayed conversation never lands under its earlier marker. Agentic
+        trees pass their root trace id; DAG SPAWN children pass their own id.
+        """
+        play_index = self._play_counts.get(conversation_id, 0)
+        self._play_counts[conversation_id] = play_index + 1
+        return build_cache_bust_marker(
+            self._cache_bust_run_key,
+            play_index,
+            0,
+            "",
+            target=self._cache_bust_target,
+            scope=CacheBustScope.RUN,
+        )
 
     def release_marker_for_correlation_id(self, correlation_id: str) -> None:
         """Drop a retained marker once its session reaches a terminal credit."""

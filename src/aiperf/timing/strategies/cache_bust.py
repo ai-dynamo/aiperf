@@ -2,9 +2,15 @@
 # SPDX-License-Identifier: Apache-2.0
 """Deterministic per-conversation cache-bust marker builder.
 
-Same (benchmark_id, recycle_pass, trajectory_index, trace_id) always yields
-the same digest - reproducible across reruns. Position controls whitespace
-placement, not the digest itself.
+Under ``CacheBustScope.PLAY`` (default) the same (benchmark_id, recycle_pass,
+trajectory_index, trace_id) always yields the same digest. Digests reproduce
+across reruns only where ``benchmark_id`` is stable (the CR name on Kubernetes);
+a local run draws a fresh uuid. Position controls whitespace placement, not the
+digest itself.
+
+Under ``CacheBustScope.RUN`` the digest covers only (run_key, play_index): every
+conversation's n-th play in a run shares one marker, a replay always lands under
+a new one, and each run mints a new key (see ``ConversationSource``).
 
 ``trace_id`` is part of the digest because ``recycle_pass`` counts per trace:
 without it, a lane recycling from one trace to another would repeat the same
@@ -15,9 +21,10 @@ exact cross-play warming the marker exists to defeat.
 
 import hashlib
 import re
+from collections.abc import Callable
 from typing import Protocol
 
-from aiperf.common.enums import CacheBustTarget
+from aiperf.common.enums import CacheBustScope, CacheBustTarget
 
 _DIGEST_LEN = 12  # 12 hex chars = 48 bits, ample for in-run uniqueness
 _RID_MARKER = re.compile(r"\[rid:([0-9a-f]+)\]")
@@ -58,6 +65,7 @@ def resolve_tree_marker(
     trajectory_index: int,
     conversation_id: str,
     target: CacheBustTarget,
+    run_scope_mint: Callable[[], str | None] | None = None,
 ) -> str | None:
     """Resolve the cache-bust marker for a trajectory TREE, idempotently.
 
@@ -73,6 +81,10 @@ def resolve_tree_marker(
     ``root_correlation_id``) and ``recycle_pass`` (dict keyed by base trace id).
     Returns ``None`` when cache-bust is disabled, recording the ``None`` so callers
     can look it up unconditionally.
+
+    ``run_scope_mint`` is set under ``CacheBustScope.RUN``: a fresh tree mints
+    through it (the source's per-root-trace play count) and ``recycle_pass`` is
+    left alone. Reuse of a stored marker is the same under both scopes.
     """
     existing = ledger.session_marker.get(root_correlation_id, _UNSET)
     if existing is not _UNSET:
@@ -80,6 +92,10 @@ def resolve_tree_marker(
     if target == CacheBustTarget.NONE:
         ledger.session_marker[root_correlation_id] = None
         return None
+    if run_scope_mint is not None:
+        marker = run_scope_mint()
+        ledger.session_marker[root_correlation_id] = marker
+        return marker
     base = base_trace_id(conversation_id)
     new_pass = ledger.recycle_pass.get(base, -1) + 1
     ledger.recycle_pass[base] = new_pass
@@ -101,8 +117,13 @@ def build_cache_bust_marker(
     trace_id: str,
     *,
     target: CacheBustTarget,
+    scope: CacheBustScope = CacheBustScope.PLAY,
 ) -> str | None:
     """Render the marker text for the given inputs and target position.
+
+    Under ``CacheBustScope.RUN`` the digest covers only ``benchmark_id`` (the
+    run key) and ``recycle_pass`` (the play index); ``trajectory_index`` and
+    ``trace_id`` are ignored.
 
     Two paths depending on ``target``:
 
@@ -127,7 +148,10 @@ def build_cache_bust_marker(
     if target in WARMUP_ISOLATION_TARGETS:
         return WARMUP_ISOLATION_MARKER
 
-    unique_str = f"{benchmark_id}:{recycle_pass}:{trajectory_index}:{trace_id}"
+    if scope == CacheBustScope.RUN:
+        unique_str = f"{benchmark_id}:{recycle_pass}"
+    else:
+        unique_str = f"{benchmark_id}:{recycle_pass}:{trajectory_index}:{trace_id}"
     digest = hashlib.sha256(unique_str.encode()).hexdigest()[:_DIGEST_LEN]
     rid = f"[rid:{digest}]"
 

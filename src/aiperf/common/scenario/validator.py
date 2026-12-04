@@ -24,6 +24,7 @@ from typing import TYPE_CHECKING, Any
 
 from aiperf.common.aiperf_logger import AIPerfLogger
 from aiperf.common.constants import DEFAULT_BENCHMARK_GRACE_PERIOD_SECONDS
+from aiperf.common.enums import CacheBustScope
 from aiperf.common.scenario.base import (
     ScenarioLockError,
     ScenarioOutcome,
@@ -540,6 +541,21 @@ def _apply_require_cache_bust(
     if spec.require_cache_bust is None:
         return
     cache_bust_cfg = _resolve_cache_bust_config(run)
+    scope = run.cfg.get_cache_bust_scope()
+    if scope == CacheBustScope.RUN:
+        # The scenario pins its target so that no play warms another's
+        # boilerplate; run scope shares a marker across plays of one index.
+        violations.append(
+            ScenarioViolation(
+                flag="--cache-bust-scope",
+                current_value=str(scope),
+                required_value=str(CacheBustScope.PLAY),
+                message=(
+                    f"scenario {spec.name!r} requires cache_bust.scope="
+                    f"{CacheBustScope.PLAY}; got {scope}"
+                ),
+            )
+        )
     actual = run.cfg.get_cache_bust_target()
     if actual == spec.require_cache_bust:
         applied.append("cache_bust")

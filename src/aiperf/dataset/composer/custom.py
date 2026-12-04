@@ -8,7 +8,11 @@ from typing import TYPE_CHECKING, Any
 
 import orjson
 
-from aiperf.common.enums import ConversationContextMode, DatasetFormat
+from aiperf.common.enums import (
+    CacheBustScope,
+    ConversationContextMode,
+    DatasetFormat,
+)
 from aiperf.common.models import Conversation
 from aiperf.common.record_files import (
     first_record,
@@ -19,6 +23,7 @@ from aiperf.common.record_files import (
 from aiperf.common.tokenizer import Tokenizer
 from aiperf.common.utils import load_json_str, open_text_maybe_gzip
 from aiperf.config.dataset import FileDataset
+from aiperf.config.dataset.content import RUN_SCOPE_RANDOM_POOL_ERROR
 from aiperf.dataset.composer.base import BaseDatasetComposer
 from aiperf.dataset.loader.base_loader import BaseLoader
 from aiperf.dataset.remote.service import local_path_for
@@ -88,6 +93,12 @@ class CustomDatasetComposer(BaseDatasetComposer):
                 "weka_nested_timestamp_basis (--weka-nested-timestamp-basis) "
                 f"only applies to Weka traces; resolved format is {dataset_type}."
             )
+
+        if (
+            dataset_type == CustomDatasetType.RANDOM_POOL
+            and self._file_dataset.cache_bust.scope == CacheBustScope.RUN
+        ):
+            raise ValueError(RUN_SCOPE_RANDOM_POOL_ERROR)
 
         # Validate synthesis options are only used with mooncake_trace
         self._validate_synthesis_config(dataset_type)
