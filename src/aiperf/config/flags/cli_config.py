@@ -1121,13 +1121,15 @@ class CLIConfig(BaseConfig):
             description="The total number of conversations to issue during benchmarking, "
             "including from ordinary file datasets.\n"
             "Each conversation represents a single request session between client and server.\n"
-            "For synthetic mode and custom random_pool datasets, also determines the "
-            "number of unique conversations to generate for the dataset pool. "
+            "When --num-dataset-entries is not explicitly set, also determines the "
+            "number of unique conversations to generate for synthetic and custom random_pool datasets, "
+            "and limits Weka source selection to that many eligible traces. "
+            "An explicit --num-dataset-entries overrides this dataset-size fallback. "
             "Generated conversations are reused until benchmarking is complete. "
             "Pass a comma-separated list (e.g. `--num-conversations 50,100,200`) to sweep over "
             "session-bounded run lengths; the converter promotes the list to a sweep on "
             "phases.profiling.sessions before AIPerfConfig validation. The synthetic dataset "
-            "pool is sized to max(list) so every variation has its full unique-session set.",
+            "pool is sized to max(list) unless --num-dataset-entries is explicitly set.",
         ),
         BeforeValidator(parse_int_or_int_list),
         CLIParameter(
