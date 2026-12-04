@@ -22,6 +22,7 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 @pytest.mark.skipif(IS_WINDOWS, reason="POSIX CI runs the Makefile recipe.")
 @pytest.mark.parametrize("flatten_continuations", [False, True], ids=["gnu", "apple"])
 @pytest.mark.parametrize("coverage", [0, 1], ids=["no-coverage", "coverage"])
+@pytest.mark.parametrize("component_workers", [None, "0"], ids=["parallel", "serial"])
 @pytest.mark.parametrize(
     "statuses",
     [
@@ -36,6 +37,7 @@ def test_ci_recipe_runs_every_tier_and_preserves_failures(
     tmp_path: Path,
     flatten_continuations: bool,
     coverage: int,
+    component_workers: str | None,
     statuses: tuple[int, int, int],
 ) -> None:
     """Apple make removes continued newlines before passing recipes to bash."""
@@ -76,6 +78,11 @@ def test_ci_recipe_runs_every_tier_and_preserves_failures(
             "activate_venv=:",
             f"COV={coverage}",
             "args=--fake-option=value",
+            *(
+                [f"COMPONENT_TEST_WORKERS={component_workers}"]
+                if component_workers is not None
+                else []
+            ),
         ],
         cwd=REPO_ROOT,
         env=env,
@@ -100,6 +107,8 @@ def test_ci_recipe_runs_every_tier_and_preserves_failures(
     calls = [orjson.loads(line) for line in calls_path.read_text().splitlines()]
     assert [call[0] for call in calls] == tiers
     assert "tests/ui" in calls[0]
+    assert calls[0][calls[0].index("-n") + 1] == "auto"
+    assert calls[2][calls[2].index("-n") + 1] == (component_workers or "auto")
     assert result.returncode == sum(statuses), result.stdout + result.stderr
     assert "Running zmq real-transport tests" in result.stdout
     assert "Running component integration tests" in result.stdout
