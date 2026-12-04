@@ -99,7 +99,13 @@ heartbeats during large loads. Public dataset composer construction and trace
 prompt-generator setup also run in background threads. The incremental HF
 conversation, instruction, ASR, MMVU, and MT-Bench converters advance one row at a
 time off-loop, checking the accepted-conversation cap before fetching another row. Media codecs, cache reads/writes, parsing, synchronous
-conversion, and public composer finalization also run off-loop. HTTP and async
+conversion, and public composer finalization also run off-loop. Large ShareGPT
+JSON documents and H-CUA manifests use one short-lived parser process because
+orjson holds the GIL while parsing. Small inputs stay bounded in a thread; larger
+inputs and parsed scalar/container values cross process boundaries in bounded
+chunks, preserving native JSON values and decode errors. Process startup and an
+additional parsed graph add preparation cost and memory. Cancellation stops and
+joins the owned parser and removes its private input file. HTTP and async
 file operations retain their asynchronous interfaces on the event loop.
 Cancelling these incremental converters schedules no further reads; an already
 pending thread may finish its current read, whose result is discarded. Trace

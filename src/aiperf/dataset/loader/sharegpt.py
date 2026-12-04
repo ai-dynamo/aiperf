@@ -10,7 +10,7 @@ from aiperf.common import random_generator as rng
 from aiperf.common.enums import ModelSelectionStrategy
 from aiperf.common.models import Conversation, Text, Turn
 from aiperf.common.tokenizer import Tokenizer
-from aiperf.common.utils import load_json_str
+from aiperf.dataset.json_parse import load_json_document
 from aiperf.dataset.loader.base_public_dataset import BasePublicDatasetLoader
 from aiperf.plugin.enums import DatasetSamplingStrategy
 
@@ -82,7 +82,7 @@ class ShareGPTLoader(BasePublicDatasetLoader):
         loaded_dataset = await self._load_dataset(
             headers={"Accept": "application/json"}
         )
-        return await asyncio.to_thread(load_json_str, loaded_dataset)
+        return await load_json_document(loaded_dataset)
 
     async def convert_to_conversations(
         self, dataset: dict[str, Any]

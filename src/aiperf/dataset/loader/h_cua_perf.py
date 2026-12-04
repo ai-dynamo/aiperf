@@ -15,6 +15,7 @@ from aiperf.common.enums import ConversationContextMode
 from aiperf.common.exceptions import DatasetLoaderError
 from aiperf.common.models import Conversation
 from aiperf.dataset.generator.prompt import PromptGenerator
+from aiperf.dataset.json_parse import load_json_document
 from aiperf.dataset.loader.base_hf_dataset import BaseHFDatasetLoader
 from aiperf.dataset.loader.h_cua_perf_processing import (
     HCuaPerfFilters,
@@ -118,7 +119,9 @@ class HCuaPerfDatasetLoader(BaseHFDatasetLoader):
         manifest, trace = (await super().load_dataset())["dataset"]
         loop = asyncio.get_running_loop()
         try:
-            meta, plan = await asyncio.to_thread(self._read_selection, manifest)
+            raw_manifest = await asyncio.to_thread(manifest.read_bytes)
+            meta = await load_json_document(raw_manifest)
+            plan = await asyncio.to_thread(self._select_plan, meta)
             session_turns = meta["session_turns"]
             await loop.run_in_executor(None, self._verify_trace, meta, trace)
             records = await loop.run_in_executor(None, self._read_records, trace, plan)
@@ -135,13 +138,12 @@ class HCuaPerfDatasetLoader(BaseHFDatasetLoader):
         )
         return data
 
-    def _read_selection(self, manifest: Path) -> tuple[dict[str, Any], dict[str, int]]:
-        meta = orjson.loads(manifest.read_bytes())
+    def _select_plan(self, meta: dict[str, Any]) -> dict[str, int]:
         plan = select_trace_lengths(
             self.filters, meta["session_turns"], first_n=self._explicit_entries()
         )
         self._warn_if_selection_exceeds_memory(meta, plan)
-        return meta, plan
+        return plan
 
     def _verify_trace(self, meta: dict[str, Any], trace: Path) -> None:
         """The Hub cache persists across runs, so a mismatch is fixed by downloading again."""

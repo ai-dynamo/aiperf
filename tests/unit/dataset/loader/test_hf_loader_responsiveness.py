@@ -23,9 +23,9 @@ from pytest import param
 
 from aiperf.common.control_structs import Heartbeat
 from aiperf.config.flags.cli_config import CLIConfig
+from aiperf.dataset import json_parse
 from aiperf.dataset.composer.public import PublicDatasetComposer
 from aiperf.dataset.dataset_manager import DatasetManager
-from aiperf.dataset.loader import sharegpt as sharegpt_module
 from aiperf.dataset.loader import spec_bench as spec_bench_module
 from aiperf.dataset.loader.base_hf_dataset import BaseHFDatasetLoader
 from aiperf.dataset.loader.h_cua_perf import HCuaPerfDatasetLoader
@@ -466,20 +466,20 @@ async def test_lazy_hf_iterator_preserves_original_error(
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("kind", ["sharegpt", "specbench"])
-async def test_public_json_parsing_allows_heartbeats(
+async def test_public_small_json_parsing_allows_heartbeats(
     manager: DatasetManager,
     kind: str,
     assert_threaded_stage: Callable,
     monkeypatch: pytest.MonkeyPatch,
     mock_tokenizer_cls: type,
 ) -> None:
-    """Parse real downloaded JSON outside the HTTP/event-loop owner."""
+    """Small bounded JSON calls remain outside the HTTP/event-loop owner."""
     if kind == "sharegpt":
         loader = ShareGPTLoader(
             run=manager.run, tokenizer=mock_tokenizer_cls.from_pretrained("test-model")
         )
         payload = '[{"conversations":[{"value":"NVIDIA question"}]}]'
-        target, method = sharegpt_module, "load_json_str"
+        target, method = json_parse, "load_json_str"
     else:
         loader = SpecBenchLoader(run=manager.run)
         payload = '{"turns":["NVIDIA question"]}\n'
