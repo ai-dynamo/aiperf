@@ -37,7 +37,6 @@ from tests.unit.conftest import make_run_from_cli
 
 @pytest.fixture(params=[ComposerType.CUSTOM, ComposerType.SYNTHETIC])
 def composer_type(request: pytest.FixtureRequest) -> ComposerType:
-    """Exercise both synchronous composer routes."""
     return request.param
 
 
