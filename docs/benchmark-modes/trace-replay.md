@@ -102,7 +102,7 @@ For every fixed-schedule dataset, the default request total comes from the loade
 
 The exported `input_config` preserves the resolved input: `phases.profiling.requests` is `null` when the request limit was omitted, and contains the explicit limit when supplied. Observed successful and errored requests are reported by the export's `request_count` and `error_request_count` metrics; the loaded dataset determines the runtime total. Plot metadata uses observed successful plus errored requests when the input has no request bound.
 
-BurstGPT rows with invalid timestamps or non-positive/invalid token counts are skipped. At most ten warnings identify their CSV lines and validation reasons, followed by one summary of all invalid rows and suppressed warnings. A file with no replayable rows fails before any benchmark request is sent.
+BurstGPT rows with invalid timestamps, invalid token counts, non-positive request tokens, or negative response tokens are skipped. Recorded failed requests with zero response tokens retain their arrival and replay with one output token. At most ten warnings identify their CSV lines and validation reasons, followed by one summary of all invalid rows and suppressed warnings. A file with no replayable rows fails before any benchmark request is sent.
 
 Several other formats also carry timing somewhere a first-record probe cannot see — `sagemaker_data_capture` nests it under `eventMetadata`, `burst_gpt_trace` enforces a `Timestamp` column, and `tracelab` derives a submission time per round from `timing_events[]`. Fixed-schedule **validation** accepts all of these by type, so `--fixed-schedule` works with them. Auto-promotion does not yet cover them, so for those formats pass `--fixed-schedule` explicitly.
 

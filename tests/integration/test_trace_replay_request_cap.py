@@ -70,7 +70,7 @@ async def wire_server(
 @pytest.mark.integration
 @pytest.mark.asyncio
 class TestTraceReplayRequestCap:
-    @pytest.mark.parametrize("cap,expected", [(None, 3), (2, 2)])
+    @pytest.mark.parametrize("cap,expected", [(None, 4), (2, 2)])
     async def test_burst_gpt_cap_counts_loaded_requests_on_wire(
         self,
         cli: AIPerfCLI,
@@ -83,7 +83,8 @@ class TestTraceReplayRequestCap:
             {"Timestamp": i / 100, "Request tokens": 8, "Response tokens": 4}
             for i in range(3)
         ]
-        rows.insert(1, {"Timestamp": 0, "Request tokens": 8, "Response tokens": 0})
+        rows.insert(1, {"Timestamp": 0.005, "Request tokens": 8, "Response tokens": 0})
+        rows.append({"Timestamp": 0.03, "Request tokens": 8, "Response tokens": -1})
         trace = create_burst_gpt_csv_file(tmp_path, rows)
         trace = trace.rename(tmp_path / "author's trace.csv")
         url, wire = wire_server
@@ -95,7 +96,11 @@ class TestTraceReplayRequestCap:
             "--workers-max 1 --export-level raw --ui simple",
             timeout=120,
         )
-        assert len(_wire_records(wire)) == expected
+        requests = _wire_records(wire)
+        assert len(requests) == expected
+        assert sorted(request["max_tokens"] for request in requests) == [1] + [4] * (
+            expected - 1
+        )
         assert result.request_count == expected
         assert result.raw_records is not None
         assert len(result.raw_records) == expected
@@ -224,7 +229,7 @@ class TestTraceReplayRequestCap:
                 {
                     "Timestamp": 0,
                     "Request tokens": 8,
-                    "Response tokens": 4 if case == "zero_cap" else 0,
+                    "Response tokens": 4 if case == "zero_cap" else -1,
                 }
             ]
         )

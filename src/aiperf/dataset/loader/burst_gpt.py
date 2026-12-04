@@ -72,8 +72,10 @@ class BurstGPTTraceDatasetLoader(BaseTraceDatasetLoader[BurstGPTTrace]):
                 count = int(row[column])
             except (KeyError, TypeError, ValueError):
                 raise ValueError(f"{column} must be an integer") from None
-            if count <= 0:
-                raise ValueError(f"{column} must be positive")
+            if column == "Request tokens" and count <= 0:
+                raise ValueError("Request tokens must be positive")
+            if column == "Response tokens" and count < 0:
+                raise ValueError("Response tokens must be non-negative")
             counts.append(count)
 
         return BurstGPTTrace(
@@ -101,6 +103,7 @@ class BurstGPTTraceDatasetLoader(BaseTraceDatasetLoader[BurstGPTTrace]):
         self._skipped_traces = 0
         self._skipped_max_isl = 0
         self._capped_max_osl = 0
+        self._floored_zero_osl = 0
         # BurstGPT overrides the base load_dataset (CSV, not JSONL records), so it
         # must set up the per-file hash_id scope itself (clears the prompt cache
         # and reseeds the corpus RNG with this file's trace_id) the same way
@@ -133,6 +136,14 @@ class BurstGPTTraceDatasetLoader(BaseTraceDatasetLoader[BurstGPTTrace]):
                 if not self._filter_and_cap_trace(trace):
                     continue
 
+                # The upstream files with failures record failed requests as
+                # Response tokens = 0, but Turn.max_tokens requires >= 1. Keep
+                # the arrival and replay it with one output token. Counted after
+                # filtering so skipped rows do not inflate the summary.
+                if trace.output_length < 1:
+                    trace.output_length = 1
+                    self._floored_zero_osl += 1
+
                 items.append(trace)
 
         if invalid_rows:
@@ -147,8 +158,9 @@ class BurstGPTTraceDatasetLoader(BaseTraceDatasetLoader[BurstGPTTrace]):
                 raise DatasetLoaderError(self._everything_filtered_message())
             raise DatasetLoaderError(
                 f"No replayable BurstGPT rows in '{self.filename}': "
-                f"{invalid_rows} invalid rows; token counts must be positive "
-                "integers and timestamps must be finite numbers."
+                f"{invalid_rows} invalid rows; request tokens must be positive "
+                "integers, response tokens must be non-negative integers, "
+                "and timestamps must be finite numbers."
             )
 
         data = self._group_traces(items)
@@ -170,6 +182,11 @@ class BurstGPTTraceDatasetLoader(BaseTraceDatasetLoader[BurstGPTTrace]):
         # is reflected in the summary (matches the base order).
         data = self._cap_grouped_traces_max_osl(data)
         self._log_filtering_summary()
+        if self._floored_zero_osl > 0:
+            self.info(
+                f"Floored {self._floored_zero_osl:,} traces with Response tokens=0 "
+                f"(failed requests) to an output_length of 1"
+            )
 
         return data
 
