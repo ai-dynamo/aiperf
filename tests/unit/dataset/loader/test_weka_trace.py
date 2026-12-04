@@ -659,10 +659,39 @@ def test_trace_model_rewritten_to_configured_model_zero(monkeypatch):
             assert t.model == "override-model"
 
 
-def test_orphaned_subagent_is_dropped_when_preceding_turn_filtered(monkeypatch):
+def test_orphaned_subagent_is_dropped_when_preceding_turn_filtered(
+    tmp_path, monkeypatch
+):
     # Raise the bar so BOTH parent turns in one_subagent.json get filtered (in=200, in=400).
+    # A second small trace keeps the dataset sendable; with nothing left at all
+    # the loader raises instead (see test_max_isl_filtering_every_request_raises).
+    import shutil
+
+    shutil.copy(FIXTURES / "one_subagent.json", tmp_path / "one_subagent.json")
+    keep = {
+        "id": "keep",
+        "models": ["claude-opus-4-5-20251101"],
+        "block_size": 64,
+        "hash_id_scope": "local",
+        "requests": [
+            {
+                "t": 0.0,
+                "type": "n",
+                "model": "claude-opus-4-5-20251101",
+                "in": 40,
+                "out": 5,
+                "hash_ids": [],
+                "input_types": ["text"],
+                "output_types": ["text"],
+                "stop": "end_turn",
+                "api_time": 1.0,
+                "think_time": 0.0,
+            }
+        ],
+    }
+    (tmp_path / "keep.json").write_text(json.dumps(keep))
     uc = _mk_user_config(max_isl=50)
-    loader = WekaTraceLoader(filename=str(FIXTURES / "one_subagent.json"), run=uc)
+    loader = WekaTraceLoader(filename=str(tmp_path), run=uc)
     _stub_prompt_generator_for_reconstructor(loader)
     loader._tokenizer_name = "t"
     loader._trust_remote_code = False

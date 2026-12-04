@@ -127,12 +127,45 @@ def test_max_isl_equals_input_length_keeps_request(tmp_path, monkeypatch):
 
 def test_max_isl_one_less_than_input_length_drops_request(tmp_path, monkeypatch):
     """`max_isl == input_length - 1` filters the request out."""
-    data = _base_trace([_normal(0.0, 100, 10, [1, 2])])
+    data = _base_trace([_normal(0.0, 50, 10, [1]), _normal(1.0, 100, 10, [1, 2])])
     path = _write_trace(tmp_path, data)
     uc = _mk_user_config(max_isl=99)
     loader = _make_loader(path, uc, monkeypatch)
     convs = loader.convert_to_conversations(loader.load_dataset())
-    assert len(convs[0].turns) == 0
+    assert len(convs[0].turns) == 1
+
+
+def test_max_isl_filtering_every_request_raises(tmp_path, monkeypatch):
+    """A trace whose every top-level request exceeds max_isl raises naming the flag
+    instead of reconstructing a zero-turn conversation."""
+    data = _base_trace(
+        [_normal(0.0, 100, 10, [1, 2]), _normal(1.0, 200, 10, [1, 2, 3])]
+    )
+    path = _write_trace(tmp_path, data)
+    uc = _mk_user_config(max_isl=99)
+    loader = _make_loader(path, uc, monkeypatch)
+    with pytest.raises(ValueError, match="2 over max_isl of 99.*--synthesis-max-isl"):
+        loader.convert_to_conversations(loader.load_dataset())
+
+
+def test_max_isl_does_not_raise_while_another_trace_survives(tmp_path, monkeypatch):
+    """The all-filtered error is dataset-wide: one trace losing every request to
+    max_isl is fine while another trace still has a turn to send."""
+    _write_trace(
+        tmp_path,
+        _base_trace([_normal(0.0, 500, 10, [1])], trace_id="drop"),
+        "drop.json",
+    )
+    _write_trace(
+        tmp_path, _base_trace([_normal(0.0, 50, 10, [1])], trace_id="keep"), "keep.json"
+    )
+    uc = _mk_user_config(max_isl=100)
+    loader = _make_loader(tmp_path, uc, monkeypatch)
+    convs = {
+        c.session_id: c for c in loader.convert_to_conversations(loader.load_dataset())
+    }
+    assert len(convs["keep"].turns) == 1
+    assert len(convs["drop"].turns) == 0
 
 
 def test_max_context_length_drops_trace_with_oversized_subagent(tmp_path, monkeypatch):
@@ -375,12 +408,22 @@ def test_subagent_inner_max_tokens_not_capped_by_max_osl(tmp_path, monkeypatch):
 
 def test_orphan_child_pruned_when_all_parents_filtered(tmp_path, monkeypatch):
     """When max_isl filters every parent turn, both the branch and the orphaned child conversation are dropped."""
+    # A small second trace keeps the dataset sendable; with nothing left at all
+    # the loader raises (test_max_isl_filtering_every_request_raises).
+    (tmp_path / "one_subagent.json").write_bytes(
+        (FIXTURES / "one_subagent.json").read_bytes()
+    )
+    _write_trace(
+        tmp_path, _base_trace([_normal(0.0, 40, 5, [])], trace_id="keep"), "keep.json"
+    )
     uc = _mk_user_config(max_isl=50)  # filters both in=200 and in=400
-    loader = _make_loader(FIXTURES / "one_subagent.json", uc, monkeypatch)
+    loader = _make_loader(tmp_path, uc, monkeypatch)
     convs = loader.convert_to_conversations(loader.load_dataset())
     session_ids = {c.session_id for c in convs}
-    assert session_ids == {"trace_sa"}, f"unexpected conversations: {session_ids}"
-    parent = convs[0]
+    assert session_ids == {"trace_sa", "keep"}, (
+        f"unexpected conversations: {session_ids}"
+    )
+    parent = next(c for c in convs if c.session_id == "trace_sa")
     assert parent.turns == []
     assert parent.branches == []
 
