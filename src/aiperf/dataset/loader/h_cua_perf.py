@@ -118,12 +118,8 @@ class HCuaPerfDatasetLoader(BaseHFDatasetLoader):
         manifest, trace = (await super().load_dataset())["dataset"]
         loop = asyncio.get_running_loop()
         try:
-            meta = orjson.loads(manifest.read_bytes())
+            meta, plan = await asyncio.to_thread(self._read_selection, manifest)
             session_turns = meta["session_turns"]
-            plan = select_trace_lengths(
-                self.filters, session_turns, first_n=self._explicit_entries()
-            )
-            self._warn_if_selection_exceeds_memory(meta, plan)
             await loop.run_in_executor(None, self._verify_trace, meta, trace)
             records = await loop.run_in_executor(None, self._read_records, trace, plan)
         except (KeyError, ValueError, zstandard.ZstdError) as e:
@@ -138,6 +134,14 @@ class HCuaPerfDatasetLoader(BaseHFDatasetLoader):
             f"({len(records):,} requests) from {self.hf_dataset_name}"
         )
         return data
+
+    def _read_selection(self, manifest: Path) -> tuple[dict[str, Any], dict[str, int]]:
+        meta = orjson.loads(manifest.read_bytes())
+        plan = select_trace_lengths(
+            self.filters, meta["session_turns"], first_n=self._explicit_entries()
+        )
+        self._warn_if_selection_exceeds_memory(meta, plan)
+        return meta, plan
 
     def _verify_trace(self, meta: dict[str, Any], trace: Path) -> None:
         """The Hub cache persists across runs, so a mismatch is fixed by downloading again."""

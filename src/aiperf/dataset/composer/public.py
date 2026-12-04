@@ -56,12 +56,14 @@ class PublicDatasetComposer(BaseDatasetComposer):
         data = await loader.load_dataset()
         conversations = await loader.convert_to_conversations(data)
 
+        await asyncio.to_thread(self._finalize_dataset, conversations)
+        return conversations
+
+    def _finalize_dataset(self, conversations: list[Conversation]) -> None:
         for conversation in conversations:
             for turn in conversation.turns:
                 self._finalize_turn(turn)
-
         self._finalize_conversations(conversations)
-        return conversations
 
     def _build_loader_kwargs(
         self, dataset_type: PublicDatasetType, loader_class: type

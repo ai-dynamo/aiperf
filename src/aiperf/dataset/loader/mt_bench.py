@@ -38,16 +38,9 @@ class MTBenchDatasetLoader(BaseHFDatasetLoader):
         dataset = data["dataset"]
         conversations: list[Conversation] = []
         skipped = 0
-        max_conversations = self._max_conversations()
 
         column_validated = False
-        for row in dataset:
-            if (
-                max_conversations is not None
-                and len(conversations) >= max_conversations
-            ):
-                break
-
+        async for row in self._iter_dataset_rows(dataset, conversations):
             if not column_validated:
                 column_validated = True
                 if self.PROMPT_COLUMN not in row:

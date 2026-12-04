@@ -8,7 +8,8 @@ import base64
 import io
 import mimetypes
 from abc import abstractmethod
-from typing import TYPE_CHECKING, Any
+from collections.abc import AsyncIterator, Iterable
+from typing import TYPE_CHECKING, Any, cast
 
 from PIL import Image as PILImage
 
@@ -83,6 +84,25 @@ class BaseHFDatasetLoader(BasePublicDatasetLoader):
             streaming=self.streaming,
             **revision,
         )
+
+    async def _iter_dataset_rows(
+        self,
+        dataset: Iterable[dict[str, Any]],
+        conversations: list[Conversation],
+    ) -> AsyncIterator[dict[str, Any]]:
+        """Advance lazy HF reads off-loop, stopping before the next capped row.
+
+        Only one read is in flight. Cancellation may let that read finish, but
+        schedules no later reads and does not close an executing generator.
+        """
+        maximum = self._max_conversations()
+        iterator = await asyncio.to_thread(iter, dataset)
+        exhausted = object()
+        while maximum is None or len(conversations) < maximum:
+            row = await asyncio.to_thread(next, iterator, exhausted)
+            if row is exhausted:
+                return
+            yield cast(dict[str, Any], row)
 
     def _pil_to_image(self, pil_image: PILImage.Image) -> Image:
         """Convert a PIL Image to an AIPerf Image with a base64 JPEG data URL."""

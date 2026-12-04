@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from typing import TYPE_CHECKING, Any
 
 from aiperf.common.exceptions import DatasetLoaderError
@@ -61,16 +62,9 @@ class HFInstructionResponseDatasetLoader(BaseHFDatasetLoader):
         dataset = data["dataset"]
         conversations = []
         skipped = 0
-        max_conversations = self._max_conversations()
 
         column_validated = False
-        for row in dataset:
-            if (
-                max_conversations is not None
-                and len(conversations) >= max_conversations
-            ):
-                break
-
+        async for row in self._iter_dataset_rows(dataset, conversations):
             if not column_validated:
                 column_validated = True
                 if self.prompt_template is None and self.prompt_column not in row:
@@ -90,17 +84,19 @@ class HFInstructionResponseDatasetLoader(BaseHFDatasetLoader):
                 continue
 
             images = (
-                self._extract_images(row, self.image_column)
+                await asyncio.to_thread(self._extract_images, row, self.image_column)
                 if self.image_column
                 else []
             )
             videos = (
-                self._extract_videos(row, self.video_column)
+                await asyncio.to_thread(self._extract_videos, row, self.video_column)
                 if self.video_column
                 else []
             )
             audios: list[Audio] = (
-                self._extract_audio(row, self.audio_column) if self.audio_column else []
+                await asyncio.to_thread(self._extract_audio, row, self.audio_column)
+                if self.audio_column
+                else []
             )
 
             conversations.append(

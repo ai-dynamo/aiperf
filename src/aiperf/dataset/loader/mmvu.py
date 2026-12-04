@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from typing import TYPE_CHECKING, Any
 
 from aiperf.common.models import Conversation, Text, Turn
@@ -56,21 +57,16 @@ class MMVUDatasetLoader(BaseHFDatasetLoader):
         dataset = data["dataset"]
         conversations = []
         skipped = 0
-        max_conversations = self._max_conversations()
 
-        for row in dataset:
-            if (
-                max_conversations is not None
-                and len(conversations) >= max_conversations
-            ):
-                break
-
+        async for row in self._iter_dataset_rows(dataset, conversations):
             prompt = self._format_prompt(row)
             if not prompt:
                 skipped += 1
                 continue
 
-            videos = self._extract_videos(row, self.video_column)
+            videos = await asyncio.to_thread(
+                self._extract_videos, row, self.video_column
+            )
             if not videos:
                 self.warning(
                     f"Row has no video in column '{self.video_column}' — skipping."

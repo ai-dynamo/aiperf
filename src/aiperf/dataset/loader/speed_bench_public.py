@@ -296,11 +296,12 @@ class SpeedBenchPublicLoader(BasePublicDatasetLoader):
 
     async def load_dataset(self) -> dict[str, Any]:
         """Return resolved rows, resolving and caching the config if needed."""
+        return await asyncio.to_thread(self._load_resolved_dataset)
+
+    def _load_resolved_dataset(self) -> dict[str, Any]:
         source = self.cache_path
         if not source.exists():
-            await asyncio.get_running_loop().run_in_executor(
-                None, self.resolve_config, self.config
-            )
+            self.resolve_config(self.config)
             source = self.cache_path
         else:
             # Validate a pre-existing cache for the same reason preflight does:
@@ -501,6 +502,9 @@ class SpeedBenchPublicLoader(BasePublicDatasetLoader):
         Raises:
             DatasetLoaderError: If the category matches no rows.
         """
+        return await asyncio.to_thread(self._convert_to_conversations, data)
+
+    def _convert_to_conversations(self, data: dict[str, Any]) -> list[Conversation]:
         conversations: list[Conversation] = []
         total = 0
 
