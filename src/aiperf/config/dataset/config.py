@@ -523,7 +523,8 @@ class FileDataset(SystemPromptMixin, EndOnTruncationMixin):
             default=None,
             description="Output sequence length to apply when records do not specify one. "
             "Can be a fixed integer or {mean, stddev} distribution. "
-            "Per-line `output_length` values in the file always take precedence.",
+            "Per-line `output_length` values in single-turn or nested-turn records "
+            "always take precedence. Random-pool records do not support `output_length`.",
         ),
     ]
 
