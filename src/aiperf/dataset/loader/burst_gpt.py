@@ -146,22 +146,7 @@ class BurstGPTTraceDatasetLoader(BaseTraceDatasetLoader[BurstGPTTrace]):
 
                 items.append(trace)
 
-        if invalid_rows:
-            detailed_rows = min(invalid_rows, self._MAX_INVALID_ROW_WARNINGS)
-            self.warning(
-                "Skipped invalid BurstGPT rows: "
-                f"skipped_rows={invalid_rows}, detailed_rows={detailed_rows}, "
-                f"suppressed_rows={invalid_rows - detailed_rows}"
-            )
-        if not items:
-            if self._skipped_traces or self._skipped_max_isl:
-                raise DatasetLoaderError(self._everything_filtered_message())
-            raise DatasetLoaderError(
-                f"No replayable BurstGPT rows in '{self.filename}': "
-                f"{invalid_rows} invalid rows; request tokens must be positive "
-                "integers, response tokens must be non-negative integers, "
-                "and timestamps must be finite numbers."
-            )
+        self._validate_loaded_rows(items, invalid_rows)
 
         data = self._group_traces(items)
         self.debug(
@@ -189,6 +174,27 @@ class BurstGPTTraceDatasetLoader(BaseTraceDatasetLoader[BurstGPTTrace]):
             )
 
         return data
+
+    def _validate_loaded_rows(
+        self, items: list[BurstGPTTrace], invalid_rows: int
+    ) -> None:
+        """Summarize malformed rows and reject an empty replay workload."""
+        if invalid_rows:
+            detailed_rows = min(invalid_rows, self._MAX_INVALID_ROW_WARNINGS)
+            self.warning(
+                "Skipped invalid BurstGPT rows: "
+                f"skipped_rows={invalid_rows}, detailed_rows={detailed_rows}, "
+                f"suppressed_rows={invalid_rows - detailed_rows}"
+            )
+        if not items:
+            if self._skipped_traces or self._skipped_max_isl:
+                raise DatasetLoaderError(self._everything_filtered_message())
+            raise DatasetLoaderError(
+                f"No replayable BurstGPT rows in '{self.filename}': "
+                f"{invalid_rows} invalid rows; request tokens must be positive "
+                "integers, response tokens must be non-negative integers, "
+                "and timestamps must be finite numbers."
+            )
 
     # ------------------------------------------------------------------
     # Synthesis hooks
