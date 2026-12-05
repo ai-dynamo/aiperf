@@ -426,6 +426,25 @@ The `parameters:` keys are dot-paths into the `benchmark:` body. For phase lists
 - `phases.profiling.rate` → the phase named `profiling`, or the unique profiling-kind phase when unambiguous
 - `datasets.default.prompts.isl` → the dataset named `default` (the singular `dataset:` shorthand auto-names it `default`)
 
+Dataset sweep paths work with both `dataset:` and `datasets:`. If the singular
+dataset has an explicit `name`, use that name in the path, for example
+`datasets.eval.prompts.isl` for `dataset: {name: eval, ...}`.
+Sobol and Latin hypercube sweeps can combine singular `dataset.*` paths with
+named `datasets.<name>.*` paths in either dimension order. With a `datasets:`
+base containing exactly one entry, `dataset.*` paths target that entry,
+regardless of its name. With multiple datasets, use `datasets.<name>.*` paths;
+singular paths raise an error instead of choosing a dataset implicitly.
+Do not sweep both spellings of the same field, such as `dataset.prompts.osl`
+and `datasets.eval.prompts.osl` for a sole dataset named `eval`; expansion
+rejects these duplicate targets. Mapping-valued overrides are copied for each
+variation, so later child-path overrides cannot change earlier variations or
+the authored parameter values.
+Duplicate-target checks follow dataset renames within each variation, including
+names supplied by whole-dataset overrides. A name change cannot make two paths
+silently overwrite the same field; mixed paths to distinct fields remain valid.
+Scenario overrides using `datasets:` also merge into a singular `dataset:`
+base by dataset name, preserving settings that the scenario does not override.
+
 The 12 most-swept phase fields also have bare-name sugar: `concurrency`, `prefill_concurrency`, `rate`, `requests`, `duration`, `sessions`, `users`, `smoothness`, `grace_period`, `concurrency_ramp`, `prefill_ramp`, `rate_ramp`. Each expands to `phases.profiling.<name>` and must still resolve unambiguously. The two forms are equivalent — see [Bare-Name Aliases](sweeps.md#bare-name-aliases-for-common-phase-fields).
 
 Other sweep modes available in YAML:
