@@ -635,6 +635,10 @@ relative spacing. With
 `--trace-idle-gap-cap-seconds S`, a per-trajectory watchdog covers initial
 future work and restarts when the last in-flight request across the root and
 all descendant streams completes.
+With the cap set, AIPerf places each trajectory's first request evenly across
+the first `S` seconds, in recorded order, so trajectories whose first request
+is more than `S` seconds away are not all released together when the cap
+expires. Timing within each trajectory is unchanged.
 If that tree remains idle for `S` seconds, AIPerf uniformly advances only its
 pending timers; dataset timestamps, relative timer spacing, request order, and
 spawn/join gates remain unchanged. If every request completes while future

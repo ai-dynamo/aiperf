@@ -2080,6 +2080,83 @@ async def test_profiling_globally_anchors_earliest_request_preserving_spacing():
 
 
 @pytest.mark.asyncio
+async def test_profiling_staggers_first_requests_evenly_across_the_idle_cap():
+    """With a 300s per-trace idle cap, first requests recorded 30s/60s/900s apart fire at 0s/100s/200s: evenly across the cap, in recorded order, instead of the 900s lane being released by the cap at 300s."""
+    lanes = (("trace_0", 30_000.0), ("trace_1", 60_000.0), ("trace_2", 900_000.0))
+    ds = DatasetMetadata(
+        conversations=[
+            ConversationMetadata(
+                conversation_id=conversation_id,
+                turns=[TurnMetadata(timestamp_ms=offset_ms)],
+            )
+            for conversation_id, offset_ms in lanes
+        ],
+        sampling_strategy=DatasetSamplingStrategy.SEQUENTIAL,
+    )
+    src = TrajectorySource.__new__(TrajectorySource)
+    src._dataset_metadata = ds
+    src._dataset_sampler = MagicMock()
+    src._metadata_lookup = {c.conversation_id: c for c in ds.conversations}
+    src.trajectories = [
+        Trajectory(
+            conversation_id=conversation_id,
+            start_turn_index=0,
+            snapshot=TrajectorySnapshot(
+                t_star_ms=0.0,
+                states=(
+                    ConversationState(
+                        conversation_id=conversation_id,
+                        x_correlation_id=f"root-{conversation_id}",
+                        next_turn_index=0,
+                        next_dispatch_offset_ms=offset_ms,
+                    ),
+                ),
+            ),
+        )
+        for conversation_id, offset_ms in lanes
+    ]
+
+    issued: list[str] = []
+
+    async def capture(turn):
+        issued.append(turn.conversation_id)
+        return True
+
+    issuer = AsyncMock()
+    issuer.issue_credit.side_effect = capture
+    scheduled: list[tuple[float, object]] = []
+    scheduler = MagicMock()
+    scheduler.schedule_later.side_effect = (
+        lambda delay, coro, **_kwargs: scheduled.append((delay, coro))
+    )
+    cfg = MagicMock()
+    cfg.phase = CreditPhase.PROFILING
+    cfg.concurrency = len(lanes)
+    cfg.finite_replay = False
+    strategy = AgenticReplayStrategy(
+        config=cfg,
+        conversation_source=src,
+        scheduler=scheduler,
+        stop_checker=MagicMock(),
+        credit_issuer=issuer,
+        lifecycle=MagicMock(),
+    )
+    strategy._trace_idle_gap_cap_seconds = 300.0
+
+    await strategy.setup_phase()
+    await strategy.execute_phase()
+
+    assert issued == ["trace_0"]
+    assert [delay for delay, _ in scheduled] == [
+        pytest.approx(100.0),
+        pytest.approx(200.0),
+    ]
+    for _, coro in scheduled:
+        await coro
+    assert issued == ["trace_0", "trace_1", "trace_2"]
+
+
+@pytest.mark.asyncio
 async def test_profiling_gated_parent_not_dispatched_child_profiles():
     """A parent gated on a child join at t* is not dispatched in PROFILING: its join is seeded, the blocking child profiles its remaining turns, and the gate stays registered through the warmup barrier."""
     ds = DatasetMetadata(
