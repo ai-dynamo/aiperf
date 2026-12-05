@@ -4,6 +4,7 @@
 
 import asyncio
 import threading
+from types import SimpleNamespace
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -11,6 +12,7 @@ import pytest
 
 from aiperf.common.enums import PromptCorpus
 from aiperf.common.exceptions import DatasetLoaderError
+from aiperf.dataset.loader.base_hf_dataset import BaseHFDatasetLoader
 from aiperf.dataset.loader.semianalysis_cc_traces_weka import (
     SemiAnalysisCCTracesWekaLoader,
 )
@@ -189,6 +191,71 @@ class TestConstructorWiring:
         assert loader.hf_dataset_name == _NO_SUBAGENTS_HF_DATASET_NAME
         assert loader.hf_split == "train"
 
+    async def test_hub_commit_is_pinned_for_loading(
+        self, loader: SemiAnalysisCCTracesWekaLoader
+    ) -> None:
+        with (
+            patch("huggingface_hub.HfApi") as api,
+            patch.object(BaseHFDatasetLoader, "_load_hf_dataset") as load,
+        ):
+            api.return_value.dataset_info.return_value.sha = "a" * 40
+
+            def load_pinned_dataset() -> SimpleNamespace:
+                assert loader.hf_revision == "a" * 40
+                return SimpleNamespace(
+                    cache_files=[{"filename": f"/cache/{'a' * 40}/data.arrow"}]
+                )
+
+            load.side_effect = load_pinned_dataset
+            loader._load_hf_dataset()
+
+        assert loader.hf_revision == "a" * 40
+        assert loader.source_hf_commit == "a" * 40
+        api.return_value.dataset_info.assert_called_once_with(
+            loader.hf_dataset_name, revision=None, timeout=10
+        )
+        load.assert_called_once_with()
+
+    async def test_cached_fallback_does_not_claim_a_different_hub_commit(
+        self, loader: SemiAnalysisCCTracesWekaLoader
+    ) -> None:
+        with (
+            patch("huggingface_hub.HfApi") as api,
+            patch.object(BaseHFDatasetLoader, "_load_hf_dataset") as load,
+        ):
+            api.return_value.dataset_info.return_value.sha = "b" * 40
+
+            def load_pinned_dataset() -> SimpleNamespace:
+                assert loader.hf_revision == "b" * 40
+                return SimpleNamespace(
+                    cache_files=[{"filename": f"/cache/{'a' * 40}/data.arrow"}]
+                )
+
+            load.side_effect = load_pinned_dataset
+            loader._load_hf_dataset()
+
+        assert loader.hf_revision == "b" * 40
+        assert loader.source_hf_commit is None
+
+    async def test_cache_root_named_for_commit_does_not_confirm_cached_revision(
+        self, loader: SemiAnalysisCCTracesWekaLoader
+    ) -> None:
+        with (
+            patch("huggingface_hub.HfApi") as api,
+            patch.object(BaseHFDatasetLoader, "_load_hf_dataset") as load,
+        ):
+            api.return_value.dataset_info.return_value.sha = "b" * 40
+            load.return_value = SimpleNamespace(
+                cache_files=[
+                    {
+                        "filename": f"/cache/{'b' * 40}/repo/default/0.0.0/{'a' * 40}/data.arrow"
+                    }
+                ]
+            )
+            loader._load_hf_dataset()
+
+        assert loader.source_hf_commit is None
+
 
 # Row validation: load_dataset
 
@@ -212,6 +279,21 @@ class TestLoadDatasetRowValidation:
             assert len(traces) == 1
             assert isinstance(traces[0], WekaTrace)
             assert traces[0].id == trace_id
+
+    async def test_source_digest_tracks_validated_rows_before_selection(
+        self, loader: SemiAnalysisCCTracesWekaLoader
+    ) -> None:
+        rows = [_make_trace_dict("a"), _make_trace_dict("b")]
+        loader._validate_rows(rows)
+        original = loader.source_sha256
+        assert original is not None and len(original) == 64
+
+        loader._validate_rows(rows)
+        assert loader.source_sha256 == original
+
+        rows[1]["requests"][0]["in"] = 11
+        loader._validate_rows(rows)
+        assert loader.source_sha256 != original
 
     async def test_empty_dataset_returns_empty_dict(
         self, loader: SemiAnalysisCCTracesWekaLoader
