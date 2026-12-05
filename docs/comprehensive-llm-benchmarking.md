@@ -944,7 +944,7 @@ Generate visualizations from your profiling results with the `aiperf plot` comma
 aiperf plot
 
 # Generate plots from specific directories
-aiperf plot --paths ./run1 ./run2
+aiperf plot --paths ./run1 --paths ./run2
 
 # Launch interactive dashboard
 aiperf plot --dashboard
