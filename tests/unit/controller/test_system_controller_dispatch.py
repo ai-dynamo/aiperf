@@ -653,6 +653,35 @@ async def test_finalize_artifacts_excludes_reaped_processors(controller) -> None
     assert targeted == ["rp-1"]
 
 
+def test_live_service_ids_excludes_exited_local_workers(controller) -> None:
+    """Invariant I3: a worker whose process exited is not a fan-out target.
+
+    The registration-wait reaper drops it from the process list without
+    recording it in ``_reaped_service_ids``, so ``service_id_map`` alone still
+    lists it until the heartbeat watchdog catches up.
+    """
+    controller.service_manager.service_id_map = {
+        sid: ServiceRunInfo(
+            service_id=sid,
+            service_type=service_type,
+            registration_status=ServiceRegistrationStatus.REGISTERED,
+        )
+        for sid, service_type in (
+            ("timing", ServiceType.TIMING_MANAGER),
+            ("worker_alive", ServiceType.WORKER),
+            ("worker_dead", ServiceType.WORKER),
+        )
+    }
+    controller.service_manager.spawned_worker_ids.return_value = frozenset(
+        {"worker_alive", "worker_dead"}
+    )
+    controller.service_manager.live_worker_ids.return_value = frozenset(
+        {"worker_alive"}
+    )
+
+    assert controller._live_service_ids() == ["timing", "worker_alive"]
+
+
 def test_parse_responses_for_errors_ignores_preexisting_exit_errors(
     controller,
 ) -> None:
