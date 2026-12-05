@@ -18,6 +18,7 @@ from aiperf.dataset.generator.prompt import PromptGenerator
 from aiperf.dataset.loader.base_hf_dataset import BaseHFDatasetLoader
 from aiperf.dataset.loader.h_cua_perf_processing import (
     HCuaPerfFilters,
+    count_trace_screenshots,
     iter_selected_records,
     memory_shortfall,
     open_dataset,
@@ -108,6 +109,11 @@ class HCuaPerfDatasetLoader(BaseHFDatasetLoader):
             return None
         return getattr(dataset, "entries", None)
 
+    def _count_screenshots(self, trace: Path) -> dict[str, list[int]]:
+        with open_dataset(trace) as lines:
+            records = (orjson.loads(line) for line in lines if line.strip())
+            return count_trace_screenshots(records)
+
     def _read_records(self, trace: Path, plan: dict[str, int]) -> list[dict[str, Any]]:
         with open_dataset(trace) as lines:
             records = (orjson.loads(line) for line in lines if line.strip())
@@ -120,11 +126,21 @@ class HCuaPerfDatasetLoader(BaseHFDatasetLoader):
         try:
             meta = orjson.loads(manifest.read_bytes())
             session_turns = meta["session_turns"]
+            screenshots = None
+            if self.filters.max_trace_screenshots is not None:
+                await loop.run_in_executor(None, self._verify_trace, meta, trace)
+                screenshots = await loop.run_in_executor(
+                    None, self._count_screenshots, trace
+                )
             plan = select_trace_lengths(
-                self.filters, session_turns, first_n=self._explicit_entries()
+                self.filters,
+                session_turns,
+                first_n=self._explicit_entries(),
+                screenshots=screenshots,
             )
             self._warn_if_selection_exceeds_memory(meta, plan)
-            await loop.run_in_executor(None, self._verify_trace, meta, trace)
+            if screenshots is None:
+                await loop.run_in_executor(None, self._verify_trace, meta, trace)
             records = await loop.run_in_executor(None, self._read_records, trace, plan)
         except (KeyError, ValueError, zstandard.ZstdError) as e:
             raise DatasetLoaderError(f"{self.tag}: {e}") from e
