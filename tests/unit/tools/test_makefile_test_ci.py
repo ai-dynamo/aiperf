@@ -46,6 +46,7 @@ def test_ci_recipe_runs_every_tier_and_preserves_failures(
     if make is None or bash is None:
         pytest.skip("The POSIX recipe requires make and bash.")
 
+    (tmp_path / "Makefile").write_bytes((REPO_ROOT / "Makefile").read_bytes())
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
     calls_path = tmp_path / "calls.jsonl"
@@ -92,7 +93,7 @@ def test_ci_recipe_runs_every_tier_and_preserves_failures(
                 else []
             ),
         ],
-        cwd=REPO_ROOT,
+        cwd=tmp_path,
         env=env,
         capture_output=True,
         text=True,
@@ -105,7 +106,7 @@ def test_ci_recipe_runs_every_tier_and_preserves_failures(
         recipe = recipe.replace("\\\n", "")
     result = subprocess.run(
         [bash, "-c", recipe],
-        cwd=REPO_ROOT,
+        cwd=tmp_path,
         env=env,
         capture_output=True,
         text=True,
