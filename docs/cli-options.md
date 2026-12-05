@@ -1357,6 +1357,18 @@ AGENTIC_REPLAY only: upper bound (inclusive) on the random start position within
 <br/>_Constraints: ≥ 0.0, ≤ 1.0_
 <br/>_Default: `0.75`_
 
+#### `--trajectory-start-weighting` `<str>`
+
+AGENTIC_REPLAY only: how the lanes the run starts with weight the traces they draw. 'none' (default) takes the next trace from the dataset sampler, whatever its length. 'request-count' draws each trace in proportion to its eligible start turns. 'output-tokens' draws each trace in proportion to the recorded output tokens of those turns, an estimate of the time lanes spend on it, so traces that take longer to replay hold more of the starting lanes, as in a long run. Both draw with replacement and need a cache-bust target or --allow-dataset-wrap. The start turn inside the trace stays uniform. Lanes started later always take the next trace from the sampler, from its first turn.
+
+**Choices:**
+
+| | | |
+|-------|:-------:|-------------|
+| `none` | _default_ | No weighting: each starting lane takes the next trace from the dataset sampler, whatever its length. |
+| `request-count` |  | Each starting lane draws a trace with probability proportional to its eligible start turns (about its request count), with replacement: every eligible start turn of the dataset is equally likely. Exact when every turn takes as long. Needs no recorded output length. |
+| `output-tokens` |  | Each starting lane draws a trace with probability proportional to the recorded output tokens of its eligible start turns, with replacement. Output length stands for the time a turn holds its lane, so traces whose turns generate more hold more of the starting lanes, as in a long run. Needs a recorded output length on every turn. |
+
 #### `--burst-phase-starts`
 
 AGENTIC_REPLAY only: collapse the WARMUP-start and PROFILING-start dispatches into synchronized bursts instead of preserving recorded spacing. By default (False), WARMUP requests are aligned globally so every trajectory reaches t* together. PROFILING subtracts one phase-wide minimum from every first request offset: the earliest request starts immediately and all other trajectories retain their recorded spacing. Pass --burst-phase-starts to subtract a separate minimum per lane, making every lane start immediately. Subsequent inter-turn delays are timing-faithful in either mode.
@@ -3038,6 +3050,18 @@ AGENTIC_REPLAY only: upper bound (inclusive) on the random start position within
 <br/>_Constraints: ≥ 0.0, ≤ 1.0_
 <br/>_Default: `0.75`_
 
+#### `--trajectory-start-weighting` `<str>`
+
+AGENTIC_REPLAY only: how the lanes the run starts with weight the traces they draw. 'none' (default) takes the next trace from the dataset sampler, whatever its length. 'request-count' draws each trace in proportion to its eligible start turns. 'output-tokens' draws each trace in proportion to the recorded output tokens of those turns, an estimate of the time lanes spend on it, so traces that take longer to replay hold more of the starting lanes, as in a long run. Both draw with replacement and need a cache-bust target or --allow-dataset-wrap. The start turn inside the trace stays uniform. Lanes started later always take the next trace from the sampler, from its first turn.
+
+**Choices:**
+
+| | | |
+|-------|:-------:|-------------|
+| `none` | _default_ | No weighting: each starting lane takes the next trace from the dataset sampler, whatever its length. |
+| `request-count` |  | Each starting lane draws a trace with probability proportional to its eligible start turns (about its request count), with replacement: every eligible start turn of the dataset is equally likely. Exact when every turn takes as long. Needs no recorded output length. |
+| `output-tokens` |  | Each starting lane draws a trace with probability proportional to the recorded output tokens of its eligible start turns, with replacement. Output length stands for the time a turn holds its lane, so traces whose turns generate more hold more of the starting lanes, as in a long run. Needs a recorded output length on every turn. |
+
 #### `--burst-phase-starts`
 
 AGENTIC_REPLAY only: collapse the WARMUP-start and PROFILING-start dispatches into synchronized bursts instead of preserving recorded spacing. By default (False), WARMUP requests are aligned globally so every trajectory reaches t* together. PROFILING subtracts one phase-wide minimum from every first request offset: the earliest request starts immediately and all other trajectories retain their recorded spacing. Pass --burst-phase-starts to subtract a separate minimum per lane, making every lane start immediately. Subsequent inter-turn delays are timing-faithful in either mode.
@@ -4713,6 +4737,18 @@ AGENTIC_REPLAY only: lower bound (inclusive) on the random start position within
 AGENTIC_REPLAY only: upper bound (inclusive) on the random start position within each trajectory, expressed as a fraction of the trace's total turn count. The effective per-trace ceiling is min(int(max_ratio * n), n - 2) so at least one profile turn remains after warmup.
 <br/>_Constraints: ≥ 0.0, ≤ 1.0_
 <br/>_Default: `0.75`_
+
+#### `--trajectory-start-weighting` `<str>`
+
+AGENTIC_REPLAY only: how the lanes the run starts with weight the traces they draw. 'none' (default) takes the next trace from the dataset sampler, whatever its length. 'request-count' draws each trace in proportion to its eligible start turns. 'output-tokens' draws each trace in proportion to the recorded output tokens of those turns, an estimate of the time lanes spend on it, so traces that take longer to replay hold more of the starting lanes, as in a long run. Both draw with replacement and need a cache-bust target or --allow-dataset-wrap. The start turn inside the trace stays uniform. Lanes started later always take the next trace from the sampler, from its first turn.
+
+**Choices:**
+
+| | | |
+|-------|:-------:|-------------|
+| `none` | _default_ | No weighting: each starting lane takes the next trace from the dataset sampler, whatever its length. |
+| `request-count` |  | Each starting lane draws a trace with probability proportional to its eligible start turns (about its request count), with replacement: every eligible start turn of the dataset is equally likely. Exact when every turn takes as long. Needs no recorded output length. |
+| `output-tokens` |  | Each starting lane draws a trace with probability proportional to the recorded output tokens of its eligible start turns, with replacement. Output length stands for the time a turn holds its lane, so traces whose turns generate more hold more of the starting lanes, as in a long run. Needs a recorded output length on every turn. |
 
 #### `--burst-phase-starts`
 
@@ -6896,6 +6932,18 @@ AGENTIC_REPLAY only: lower bound (inclusive) on the random start position within
 AGENTIC_REPLAY only: upper bound (inclusive) on the random start position within each trajectory, expressed as a fraction of the trace's total turn count. The effective per-trace ceiling is min(int(max_ratio * n), n - 2) so at least one profile turn remains after warmup.
 <br/>_Constraints: ≥ 0.0, ≤ 1.0_
 <br/>_Default: `0.75`_
+
+#### `--trajectory-start-weighting` `<str>`
+
+AGENTIC_REPLAY only: how the lanes the run starts with weight the traces they draw. 'none' (default) takes the next trace from the dataset sampler, whatever its length. 'request-count' draws each trace in proportion to its eligible start turns. 'output-tokens' draws each trace in proportion to the recorded output tokens of those turns, an estimate of the time lanes spend on it, so traces that take longer to replay hold more of the starting lanes, as in a long run. Both draw with replacement and need a cache-bust target or --allow-dataset-wrap. The start turn inside the trace stays uniform. Lanes started later always take the next trace from the sampler, from its first turn.
+
+**Choices:**
+
+| | | |
+|-------|:-------:|-------------|
+| `none` | _default_ | No weighting: each starting lane takes the next trace from the dataset sampler, whatever its length. |
+| `request-count` |  | Each starting lane draws a trace with probability proportional to its eligible start turns (about its request count), with replacement: every eligible start turn of the dataset is equally likely. Exact when every turn takes as long. Needs no recorded output length. |
+| `output-tokens` |  | Each starting lane draws a trace with probability proportional to the recorded output tokens of its eligible start turns, with replacement. Output length stands for the time a turn holds its lane, so traces whose turns generate more hold more of the starting lanes, as in a long run. Needs a recorded output length on every turn. |
 
 #### `--burst-phase-starts`
 

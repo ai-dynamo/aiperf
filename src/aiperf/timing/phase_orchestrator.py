@@ -24,7 +24,12 @@ from aiperf.common.control_hooks import (
     stop_server_profiler,
 )
 from aiperf.common.control_plane_http import ControlPlaneHttpError
-from aiperf.common.enums import CacheBustTarget, CreditPhase, ProfileCancelReason
+from aiperf.common.enums import (
+    CacheBustTarget,
+    CreditPhase,
+    ProfileCancelReason,
+    TrajectoryStartWeighting,
+)
 from aiperf.common.hooks import on_init, on_start, on_stop
 from aiperf.common.mixins import AIPerfLifecycleMixin
 from aiperf.credit.callback_handler import CreditCallbackHandler
@@ -221,6 +226,7 @@ class PhaseOrchestrator(AIPerfLifecycleMixin):
                     "AGENTIC_REPLAY timing mode requires concurrency to be set on "
                     "TimingConfig (sourced from the profiling phase concurrency)."
                 )
+            self._reject_full_pass_with_start_weighting()
             profiling = next(
                 (
                     pc
@@ -236,6 +242,7 @@ class PhaseOrchestrator(AIPerfLifecycleMixin):
                 random_seed=config.random_seed if config.random_seed is not None else 0,
                 start_min_ratio=config.trajectory_start_min_ratio,
                 start_max_ratio=config.trajectory_start_max_ratio,
+                start_weighting=config.trajectory_start_weighting,
                 allow_dataset_wrap=config.allow_dataset_wrap,
                 cache_bust_enabled=config.cache_bust_enabled,
                 expected_num_sessions=(
@@ -325,6 +332,26 @@ class PhaseOrchestrator(AIPerfLifecycleMixin):
                     "sampling, which can repeat some conversations and skip others. "
                     "Use --dataset-sampling-strategy sequential or shuffle, or bound "
                     "the run with --num-conversations (sessions: N in YAML)."
+                )
+
+    def _reject_full_pass_with_start_weighting(self) -> None:
+        """Refuse ``sessions: all`` in a run with weighted starting lanes, which draw with replacement.
+
+        Every phase of the run shares the starting lanes. A trace drawn for two
+        of them takes two sessions of a full pass and leaves another trace
+        without one, while the run still reports a full pass.
+        """
+        if self._config.trajectory_start_weighting == TrajectoryStartWeighting.NONE:
+            return
+        for pc in self._config.phase_configs:
+            if pc.sessions_from_dataset:
+                raise ValueError(
+                    f"Phase '{pc.phase_name or pc.phase}' sets sessions: all (one "
+                    "full pass over every conversation), but the run uses "
+                    "trajectory_start_weighting, which can start one trace on "
+                    "several lanes and leave another without a session. Set "
+                    "sessions to a number, or keep trajectory_start_weighting at "
+                    "none for a full pass."
                 )
 
     def _record_control_fatal_error(self, error: BaseException) -> None:

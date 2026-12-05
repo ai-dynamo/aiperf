@@ -9,7 +9,12 @@ from typing import TYPE_CHECKING, Any, Literal, Self
 
 from pydantic import ConfigDict, Field, model_validator
 
-from aiperf.common.enums import AgenticReplayLifecycle, CacheBustTarget, CreditPhase
+from aiperf.common.enums import (
+    AgenticReplayLifecycle,
+    CacheBustTarget,
+    CreditPhase,
+    TrajectoryStartWeighting,
+)
 from aiperf.common.models.base_models import AIPerfBaseModel
 from aiperf.common.types import PhaseKind
 from aiperf.config.dataset.defaults import InputDefaults
@@ -146,6 +151,11 @@ class TimingConfig(AIPerfBaseModel):
         "per-trajectory start position, as a fraction of the trace's total "
         "turn count. Effective per-trace ceiling is min(int(max_ratio * n), n - 2).",
     )
+    trajectory_start_weighting: TrajectoryStartWeighting = Field(
+        default=TrajectoryStartWeighting.NONE,
+        description="AGENTIC_REPLAY: how the lanes the run starts with weight the "
+        "traces they draw (none, request-count or output-tokens).",
+    )
     allow_dataset_wrap: bool = Field(
         default=False,
         description="Allow AGENTIC_REPLAY to reuse distinct eligible traces "
@@ -219,6 +229,11 @@ class TimingConfig(AIPerfBaseModel):
         concurrency = getattr(first_profiling, "concurrency", None)
         trajectory_min = getattr(first_profiling, "trajectory_start_min_ratio", 0.25)
         trajectory_max = getattr(first_profiling, "trajectory_start_max_ratio", 0.75)
+        trajectory_weighting = getattr(
+            first_profiling,
+            "trajectory_start_weighting",
+            TrajectoryStartWeighting.NONE,
+        )
         synthesis = getattr(cfg.get_default_dataset(), "synthesis", None)
         allow_dataset_wrap = bool(
             getattr(synthesis, "allow_dataset_wrap", False) if synthesis else False
@@ -236,6 +251,7 @@ class TimingConfig(AIPerfBaseModel):
             random_seed=run.random_seed,
             trajectory_start_min_ratio=trajectory_min,
             trajectory_start_max_ratio=trajectory_max,
+            trajectory_start_weighting=trajectory_weighting,
             allow_dataset_wrap=allow_dataset_wrap,
             cache_bust_enabled=cache_bust_enabled,
         )

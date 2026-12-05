@@ -20,7 +20,7 @@ from pydantic import (
     model_validator,
 )
 
-from aiperf.common.enums import AgenticReplayLifecycle
+from aiperf.common.enums import AgenticReplayLifecycle, TrajectoryStartWeighting
 from aiperf.common.phase import infer_legacy_phase_kind
 from aiperf.common.types import PhaseKind
 from aiperf.config.adaptive_scale_phase import AdaptiveScalePhaseMixin
@@ -333,6 +333,22 @@ class BasePhaseConfig(AdaptiveScalePhaseMixin, BaseConfig):
         ),
     ]
 
+    trajectory_start_weighting: Annotated[
+        TrajectoryStartWeighting,
+        Field(
+            default=TrajectoryStartWeighting.NONE,
+            description="AGENTIC_REPLAY only: how the lanes the run starts with weight "
+            "the traces they draw. 'none' takes the next trace from the dataset "
+            "sampler, whatever its length. 'request-count' draws each trace in "
+            "proportion to its eligible start turns. 'output-tokens' draws each trace "
+            "in proportion to the recorded output tokens of those turns, an estimate of "
+            "the time lanes spend on it. Both draw with replacement, so they need a "
+            "cache-bust target or allow_dataset_wrap. The start turn inside "
+            "the trace stays uniform. Lanes started later always take the next trace "
+            "from the sampler, from its first turn.",
+        ),
+    ]
+
     burst_phase_starts: Annotated[
         bool,
         Field(
@@ -531,6 +547,12 @@ class BasePhaseConfig(AdaptiveScalePhaseMixin, BaseConfig):
         if self.burst_phase_starts or self.seamless:
             raise ValueError(
                 "Finite replay does not support burst_phase_starts or seamless phases"
+            )
+        if self.trajectory_start_weighting != TrajectoryStartWeighting.NONE:
+            raise ValueError(
+                "--agentic-replay-lifecycle finite conflicts with "
+                "trajectory_start_weighting: finite replay starts every trace at "
+                "its first turn"
             )
         self.timing_mode = TimingMode.AGENTIC_REPLAY
         return self

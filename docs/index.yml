@@ -300,6 +300,8 @@ navigation:
     path: reference/isl-budget-compensation.md
   - page: Conversation Context Mode
     path: reference/conversation-context-mode.md
+  - page: Trajectory Start Weighting
+    path: reference/trajectory-start-weighting.md
   - page: List-Metric Aggregation
     path: reference/list-metric-aggregation.md
   - page: Effective vs Active Metrics

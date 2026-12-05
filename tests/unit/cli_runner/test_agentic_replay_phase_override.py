@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import pathlib
 
+from aiperf.common.enums import TrajectoryStartWeighting
 from aiperf.config.flags import CLIConfig
 from aiperf.config.flags.resolver import resolve_config
 
@@ -97,6 +98,7 @@ def test_agentic_replay_sibling_flags_override_yaml_profiling_phase() -> None:
             failed_request_threshold=0.5,
             trajectory_start_min_ratio=0.1,
             trajectory_start_max_ratio=0.9,
+            trajectory_start_weighting=TrajectoryStartWeighting.OUTPUT_TOKENS,
         ),
         TEMPLATES_DIR / "minimal.yaml",
     )
@@ -105,6 +107,7 @@ def test_agentic_replay_sibling_flags_override_yaml_profiling_phase() -> None:
     assert phase.failed_request_threshold == 0.5
     assert phase.trajectory_start_min_ratio == 0.1
     assert phase.trajectory_start_max_ratio == 0.9
+    assert phase.trajectory_start_weighting == TrajectoryStartWeighting.OUTPUT_TOKENS
 
 
 def test_no_agentic_flags_leaves_phase_defaults_intact() -> None:
@@ -113,6 +116,7 @@ def test_no_agentic_flags_leaves_phase_defaults_intact() -> None:
     phase = _profiling_phase(cfg)
     assert phase.agentic_cache_warmup_duration is None
     assert phase.burst_phase_starts is False
+    assert phase.trajectory_start_weighting == TrajectoryStartWeighting.NONE
 
 
 _AGENTIC_WARMUP_PROFILING_YAML = """\
