@@ -150,6 +150,47 @@ jobs:
         uv run python -c "import aiperf_mock_server"
         uv run python tools/generate_plugin_artifacts.py --enums
         uv run python tools/generate_plugin_artifacts.py --overloads
+    - name: Diagnose macOS pacing backends (advisory)
+      if: runner.os == 'macOS'
+      continue-on-error: true
+      timeout-minutes: 10
+      env:
+        COV: "0"
+      run: |
+        . .venv/bin/activate
+        python - <<'PY'
+        import os
+        import platform
+        import subprocess
+        import sys
+        import sysconfig
+
+        print(f"MACOS_PACING_CONTEXT source_sha={subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()}", flush=True)
+        print(f"MACOS_PACING_CONTEXT platform={platform.platform()} python={sys.version}", flush=True)
+        print(f"MACOS_PACING_CONTEXT thread_info={sys.thread_info}", flush=True)
+        print(f"MACOS_PACING_CONTEXT HAVE_PTHREAD_CONDATTR_SETCLOCK={sysconfig.get_config_var('HAVE_PTHREAD_CONDATTR_SETCLOCK')}", flush=True)
+        cases = [
+            "tests/component_integration/timing/test_constant_rate.py::TestConstantRateTiming::test_constant_intervals[15-50.0]",
+            "tests/component_integration/timing/test_constant_rate.py::TestConstantRateTiming::test_constant_intervals[20-100.0]",
+            "tests/component_integration/timing/test_constant_rate.py::TestConstantRateTiming::test_constant_intervals[25-150.0]",
+            "tests/component_integration/timing/test_gamma_rate.py::TestGammaRateStatistics::test_gamma_distribution_characteristics",
+            "tests/component_integration/timing/test_poisson_rate.py::TestPoissonRateStatistics::test_poisson_distribution_comprehensive",
+            "tests/component_integration/timing/test_warmup_phase.py::TestWarmupBasic::test_warmup_duration_completes",
+        ]
+        exit_codes = []
+        for backend in ("true", "false"):
+            print(f"MACOS_PACING_BACKEND requested_high_res_timer={backend}", flush=True)
+            result = subprocess.run(
+                [sys.executable, "-m", "pytest", *cases, "-n", "0", "-o", "addopts=",
+                 "--no-cov", "--no-looptime", "-m", "component_integration", "--tb=short", "-v",
+                 "-p", "tools.macos_pacing_context"],
+                env={**os.environ, "AIPERF_TIMING_HIGH_RES_TIMER": backend},
+                check=False,
+            )
+            print(f"MACOS_PACING_RESULT requested_high_res_timer={backend} exit_code={result.returncode}", flush=True)
+            exit_codes.append(result.returncode)
+        raise SystemExit(1 if any(exit_codes) else 0)
+        PY
     # Windows runs the same two tiers as macOS — unit + component_integration
     # — by invoking pytest directly (no `make` available on Windows). Integration
     # tests remain Linux-only (run-integration-tests.yml) which mirrors the
