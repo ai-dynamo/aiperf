@@ -49,13 +49,13 @@ WARNING  Model name 'mock-llama' looks like a placeholder; defaulting tokenizer 
 
 ## Automatic Cache Detection
 
-When a HuggingFace tokenizer has been previously downloaded, AIPerf detects it in the local HF cache and loads directly without any network calls. This applies to both alias resolution and tokenizer loading -- no `model_info()` API call, no ETag update check. First run downloads as normal; every subsequent run is fully offline.
+When a HuggingFace tokenizer is already cached for the requested revision, AIPerf skips the Hub alias lookup. In online mode, Transformers may still make Hub requests while loading the tokenizer, for example to check for optional files.
 
 ## Alias Resolution
 
 1. **Local paths**: Absolute, `./`, `../`, or existing directories are used as-is.
-2. **Cached locally**: If the model directory exists in the HF cache, the name is used as-is (no network).
-3. **Offline mode**: If `HF_HUB_OFFLINE` or `TRANSFORMERS_OFFLINE` is set, names are used as-is.
+2. **Cached locally (online)**: With alias resolution enabled (the default), a short name can load under the canonical ID of its unique cached repository for the requested revision. With `resolve_alias=False`, AIPerf passes the requested name through unchanged.
+3. **Offline mode**: If `HF_HUB_OFFLINE` or `TRANSFORMERS_OFFLINE` is set to `1`, `true`, `yes`, or `on` (case-insensitive, surrounding whitespace ignored), names are used as-is. Other values, such as `0`, do not enable offline mode.
 4. **Direct lookup**: `model_info()` API call. Returns canonical `model.id` if found.
 5. **Search fallback**: If direct lookup fails (`RepositoryNotFoundError` or `HfHubHTTPError`), searches with `list_models(search=name, limit=50)`:
    - **Exact match**: Result ID matches input (case-insensitive).
