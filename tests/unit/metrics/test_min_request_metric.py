@@ -31,3 +31,13 @@ class TestMinRequestTimestampMetric:
         results = run_simple_metrics_pipeline(records, MinRequestTimestampMetric.tag)
 
         assert results[MinRequestTimestampMetric.tag] == 1000
+
+    def test_retried_request_counts_from_its_first_attempt(self) -> None:
+        """A request retried after HTTP 429 is recorded at its answering attempt; the
+        benchmark began when it was first sent, or benchmark_duration comes out short."""
+        record = create_record(start_ns=31_000)
+        record.request.rate_limit_wait_ns = 30_000
+
+        result = MinRequestTimestampMetric().parse_record(record, MetricRecordDict())
+
+        assert result == 1_000

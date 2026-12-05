@@ -39,4 +39,5 @@ class MinRequestTimestampMetric(BaseAggregateMetric[int]):
         The accumulator folds these to the run minimum via ``aggregation_kind``.
         """
         # NOTE: Use the request timestamp_ns, not the start_perf_ns, because we want wall-clock timestamps,
-        return record.timestamp_ns
+        # and the first attempt's: a request retried after 429 began when it was first sent.
+        return record.first_attempt_timestamp_ns

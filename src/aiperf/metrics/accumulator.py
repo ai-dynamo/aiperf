@@ -222,6 +222,7 @@ class MetricsAccumulator(BaseMetricsProcessor):
             metadata_numeric={
                 "session_num": meta.session_num,
                 "credit_issued_ns": meta.credit_issued_ns,
+                "rate_limit_wait_ns": meta.rate_limit_wait_ns,
                 "request_ack_ns": meta.request_ack_ns,
                 "cancellation_time_ns": meta.cancellation_time_ns,
                 "turn_index": meta.turn_index,

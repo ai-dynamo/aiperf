@@ -9,6 +9,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 
 from aiperf.common.enums import ConnectionReuseStrategy, CreditPhase
+from aiperf.common.models import ErrorDetails
 from aiperf.common.models.record_models import RequestInfo, RequestRecord
 from aiperf.common.monotonic_clock import process_clock
 from aiperf.plugin import plugins
@@ -1131,6 +1132,43 @@ class TestConnectionStrategies:
 
         # Different connectors
         assert connector_1 is not connector_2
+
+        await transport.stop()
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        ("status", "error_code", "is_final_turn", "kept"),
+        [
+            (429, 429, False, True),  # clean 429: the retry or next turn stays on this backend
+            (503, 503, False, False),  # other errors may leave the connection dirty
+            (429, None, False, False),  # 429 whose body read failed: state unknown
+            (429, 429, True, False),  # the conversation is over either way
+        ],
+    )  # fmt: skip
+    async def test_sticky_user_sessions_lease_after_an_error_response(
+        self, status: int, error_code: int | None, is_final_turn: bool, kept: bool
+    ):
+        model_endpoint = create_model_endpoint_info(
+            connection_reuse_strategy=ConnectionReuseStrategy.STICKY_USER_SESSIONS
+        )
+        transport = AioHttpTransport(model_endpoint=model_endpoint)
+        await transport.initialize()
+        transport.aiohttp_client.post_request = AsyncMock(
+            return_value=RequestRecord(
+                status=status, error=ErrorDetails(code=error_code, message="busy")
+            )
+        )
+        request_info = create_request_info(
+            model_endpoint, x_correlation_id="session-1", is_final_turn=is_final_turn
+        )
+
+        await transport.send_request(request_info, {"test": "data"})
+        first = transport.aiohttp_client.post_request.call_args[1]["connector"]
+        await transport.send_request(request_info, {"test": "data"})
+        second = transport.aiohttp_client.post_request.call_args[1]["connector"]
+
+        assert (second is first) == kept
+        assert first.closed != kept
 
         await transport.stop()
 
