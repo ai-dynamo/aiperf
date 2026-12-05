@@ -170,7 +170,9 @@ Use `semianalysis_cc_traces_weka_no_subagents` if you want the main-agent-only c
 
 On first run, the full corpus downloads upfront and is cached locally by the HuggingFace `datasets` library; subsequent runs reuse the cache. Both datasets are public — no HuggingFace authentication or token is required.
 
-> **`--num-dataset-entries` is optional for Weka loaders.** When omitted, the HF Weka loader automatically loads the full corpus and logs `Loading all <total> traces` at INFO. Pass an explicit value only when you want a subset — the loader will log `Loading <n>/<total> traces` so you can see the cap in effect. (The file-based `--input-file <dir>` path always loads every JSON file it finds; the same auto-full behavior applies.)
+> **`--num-dataset-entries` is optional for Weka loaders.** When omitted, the HF Weka loader has no entry-count cap; `--max-context-length` can still filter traces. Pass an explicit entry count to select a subset after context-length filtering. Conversation-count and request-count fallbacks do not cap the HF Weka corpus. When selection constraints are applied, the INFO summary reports scanned, rejected, eligible, and loaded trace counts.
+>
+> The file-based `--input-file <dir-or-file>` path applies context-length filtering, then selects only the first eligible traces up to the effective entry limit before reconstruction. The limit comes from an explicit `--num-dataset-entries`, otherwise `--num-conversations`, otherwise `--request-count`. If none is explicitly set, there is no entry-count cap. Unselected traces cannot participate in replay.
 
 The HuggingFace path and the file-based `--input-file` path produce **byte-identical conversations** for the same source rows because the public-dataset loader is a thin wrapper that delegates 100% of trace reconstruction (hash_id replay, per-trace model mapping, branch + spawn-join topology, delay capping, parallel reconstruction) to the same `WekaTraceLoader.convert_to_conversations()` used by `--input-file`. There is one source of truth for trace reconstruction.
 

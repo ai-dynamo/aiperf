@@ -1118,15 +1118,21 @@ class CLIConfig(BaseConfig):
     conversation_num: Annotated[
         Any,
         Field(
-            description="The total number of unique conversations to generate.\n"
+            description="The total number of conversations to issue during benchmarking, "
+            "including from ordinary file datasets.\n"
             "Each conversation represents a single request session between client and server.\n"
-            "Supported on synthetic mode and the custom random_pool dataset. The number of conversations \n"
-            "will be used to determine the number of entries in both the custom random_pool and synthetic \n"
-            "datasets and will be reused until benchmarking is complete. "
+            "When --num-dataset-entries is not explicitly set, also determines the "
+            "number of unique conversations to generate for synthetic and custom random_pool datasets, "
+            "and limits file-backed Weka source selection to that many eligible traces. "
+            "An explicit --num-dataset-entries overrides this dataset-size fallback. "
+            "When neither --num-conversations nor --num-dataset-entries is explicitly set, "
+            "an explicit --request-count instead sizes generated pools and limits file-backed "
+            "Weka sources, overriding the displayed dataset-entry default. "
+            "Generated conversations are reused until benchmarking is complete. "
             "Pass a comma-separated list (e.g. `--num-conversations 50,100,200`) to sweep over "
             "session-bounded run lengths; the converter promotes the list to a sweep on "
             "phases.profiling.sessions before AIPerfConfig validation. The synthetic dataset "
-            "pool is sized to max(list) so every variation has its full unique-session set.",
+            "pool is sized to max(list) unless --num-dataset-entries is explicitly set.",
         ),
         BeforeValidator(parse_int_or_int_list),
         CLIParameter(
@@ -1145,7 +1151,13 @@ class CLIConfig(BaseConfig):
             ge=1,
             description="Total number of unique entries to generate for the dataset. Each entry represents one user message that can be "
             "used as a turn in conversations. Entries are reused across conversations and turns according to `--dataset-sampling-strategy`. "
-            "Higher values provide more diversity.",
+            "Higher values provide more diversity. For random_pool files, sizes generated conversations without limiting pool rows. "
+            "Does not cap source records in single_turn, multi_turn, raw_payload, or most trace files. For weka_trace files, selects only the first eligible traces up to this limit; "
+            "use --num-conversations to limit conversations issued from ordinary files. "
+            "Only explicitly set options participate in dataset sizing, in this order: "
+            "--num-dataset-entries, --num-conversations, --request-count. "
+            "If none is explicit, generated pools default to 100; file-backed Weka traces "
+            "have no entry-count cap, despite this option's displayed default.",
         ),
         CLIParameter(
             name=(

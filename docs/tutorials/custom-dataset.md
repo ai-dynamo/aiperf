@@ -8,6 +8,36 @@ sidebar-title: Custom Dataset Guide
 
 Benchmark LLMs with your own data using single-turn requests, multi-turn conversations, random sampling, or production trace replay.
 
+### Dataset size and reuse
+
+`--num-dataset-entries` does not limit source records in `single_turn`,
+`multi_turn`, `raw_payload`, or most trace files. For `weka_trace` files, it
+selects only the first eligible traces for reconstruction: a limit of 2 with
+five eligible traces loads two; the others cannot participate in replay.
+For `random_pool`, it controls the
+number of generated conversations sampled from the complete pool; it does not
+trim the pool. To limit conversations issued from an ordinary custom file, use
+`--num-conversations N`. A conversation includes all turns grouped under its
+session ID, so this is a conversation limit, not a row or turn limit.
+
+For example, to issue two conversations from a five-row single-turn file:
+
+```bash
+aiperf profile --model MODEL --input-file prompts.jsonl --num-conversations 2
+```
+
+Unknown row fields in `single_turn`, `multi_turn` (including nested turns), and
+`random_pool` are rejected with a field and source diagnostic. Use
+`output_length` on a single-turn row or nested multi-turn turn to set its output
+token limit. For `random_pool`, use `--osl` for a global output token cap;
+`output_length` is not a supported pool-row field. Request-body extensions belong
+inside `extra` on a single-turn row or nested multi-turn turn.
+
+These three formats do not support disabling reuse with
+`--no-allow-dataset-wrap` (`synthesis.allow_dataset_wrap: false`). The combination
+is rejected before requests are sent, even when the requested count fits the
+file. Remove the flag or choose a trace replay format that supports it.
+
 ## Overview
 
 AIPerf supports these custom dataset types for benchmarking with your own data:
@@ -230,7 +260,7 @@ The field is supported in `single_turn` and `multi_turn` datasets. In a `multi_t
 {"session_id": "call_1", "turns": [{"audios": ["/path/to/part1_30s.wav"], "audio_duration_seconds": 30.0}, {"audios": ["/path/to/part2_45s.wav"], "audio_duration_seconds": 45.0}]}
 ```
 
-The `random_pool` dataset type does not support `audio_duration_seconds`: the field is ignored there and RTFx is not reported.
+The `random_pool` dataset type rejects `audio_duration_seconds` as an unknown row field. Use `single_turn` or `multi_turn` when per-clip durations and RTFx are needed.
 
 ---
 
