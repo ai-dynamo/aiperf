@@ -140,14 +140,18 @@ class PhaseRunner(TaskManagerMixin):
             or getattr(config, "warmup_requests_per_lane", None) is not None
         )
 
-        # For FIXED_SCHEDULE mode, use actual dataset size instead of config values.
-        # Config values may reflect pre-filtered file size, but dataset_metadata
-        # reflects the actual filtered dataset after start/end offset filtering.
+        # Filtered trace size bounds the replay, while an explicit request
+        # limit may stop it sooner. An omitted limit means the whole trace.
         metadata = conversation_source.dataset_metadata
         if config.timing_mode == TimingMode.FIXED_SCHEDULE and metadata:
             self._config = config.model_copy(
                 update={
-                    "total_expected_requests": metadata.total_turn_count,
+                    "total_expected_requests": min(
+                        config.total_expected_requests
+                        if config.total_expected_requests is not None
+                        else metadata.total_request_count,
+                        metadata.total_request_count,
+                    ),
                     "expected_num_sessions": len(metadata.conversations),
                 }
             )

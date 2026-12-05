@@ -12,6 +12,7 @@ linked via SPAWN + SPAWN_JOIN prerequisites.
 from __future__ import annotations
 
 import math
+import os
 from collections import defaultdict
 from dataclasses import dataclass
 from pathlib import Path
@@ -47,6 +48,12 @@ _logger = AIPerfLogger(__name__)
 
 _NormalRequestT = WekaNormalRequest | WekaStreamingRequest
 _JOIN_EPSILON_SECONDS = 1e-6
+
+
+def _reconstruction_worker_count(configured_workers: int, trace_count: int) -> int:
+    """Resolve the pool size before choosing serial or parallel reconstruction."""
+    requested = configured_workers or min((os.cpu_count() or 4) - 1, 16)
+    return max(1, min(requested, trace_count))
 
 
 def _replay_scope_for_session(session_id: str, parent_trace_id: str) -> str:
@@ -1848,11 +1855,13 @@ class WekaTraceLoader(HashIdsPromptSynthesisMixin, BaseFileLoader):
         _n_plans = len(parent_plans)
 
         parallel_threshold = Environment.DATASET.WEKA_PARALLEL_THRESHOLD
-        configured_workers = Environment.DATASET.WEKA_PARALLEL_WORKERS
+        num_workers = _reconstruction_worker_count(
+            Environment.DATASET.WEKA_PARALLEL_WORKERS, _n_plans
+        )
         use_parallel = (
             self.prompt_generator is not None
             and _n_plans >= parallel_threshold
-            and configured_workers != 1
+            and num_workers > 1
         )
 
         try:
@@ -1864,7 +1873,7 @@ class WekaTraceLoader(HashIdsPromptSynthesisMixin, BaseFileLoader):
                     ignore_delays=ignore_delays,
                     think_time_only=think_time_only,
                     cap_seconds=cap_seconds,
-                    configured_workers=configured_workers,
+                    configured_workers=num_workers,
                     t_start=_t1,
                     model_map_per_trace=model_map_per_trace,
                     metric_values_by_trace=metric_values_by_trace,
@@ -2901,7 +2910,6 @@ class WekaTraceLoader(HashIdsPromptSynthesisMixin, BaseFileLoader):
         against fresh per-scope cache + RNG. Output is byte-identical to
         :meth:`_reconstruct_serial`.
         """
-        import os
         import time as _time
 
         from aiperf.common.enums import (
@@ -2930,11 +2938,7 @@ class WekaTraceLoader(HashIdsPromptSynthesisMixin, BaseFileLoader):
         )
 
         n_plans = len(tasks)
-        if configured_workers > 0:
-            num_workers = min(configured_workers, n_plans)
-        else:
-            num_workers = min((os.cpu_count() or 4) - 1, 16, n_plans)
-        num_workers = max(1, num_workers)
+        num_workers = _reconstruction_worker_count(configured_workers, n_plans)
 
         pg = self.prompt_generator
         _logger.info(
