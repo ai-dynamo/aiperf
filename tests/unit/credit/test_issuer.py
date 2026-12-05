@@ -1054,6 +1054,73 @@ class TestPacedSends:
         pace.on_unsent.assert_not_called()
         assert credit_issuer._paced_sends == {}
 
+    async def test_cancelled_paced_send_releases_request_and_prefill_once(
+        self, credit_issuer, mock_concurrency, pace
+    ) -> None:
+        await credit_issuer.issue_credit(make_turn(turn_index=1))
+        await _settle()
+
+        assert credit_issuer.cancel_paced_sends() == 1
+        pace.gate.set()
+        await _settle()
+
+        mock_concurrency.release_request_slot.assert_called_once_with(
+            CreditPhase.PROFILING
+        )
+        mock_concurrency.release_prefill_slot.assert_called_once_with(
+            CreditPhase.PROFILING
+        )
+
+    async def test_cancelled_no_request_paced_send_releases_no_request_slot(
+        self, credit_issuer, mock_concurrency, pace
+    ) -> None:
+        await credit_issuer.issue_credit(
+            struct_replace(make_turn(turn_index=1), no_request=True)
+        )
+        await _settle()
+
+        assert credit_issuer.cancel_paced_sends() == 1
+        pace.gate.set()
+        await _settle()
+
+        mock_concurrency.release_request_slot.assert_not_called()
+        mock_concurrency.release_prefill_slot.assert_called_once_with(
+            CreditPhase.PROFILING
+        )
+
+    async def test_paced_send_stopped_by_pacer_return_releases_request_slot_once(
+        self, credit_issuer, mock_router, mock_concurrency, pace
+    ) -> None:
+        await credit_issuer.issue_credit(make_turn(turn_index=1))
+        await _settle()
+
+        credit_issuer.mark_sending_complete()
+        pace.gate.set()
+        await _settle()
+
+        mock_router.send_credit.assert_not_awaited()
+        mock_concurrency.release_request_slot.assert_called_once_with(
+            CreditPhase.PROFILING
+        )
+        mock_concurrency.release_prefill_slot.assert_called_once_with(
+            CreditPhase.PROFILING
+        )
+
+    async def test_paced_send_error_releases_request_and_prefill_once(
+        self, credit_issuer, mock_router, mock_concurrency, pace
+    ) -> None:
+        mock_router.send_credit.side_effect = RuntimeError("No workers available")
+        await credit_issuer.issue_credit(make_turn(turn_index=1))
+        pace.gate.set()
+        await _settle()
+
+        mock_concurrency.release_request_slot.assert_called_once_with(
+            CreditPhase.PROFILING
+        )
+        mock_concurrency.release_prefill_slot.assert_called_once_with(
+            CreditPhase.PROFILING
+        )
+
 
 # =============================================================================
 # Test: Cancellation Policy Integration

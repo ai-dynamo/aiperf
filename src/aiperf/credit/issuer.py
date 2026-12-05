@@ -167,8 +167,8 @@ class CreditIssuer:
         (cancelled, failed, or issuance stopped while it waited), so the pacer
         can take back what it reserved for the turn and keep the turn.
 
-        A waiting turn keeps the prefill slot it acquired at admission, so a
-        prefill concurrency limit also counts turns waiting on the pacer.
+        A waiting turn keeps the request and prefill slots it acquired at
+        admission, so both limits count turns waiting on the pacer.
         """
         self._send_pacer = callback
         self._on_paced_turn_unsent = on_unsent
@@ -607,8 +607,13 @@ class CreditIssuer:
         if turn is not None:
             self._release_unsent_paced_turn(turn)
 
-    def _release_unsent_paced_turn(self, turn: TurnToSend) -> None:
+    def _release_admitted_turn_slots(self, turn: TurnToSend) -> None:
+        if not turn.no_request:
+            self._concurrency_manager.release_request_slot(self._phase_key)
         self._concurrency_manager.release_prefill_slot(self._phase_key)
+
+    def _release_unsent_paced_turn(self, turn: TurnToSend) -> None:
+        self._release_admitted_turn_slots(turn)
         if self._on_paced_turn_unsent is not None:
             self._on_paced_turn_unsent(turn)
 
@@ -691,9 +696,9 @@ class CreditIssuer:
             self.replay_gate.unregister_credit(credit)
             # send_credit does not suspend, so an exception from it always means the
             # credit never reached a worker.
-            if not turn.no_request:
-                self._concurrency_manager.release_request_slot(self._phase_key)
-            self._concurrency_manager.release_prefill_slot(self._phase_key)
+            # A paced send's slots are released by _on_paced_send_done instead.
+            if asyncio.current_task() not in self._paced_sends:
+                self._release_admitted_turn_slots(turn)
             raise
         if self._paced_sends and (task := asyncio.current_task()) in self._paced_sends:
             self._paced_sends[task] = None
