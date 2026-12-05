@@ -14,6 +14,7 @@ Key responsibilities:
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import Awaitable, Callable
 from typing import TYPE_CHECKING
 
@@ -135,6 +136,11 @@ class CreditIssuer:
         self._issuing_stopped = False
         self._max_tokens_override: int | None = None
         self._turn_admission: Callable[[TurnToSend], TurnAdmission | bool] | None = None
+        self._send_pacer: Callable[[TurnToSend], Awaitable[None]] | None = None
+        self._on_paced_turn_unsent: Callable[[TurnToSend], None] | None = None
+        # Paced send task -> its turn, or None once the credit was handed to
+        # the router (from then on the return path owns the turn's slots).
+        self._paced_sends: dict[asyncio.Task[None], TurnToSend | None] = {}
         self.replay_gate = ReplayIssueGate(replay_barrier)
 
     def set_turn_admission(
@@ -142,6 +148,26 @@ class CreditIssuer:
     ) -> None:
         """Install a synchronous final admission check for every turn."""
         self._turn_admission = callback
+
+    def set_send_pacer(
+        self,
+        callback: Callable[[TurnToSend], Awaitable[None]] | None,
+        *,
+        on_unsent: Callable[[TurnToSend], None] | None = None,
+    ) -> None:
+        """Install a hook awaited after admission and before a credit is
+        numbered and sent (the agentic cache-pressure stage paces sends per
+        lane with it). None removes the hook.
+
+        ``on_unsent`` is called for a paced turn that never reaches the router
+        (cancelled, failed, or issuance stopped while it waited), so the pacer
+        can take back what it reserved for the turn and keep the turn.
+
+        A waiting turn keeps the prefill slot it acquired at admission, so a
+        prefill concurrency limit also counts turns waiting on the pacer.
+        """
+        self._send_pacer = callback
+        self._on_paced_turn_unsent = on_unsent
 
     def _turn_admission_result(self, turn: TurnToSend) -> TurnAdmission:
         """Run the optional final admission check."""
@@ -489,9 +515,64 @@ class CreditIssuer:
     async def _issue_credit_internal(self, turn: TurnToSend) -> bool:
         """Issue credit after slots are acquired. Mark as final if this was the final credit.
 
+        With a send pacer installed the admitted turn is handed to a task that
+        waits for the pacer and then sends; the caller (a credit-return
+        handler or the branch orchestrator under its parent lock) never blocks
+        on a lane slot. Without a pacer the send is inline as before.
+
         Returns:
             True if more credits can be sent, False if this was the final credit.
+            With a pacer the result is always True: whether a credit is the
+            final one is only known when its task sends it.
         """
+        if self._send_pacer is None:
+            return await self._send_admitted_turn(turn)
+        task = asyncio.create_task(self._paced_send(turn))
+        self._paced_sends[task] = turn
+        task.add_done_callback(self._on_paced_send_done)
+        return True
+
+    async def _paced_send(self, turn: TurnToSend) -> None:
+        assert self._send_pacer is not None
+        await self._send_pacer(turn)
+        # Issuance may have stopped while the turn waited for the pacer.
+        if not self._issuing_stopped:
+            await self._send_admitted_turn(turn)
+
+    def _on_paced_send_done(self, task: asyncio.Task[None]) -> None:
+        """Fail the phase on a failed paced send, as an inline send would, and
+        give back the slots of a turn that never reached the router (a
+        handed-off credit releases its slots on the return path)."""
+        turn = self._paced_sends.pop(task)
+        if not task.cancelled() and (error := task.exception()) is not None:
+            _logger.error(f"Paced credit send failed: {error!r}")
+            self._progress.record_fatal_error(error)
+            self._progress.all_credits_sent_event.set()
+        if turn is not None:
+            self._release_unsent_paced_turn(turn)
+
+    def _release_unsent_paced_turn(self, turn: TurnToSend) -> None:
+        self._concurrency_manager.release_prefill_slot(self._phase_key)
+        if self._on_paced_turn_unsent is not None:
+            self._on_paced_turn_unsent(turn)
+
+    def cancel_paced_sends(self) -> int:
+        """Cancel paced sends not yet handed to the router.
+
+        Their slots are given back before this returns, so a caller can build
+        on the result (the warmup handoff, a forced slot release) right away.
+        """
+        cancelled = 0
+        for task, turn in self._paced_sends.items():
+            if turn is None or task.done():
+                continue
+            self._paced_sends[task] = None
+            task.cancel()
+            self._release_unsent_paced_turn(turn)
+            cancelled += 1
+        return cancelled
+
+    async def _send_admitted_turn(self, turn: TurnToSend) -> bool:
         if self._max_tokens_override is not None:
             turn = _struct_replace(turn, max_tokens_override=self._max_tokens_override)
         credit_index, is_final_credit = self._progress.increment_sent(turn)
@@ -553,6 +634,8 @@ class CreditIssuer:
         except BaseException:
             self.replay_gate.unregister_credit(credit)
             raise
+        if self._paced_sends and (task := asyncio.current_task()) in self._paced_sends:
+            self._paced_sends[task] = None
         await self.replay_gate.observe_issued(credit)
         if is_final_credit:
             if self._finite_replay:

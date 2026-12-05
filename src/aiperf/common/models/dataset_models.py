@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 from functools import cached_property
+from graphlib import TopologicalSorter
 from pathlib import Path
 from typing import Any, ClassVar
 
@@ -689,6 +690,36 @@ class DatasetMetadata(AIPerfBaseModel):
     def total_turn_count(self) -> int:
         """Get the total number of turns in the dataset."""
         return sum(len(conversation.turns) for conversation in self.conversations)
+
+    @cached_property
+    def total_request_count(self) -> int:
+        """Count wire requests for one pass, expanding shared child instances."""
+        conversations = {c.conversation_id: c for c in self.conversations}
+        children: dict[str, list[str]] = {}
+        for cid, conversation in conversations.items():
+            branches = {branch.branch_id: branch for branch in conversation.branches}
+            children[cid] = []
+            dispatched_pre: set[str] = set()
+            # Runtime dispatch follows declarations, not descriptor inventory.
+            # POST descriptors can fire on multiple turns; PRE fires only once.
+            for turn in conversation.turns:
+                for bid in turn.branch_ids:
+                    branch = branches.get(bid)
+                    if branch is None:
+                        continue
+                    if branch.dispatch_timing == "pre":
+                        if bid in dispatched_pre:
+                            continue
+                        dispatched_pre.add(bid)
+                    children[cid].extend(branch.child_conversation_ids)
+        requests: dict[str, int] = {}
+        # Dependencies precede their parents; memoize template totals while
+        # retaining every edge, including repeated/shared SPAWN invocations.
+        for cid in TopologicalSorter(children).static_order():
+            requests[cid] = sum(
+                not turn.no_request for turn in conversations[cid].turns
+            ) + sum(requests[child] for child in children[cid])
+        return sum(requests[cid] for cid in self.sampleable_conversation_ids)
 
     @cached_property
     def average_turn_count(self) -> float:

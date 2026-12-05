@@ -2,6 +2,8 @@
 # SPDX-License-Identifier: Apache-2.0
 """Tests for ``SemiAnalysisCCTracesWekaLoader``."""
 
+import asyncio
+import threading
 from types import SimpleNamespace
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -89,6 +91,51 @@ async def loader(user_config) -> SemiAnalysisCCTracesWekaLoader:
 
 
 # Constructor wiring
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("stage", ["preflight", "reconstruction"])
+async def test_slow_weka_processing_keeps_the_event_loop_responsive(
+    loader: SemiAnalysisCCTracesWekaLoader,
+    monkeypatch: pytest.MonkeyPatch,
+    stage: str,
+) -> None:
+    loop = asyncio.get_running_loop()
+    entered = asyncio.Event()
+    release = threading.Event()
+    responsive = False
+
+    def slow_processing(data: Any) -> list[Any]:
+        loop.call_soon_threadsafe(entered.set)
+        assert release.wait(timeout=20), "Weka processing blocked the event loop"
+        assert responsive, "the heartbeat task could not run during Weka processing"
+        return []
+
+    async def heartbeat() -> None:
+        nonlocal responsive
+        await entered.wait()
+        responsive = True
+        release.set()
+
+    if stage == "preflight":
+        monkeypatch.setattr(loader, "_validate_rows", slow_processing)
+        monkeypatch.setattr(
+            "aiperf.dataset.loader.base_hf_dataset.BaseHFDatasetLoader.load_dataset",
+            AsyncMock(return_value={"dataset": []}),
+        )
+        operation = loader.load_dataset()
+    else:
+        monkeypatch.setattr(loader._weka, "convert_to_conversations", slow_processing)
+        operation = loader.convert_to_conversations({})
+
+    pulse = asyncio.create_task(heartbeat())
+    try:
+        assert await operation == []
+        await asyncio.wait_for(pulse, timeout=20)
+    finally:
+        release.set()
+        pulse.cancel()
+        await asyncio.gather(pulse, return_exceptions=True)
 
 
 @pytest.mark.asyncio
