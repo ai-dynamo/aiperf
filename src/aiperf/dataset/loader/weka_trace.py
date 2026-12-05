@@ -1100,6 +1100,9 @@ class WekaTraceLoader(HashIdsPromptSynthesisMixin, BaseFileLoader):
         # both FileDataset and PublicDataset (HF-backed weka_hf) carry, so
         # --synthesis-max-isl/--synthesis-max-osl cap both file-based and HF Weka replay.
         self._max_isl = getattr(synthesis, "max_isl", None) if synthesis else None
+        # Top-level requests dropped by max_isl in the last plan build; used to
+        # name --synthesis-max-isl when it leaves nothing to send.
+        self._skipped_max_isl = 0
         self._max_osl = getattr(synthesis, "max_osl", None) if synthesis else None
         self._max_context_length = getattr(dataset, "max_context_length", None)
         self._ignore_trace_delays = getattr(dataset, "ignore_trace_delays", False)
@@ -1316,7 +1319,31 @@ class WekaTraceLoader(HashIdsPromptSynthesisMixin, BaseFileLoader):
         if end is not None and t_ms > end:
             return False
         max_isl = self._max_isl
-        return not (max_isl is not None and req.input_length > max_isl)
+        if max_isl is not None and req.input_length > max_isl:
+            self._skipped_max_isl += 1
+            return False
+        return True
+
+    def _raise_if_max_isl_left_nothing(self, plans: _ReconstructionPlans) -> None:
+        """Raise when max_isl dropped every top-level request and nothing else is sendable.
+
+        Without this the dataset reconstructs as zero-turn conversations and the
+        run fails later without naming the flag. A subagent with no surviving
+        parent turn is pruned along with its children, and flat chains are split
+        off surviving parent requests, so no parent request left means nothing
+        to send. Runs before the serial/parallel split so both paths (and the
+        HF-backed loader, which delegates here) share the check.
+        """
+        if not self._skipped_max_isl:
+            return
+        if any(plan.normals for plan in plans.parent_plans):
+            return
+        source = self._path if self._path is not None else "<hf dataset>"
+        raise ValueError(
+            f"No trace requests remain in {source} after filtering: "
+            f"{self._skipped_max_isl:,} over max_isl of {self._max_isl}; check "
+            "--synthesis-max-isl against the trace's input lengths"
+        )
 
     def _filter_traces_by_max_context(
         self, data: dict[str, list[WekaTrace]], max_ctx: int
@@ -1401,6 +1428,7 @@ class WekaTraceLoader(HashIdsPromptSynthesisMixin, BaseFileLoader):
         flat_plans: list[_FlatChainPlan] = []
         split_stats = _SplitStats()
         split_enabled = Environment.DATASET.WEKA_SPLIT_FLATTENED_AGENTS
+        self._skipped_max_isl = 0
         for trace_id, wekas in data.items():
             trace = wekas[0]
             trace_bs = self._block_size_for_trace(trace)
@@ -1802,6 +1830,7 @@ class WekaTraceLoader(HashIdsPromptSynthesisMixin, BaseFileLoader):
         parent_plans = plans.parent_plans
         child_plans = plans.child_plans
         flat_plans = plans.flat_plans
+        self._raise_if_max_isl_left_nothing(plans)
         metric_values_by_trace = self._build_shared_metric_values(
             parent_plans, child_plans, flat_plans
         )
