@@ -395,7 +395,7 @@ requires-dist = [
     { name = "dash-bootstrap-components", specifier = "~=2.0.0" },
     { name = "datasets", marker = "platform_machine != 'ARM64' or sys_platform != 'win32'", specifier = ">=3.0" },
     { name = "deepeval", marker = "extra == 'accuracy'", specifier = ">=2.9.0,<5.0.0" },
-    { name = "fastapi", specifier = ">=0.115,<1" },
+    { name = "fastapi", specifier = ">=0.115,<0.142" },
     { name = "ffmpeg-python", specifier = "~=0.2.0" },
     { name = "filelock", specifier = ">=4.2.1" },
     { name = "gpytorch", marker = "extra == 'botorch'", specifier = ">=1.11" },
