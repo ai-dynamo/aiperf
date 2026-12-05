@@ -366,8 +366,10 @@ class TestUserCentricCreditReturn:
 
         await strategy.handle_credit_return(credit)
 
-        orchestrator.park_child_turn.assert_called_once_with("background-child")
         delay, continuation = strategy._scheduler.schedule_later.call_args.args
+        orchestrator.park_child_turn.assert_called_once_with(
+            "background-child", continuation
+        )
         assert delay == (delay_ms or 0) / 1000
         await continuation
         assert strategy._credit_issuer.dispatch_child_turn.await_count == int(

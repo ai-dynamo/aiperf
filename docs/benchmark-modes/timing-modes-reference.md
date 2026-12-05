@@ -27,6 +27,25 @@ When multiple options are specified, AIPerf uses this priority:
 3. `--request-rate` → Rate-based scheduling with arrival patterns
 4. `--concurrency` only → Burst mode (as fast as possible within limits)
 
+### DAG spawn timing
+
+In [DAG JSONL workloads](dag.md), a child spawned by a completed turn can set
+`delay` on its first turn to model an external operation before its first
+request. The delay is in milliseconds and uses `--inter-turn-delay-cap-seconds`
+when configured. Siblings wait concurrently, and a `SPAWN_JOIN` still waits for
+each child's final turn. A missing or zero delay adds no wait. This setting
+applies to turn-level SPAWN children and leaves root, FORK, and pre-session
+dispatch timing as documented in the DAG guide.
+
+When branch metadata also provides a recorded timestamp offset, the scheduler
+uses the longer of that offset and the authored delay. Accelerated warmup and
+configured replay idle-time compression apply to these timers as they do to
+other branch offsets.
+
+Delayed children can still dispatch after the root quota
+(`--num-conversations`) is reached. A request-count or duration cutoff can
+truncate a child whose timer is still pending.
+
 ---
 
 ## High-Resolution Rate Pacing

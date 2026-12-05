@@ -21,10 +21,10 @@ A SPAWN child whose recorded first request starts after the branch spawn
 dispatches through the shared replay scheduler at that offset instead of
 firing immediately, reproducing the recorded in-subagent timing (e.g. a
 weka overflow stream whose first request landed minutes after the subagent
-spawned). Join gates and descendant counts are registered before scheduling,
-so gated parents wait for delayed children; ``cleanup()`` cancels pending
-dispatches. Datasets without timing (``--ignore-trace-delays``) carry None
-timestamps and keep the immediate-dispatch behavior.
+spawned). A child can also specify an authored first-turn delay and waits
+for the longer of that delay and the recorded offset. Join gates and
+descendant counts are registered before scheduling, so gated parents wait
+for delayed children.
 
 Sticky-routing locality (FORK mode)
 -----------------------------------
@@ -93,7 +93,7 @@ import logging
 import math
 import time
 from collections import defaultdict
-from collections.abc import Callable
+from collections.abc import Callable, Coroutine
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
@@ -349,6 +349,8 @@ class BranchOrchestrator:
         # (think-time continuations, snapshot-seeded turns). Stopped
         # explicitly when the phase stops sending; see park_child_turn.
         self._parked_child_turns: set[str] = set()
+        # A timer's handle can change when replay idle time is compressed.
+        self._child_dispatch_timers: dict[str, Coroutine] = {}
         # Drain observer: sync callback fired after state mutations that may
         # drain has_pending_branch_work() to False. Wired by
         # CreditCallbackHandler.set_branch_orchestrator to re-evaluate the
@@ -1066,9 +1068,6 @@ class BranchOrchestrator:
             for gate in branch_gates:
                 expected_gates.add(gate)
 
-            # SPAWN children carry recorded dispatch offsets (child turn-0
-            # timestamp relative to the branch spawn). FORK children continue
-            # the parent context and always dispatch immediately.
             branch_start_ms = (
                 self._branch_start_timestamp_ms(branch)
                 if branch.mode == ConversationBranchMode.SPAWN
@@ -1107,12 +1106,15 @@ class BranchOrchestrator:
                 self._child_modes[child_corr] = branch.mode
                 per_child_branch_mode[child_corr] = branch.mode
                 per_child_gates[child_corr] = list(branch_gates)
-                dispatch_offset_by_corr[child_corr] = self._child_dispatch_offset_ms(
-                    dispatch_origin_ms
-                    if dispatch_origin_ms is not None
-                    else branch_start_ms,
-                    child,
-                )
+                if branch.mode == ConversationBranchMode.SPAWN:
+                    dispatch_offset_by_corr[child_corr] = (
+                        self._child_dispatch_offset_ms(
+                            dispatch_origin_ms
+                            if dispatch_origin_ms is not None
+                            else branch_start_ms,
+                            child,
+                        )
+                    )
                 all_children.append(child)
 
                 # Only FORK-mode children sticky-route to the parent's worker.
@@ -1189,9 +1191,6 @@ class BranchOrchestrator:
                 )
             return
 
-        # Dispatch children. A SPAWN child whose recorded first request
-        # starts after the branch spawn dispatches through the shared replay
-        # scheduler at that offset; everything else dispatches immediately.
         # Terminal refusals roll back per-child bookkeeping. Deferred children
         # retain it so their joins survive phase handoff.
         immediate_children: list = []
@@ -1383,8 +1382,7 @@ class BranchOrchestrator:
 
         Mirrors ``trajectory_source._branch_runtimes`` so snapshot seeding
         and live replay agree on when a branch enters the timeline. Returns
-        None when no timing evidence exists (e.g. --ignore-trace-delays
-        datasets), which disables offsets for the branch.
+        None when the branch and its children have no recorded timestamps.
         """
         start = _as_timestamp_ms(getattr(branch, "start_timestamp_ms", None))
         if start is not None:
@@ -1404,22 +1402,28 @@ class BranchOrchestrator:
 
     @staticmethod
     def _child_dispatch_offset_ms(branch_start_ms: float | None, child) -> float:
-        """Recorded offset of a child's first request from the branch spawn.
+        """Wait for both the authored delay and the recorded spawn offset.
 
-        Zero (immediate dispatch) when either timestamp is missing or the
-        child's first request is at/before the spawn.
+        A virtual orchestrator turn applies its own think time on credit return.
         """
-        if branch_start_ms is None:
+        turns = getattr(getattr(child, "metadata", None), "turns", None)
+        if not isinstance(turns, list | tuple) or not turns:
             return 0.0
-        child_ts = _turn0_timestamp_ms(getattr(child, "metadata", None))
-        if child_ts is None:
-            return 0.0
-        return max(0.0, child_ts - branch_start_ms)
+        first_turn = turns[0]
+        delay_ms = (
+            0.0
+            if getattr(first_turn, "no_request", False)
+            else _as_timestamp_ms(getattr(first_turn, "delay_ms", None)) or 0.0
+        )
+        child_ts = _as_timestamp_ms(getattr(first_turn, "timestamp_ms", None))
+        if branch_start_ms is None or child_ts is None:
+            return delay_ms
+        return max(delay_ms, child_ts - branch_start_ms)
 
     def _start_delayed_first_turn(
         self, child, offset_ms: float, parent_corr: str
     ) -> None:
-        """Schedule a SPAWN child's turn-0 dispatch at its recorded offset.
+        """Schedule a SPAWN child's turn-0 dispatch after the computed wait.
 
         Join gates, descendant counts, and ``_child_to_join`` were registered
         at spawn time, so a gated parent keeps waiting while the timer is
@@ -1430,9 +1434,11 @@ class BranchOrchestrator:
         """
         self._pending_delayed_children[child.x_correlation_id] = (child, parent_corr)
         if self._scheduler is not None:
+            timer = self._dispatch_first_turn_after_offset(child, 0.0, parent_corr)
+            self._child_dispatch_timers[child.x_correlation_id] = timer
             self._scheduler.schedule_later(
                 offset_ms / 1000.0,
-                self._dispatch_first_turn_after_offset(child, 0.0, parent_corr),
+                timer,
                 group_id=child.effective_root_correlation_id,
             )
             self.stats.children_delayed += 1
@@ -1487,11 +1493,15 @@ class BranchOrchestrator:
         the intercept path's locking.
         """
         await self._sleep_offset_ms(offset_ms)
-        if self._cleaning_up:
+        if (
+            self._cleaning_up
+            or child.x_correlation_id not in self._pending_delayed_children
+        ):
             return
-        if self._pending_delayed_children.pop(child.x_correlation_id, None) is None:
-            return  # abandoned at the phase's sending cutoff
         async with self._parent_locks[parent_corr]:
+            if self._pending_delayed_children.pop(child.x_correlation_id, None) is None:
+                return
+            self._child_dispatch_timers.pop(child.x_correlation_id, None)
             try:
                 result = await self._dispatch_first_turn(child)
             except Exception as exc:
@@ -1739,17 +1749,25 @@ class BranchOrchestrator:
         await self._release_blocked_join(pending)
         self._notify_drain()
 
-    def park_child_turn(self, child_x_correlation_id: str) -> None:
+    def pending_child_dispatches(self) -> set[Coroutine]:
+        """Return timers that can still send children after root sampling ends."""
+        return set(self._child_dispatch_timers.values())
+
+    def park_child_turn(
+        self, child_x_correlation_id: str, timer: Coroutine | None = None
+    ) -> None:
         """Record that a child's next turn is waiting on a scheduler timer.
 
         ``PhaseRunner`` cancels the shared scheduler when the phase stops
         sending, which closes such a timer without running it. The child then
         never returns another credit or reaches ``on_child_stopped``, and its
         bookkeeping keeps ``has_pending_branch_work()`` True until the grace
-        period expires. ``expire_replay_deadlines`` stops every child still
-        parked at that boundary.
+        period expires. ``expire_replay_deadlines`` stops parked children
+        when the sending cutoff applies to them.
         """
         self._parked_child_turns.add(child_x_correlation_id)
+        if timer is not None:
+            self._child_dispatch_timers[child_x_correlation_id] = timer
 
     def try_claim_parked_child_turn(self, child_x_correlation_id: str) -> bool:
         """Claim a parked child turn as its timer fires.
@@ -1760,6 +1778,7 @@ class BranchOrchestrator:
         if child_x_correlation_id not in self._parked_child_turns:
             return False
         self._parked_child_turns.discard(child_x_correlation_id)
+        self._child_dispatch_timers.pop(child_x_correlation_id, None)
         return True
 
     async def _abandon_cancelled_child_dispatches(self) -> None:
@@ -1777,6 +1796,7 @@ class BranchOrchestrator:
         """
         parked = list(self._parked_child_turns)
         self._parked_child_turns.clear()
+        self._child_dispatch_timers.clear()
         for child_corr in parked:
             await self.on_child_stopped(child_corr)
         if not self._pending_delayed_children:
@@ -1796,7 +1816,9 @@ class BranchOrchestrator:
                     )
                 await self._finalize_failed_dispatches(parent_corr)
 
-    async def expire_replay_deadlines(self) -> None:
+    async def expire_replay_deadlines(
+        self, *, preserve_child_dispatches: bool = False
+    ) -> None:
         """Drain active joins after phase scheduling has stopped.
 
         ``PhaseRunner`` cancels the shared scheduler when the phase stops
@@ -1805,14 +1827,17 @@ class BranchOrchestrator:
         and let the issuer's normal stop condition suppress it once its child
         condition is also complete. This preserves the two-condition join
         state machine without leaving cancelled timers as phantom DAG work.
-        Delayed child dispatches cancelled at the same boundary are rolled
-        back first so the joins they gated can drain. Think-time sleepers are
+        When the child stop gate closes, cancelled child dispatches are rolled
+        back first so the joins they gated can drain. A root session quota
+        preserves child dispatch timers and their join dependencies.
+        Think-time sleepers are
         woken before any join is released here; each returns at once if its
         gated turn would now be refused and otherwise keeps its think-time.
         """
         self._schedule_stopped.set()
         self._wake_think_time_sleepers()
-        await self._abandon_cancelled_child_dispatches()
+        if not preserve_child_dispatches:
+            await self._abandon_cancelled_child_dispatches()
         releasable: list[PendingBranchJoin] = []
         for parent_corr, pending in list(self._active_joins.items()):
             pending.replay_deadline_elapsed = True
@@ -2253,6 +2278,16 @@ class BranchOrchestrator:
             for cid, ents in list(self._child_to_join.items())
             if ents and ents[0].parent_correlation_id == parent and cid != child_corr
         ]
+        timers = set()
+        for orphan in orphans:
+            self._pending_delayed_children.pop(orphan, None)
+            self._parked_child_turns.discard(orphan)
+            if (task := self._delayed_dispatch_tasks.pop(orphan, None)) is not None:
+                task.cancel()
+            if (timer := self._child_dispatch_timers.pop(orphan, None)) is not None:
+                timers.add(timer)
+        if timers and self._scheduler is not None:
+            self._scheduler.cancel_pending_coroutines(timers)
 
         # Drop the parent's active/future joins — parent is going down.
         self._active_joins.pop(parent, None)
@@ -2341,6 +2376,7 @@ class BranchOrchestrator:
         self._finite_dispatch_tasks.clear()
         self._pending_delayed_children.clear()
         self._parked_child_turns.clear()
+        self._child_dispatch_timers.clear()
         s = self.stats
         logger.info(
             "BranchOrchestrator stats: spawned=%d completed=%d errored=%d "

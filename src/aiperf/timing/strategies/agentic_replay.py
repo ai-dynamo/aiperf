@@ -1835,11 +1835,12 @@ class AgenticReplayStrategy(AIPerfLoggerMixin):
         instead, ``expire_replay_deadlines`` stops the child so its parent and
         tree can drain.
         """
+        timer = self._dispatch_parked_child_turn(turn, dispatch)
         if self.branch_orchestrator is not None:
-            self.branch_orchestrator.park_child_turn(turn.x_correlation_id)
+            self.branch_orchestrator.park_child_turn(turn.x_correlation_id, timer)
         self.scheduler.schedule_later(
             delay_s,
-            self._dispatch_parked_child_turn(turn, dispatch),
+            timer,
             group_id=turn.effective_root_correlation_id,
         )
 

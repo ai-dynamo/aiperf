@@ -414,15 +414,18 @@ class UserCentricStrategy(AIPerfLoggerMixin):
             if not credit.is_final_turn:
                 meta = self._conversation_source.get_next_turn_metadata(credit)
                 turn = TurnToSend.from_previous_credit(credit, meta)
+                timer = issue_parked_child_continuation(
+                    turn,
+                    credit_issuer=self._credit_issuer,
+                    branch_orchestrator=self._branch_orchestrator,
+                )
                 if self._branch_orchestrator is not None:
-                    self._branch_orchestrator.park_child_turn(turn.x_correlation_id)
+                    self._branch_orchestrator.park_child_turn(
+                        turn.x_correlation_id, timer
+                    )
                 self._scheduler.schedule_later(
                     (meta.delay_ms or 0) / MILLIS_PER_SECOND,
-                    issue_parked_child_continuation(
-                        turn,
-                        credit_issuer=self._credit_issuer,
-                        branch_orchestrator=self._branch_orchestrator,
-                    ),
+                    timer,
                 )
             return
 
