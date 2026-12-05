@@ -6,6 +6,7 @@ from aiperf.common.models import (
     InferenceServerResponse,
     ParsedResponse,
     RequestInfo,
+    TextResponseData,
 )
 from aiperf.endpoints.base_endpoint import BaseEndpoint
 
@@ -92,16 +93,22 @@ class AudioTranscriptionEndpoint(BaseEndpoint):
             # yields no transcript rather than falling through to get_text().
             text = json_obj.get("text")
             usage = json_obj.get("usage")
+            data = (
+                TextResponseData(text="")
+                if text == ""
+                else self.make_text_response_data(text)
+            )
         else:
             # response_format text / srt / vtt: the whole body IS the transcript
             # (not JSON), so fall back to the raw text rather than dropping it.
             text = response.get_text()
             usage = None
-        if not text:
+            data = self.make_text_response_data(text)
+        if data is None:
             return None
         return ParsedResponse(
             perf_ns=response.perf_ns,
-            data=self.make_text_response_data(text),
+            data=data,
             usage=usage,
         )
 
