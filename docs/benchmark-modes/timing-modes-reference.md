@@ -105,6 +105,8 @@ If measured QPS is consistently lower than `--request-rate`:
 | `--num-sessions` | ✅ | ✅ | ✅ | Mutually exclusive with `--request-count` |
 | `--benchmark-duration` | ✅ | ✅ | ✅ | Enables `--benchmark-grace-period` |
 
+In fixed-schedule replay, an explicit `--request-count` caps wire requests, including continuation turns, after timestamp-window filtering. Replay ends when that cap or the filtered trace is exhausted, whichever comes first. Without an explicit stop limit, every selected trace request is replayed.
+
 On the CLI, a run with none of these is bounded automatically, and AIPerf logs the default it picked:
 
 | Run | Default |

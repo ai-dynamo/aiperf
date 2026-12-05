@@ -15,7 +15,6 @@ from aiperf.common.constants import MILLIS_PER_SECOND
 from aiperf.common.mixins import AIPerfLoggerMixin
 from aiperf.credit.structs import Credit, TurnToSend
 from aiperf.timing.strategies.child_continuation import (
-    issue_child_continuation_or_release,
     issue_parked_child_continuation,
 )
 
@@ -197,63 +196,31 @@ class FixedScheduleStrategy(AIPerfLoggerMixin):
         # sticky router defers parent-entry eviction until DAG children drain
         # (dropping it premature-evicts a fork-bearing parent's later turns).
         turn = TurnToSend.from_previous_credit(credit, next_meta)
-
-        if credit.agent_depth > 0:
-            if next_meta.timestamp_ms is not None:
-                timer = issue_parked_child_continuation(
-                    self._credit_issuer,
-                    self._branch_orchestrator,
-                    turn,
-                    credit,
-                    log_exception=self.exception,
+        if turn.agent_depth > 0:
+            issue_turn = issue_parked_child_continuation(
+                turn,
+                credit_issuer=self._credit_issuer,
+                branch_orchestrator=self._branch_orchestrator,
+                log_exception=self.exception,
+            )
+            if self._branch_orchestrator is not None:
+                self._branch_orchestrator.park_child_turn(
+                    turn.x_correlation_id, issue_turn
                 )
-                if self._branch_orchestrator is not None:
-                    self._branch_orchestrator.park_child_turn(
-                        credit.x_correlation_id, timer
-                    )
-                self._scheduler.schedule_at_perf_sec(
-                    self.schedule_target_perf_sec(next_meta.timestamp_ms),
-                    timer,
-                )
-            elif next_meta.delay_ms is not None:
-                timer = issue_parked_child_continuation(
-                    self._credit_issuer,
-                    self._branch_orchestrator,
-                    turn,
-                    credit,
-                    log_exception=self.exception,
-                )
-                if self._branch_orchestrator is not None:
-                    self._branch_orchestrator.park_child_turn(
-                        credit.x_correlation_id, timer
-                    )
-                self._scheduler.schedule_later(
-                    next_meta.delay_ms / MILLIS_PER_SECOND,
-                    timer,
-                )
-            else:
-                self._scheduler.execute_async(
-                    issue_child_continuation_or_release(
-                        self._credit_issuer,
-                        self._branch_orchestrator,
-                        turn,
-                        credit,
-                        log_exception=self.exception,
-                    )
-                )
-            return
+        else:
+            issue_turn = self._credit_issuer.issue_credit(turn)
 
         if next_meta.timestamp_ms is not None:
             self._scheduler.schedule_at_perf_sec(
                 self.schedule_target_perf_sec(next_meta.timestamp_ms),
-                self._credit_issuer.issue_credit(turn),
+                issue_turn,
             )
         elif next_meta.delay_ms is not None:
             self._scheduler.schedule_later(
                 next_meta.delay_ms / MILLIS_PER_SECOND,
-                self._credit_issuer.issue_credit(turn),
+                issue_turn,
             )
         else:
             self._scheduler.execute_async(
-                self._credit_issuer.issue_credit(turn),
+                issue_turn,
             )

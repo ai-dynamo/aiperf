@@ -368,10 +368,9 @@ class RequestRateStrategy(AIPerfLoggerMixin):
         if credit.agent_depth > 0:
             if meta.delay_ms is not None:
                 timer = issue_parked_child_continuation(
-                    self._credit_issuer,
-                    self._branch_orchestrator,
                     turn,
-                    credit,
+                    credit_issuer=self._credit_issuer,
+                    branch_orchestrator=self._branch_orchestrator,
                     log_exception=self.exception,
                 )
                 if self._branch_orchestrator is not None:
@@ -408,10 +407,9 @@ class RequestRateStrategy(AIPerfLoggerMixin):
     ) -> None:
         """Issue a child continuation turn, releasing it from join tracking on refusal."""
         await issue_child_continuation_or_release(
-            self._credit_issuer,
-            self._branch_orchestrator,
             turn,
-            child_returning_credit,
+            credit_issuer=self._credit_issuer,
+            branch_orchestrator=self._branch_orchestrator,
             log_exception=self.exception,
         )
 
