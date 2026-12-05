@@ -666,7 +666,9 @@ def test_metrics_endpoint_serves_prometheus_exposition() -> None:
     from aiperf.operator.metrics import HANDLER_TOTAL, start_metrics_server
 
     port = _free_port()
-    start_metrics_server(port)
+    # WSGI resolves its server name during bind; this smoke must not depend on DNS.
+    with mock_patch("socket.getfqdn", return_value="localhost"):
+        start_metrics_server(port)
 
     # Trigger samples for each metric so the counters/histograms appear in
     # the exposition (Counter/Histogram series are lazily materialized).

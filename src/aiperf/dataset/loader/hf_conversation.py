@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from typing import TYPE_CHECKING, Any
 
 from aiperf.common.models import Conversation, Text, Turn
@@ -208,7 +209,6 @@ class HFConversationDatasetLoader(BaseHFDatasetLoader):
         dataset = data["dataset"]
         conversations = []
         skipped = 0
-        max_conversations = self._max_conversations()
         if self.multi_turn and self.tokenizer is None:
             self.warning(
                 "multi_turn=True but no tokenizer is configured; sequence-length "
@@ -217,17 +217,11 @@ class HFConversationDatasetLoader(BaseHFDatasetLoader):
                 "filtering and max_tokens propagation."
             )
 
-        for row in dataset:
-            if (
-                max_conversations is not None
-                and len(conversations) >= max_conversations
-            ):
-                break
-
+        async for row in self._iter_dataset_rows(dataset, conversations):
             messages = row.get(self.conversation_column) or []
 
             images = (
-                self._extract_images(row, self.image_column)
+                await asyncio.to_thread(self._extract_images, row, self.image_column)
                 if self.image_column
                 else []
             )
@@ -237,7 +231,9 @@ class HFConversationDatasetLoader(BaseHFDatasetLoader):
                 if not pairs:
                     skipped += 1
                     continue
-                completion_lengths = self._pairs_pass_validation(pairs)
+                completion_lengths = await asyncio.to_thread(
+                    self._pairs_pass_validation, pairs
+                )
                 if completion_lengths is None:
                     skipped += 1
                     continue

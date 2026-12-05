@@ -1,11 +1,18 @@
 # SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 
-from unittest.mock import patch
+import asyncio
+import threading
+from typing import Any
+from unittest.mock import AsyncMock, patch
 
 import pytest
 
 from aiperf.accuracy.models import BenchmarkProblem
+from aiperf.common.control_structs import Heartbeat
+from aiperf.common.models import Turn
+from aiperf.dataset.dataset_manager import DatasetManager
+from aiperf.dataset.loader import accuracy_dataset_loader
 from aiperf.dataset.loader.accuracy_dataset_loader import AccuracyDatasetLoader
 from aiperf.plugin.enums import AccuracyBenchmarkType, EndpointType
 from tests.unit.conftest import make_benchmark_run
@@ -31,6 +38,106 @@ def _make_problem(
         ground_truth=ground_truth,
         task="math",
     )
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("cancel", [False, True])
+async def test_load_conversion_allows_heartbeats_and_cancellation(
+    monkeypatch: pytest.MonkeyPatch, cancel: bool
+) -> None:
+    """Gate real model construction while the async caller remains responsive."""
+    run = _make_run(system_prompt="Answer concisely.")
+    run.random_seed = 42
+    loader = AccuracyDatasetLoader(run=run)
+    manager = DatasetManager(run=run)
+    manager.control_client.send = AsyncMock()
+    manager._registration_complete = True
+    problems = [
+        BenchmarkProblem(
+            prompt=f"NVIDIA GPU question {index}",
+            ground_truth=str(index),
+            task=f"task-{index}",
+            raw_messages=[{"role": "user", "content": f"Question {index}"}],
+            metadata={"generation_size": index + 1, "stop_sequence": ["\n"]},
+        )
+        for index in range(3)
+    ]
+    expected = loader._convert_to_conversations(problems)
+    load_problems = AsyncMock(return_value=problems)
+    monkeypatch.setattr(
+        accuracy_dataset_loader, "load_benchmark_problems", load_problems
+    )
+    loop = asyncio.get_running_loop()
+    started = asyncio.Event()
+    release = threading.Event()
+    finished = threading.Event()
+    thread_ids: list[int] = []
+
+    def gated_turn(**kwargs: Any) -> Turn:
+        thread_ids.append(threading.get_ident())
+        if len(thread_ids) == 1:
+            loop.call_soon_threadsafe(started.set)
+            if not release.wait(timeout=3):
+                raise TimeoutError("accuracy conversion blocked heartbeats")
+        turn = Turn(**kwargs)
+        if len(thread_ids) == len(problems):
+            finished.set()
+        return turn
+
+    monkeypatch.setattr(accuracy_dataset_loader, "Turn", gated_turn)
+    loading = asyncio.create_task(loader.load())
+    try:
+        await asyncio.wait_for(started.wait(), timeout=5)
+        assert not loading.done()
+        for _ in range(3):
+            await manager._heartbeat_task()
+        assert manager.control_client.send.await_count == 3
+        assert all(
+            isinstance(call.args[0], Heartbeat)
+            for call in manager.control_client.send.await_args_list
+        )
+        assert not loading.done()
+        if cancel:
+            loading.cancel()
+            with pytest.raises(asyncio.CancelledError):
+                await loading
+            assert not finished.is_set()
+        release.set()
+        if cancel:
+            assert await asyncio.to_thread(finished.wait, 5)
+            assert loading.cancelled()
+        else:
+            actual = await asyncio.wait_for(loading, timeout=5)
+            assert [item.model_dump_json() for item in actual] == [
+                item.model_dump_json() for item in expected
+            ]
+        assert len(thread_ids) == len(problems)
+        assert len(set(thread_ids)) == 1
+        assert thread_ids[0] != threading.get_ident()
+        load_problems.assert_awaited_once_with(run)
+    finally:
+        release.set()
+        await asyncio.gather(loading, return_exceptions=True)
+
+
+@pytest.mark.asyncio
+async def test_load_conversion_preserves_original_error(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A worker failure retains the converter's original exception object."""
+    loader = AccuracyDatasetLoader(run=_make_run())
+    error = ValueError("invalid accuracy turn")
+    monkeypatch.setattr(
+        accuracy_dataset_loader,
+        "load_benchmark_problems",
+        AsyncMock(return_value=[_make_problem()]),
+    )
+    with (
+        patch.object(accuracy_dataset_loader, "Turn", side_effect=error),
+        pytest.raises(ValueError) as caught,
+    ):
+        await loader.load()
+    assert caught.value is error
 
 
 class TestAccuracyDatasetLoaderSystemPrompt:

@@ -93,6 +93,32 @@ The Dataset Manager handles all aspects of input data management during benchmar
 - Supporting custom dataset types, such as MoonCake traces, for advanced benchmarking scenarios
 - Managing the lifecycle of datasets, including initialization, iteration, and cleanup
 
+Custom and synthetic dataset composition, including composer construction and
+tokenization, runs in a background thread so the Dataset Manager can keep sending
+heartbeats during large loads. Public dataset composer construction and trace
+prompt-generator setup also run in background threads. Accuracy benchmark
+problem-to-conversation conversion runs in a background thread as well, retaining
+problem order and discarding results on cancellation. The incremental HF
+conversation, instruction, ASR, MMVU, and MT-Bench converters advance one row at a
+time off-loop, checking the accepted-conversation cap before fetching another row. Media codecs, cache reads/writes, parsing, synchronous
+conversion, and public composer finalization also run off-loop. Large ShareGPT
+JSON documents and H-CUA manifests use one short-lived parser process because
+orjson holds the GIL while parsing. Small inputs stay bounded in a thread; larger
+inputs and parsed scalar/container values cross process boundaries in bounded
+chunks, preserving native JSON values and decode errors. Process startup and an
+additional parsed graph add preparation cost and memory. Cancellation stops and
+joins the owned parser and removes its private input file. HTTP and async
+file operations retain their asynchronous interfaces on the event loop.
+Cancelling these incremental converters schedules no further reads; an already
+pending thread may finish its current read, whose result is discarded. Trace
+adapters that already compose in a whole worker may finish that worker after
+cancellation. Composer results and format metadata are adopted on the event loop
+after composition succeeds. Cancelling
+configuration while composition is pending discards its result; synchronous work
+may finish in its thread, but cannot publish dataset readiness or initialize a
+backing store afterwards. Cancellation during later steps, such as `inputs.json`
+generation, does not undo dataset adoption or notifications already published.
+
 **Remote `--input-file` references.** A `--input-file` of the form `hf://...`, `s3://...`, or `https://...` is parsed into a `RemoteRef` and resolved by the `dataset_source_resolver` plugin registered for its scheme. Resolution runs in two dataset preflight stages: the access stage probes the source, pins one exact version, applies the publisher's `aiperf.json` manifest, and settles fixed-schedule auto-promotion from the first record; the materialize stage, after the endpoint probe, downloads the pinned version into a version-keyed local cache. `DatasetManager` and the composers only ever see a cached local path, so a remote dataset replays exactly like the same file on disk. See [Run a Published Trace](tutorials/remote-datasets.md).
 
 ### Timing Manager

@@ -107,18 +107,13 @@ class HFASRDatasetLoader(BaseHFDatasetLoader):
         if hasattr(dataset, "cast_column"):
             from datasets import Audio as HFAudio
 
-            dataset = dataset.cast_column(self.audio_column, HFAudio(decode=False))
+            dataset = await asyncio.to_thread(
+                dataset.cast_column, self.audio_column, HFAudio(decode=False)
+            )
         conversations = []
         skipped = 0
-        max_conversations = self._max_conversations()
 
-        for row in dataset:
-            if (
-                max_conversations is not None
-                and len(conversations) >= max_conversations
-            ):
-                break
-
+        async for row in self._iter_dataset_rows(dataset, conversations):
             audio_value = row.get(self.audio_column)
             if not isinstance(audio_value, dict):
                 skipped += 1
@@ -142,7 +137,7 @@ class HFASRDatasetLoader(BaseHFDatasetLoader):
                     skipped += 1
                     continue
 
-            audios = self._audio_from_bytes(audio_value)
+            audios = await asyncio.to_thread(self._audio_from_bytes, audio_value)
             if not audios:
                 skipped += 1
                 continue

@@ -163,7 +163,9 @@ jobs:
       run: |
         # Only collect coverage on the leg where Codecov upload runs.
         COV=${{ matrix.coverage && '1' || '0' }}
-        make test-ci PYTHON_VERSION=${{ matrix.python-version }} COV=$COV
+        # Four concurrent in-process benchmarks oversubscribe the 3-core macOS
+        # runner and distort sub-10ms arrival assertions. Keep units parallel.
+        make test-ci PYTHON_VERSION=${{ matrix.python-version }} COV=$COV COMPONENT_TEST_WORKERS=${{ runner.os == 'macOS' && '0' || 'auto' }}
     # Mirrors POSIX ``make test-ci`` semantics: run BOTH tiers and
     # aggregate exit codes so unit-test failures don't mask component-
     # integration failures (or vice versa). Without the explicit
