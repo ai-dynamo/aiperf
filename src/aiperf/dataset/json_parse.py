@@ -25,7 +25,6 @@ import orjson
 from aiperf.common.parent_death_watchdog import start_parent_death_watchdog
 from aiperf.common.utils import (
     allow_daemon_children,
-    load_json_str,
     yield_to_event_loop,
 )
 
@@ -95,7 +94,7 @@ def _parse_worker(connection: Connection, path: str, is_text: bool) -> None:
         connection.send_bytes(pickle.dumps(("started", None), protocol=5))
         started = time.monotonic_ns()
         try:
-            value = load_json_str(document)
+            value = orjson.loads(document)
         except orjson.JSONDecodeError as error:
             connection.send_bytes(
                 pickle.dumps(("parsed", (started, time.monotonic_ns())), protocol=5)
@@ -333,7 +332,7 @@ async def _finish_cleanup(task: asyncio.Task[None]) -> None:
 async def load_json_document(document: str | bytes) -> Any:
     """Keep native parse/IPC calls bounded in the parent while retaining orjson semantics."""
     if len(document) <= _INLINE_CHARS:
-        return await asyncio.to_thread(load_json_str, document)
+        return await asyncio.to_thread(orjson.loads, document)
     writer = asyncio.create_task(asyncio.to_thread(_prepare_document, document))
     directory = None
     starter: asyncio.Task[_Parser] | None = None
@@ -382,7 +381,7 @@ def _receive_document_sync(parser: _Parser, document: str | bytes) -> Any:
 def load_json_document_sync(document: str | bytes) -> Any:
     """Parse from synchronous composition threads with the same bounded child protocol."""
     if len(document) <= _INLINE_CHARS:
-        return load_json_str(document)
+        return orjson.loads(document)
     directory = _prepare_document(document)
     parser = None
     try:

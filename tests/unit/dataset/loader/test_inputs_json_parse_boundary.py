@@ -8,7 +8,6 @@ from pathlib import Path
 from typing import Any
 
 import orjson
-import psutil
 import pytest
 from pytest import param
 
@@ -133,12 +132,22 @@ def test_sync_parser_cleans_worker_and_input_after_transfer_error(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """An interrupted synchronous consumer still owns and reaps its parser."""
-    resources: list[tuple[int, Path]] = []
+    resources: list[tuple[json_parse._Parser, Path]] = []
+    stopped_at_close: list[tuple[int | None, bool]] = []
     start = json_parse._start_parser
 
     def capture(path: str, is_text: bool) -> json_parse._Parser:
         parser = start(path, is_text)
-        resources.append((parser.process.pid, Path(path).parent))
+        resources.append((parser, Path(path).parent))
+        close = parser.process.close
+
+        def observe_close() -> None:
+            stopped_at_close.append(
+                (parser.process.exitcode, parser.process.is_alive())
+            )
+            close()
+
+        monkeypatch.setattr(parser.process, "close", observe_close)
         return parser
 
     def fail(self: Any, event: Any) -> None:
@@ -149,8 +158,14 @@ def test_sync_parser_cleans_worker_and_input_after_transfer_error(
     with pytest.raises(ValueError, match="interrupted consumer"):
         json_parse.load_json_document_sync('"' + "x" * 100_000 + '"')
     assert len(resources) == 1
-    pid, directory = resources[0]
-    assert not psutil.pid_exists(pid)
+    parser, directory = resources[0]
+    assert len(stopped_at_close) == 1
+    exitcode, alive = stopped_at_close[0]
+    assert exitcode is not None
+    assert alive is False
+    assert parser.connection.closed
+    with pytest.raises(ValueError, match="process object is closed"):
+        parser.process.is_alive()
     assert not directory.exists()
 
 
@@ -184,3 +199,28 @@ def test_sync_parser_supports_real_daemon_parent() -> None:
             process.join(5)
         receiver.close()
         process.close()
+
+
+@pytest.mark.parametrize("padding", [0, 20_000], ids=["inline", "isolated"])
+def test_inputs_json_decode_errors_do_not_log_private_document(
+    tmp_path: Path,
+    default_cfg: CLIConfig,
+    capfd: pytest.CaptureFixture[str],
+    caplog: pytest.LogCaptureFixture,
+    padding: int,
+) -> None:
+    """Both probing and explicit loading retain silent native decoder errors."""
+    private = "private-input-sentinel-4831368933"
+    source = ('{"credential":"' + private + '",' + " " * padding).encode()
+    path = tmp_path / "inputs.json"
+    path.write_bytes(source)
+    assert not InputsJsonPayloadLoader.can_load(filename=path)
+    loader = InputsJsonPayloadLoader(filename=path, cfg=default_cfg)
+    with pytest.raises(orjson.JSONDecodeError) as expected:
+        orjson.loads(source)
+    with pytest.raises(orjson.JSONDecodeError) as actual:
+        loader.load_dataset()
+    for field in ("msg", "doc", "pos", "lineno", "colno", "args"):
+        assert getattr(actual.value, field) == getattr(expected.value, field)
+    captured = capfd.readouterr()
+    assert private not in captured.out + captured.err + caplog.text
