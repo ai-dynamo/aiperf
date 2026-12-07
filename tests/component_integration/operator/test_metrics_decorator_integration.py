@@ -137,7 +137,8 @@ async def test_all_four_outcome_labels_visible_on_metrics_endpoint() -> None:
     sock.bind(("127.0.0.1", 0))
     port = sock.getsockname()[1]
     sock.close()
-    start_metrics_server(port)
+    with patch("socket.getfqdn", return_value="localhost"):
+        start_metrics_server(port)
 
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
     body = opener.open(f"http://127.0.0.1:{port}/metrics", timeout=5.0).read().decode()
@@ -208,7 +209,8 @@ async def test_histogram_records_realistic_buckets_for_fast_handler() -> None:
     sock.bind(("127.0.0.1", 0))
     port = sock.getsockname()[1]
     sock.close()
-    start_metrics_server(port)
+    with patch("socket.getfqdn", return_value="localhost"):
+        start_metrics_server(port)
 
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
     body = opener.open(f"http://127.0.0.1:{port}/metrics", timeout=5.0).read().decode()
