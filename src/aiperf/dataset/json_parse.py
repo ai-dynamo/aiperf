@@ -248,26 +248,37 @@ def _prepare_document(document: str | bytes) -> str:
     return directory
 
 
-async def _decode_error(
-    metadata: tuple[str, int, int, int, tuple, bool], document: str | bytes
+def _decoded_parts(document: bytes) -> Iterator[str]:
+    decoder = codecs.getincrementaldecoder("utf-8")()
+    for start in range(0, len(document), _INLINE_CHARS):
+        yield decoder.decode(document[start : start + _INLINE_CHARS])
+    yield decoder.decode(b"", final=True)
+
+
+def _json_error(
+    metadata: tuple[str, int, int, int, tuple, bool], source: str
 ) -> orjson.JSONDecodeError:
-    message, position, line, column, args, has_document = metadata
-    source = ""
-    if has_document:
-        if isinstance(document, str):
-            source = document
-        else:
-            decoder = codecs.getincrementaldecoder("utf-8")()
-            parts = []
-            for start in range(0, len(document), _INLINE_CHARS):
-                parts.append(decoder.decode(document[start : start + _INLINE_CHARS]))
-                await yield_to_event_loop()
-            parts.append(decoder.decode(b"", final=True))
-            source = "".join(parts)
+    message, position, line, column, args, _ = metadata
     error = orjson.JSONDecodeError(message, "", 0)
     error.doc, error.pos, error.lineno, error.colno = source, position, line, column
     error.args = args
     return error
+
+
+async def _decode_error(
+    metadata: tuple[str, int, int, int, tuple, bool], document: str | bytes
+) -> orjson.JSONDecodeError:
+    source = ""
+    if metadata[-1]:
+        if isinstance(document, str):
+            source = document
+        else:
+            parts = []
+            for part in _decoded_parts(document):
+                parts.append(part)
+                await yield_to_event_loop()
+            source = "".join(parts)
+    return _json_error(metadata, source)
 
 
 async def _receive_document(parser: _Parser, document: str | bytes) -> Any:
@@ -337,3 +348,54 @@ async def load_json_document(document: str | bytes) -> Any:
         return await _receive_document(parser, document)
     finally:
         await _finish_cleanup(asyncio.create_task(_cleanup(writer, starter)))
+
+
+def _receive_document_sync(parser: _Parser, document: str | bytes) -> Any:
+    tree = _Tree()
+    while True:
+        try:
+            kind, value = pickle.loads(parser.connection.recv_bytes(_FRAME_BYTES))
+        except EOFError as error:
+            raise RuntimeError(
+                "JSON parser worker exited before completing the document"
+            ) from error
+        if kind == "batch":
+            for event in value:
+                tree.apply(event)
+        elif kind == "json_error":
+            parser.completed = True
+            source = ""
+            if value[-1]:
+                source = (
+                    document
+                    if isinstance(document, str)
+                    else "".join(_decoded_parts(document))
+                )
+            raise _json_error(value, source)
+        elif kind == "done":
+            parser.completed = True
+            return tree.finish()
+        elif kind not in ("started", "parsed"):
+            raise RuntimeError(f"Unknown JSON parser message {kind!r}")
+
+
+def load_json_document_sync(document: str | bytes) -> Any:
+    """Parse from synchronous composition threads with the same bounded child protocol."""
+    if len(document) <= _INLINE_CHARS:
+        return load_json_str(document)
+    directory = _prepare_document(document)
+    parser = None
+    try:
+        path = str(Path(directory) / "document.json")
+        parser = _start_parser(path, isinstance(document, str))
+        return _receive_document_sync(parser, document)
+    finally:
+        try:
+            if parser is not None:
+                try:
+                    _stop_process(parser.process, parser.completed)
+                finally:
+                    parser.connection.close()
+                    parser.process.close()
+        finally:
+            shutil.rmtree(directory)
