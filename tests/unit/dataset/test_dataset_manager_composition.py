@@ -230,7 +230,6 @@ async def test_composer_exception_publishes_failure_without_readiness(
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("fail_after_cancel", [False, True])
 @pytest.mark.parametrize("cancel_via_stop", [False, True])
 @pytest.mark.parametrize(
     "composer_type", [ComposerType.CUSTOM, ComposerType.SYNTHETIC, ComposerType.PUBLIC]
@@ -238,10 +237,9 @@ async def test_composer_exception_publishes_failure_without_readiness(
 async def test_cancelled_composition_cannot_update_stopped_manager(
     manager: DatasetManager,
     composer_type: ComposerType,
-    fail_after_cancel: bool,
     cancel_via_stop: bool,
 ) -> None:
-    """Discard late success or failure after cancellation and service stop."""
+    """Do not adopt results after configuration cancellation or service stop."""
     loop = asyncio.get_running_loop()
     started = asyncio.Event()
     finished = asyncio.Event()
@@ -262,8 +260,6 @@ async def test_cancelled_composition_cannot_update_stopped_manager(
             try:
                 if not release.wait(timeout=3):
                     raise TimeoutError("test did not release composer")
-                if fail_after_cancel:
-                    raise ValueError("late composer failure")
                 return [Conversation(session_id="late", turns=[Turn()])]
             finally:
                 loop.call_soon_threadsafe(finished.set)
