@@ -358,8 +358,10 @@ class DatasetManager(ReplyClientMixin, BaseComponentService):
         gc.collect()
         # The freed conversations leave gigabytes of empty arena behind
         # (11.5 GB anon after a 9,843-conversation cache build); hand it back.
-        # Trimming that much takes long enough to stall the loop, and workers
-        # may already be requesting fallback conversations.
+        # malloc_trim holds the main arena lock throughout, so the thread does
+        # not stop allocations on the loop from waiting (~0.2 s per 2.4 GB).
+        # That is harmless here: this runs inside PROFILE_CONFIGURE, which the
+        # controller waits on before PROFILE_START, so no credit is in flight.
         await asyncio.to_thread(trim_heap)
 
         if self._compress_only:
