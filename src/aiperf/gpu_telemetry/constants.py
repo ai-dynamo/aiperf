@@ -19,8 +19,12 @@ PYNVML_SOURCE_IDENTIFIER = "pynvml://localhost"
 # Source identifier for amdsmi collector (used in TelemetryRecord.telemetry_source_url field)
 AMDSMI_SOURCE_IDENTIFIER = "amdsmi://localhost"
 
+# Source identifier for the Ascend NPU collector (npu-smi).
+NPU_SOURCE_IDENTIFIER = "npu://localhost"
+
 NVIDIA_GPU_TELEMETRY_PLATFORM = "nvidia"
 AMD_GPU_TELEMETRY_PLATFORM = "amd"
+ASCEND_GPU_TELEMETRY_PLATFORM = "ascend"
 UNKNOWN_GPU_TELEMETRY_PLATFORM = "unknown"
 
 # Canonical namespaced NVIDIA telemetry field names. After AIP-905 namespacing,
@@ -37,6 +41,13 @@ NVIDIA_ENERGY_CONSUMPTION_FIELD = "nvidia_energy_consumption"
 # the power-efficiency accumulator resolves AMD power/energy through them.
 AMD_POWER_FIELD = "amd_power"
 AMD_ENERGY_CONSUMPTION_FIELD = "amd_energy_consumption"
+
+# Canonical Ascend NPU telemetry field names. ``npu-smi`` reports instantaneous
+# board power in W but (unlike NVML/DCGM) does not expose a cumulative energy
+# counter on all driver versions, so energy is derived by power integration
+# when ``ascend_energy_consumption`` is absent.
+ASCEND_POWER_FIELD = "ascend_power"
+ASCEND_ENERGY_CONSUMPTION_FIELD = "ascend_energy_consumption"
 
 NVIDIA_TELEMETRY_FIELD_ALIASES = {
     "gpu_power_usage": NVIDIA_POWER_USAGE_FIELD,
@@ -131,6 +142,19 @@ GPU_TELEMETRY_METRICS_CONFIG: list[tuple[str, str, MetricUnitT]] = [
     ("AMD GPU Temperature", "amd_temperature", TemperatureMetricUnit.CELSIUS),
     ("AMD ECC Uncorrectable", "amd_ecc_uncorrectable", GenericMetricUnit.COUNT),
     ("AMD Throttle Status", "amd_throttle_status", GenericMetricUnit.COUNT),
+    # Ascend NPU telemetry (collected by NpuTelemetryCollector via npu-smi).
+    ("Ascend NPU Power", ASCEND_POWER_FIELD, PowerMetricUnit.WATT),
+    (
+        "Ascend NPU Energy Consumption",
+        ASCEND_ENERGY_CONSUMPTION_FIELD,
+        EnergyMetricUnit.MEGAJOULE,
+    ),
+    ("Ascend NPU Temperature", "ascend_temperature", TemperatureMetricUnit.CELSIUS),
+    (
+        "Ascend NPU AICore Utilization",
+        "ascend_aicore_utilization",
+        GenericMetricUnit.PERCENT,
+    ),
 ]
 
 # Metrics that are cumulative counters (need delta calculation).
@@ -142,6 +166,7 @@ GPU_TELEMETRY_COUNTER_METRICS: set[str] = {
     "nvidia_power_violation",
     AMD_ENERGY_CONSUMPTION_FIELD,
     "amd_ecc_uncorrectable",
+    ASCEND_ENERGY_CONSUMPTION_FIELD,
 }
 
 

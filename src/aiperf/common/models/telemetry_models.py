@@ -138,6 +138,26 @@ class TelemetryMetrics(AIPerfBaseModel):
         "indicator is active, 0.0 otherwise)",
     )
 
+    # Ascend NPU telemetry (collected by NpuTelemetryCollector via npu-smi).
+    # ``ascend_power`` is instantaneous board power in W;
+    # ``ascend_energy_consumption`` is optional because many npu-smi versions
+    # expose no cumulative energy counter, in which case the energy analyzer
+    # integrates power over the profiling window.
+    ascend_power: float | None = Field(
+        default=None, description="Ascend NPU instantaneous board power in W"
+    )
+    ascend_energy_consumption: float | None = Field(
+        default=None,
+        description="Ascend NPU cumulative energy consumption in MJ, when the "
+        "driver exposes a counter",
+    )
+    ascend_temperature: float | None = Field(
+        default=None, description="Ascend NPU die temperature in Celsius"
+    )
+    ascend_aicore_utilization: float | None = Field(
+        default=None, description="Ascend NPU AI Core utilization percentage (0-100)"
+    )
+
 
 class GpuMetadata(AIPerfBaseModel):
     """Static metadata for a GPU that doesn't change over time.

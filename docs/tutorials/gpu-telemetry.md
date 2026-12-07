@@ -24,6 +24,15 @@ If you want **simple local GPU monitoring without DCGM**, use `--gpu-telemetry p
 ### Path 4: AMD ROCm GPUs (amdsmi)
 If you're benchmarking against an inference server running on **AMD ROCm GPUs** (Instinct MI300X, MI355X, etc.), use `--gpu-telemetry amdsmi`. This uses the `amdsmi` Python bindings shipped with ROCm to collect metrics directly from the AMD driver. No HTTP endpoints required. Install the bindings via `pip install /opt/rocm/share/amd_smi/amdsmi-*.whl` if not already present (they ship with ROCm).
 
+### Path 5: Ascend NPUs (npu-smi)
+If you're benchmarking against an inference server running on **Ascend NPUs**, use `--gpu-telemetry npu`. The collector scrapes the driver's `npu-smi` CLI (already installed with the Ascend driver/toolkit), so no Python package or HTTP endpoint is required:
+
+```bash
+aiperf profile --model MODEL ... --gpu-telemetry npu
+```
+
+It reports `ascend_power`, `ascend_temperature` and `ascend_aicore_utilization` per NPU. `npu-smi` does not expose a cumulative energy counter on all driver versions, so the energy-efficiency family falls back to integrating `ascend_power` over the profiling window.
+
 ## Prerequisites
 
 - NVIDIA GPU with CUDA support, **or** AMD GPU with ROCm 6.x/7.x
@@ -51,6 +60,7 @@ interval would suggest.
 | **pynvml mode** | `aiperf profile --model MODEL ... --gpu-telemetry pynvml` | Local GPUs via pynvml library ([see pynvml section](#3-using-pynvml-local-gpu-monitoring)) | ✅ Yes | ❌ No | ✅ Yes |
 | **pynvml + dashboard** | `aiperf profile --model MODEL ... --gpu-telemetry pynvml dashboard` | Local GPUs via pynvml library | ✅ Yes | ✅ Yes ([see dashboard](#real-time-dashboard-view)) | ✅ Yes |
 | **amdsmi mode** | `aiperf profile --model MODEL ... --gpu-telemetry amdsmi` | Local AMD ROCm GPUs via amdsmi library | ✅ Yes | ❌ No | ✅ Yes |
+| **npu mode** | `aiperf profile --model MODEL ... --gpu-telemetry npu` | Local Ascend NPUs via npu-smi | ✅ Yes | ❌ No | ✅ Yes |
 | **Disabled** | `aiperf profile --model MODEL ... --no-gpu-telemetry` | None | ❌ No | ❌ No | ❌ No |
 
 > [!WARNING]
@@ -58,7 +68,7 @@ interval would suggest.
 >
 > **pynvml mode:** When using `--gpu-telemetry pynvml`, DCGM endpoints are NOT used. Metrics are collected directly from local GPUs via the nvidia-ml-py library.
 >
-> **Platform naming:** NVIDIA metrics from DCGM and pynvml are emitted under `nvidia_*` field names. AMD metrics from amdsmi are emitted under `amd_*` field names. Final GPU summaries include a `platform` field. Metric semantics are platform-specific; do not compare telemetry across NVIDIA and AMD platforms without validating the workload, collector behavior, and metric definitions.
+> **Platform naming:** NVIDIA metrics from DCGM and pynvml are emitted under `nvidia_*` field names. AMD metrics from amdsmi are emitted under `amd_*` field names. Ascend metrics from npu-smi are emitted under `ascend_*` field names. Final GPU summaries include a `platform` field. Metric semantics are platform-specific; do not compare telemetry across NVIDIA and AMD platforms without validating the workload, collector behavior, and metric definitions.
 >
 > **amdsmi mode:** When using `--gpu-telemetry amdsmi`, DCGM endpoints are NOT used. Metrics are collected directly from local AMD GPUs via the amdsmi library and emitted under vendor-namespaced `amd_*` field names (`amd_power`, `amd_gfx_activity`, `amd_temperature`, etc.) rather than NVML-shaped names. On Instinct datacenter parts `amd_mm_activity` is generally absent (sensor returns `'N/A'`); `amd_throttle_status` is a 0.0/1.0 snapshot per scrape (amdsmi exposes a boolean state, not a duration counter).
 >

@@ -37,3 +37,21 @@ class ConsoleAmdPowerEfficiencyExporter(ConsoleMetricsExporter):
     console_groups = (MetricConsoleGroup.GPU_POWER_EFFICIENCY_AMD,)
     split_by_group = False
     STAT_COLUMN_KEYS = ["avg"]
+
+
+class ConsoleAscendPowerEfficiencyExporter(ConsoleMetricsExporter):
+    """Console exporter for Ascend NPU cross-device power efficiency totals.
+
+    Ascend-side counterpart to `ConsoleNvidiaPowerEfficiencyExporter` and
+    `ConsoleAmdPowerEfficiencyExporter`. Renders the `ascend_*` efficiency
+    totals computed from `ascend_power` / `ascend_energy_consumption`
+    (npu-smi collector). Omitted entirely when no Ascend NPU reported.
+    """
+
+    title = "GPU Power Efficiency (Ascend)"
+    console_groups = (MetricConsoleGroup.GPU_POWER_EFFICIENCY_ASCEND,)
+    split_by_group = False
+    # These totals are single aggregate values, not distributions, so only the
+    # average column is meaningful; the percentile/min/max/std columns would all
+    # be N/A.
+    STAT_COLUMN_KEYS = ["avg"]

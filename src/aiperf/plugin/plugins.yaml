@@ -1279,6 +1279,13 @@ console_exporter:
       tokens/joule, energy/user). Renders a vendor-attributed section separate
       from the main metrics table. Shown when AMD GPU telemetry is available.
 
+  power_efficiency_ascend:
+    class: aiperf.exporters.console_power_efficiency_exporter:ConsoleAscendPowerEfficiencyExporter
+    description: |
+      Console exporter for Ascend NPU power efficiency totals (power, energy,
+      tokens/joule, energy/user). Renders a vendor-attributed section separate
+      from the main metrics table. Shown when Ascend NPU telemetry is available.
+
   server_speculative_decoding:
     class: aiperf.exporters.sglang.speculative_decoding_console_exporter:SGLangSpeculativeDecodingConsoleExporter
     description: |
@@ -1466,6 +1473,14 @@ gpu_telemetry_collector:
     description: |
       AMDSMI telemetry collector for AMD ROCm GPUs (Instinct MI300X, MI355X, etc.).
       Uses the amdsmi Python library shipped with ROCm.
+    metadata:
+      is_local: true
+  npu:
+    class: aiperf.gpu_telemetry.npu_collector:NpuTelemetryCollector
+    description: |
+      Ascend NPU telemetry collector for local npu-smi monitoring. Collects
+      board power, temperature and AI Core utilization for every visible NPU
+      without requiring a remote metrics endpoint.
     metadata:
       is_local: true
 

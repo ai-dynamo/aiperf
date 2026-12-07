@@ -34,6 +34,9 @@ from aiperf.gpu_telemetry.constants import (
     AMD_ENERGY_CONSUMPTION_FIELD,
     AMD_GPU_TELEMETRY_PLATFORM,
     AMD_POWER_FIELD,
+    ASCEND_ENERGY_CONSUMPTION_FIELD,
+    ASCEND_GPU_TELEMETRY_PLATFORM,
+    ASCEND_POWER_FIELD,
     GPU_TELEMETRY_COUNTER_METRICS,
     NVIDIA_ENERGY_CONSUMPTION_FIELD,
     NVIDIA_GPU_TELEMETRY_PLATFORM,
@@ -51,11 +54,13 @@ if TYPE_CHECKING:
 _PLATFORM_POWER_FIELDS: dict[str, str] = {
     NVIDIA_GPU_TELEMETRY_PLATFORM: NVIDIA_POWER_USAGE_FIELD,
     AMD_GPU_TELEMETRY_PLATFORM: AMD_POWER_FIELD,
+    ASCEND_GPU_TELEMETRY_PLATFORM: ASCEND_POWER_FIELD,
 }
 
 _PLATFORM_ENERGY_FIELDS: dict[str, str] = {
     NVIDIA_GPU_TELEMETRY_PLATFORM: NVIDIA_ENERGY_CONSUMPTION_FIELD,
     AMD_GPU_TELEMETRY_PLATFORM: AMD_ENERGY_CONSUMPTION_FIELD,
+    ASCEND_GPU_TELEMETRY_PLATFORM: ASCEND_ENERGY_CONSUMPTION_FIELD,
 }
 
 
@@ -499,7 +504,7 @@ class GPUTelemetryAccumulator(BaseMetricsProcessor):
                 continue
             if result.avg is None:
                 self.debug(
-                    lambda uuid=gpu_uuid: (f"GPU {uuid[:12]} energy result has no avg")
+                    lambda uuid=gpu_uuid: f"GPU {uuid[:12]} energy result has no avg"
                 )
                 continue
             energy_j = result.avg * EnergyMetricUnit.MEGAJOULE.joules

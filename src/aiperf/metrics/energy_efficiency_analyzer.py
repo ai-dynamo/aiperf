@@ -27,6 +27,7 @@ from aiperf.common.logging import AIPerfLogger
 from aiperf.common.models import MetricResult
 from aiperf.gpu_telemetry.constants import (
     AMD_GPU_TELEMETRY_PLATFORM,
+    ASCEND_GPU_TELEMETRY_PLATFORM,
     NVIDIA_GPU_TELEMETRY_PLATFORM,
 )
 from aiperf.metrics.types.power_efficiency_metrics import (
@@ -42,6 +43,18 @@ from aiperf.metrics.types.power_efficiency_metrics import (
     AmdPerformancePerWattMetric,
     AmdTotalGpuEnergyMetric,
     AmdTotalGpuPowerMetric,
+    AscendAverageGpuPowerMetric,
+    AscendEnergyDelayProductMetric,
+    AscendEnergyPerOutputTokenMetric,
+    AscendEnergyPerRequestMetric,
+    AscendEnergyPerTotalTokenMetric,
+    AscendEnergyPerUserMetric,
+    AscendGoodputPerWattMetric,
+    AscendOutputTokensPerJouleMetric,
+    AscendOutputTokensPerSecondPerWattMetric,
+    AscendPerformancePerWattMetric,
+    AscendTotalGpuEnergyMetric,
+    AscendTotalGpuPowerMetric,
     NvidiaAverageGpuPowerMetric,
     NvidiaEnergyDelayProductMetric,
     NvidiaEnergyPerOutputTokenMetric,
@@ -95,6 +108,20 @@ _VENDOR_METRICS: dict[str, dict[str, type]] = {
         "performance_per_watt": AmdPerformancePerWattMetric,
         "output_tps_per_watt": AmdOutputTokensPerSecondPerWattMetric,
         "goodput_per_watt": AmdGoodputPerWattMetric,
+    },
+    ASCEND_GPU_TELEMETRY_PLATFORM: {
+        "total_power": AscendTotalGpuPowerMetric,
+        "average_power": AscendAverageGpuPowerMetric,
+        "total_energy": AscendTotalGpuEnergyMetric,
+        "output_tokens_per_joule": AscendOutputTokensPerJouleMetric,
+        "energy_per_output_token": AscendEnergyPerOutputTokenMetric,
+        "energy_per_total_token": AscendEnergyPerTotalTokenMetric,
+        "energy_per_request": AscendEnergyPerRequestMetric,
+        "energy_per_user": AscendEnergyPerUserMetric,
+        "energy_delay_product": AscendEnergyDelayProductMetric,
+        "performance_per_watt": AscendPerformancePerWattMetric,
+        "output_tps_per_watt": AscendOutputTokensPerSecondPerWattMetric,
+        "goodput_per_watt": AscendGoodputPerWattMetric,
     },
 }
 
