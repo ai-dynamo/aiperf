@@ -7,10 +7,11 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import numpy as np
 import pytest
+from pytest import param
 from scipy import stats
 
 from aiperf.common import random_generator as rng
-from aiperf.common.constants import NANOS_PER_SECOND
+from aiperf.common.constants import IS_MACOS, NANOS_PER_SECOND
 from aiperf.common.enums import CreditPhase
 from aiperf.plugin.enums import ArrivalPattern, TimingMode
 from aiperf.timing.config import CreditPhaseConfig
@@ -20,6 +21,7 @@ from aiperf.timing.intervals import (
     IntervalGeneratorConfig,
     PoissonIntervalGenerator,
 )
+from aiperf.timing.strategies import request_rate as request_rate_module
 from aiperf.timing.strategies.request_rate import RequestRateStrategy
 from tests.unit.timing.conftest import OrchestratorHarness, get_session_stats
 
@@ -485,19 +487,74 @@ def _build_minimal_strategy() -> RequestRateStrategy:
 class TestHighResPacerFactory:
     """Tests for the high-resolution pacer selection factory."""
 
-    def test_returns_none_when_disabled(self) -> None:
-        """No pacer is created when HIGH_RES_TIMER is off."""
+    @pytest.mark.parametrize("platform", ["linux", "macos", "windows"])
+    def test_returns_none_when_disabled(self, platform: str) -> None:
+        """The explicit opt-out never constructs a native pacer on any platform."""
         strategy = _build_minimal_strategy()
-        with patch(
-            "aiperf.timing.strategies.request_rate.Environment.TIMING.HIGH_RES_TIMER",
-            False,
+        with (
+            patch.object(request_rate_module, "IS_LINUX", platform == "linux"),
+            patch.object(request_rate_module, "IS_MACOS", platform == "macos"),
+            patch.object(
+                request_rate_module.Environment.TIMING, "HIGH_RES_TIMER", False
+            ),
+            patch("aiperf.timing.high_res_timer.TimerFdPacer") as timerfd,
+            patch("aiperf.timing.high_res_timer.ThreadPacer") as thread,
         ):
             assert strategy._create_high_res_pacer() is None
+        timerfd.assert_not_called()
+        thread.assert_not_called()
 
-    async def test_returns_pacer_when_enabled(self) -> None:
-        """A pacer is created (and closes cleanly) when HIGH_RES_TIMER is on.
+    @pytest.mark.parametrize(
+        ("platform", "timerfd_error", "thread_error", "expected"),
+        [
+            param("linux", False, False, "timerfd", id="linux-timerfd"),
+            param("linux", True, False, "thread", id="linux-thread-fallback"),
+            param("linux", True, True, None, id="linux-event-loop-fallback"),
+            param("windows", False, False, "thread", id="windows-thread"),
+            param("windows", False, True, None, id="windows-event-loop-fallback"),
+            param("macos", False, False, None, id="macos-event-loop"),
+        ],
+    )  # fmt: skip
+    def test_selects_platform_backend(
+        self,
+        platform: str,
+        timerfd_error: bool,
+        thread_error: bool,
+        expected: str | None,
+    ) -> None:
+        """Select the intended backend without constructing unsupported native timers."""
+        strategy = _build_minimal_strategy()
+        with (
+            patch.object(request_rate_module, "IS_LINUX", platform == "linux"),
+            patch.object(request_rate_module, "IS_MACOS", platform == "macos"),
+            patch.object(
+                request_rate_module.Environment.TIMING, "HIGH_RES_TIMER", True
+            ),
+            patch("aiperf.timing.high_res_timer.TimerFdPacer") as timerfd,
+            patch("aiperf.timing.high_res_timer.ThreadPacer") as thread,
+        ):
+            if timerfd_error:
+                timerfd.side_effect = OSError("timerfd unavailable")
+            if thread_error:
+                thread.side_effect = RuntimeError("thread unavailable")
+            pacer = strategy._create_high_res_pacer()
+            assert (
+                pacer
+                is {
+                    "timerfd": timerfd.return_value,
+                    "thread": thread.return_value,
+                    None: None,
+                }[expected]
+            )
+        assert timerfd.call_count == int(platform == "linux")
+        assert thread.call_count == int(
+            platform == "windows" or (platform == "linux" and timerfd_error)
+        )
 
-        Must run inside an event loop: both pacers capture the running loop.
+    async def test_real_backend_matches_platform(self) -> None:
+        """Exercise the real constructor where selected, including Mac's event-loop policy.
+
+        Must run inside an event loop: native pacers capture the running loop.
         """
         strategy = _build_minimal_strategy()
         with patch(
@@ -505,8 +562,11 @@ class TestHighResPacerFactory:
             True,
         ):
             pacer = strategy._create_high_res_pacer()
-        assert pacer is not None
-        pacer.close()
+        if IS_MACOS:
+            assert pacer is None
+        else:
+            assert pacer is not None
+            pacer.close()
 
 
 class TestConcurrencyBurstGenerator:
