@@ -47,7 +47,6 @@ from tests.unit.dataset.loader._h_cua_perf_records import trajectory
 
 @pytest.fixture(params=["conversation", "instruction", "asr", "mmvu", "mtbench"])
 def loader_kind(request: pytest.FixtureRequest) -> str:
-    """Cover every HF converter that consumes lazy rows on the event loop."""
     return request.param
 
 
@@ -479,7 +478,7 @@ async def test_public_small_json_parsing_allows_heartbeats(
             run=manager.run, tokenizer=mock_tokenizer_cls.from_pretrained("test-model")
         )
         payload = '[{"conversations":[{"value":"NVIDIA question"}]}]'
-        target, method = json_parse, "load_json_str"
+        target, method = json_parse.orjson, "loads"
     else:
         loader = SpecBenchLoader(run=manager.run)
         payload = '{"turns":["NVIDIA question"]}\n'
