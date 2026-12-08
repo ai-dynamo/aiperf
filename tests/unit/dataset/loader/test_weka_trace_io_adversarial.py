@@ -9,6 +9,7 @@ from pathlib import Path
 import orjson
 import pytest
 
+from aiperf.dataset import json_parse
 from aiperf.dataset.loader.weka_trace import WekaTraceLoader
 
 _VALID = {
@@ -26,6 +27,45 @@ def _mk_user_config(**overrides):
     overrides.setdefault("model_names", ["m"])
     overrides.setdefault("tokenizer_name", "t")
     return make_weka_run(**overrides)
+
+
+@pytest.mark.parametrize("operation", ["probe", "load"])
+@pytest.mark.parametrize("content", ["valid", "invalid-json", "invalid-schema"])
+def test_large_document_isolated_parse_preserves_weka_contract(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    operation: str,
+    content: str,
+) -> None:
+    document = orjson.dumps(_VALID if content != "invalid-schema" else {"id": "t1"})
+    if content == "invalid-json":
+        document += b" trailing"
+    source = b" " * (json_parse._INLINE_CHARS + 1) + document
+    path = tmp_path / "trace.json"
+    path.write_bytes(source)
+    started: list[Path] = []
+    original = json_parse._start_parser
+
+    def start(path: str, is_text: bool) -> json_parse._Parser:
+        parser = original(path, is_text)
+        started.append(Path(path).parent)
+        return parser
+
+    monkeypatch.setattr(json_parse, "_start_parser", start)
+    if operation == "probe":
+        assert WekaTraceLoader.can_load(filename=path) is (content == "valid")
+    else:
+        loader = WekaTraceLoader(filename=str(path), run=_mk_user_config())
+        if content == "valid":
+            assert loader.load_dataset()["t1"][0].id == "t1"
+        else:
+            message = (
+                "invalid JSON" if content == "invalid-json" else "Weka trace schema"
+            )
+            with pytest.raises(ValueError, match=f"{path}: .*{message}"):
+                loader.load_dataset()
+    assert len(started) == 1
+    assert not started[0].exists()
 
 
 # File-content attacks

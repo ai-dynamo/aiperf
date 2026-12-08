@@ -102,8 +102,8 @@ problem order and discarding results on cancellation. The incremental HF
 conversation, instruction, ASR, MMVU, and MT-Bench converters advance one row at a
 time off-loop, checking the accepted-conversation cap before fetching another row. Media codecs, cache reads/writes, parsing, synchronous
 conversion, and public composer finalization also run off-loop. Large ShareGPT
-JSON documents and H-CUA manifests use one short-lived parser process because
-orjson holds the GIL while parsing. Small inputs stay bounded in a thread; larger
+JSON documents, H-CUA manifests, and Weka probe/load documents use one short-lived
+parser process because orjson holds the GIL while parsing. Small inputs stay bounded in a thread; larger
 inputs and parsed scalar/container values cross process boundaries in bounded
 chunks, preserving native JSON values and decode errors. Process startup and an
 additional parsed graph add preparation cost and memory. Cancellation stops and
