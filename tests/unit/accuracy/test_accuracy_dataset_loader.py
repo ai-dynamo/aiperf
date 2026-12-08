@@ -3,14 +3,18 @@
 
 import asyncio
 import threading
+from pathlib import Path
 from typing import Any
 from unittest.mock import AsyncMock, patch
 
 import pytest
 
 from aiperf.accuracy.models import BenchmarkProblem
-from aiperf.common.control_structs import Heartbeat
-from aiperf.common.models import Turn
+from aiperf.common.control_structs import Command, Heartbeat
+from aiperf.common.enums import CommandType
+from aiperf.common.environment import Environment
+from aiperf.common.messages import DatasetConfigurationFailedNotification
+from aiperf.common.models import Conversation, Turn
 from aiperf.dataset.dataset_manager import DatasetManager
 from aiperf.dataset.loader import accuracy_dataset_loader
 from aiperf.dataset.loader.accuracy_dataset_loader import AccuracyDatasetLoader
@@ -38,6 +42,126 @@ def _make_problem(
         ground_truth=ground_truth,
         task="math",
     )
+
+
+@pytest.fixture
+def accuracy_manager(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> DatasetManager:
+    monkeypatch.setattr(Environment.DATASET, "MMAP_BASE_PATH", tmp_path / "mmap")
+    monkeypatch.setattr(Environment.DATASET, "MMAP_CACHE_ENABLED", False)
+    run = make_benchmark_run(
+        accuracy={"benchmark": AccuracyBenchmarkType.MMLU},
+        extra={
+            "datasets": [
+                {"name": "default", "type": "synthetic", "sampling": "sequential"}
+            ],
+            "artifacts": {"dir": str(tmp_path / "artifacts")},
+        },
+    )
+    run.random_seed = 42
+    manager = DatasetManager(run=run)
+    manager.publish = AsyncMock()
+    manager.control_client.send = AsyncMock()
+    manager._registration_complete = True
+    manager._configure_tokenizer = AsyncMock()
+    return manager
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("fail_conversion", [False, True])
+async def test_accuracy_finishing_during_shutdown_does_not_adopt_or_notify(
+    accuracy_manager: DatasetManager,
+    fail_conversion: bool,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Finish real threaded conversion after stop starts but before cancellation."""
+    manager = accuracy_manager
+    loop = asyncio.get_running_loop()
+    started = asyncio.Event()
+    finished = asyncio.Event()
+    release = threading.Event()
+    shutdown_paused = asyncio.Event()
+    continue_shutdown = asyncio.Event()
+    cancel_tasks = manager.cancel_all_tasks
+    original = AccuracyDatasetLoader._convert_to_conversations
+    error = ValueError("late accuracy conversion failure")
+
+    def convert(
+        loader: AccuracyDatasetLoader, problems: list[BenchmarkProblem]
+    ) -> list[Conversation]:
+        loop.call_soon_threadsafe(started.set)
+        try:
+            if not release.wait(timeout=3):
+                raise TimeoutError("test did not release accuracy conversion")
+            if fail_conversion:
+                raise error
+            return original(loader, problems)
+        finally:
+            loop.call_soon_threadsafe(finished.set)
+
+    async def pause_before_cancellation() -> None:
+        shutdown_paused.set()
+        await continue_shutdown.wait()
+        await cancel_tasks()
+
+    monkeypatch.setattr(
+        accuracy_dataset_loader,
+        "load_benchmark_problems",
+        AsyncMock(return_value=[_make_problem()]),
+    )
+    monkeypatch.setattr(AccuracyDatasetLoader, "_convert_to_conversations", convert)
+    monkeypatch.setattr(manager, "cancel_all_tasks", pause_before_cancellation)
+    configure = manager.execute_async(
+        manager._profile_configure_command(
+            Command(cid="configure", cmd=CommandType.PROFILE_CONFIGURE)
+        )
+    )
+    stop = None
+    try:
+        await asyncio.wait_for(started.wait(), timeout=5)
+        stop = asyncio.create_task(manager.stop())
+        await asyncio.wait_for(shutdown_paused.wait(), timeout=5)
+        assert manager.stop_requested
+        release.set()
+        with pytest.raises(asyncio.CancelledError):
+            await asyncio.wait_for(configure, timeout=5)
+        await asyncio.wait_for(finished.wait(), timeout=5)
+    finally:
+        release.set()
+        continue_shutdown.set()
+        await asyncio.gather(configure, return_exceptions=True)
+        if stop is not None:
+            await stop
+
+    assert manager._backing_store is None
+    assert manager.dataset == {}
+    assert not manager.dataset_configured.is_set()
+    manager.publish.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_accuracy_configuration_preserves_ordinary_error_and_notification(
+    accuracy_manager: DatasetManager, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    error = ValueError("invalid accuracy conversion")
+    monkeypatch.setattr(
+        accuracy_dataset_loader,
+        "load_benchmark_problems",
+        AsyncMock(return_value=[_make_problem()]),
+    )
+    with (
+        patch.object(
+            AccuracyDatasetLoader, "_convert_to_conversations", side_effect=error
+        ),
+        pytest.raises(ValueError) as caught,
+    ):
+        await accuracy_manager._profile_configure_command(
+            Command(cid="configure", cmd=CommandType.PROFILE_CONFIGURE)
+        )
+    assert caught.value is error
+    accuracy_manager.publish.assert_awaited_once()
+    notification = accuracy_manager.publish.await_args.args[0]
+    assert isinstance(notification, DatasetConfigurationFailedNotification)
+    assert notification.error == "ValueError: invalid accuracy conversion"
 
 
 @pytest.mark.asyncio
@@ -124,7 +248,6 @@ async def test_load_conversion_allows_heartbeats_and_cancellation(
 async def test_load_conversion_preserves_original_error(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """A worker failure retains the converter's original exception object."""
     loader = AccuracyDatasetLoader(run=_make_run())
     error = ValueError("invalid accuracy turn")
     monkeypatch.setattr(

@@ -660,7 +660,15 @@ class DatasetManager(ReplyClientMixin, BaseComponentService):
             )
 
         loader = AccuracyDatasetLoader(run=self.run)
-        return await loader.load()
+        try:
+            conversations = await loader.load()
+        except Exception as error:
+            if self.stop_requested:
+                raise asyncio.CancelledError from error
+            raise
+        if self.stop_requested:
+            raise asyncio.CancelledError
+        return conversations
 
     def _preformat_payloads(self, conversations: list[Conversation]) -> None:
         """Pre-format API request payloads and store them on each turn.
