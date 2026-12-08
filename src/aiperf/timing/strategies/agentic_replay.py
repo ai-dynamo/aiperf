@@ -58,6 +58,7 @@ next root drawn from the shared dataset sampler
 from __future__ import annotations
 
 import asyncio
+import math
 import time
 import uuid
 from collections import Counter, deque
@@ -1648,10 +1649,11 @@ class AgenticReplayStrategy(AIPerfLoggerMixin):
         Instead, lanes take evenly spaced first-request times across the cap
         interval, in recorded order, starting at phase zero. A lane's streams
         shift together, so timing within a lane is unchanged. Empty without a
-        cap or with ``--burst-phase-starts``.
+        finite cap or with ``--burst-phase-starts``: an infinite cap never
+        releases a lane, so there is no synchronized release to spread.
         """
         cap_s = self._trace_idle_gap_cap_seconds
-        if cap_s is None or self._burst_phase_starts:
+        if cap_s is None or not math.isfinite(cap_s) or self._burst_phase_starts:
             return {}
         first_offset_ms: dict[int, float] = {}
         for lane, trajectory in enumerate(self.conversation_source.trajectories):

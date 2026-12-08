@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import math
 import re
 import time
 from collections import deque
@@ -13,6 +14,7 @@ from collections.abc import Awaitable, Callable
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
+from pytest import param
 
 from aiperf.common.enums import CacheBustTarget, ConversationBranchMode, CreditPhase
 from aiperf.common.loop_scheduler import LoopScheduler
@@ -2069,8 +2071,17 @@ async def test_profiling_globally_anchors_earliest_request_preserving_spacing():
 
 
 @pytest.mark.asyncio
-async def test_profiling_staggers_first_requests_evenly_across_the_idle_cap():
-    """With a 300s per-trace idle cap, first requests recorded 30s/60s/900s apart fire at 0s/100s/200s: evenly across the cap, in recorded order, instead of the 900s lane being released by the cap at 300s."""
+@pytest.mark.parametrize(
+    ("cap_seconds", "expected_delays"),
+    [
+        param(300.0, [100.0, 200.0], id="finite-cap-staggers"),
+        param(math.inf, [30.0, 870.0], id="inf-cap-keeps-recorded-spacing"),
+    ],
+)  # fmt: skip
+async def test_profiling_staggers_first_requests_evenly_across_the_idle_cap(
+    cap_seconds: float, expected_delays: list[float]
+):
+    """With a 300s per-trace idle cap, first requests recorded 30s/60s/900s apart fire at 0s/100s/200s: evenly across the cap, in recorded order, instead of the 900s lane being released by the cap at 300s. An infinite cap never releases a lane, so lanes keep their recorded spacing (0s/30s/870s) and every lane still fires."""
     lanes = (("trace_0", 30_000.0), ("trace_1", 60_000.0), ("trace_2", 900_000.0))
     ds = DatasetMetadata(
         conversations=[
@@ -2130,15 +2141,14 @@ async def test_profiling_staggers_first_requests_evenly_across_the_idle_cap():
         credit_issuer=issuer,
         lifecycle=MagicMock(),
     )
-    strategy._trace_idle_gap_cap_seconds = 300.0
+    strategy._trace_idle_gap_cap_seconds = cap_seconds
 
     await strategy.setup_phase()
     await strategy.execute_phase()
 
     assert issued == ["trace_0"]
     assert [delay for delay, _ in scheduled] == [
-        pytest.approx(100.0),
-        pytest.approx(200.0),
+        pytest.approx(delay) for delay in expected_delays
     ]
     for _, coro in scheduled:
         await coro
