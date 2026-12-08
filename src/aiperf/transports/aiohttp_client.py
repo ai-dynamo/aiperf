@@ -587,10 +587,11 @@ class AioHttpClient(AIPerfLoggerMixin):
         return await self._request("GET", url, headers, **kwargs)
 
 
-def _closed_by_peer(conn: aiohttp.connector.Connection) -> bool:
+def _idle_socket_has_pending_events(conn: aiohttp.connector.Connection) -> bool:
     """Return True if an idle connection's socket is readable: the server has
-    closed it, or sent bytes no request asked for, and the event loop has not
-    processed that yet."""
+    closed it, or sent bytes no request asked for (such as a 408 before
+    closing), and the event loop has not processed that yet. Either way the
+    connection is not safe to send a request on."""
     transport = conn.transport
     sock = transport.get_extra_info("socket") if transport is not None else None
     if sock is None:
@@ -605,7 +606,7 @@ def _closed_by_peer(conn: aiohttp.connector.Connection) -> bool:
 
 class PoolCheckingTCPConnector(aiohttp.TCPConnector):
     """A TCPConnector that does not hand out a pooled connection the server has
-    already closed.
+    already closed or written to unasked.
 
     A server closes a keep-alive connection once it has been idle for the
     server's own timeout (uvicorn, vLLM, SGLang and TensorRT-LLM: 5 s). aiohttp
@@ -614,8 +615,9 @@ class PoolCheckingTCPConnector(aiohttp.TCPConnector):
     server never reads it. aiohttp resends that only for idempotent methods, so
     a POST failed with ServerDisconnectedError. Checking the socket before
     reuse catches the close while it waits in the kernel, before anything is
-    written, as urllib3's is_connection_dropped does. A close still on the wire
-    as the request goes out is not caught.
+    written, as urllib3's is_connection_dropped does. A close that has not
+    reached the client when the request goes out is not caught; keeping
+    AIPERF_HTTP_KEEPALIVE_TIMEOUT below the server's idle timeout avoids it.
     """
 
     def __init__(self, *args: Any, **kwargs: Any) -> None:
@@ -632,7 +634,7 @@ class PoolCheckingTCPConnector(aiohttp.TCPConnector):
                 if protocol is not None:
                     self._handed_out.add(protocol)
                 return conn
-            if not _closed_by_peer(conn):
+            if not _idle_socket_has_pending_events(conn):
                 return conn
             conn.close()
 
