@@ -61,7 +61,7 @@ latency or the achieved request rate under load.
 
 If measured QPS is consistently lower than `--request-rate`:
 
-1. **Check startup selection and runtime fallback.** The startup log reports `"Rate loop pacing via timerfd"` or `"Rate loop pacing via dedicated sleep thread"` when one initializes. Neither message is expected on macOS or when `AIPERF_TIMING_HIGH_RES_TIMER` is `false`; elsewhere, inspect initialization warnings if both are absent. Also check for `"high-res pacing failed"`: a later `OSError` switches an initialized pacer to event-loop timers, so a startup message does not prove which backend remained active.
+1. **Check startup selection and runtime fallback.** Run with `--log-level INFO` before checking these startup messages. The startup log reports `"Rate loop pacing via timerfd"` or `"Rate loop pacing via dedicated sleep thread"` when one initializes. Neither message is expected on macOS or when `AIPERF_TIMING_HIGH_RES_TIMER` is `false`; elsewhere, inspect initialization warnings if both are absent. Also check for `"high-res pacing failed"`: a later `OSError` switches an initialized pacer to event-loop timers, so a startup message does not prove which backend remained active.
 2. **Compare achieved throughput with the target.** Inspect the reported request throughput alongside runtime load and event-loop stalls. Re-anchoring after the catch-up window is silent; there is no schedule-backlog warning to check.
 3. **Widen the catch-up window.** At very high rates (≥ 5,000 req/s), increase `AIPERF_TIMING_MAX_CATCHUP_SECONDS` (e.g. `0.05`) to let the loop absorb brief stalls without re-anchoring too eagerly.
 
