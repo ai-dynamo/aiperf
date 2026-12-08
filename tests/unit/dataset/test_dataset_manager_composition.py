@@ -408,7 +408,6 @@ async def test_composition_finishing_during_shutdown_discards_result(
 async def test_synthetic_rankings_uses_background_composition(
     manager: DatasetManager, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Retain the rankings-specific composer selection."""
     monkeypatch.setattr(manager, "_is_rankings_endpoint", lambda _: True)
     load = AsyncMock(return_value=[])
     monkeypatch.setattr(manager, "_load_composed_dataset", load)
