@@ -128,6 +128,12 @@ RUN mkdir -p /opt/licenses/dpkg \
 # buffer source/sink filters (19 filters in all). Verify with
 # `ffmpeg -encoders`, not `-codecs`.
 #
+# dag_jsonl video synthesis (dag_jsonl_media.py) encodes VP9 MP4s here and
+# decode-verifies each by piping it out as YUV4MPEG2. That needs the native
+# vp9 decoder (with its vp9_superframe_split bsf), the yuv4mpegpipe muxer and
+# the wrapped_avframe encoder that muxer consumes; dropping any of them fails
+# every video dag_jsonl dataset at load time.
+#
 # The tarball comes from ffmpeg.org only and is checked against FFMPEG_SHA256,
 # so bumping FFMPEG_VERSION requires updating the hash too. curl rather than
 # wget: wget treats a failed TLS handshake as fatal and never retries it, and
@@ -173,14 +179,14 @@ RUN if [ "${ENABLE_FFMPEG}" != "1" ]; then \
         --disable-programs \
         --enable-ffmpeg \
         --enable-ffprobe \
-        --enable-encoder=libvpx_vp8,libvpx_vp9,libvorbis,libopus \
-        --enable-decoder=rawvideo,png,pcm_s16le,pcm_s24le,pcm_s32le,pcm_u8 \
+        --enable-encoder=libvpx_vp8,libvpx_vp9,libvorbis,libopus,wrapped_avframe \
+        --enable-decoder=rawvideo,png,pcm_s16le,pcm_s24le,pcm_s32le,pcm_u8,vp9 \
         --enable-demuxer=rawvideo,image2,wav,matroska,mov \
-        --enable-muxer=webm,matroska,mp4 \
+        --enable-muxer=webm,matroska,mp4,yuv4mpegpipe \
         --enable-parser=png,vp9,opus,vorbis \
         --enable-protocol=file,pipe \
         --enable-filter=scale,format,aformat,aresample,anull,null,copy \
-        --enable-bsf=vp9_superframe \
+        --enable-bsf=vp9_superframe,vp9_superframe_split \
         --disable-doc \
         --disable-htmlpages \
         --disable-manpages \

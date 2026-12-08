@@ -3,7 +3,8 @@
 
 """Deterministic synthetic media and text for structural ``dag_jsonl`` turns.
 
-Images render as PNG and videos as H.264 (``mpeg4`` fallback) MP4, keyed by
+Images render as PNG and videos as H.264 MP4 (falling back to ``mpeg4``, then
+``libvpx-vp9`` for the minimal LGPL ffmpeg shipped in the container), keyed by
 ``DagMediaSegment.cache_key`` and sent as inline ``data:`` URIs. Text spans are
 built from neutral single-token words and, when a tokenizer is available,
 calibrated to the exact requested token count.
@@ -54,6 +55,18 @@ INLINE_TOTAL_WARN_BYTES: int = 32 * 1024**2
 _MAX_CALIBRATION_PROBES: int = 48
 _STDERR_TAIL_MAX_BYTES: int = 4096
 _MIB: float = 1024.0**2
+
+# Explicit pipe URLs: newer ffmpeg resolves the bare ``-`` shorthand through the
+# ``fd`` protocol, which minimal builds (``--enable-protocol=file,pipe``) omit.
+_FFMPEG_STDIN: str = "pipe:0"
+_FFMPEG_STDOUT: str = "pipe:1"
+
+# Tried in order; the first that encodes and decode-verifies wins.
+_MP4_CODEC_ARGS: dict[str, tuple[str, ...]] = {
+    "libx264": ("-preset", "ultrafast", "-crf", "23"),
+    "mpeg4": (),
+    "libvpx-vp9": ("-deadline", "realtime", "-cpu-used", "8"),
+}
 
 
 def _seed64(*parts: object) -> int:
@@ -175,9 +188,8 @@ def _encode_mp4(
     cmd = [
         ffmpeg_bin, "-y", "-loglevel", "error",
         "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{width}x{height}",
-        "-r", f"{fps:.2f}", "-i", "-",
-        "-an", "-c:v", codec, "-pix_fmt", "yuv420p",
-        *(["-preset", "ultrafast", "-crf", "23"] if codec == "libx264" else []),
+        "-r", f"{fps:.2f}", "-i", _FFMPEG_STDIN,
+        "-an", "-c:v", codec, "-pix_fmt", "yuv420p", *_MP4_CODEC_ARGS[codec],
         "-movflags", "+faststart", str(out_path),
     ]  # fmt: skip
     with _run_ffmpeg(cmd, feed_stdin=True) as (proc, stderr):
@@ -235,7 +247,7 @@ def verify_mp4_decodable(
     """Stream-decode ``path`` to YUV4MPEG2 and check geometry, frame rate and frame count."""
     cmd = [
         ffmpeg_bin, "-v", "error", "-i", str(path),
-        "-f", "yuv4mpegpipe", "-pix_fmt", "yuv444p", "-strict", "-1", "-",
+        "-f", "yuv4mpegpipe", "-pix_fmt", "yuv444p", "-strict", "-1", _FFMPEG_STDOUT,
     ]  # fmt: skip
     with _run_ffmpeg(cmd, feed_stdin=False) as (proc, stderr):
         assert proc.stdout is not None
@@ -283,7 +295,7 @@ def encode_deterministic_mp4(
     errors: list[str] = []
     with tempfile.TemporaryDirectory(prefix="aiperf_dag_mp4_") as tmp:
         out_path = Path(tmp) / "clip.mp4"
-        for codec in ("libx264", "mpeg4"):
+        for codec in _MP4_CODEC_ARGS:
             frames = iter_deterministic_rgb_frames(
                 width, height, num_frames, segment.media_hash
             )
