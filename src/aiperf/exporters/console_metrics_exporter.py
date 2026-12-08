@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 import sys
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from datetime import datetime
 from typing import ClassVar
 
@@ -14,6 +14,7 @@ from aiperf.common.enums import MetricConsoleGroup, MetricFlags
 from aiperf.common.exceptions import MetricTypeError
 from aiperf.common.mixins import AIPerfLoggerMixin
 from aiperf.common.models import MetricResult
+from aiperf.exporters.console_table_fit import build_tables_to_fit
 from aiperf.exporters.exporter_config import ExporterConfig
 from aiperf.metrics.cache_reporting_hint import (
     CACHE_REPORTING_HINT,
@@ -124,14 +125,17 @@ class ConsoleMetricsExporter(AIPerfLoggerMixin):
             visible = [r for r in records_list if self._should_show(r)]
             if not visible:
                 return None
-            return self._build_table(self._get_title(), visible)
-
-        grouped = self._group_records(records_list)
-        tables = [
-            self._build_table(self._get_group_title(group), grouped[group])
-            for group in self.console_groups
-            if grouped.get(group)
-        ]
+            tables = self._build_tables(self._get_title(), visible, console)
+        else:
+            grouped = self._group_records(records_list)
+            tables = [
+                table
+                for group in self.console_groups
+                if grouped.get(group)
+                for table in self._build_tables(
+                    self._get_group_title(group), grouped[group], console
+                )
+            ]
         if not tables:
             return None
         if len(tables) == 1:
@@ -159,21 +163,43 @@ class ConsoleMetricsExporter(AIPerfLoggerMixin):
         except MetricTypeError:
             return record.console_group or MetricConsoleGroup.DEFAULT
 
-    def _build_table(self, title: str, records: list[MetricResult]) -> Table:
+    def _build_tables(
+        self, title: str, records: list[MetricResult], console: Console
+    ) -> list[Table]:
+        """Build the table for `records`, split by stat columns if it is wider
+        than `console` (see `build_tables_to_fit`)."""
+        return build_tables_to_fit(
+            console,
+            self.stat_keys,
+            lambda stat_keys: self._build_table(title, records, stat_keys),
+        )
+
+    def _build_table(
+        self,
+        title: str,
+        records: list[MetricResult],
+        stat_keys: Sequence[str] | None = None,
+    ) -> Table:
+        stat_keys = self.stat_keys if stat_keys is None else tuple(stat_keys)
         table_kwargs: dict = {"title": title}
         if self.box is not None:
             table_kwargs["box"] = self.box
         table = Table(**table_kwargs)
         table.add_column("Metric", justify="right", style="cyan")
-        for key in self.stat_keys:
+        for key in stat_keys:
             table.add_column(key, justify="right", style="green")
-        self._construct_table(table, records)
+        self._construct_table(table, records, stat_keys)
         return table
 
-    def _construct_table(self, table: Table, records: Iterable[MetricResult]) -> None:
+    def _construct_table(
+        self,
+        table: Table,
+        records: Iterable[MetricResult],
+        stat_keys: Sequence[str] | None = None,
+    ) -> None:
         # Records are already in display units from summarize()
         for record in sorted(records, key=lambda x: self._display_order(x.tag)):
-            table.add_row(*self._format_row(record))
+            table.add_row(*self._format_row(record, stat_keys))
 
     @staticmethod
     def _display_order(tag: str) -> int:
@@ -213,10 +239,12 @@ class ConsoleMetricsExporter(AIPerfLoggerMixin):
             return False
         return metric_class.missing_flags(self.exclude_flags)
 
-    def _format_row(self, record: MetricResult) -> list[str]:
+    def _format_row(
+        self, record: MetricResult, stat_keys: Sequence[str] | None = None
+    ) -> list[str]:
         delimiter = "\n" if len(record.header) > 30 else " "
         row = [f"{record.header}{delimiter}({record.unit})"]
-        for stat in self.stat_keys:
+        for stat in self.stat_keys if stat_keys is None else stat_keys:
             value = getattr(record, stat, None)
             if value is None:
                 row.append("[dim]N/A[/dim]")

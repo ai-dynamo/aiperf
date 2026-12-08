@@ -2908,9 +2908,11 @@ class SystemController(
             )
             return
 
+        # Do not pin a minimum width: ExporterManager re-renders the tables at
+        # this console's width for a TTY, and a width wider than the terminal
+        # makes every table row soft-wrap. Tables that do not fit are split by
+        # stat column instead (see exporters/console_table_fit.py).
         console = Console()
-        if console.width < 100:
-            console.width = 100
 
         self._inject_accuracy_results_into_records()
 
