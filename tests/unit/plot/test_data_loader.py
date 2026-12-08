@@ -12,6 +12,7 @@ import orjson
 import pandas as pd
 import pytest
 
+from aiperf.common.models.record_models import MetricResult
 from aiperf.plot.core.data_loader import DataLoader, RunData, RunMetadata
 from aiperf.plot.exceptions import DataLoadError
 
@@ -59,6 +60,107 @@ class TestDataLoaderLoadRun:
         run = DataLoader().load_run(run_dir)
 
         assert run.slice_duration == 60.0
+
+    @pytest.mark.parametrize(
+        "authored,successful,errors,expected",
+        [(None, 3, 2, 5), (None, 0, 0, 0), (None, None, 2, 2), (10, 3, 2, 10)],
+    )
+    def test_aggregate_metadata_uses_observed_count_without_authored_bound(
+        self,
+        tmp_path: Path,
+        authored: int | None,
+        successful: int | None,
+        errors: int,
+        expected: int,
+    ) -> None:
+        (tmp_path / "profile_export.jsonl").touch()
+        payload = {
+            "input_config": {"phases": [{"name": "profiling", "requests": authored}]},
+            "request_count": {"avg": successful, "unit": "requests"},
+            "error_request_count": {"avg": errors, "unit": "requests"},
+        }
+        (tmp_path / "profile_export_aiperf.json").write_bytes(orjson.dumps(payload))
+
+        run = DataLoader().load_run(tmp_path, load_per_request_data=False)
+
+        assert run.requests is None
+        assert run.metadata.request_count == expected
+        assert run.aggregated["input_config"]["phases"][0]["requests"] == authored
+
+    @pytest.mark.parametrize("nested", [False, True])
+    @pytest.mark.parametrize(
+        "authored,successful,errors,expected",
+        [
+            (None, 8, 2, 10),
+            (0, 8, 2, 0),
+            (20, 8, 2, 20),
+            (None, 0, 0, 0),
+            (None, "8", 2, 2),
+            (None, True, 2, 2),
+            (None, {"bad": 8}, 2, 2),
+            (None, -8, 2, 2),
+            (None, float("inf"), 2, 2),
+            (None, None, None, None),
+            (None, 1.5, 1.5, 3),
+            (None, 1e308, 1e308, None),
+        ],
+    )
+    def test_observed_metadata_reads_supported_metric_shapes(
+        self,
+        tmp_path: Path,
+        nested: bool,
+        authored: int | None,
+        successful: object,
+        errors: float | None,
+        expected: int | None,
+    ) -> None:
+        """Load real artifacts with parsed models and malformed raw metrics."""
+        metrics = {
+            tag: {"tag": tag, "header": tag, "avg": value, "unit": "requests"}
+            for tag, value in (
+                ("request_count", successful),
+                ("error_request_count", errors),
+            )
+        }
+        # JSON serializes nonfinite floats as null; malformed and negative
+        # controls exercise the actual reader without relying on non-JSON NaN.
+        payload = {
+            "input_config": {"phases": [{"name": "profiling", "requests": authored}]},
+            **({"metrics": metrics} if nested else metrics),
+        }
+        (tmp_path / "profile_export_aiperf.json").write_bytes(orjson.dumps(payload))
+        (tmp_path / "profile_export.jsonl").touch()
+
+        run = DataLoader().load_run(tmp_path, load_per_request_data=False)
+
+        # The supported nested model normalizes numeric strings during parsing;
+        # raw top-level strings are malformed observations and are ignored.
+        if nested and successful == "8" and authored is None:
+            expected = 10
+        if nested and successful is True and authored is None:
+            expected = 3
+        assert run.metadata.request_count == expected
+        if nested and successful == 8 and authored is None:
+            assert isinstance(run.aggregated["metrics"]["request_count"], MetricResult)
+
+    def test_confidence_aggregate_sums_fractional_counts_before_conversion(
+        self, tmp_path: Path
+    ) -> None:
+        payload = {
+            "aggregation_type": "confidence",
+            "metrics": {
+                "request_count_avg": {"mean": 1.5, "unit": "requests"},
+                "error_request_count_avg": {"mean": 1.5, "unit": "requests"},
+            },
+        }
+        (tmp_path / "profile_export_aiperf_aggregate.json").write_bytes(
+            orjson.dumps(payload)
+        )
+
+        run = DataLoader().load_run(tmp_path)
+
+        assert run.requests is None
+        assert run.metadata.request_count == 3
 
     def test_load_run_nonexistent_path(self, tmp_path: Path) -> None:
         """Test loading from nonexistent path raises error.

@@ -35,7 +35,7 @@ jobs:
 
     - name: Install dependencies
       run: |
-        make first-time-setup PYTHON_VERSION=${{ matrix.python-version }}
+        make ci-install PYTHON_VERSION=${{ matrix.python-version }}
 
     - name: Run integration tests
       run: |
