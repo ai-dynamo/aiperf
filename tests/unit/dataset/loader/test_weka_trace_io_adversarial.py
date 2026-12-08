@@ -4,6 +4,7 @@
 
 import gzip
 import os
+import re
 from pathlib import Path
 
 import orjson
@@ -62,7 +63,9 @@ def test_large_document_isolated_parse_preserves_weka_contract(
             message = (
                 "invalid JSON" if content == "invalid-json" else "Weka trace schema"
             )
-            with pytest.raises(ValueError, match=f"{path}: .*{message}"):
+            with pytest.raises(
+                ValueError, match=f"{re.escape(str(path))}: .*{message}"
+            ):
                 loader.load_dataset()
     assert len(started) == 1
     assert not started[0].exists()

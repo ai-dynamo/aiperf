@@ -46,7 +46,8 @@ Selection is automatic: Linux tries timerfd, then a dedicated thread;
 Windows and other platforms use the dedicated thread. macOS uses event-loop
 timers with either setting because hosted measurements showed larger deadline
 misses with condition-thread pacing. If pacer initialization fails elsewhere,
-AIPerf falls back to event-loop timers. Timer precision does not guarantee dispatch
+or an active pacer raises `OSError`, AIPerf falls back to event-loop timers.
+Timer precision does not guarantee dispatch
 latency or the achieved request rate under load.
 
 ### Pacing env vars
@@ -54,14 +55,14 @@ latency or the achieved request rate under load.
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `AIPERF_TIMING_HIGH_RES_TIMER` | `true` | Set to `false` to force event-loop timer pacing on every platform. macOS uses event-loop timers with either value. |
-| `AIPERF_TIMING_MAX_CATCHUP_SECONDS` | `0.01` | Maximum schedule backlog (seconds) the rate loop may catch up on before re-anchoring to the current time. Without a catch-up window, every oversleep permanently forfeits one schedule slot — at 5,000 req/s the loop falls behind on each tick. Increase if you see a schedule-backlog warning; decrease toward `0` for strict no-burst behaviour (at the cost of some under-delivery). |
+| `AIPERF_TIMING_MAX_CATCHUP_SECONDS` | `0.01` | Maximum schedule backlog (seconds) the rate loop may catch up on before silently re-anchoring to the current time. A larger window allows more catch-up after brief stalls; decrease toward `0` to reduce catch-up bursts, which may reduce the achieved request rate. |
 
 ### Diagnosing under-delivery at high QPS
 
 If measured QPS is consistently lower than `--request-rate`:
 
-1. **Confirm the selected backend.** Check the startup log for `"Rate loop pacing via timerfd"` or `"Rate loop pacing via dedicated sleep thread"`. Neither message is expected on macOS or when `AIPERF_TIMING_HIGH_RES_TIMER` is `false`; elsewhere, inspect pacer-initialization warnings if both are absent.
-2. **Check for schedule-backlog warnings.** These mean dispatch fell behind its schedule; they do not establish that the pacer woke on time. Inspect runtime load and event-loop stalls before adjusting the catch-up window.
+1. **Check startup selection and runtime fallback.** The startup log reports `"Rate loop pacing via timerfd"` or `"Rate loop pacing via dedicated sleep thread"` when one initializes. Neither message is expected on macOS or when `AIPERF_TIMING_HIGH_RES_TIMER` is `false`; elsewhere, inspect initialization warnings if both are absent. Also check for `"high-res pacing failed"`: a later `OSError` switches an initialized pacer to event-loop timers, so a startup message does not prove which backend remained active.
+2. **Compare achieved throughput with the target.** Inspect the reported request throughput alongside runtime load and event-loop stalls. Re-anchoring after the catch-up window is silent; there is no schedule-backlog warning to check.
 3. **Widen the catch-up window.** At very high rates (≥ 5,000 req/s), increase `AIPERF_TIMING_MAX_CATCHUP_SECONDS` (e.g. `0.05`) to let the loop absorb brief stalls without re-anchoring too eagerly.
 
 ---
