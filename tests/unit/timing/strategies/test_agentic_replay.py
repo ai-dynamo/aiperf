@@ -2155,6 +2155,110 @@ async def test_profiling_staggers_first_requests_evenly_across_the_idle_cap(
     assert issued == ["trace_0", "trace_1", "trace_2"]
 
 
+def _stagger_strategy(
+    lanes: list[tuple[str, list[tuple[float, bool]] | None]],
+    cap_seconds: float = 300.0,
+    burst: bool = False,
+) -> AgenticReplayStrategy:
+    """Strategy whose lanes carry the given (offset_ms, waiting_on_children) snapshot states; None means no snapshot."""
+    ds = DatasetMetadata(
+        conversations=[
+            ConversationMetadata(
+                conversation_id=conversation_id,
+                turns=[TurnMetadata(timestamp_ms=0.0)],
+            )
+            for conversation_id, _ in lanes
+        ],
+        sampling_strategy=DatasetSamplingStrategy.SEQUENTIAL,
+    )
+    src = TrajectorySource.__new__(TrajectorySource)
+    src._dataset_metadata = ds
+    src._dataset_sampler = MagicMock()
+    src._metadata_lookup = {c.conversation_id: c for c in ds.conversations}
+    src.trajectories = [
+        Trajectory(
+            conversation_id=conversation_id,
+            start_turn_index=0,
+            snapshot=None
+            if states is None
+            else TrajectorySnapshot(
+                t_star_ms=0.0,
+                states=tuple(
+                    ConversationState(
+                        conversation_id=conversation_id,
+                        x_correlation_id=f"root-{conversation_id}-{i}",
+                        next_turn_index=0,
+                        next_dispatch_offset_ms=offset_ms,
+                        waiting_on_children=gated,
+                    )
+                    for i, (offset_ms, gated) in enumerate(states)
+                ),
+            ),
+        )
+        for conversation_id, states in lanes
+    ]
+    cfg = MagicMock()
+    cfg.phase = CreditPhase.PROFILING
+    cfg.concurrency = len(lanes)
+    cfg.finite_replay = False
+    strategy = AgenticReplayStrategy(
+        config=cfg,
+        conversation_source=src,
+        scheduler=MagicMock(),
+        stop_checker=MagicMock(),
+        credit_issuer=AsyncMock(),
+        lifecycle=MagicMock(),
+    )
+    strategy._trace_idle_gap_cap_seconds = cap_seconds
+    strategy._burst_phase_starts = burst
+    return strategy
+
+
+@pytest.mark.parametrize(
+    ("lanes", "burst", "expected"),
+    [
+        param(
+            [("t0", [(900_000.0, False)]), ("t1", [(30_000.0, False)]), ("t2", [(60_000.0, False)])],
+            False,
+            {1: 30_000.0, 2: -40_000.0, 0: 700_000.0},
+            id="ranks-by-recorded-offset-not-lane-index",
+        ),
+        param(
+            [("t0", [(50_000.0, False), (500_000.0, False), (10_000.0, True)]), ("t1", [(80_000.0, False)])],
+            False,
+            {0: 50_000.0, 1: -70_000.0},
+            id="lane-first-offset-is-earliest-dispatchable-stream",
+        ),
+        param(
+            [("t0", [(30_000.0, False)]), ("t1", None), ("t2", [(60_000.0, False)])],
+            False,
+            {0: 30_000.0, 2: -90_000.0},
+            id="step-counts-only-anchored-lanes",
+        ),
+        param(
+            [("t0", None), ("t1", None)],
+            False,
+            {},
+            id="no-snapshots-no-anchors",
+        ),
+        param(
+            [("t0", [(900_000.0, False)]), ("t1", [(30_000.0, False)])],
+            True,
+            {},
+            id="burst-phase-starts-no-anchors",
+        ),
+    ],
+)  # fmt: skip
+def test_staggered_lane_anchors(
+    lanes: list[tuple[str, list[tuple[float, bool]] | None]],
+    burst: bool,
+    expected: dict[int, float],
+):
+    """Per-lane anchors under a 300s cap: lane k in recorded order fires k*cap/N after phase zero, where a lane's first offset is its earliest stream not gated on children, N counts only lanes with a dispatchable snapshot, and burst mode or no snapshot yields no anchors."""
+    strategy = _stagger_strategy(lanes, burst=burst)
+    assert strategy._staggered_lane_t0_offsets_ms() == pytest.approx(expected)
+
+
 @pytest.mark.asyncio
 async def test_profiling_gated_parent_not_dispatched_child_profiles():
     """A parent gated on a child join at t* is not dispatched in PROFILING: its join is seeded, the blocking child profiles its remaining turns, and the gate stays registered through the warmup barrier."""
