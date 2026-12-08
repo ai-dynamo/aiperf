@@ -1762,6 +1762,29 @@ class TestOverallSweepMetrics:
         assert summary.results["effective_concurrency"].avg > 0.0
 
     @pytest.mark.asyncio
+    async def test_overall_sweeps_without_token_columns_do_not_warn(
+        self, mock_metric_registry: Mock, mock_run, caplog
+    ) -> None:
+        """Embeddings and rankings record no OSL or ISL; that is not a typo'd tag."""
+        latency_cls, _, _, _ = _make_sweep_metric_classes()
+        acc = create_accumulator_with_metrics(mock_run, latency_cls)
+
+        msg = create_metric_records_data(
+            session_num=0,
+            request_start_ns=int(0.2 * NANOS_PER_SECOND),
+            request_end_ns=int(0.7 * NANOS_PER_SECOND),
+            results=[{"request_latency": 500_000_000.0}],
+        )
+        await acc.process_record(msg)
+
+        with caplog.at_level("WARNING"):
+            summary = await acc.export_results(ExportContext())
+
+        assert summary.results["effective_concurrency"].avg > 0.0
+        assert summary.results["effective_decode_throughput"].avg == 0.0
+        assert not [r for r in caplog.records if "unknown tag" in r.getMessage()]
+
+    @pytest.mark.asyncio
     async def test_overall_sweep_metrics_not_present_when_empty(
         self, mock_metric_registry: Mock, mock_run
     ) -> None:

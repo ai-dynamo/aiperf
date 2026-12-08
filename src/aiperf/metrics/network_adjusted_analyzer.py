@@ -118,10 +118,16 @@ def compute_network_adjusted_arrays(
     :func:`inject_network_adjusted_from_arrays` -- no redundant per-window
     subtraction. ``rtt_ns`` is the run-level mean RTT (nanoseconds); caller
     guarantees it is truthy.
+
+    A source column the run never recorded (TTFT and TTFOT on a non-streaming
+    or non-token endpoint) is skipped, as the aggregation would skip its all-NaN
+    array anyway.
     """
+    recorded = set(store.numeric_tags())
     return {
         adjusted_tag: np.maximum(store.numeric(source_tag) - rtt_ns, 0.0) / _NS_PER_MS
         for adjusted_tag, source_tag in NETWORK_ADJUSTED_SOURCES.items()
+        if source_tag in recorded
     }
 
 

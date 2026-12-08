@@ -268,6 +268,29 @@ class TestNetworkAdjustedNoOp:
         assert NetworkRttMetric.tag not in tags
 
 
+class TestNetworkAdjustedMissingSources:
+    """A run that records no TTFT (non-streaming) still adjusts request latency."""
+
+    @pytest.mark.asyncio
+    async def test_unrecorded_sources_skipped_without_warning(
+        self, mock_run, caplog
+    ) -> None:
+        rtt_ns = 500_000.0
+        accumulator = MetricsAccumulator(mock_run)
+        await _seed_records(
+            accumulator, {RequestLatencyMetric.tag: _REQUEST_LATENCY_NS}
+        )
+        accumulator.set_network_rtt_ns(rtt_ns)
+
+        with caplog.at_level("WARNING"):
+            results = (await accumulator.export_results(ExportContext())).results
+
+        assert "network_adjusted_request_latency" in results
+        assert "network_adjusted_time_to_first_token" not in results
+        assert "network_adjusted_time_to_first_output_token" not in results
+        assert not [r for r in caplog.records if "unknown tag" in r.getMessage()]
+
+
 class TestNetworkRttSummary:
     """The network_rtt summary row reports the subtracted RTT in display units (ms)."""
 
