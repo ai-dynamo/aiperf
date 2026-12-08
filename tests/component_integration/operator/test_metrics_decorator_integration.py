@@ -10,7 +10,7 @@ metrics decorator:
   - The four outcome labels (success / retry / fatal / error) all surface
     on the Prometheus exposition format.
   - The histogram ``aiperf_operator_handler_duration_seconds`` records
-    samples for fast handlers in the small buckets, never just ``+Inf``.
+    controlled elapsed durations in the expected cumulative buckets.
   - Decoration order: ``@kopf.*`` wraps OUTSIDE ``@track_handler`` for every
     decorated handler in main.py. (Wrong order = kopf's kwargs filtering
     breaks track_handler's call.)
@@ -24,16 +24,19 @@ from __future__ import annotations
 
 import asyncio
 import inspect
+import re
 import socket
 import urllib.request
+from types import SimpleNamespace
 from typing import Any
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, Mock, patch
 
 import kopf
 import pytest
 from prometheus_client import REGISTRY
 
 from aiperf.operator import main as operator_main
+from aiperf.operator import metrics as operator_metrics
 from aiperf.operator.metrics import (
     HANDLER_DURATION,
     HANDLER_TOTAL,
@@ -192,18 +195,24 @@ def test_decoration_order_kopf_outside_track_handler() -> None:
 
 @pytest.mark.component_integration
 @pytest.mark.asyncio
-async def test_histogram_records_realistic_buckets_for_fast_handler() -> None:
-    """Invoke a fast track_handler-wrapped function 10 times. Scrape /metrics
-    and assert the bucket distribution makes sense: most observations fall
-    in the small-bucket range, the +Inf cumulative count equals the total."""
-
-    @track_handler("fast_handler")
-    async def fast() -> None:
-        # ~0–5ms; well under the 0.01s smallest bucket
+async def test_histogram_records_controlled_durations_in_cumulative_buckets() -> None:
+    @track_handler("controlled_handler")
+    async def handler() -> None:
         await asyncio.sleep(0)
 
-    for _ in range(10):
-        await fast()
+    durations = [0.005] * 4 + [0.02] * 3 + [0.075] * 2 + [64.0]
+    timer = Mock(
+        side_effect=[
+            value
+            for index, duration in enumerate(durations)
+            for value in (float(index), index + duration)
+        ]
+    )
+    # Keep scheduler latency out of the histogram's bucket oracle.
+    with patch.object(operator_metrics, "time", SimpleNamespace(perf_counter=timer)):
+        for _ in range(10):
+            await handler()
+    assert timer.call_count == 20
 
     sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     sock.bind(("127.0.0.1", 0))
@@ -215,24 +224,40 @@ async def test_histogram_records_realistic_buckets_for_fast_handler() -> None:
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
     body = opener.open(f"http://127.0.0.1:{port}/metrics", timeout=5.0).read().decode()
 
-    # Parse the cumulative bucket counts for fast_handler.
-    import re
-
     bucket_counts: dict[str, float] = {}
     for line in body.splitlines():
         match = re.match(
             r"aiperf_operator_handler_duration_seconds_bucket\{"
-            r'handler="fast_handler",le="([^"]+)"\} ([0-9.eE+-]+)',
+            r'handler="controlled_handler",le="([^"]+)"\} ([0-9.eE+-]+)',
             line,
         )
         if match:
             bucket_counts[match.group(1)] = float(match.group(2))
 
-    assert bucket_counts, "no histogram buckets found for fast_handler"
+    assert bucket_counts, "no histogram buckets found for controlled_handler"
     # +Inf bucket is the total observation count.
     assert bucket_counts["+Inf"] == 10.0
-    # All 10 observations should land at-or-below the smallest bucket (0.01s)
-    # because asyncio.sleep(0) is sub-millisecond.
-    assert bucket_counts["0.01"] == 10.0, (
-        f"all 10 fast observations should land in the <=0.01s bucket; got {bucket_counts}"
+    assert bucket_counts == {
+        "0.01": 4.0,
+        "0.05": 7.0,
+        "0.1": 9.0,
+        "0.25": 9.0,
+        "0.5": 9.0,
+        "1.0": 9.0,
+        "2.5": 9.0,
+        "5.0": 9.0,
+        "10.0": 9.0,
+        "30.0": 9.0,
+        "60.0": 9.0,
+        "+Inf": 10.0,
+    }
+    assert (
+        'aiperf_operator_handler_duration_seconds_count{handler="controlled_handler"} 10.0'
+        in body
     )
+    sum_match = re.search(
+        r'aiperf_operator_handler_duration_seconds_sum\{handler="controlled_handler"\} ([0-9.eE+-]+)',
+        body,
+    )
+    assert sum_match is not None
+    assert float(sum_match.group(1)) == pytest.approx(64.23)
