@@ -162,3 +162,21 @@ class TestDisplayUnitsUtils:
                 count=3,
             ).model_dump()
         )
+
+    def test_converted_copy_does_not_share_mutable_extra_fields(self):
+        reg = FakeRegistry(base_unit="ns", display_unit="ms")
+        src = MetricResult(
+            tag="time_to_first_token",
+            unit="ns",
+            header="TTFT",
+            avg=1_000_000.0,
+            labels=["a"],
+            detail={"bins": [1, 2]},
+        )
+        out = to_display_unit(src, reg)
+        assert out.avg == pytest.approx(1.0)
+        assert out.labels == ["a"]
+        out.labels.append("b")
+        out.detail["bins"].append(3)
+        assert src.labels == ["a"]
+        assert src.detail == {"bins": [1, 2]}
