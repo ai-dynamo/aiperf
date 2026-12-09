@@ -253,8 +253,9 @@ def parse_str_or_dict_as_tuple_list(input: Any | None) -> list[tuple[str, Any]] 
 MAX_URL_HEADER_INDEX = 1023
 """Upper bound for a per-URL header index when the URL count is not known."""
 
-# RFC 7230 ``token``: the characters aiohttp accepts in a header name.
-_HEADER_NAME_RE = re.compile(r"^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$")
+# RFC 7230 ``token``: the characters aiohttp accepts in a header name. Used with
+# ``fullmatch``, so a trailing newline cannot slip past a ``$`` anchor.
+_HEADER_NAME_RE = re.compile(r"[!#$%&'*+\-.^_`|~0-9A-Za-z]+")
 # Characters that would split or truncate a header line.
 _HEADER_VALUE_FORBIDDEN = ("\r", "\n", "\0")
 
@@ -287,14 +288,21 @@ def _url_header_value(name: str, value: Any, index: int) -> str:
     return rendered
 
 
-def _parse_url_index(raw: Any, source: Any) -> int:
-    """Parse a per-URL header index (the 0-based position in the URL list)."""
+def _parse_url_index(raw: Any) -> int:
+    """Parse a per-URL header index (the 0-based position in the URL list).
+
+    Only the index's type is reported on error: in the mapping form a
+    misplaced header name lands here as the key, and the entry around it holds
+    header values that may be sensitive.
+    """
     if isinstance(raw, int) and not isinstance(raw, bool) and raw >= 0:
         return raw
     if isinstance(raw, str) and raw.strip().isdigit():
         return int(raw.strip())
     raise ValueError(
-        f"User Config: {source!r} - URL index must be a non-negative integer"
+        f"url_headers: a URL index must be a non-negative integer "
+        f"({type(raw).__name__} given); use a list of header mappings, or a "
+        "mapping of URL index to headers"
     )
 
 
@@ -310,7 +318,6 @@ def _set_url_headers(
     output: dict[int, dict[str, str]],
     index: int,
     headers: Any,
-    source: Any,
     *,
     url_count: int | None,
     max_index: int = MAX_URL_HEADER_INDEX,
@@ -326,18 +333,17 @@ def _set_url_headers(
         headers = {}
     if not isinstance(headers, dict):
         raise ValueError(
-            f"User Config: {source!r} - headers for URL {index} must be a "
-            "mapping of header name to value"
+            f"url_headers: headers for URL {index} must be a mapping of header "
+            f"name to value, got {type(headers).__name__}"
         )
     target = output.setdefault(index, {})
     for name, value in headers.items():
         name = str(name).strip()
         if not name:
             raise ValueError(
-                f"User Config: {source!r} - header name for URL {index} "
-                "must not be empty"
+                f"url_headers: header name for URL {index} must not be empty"
             )
-        if not _HEADER_NAME_RE.match(name):
+        if not _HEADER_NAME_RE.fullmatch(name):
             raise ValueError(
                 f"url_headers: header name {name!r} for URL {index} is not a valid "
                 "HTTP header name (letters, digits and !#$%&'*+-.^_`|~ only; no "
@@ -361,16 +367,15 @@ def _merge_url_headers_item(
         try:
             item = load_json_str(item)
         except orjson.JSONDecodeError as e:
-            raise ValueError(
-                f"User Config: {item} - must be a valid JSON string"
-            ) from e
+            # The message names the JSON error position, not the string,
+            # which may hold header values.
+            raise ValueError(f"url_headers: must be a valid JSON string ({e})") from e
         if isinstance(item, list):
             for index, headers in enumerate(item):
                 _set_url_headers(
                     output,
                     index,
                     headers,
-                    item,
                     url_count=url_count,
                     max_index=max_index,
                 )
@@ -379,9 +384,8 @@ def _merge_url_headers_item(
         for raw_index, headers in item.items():
             _set_url_headers(
                 output,
-                _parse_url_index(raw_index, item),
+                _parse_url_index(raw_index),
                 headers,
-                item,
                 url_count=url_count,
                 max_index=max_index,
             )
@@ -389,22 +393,22 @@ def _merge_url_headers_item(
         parts = item.split(":", 2)
         if len(parts) != 3:
             raise ValueError(
-                f"User Config: {item!r} - must be in 'INDEX:Header:Value' "
-                "format, e.g. '0:X-data-parallel-rank:0'"
+                "url_headers: each --url-header entry must be in "
+                "'INDEX:Header:Value' format, e.g. '0:X-data-parallel-rank:0'"
             )
-        index = _parse_url_index(parts[0], item)
+        index = _parse_url_index(parts[0])
         _set_url_headers(
             output,
             index,
             {parts[1]: parts[2].strip()},
-            item,
             url_count=url_count,
             max_index=max_index,
         )
     else:
         raise ValueError(
-            f"User Config: {item!r} - must be an 'INDEX:Header:Value' string, "
-            "a list of header mappings, or a mapping of URL index to headers"
+            f"url_headers: got {type(item).__name__}; each entry must be an "
+            "'INDEX:Header:Value' string, a list of header mappings, or a "
+            "mapping of URL index to headers"
         )
 
 
@@ -440,7 +444,6 @@ def parse_url_headers(
                 output,
                 index,
                 headers,
-                input,
                 url_count=url_count,
                 max_index=max_index,
             )

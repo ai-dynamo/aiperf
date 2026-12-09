@@ -308,6 +308,34 @@ def test_parse_url_headers_value_errors_do_not_echo_the_value() -> None:
     assert "s3cr3t" not in str(exc_info.value)
 
 
+@pytest.mark.parametrize(
+    "url_headers",
+    [
+        param({"X-Route": "s3cr3t"}, id="mapping-with-header-name-as-index"),
+        param([{"": "x", "X-Route": "s3cr3t"}], id="empty-name-next-to-a-value"),
+        param({"0": "X-Route=s3cr3t"}, id="headers-not-a-mapping"),
+        param('{"X-Route": "s3cr3t",}', id="invalid-json-string"),
+        param("X-Route:s3cr3t", id="cli-entry-without-index"),
+        param("x:X-Route:s3cr3t", id="cli-entry-with-non-integer-index"),
+        param(["0:X-Route:ok", 7], id="non-string-cli-entry"),
+    ],
+)  # fmt: skip
+def test_parse_url_headers_structural_errors_do_not_echo_the_input(
+    url_headers: object,
+) -> None:
+    with pytest.raises(ValueError) as exc_info:
+        parse_url_headers(url_headers)
+    assert "s3cr3t" not in str(exc_info.value)
+    assert "url_headers" in str(exc_info.value)
+
+
+def test_parse_url_headers_name_newline_never_reaches_the_wire() -> None:
+    """Surrounding whitespace is stripped; an embedded newline is rejected."""
+    assert parse_url_headers([{"X-Route\n": "a"}]) == [{"X-Route": "a"}]
+    with pytest.raises(ValueError, match="not a valid HTTP header name"):
+        parse_url_headers([{"X-\nRoute": "a"}])
+
+
 def test_url_headers_null_field_and_null_entries_mean_no_headers() -> None:
     assert EndpointConfig(urls=[DP_URL], url_headers=None).url_headers == []
     assert EndpointConfig(
