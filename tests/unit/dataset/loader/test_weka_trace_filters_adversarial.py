@@ -7,6 +7,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
+from aiperf.common.exceptions import DatasetLoaderError
 from aiperf.dataset.loader.weka_trace import WekaTraceLoader
 from tests.unit.dataset.loader._shared_helpers import _write_trace
 
@@ -144,7 +145,9 @@ def test_max_isl_filtering_every_request_raises(tmp_path, monkeypatch):
     path = _write_trace(tmp_path, data)
     uc = _mk_user_config(max_isl=99)
     loader = _make_loader(path, uc, monkeypatch)
-    with pytest.raises(ValueError, match="2 over max_isl of 99.*--synthesis-max-isl"):
+    with pytest.raises(
+        DatasetLoaderError, match="2 over max_isl of 99.*--synthesis-max-isl"
+    ):
         loader.convert_to_conversations(loader.load_dataset())
 
 
@@ -286,13 +289,17 @@ def test_schedule_end_offset_equal_to_request_timestamp_keeps(tmp_path, monkeypa
 
 
 def test_schedule_start_greater_than_end_filters_all(monkeypatch):
-    """Inverted range (start > end) filters every request."""
+    """Inverted range (start > end) filters every request, which raises naming the
+    offset flags instead of reconstructing a zero-turn conversation."""
     uc = _mk_user_config()
     loader = _make_loader(
         FIXTURES / "simple.json", uc, monkeypatch, start=10_000.0, end=5_000.0
     )
-    convs = loader.convert_to_conversations(loader.load_dataset())
-    assert len(convs[0].turns) == 0
+    with pytest.raises(
+        DatasetLoaderError,
+        match="2 outside the fixed-schedule offset window.*--fixed-schedule-end-offset",
+    ):
+        loader.convert_to_conversations(loader.load_dataset())
 
 
 def test_schedule_start_zero_honors_is_none_check(monkeypatch):
@@ -314,11 +321,60 @@ def test_schedule_negative_start_offset_accepted(tmp_path, monkeypatch):
 
 
 def test_schedule_negative_end_offset_filters_everything(monkeypatch):
-    """A negative `end` offset filters all requests (all t>=0 > -1)."""
+    """A negative `end` offset filters all requests (all t>=0 > -1) and raises."""
     uc = _mk_user_config()
     loader = _make_loader(FIXTURES / "simple.json", uc, monkeypatch, end=-1.0)
-    convs = loader.convert_to_conversations(loader.load_dataset())
-    assert len(convs[0].turns) == 0
+    with pytest.raises(DatasetLoaderError, match="outside the fixed-schedule offset"):
+        loader.convert_to_conversations(loader.load_dataset())
+
+
+def test_schedule_window_and_max_isl_filtering_everything_names_both_flags(
+    tmp_path, monkeypatch
+):
+    """When the offset window and max_isl together drop every request, the error
+    counts both causes and names both flags, so raising max_isl alone is not the
+    only hint."""
+    data = _base_trace(
+        [
+            _normal(0.0, 50, 10, [1]),
+            _normal(5.0, 500, 10, [1, 2]),
+            _normal(6.0, 500, 10, [1, 2]),
+        ]
+    )
+    path = _write_trace(tmp_path, data)
+    uc = _mk_user_config(max_isl=100)
+    loader = _make_loader(path, uc, monkeypatch, start=1000.0)
+    with pytest.raises(DatasetLoaderError) as exc_info:
+        loader.convert_to_conversations(loader.load_dataset())
+    msg = str(exc_info.value)
+    assert "1 outside the fixed-schedule offset window" in msg
+    assert "--fixed-schedule-start-offset" in msg
+    assert "2 over max_isl of 100" in msg
+    assert "--synthesis-max-isl" in msg
+
+
+def test_schedule_window_dropping_one_trace_does_not_raise_while_another_survives(
+    tmp_path, monkeypatch
+):
+    """The window check is dataset-wide like max_isl: one trace emptied by the
+    window is fine while another still has a turn to send."""
+    _write_trace(
+        tmp_path,
+        _base_trace([_normal(0.0, 50, 10, [1])], trace_id="early"),
+        "early.json",
+    )
+    _write_trace(
+        tmp_path,
+        _base_trace([_normal(5.0, 50, 10, [1])], trace_id="late"),
+        "late.json",
+    )
+    uc = _mk_user_config()
+    loader = _make_loader(tmp_path, uc, monkeypatch, start=1000.0)
+    convs = {
+        c.session_id: c for c in loader.convert_to_conversations(loader.load_dataset())
+    }
+    assert len(convs["late"].turns) == 1
+    assert len(convs["early"].turns) == 0
 
 
 # Filter + subagent interaction
