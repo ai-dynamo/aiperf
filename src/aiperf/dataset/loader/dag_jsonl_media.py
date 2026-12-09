@@ -56,8 +56,9 @@ _MAX_CALIBRATION_PROBES: int = 48
 _STDERR_TAIL_MAX_BYTES: int = 4096
 _MIB: float = 1024.0**2
 
-# Explicit pipe URLs: newer ffmpeg resolves the bare ``-`` shorthand through the
-# ``fd`` protocol, which minimal builds (``--enable-protocol=file,pipe``) omit.
+# ffmpeg 6.0+ maps an input of bare ``-`` to the ``fd`` protocol, which minimal
+# builds (``--enable-protocol=file,pipe``) omit, so stdin must be ``pipe:0``.
+# Output ``-`` already maps to ``pipe:``; ``pipe:1`` just keeps the two explicit.
 _FFMPEG_STDIN: str = "pipe:0"
 _FFMPEG_STDOUT: str = "pipe:1"
 
@@ -67,6 +68,12 @@ _MP4_CODEC_ARGS: dict[str, tuple[str, ...]] = {
     "mpeg4": (),
     "libvpx-vp9": ("-deadline", "realtime", "-cpu-used", "8"),
 }
+
+# ffmpeg binary -> codec that last passed encode + decode-verify. It is tried
+# first, so a build without libx264 pays the failed attempts once, not per clip.
+# Remembering a proven codec beats probing ``ffmpeg -encoders``: an encoder can
+# be listed while the decode-verify step still fails on that build.
+_WORKING_MP4_CODEC: dict[str, str] = {}
 
 
 def _seed64(*parts: object) -> int:
@@ -280,6 +287,30 @@ def verify_mp4_decodable(
         )
 
 
+def _mp4_codec_order(ffmpeg_bin: str) -> list[str]:
+    known = _WORKING_MP4_CODEC.get(ffmpeg_bin)
+    if known is None or known not in _MP4_CODEC_ARGS:
+        return list(_MP4_CODEC_ARGS)
+    return [known, *(c for c in _MP4_CODEC_ARGS if c != known)]
+
+
+def _remember_mp4_codec(ffmpeg_bin: str, codec: str, failures: list[str]) -> None:
+    """Record ``codec`` as working for ``ffmpeg_bin``; log only when that changes."""
+    if _WORKING_MP4_CODEC.get(ffmpeg_bin) == codec:
+        return
+    _WORKING_MP4_CODEC[ffmpeg_bin] = codec
+    msg = f"dag_jsonl video: encoding MP4s with {codec} ({ffmpeg_bin})"
+    if failures:
+        msg += f" after {'; '.join(failures)}"
+    if codec == "libx264":
+        _logger.info(msg)
+    else:
+        _logger.warning(
+            f"{msg}. Video payload size and server decode cost differ from H.264, "
+            "so compare results only against runs that used the same codec."
+        )
+
+
 def encode_deterministic_mp4(
     segment: DagMediaSegment, *, ffmpeg_bin: str | None = None
 ) -> bytes:
@@ -295,7 +326,7 @@ def encode_deterministic_mp4(
     errors: list[str] = []
     with tempfile.TemporaryDirectory(prefix="aiperf_dag_mp4_") as tmp:
         out_path = Path(tmp) / "clip.mp4"
-        for codec in _MP4_CODEC_ARGS:
+        for codec in _mp4_codec_order(ff):
             frames = iter_deterministic_rgb_frames(
                 width, height, num_frames, segment.media_hash
             )
@@ -317,6 +348,7 @@ def encode_deterministic_mp4(
             except RuntimeError as e:
                 errors.append(f"{codec}: {e}")
                 continue
+            _remember_mp4_codec(ff, codec, errors)
             return out_path.read_bytes()
     raise RuntimeError(
         f"Failed to encode a decodable MP4 for '{segment.media_hash}' "
