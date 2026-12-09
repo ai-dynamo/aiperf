@@ -651,6 +651,15 @@ class TestCredentialRedactionInValidationErrors:
                 "endpoint.apiKey",
                 id="malformed-api-key",
             ),
+            param(
+                {
+                    "urls": ["http://svc:8000"],
+                    "urlHeaders": [{"X-Tenant-Token": "SUPERSECRETTENANT"}],
+                },
+                "SUPERSECRETTENANT",
+                "credential-bearing",
+                id="credential-named-url-header",
+            ),
         ],
     )  # fmt: skip
     def test_malformed_credentials_are_not_echoed(

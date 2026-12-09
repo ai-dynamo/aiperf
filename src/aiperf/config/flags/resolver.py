@@ -1203,6 +1203,11 @@ def _build_endpoint_override(cli: CLIConfig, fields_set: set[str]) -> dict[str, 
     endpoint: dict[str, Any] = {}
     if "urls" in fields_set:
         endpoint["urls"] = list(cli.urls)
+        # url_headers match urls by position, so a YAML url_headers list is
+        # stale once --url replaces the YAML urls: keeping it would pin the old
+        # targets' headers onto the new ones. Drop it unless --url-header is
+        # also given (which then replaces it below).
+        endpoint["url_headers"] = []
     for cli_field, aiperf_key in _ENDPOINT_FIELD_MAP.items():
         if cli_field in fields_set:
             endpoint[aiperf_key] = getattr(cli, cli_field)

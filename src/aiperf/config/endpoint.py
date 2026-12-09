@@ -560,7 +560,9 @@ class EndpointConfig(BaseConfig):
             "over ``headers``; on a name clash (case-insensitive) the per-URL "
             "value wins. Use for routing hints such as ``X-data-parallel-rank``. "
             "Credential-bearing header names are rejected; put credentials in "
-            "``headers`` or ``api_key``. "
+            "``headers`` or ``api_key``. Values may be strings, numbers or "
+            "booleans (sent as ``true``/``false``); in a Kubernetes custom "
+            "resource quote numeric and boolean values. "
             "Example: [{X-data-parallel-rank: '0'}, {X-data-parallel-rank: '1'}]",
         ),
         BeforeValidator(parse_url_headers_for_urls),
@@ -859,7 +861,7 @@ class EndpointConfig(BaseConfig):
         rehydrated out of band only for ``headers`` (``AIPERF_INJECTED_HEADERS``),
         so a secret here would reach worker processes as ``<redacted>``.
         """
-        from aiperf.common.redact import is_sensitive_header_name
+        from aiperf.common.redact import is_credential_url_header_name
 
         if len(self.url_headers) > len(self.urls):
             raise ValueError(
@@ -868,7 +870,7 @@ class EndpointConfig(BaseConfig):
                 )
             )
         for index, headers in enumerate(self.url_headers):
-            sensitive = sorted(n for n in headers if is_sensitive_header_name(n))
+            sensitive = sorted(n for n in headers if is_credential_url_header_name(n))
             if sensitive:
                 raise ValueError(
                     f"url_headers: {', '.join(sensitive)} for URL {index} looks "

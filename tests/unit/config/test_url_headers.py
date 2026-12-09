@@ -263,3 +263,115 @@ def test_url_headers_cli_overrides_config_file(tmp_path: Path) -> None:
         {"X-data-parallel-rank": "1"},
     ]
     assert resolved.benchmark.endpoint.urls == [DP_URL, DP_URL]
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [
+        param(True, "true", id="bool-true-lowercase"),
+        param(False, "false", id="bool-false-lowercase"),
+        param(0, "0", id="int"),
+        param(1.5, "1.5", id="float"),
+        param("as-is", "as-is", id="string"),
+    ],
+)  # fmt: skip
+def test_parse_url_headers_scalar_values_render_as_sent(
+    value: object, expected: str
+) -> None:
+    assert parse_url_headers([{"X-Enable-Feature": value}]) == [
+        {"X-Enable-Feature": expected}
+    ]
+
+
+@pytest.mark.parametrize(
+    ("headers", "match"),
+    [
+        param({"X-Route": None}, "is null", id="null-value"),
+        param({"X-Route": [1, 2]}, "is list", id="list-value"),
+        param({"X-Route": {"a": 1}}, "is dict", id="mapping-value"),
+        param({"X Route": "a"}, "not a valid HTTP header name", id="space-in-name"),
+        param({"X-Route:": "a"}, "not a valid HTTP header name", id="colon-in-name"),
+        param({"X-Route": "a\r\nX-Evil: 1"}, "CR, LF or NUL", id="crlf-in-value"),
+        param({"X-Route": "a\x00"}, "CR, LF or NUL", id="nul-in-value"),
+    ],
+)  # fmt: skip
+def test_parse_url_headers_invalid_name_or_value_raises_value_error(
+    headers: dict[str, object], match: str
+) -> None:
+    with pytest.raises(ValueError, match=match):
+        parse_url_headers([headers])
+
+
+def test_parse_url_headers_value_errors_do_not_echo_the_value() -> None:
+    with pytest.raises(ValueError) as exc_info:
+        parse_url_headers([{"X-Route": "s3cr3t\n"}])
+    assert "s3cr3t" not in str(exc_info.value)
+
+
+def test_url_headers_null_field_and_null_entries_mean_no_headers() -> None:
+    assert EndpointConfig(urls=[DP_URL], url_headers=None).url_headers == []
+    assert EndpointConfig(
+        urls=[DP_URL, DP_URL], url_headers=[None, {"X-Route": "b"}]
+    ).url_headers == [{}, {"X-Route": "b"}]
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        param("X-Session-ID", id="session-id"),
+        param("X-Session-Affinity", id="session-affinity"),
+    ],
+)  # fmt: skip
+def test_url_headers_session_routing_names_accepted(name: str) -> None:
+    endpoint = EndpointConfig(urls=[DP_URL], url_headers=[{name: "s1"}])
+    assert endpoint.url_headers == [{name: "s1"}]
+
+
+def test_url_headers_session_token_still_rejected() -> None:
+    with pytest.raises(ValidationError, match="credential-bearing"):
+        EndpointConfig(urls=[DP_URL], url_headers=[{"X-Session-Token": "s3cr3t"}])
+
+
+def test_url_headers_cli_index_above_cap_accepted_with_matching_urls() -> None:
+    """The CLI and YAML forms agree past MAX_URL_HEADER_INDEX when --url covers it."""
+    url_count = MAX_URL_HEADER_INDEX + 3
+    last = url_count - 1
+    cli = make_cli_with_fields_set(
+        urls=[DP_URL] * url_count, url_headers=[f"{last}:X-Route:last"]
+    )
+    endpoint = EndpointConfig(**build_endpoint(cli))
+    assert len(endpoint.url_headers) == url_count
+    assert endpoint.url_headers[last] == {"X-Route": "last"}
+
+
+def test_url_cli_override_drops_yaml_url_headers(tmp_path: Path) -> None:
+    """url_headers match urls by position, so --url without --url-header must not
+    pin the YAML's per-URL headers onto the new targets."""
+    config_file = tmp_path / "config.yaml"
+    config_file.write_text(
+        textwrap.dedent(
+            """\
+            schemaVersion: "2.0"
+            benchmark:
+              model: test-model
+              endpoint:
+                urls: [http://a:8000, http://b:8000]
+                url_headers:
+                  - {X-data-parallel-rank: "0"}
+                  - {X-data-parallel-rank: "1"}
+              dataset:
+                type: synthetic
+              phases:
+                type: concurrency
+                concurrency: 1
+                requests: 1
+            """
+        )
+    )
+
+    resolved = resolve_config(
+        make_cli_with_fields_set(urls=["http://c:8000"]), config_file
+    )
+
+    assert resolved.benchmark.endpoint.urls == ["http://c:8000"]
+    assert resolved.benchmark.endpoint.url_headers == []

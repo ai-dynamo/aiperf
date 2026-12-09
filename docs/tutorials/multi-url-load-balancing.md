@@ -131,9 +131,11 @@ benchmark:
 
 - Global headers still apply to every URL. A per-URL header replaces a global header with the same name (compared case-insensitively).
 - A session keeps its URL for every turn, so all turns of a multi-turn conversation carry the same per-URL headers.
-- Values are sent as given; unlike `--header`, they are never coerced to numbers or booleans.
+- Values are sent as given; unlike `--header`, they are never coerced to numbers or booleans. In a config file a YAML number is sent as written (`7` sends `7`) and a boolean as `true`/`false`; null, list and mapping values are rejected. In a Kubernetes AIPerfJob or AIPerfSweep, `urlHeaders` values are strings in the CRD, so quote numbers and booleans (`X-data-parallel-rank: "0"`).
+- Header names must be valid HTTP tokens (no spaces or colons), and values must not contain CR, LF or NUL; both are checked when the config loads instead of failing every request.
+- `url_headers` match `urls` by position, so `--url` on the command line replaces a config file's `urls` together with its `url_headers`. Pass `--url-header` again for the new targets.
 - An index past the last `--url` is a configuration error.
-- Credential-bearing header names (for example `Authorization` or names containing `token` or `api-key`) are rejected: per-URL headers are not redacted from artifacts or transported as secrets. Pass credentials with `--header` or `--api-key`.
+- Credential-bearing header names (for example `Authorization` or names containing `token` or `api-key`) are rejected: per-URL headers are not redacted from artifacts or transported as secrets. Pass credentials with `--header` or `--api-key`. Session-affinity routing names such as `X-Session-ID` are allowed here, while `X-Session-Token` is still rejected.
 - Per-URL headers apply to inference requests. Readiness probes and control hooks (`--reset-kv-cache`, `--server-profiler`) keep using the global headers.
 
 ## CLI Options

@@ -65,6 +65,7 @@ from aiperf.config.cli_parameter import CLIParameter, Groups
 from aiperf.config.endpoint import EndpointDefaults
 from aiperf.config.loader.parsing import (
     normalize_http_urls,
+    parse_cli_url_headers,
     parse_float_or_float_list,
     parse_input_file,
     parse_int_or_int_list,
@@ -72,7 +73,6 @@ from aiperf.config.loader.parsing import (
     parse_str_or_dict_as_tuple_list,
     parse_str_or_list,
     parse_str_or_list_of_positive_values,
-    parse_url_headers,
     raise_rejected_input_file,
     reject_moved_custom_dataset_type,
     require_turn_mean_at_least_one,
@@ -248,7 +248,7 @@ class CLIConfig(BaseConfig):
             "Values are sent as given (never coerced). Credential-bearing header names are rejected here; "
             "pass credentials with `--header` or `--api-key`.",
         ),
-        BeforeValidator(parse_url_headers),
+        BeforeValidator(parse_cli_url_headers),
         CLIParameter(
             name=("--url-header",),
             consume_multiple=True,
