@@ -18,6 +18,8 @@ DEFAULT_JSONL_FILENAME = str(OutputDefaults.PROFILE_EXPORT_JSONL_FILE)
 def iter_profiling_records(
     artifacts_path: Path,
     jsonl_filename: str = DEFAULT_JSONL_FILENAME,
+    *,
+    raise_on_read_error: bool = False,
 ) -> Generator[dict, None, None]:
     """Yield validated profiling-phase metric records from a run's JSONL export.
 
@@ -28,6 +30,10 @@ def iter_profiling_records(
     Args:
         artifacts_path: Path to the run's artifacts directory.
         jsonl_filename: JSONL filename within the artifacts directory.
+        raise_on_read_error: Re-raise an ``OSError`` hit while reading instead
+            of logging it and ending iteration. Records already yielded are
+            then known to be a partial read, so callers that must not use a
+            truncated file can discard them.
 
     Yields:
         The ``metrics`` dict from each valid profiling-phase record.
@@ -66,6 +72,8 @@ def iter_profiling_records(
 
                 yield metrics
     except OSError:
+        if raise_on_read_error:
+            raise
         logger.exception("I/O error reading %s", jsonl_path)
 
 

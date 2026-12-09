@@ -10,6 +10,7 @@ from typing import Any
 import orjson
 import pytest
 
+from aiperf.orchestrator import jsonl_loader
 from aiperf.orchestrator.models import RunResult
 from aiperf.orchestrator.search_planner._pooled_percentile import (
     percentile_from_stat,
@@ -29,13 +30,15 @@ def _row(
     }
 
 
-def _trial(tmp_path: Path, name: str, rows: list[dict]) -> RunResult:
+def _trial(
+    tmp_path: Path, name: str, rows: list[dict], *, success: bool = True
+) -> RunResult:
     run_dir = tmp_path / name
     run_dir.mkdir()
     (run_dir / "profile_export.jsonl").write_bytes(
         b"\n".join(orjson.dumps(row) for row in rows) + b"\n"
     )
-    return RunResult(label=name, success=True, artifacts_path=run_dir)
+    return RunResult(label=name, success=success, artifacts_path=run_dir)
 
 
 @pytest.mark.parametrize(
@@ -93,5 +96,41 @@ def test_missing_jsonl_returns_none(tmp_path: Path) -> None:
 
 def test_ignores_failed_trials(tmp_path: Path) -> None:
     ok = _trial(tmp_path, "t0", [_row("profiling", 1.0)])
-    failed = RunResult(label="t1", success=False, error="endpoint failed")
+    # The failed trial has a readable JSONL with a distinct sample, so only the
+    # success check keeps it out of the pool.
+    failed = _trial(tmp_path, "t1", [_row("profiling", 9.0)] * 3, success=False)
     assert pooled_percentile_from_results([ok, failed], TTFT, 50.0) == 1.0
+
+
+class _FailingAfterFirstLine:
+    """File stand-in that yields one line, then raises like a mid-read I/O error."""
+
+    def __init__(self, path: Path) -> None:
+        self._lines = path.read_bytes().splitlines(keepends=True)
+
+    def __enter__(self) -> _FailingAfterFirstLine:
+        return self
+
+    def __exit__(self, *exc: object) -> None:
+        return None
+
+    def __iter__(self):
+        yield self._lines[0]
+        raise OSError(5, "Input/output error")
+
+
+def test_read_error_mid_file_drops_the_whole_trial(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    ok = _trial(tmp_path, "t0", [_row("profiling", v) for v in (1.0, 2.0)])
+    broken = _trial(tmp_path, "t1", [_row("profiling", v) for v in (50.0, 60.0)])
+    real_open = open
+
+    def fake_open(path, *args, **kwargs):
+        if Path(path).parent == broken.artifacts_path:
+            return _FailingAfterFirstLine(Path(path))
+        return real_open(path, *args, **kwargs)
+
+    monkeypatch.setattr(jsonl_loader, "open", fake_open, raising=False)
+    # The broken trial's first row (50.0) must not reach the pool.
+    assert pooled_percentile_from_results([ok, broken], TTFT, 100.0) == 2.0

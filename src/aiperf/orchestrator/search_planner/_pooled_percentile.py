@@ -70,10 +70,11 @@ def _profiling_samples(artifacts_path: Path, metric_tag: str) -> list[float]:
 
     Warmup and error rows share the JSONL with profiling rows; the summary
     percentiles that the ``mean`` pooling path reads exclude them, so the
-    pooled bag must too.
+    pooled bag must too. A read error propagates so the caller can drop the
+    whole trial instead of pooling a truncated prefix.
     """
     out: list[float] = []
-    for metrics in iter_profiling_records(artifacts_path):
+    for metrics in iter_profiling_records(artifacts_path, raise_on_read_error=True):
         metric = metrics.get(metric_tag)
         if not isinstance(metric, dict):
             continue
@@ -118,7 +119,16 @@ def pooled_percentile_from_results(
                 jsonl,
             )
             return None
-        samples.extend(_profiling_samples(r.artifacts_path, metric_tag))
+        try:
+            trial_samples = _profiling_samples(r.artifacts_path, metric_tag)
+        except OSError as e:
+            logger.warning(
+                "Failed to read %s for pooled percentile (%r); skipping this trial.",
+                jsonl,
+                e,
+            )
+            continue
+        samples.extend(trial_samples)
     if not samples:
         return None
     return float(np.percentile(samples, percentile))

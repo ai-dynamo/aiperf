@@ -17,6 +17,7 @@ from typing import Any
 import orjson
 import pytest
 
+from aiperf.orchestrator import jsonl_loader
 from aiperf.orchestrator.jsonl_loader import (
     DEFAULT_JSONL_FILENAME,
     iter_profiling_records,
@@ -50,6 +51,10 @@ def _write_jsonl(path: Path, records: list[Any]) -> None:
             else:
                 f.write(orjson.dumps(r))
             f.write(b"\n")
+
+
+def _raise_eio(*args: Any, **kwargs: Any) -> Any:
+    raise OSError(5, "Input/output error")
 
 
 @pytest.fixture
@@ -162,6 +167,27 @@ class TestIterProfilingRecords:
     def test_missing_file_yields_nothing(self, artifacts_dir: Path) -> None:
         result = list(iter_profiling_records(artifacts_dir))
         assert result == []
+
+    def test_read_error_is_logged_by_default(
+        self,
+        artifacts_dir: Path,
+        jsonl_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        _write_jsonl(jsonl_path, [_record(metrics={"ttft": {"value": 1.0}})])
+        monkeypatch.setattr(jsonl_loader, "open", _raise_eio, raising=False)
+        assert list(iter_profiling_records(artifacts_dir)) == []
+
+    def test_read_error_propagates_when_requested(
+        self,
+        artifacts_dir: Path,
+        jsonl_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        _write_jsonl(jsonl_path, [_record(metrics={"ttft": {"value": 1.0}})])
+        monkeypatch.setattr(jsonl_loader, "open", _raise_eio, raising=False)
+        with pytest.raises(OSError):
+            list(iter_profiling_records(artifacts_dir, raise_on_read_error=True))
 
     def test_custom_filename(self, artifacts_dir: Path) -> None:
         path = artifacts_dir / "custom.jsonl"
