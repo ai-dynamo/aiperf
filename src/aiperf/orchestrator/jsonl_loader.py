@@ -31,17 +31,21 @@ def iter_profiling_records(
         artifacts_path: Path to the run's artifacts directory.
         jsonl_filename: JSONL filename within the artifacts directory.
         raise_on_read_error: Re-raise an ``OSError`` hit while reading instead
-            of logging it and ending iteration. Records already yielded are
-            then known to be a partial read, so callers that must not use a
-            truncated file can discard them.
+            of logging it and ending iteration, and raise ``FileNotFoundError``
+            when the file is missing instead of yielding nothing. Records
+            already yielded are then known to be a partial read, so callers
+            that must not use a truncated file can discard them.
 
     Yields:
         The ``metrics`` dict from each valid profiling-phase record.
     """
     jsonl_path = artifacts_path / jsonl_filename
     if not jsonl_path.exists():
+        if raise_on_read_error:
+            raise FileNotFoundError(jsonl_path)
         return
 
+    skipped = 0
     try:
         with open(jsonl_path, "rb") as f:
             for line in f:
@@ -51,11 +55,11 @@ def iter_profiling_records(
                 try:
                     record = orjson.loads(line)
                 except orjson.JSONDecodeError:
-                    logger.warning("Skipping malformed JSONL line in %s", jsonl_path)
+                    skipped += 1
                     continue
 
                 if not isinstance(record, dict):
-                    logger.warning("Skipping non-dict JSONL record in %s", jsonl_path)
+                    skipped += 1
                     continue
 
                 metadata = record.get("metadata", {})
@@ -75,6 +79,15 @@ def iter_profiling_records(
         if raise_on_read_error:
             raise
         logger.exception("I/O error reading %s", jsonl_path)
+    finally:
+        # One summary per file: callers such as the search planner re-read the
+        # same JSONL every iteration, so a per-line warning floods the log.
+        if skipped:
+            logger.warning(
+                "Skipped %d malformed or non-dict JSONL line(s) in %s",
+                skipped,
+                jsonl_path,
+            )
 
 
 def load_single_metric(

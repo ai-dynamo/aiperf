@@ -19,6 +19,9 @@ Falls back to ``None`` when:
 - The JSONL file is missing on disk (caller should warn and degrade to
   mean-of-percentiles -- the user did not opt into ``--export-level
   records`` for the search iterations).
+- Reading a JSONL file fails (missing between the check and the read, or an
+  I/O error partway through); a pool from the remaining trials would look
+  like a full observation, so this degrades the same way as a missing file.
 - The file exists but contains no samples for the requested metric.
 
 Caveats called out in ``docs/sweeping/bayesian-optimization.md``:
@@ -70,8 +73,9 @@ def _profiling_samples(artifacts_path: Path, metric_tag: str) -> list[float]:
 
     Warmup and error rows share the JSONL with profiling rows; the summary
     percentiles that the ``mean`` pooling path reads exclude them, so the
-    pooled bag must too. A read error propagates so the caller can drop the
-    whole trial instead of pooling a truncated prefix.
+    pooled bag must too. A read error (including the file vanishing after the
+    caller's existence check) propagates so the caller can fall back instead
+    of pooling a truncated prefix.
     """
     out: list[float] = []
     for metrics in iter_profiling_records(artifacts_path, raise_on_read_error=True):
@@ -101,9 +105,9 @@ def pooled_percentile_from_results(
     percentiles the ``mean`` path averages.
 
     ``percentile`` is a float in [0, 100] matching numpy's convention.
-    Returns ``None`` if any successful trial is missing its JSONL (caller
-    should warn and degrade to mean-of-percentiles), or if no samples were
-    found.
+    Returns ``None`` if any successful trial is missing its JSONL or fails to
+    read it (caller should degrade to mean-of-percentiles), or if no samples
+    were found.
     """
     samples: list[float] = []
     for r in results:
@@ -122,12 +126,15 @@ def pooled_percentile_from_results(
         try:
             trial_samples = _profiling_samples(r.artifacts_path, metric_tag)
         except OSError as e:
+            # Same degradation as a missing file: a pool built from the other
+            # trials would reach the planner as if it were a full observation.
             logger.warning(
-                "Failed to read %s for pooled percentile (%r); skipping this trial.",
+                "Failed to read %s for pooled percentile (%r). Falling back to "
+                "mean-of-per-trial-percentiles for this iteration.",
                 jsonl,
                 e,
             )
-            continue
+            return None
         samples.extend(trial_samples)
     if not samples:
         return None

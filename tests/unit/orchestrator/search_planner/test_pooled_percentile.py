@@ -4,11 +4,13 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from pathlib import Path
-from typing import Any
+from typing import IO, Any
 
 import orjson
 import pytest
+from pytest import param
 
 from aiperf.orchestrator import jsonl_loader
 from aiperf.orchestrator.models import RunResult
@@ -43,13 +45,21 @@ def _trial(
 
 @pytest.mark.parametrize(
     ("stat", "expected"),
-    [("p50", 50.0), ("p90", 90.0), ("p95", 95.0), ("p99", 99.0), ("avg", None)],
-)
-def test_percentile_from_stat(stat: str, expected: float | None) -> None:
+    [
+        param("p50", 50.0, id="p50"),
+        param("p90", 90.0, id="p90"),
+        param("p95", 95.0, id="p95"),
+        param("p99", 99.0, id="p99"),
+        param("avg", None, id="avg_not_a_percentile"),
+    ],
+)  # fmt: skip
+def test_percentile_from_stat_known_stats_map_to_numpy_percentile(
+    stat: str, expected: float | None
+) -> None:
     assert percentile_from_stat(stat) == expected
 
 
-def test_pools_samples_across_trials(tmp_path: Path) -> None:
+def test_pooled_percentile_two_trials_pools_all_samples(tmp_path: Path) -> None:
     results = [
         _trial(tmp_path, "t0", [_row("profiling", v) for v in (1.0, 2.0)]),
         _trial(tmp_path, "t1", [_row("profiling", v) for v in (3.0, 4.0)]),
@@ -57,13 +67,13 @@ def test_pools_samples_across_trials(tmp_path: Path) -> None:
     assert pooled_percentile_from_results(results, TTFT, 50.0) == 2.5
 
 
-def test_excludes_warmup_records(tmp_path: Path) -> None:
+def test_pooled_percentile_warmup_rows_excluded_from_pool(tmp_path: Path) -> None:
     rows = [_row("warmup", 5000.0)] * 2 + [_row("profiling", 100.0)] * 8
     results = [_trial(tmp_path, "t0", rows)]
     assert pooled_percentile_from_results(results, TTFT, 90.0) == 100.0
 
 
-def test_excludes_error_records(tmp_path: Path) -> None:
+def test_pooled_percentile_error_rows_excluded_from_pool(tmp_path: Path) -> None:
     rows = [_row("profiling", 100.0)] * 4 + [
         _row("profiling", 9000.0, error={"code": 500, "message": "boom"})
     ]
@@ -71,12 +81,14 @@ def test_excludes_error_records(tmp_path: Path) -> None:
     assert pooled_percentile_from_results(results, TTFT, 99.0) == 100.0
 
 
-def test_only_warmup_samples_returns_none(tmp_path: Path) -> None:
+def test_pooled_percentile_only_warmup_rows_returns_none(tmp_path: Path) -> None:
     results = [_trial(tmp_path, "t0", [_row("warmup", 5000.0)] * 3)]
     assert pooled_percentile_from_results(results, TTFT, 50.0) is None
 
 
-def test_skips_non_numeric_and_other_metrics(tmp_path: Path) -> None:
+def test_pooled_percentile_non_numeric_and_other_metrics_skipped(
+    tmp_path: Path,
+) -> None:
     rows = [
         _row("profiling", 10.0),
         _row("profiling", [1.0, 2.0]),
@@ -86,7 +98,7 @@ def test_skips_non_numeric_and_other_metrics(tmp_path: Path) -> None:
     assert pooled_percentile_from_results(results, TTFT, 50.0) == 10.0
 
 
-def test_missing_jsonl_returns_none(tmp_path: Path) -> None:
+def test_pooled_percentile_missing_jsonl_returns_none(tmp_path: Path) -> None:
     present = _trial(tmp_path, "t0", [_row("profiling", 1.0)])
     missing_dir = tmp_path / "t1"
     missing_dir.mkdir()
@@ -94,7 +106,7 @@ def test_missing_jsonl_returns_none(tmp_path: Path) -> None:
     assert pooled_percentile_from_results([present, missing], TTFT, 50.0) is None
 
 
-def test_ignores_failed_trials(tmp_path: Path) -> None:
+def test_pooled_percentile_failed_trial_excluded_from_pool(tmp_path: Path) -> None:
     ok = _trial(tmp_path, "t0", [_row("profiling", 1.0)])
     # The failed trial has a readable JSONL with a distinct sample, so only the
     # success check keeps it out of the pool.
@@ -114,23 +126,45 @@ class _FailingAfterFirstLine:
     def __exit__(self, *exc: object) -> None:
         return None
 
-    def __iter__(self):
+    def __iter__(self) -> Iterator[bytes]:
         yield self._lines[0]
         raise OSError(5, "Input/output error")
 
 
-def test_read_error_mid_file_drops_the_whole_trial(
+def test_pooled_percentile_read_error_mid_file_returns_none(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     ok = _trial(tmp_path, "t0", [_row("profiling", v) for v in (1.0, 2.0)])
     broken = _trial(tmp_path, "t1", [_row("profiling", v) for v in (50.0, 60.0)])
     real_open = open
 
-    def fake_open(path, *args, **kwargs):
+    def fake_open(path: Path, *args: Any, **kwargs: Any) -> IO[bytes] | Any:
         if Path(path).parent == broken.artifacts_path:
             return _FailingAfterFirstLine(Path(path))
         return real_open(path, *args, **kwargs)
 
     monkeypatch.setattr(jsonl_loader, "open", fake_open, raising=False)
-    # The broken trial's first row (50.0) must not reach the pool.
-    assert pooled_percentile_from_results([ok, broken], TTFT, 100.0) == 2.0
+    # A pool from the readable trial alone would reach the planner as a full
+    # observation, so the read error degrades to mean like a missing file.
+    assert pooled_percentile_from_results([ok, broken], TTFT, 100.0) is None
+
+
+def test_pooled_percentile_jsonl_vanishes_before_read_returns_none(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    ok = _trial(tmp_path, "t0", [_row("profiling", 1.0)])
+    gone = _trial(tmp_path, "t1", [_row("profiling", 9.0)])
+    real_exists = Path.exists
+    checks: dict[Path, int] = {}
+
+    def exists_then_vanish(self: Path) -> bool:
+        # First check (the caller's) sees the file; the loader's own check
+        # runs after it was removed.
+        if self.parent == gone.artifacts_path:
+            checks[self] = checks.get(self, 0) + 1
+            if checks[self] > 1:
+                return False
+        return real_exists(self)
+
+    monkeypatch.setattr(Path, "exists", exists_then_vanish)
+    assert pooled_percentile_from_results([ok, gone], TTFT, 50.0) is None

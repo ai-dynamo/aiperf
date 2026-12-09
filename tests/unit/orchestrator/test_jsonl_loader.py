@@ -11,6 +11,7 @@ Covers the three public functions across:
 
 from __future__ import annotations
 
+import logging
 from pathlib import Path
 from typing import Any
 
@@ -173,10 +174,15 @@ class TestIterProfilingRecords:
         artifacts_dir: Path,
         jsonl_path: Path,
         monkeypatch: pytest.MonkeyPatch,
+        caplog: pytest.LogCaptureFixture,
     ) -> None:
         _write_jsonl(jsonl_path, [_record(metrics={"ttft": {"value": 1.0}})])
         monkeypatch.setattr(jsonl_loader, "open", _raise_eio, raising=False)
-        assert list(iter_profiling_records(artifacts_dir)) == []
+        with caplog.at_level(logging.ERROR, logger=jsonl_loader.__name__):
+            assert list(iter_profiling_records(artifacts_dir)) == []
+        assert any(
+            "I/O error reading" in r.getMessage() and r.exc_info for r in caplog.records
+        )
 
     def test_read_error_propagates_when_requested(
         self,
@@ -188,6 +194,32 @@ class TestIterProfilingRecords:
         monkeypatch.setattr(jsonl_loader, "open", _raise_eio, raising=False)
         with pytest.raises(OSError):
             list(iter_profiling_records(artifacts_dir, raise_on_read_error=True))
+
+    def test_missing_file_raises_when_requested(self, artifacts_dir: Path) -> None:
+        with pytest.raises(FileNotFoundError):
+            list(iter_profiling_records(artifacts_dir, raise_on_read_error=True))
+
+    def test_malformed_lines_warn_once_per_file(
+        self,
+        artifacts_dir: Path,
+        jsonl_path: Path,
+        caplog: pytest.LogCaptureFixture,
+    ) -> None:
+        _write_jsonl(
+            jsonl_path,
+            [
+                b"{not valid json",
+                b"[1, 2]",
+                _record(metrics={"ttft": {"value": 100.0}}),
+                b"also bad",
+            ],
+        )
+        with caplog.at_level(logging.WARNING, logger=jsonl_loader.__name__):
+            result = list(iter_profiling_records(artifacts_dir))
+        assert result == [{"ttft": {"value": 100.0}}]
+        warnings = [r for r in caplog.records if r.levelno == logging.WARNING]
+        assert len(warnings) == 1
+        assert "Skipped 3 malformed or non-dict" in warnings[0].getMessage()
 
     def test_custom_filename(self, artifacts_dir: Path) -> None:
         path = artifacts_dir / "custom.jsonl"
