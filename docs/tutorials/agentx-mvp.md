@@ -651,6 +651,13 @@ replay barrier instead of reaching the wire; AIPerf re-evaluates the guard
 after that scheduler task drains so a nearby blocked turn cannot hide a much
 later dispatchable timer. The phase-end log reports how many global jumps
 occurred and how many seconds they skipped.
+The two guards interact at phase start. When the stagger step `S / N` is
+longer than the global idle cap, the system goes idle between staggered first
+requests and the global guard pulls the next one earlier, so first requests
+can land closer together than `S / N`. Request order is unchanged. With the
+`agentx` defaults (`S = 300`, global cap 10 seconds) this can happen with
+fewer than 30 trajectories; for example, 4 trajectories with `S = 80` started
+at about 0, 15, 29-35, and 49-55 seconds instead of 0, 20, 40, and 60.
 
 Concurrency here is **per session tree**: each lane holds one slot for a
 whole tree — the root conversation plus every subagent worker stream it
