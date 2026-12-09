@@ -136,7 +136,9 @@ def test_max_isl_one_less_than_input_length_drops_request(tmp_path, monkeypatch)
     assert len(convs[0].turns) == 1
 
 
-def test_max_isl_filtering_every_request_raises(tmp_path, monkeypatch):
+def test_max_isl_filtering_every_request_raises(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """A trace whose every top-level request exceeds max_isl raises naming the flag
     instead of reconstructing a zero-turn conversation."""
     data = _base_trace(
@@ -151,7 +153,9 @@ def test_max_isl_filtering_every_request_raises(tmp_path, monkeypatch):
         loader.convert_to_conversations(loader.load_dataset())
 
 
-def test_max_isl_does_not_raise_while_another_trace_survives(tmp_path, monkeypatch):
+def test_max_isl_does_not_raise_while_another_trace_survives(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """The all-filtered error is dataset-wide: one trace losing every request to
     max_isl is fine while another trace still has a turn to send."""
     _write_trace(
@@ -288,7 +292,9 @@ def test_schedule_end_offset_equal_to_request_timestamp_keeps(tmp_path, monkeypa
     assert len(convs[0].turns) == 1
 
 
-def test_schedule_start_greater_than_end_filters_all(monkeypatch):
+def test_schedule_start_greater_than_end_filters_all(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     """Inverted range (start > end) filters every request, which raises naming the
     offset flags instead of reconstructing a zero-turn conversation."""
     uc = _mk_user_config()
@@ -320,7 +326,9 @@ def test_schedule_negative_start_offset_accepted(tmp_path, monkeypatch):
     assert len(convs[0].turns) == 1
 
 
-def test_schedule_negative_end_offset_filters_everything(monkeypatch):
+def test_schedule_negative_end_offset_filters_everything(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     """A negative `end` offset filters all requests (all t>=0 > -1) and raises."""
     uc = _mk_user_config()
     loader = _make_loader(FIXTURES / "simple.json", uc, monkeypatch, end=-1.0)
@@ -329,8 +337,8 @@ def test_schedule_negative_end_offset_filters_everything(monkeypatch):
 
 
 def test_schedule_window_and_max_isl_filtering_everything_names_both_flags(
-    tmp_path, monkeypatch
-):
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """When the offset window and max_isl together drop every request, the error
     counts both causes and names both flags, so raising max_isl alone is not the
     only hint."""
@@ -354,8 +362,8 @@ def test_schedule_window_and_max_isl_filtering_everything_names_both_flags(
 
 
 def test_schedule_window_dropping_one_trace_does_not_raise_while_another_survives(
-    tmp_path, monkeypatch
-):
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """The window check is dataset-wide like max_isl: one trace emptied by the
     window is fine while another still has a turn to send."""
     _write_trace(
