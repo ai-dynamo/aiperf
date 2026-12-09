@@ -205,15 +205,35 @@ class BaseHFDatasetLoader(BasePublicDatasetLoader):
         dataset = self.run.cfg.get_default_dataset()
         return getattr(dataset, "entries", None)
 
+    def _request_count_alone_bounds(self, entries: int) -> bool:
+        phases = self.run.cfg.get_profiling_phases()
+        if any(isinstance(getattr(phase, "sessions", None), int) for phase in phases):
+            return False
+        request_counts = [
+            phase.requests
+            for phase in phases
+            if getattr(phase, "requests", None) is not None
+        ]
+        return bool(request_counts) and entries == max(request_counts)
+
     def _require_finite_max_conversations(self, dataset_label: str) -> int:
         """Return a finite conversation bound for loaders that must materialize a bounded stream.
 
         Precedence: the default dataset's entries, then the streaming request
         cap, then the largest integer profiling-phase session count. Full-pass
-        and unbounded phases do not count as bounds.
+        and unbounded phases do not count as bounds. Entries outrank the request
+        cap here, unlike in `_max_conversations`, because the converter already
+        folds `--num-dataset-entries` and `--num-conversations` into entries ahead
+        of `--request-count`, so entries is the session count the user asked for.
         """
         dataset = self.run.cfg.get_default_dataset()
         if entries := getattr(dataset, "entries", None):
+            if self._request_count_alone_bounds(entries):
+                self.warning(
+                    "`--request-count` was set without `--num-conversations`; loading "
+                    f"{entries} {dataset_label} sessions, each of which replays many "
+                    "requests. Set `--num-conversations` to choose how many to load."
+                )
             return entries
         if limit := BaseHFDatasetLoader._max_conversations(self):
             return limit
