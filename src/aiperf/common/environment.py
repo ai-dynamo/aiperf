@@ -934,7 +934,10 @@ class _HTTPSettings(BaseSettings):
         ge=0,
         le=10000,
         default=300,
-        description="HTTP connection keepalive timeout in seconds for connection pooling",
+        description="HTTP connection keepalive timeout in seconds for connection pooling. "
+        "Keep it below the server's idle timeout (5 s for uvicorn, vLLM, SGLang and TensorRT-LLM) "
+        "to avoid requests sent on a connection the server is closing, at the cost of fewer "
+        "reused connections when turns are spaced close to that timeout",
     )
     SO_RCVBUF: int = Field(
         ge=1024,

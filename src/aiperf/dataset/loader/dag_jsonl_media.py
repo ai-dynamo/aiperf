@@ -3,7 +3,8 @@
 
 """Deterministic synthetic media and text for structural ``dag_jsonl`` turns.
 
-Images render as PNG and videos as H.264 (``mpeg4`` fallback) MP4, keyed by
+Images render as PNG and videos as H.264 MP4 (falling back to ``mpeg4``, then
+``libvpx-vp9`` for the minimal LGPL ffmpeg shipped in the container), keyed by
 ``DagMediaSegment.cache_key`` and sent as inline ``data:`` URIs. Text spans are
 built from neutral single-token words and, when a tokenizer is available,
 calibrated to the exact requested token count.
@@ -54,6 +55,25 @@ INLINE_TOTAL_WARN_BYTES: int = 32 * 1024**2
 _MAX_CALIBRATION_PROBES: int = 48
 _STDERR_TAIL_MAX_BYTES: int = 4096
 _MIB: float = 1024.0**2
+
+# ffmpeg 6.0+ maps an input of bare ``-`` to the ``fd`` protocol, which minimal
+# builds (``--enable-protocol=file,pipe``) omit, so stdin must be ``pipe:0``.
+# Output ``-`` already maps to ``pipe:``; ``pipe:1`` just keeps the two explicit.
+_FFMPEG_STDIN: str = "pipe:0"
+_FFMPEG_STDOUT: str = "pipe:1"
+
+# Tried in order; the first that encodes and decode-verifies wins.
+_MP4_CODEC_ARGS: dict[str, tuple[str, ...]] = {
+    "libx264": ("-preset", "ultrafast", "-crf", "23"),
+    "mpeg4": (),
+    "libvpx-vp9": ("-deadline", "realtime", "-cpu-used", "8"),
+}
+
+# ffmpeg binary -> codec that last passed encode + decode-verify. It is tried
+# first, so a build without libx264 pays the failed attempts once, not per clip.
+# Remembering a proven codec beats probing ``ffmpeg -encoders``: an encoder can
+# be listed while the decode-verify step still fails on that build.
+_WORKING_MP4_CODEC: dict[str, str] = {}
 
 
 def _seed64(*parts: object) -> int:
@@ -175,9 +195,8 @@ def _encode_mp4(
     cmd = [
         ffmpeg_bin, "-y", "-loglevel", "error",
         "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{width}x{height}",
-        "-r", f"{fps:.2f}", "-i", "-",
-        "-an", "-c:v", codec, "-pix_fmt", "yuv420p",
-        *(["-preset", "ultrafast", "-crf", "23"] if codec == "libx264" else []),
+        "-r", f"{fps:.2f}", "-i", _FFMPEG_STDIN,
+        "-an", "-c:v", codec, "-pix_fmt", "yuv420p", *_MP4_CODEC_ARGS[codec],
         "-movflags", "+faststart", str(out_path),
     ]  # fmt: skip
     with _run_ffmpeg(cmd, feed_stdin=True) as (proc, stderr):
@@ -235,7 +254,7 @@ def verify_mp4_decodable(
     """Stream-decode ``path`` to YUV4MPEG2 and check geometry, frame rate and frame count."""
     cmd = [
         ffmpeg_bin, "-v", "error", "-i", str(path),
-        "-f", "yuv4mpegpipe", "-pix_fmt", "yuv444p", "-strict", "-1", "-",
+        "-f", "yuv4mpegpipe", "-pix_fmt", "yuv444p", "-strict", "-1", _FFMPEG_STDOUT,
     ]  # fmt: skip
     with _run_ffmpeg(cmd, feed_stdin=False) as (proc, stderr):
         assert proc.stdout is not None
@@ -268,6 +287,30 @@ def verify_mp4_decodable(
         )
 
 
+def _mp4_codec_order(ffmpeg_bin: str) -> list[str]:
+    known = _WORKING_MP4_CODEC.get(ffmpeg_bin)
+    if known is None or known not in _MP4_CODEC_ARGS:
+        return list(_MP4_CODEC_ARGS)
+    return [known, *(c for c in _MP4_CODEC_ARGS if c != known)]
+
+
+def _remember_mp4_codec(ffmpeg_bin: str, codec: str, failures: list[str]) -> None:
+    """Record ``codec`` as working for ``ffmpeg_bin``; log only when that changes."""
+    if _WORKING_MP4_CODEC.get(ffmpeg_bin) == codec:
+        return
+    _WORKING_MP4_CODEC[ffmpeg_bin] = codec
+    msg = f"dag_jsonl video: encoding MP4s with {codec} ({ffmpeg_bin})"
+    if failures:
+        msg += f" after {'; '.join(failures)}"
+    if codec == "libx264":
+        _logger.info(msg)
+    else:
+        _logger.warning(
+            f"{msg}. Video payload size and server decode cost differ from H.264, "
+            "so compare results only against runs that used the same codec."
+        )
+
+
 def encode_deterministic_mp4(
     segment: DagMediaSegment, *, ffmpeg_bin: str | None = None
 ) -> bytes:
@@ -283,7 +326,7 @@ def encode_deterministic_mp4(
     errors: list[str] = []
     with tempfile.TemporaryDirectory(prefix="aiperf_dag_mp4_") as tmp:
         out_path = Path(tmp) / "clip.mp4"
-        for codec in ("libx264", "mpeg4"):
+        for codec in _mp4_codec_order(ff):
             frames = iter_deterministic_rgb_frames(
                 width, height, num_frames, segment.media_hash
             )
@@ -305,6 +348,7 @@ def encode_deterministic_mp4(
             except RuntimeError as e:
                 errors.append(f"{codec}: {e}")
                 continue
+            _remember_mp4_codec(ff, codec, errors)
             return out_path.read_bytes()
     raise RuntimeError(
         f"Failed to encode a decodable MP4 for '{segment.media_hash}' "

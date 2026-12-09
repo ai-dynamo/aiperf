@@ -3,15 +3,17 @@
 import asyncio
 import contextlib
 import errno
+import select
 import socket
 import time
+import weakref
 from http import HTTPStatus
 from typing import TYPE_CHECKING, Any, ClassVar
 
 import aiohttp
 from yarl import URL
 
-from aiperf.common.constants import NANOS_PER_SECOND
+from aiperf.common.constants import IS_WINDOWS, NANOS_PER_SECOND
 from aiperf.common.environment import Environment
 from aiperf.common.exceptions import ResponseBodyIncompleteError, SSEResponseError
 from aiperf.common.mixins import AIPerfLoggerMixin
@@ -589,6 +591,58 @@ class AioHttpClient(AIPerfLoggerMixin):
         return await self._request("GET", url, headers, **kwargs)
 
 
+def _idle_socket_has_pending_events(conn: aiohttp.connector.Connection) -> bool:
+    """Return True if an idle connection's socket is readable: the server has
+    closed it, or sent bytes no request asked for (such as a 408 before
+    closing), and the event loop has not processed that yet. Either way the
+    connection is not safe to send a request on."""
+    transport = conn.transport
+    sock = transport.get_extra_info("socket") if transport is not None else None
+    if sock is None:
+        return False
+    if IS_WINDOWS:
+        readable, _, _ = select.select([sock], [], [], 0)
+        return bool(readable)
+    poller = select.poll()
+    poller.register(sock, select.POLLIN)
+    return bool(poller.poll(0))
+
+
+class PoolCheckingTCPConnector(aiohttp.TCPConnector):
+    """A TCPConnector that does not hand out a pooled connection the server has
+    already closed or written to unasked.
+
+    A server closes a keep-alive connection once it has been idle for the
+    server's own timeout (uvicorn, vLLM, SGLang and TensorRT-LLM: 5 s). aiohttp
+    drops such a connection from its pool when the event loop processes the
+    close; on a busy loop a request can take the connection first, and the
+    server never reads it. aiohttp resends that only for idempotent methods, so
+    a POST failed with ServerDisconnectedError. Checking the socket before
+    reuse catches the close while it waits in the kernel, before anything is
+    written, as urllib3's is_connection_dropped does. A close that has not
+    reached the client when the request goes out is not caught; keeping
+    AIPERF_HTTP_KEEPALIVE_TIMEOUT below the server's idle timeout avoids it.
+    """
+
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        self._handed_out: weakref.WeakSet[Any] = weakref.WeakSet()
+
+    async def connect(self, *args: Any, **kwargs: Any) -> aiohttp.connector.Connection:
+        while True:
+            conn = await super().connect(*args, **kwargs)
+            protocol = conn.protocol
+            # A new connection is not checked, so a server that writes first
+            # cannot make this loop forever.
+            if protocol is None or protocol not in self._handed_out:
+                if protocol is not None:
+                    self._handed_out.add(protocol)
+                return conn
+            if not _idle_socket_has_pending_events(conn):
+                return conn
+            conn.close()
+
+
 def create_tcp_connector(**kwargs) -> aiohttp.TCPConnector:
     """Create a new connector with the given configuration."""
 
@@ -603,6 +657,6 @@ def create_tcp_connector(**kwargs) -> aiohttp.TCPConnector:
     default_kwargs["socket_factory"] = socket_factory
     default_kwargs.update(kwargs)
 
-    return aiohttp.TCPConnector(
+    return PoolCheckingTCPConnector(
         **default_kwargs,
     )

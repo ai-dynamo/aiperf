@@ -10,12 +10,17 @@ import pytest
 from aiperf.common.enums import SystemState
 from aiperf.controller.result_join_coordinator import ResultJoinCoordinator
 from aiperf.controller.system_controller import SystemController
+from aiperf.credit.messages import CreditsCompleteMessage
 
 
 def _controller(state: SystemState) -> MagicMock:
     """Build a controller stub with the real shutdown check bound."""
     controller = MagicMock()
     controller._system_state = state
+    controller.stop_requested = False
+    controller._service_startup_task = None
+    controller._startup_owner_task = None
+    controller._startup_cancel_requested = False
     controller._shutdown_triggered = False
     controller._result_join_coordinator = ResultJoinCoordinator()
     controller.debug = MagicMock()
@@ -27,6 +32,81 @@ def _controller(state: SystemState) -> MagicMock:
         SystemController._check_and_trigger_shutdown.__get__(controller)
     )
     return controller
+
+
+@pytest.mark.asyncio
+async def test_early_results_wait_for_bootstrap_and_shutdown_from_startup_owner(
+    system_controller: SystemController,
+) -> None:
+    entered = asyncio.Event()
+    release = asyncio.Event()
+    unwound = asyncio.Event()
+    shutdown_check_owner: asyncio.Task | None = None
+    check = system_controller._check_and_trigger_shutdown
+
+    async def profile_start() -> None:
+        entered.set()
+        try:
+            await release.wait()
+        finally:
+            unwound.set()
+
+    async def check_readiness() -> None:
+        nonlocal shutdown_check_owner
+        if system_controller._service_startup_task is None:
+            shutdown_check_owner = asyncio.current_task()
+        await check()
+
+    async def stop() -> None:
+        assert unwound.is_set(), "result readiness stopped pending bootstrap"
+        assert system_controller._service_startup_task is None
+
+    system_controller._is_kubernetes = MagicMock(return_value=True)
+    system_controller._profile_configure_all_services = AsyncMock(return_value=set())
+    system_controller._verify_pods_healthy = AsyncMock()
+    system_controller._wait_for_dispatchable_worker_pods = AsyncMock()
+    system_controller._finalize_kubernetes_raw_artifacts = AsyncMock()
+    system_controller._start_profiling_all_services = profile_start
+    system_controller._check_and_trigger_shutdown = check_readiness
+    system_controller.stop = AsyncMock(side_effect=stop)
+    system_controller._result_join_coordinator.register("profile", "records_manager")
+    startup = asyncio.create_task(system_controller._start_services())
+    try:
+        await asyncio.wait_for(entered.wait(), timeout=20)
+        await system_controller._process_credits_complete_message(
+            CreditsCompleteMessage(service_id="timing_manager")
+        )
+        system_controller._result_join_coordinator.complete(
+            "profile", "records_manager"
+        )
+        await check_readiness()
+        system_controller.stop.assert_not_awaited()
+        assert not system_controller._shutdown_triggered
+
+        release.set()
+        await asyncio.wait_for(startup, timeout=20)
+        assert shutdown_check_owner is startup
+        system_controller.stop.assert_awaited_once()
+        assert system_controller._shutdown_triggered
+    finally:
+        release.set()
+        startup.cancel()
+        system_controller._disarm_pod_failure_watcher()
+        await asyncio.gather(startup, return_exceptions=True)
+
+
+@pytest.mark.asyncio
+async def test_pending_startup_cancel_owns_shutdown_after_bootstrap_unwinds(
+    system_controller: SystemController,
+) -> None:
+    system_controller._system_state = SystemState.PROCESSING
+    system_controller._startup_cancel_requested = True
+    assert system_controller._result_join_coordinator.ready
+
+    await system_controller._check_and_trigger_shutdown()
+
+    system_controller.stop.assert_not_awaited()
+    assert not system_controller._shutdown_triggered
 
 
 class TestVacuousResultBarrier:
