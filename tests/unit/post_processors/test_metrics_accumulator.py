@@ -1777,12 +1777,18 @@ class TestOverallSweepMetrics:
         )
         await acc.process_record(msg)
 
-        with caplog.at_level("WARNING"):
+        with caplog.at_level("DEBUG"):
             summary = await acc.export_results(ExportContext())
 
         assert summary.results["effective_concurrency"].avg > 0.0
         assert summary.results["effective_decode_throughput"].avg == 0.0
         assert not [r for r in caplog.records if "unknown tag" in r.getMessage()]
+        skipped = [
+            r.getMessage()
+            for r in caplog.records
+            if r.levelname == "DEBUG" and "was not recorded" in r.getMessage()
+        ]
+        assert any("output_sequence_length" in m for m in skipped)
 
     @pytest.mark.asyncio
     async def test_overall_sweep_metrics_not_present_when_empty(

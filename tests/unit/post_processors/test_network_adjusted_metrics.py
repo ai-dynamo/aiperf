@@ -272,7 +272,7 @@ class TestNetworkAdjustedMissingSources:
     """A run that records no TTFT (non-streaming) still adjusts request latency."""
 
     @pytest.mark.asyncio
-    async def test_unrecorded_sources_skipped_without_warning(
+    async def test_compute_network_adjusted_arrays_unrecorded_sources_skipped_without_warning(
         self, mock_run, caplog
     ) -> None:
         rtt_ns = 500_000.0
@@ -282,13 +282,20 @@ class TestNetworkAdjustedMissingSources:
         )
         accumulator.set_network_rtt_ns(rtt_ns)
 
-        with caplog.at_level("WARNING"):
+        with caplog.at_level("DEBUG"):
             results = (await accumulator.export_results(ExportContext())).results
 
         assert "network_adjusted_request_latency" in results
         assert "network_adjusted_time_to_first_token" not in results
         assert "network_adjusted_time_to_first_output_token" not in results
         assert not [r for r in caplog.records if "unknown tag" in r.getMessage()]
+        assert [
+            r
+            for r in caplog.records
+            if r.levelname == "DEBUG"
+            and "were not recorded" in r.getMessage()
+            and "time_to_first_token" in r.getMessage()
+        ]
 
 
 class TestNetworkRttSummary:
