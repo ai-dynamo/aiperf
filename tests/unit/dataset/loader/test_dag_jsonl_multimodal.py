@@ -104,7 +104,10 @@ def _ffmpeg_with_encoder(encoder: str) -> str:
     ff = find_ffmpeg_binary()
     if ff is not None:
         encoders = subprocess.run(
-            [ff, "-hide_banner", "-encoders"], capture_output=True, text=True
+            [ff, "-hide_banner", "-encoders"],
+            capture_output=True,
+            text=True,
+            check=True,
         ).stdout.split()
         if encoder in encoders:
             return ff
