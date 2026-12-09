@@ -41,6 +41,8 @@ PROFILING: each stream resumes at its first turn at/after t*
 (``next_turn_index``). Default dispatch subtracts one phase-wide minimum from
 every stream's recorded offset: the earliest eligible request fires at
 profiling-time 0 while all cross-trajectory spacing and ordering are preserved.
+With a finite ``--trace-idle-gap-cap-seconds``, each lane gets its own anchor
+instead, so first requests land evenly across the cap in recorded order.
 ``--burst-phase-starts`` instead collapses each lane's first eligible request
 to profiling-time 0. Accelerated cache warmup synthesizes a new replay boundary
 at the warmup handoff and carries each live stream's full next-turn delay into
@@ -251,11 +253,12 @@ class AgenticReplayStrategy(AIPerfLoggerMixin):
         # ``--burst-phase-starts`` (BasePhaseConfig.burst_phase_starts on the
         # profiling phase). Default False: WARMUP is globally t*-aligned and
         # PROFILING subtracts one global minimum so its earliest request starts
-        # immediately while every other request keeps its relative offset.
-        # When True, each lane subtracts its own minimum and the phase starts as
-        # a synchronized burst. Governs ONLY the two phase-start dispatch
-        # patterns; the rest of replay timing is faithful regardless. ``is
-        # True`` guards MagicMock/None test configs -> default (spread).
+        # immediately while every other request keeps its relative offset
+        # (with a finite trace idle-gap cap, lanes are staggered across the
+        # cap instead). When True, each lane subtracts its own minimum and the
+        # phase starts as a synchronized burst. Governs ONLY the two phase-start
+        # dispatch patterns; the rest of replay timing is faithful regardless.
+        # ``is True`` guards MagicMock/None test configs -> default (spread).
         profiling_phase = None
         if run is not None:
             phases = run.cfg.get_profiling_phases()
@@ -1395,7 +1398,8 @@ class AgenticReplayStrategy(AIPerfLoggerMixin):
         provide a common clock for every stream in a tree.  Subtracting the
         tree's sampled replay origin preserves the original flattened order
         and spacing across roots, children, sidecars, and gated joins.  The
-        profiling phase later subtracts one phase-wide minimum so the earliest
+        profiling phase later subtracts one phase-wide minimum (or, with a
+        finite trace idle-gap cap, a per-lane stagger anchor) so the earliest
         request starts immediately without turning the rest into a burst.
 
         Timestamp-less datasets have no shared clock, so retain the legacy
@@ -2009,12 +2013,15 @@ class AgenticReplayStrategy(AIPerfLoggerMixin):
         Each stream profiles from turn ``next_turn_index`` (the first turn at
         or after t*; its predecessor, if any, was primed during WARMUP).
 
-        Dispatch anchoring depends on ``--burst-phase-starts``. By default one
-        phase-wide minimum is subtracted from every stream: the earliest
+        ``phase_t0_offset_ms`` is the anchor subtracted from every stream in
+        this trajectory. By default it is one phase-wide minimum: the earliest
         request starts at profiling-time 0 and all cross-trajectory spacing is
-        preserved. With ``--burst-phase-starts`` each trajectory subtracts its
-        own minimum, so every lane starts at profiling-time 0. Relative timing
-        within each trajectory is identical either way.
+        preserved. With a finite ``--trace-idle-gap-cap-seconds`` it is the
+        lane's stagger anchor, so first requests land evenly across the cap in
+        recorded order. With ``--burst-phase-starts`` it is ignored and each
+        trajectory subtracts its own minimum, so every lane starts at
+        profiling-time 0. Relative timing within each trajectory is identical
+        in every case.
 
         Gated parents (``waiting_on_children``) are not dispatched here; their
         join is seeded with the orchestrator and their gated turn fires at the

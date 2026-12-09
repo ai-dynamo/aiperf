@@ -627,20 +627,22 @@ filter them out when analyzing profiling records.
 After warmup, the profiling phase opens. Now you're measuring. Each trajectory
 keeps replaying its conversation from turn `k_i + 1` onward, honoring the
 original recorded inter-turn gaps as end-to-start delays counted from the
-moment the previous turn completes. At the phase boundary, AIPerf subtracts
-one global minimum from the pending first-request offsets: the earliest
-request starts immediately, while every other trajectory keeps the same
-relative spacing. With
+moment the previous turn completes. Without a trace idle-gap cap, AIPerf
+subtracts one global minimum from the pending first-request offsets at the
+phase boundary: the earliest request starts immediately, while every other
+trajectory keeps the same relative spacing. With
 `--trace-idle-gap-cap-seconds S`, a per-trajectory watchdog covers initial
 future work and restarts when the last in-flight request across the root and
 all descendant streams completes.
-With the cap set, AIPerf places each trajectory's first request evenly across
-the first `S` seconds, in recorded order, so trajectories whose first request
-is more than `S` seconds away are not all released together when the cap
-expires. Timing within each trajectory is unchanged.
 If that tree remains idle for `S` seconds, AIPerf uniformly advances only its
 pending timers; dataset timestamps, relative timer spacing, request order, and
-spawn/join gates remain unchanged. If every request completes while future
+spawn/join gates remain unchanged.
+Because the watchdog would release every trajectory whose first request is
+more than `S` seconds away at the same moment, a finite cap also places each
+trajectory's first request evenly across the first `S` seconds, in recorded
+order. Timing within each trajectory is unchanged. An infinite cap never
+releases a trajectory, so it keeps the global-minimum spacing.
+If every request completes while future
 requests remain scheduled more than 10 seconds away, AIPerf
 shifts all pending request timers earlier by the same amount. This bounds true
 system-idle time without changing request order or the relative spacing among
