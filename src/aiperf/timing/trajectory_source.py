@@ -453,7 +453,7 @@ class TrajectorySource(ConversationSource):
                 )
                 rows.append(
                     f"    lane={lane:02d}  sample_time={pct:>3.0f}%  "
-                    f"t_star_ms={trajectory.snapshot.t_star_ms:.3f}  "
+                    f"t_star_ms={trajectory.snapshot.t_star_ms!r}  "
                     f"root_next={k_i:>3d}/{n_turns:<3d} "
                     f"({turn_pct:>3.0f}% turns)  "
                     f"live={len(trajectory.snapshot.states)} ready={ready}  "
