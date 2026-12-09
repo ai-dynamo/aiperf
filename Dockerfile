@@ -123,8 +123,10 @@ RUN mkdir -p /opt/licenses/dpkg \
 # ships hundreds of codecs; AIPerf only encodes VP8/VP9 with Vorbis or Opus, so
 # --disable-everything plus the allowlist below keeps the set small, and
 # --disable-autodetect stops configure linking stray dev packages. The artifact
-# still exceeds the lists: muxers add aac_adtstoasc (not an AAC codec), and
-# --enable-ffmpeg adds 18 filters. Verify with `ffmpeg -encoders`, not `-codecs`.
+# still exceeds the lists: muxers add aac_adtstoasc (not an AAC codec),
+# --enable-ffmpeg selects 8 more filters, and libavfilter always adds its 4
+# buffer source/sink filters (19 filters in all). Verify with
+# `ffmpeg -encoders`, not `-codecs`.
 #
 # The tarball comes from ffmpeg.org only and is checked against FFMPEG_SHA256,
 # so bumping FFMPEG_VERSION requires updating the hash too. curl rather than
@@ -137,8 +139,8 @@ RUN mkdir -p /opt/licenses/dpkg \
 # that ends inside the retry window, so a transfer that stalls after connecting
 # is retried only if its timeout fires first. 120 s still allows ~100 KB/s for
 # the ~12 MB tarball.
-ARG FFMPEG_VERSION=8.1.2
-ARG FFMPEG_SHA256=464beb5e7bf0c311e68b45ae2f04e9cc2af88851abb4082231742a74d97b524c
+ARG FFMPEG_VERSION=9.1
+ARG FFMPEG_SHA256=1a4d394ae63d190a526cd052eb4415c156b5c5e2df37efab41a7de0b8fde2433
 ARG ENABLE_FFMPEG=1
 RUN if [ "${ENABLE_FFMPEG}" != "1" ]; then \
         echo "ENABLE_FFMPEG=${ENABLE_FFMPEG}: skipping ffmpeg build"; \
@@ -344,7 +346,7 @@ ENTRYPOINT ["/bin/bash", "-c"]
 ############################################
 ############# Runtime Image ################
 ############################################
-FROM nvcr.io/nvidia/distroless/python:3.13-v4.1.4-dev AS runtime
+FROM nvcr.io/nvidia/distroless/python:3.13-v4.2.1-dev AS runtime
 
 # Include project license and asset attributions
 COPY LICENSE ATTRIBUTIONS.md /legal/

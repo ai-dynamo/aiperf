@@ -64,12 +64,17 @@ from dataclasses import dataclass
 from math import gcd
 from typing import TYPE_CHECKING
 
+from aiperf.common.constants import MILLIS_PER_SECOND
 from aiperf.common.mixins import AIPerfLoggerMixin
 from aiperf.credit.structs import Credit, TurnToSend
+from aiperf.timing.strategies.child_continuation import (
+    issue_parked_child_continuation,
+)
 
 if TYPE_CHECKING:
     from aiperf.common.loop_scheduler import LoopScheduler
     from aiperf.credit.issuer import CreditIssuer
+    from aiperf.timing.branch_orchestrator import BranchOrchestrator
     from aiperf.timing.config import CreditPhaseConfig
     from aiperf.timing.conversation_source import ConversationSource, SampledSession
     from aiperf.timing.phase.lifecycle import PhaseLifecycle
@@ -130,6 +135,7 @@ class UserCentricStrategy(AIPerfLoggerMixin):
         stop_checker: StopConditionChecker,
         credit_issuer: CreditIssuer,
         lifecycle: PhaseLifecycle,
+        branch_orchestrator: BranchOrchestrator | None = None,
         **kwargs,
     ):
         """Initialize user-centric timing strategy with all dependencies."""
@@ -140,6 +146,7 @@ class UserCentricStrategy(AIPerfLoggerMixin):
         self._stop_checker = stop_checker
         self._credit_issuer = credit_issuer
         self._lifecycle = lifecycle
+        self._branch_orchestrator = branch_orchestrator
 
         self._num_users = self._config.num_users
         self._request_rate = self._config.request_rate
@@ -181,12 +188,15 @@ class UserCentricStrategy(AIPerfLoggerMixin):
         user_id = self._next_user_id
         self._next_user_id += 1
         sampled = self._conversation_source.next(x_correlation_id=str(user_id))
+        conversation_turns = len(sampled.metadata.turns)
 
         user = User(
             user_id=user_id,
             sampled=sampled,
             next_send_time=target_perf_sec or 0.0,
-            max_turns=max_turns or len(sampled.metadata.turns),
+            max_turns=min(max_turns, conversation_turns)
+            if max_turns
+            else conversation_turns,
             order=order or 0,
         )
         self._session_to_user[user.x_correlation_id] = user
@@ -400,6 +410,22 @@ class UserCentricStrategy(AIPerfLoggerMixin):
         This maintains ideal pacing when responses arrive on time, but if the
         response is late, the max() re-aligns to current time (sends immediately).
         """
+        if credit.agent_depth > 0:
+            if not credit.is_final_turn:
+                meta = self._conversation_source.get_next_turn_metadata(credit)
+                turn = TurnToSend.from_previous_credit(credit, meta)
+                if self._branch_orchestrator is not None:
+                    self._branch_orchestrator.park_child_turn(turn.x_correlation_id)
+                self._scheduler.schedule_later(
+                    (meta.delay_ms or 0) / MILLIS_PER_SECOND,
+                    issue_parked_child_continuation(
+                        turn,
+                        credit_issuer=self._credit_issuer,
+                        branch_orchestrator=self._branch_orchestrator,
+                    ),
+                )
+            return
+
         if credit.is_final_turn:
             # User finished all their turns. New users continue spawning in execute_phase.
             self._session_to_user.pop(credit.x_correlation_id, None)
