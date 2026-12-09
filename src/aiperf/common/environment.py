@@ -934,7 +934,10 @@ class _HTTPSettings(BaseSettings):
         ge=0,
         le=10000,
         default=300,
-        description="HTTP connection keepalive timeout in seconds for connection pooling",
+        description="HTTP connection keepalive timeout in seconds for connection pooling. "
+        "Keep it below the server's idle timeout (5 s for uvicorn, vLLM, SGLang and TensorRT-LLM) "
+        "to avoid requests sent on a connection the server is closing, at the cost of fewer "
+        "reused connections when turns are spaced close to that timeout",
     )
     SO_RCVBUF: int = Field(
         ge=1024,
@@ -1215,7 +1218,8 @@ class _MLflowSettings(BaseSettings):
         default=30.0,
         description="Timeout in seconds for the post-run MLflow export operation. "
         "If the MLflow tracking server is unreachable, the export will be abandoned "
-        "after this duration rather than blocking indefinitely.",
+        "after this duration rather than blocking indefinitely. If the CLI dies, "
+        "the export subprocess exits about this long afterwards.",
     )
 
 
@@ -2105,7 +2109,8 @@ class _WandbSettings(BaseSettings):
         default=30.0,
         description="Timeout in seconds for the post-run Weights & Biases export operation. "
         "If the W&B backend is unreachable, the export will be abandoned "
-        "after this duration rather than blocking indefinitely.",
+        "after this duration rather than blocking indefinitely. If the CLI dies, "
+        "the export subprocess exits about this long afterwards.",
     )
 
 

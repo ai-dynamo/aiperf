@@ -47,6 +47,7 @@ def serve(config: MockServerConfig | None = None) -> None:
         log_level=config.log_level.lower(),
         access_log=config.access_logs or config.log_level.lower() == "debug",
         workers=config.workers,
+        timeout_keep_alive=config.timeout_keep_alive,
     )
 
 
