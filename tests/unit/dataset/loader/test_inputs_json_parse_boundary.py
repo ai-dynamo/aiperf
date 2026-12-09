@@ -2,17 +2,13 @@
 # SPDX-License-Identifier: Apache-2.0
 """Large custom inputs retain their native JSON and loader contracts."""
 
-import multiprocessing as mp
-from multiprocessing.connection import Connection
 from pathlib import Path
-from typing import Any
 
 import orjson
 import pytest
 from pytest import param
 
 from aiperf.config.flags import CLIConfig
-from aiperf.dataset import json_parse
 from aiperf.dataset.composer.custom import CustomDatasetComposer
 from aiperf.dataset.loader.inputs_json import InputsJsonPayloadLoader
 from aiperf.plugin.enums import CustomDatasetType
@@ -80,128 +76,7 @@ def test_large_inputs_reject_trailing_document_with_native_error(
     assert str(actual.value) == str(expected.value)
 
 
-@pytest.mark.parametrize(
-    "document",
-    [
-        param('{"é":1,"é":2,"v":[null,false,-0.0,18446744073709551616]}', id="native-values"),
-    ],
-)  # fmt: skip
-def test_sync_parser_preserves_native_values(document: str) -> None:
-    """The synchronous caller shares the same native scalar and depth semantics."""
-    source = " " * (json_parse._INLINE_CHARS + 1) + document
-    assert orjson.dumps(json_parse.load_json_document_sync(source)) == orjson.dumps(
-        orjson.loads(source)
-    )
-
-
-def test_sync_parser_preserves_native_depth() -> None:
-    """The protocol does not impose a lower nesting limit than the decoder."""
-    source = " " * (json_parse._INLINE_CHARS + 1) + "[" * 900 + "1" + "]" * 900
-    actual = json_parse.load_json_document_sync(source)
-    for _ in range(900):
-        assert isinstance(actual, list) and len(actual) == 1
-        actual = actual[0]
-    assert actual == 1
-
-
-@pytest.mark.parametrize(
-    "invalid",
-    [
-        param('{"é":1,\r\n"x":}', id="text-coordinates"),
-        param('{"é":1,\r\n"x":}'.encode(), id="bytes-coordinates"),
-        param(b'["\\ud800"]', id="escaped-surrogate"),
-        param(b'["\xff"]', id="invalid-utf8"),
-    ],
-)  # fmt: skip
-def test_sync_parser_preserves_native_error(invalid: str | bytes) -> None:
-    """Keep exact exception metadata, including invalid UTF-8's empty document."""
-    padding = " " * (json_parse._INLINE_CHARS + 1)
-    source = (
-        padding + invalid if isinstance(invalid, str) else padding.encode() + invalid
-    )
-    with pytest.raises(orjson.JSONDecodeError) as expected:
-        orjson.loads(source)
-    with pytest.raises(orjson.JSONDecodeError) as actual:
-        json_parse.load_json_document_sync(source)
-    for field in ("msg", "doc", "pos", "lineno", "colno", "args"):
-        assert getattr(actual.value, field) == getattr(expected.value, field)
-    assert str(actual.value) == str(expected.value)
-
-
-def test_sync_parser_cleans_worker_and_input_after_transfer_error(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """An interrupted synchronous consumer still owns and reaps its parser."""
-    resources: list[tuple[json_parse._Parser, Path]] = []
-    stopped_at_close: list[tuple[int | None, bool]] = []
-    start = json_parse._start_parser
-
-    def capture(path: str, is_text: bool) -> json_parse._Parser:
-        parser = start(path, is_text)
-        resources.append((parser, Path(path).parent))
-        close = parser.process.close
-
-        def observe_close() -> None:
-            stopped_at_close.append(
-                (parser.process.exitcode, parser.process.is_alive())
-            )
-            close()
-
-        monkeypatch.setattr(parser.process, "close", observe_close)
-        return parser
-
-    def fail(self: Any, event: Any) -> None:
-        raise ValueError("interrupted consumer")
-
-    monkeypatch.setattr(json_parse, "_start_parser", capture)
-    monkeypatch.setattr(json_parse._Tree, "apply", fail)
-    with pytest.raises(ValueError, match="interrupted consumer"):
-        json_parse.load_json_document_sync('"' + "x" * 100_000 + '"')
-    assert len(resources) == 1
-    parser, directory = resources[0]
-    assert len(stopped_at_close) == 1
-    exitcode, alive = stopped_at_close[0]
-    assert exitcode is not None
-    assert alive is False
-    assert parser.connection.closed
-    with pytest.raises(ValueError, match="process object is closed"):
-        parser.process.is_alive()
-    assert not directory.exists()
-
-
-def _daemon_sync_parent(connection: Connection) -> None:
-    try:
-        document = " " * (json_parse._INLINE_CHARS + 1) + '["daemon"]'
-        connection.send(
-            (json_parse.load_json_document_sync(document), mp.current_process().daemon)
-        )
-    finally:
-        connection.close()
-
-
-def test_sync_parser_supports_real_daemon_parent() -> None:
-    """Scoped child permission works for the real synchronous service context."""
-    context = mp.get_context("spawn")
-    receiver, sender = context.Pipe(duplex=False)
-    process = context.Process(target=_daemon_sync_parent, args=(sender,), daemon=True)
-    process.start()
-    sender.close()
-    try:
-        assert receiver.poll(20), "daemon parser did not finish"
-        value, remains_daemon = receiver.recv()
-        assert value == ["daemon"]
-        assert remains_daemon is True
-        process.join(5)
-        assert process.exitcode == 0
-    finally:
-        if process.is_alive():
-            process.terminate()
-            process.join(5)
-        receiver.close()
-        process.close()
-
-
-@pytest.mark.parametrize("padding", [0, 20_000], ids=["inline", "isolated"])
+@pytest.mark.parametrize("padding", [0, 20_000], ids=["small", "large"])
 def test_inputs_json_decode_errors_do_not_log_private_document(
     tmp_path: Path,
     default_cfg: CLIConfig,

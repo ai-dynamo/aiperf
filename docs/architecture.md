@@ -98,19 +98,19 @@ tokenization, runs in a background thread so the Dataset Manager can keep sendin
 heartbeats during large loads. Public dataset composer construction and trace
 prompt-generator setup also run in background threads. Accuracy benchmark
 problem-to-conversation conversion runs in a background thread as well, retaining
-problem order and discarding results on cancellation. The incremental HF
-conversation, instruction, ASR, MMVU, and MT-Bench converters advance one row at a
-time off-loop, checking the accepted-conversation cap before fetching another row. Media codecs, cache reads/writes, parsing, synchronous
-conversion, and public composer finalization also run off-loop. Large ShareGPT
-JSON documents, H-CUA manifests, and Weka probe/load documents use one short-lived
-parser process because orjson holds the GIL while parsing. Small inputs stay bounded in a thread; larger
-inputs and parsed scalar/container values cross process boundaries in bounded
-chunks, preserving native JSON values and decode errors. Process startup and an
-additional parsed graph add preparation cost and memory. Cancellation stops and
-joins the owned parser and removes its private input file. HTTP and async
-file operations retain their asynchronous interfaces on the event loop.
-Cancelling these incremental converters schedules no further reads; an already
-pending thread may finish its current read, whose result is discarded. Trace
+problem order and discarding results on cancellation. The HF conversation,
+instruction, ASR, MMVU, and MT-Bench converters read and convert batches of up to
+32 rows in a background thread, stopping at the accepted-conversation cap before
+fetching another row. Media codecs, tokenization, cache reads/writes, synchronous
+conversion, and public composer finalization also run off-loop. Whole-document
+JSON decoding uses orjson in those composition threads, or an explicit thread
+call for asynchronous public loaders. Native decoder calls can still hold
+Python's GIL; this does not guarantee a bound on event-loop delays for arbitrarily
+large documents. No parser subprocess or additional temporary document is used.
+HTTP operations retain their asynchronous interface on the event loop.
+Cancelling a batched converter prevents further reads or conversions after its
+current operation; an in-flight read or codec may finish, and its batch result is
+discarded. Trace
 adapters that already compose in a whole worker may finish that worker after
 cancellation. Composer results and format metadata are adopted on the event loop
 after composition succeeds. Cancelling

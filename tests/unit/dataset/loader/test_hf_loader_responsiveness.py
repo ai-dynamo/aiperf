@@ -22,10 +22,11 @@ from PIL import Image as PILImage
 from pytest import param
 
 from aiperf.common.control_structs import Heartbeat
+from aiperf.common.models import Conversation
 from aiperf.config.flags.cli_config import CLIConfig
-from aiperf.dataset import json_parse
 from aiperf.dataset.composer.public import PublicDatasetComposer
 from aiperf.dataset.dataset_manager import DatasetManager
+from aiperf.dataset.loader import sharegpt as sharegpt_module
 from aiperf.dataset.loader import spec_bench as spec_bench_module
 from aiperf.dataset.loader.base_hf_dataset import BaseHFDatasetLoader
 from aiperf.dataset.loader.h_cua_perf import HCuaPerfDatasetLoader
@@ -465,24 +466,27 @@ async def test_lazy_hf_iterator_preserves_original_error(
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("kind", ["sharegpt", "specbench"])
-async def test_public_small_json_parsing_allows_heartbeats(
+@pytest.mark.parametrize("padding", [0, 20_000], ids=["small", "large"])
+async def test_public_json_parsing_allows_heartbeats(
     manager: DatasetManager,
     kind: str,
+    padding: int,
     assert_threaded_stage: Callable,
     monkeypatch: pytest.MonkeyPatch,
     mock_tokenizer_cls: type,
 ) -> None:
-    """Small bounded JSON calls remain outside the HTTP/event-loop owner."""
+    """Public document decoding runs in a thread for both small and large inputs."""
     if kind == "sharegpt":
         loader = ShareGPTLoader(
             run=manager.run, tokenizer=mock_tokenizer_cls.from_pretrained("test-model")
         )
         payload = '[{"conversations":[{"value":"NVIDIA question"}]}]'
-        target, method = json_parse.orjson, "loads"
+        target, method = sharegpt_module.orjson, "loads"
     else:
         loader = SpecBenchLoader(run=manager.run)
         payload = '{"turns":["NVIDIA question"]}\n'
         target, method = spec_bench_module.orjson, "loads"
+    payload = " " * padding + payload
     monkeypatch.setattr(loader, "_load_dataset", AsyncMock(return_value=payload))
     result = await assert_threaded_stage(target, method, loader.load_dataset)
     assert result
@@ -550,3 +554,200 @@ async def test_public_multiturn_tokenization_allows_heartbeats(
         lambda: loader.convert_to_conversations({"dataset": [row]}),
     )
     assert result[0].turns[0].max_tokens == 6
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("row_count", [31, 32, 33, 64, 65])
+async def test_hf_batches_preserve_order_with_one_executor_call_per_batch(
+    manager: DatasetManager,
+    monkeypatch: pytest.MonkeyPatch,
+    row_count: int,
+) -> None:
+    loader = HFConversationDatasetLoader(
+        run=manager.run,
+        hf_dataset_name="nvidia/local-fixture",
+        conversation_column="messages",
+        image_column="image",
+    )
+    monkeypatch.setattr(loader, "_max_conversations", lambda: None)
+    records = [
+        {"messages": [{"role": "user", "content": f"NVIDIA question {index}"}]}
+        for index in range(row_count)
+    ]
+    calls = []
+    to_thread = asyncio.to_thread
+
+    async def capture(function: Callable, *args: Any, **kwargs: Any) -> Any:
+        calls.append(function)
+        return await to_thread(function, *args, **kwargs)
+
+    monkeypatch.setattr(asyncio, "to_thread", capture)
+    actual = await loader.convert_to_conversations({"dataset": records})
+    assert [conv.turns[0].texts[0].contents[0] for conv in actual] == [
+        f"NVIDIA question {index}" for index in range(row_count)
+    ]
+    # Iterator creation plus bounded batches, including one exhaustion probe
+    # when the final complete batch did not encounter the end of the source.
+    assert len(calls) == 2 + row_count // 32
+    assert calls.count(loader._convert_row_batch) == 1 + row_count // 32
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("limit", [31, 32, 33, 64, 65])
+async def test_hf_batch_caps_count_accepted_rows_without_lookahead(
+    manager: DatasetManager,
+    monkeypatch: pytest.MonkeyPatch,
+    limit: int,
+) -> None:
+    loader = HFConversationDatasetLoader(
+        run=manager.run,
+        hf_dataset_name="nvidia/local-fixture",
+        conversation_column="messages",
+    )
+    monkeypatch.setattr(loader, "_max_conversations", lambda: limit)
+    records = [
+        {"messages": [{"role": "user", "content": f"NVIDIA question {index}"}]}
+        for index in range(70)
+    ]
+    records.insert(1, {"messages": []})
+    source = GatedRows(records, lambda: None, "none")
+    actual = await loader.convert_to_conversations({"dataset": source})
+    assert len(actual) == limit
+    assert source.position == limit + 1
+    assert [conv.turns[0].texts[0].contents[0] for conv in actual] == [
+        f"NVIDIA question {index}" for index in range(limit)
+    ]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("loader_kind", ["conversation"])
+async def test_cancelled_hf_batch_does_not_convert_the_pending_row(
+    make_loader: Callable[[], BaseHFDatasetLoader],
+    rows: list[dict[str, Any]],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    loop = asyncio.get_running_loop()
+    started = asyncio.Event()
+    finished = asyncio.Event()
+    release = threading.Event()
+    converted = []
+    loader = make_loader()
+
+    def block() -> None:
+        loop.call_soon_threadsafe(started.set)
+        if not release.wait(timeout=3):
+            raise TimeoutError("test did not release lazy read")
+
+    source = GatedRows(rows, block, "next")
+    convert = loader._extract_images
+
+    def observe(*args: Any) -> Any:
+        converted.append(args[0])
+        return convert(*args)
+
+    batch = loader._convert_row_batch
+
+    def finish(*args: Any) -> Any:
+        try:
+            return batch(*args)
+        finally:
+            loop.call_soon_threadsafe(finished.set)
+
+    monkeypatch.setattr(loader, "_extract_images", observe)
+    monkeypatch.setattr(loader, "_convert_row_batch", finish)
+    operation = asyncio.create_task(
+        loader.convert_to_conversations({"dataset": source})
+    )
+    try:
+        await asyncio.wait_for(started.wait(), timeout=5)
+        operation.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await operation
+    finally:
+        release.set()
+        await asyncio.gather(operation, return_exceptions=True)
+        await asyncio.wait_for(finished.wait(), timeout=5)
+    assert source.position == 1
+    assert converted == []
+
+
+@pytest.mark.asyncio
+async def test_hf_callback_stop_iteration_is_not_source_exhaustion(
+    manager: DatasetManager,
+) -> None:
+    loader = HFConversationDatasetLoader(
+        run=manager.run,
+        hf_dataset_name="nvidia/local-fixture",
+        conversation_column="messages",
+    )
+    failure = StopIteration("bad row converter")
+
+    def convert(row: dict[str, Any]) -> Conversation | None:
+        raise failure
+
+    with pytest.raises(
+        RuntimeError, match="row conversion raised StopIteration"
+    ) as caught:
+        await loader._convert_dataset_rows([{}], convert)
+    assert caught.value.__cause__ is failure
+
+
+@pytest.mark.asyncio
+async def test_cancelled_public_document_load_discards_the_late_parse(
+    manager: DatasetManager,
+    monkeypatch: pytest.MonkeyPatch,
+    mock_tokenizer_cls: type,
+) -> None:
+    loader = ShareGPTLoader(
+        run=manager.run, tokenizer=mock_tokenizer_cls.from_pretrained("test-model")
+    )
+    payload = '[{"conversations":[{"value":"NVIDIA question"}]}]'
+    monkeypatch.setattr(loader, "_load_dataset", AsyncMock(return_value=payload))
+    loop = asyncio.get_running_loop()
+    started = asyncio.Event()
+    finished = asyncio.Event()
+    release = threading.Event()
+    parse = sharegpt_module.orjson.loads
+
+    def hold(document: str) -> Any:
+        loop.call_soon_threadsafe(started.set)
+        try:
+            if not release.wait(timeout=3):
+                raise TimeoutError("test did not release the JSON decoder")
+            return parse(document)
+        finally:
+            loop.call_soon_threadsafe(finished.set)
+
+    monkeypatch.setattr(sharegpt_module.orjson, "loads", hold)
+    operation = asyncio.create_task(loader.load_dataset())
+    try:
+        await asyncio.wait_for(started.wait(), timeout=5)
+        operation.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await operation
+    finally:
+        release.set()
+        await asyncio.gather(operation, return_exceptions=True)
+        await asyncio.wait_for(finished.wait(), timeout=5)
+    assert operation.cancelled()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("padding", [0, 20_000], ids=["small", "large"])
+async def test_public_document_load_preserves_native_decode_errors(
+    manager: DatasetManager,
+    monkeypatch: pytest.MonkeyPatch,
+    mock_tokenizer_cls: type,
+    padding: int,
+) -> None:
+    loader = ShareGPTLoader(
+        run=manager.run, tokenizer=mock_tokenizer_cls.from_pretrained("test-model")
+    )
+    payload = " " * padding + '{"é":1,\r\n"x":}'
+    monkeypatch.setattr(loader, "_load_dataset", AsyncMock(return_value=payload))
+    with pytest.raises(orjson.JSONDecodeError) as expected:
+        orjson.loads(payload)
+    with pytest.raises(orjson.JSONDecodeError) as actual:
+        await loader.load_dataset()
+    for field in ("msg", "doc", "pos", "lineno", "colno", "args"):
+        assert getattr(actual.value, field) == getattr(expected.value, field)

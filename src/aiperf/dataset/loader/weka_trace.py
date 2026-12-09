@@ -26,7 +26,6 @@ from aiperf.common.environment import Environment
 from aiperf.common.exceptions import DatasetLoaderError
 from aiperf.common.models import Conversation, ReplayTurnReference
 from aiperf.dataset.generator.prompt import PromptGenerator
-from aiperf.dataset.json_parse import load_json_document_sync
 from aiperf.dataset.loader._delay_cap import DelayCapTracker
 from aiperf.dataset.loader.base_loader import BaseFileLoader
 from aiperf.dataset.loader.hash_ids_synthesis import HashIdsPromptSynthesisMixin
@@ -1231,7 +1230,7 @@ class WekaTraceLoader(HashIdsPromptSynthesisMixin, BaseFileLoader):
         if not path.is_file() or path.suffix != ".json":
             return False
         try:
-            blob = load_json_document_sync(path.read_bytes())
+            blob = orjson.loads(path.read_bytes())
         except orjson.JSONDecodeError:
             return False
         if not isinstance(blob, dict):
@@ -1289,7 +1288,7 @@ class WekaTraceLoader(HashIdsPromptSynthesisMixin, BaseFileLoader):
 
     def _load_single_file(self, path: Path) -> WekaTrace:
         try:
-            blob = load_json_document_sync(path.read_bytes())
+            blob = orjson.loads(path.read_bytes())
         except orjson.JSONDecodeError as e:
             raise ValueError(f"{path}: invalid JSON: {e}") from e
         try:

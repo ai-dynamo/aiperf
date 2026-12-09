@@ -12,7 +12,6 @@ import zstandard
 
 from aiperf.common.exceptions import DatasetLoaderError
 from aiperf.dataset.generator.prompt import PromptGenerator
-from aiperf.dataset.json_parse import load_json_document_sync
 from aiperf.dataset.loader.base_loader import LoaderProbeData
 from aiperf.dataset.loader.h_cua_perf_processing import (
     HCuaPerfFilters,
@@ -92,7 +91,7 @@ class HCuaPerfFileLoader(MooncakeTraceDatasetLoader):
         build that is a second full pass before the decompressing read.
         """
         try:
-            meta = load_json_document_sync(self.manifest.read_bytes())
+            meta = orjson.loads(self.manifest.read_bytes())
             self._plan = meta["session_turns"]
             if shortfall := memory_shortfall(meta, self._plan):
                 self.warning(f"{self.tag}: {shortfall}; derive a smaller build")

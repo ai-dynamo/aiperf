@@ -3,7 +3,6 @@
 
 from __future__ import annotations
 
-import asyncio
 from typing import TYPE_CHECKING, Any
 
 from aiperf.common.models import Conversation, Text, Turn
@@ -207,7 +206,6 @@ class HFConversationDatasetLoader(BaseHFDatasetLoader):
     ) -> list[Conversation]:
         """Convert each dataset row into one Conversation (single- or multi-turn)."""
         dataset = data["dataset"]
-        conversations = []
         skipped = 0
         if self.multi_turn and self.tokenizer is None:
             self.warning(
@@ -217,11 +215,12 @@ class HFConversationDatasetLoader(BaseHFDatasetLoader):
                 "filtering and max_tokens propagation."
             )
 
-        async for row in self._iter_dataset_rows(dataset, conversations):
+        def convert_row(row: dict[str, Any]) -> Conversation | None:
+            nonlocal skipped
             messages = row.get(self.conversation_column) or []
 
             images = (
-                await asyncio.to_thread(self._extract_images, row, self.image_column)
+                self._extract_images(row, self.image_column)
                 if self.image_column
                 else []
             )
@@ -230,13 +229,11 @@ class HFConversationDatasetLoader(BaseHFDatasetLoader):
                 pairs = self._prompt_completion_pairs(messages)
                 if not pairs:
                     skipped += 1
-                    continue
-                completion_lengths = await asyncio.to_thread(
-                    self._pairs_pass_validation, pairs
-                )
+                    return None
+                completion_lengths = self._pairs_pass_validation(pairs)
                 if completion_lengths is None:
                     skipped += 1
-                    continue
+                    return None
                 turns = [
                     Turn(
                         texts=[Text(contents=[prompt])],
@@ -247,30 +244,27 @@ class HFConversationDatasetLoader(BaseHFDatasetLoader):
                     )
                     for idx, (prompt, _) in enumerate(pairs)
                 ]
-                conversations.append(
-                    Conversation(
-                        session_id=self.session_id_generator.next(),
-                        turns=turns,
-                    )
+                return Conversation(
+                    session_id=self.session_id_generator.next(),
+                    turns=turns,
                 )
-                continue
 
             prompt = self._extract_first_message(messages)
             if not prompt:
                 skipped += 1
-                continue
+                return None
 
-            conversations.append(
-                Conversation(
-                    session_id=self.session_id_generator.next(),
-                    turns=[
-                        Turn(
-                            texts=[Text(contents=[prompt])],
-                            images=images,
-                        )
-                    ],
-                )
+            return Conversation(
+                session_id=self.session_id_generator.next(),
+                turns=[
+                    Turn(
+                        texts=[Text(contents=[prompt])],
+                        images=images,
+                    )
+                ],
             )
+
+        conversations = await self._convert_dataset_rows(dataset, convert_row)
 
         self.debug(
             lambda: f"Converted {len(conversations)} rows (skipped {skipped} empty)"

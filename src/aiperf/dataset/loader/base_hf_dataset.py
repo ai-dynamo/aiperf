@@ -7,9 +7,10 @@ import asyncio
 import base64
 import io
 import mimetypes
+import threading
 from abc import abstractmethod
-from collections.abc import AsyncIterator, Iterable
-from typing import TYPE_CHECKING, Any, cast
+from collections.abc import Callable, Iterable, Iterator
+from typing import TYPE_CHECKING, Any
 
 from PIL import Image as PILImage
 
@@ -85,24 +86,59 @@ class BaseHFDatasetLoader(BasePublicDatasetLoader):
             **revision,
         )
 
-    async def _iter_dataset_rows(
+    async def _convert_dataset_rows(
         self,
         dataset: Iterable[dict[str, Any]],
-        conversations: list[Conversation],
-    ) -> AsyncIterator[dict[str, Any]]:
-        """Advance lazy HF reads off-loop, stopping before the next capped row.
+        convert_row: Callable[[dict[str, Any]], Conversation | None],
+    ) -> list[Conversation]:
+        """Convert bounded batches off-loop without reading past the output cap.
 
-        Only one read is in flight. Cancellation may let that read finish, but
-        schedules no later reads and does not close an executing generator.
+        Cancellation may finish the current read or conversion. The stop event
+        prevents its worker from fetching or converting another row.
         """
+        stop = threading.Event()
         maximum = self._max_conversations()
-        iterator = await asyncio.to_thread(iter, dataset)
-        exhausted = object()
-        while maximum is None or len(conversations) < maximum:
-            row = await asyncio.to_thread(next, iterator, exhausted)
-            if row is exhausted:
-                return
-            yield cast(dict[str, Any], row)
+        conversations: list[Conversation] = []
+        try:
+            iterator = await asyncio.to_thread(iter, dataset)
+            while maximum is None or len(conversations) < maximum:
+                remaining = None if maximum is None else maximum - len(conversations)
+                batch, exhausted = await asyncio.to_thread(
+                    self._convert_row_batch, iterator, convert_row, remaining, stop
+                )
+                conversations.extend(batch)
+                if exhausted:
+                    break
+            return conversations
+        finally:
+            stop.set()
+
+    @staticmethod
+    def _convert_row_batch(
+        iterator: Iterator[dict[str, Any]],
+        convert_row: Callable[[dict[str, Any]], Conversation | None],
+        remaining: int | None,
+        stop: threading.Event,
+    ) -> tuple[list[Conversation], bool]:
+        conversations: list[Conversation] = []
+        for _ in range(32):
+            if stop.is_set():
+                return conversations, True
+            try:
+                row = next(iterator)
+            except StopIteration:
+                return conversations, True
+            if stop.is_set():
+                return conversations, True
+            try:
+                conversation = convert_row(row)
+            except StopIteration as error:
+                raise RuntimeError("HF row conversion raised StopIteration") from error
+            if conversation is not None:
+                conversations.append(conversation)
+                if remaining is not None and len(conversations) >= remaining:
+                    return conversations, False
+        return conversations, False
 
     def _pil_to_image(self, pil_image: PILImage.Image) -> Image:
         """Convert a PIL Image to an AIPerf Image with a base64 JPEG data URL."""

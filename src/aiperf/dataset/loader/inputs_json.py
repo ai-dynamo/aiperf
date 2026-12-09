@@ -15,7 +15,6 @@ import orjson
 
 from aiperf.common.enums import ConversationContextMode
 from aiperf.common.models import Conversation, Turn
-from aiperf.dataset.json_parse import load_json_document_sync
 from aiperf.dataset.loader.base_loader import BaseRawPayloadLoader, LoaderProbeData
 from aiperf.dataset.loader.models import InputsJsonSession
 
@@ -48,7 +47,7 @@ class InputsJsonPayloadLoader(BaseRawPayloadLoader):
             path = Path(filename)
             if path.is_file() and path.suffix == ".json":
                 try:
-                    content = load_json_document_sync(path.read_bytes())
+                    content = orjson.loads(path.read_bytes())
                     return cls.can_load(data=content)
                 except (orjson.JSONDecodeError, OSError):
                     return False
@@ -68,7 +67,7 @@ class InputsJsonPayloadLoader(BaseRawPayloadLoader):
             Dictionary of session_id -> [InputsJsonSession].
         """
         path = Path(self.filename)
-        content = load_json_document_sync(path.read_bytes())
+        content = orjson.loads(path.read_bytes())
         data_list = content["data"]
 
         result: dict[str, list[InputsJsonSession]] = {}
