@@ -233,6 +233,24 @@ RUN { dpkg -S /bin/bash 2>/dev/null; \
 ENV PATH="/opt/ffmpeg/bin${PATH:+:${PATH}}"
 ENV LD_LIBRARY_PATH="/opt/ffmpeg/lib${LD_LIBRARY_PATH:+:${LD_LIBRARY_PATH}}"
 
+# Smoke-test the minimal build the way dag_jsonl_media.py drives it: raw RGB on
+# pipe:0 -> VP9 MP4 -> YUV4MPEG2 on pipe:1, then check the Y4M is exactly one
+# header plus four "FRAME\n" + 64x48 yuv444p frames. Trimming the allowlist
+# above below what that path needs then fails the image build here, instead of
+# failing every video dag_jsonl dataset at load time. Keep the arguments in
+# sync with _encode_mp4 and verify_mp4_decodable.
+RUN if [ "${ENABLE_FFMPEG}" != "1" ]; then exit 0; fi; \
+    head -c $((64 * 48 * 3 * 4)) /dev/zero \
+    | ffmpeg -y -loglevel error -f rawvideo -pix_fmt rgb24 -s 64x48 -r 24.00 -i pipe:0 \
+        -an -c:v libvpx-vp9 -pix_fmt yuv420p -deadline realtime -cpu-used 8 \
+        -movflags +faststart /tmp/ffmpeg-smoke.mp4 \
+    && ffmpeg -v error -i /tmp/ffmpeg-smoke.mp4 \
+        -f yuv4mpegpipe -pix_fmt yuv444p -strict -1 pipe:1 > /tmp/ffmpeg-smoke.y4m \
+    && head -c 10 /tmp/ffmpeg-smoke.y4m | grep -q '^YUV4MPEG2 ' \
+    && [ "$(wc -c < /tmp/ffmpeg-smoke.y4m)" -eq "$(( $(head -n 1 /tmp/ffmpeg-smoke.y4m | wc -c) + 4 * (6 + 64 * 48 * 3) ))" ] \
+    && rm -f /tmp/ffmpeg-smoke.mp4 /tmp/ffmpeg-smoke.y4m \
+    || { echo "Error: ffmpeg smoke test (VP9 MP4 encode via pipe:0, Y4M decode via pipe:1) failed"; exit 1; }
+
 # Create directories for the nvs user (UID 1000 in NVIDIA distroless)
 RUN mkdir -p /app /app/artifacts /app/.cache \
     && chown -R 1000:1000 /app \
