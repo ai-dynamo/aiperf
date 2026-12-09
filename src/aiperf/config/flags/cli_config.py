@@ -38,6 +38,7 @@ from pydantic import AfterValidator, BeforeValidator, Field
 
 from aiperf.common.constants import DEFAULT_BENCHMARK_GRACE_PERIOD_SECONDS
 from aiperf.common.enums import (
+    AgenticReplayLifecycle,
     AIPerfLogLevel,
     AudioFormat,
     CacheBustTarget,
@@ -318,6 +319,31 @@ class CLIConfig(BaseConfig):
         Field(description="Enable server profiler start/stop around profiling phases."),
         CLIParameter(name=("--server-profiler",), group=Groups.ENDPOINT),
     ] = False
+
+    server_profiler_urls: Annotated[
+        list[str] | None,
+        Field(
+            min_length=1,
+            description="Profiler control server URL(s), separate from inference URLs. "
+            "Repeat for multiple servers. Defaults to the inference endpoint origins.",
+        ),
+        BeforeValidator(parse_str_or_list),
+        CLIParameter(
+            name=("--server-profiler-url",),
+            consume_multiple=True,
+            group=Groups.ENDPOINT,
+        ),
+    ] = None
+
+    server_profiler_start_body: Annotated[
+        str | None,
+        Field(
+            description="JSON object sent with profiler start requests, such as "
+            '\'{"num_steps":20,"output_dir":"/tmp/profiles"}\'. '
+            "Defaults to an empty request body.",
+        ),
+        CLIParameter(name=("--server-profiler-start-body",), group=Groups.ENDPOINT),
+    ] = None
 
     server_profiler_timeout_seconds: Annotated[
         float | None,
@@ -1172,9 +1198,11 @@ class CLIConfig(BaseConfig):
         float,
         Field(
             ge=0,
-            description="Mean delay in milliseconds between consecutive turns within a multi-turn conversation. Simulates user think time between "
-            "receiving a response and sending the next message. Delays follow normal distribution around this mean (±`--conversation-turn-delay-stddev`). "
-            "Only applies to multi-turn conversations (`--conversation-turn-mean` > 1). Set to 0 for back-to-back turns.",
+            description="Mean parameter in milliseconds for the normal distribution of delays between consecutive turns. "
+            "Simulates user think time between receiving a response and sending the next message. "
+            "Negative draws are resampled. Only applies to multi-turn conversations (`--conversation-turn-mean` > 1). "
+            "Set both this value and `--conversation-turn-delay-stddev` to 0 for back-to-back turns. "
+            "With positive stddev, a mean of 0 still produces positive delays.",
         ),
         CLIParameter(
             name=(
@@ -2407,6 +2435,21 @@ class CLIConfig(BaseConfig):
         ),
     ] = None
 
+    continuation_dispatch: Annotated[
+        Literal["rate_slot", "direct"],
+        Field(
+            description="Schedule profiling root continuation turns at the next rate slot "
+            "(rate_slot, default), or after think time without consuming a session "
+            "arrival slot (direct). Requires constant, poisson, or gamma request-rate "
+            "scheduling; concurrency and request limits still apply. "
+            "DAG children use their independent dispatch path.",
+        ),
+        CLIParameter(
+            name=("--continuation-dispatch",),
+            group=Groups.LOAD_GENERATOR,
+        ),
+    ] = "rate_slot"
+
     arrival_pattern: Annotated[
         ArrivalPattern,
         Field(
@@ -2604,6 +2647,15 @@ class CLIConfig(BaseConfig):
         ),
     ] = None
 
+    agentic_replay_lifecycle: Annotated[
+        AgenticReplayLifecycle,
+        Field(
+            default=AgenticReplayLifecycle.STEADY_STATE,
+            description="Agentic replay admission: recycle traces or replay each root once.",
+        ),
+        CLIParameter(name=("--agentic-replay-lifecycle",), group=Groups.LOAD_GENERATOR),
+    ] = AgenticReplayLifecycle.STEADY_STATE
+
     system_idle_gap_cap_seconds: Annotated[
         float | None,
         Field(
@@ -2687,7 +2739,7 @@ class CLIConfig(BaseConfig):
             gt=0,
             description="Additional agentic replay warmup duration in seconds. "
             "After the normal snapshot warmup drains, AIPerf continues the live "
-            "trajectories without recorded idle delays and with one-token outputs, "
+            "trajectories without recorded idle delays and with outputs capped at 10 tokens, "
             "then drains and resumes profiling from the resulting trajectory state "
             "using each live stream's full next-turn delay. Mutually exclusive "
             "with --warmup-requests-per-lane.",

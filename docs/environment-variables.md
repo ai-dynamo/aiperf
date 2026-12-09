@@ -84,7 +84,8 @@ API server settings. Controls the host and port of the API server.
 | `AIPERF_API_SERVER_SHUTDOWN_RESPONSE_DELAY_SECONDS` | `0.5` | ≥ 0.0, ≤ 60.0 | Seconds to wait after accepting POST /api/shutdown before stopping the API service, allowing the HTTP response to reach the caller |
 | `AIPERF_API_SERVER_SHUTDOWN_TIMEOUT` | `5.0` | ≥ 1.0, ≤ 300.0 | Timeout in seconds for graceful API server shutdown before force-cancelling |
 | `AIPERF_API_SERVER_GET_POD_STATES_TIMEOUT` | `2.0` | ≥ 0.1, ≤ 60.0 | Timeout in seconds for API worker-state queries to the SystemController. A short timeout lets progress and debug endpoints fall back to their bus-fed cache while the controller is unavailable. |
-| `AIPERF_API_SERVER_POST_COMPLETE_GRACE` | `5.0` | ≥ 0.0, ≤ 300.0 | Seconds the API listener stays open after a benchmark terminates so polling clients can observe the final status before the server shuts down. Set to 0 to skip the grace window and shut down immediately. Not used under ServiceRunType.KUBERNETES, where the controller pod outlives its benchmark and is retired explicitly via POST /api/shutdown instead -- see FastAPIService._on_shutdown_command. A fixed window there is shorter than the operator's monitor interval and strands the AIPerfJob in a pre-terminal phase. |
+| `AIPERF_API_SERVER_POST_COMPLETE_GRACE` | `5.0` | ≥ 0.0, ≤ 300.0 | Seconds the API listener stays open after the benchmark's final results are published (exported, marked ready, and reported as complete/cancelled on /api/results) so polling clients can observe and download them before the server shuts down. Set to 0 to close the listener as soon as the results are published. Not used under ServiceRunType.KUBERNETES, where the controller pod outlives its benchmark and is retired explicitly via POST /api/shutdown instead -- see FastAPIService._defers_broadcast_shutdown. A fixed window there is shorter than the operator's monitor interval and strands the AIPerfJob in a pre-terminal phase. |
+| `AIPERF_API_SERVER_COMPLETE_ACK_TIMEOUT` | `5.0` | ≥ 0.1, ≤ 60.0 | Seconds the SystemController waits for the API service to confirm it holds the run's terminal state before retiring it. A healthy API answers in milliseconds; on timeout the controller logs a warning and retires the API anyway, so this bounds how long a wedged API can delay exit. |
 | `AIPERF_API_SERVER_WEBSOCKET_MAX_CONNECTIONS` | `100` | ≥ 1, ≤ 100000 | Maximum simultaneous clients accepted by the API WebSocket endpoint |
 
 ## AWS
@@ -183,6 +184,7 @@ Endpoint wire-format configuration. Controls how AIPerf serializes message conte
 | Environment Variable | Default | Constraints | Description |
 |----------------------|---------|-------------|-------------|
 | `AIPERF_ENDPOINT_FORCE_CONTENT_PARTS` | `False` | — | When True, always emit the multi-part content array (e.g. [{"type": "text", "text": "..."}]) for synthetic turns, even when there is only a single text with no media. By default (False) single-text turns emit a plain string to stay compatible with servers that reject list-of-parts content for non-multimodal inputs (e.g. OpenAI Dynamo). Enable when the target server requires the structured content-parts shape unconditionally. |
+| `AIPERF_ENDPOINT_REQUEST_ID_FIELD` | `None` | — | Top-level request-body field that also carries the per-request X-Request-ID value, for servers that take a client request ID only from the body (e.g. 'rid' for SGLang). Server-side per-request logs can then be joined to the profile export on x_request_id. JSON object bodies only; the value overwrites a field of that name already in the payload. |
 
 ## GPU
 
@@ -204,7 +206,7 @@ HTTP client socket and connection configuration. Controls low-level socket optio
 | Environment Variable | Default | Constraints | Description |
 |----------------------|---------|-------------|-------------|
 | `AIPERF_HTTP_CONNECTION_LIMIT` | `2500` | ≥ 1, ≤ 65000 | Maximum number of concurrent HTTP connections |
-| `AIPERF_HTTP_KEEPALIVE_TIMEOUT` | `300` | ≥ 0, ≤ 10000 | HTTP connection keepalive timeout in seconds for connection pooling |
+| `AIPERF_HTTP_KEEPALIVE_TIMEOUT` | `300` | ≥ 0, ≤ 10000 | HTTP connection keepalive timeout in seconds for connection pooling. Keep it below the server's idle timeout (5 s for uvicorn, vLLM, SGLang and TensorRT-LLM) to avoid requests sent on a connection the server is closing, at the cost of fewer reused connections when turns are spaced close to that timeout |
 | `AIPERF_HTTP_SO_RCVBUF` | `10485760` | ≥ 1024 | Socket receive buffer size in bytes (default: 10MB for high-throughput streaming) |
 | `AIPERF_HTTP_SO_SNDBUF` | `10485760` | ≥ 1024 | Socket send buffer size in bytes (default: 10MB for high-throughput streaming) |
 | `AIPERF_HTTP_TCP_KEEPCNT` | `1` | ≥ 1, ≤ 100 | Maximum number of keepalive probes to send before considering the connection dead |
@@ -547,7 +549,7 @@ MLflow export configuration. Controls timeout behavior for post-run MLflow artif
 
 | Environment Variable | Default | Constraints | Description |
 |----------------------|---------|-------------|-------------|
-| `AIPERF_MLFLOW_EXPORT_TIMEOUT_SECONDS` | `30.0` | ≥ 1.0, ≤ 600.0 | Timeout in seconds for the post-run MLflow export operation. If the MLflow tracking server is unreachable, the export will be abandoned after this duration rather than blocking indefinitely. |
+| `AIPERF_MLFLOW_EXPORT_TIMEOUT_SECONDS` | `30.0` | ≥ 1.0, ≤ 600.0 | Timeout in seconds for the post-run MLflow export operation. If the MLflow tracking server is unreachable, the export will be abandoned after this duration rather than blocking indefinitely. If the CLI dies, the export subprocess exits about this long afterwards. |
 
 ## NETWORKLATENCY
 
@@ -750,6 +752,7 @@ Service lifecycle and inter-service communication configuration. Controls timeou
 | `AIPERF_SERVICE_HEARTBEAT_WATCHDOG_DELAY_FACTOR` | `2.0` | ≥ 1.0, ≤ 100.0 | Heartbeat interval multiplier above which a delayed watchdog tick skips stale-service decisions |
 | `AIPERF_SERVICE_START_TIMEOUT` | `30.0` | ≥ 1.0, ≤ 100000.0 | Timeout in seconds for service start operations. Also bounds the per-phase wait for the first worker to register with the credit router before credit issuance begins; exceeding it fails the phase. |
 | `AIPERF_SERVICE_TASK_CANCEL_TIMEOUT_SHORT` | `2.0` | ≥ 1.0, ≤ 100000.0 | Maximum time in seconds to wait for simple tasks to complete when cancelling |
+| `AIPERF_SERVICE_SHUTDOWN_EXIT_TIMEOUT` | `8.0` | ≥ 1.0, ≤ 100000.0 | Maximum time in seconds the controller waits, after broadcasting SHUTDOWN, for service processes to exit on their own before force-killing the survivors. Must cover the slowest service cleanup (the records manager can spend up to 7 seconds stopping its telemetry child); killing a service mid-cleanup orphans its children. |
 | `AIPERF_SERVICE_EVENT_LOOP_HEALTH_ENABLED` | `True` | — | Enable event loop health monitoring to detect blocked event loops. When enabled, TimingManager and Worker services periodically check if the event loop is responsive and log warnings when latency exceeds the threshold. |
 | `AIPERF_SERVICE_EVENT_LOOP_HEALTH_INTERVAL` | `0.25` | ≥ 0.05, ≤ 10.0 | Interval in seconds between event loop health checks (default: 250ms). The monitor sleeps for this duration and measures actual elapsed time to detect blocking. |
 | `AIPERF_SERVICE_EVENT_LOOP_HEALTH_WARN_THRESHOLD_MS` | `25.0` | > 1.0, ≤ 10000.0 | Warning threshold in milliseconds for event loop latency (default: 25ms). If the actual sleep duration exceeds the expected duration by this amount, a warning is logged. |
@@ -821,7 +824,7 @@ Weights & Biases export configuration. Controls timeout behavior for the post-ru
 
 | Environment Variable | Default | Constraints | Description |
 |----------------------|---------|-------------|-------------|
-| `AIPERF_WANDB_EXPORT_TIMEOUT_SECONDS` | `30.0` | ≥ 1.0, ≤ 600.0 | Timeout in seconds for the post-run Weights & Biases export operation. If the W&B backend is unreachable, the export will be abandoned after this duration rather than blocking indefinitely. |
+| `AIPERF_WANDB_EXPORT_TIMEOUT_SECONDS` | `30.0` | ≥ 1.0, ≤ 600.0 | Timeout in seconds for the post-run Weights & Biases export operation. If the W&B backend is unreachable, the export will be abandoned after this duration rather than blocking indefinitely. If the CLI dies, the export subprocess exits about this long afterwards. |
 
 ## WORKER
 

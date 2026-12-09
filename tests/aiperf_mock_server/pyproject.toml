@@ -8,11 +8,12 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "aiperf-mock-server"
-version = "0.13.0"
+version = "0.14.0"
 description = "AIPerf FastAPI-based OpenAI mock server for AI performance testing"
 authors = []
 dependencies = [
-    "fastapi>=0.104.1",
+    # Match AIPerf's native-telemetry compatibility bound for OpenTelemetry 1.46.
+    "fastapi>=0.104.1,<0.142",
     "uvicorn[standard]>=0.24.0",
     "transformers>=4.56.0", # Lowest compatible version for dynamo backends
     "pydantic>=2.5.0",
