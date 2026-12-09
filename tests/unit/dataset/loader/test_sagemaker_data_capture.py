@@ -925,6 +925,15 @@ class TestEverythingFiltered:
         assert "2 outside the fixed-schedule offset window" in message
         assert "10000" in message and "20000" in message
 
+    def test_max_isl_excluding_everything_is_an_error(self, tmp_path: Path) -> None:
+        loader = self._loader_for(tmp_path)
+        loader._max_isl = 0
+        with pytest.raises(ValueError, match="No trace entries remain") as exc_info:
+            loader.load_dataset()
+        message = str(exc_info.value)
+        assert "2 over max_isl of 0" in message
+        assert "offset window" not in message
+
     def test_offset_window_keeping_some_rows_still_loads(self, tmp_path: Path) -> None:
         loader = self._loader_for(tmp_path, fixed_schedule_start_offset=1_000)
         data = loader.load_dataset()

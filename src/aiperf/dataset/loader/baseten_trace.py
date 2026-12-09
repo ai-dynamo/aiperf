@@ -603,7 +603,7 @@ class BasetenTraceDatasetLoader(BaseTraceDatasetLoader[BasetenTrace]):
                 self._parquet_file.close()
                 self._parquet_file = None
 
-        if not items and self._skipped_traces:
+        if not items and (self._skipped_traces or self._skipped_max_isl):
             raise ValueError(self._everything_filtered_message())
 
         # Closed-loop replay defers the gap cap to convert_to_conversations so

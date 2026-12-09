@@ -929,6 +929,34 @@ class TestBasetenTraceDatasetLoader:
         assert "3 outside the fixed-schedule offset window" in message
         assert "10000" in message and "20000" in message
 
+    def test_max_isl_excluding_everything_is_an_error(self, tmp_path: Path):
+        path = _write_parquet(
+            tmp_path / "trace.parquet",
+            [
+                {
+                    "timestamp_start_unix_ms": 1_000_000 + offset_ms,
+                    "prompt": f"row{offset_ms}",
+                    "input_tokens": 5,
+                    "output_tokens": 1,
+                    "poor_man_session_id": offset_ms,
+                }
+                for offset_ms in (0, 1_000, 2_000)
+            ],
+        )
+        loader = BasetenTraceDatasetLoader(
+            filename=str(path),
+            run=_make_run(path),
+            prompt_generator=_mock_prompt_generator(),
+        )
+        loader._max_isl = 1
+
+        with pytest.raises(ValueError, match="No trace entries remain") as exc_info:
+            loader.load_dataset()
+
+        message = str(exc_info.value)
+        assert "3 over max_isl of 1" in message
+        assert "offset window" not in message
+
     def _write_hinted_single_row(self, tmp_path: Path) -> Path:
         return _write_parquet(
             tmp_path / "trace.parquet",
