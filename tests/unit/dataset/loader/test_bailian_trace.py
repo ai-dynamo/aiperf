@@ -338,6 +338,28 @@ class TestBailianTraceDatasetLoader:
         total = sum(len(v) for v in dataset.values())
         assert total == expected_count
 
+    def test_max_isl_excluding_everything_is_an_error(
+        self, create_jsonl_file, mock_prompt_generator
+    ):
+        content = [
+            '{"chat_id": 1, "timestamp": 1.0, "input_length": 100, "output_length": 10}',
+            '{"chat_id": 2, "timestamp": 2.0, "input_length": 150, "output_length": 10}',
+        ]
+        filename = create_jsonl_file(content)
+        loader = BailianTraceDatasetLoader(
+            filename=filename,
+            run=make_run_from_cli(
+                CLIConfig(
+                    model_names=["test-model"],
+                    input_file=filename,
+                    synthesis_max_isl=50,
+                )
+            ),
+            prompt_generator=mock_prompt_generator,
+        )
+        with pytest.raises(ValueError, match="2 over max_isl of 50"):
+            loader.load_dataset()
+
     @pytest.mark.parametrize(
         "max_osl,expected_output_lengths",
         [

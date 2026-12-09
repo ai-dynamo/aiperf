@@ -30,6 +30,7 @@ from aiperf.common.enums import (
 )
 from aiperf.common.environment import Environment
 from aiperf.common.exceptions import MemoryMapSerializationError
+from aiperf.common.glibc_malloc import trim_heap
 from aiperf.common.hooks import on_command, on_request, on_stop
 from aiperf.common.messages import (
     ConversationRequestMessage,
@@ -367,6 +368,13 @@ class DatasetManager(ReplyClientMixin, BaseComponentService):
         self._conversation_ids_cache = []
         gc.collect()
         gc.collect()
+        # The freed conversations leave gigabytes of empty arena behind
+        # (11.5 GB anon after a 9,843-conversation cache build); hand it back.
+        # malloc_trim holds the main arena lock throughout, so the thread does
+        # not stop allocations on the loop from waiting (~0.2 s per 2.4 GB).
+        # That is harmless here: this runs inside PROFILE_CONFIGURE, which the
+        # controller waits on before PROFILE_START, so no credit is in flight.
+        await asyncio.to_thread(trim_heap)
 
         if self._compress_only:
             self.info(
