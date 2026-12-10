@@ -122,6 +122,25 @@ def test_parse_power_table_overview() -> None:
     assert samples[1]["temperature"] == pytest.approx(36.0)
 
 
+def test_parse_power_table_key_value_format() -> None:
+    # Real npu-smi 25.10 output: one block per NPU, no table headers.
+    text = """
+	NPU ID                         : 0
+	NPU Real-time Power(W)         : 409.0
+
+"""
+
+    samples = _parse_power_table(text)
+
+    assert samples[0]["power"] == pytest.approx(409.0)
+
+
+def test_parse_npu_ids_key_value_format() -> None:
+    text = "\tTotal Count : 16\n\tNPU ID : 0\n\tNPU ID : 1\n"
+
+    assert _parse_npu_ids(text) == [0, 1]
+
+
 def test_parse_power_table_detail() -> None:
     samples = _parse_power_table(POWER_DETAIL)
 

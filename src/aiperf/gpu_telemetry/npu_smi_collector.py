@@ -44,6 +44,8 @@ __all__ = ["NpuSmiTelemetryCollector"]
 NPU_SMI_BINARY = "npu-smi"
 _NPU_SMI_TIMEOUT_S = 5.0
 _NUMBER_RE = re.compile(r"-?\d+(?:\.\d+)?")
+_POWER_KV_RE = re.compile(r"power\s*\(w\)\s*:\s*([0-9.]+)", re.IGNORECASE)
+_NPU_ID_KV_RE = re.compile(r"NPU ID\s*:\s*(\d+)", re.IGNORECASE)
 
 
 def _run_npu_smi(args: list[str]) -> str:
@@ -110,6 +112,21 @@ def _find_row(rows: list[list[str]], keyword: str) -> tuple[int, int] | None:
     return None
 
 
+def _parse_key_value_power(text: str) -> dict[int, dict[str, float]]:
+    """Parse the key/value power view (``npu-smi info -t power -i N``)."""
+    devices: dict[int, dict[str, float]] = {}
+    current_id: int | None = None
+    for line in text.splitlines():
+        id_match = _NPU_ID_KV_RE.search(line)
+        if id_match:
+            current_id = int(id_match.group(1))
+            continue
+        power_match = _POWER_KV_RE.search(line)
+        if power_match:
+            devices[current_id or 0] = {"power": float(power_match.group(1))}
+    return devices
+
+
 def _parse_power_table(text: str) -> dict[int, dict[str, float]]:
     """Parse per-NPU power/temperature/AICore samples from ``npu-smi`` output.
 
@@ -126,7 +143,7 @@ def _parse_power_table(text: str) -> dict[int, dict[str, float]]:
     rows = _table_rows(text)
     power_header = _find_row(rows, "power")
     if power_header is None:
-        return {}
+        return _parse_key_value_power(text)
     power_header_row, power_cell_index = power_header
 
     header_cell = rows[power_header_row][power_cell_index].lower()
@@ -176,8 +193,8 @@ def _parse_power_table(text: str) -> dict[int, dict[str, float]]:
 
 
 def _parse_npu_ids(text: str) -> list[int]:
-    """Extract NPU ids from ``npu-smi info -l`` or the overview table."""
-    ids: set[int] = set()
+    """Extract NPU ids from ``npu-smi info -l``, key/value, or overview output."""
+    ids: set[int] = {int(match.group(1)) for match in _NPU_ID_KV_RE.finditer(text)}
     for cells in _table_rows(text):
         tokens = cells[0].split()
         if tokens and tokens[0].isdigit():
