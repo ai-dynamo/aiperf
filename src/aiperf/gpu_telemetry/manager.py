@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import asyncio
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Any, ClassVar
+from typing import TYPE_CHECKING, ClassVar
 
 from aiperf.common.base_component_service import BaseComponentService
 from aiperf.common.control_structs import Command
@@ -44,7 +44,7 @@ def _redacted(value: object) -> str:
 class _CollectorCandidate:
     collector_type: GPUTelemetryCollectorType
     collector_id: str
-    kwargs: dict[str, Any]
+    url: str | None = None
 
 
 class GPUTelemetryManager(BaselineCollectorMixin, BaseComponentService):
@@ -115,12 +115,16 @@ class GPUTelemetryManager(BaselineCollectorMixin, BaseComponentService):
             if ep not in Environment.GPU.DEFAULT_DCGM_ENDPOINTS
         ]
 
-        # Combine defaults + user endpoints, preserving order and removing duplicates
+        # DCGM has well-known localhost defaults; every other remote exporter
+        # must be declared explicitly. Avoid scraping DCGM defaults with an
+        # NPU/other vendor collector.
+        default_endpoints = (
+            list(Environment.GPU.DEFAULT_DCGM_ENDPOINTS)
+            if self._collector_type == GPUTelemetryCollectorType.DCGM
+            else []
+        )
         self._dcgm_endpoints = list(
-            dict.fromkeys(
-                list(Environment.GPU.DEFAULT_DCGM_ENDPOINTS)
-                + self._user_provided_endpoints
-            )
+            dict.fromkeys(default_endpoints + self._user_provided_endpoints)
         )
 
         self._collection_interval = Environment.GPU.COLLECTION_INTERVAL
@@ -223,7 +227,6 @@ class GPUTelemetryManager(BaselineCollectorMixin, BaseComponentService):
                 _CollectorCandidate(
                     collector_type=self._collector_type,
                     collector_id=f"{collector_name}_collector",
-                    kwargs={},
                 )
             ]
         candidates: list[_CollectorCandidate] = []
@@ -240,7 +243,7 @@ class GPUTelemetryManager(BaselineCollectorMixin, BaseComponentService):
                 _CollectorCandidate(
                     collector_type=self._collector_type,
                     collector_id=base_id if count == 0 else f"{base_id}_{count}",
-                    kwargs={"dcgm_url": dcgm_url},
+                    url=dcgm_url,
                 )
             )
         return candidates
@@ -259,7 +262,7 @@ class GPUTelemetryManager(BaselineCollectorMixin, BaseComponentService):
                     candidate.collector_type,
                 )
                 collector = CollectorClass(
-                    **candidate.kwargs,
+                    *([candidate.url] if candidate.url else []),
                     collection_interval=self._collection_interval,
                     record_callback=self._on_telemetry_records,
                     error_callback=self._on_telemetry_error,
