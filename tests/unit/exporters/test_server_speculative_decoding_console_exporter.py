@@ -421,4 +421,4 @@ async def test_export_splits_instead_of_truncating_on_narrow_console(
         assert value in output
     for value in ("2.50", "4.00", "3.80", "3.25", "1.75", "5.50", "4.50"):
         assert value in output
-    assert output.count("Speculative Decoding") == 1  # title on the first table only
+    assert output.count("Speculative Decoding") == 1
