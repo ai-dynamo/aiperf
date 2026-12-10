@@ -30,7 +30,9 @@ def build_tables_to_fit(
     the cells with an ellipsis (``18,264.36`` becomes ``18,264…``), silently
     hiding benchmark numbers. Instead, spread the stat columns over as few
     tables as needed so that each fits; `build` is expected to repeat the
-    leading label column, so every number stays next to its metric name.
+    leading label column, so every number stays next to its metric name, and
+    to mark the stat columns ``no_wrap`` so that only the label column gives
+    way (the measured minimum alone does not stop Rich from shrinking them).
     Only the first table keeps the title.
     """
     table = build(stat_keys)

@@ -211,7 +211,7 @@ class GPUTelemetryConsoleExporter(AIPerfLoggerMixin):
         metrics_table = Table(show_header=True, title=table_title, title_style="italic")
         metrics_table.add_column("Metric", justify="right", style="cyan")
         for stat in stat_keys:
-            metrics_table.add_column(stat, justify="right", style="green")
+            metrics_table.add_column(stat, justify="right", style="green", no_wrap=True)
 
         metrics_config = get_gpu_telemetry_metrics_config()
 

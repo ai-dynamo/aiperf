@@ -187,7 +187,7 @@ class ConsoleMetricsExporter(AIPerfLoggerMixin):
         table = Table(**table_kwargs)
         table.add_column("Metric", justify="right", style="cyan")
         for key in stat_keys:
-            table.add_column(key, justify="right", style="green")
+            table.add_column(key, justify="right", style="green", no_wrap=True)
         self._construct_table(table, records, stat_keys)
         return table
 

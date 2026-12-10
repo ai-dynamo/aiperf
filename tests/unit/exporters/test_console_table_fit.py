@@ -41,7 +41,7 @@ def _build(stat_keys: Sequence[str]) -> Table:
     table = Table(title="Title")
     table.add_column("Metric", justify="right")
     for key in stat_keys:
-        table.add_column(key, justify="right")
+        table.add_column(key, justify="right", no_wrap=True)
     table.add_row(
         "Request Latency (ms)", *(f"{WIDE_VALUES[k]:,.2f}" for k in stat_keys)
     )
@@ -112,6 +112,56 @@ class TestConsoleMetricsExporterNarrowConsole:
         renderable = exporter.get_renderable(exporter._results.records, console)
         console.print(renderable)
         _assert_fits_and_complete(console.export_text(), width)
+
+    @pytest.mark.parametrize("width", [60, 80, 96, 140])
+    def test_mixed_width_rows_print_every_value_whole(self, width: int) -> None:
+        # A table that fits by Rich's minimum width can still have a stat
+        # column shrunk (`58,011.12` -> `58,011.…`) unless the stat columns are
+        # no_wrap, which leaves only the Metric column to wrap.
+        records = [
+            MetricResult(
+                tag="request_latency",
+                header="Request Latency",
+                unit="ms",
+                avg=10000.0,
+                min=1.0,
+                max=1000000.0,
+                p99=1000000.0,
+                p90=58011.12,
+                p50=12112.93,
+                std=4.0,
+            ),
+            MetricResult(
+                tag="output_sequence_length",
+                header="Output Sequence Length",
+                unit="tokens",
+                avg=58011.12,
+                min=12112.93,
+                max=58011.12,
+                p99=58011.12,
+                p90=12112.93,
+                p50=58011.12,
+                std=12112.93,
+            ),
+        ]
+        config = make_exporter_config(
+            results=ProfileResults(records=records, start_ns=0, end_ns=0, completed=0),
+            cli_config=CLIConfig(
+                endpoint_type=EndpointType.CHAT,
+                streaming=True,
+                model_names=["test-model"],
+            ),
+            telemetry_results=None,
+        )
+        exporter = ConsoleMetricsExporter(config)
+        console = fixed_console(width, record=True, file=io.StringIO())
+        console.print(exporter.get_renderable(records, console))
+        text = console.export_text()
+
+        assert max(len(line) for line in text.splitlines()) <= width
+        assert "…" not in text
+        for value in ("1,000,000.00", "58,011.12", "12,112.93", "10,000.00"):
+            assert value in text
 
     def test_wide_console_keeps_one_table(
         self, exporter: ConsoleMetricsExporter
