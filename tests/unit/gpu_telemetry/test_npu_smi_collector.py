@@ -19,8 +19,8 @@ from aiperf.gpu_telemetry.constants import (
     ASCEND_GPU_TELEMETRY_PLATFORM,
     NPU_SOURCE_IDENTIFIER,
 )
-from aiperf.gpu_telemetry.npu_collector import (
-    NpuTelemetryCollector,
+from aiperf.gpu_telemetry.npu_smi_collector import (
+    NpuSmiTelemetryCollector,
     _parse_npu_ids,
     _parse_power_table,
 )
@@ -142,21 +142,21 @@ def test_validate_environment_requires_npu_smi(
     monkeypatch.setenv("PATH", str(tmp_path))
 
     with pytest.raises(RuntimeError, match="npu-smi not found"):
-        NpuTelemetryCollector.validate_environment()
+        NpuSmiTelemetryCollector.validate_environment()
 
 
 def test_validate_environment_accepts_fake_npu_smi(fake_npu_smi: Path) -> None:
-    NpuTelemetryCollector.validate_environment()
+    NpuSmiTelemetryCollector.validate_environment()
 
 
 async def test_is_url_reachable(fake_npu_smi: Path) -> None:
-    collector = NpuTelemetryCollector(collection_interval=0.5)
+    collector = NpuSmiTelemetryCollector(collection_interval=0.5)
 
     assert await collector.is_url_reachable() is True
 
 
 def test_collect_records_uses_overview_table(fake_npu_smi: Path) -> None:
-    collector = NpuTelemetryCollector(collection_interval=0.5)
+    collector = NpuSmiTelemetryCollector(collection_interval=0.5)
     collector._devices = collector._build_devices()
     collector._initialized = True
 
@@ -179,7 +179,7 @@ def test_collect_records_falls_back_to_power_detail(
 ) -> None:
     _install_fake(tmp_path, monkeypatch, overview=False)
 
-    collector = NpuTelemetryCollector(collection_interval=0.5)
+    collector = NpuSmiTelemetryCollector(collection_interval=0.5)
     collector._devices = collector._build_devices()
     collector._initialized = True
 

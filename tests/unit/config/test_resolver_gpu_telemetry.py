@@ -76,10 +76,12 @@ def test_resolver_no_gpu_telemetry_overrides_yaml_enabled(tmp_path):
     assert config.benchmark.gpu_telemetry.enabled is False
 
 
-def test_gpu_telemetry_npu_keyword_selects_local_npu_collector():
-    assert build_gpu_telemetry_override(_make_cli(gpu_telemetry=["npu"])) == {
+def test_gpu_telemetry_npu_keyword_selects_npu_exporter_collector():
+    assert build_gpu_telemetry_override(
+        _make_cli(gpu_telemetry=["npu", "http://node1:8082/metrics"])
+    ) == {
         "enabled": True,
-        "urls": [],
+        "urls": ["http://node1:8082/metrics"],
         "collector": GPUTelemetryCollectorType.NPU,
         "mode": GPUTelemetryMode.SUMMARY,
     }

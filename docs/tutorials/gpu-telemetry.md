@@ -24,14 +24,18 @@ If you want **simple local GPU monitoring without DCGM**, use `--gpu-telemetry p
 ### Path 4: AMD ROCm GPUs (amdsmi)
 If you're benchmarking against an inference server running on **AMD ROCm GPUs** (Instinct MI300X, MI355X, etc.), use `--gpu-telemetry amdsmi`. This uses the `amdsmi` Python bindings shipped with ROCm to collect metrics directly from the AMD driver. No HTTP endpoints required. Install the bindings via `pip install /opt/rocm/share/amd_smi/amdsmi-*.whl` if not already present (they ship with ROCm).
 
-### Path 5: Ascend NPUs (npu-smi)
-If you're benchmarking against an inference server running on **Ascend NPUs**, use `--gpu-telemetry npu`. The collector scrapes the driver's `npu-smi` CLI (already installed with the Ascend driver/toolkit), so no Python package or HTTP endpoint is required:
+### Path 5: Ascend NPUs (npu-exporter)
+If you're benchmarking against an inference server running on **Ascend NPUs**, point `--gpu-telemetry` at the NPU exporter's Prometheus endpoint:
 
 ```bash
-aiperf profile --model MODEL ... --gpu-telemetry npu
+aiperf profile --model MODEL ... --gpu-telemetry npu http://node1:8082/metrics
 ```
 
-It reports `ascend_power`, `ascend_temperature` and `ascend_aicore_utilization` per NPU. `npu-smi` does not expose a cumulative energy counter on all driver versions, so the energy-efficiency family falls back to integrating `ascend_power` over the profiling window.
+It scrapes `npu_chip_info_power`, `npu_chip_info_temperature` and `npu_chip_info_utilization` and maps them to `ascend_power`, `ascend_temperature` and `ascend_aicore_utilization` per chip. The exporter is the same Prometheus contract srt-slurm consumes through its `kind: custom` GPU exporter configuration.
+
+`npu_chip_info_power` is **chip** power, not board or module power; do not present it as board/wall power. Many drivers expose no cumulative energy counter, so the energy-efficiency family falls back to integrating `ascend_power` over the profiling window.
+
+For hosts without a Prometheus exporter, the local `npu-smi` fallback is available as `--gpu-telemetry npusmi` (requires the Ascend driver's `npu-smi` on `PATH`).
 
 ## Prerequisites
 
@@ -60,7 +64,8 @@ interval would suggest.
 | **pynvml mode** | `aiperf profile --model MODEL ... --gpu-telemetry pynvml` | Local GPUs via pynvml library ([see pynvml section](#3-using-pynvml-local-gpu-monitoring)) | ✅ Yes | ❌ No | ✅ Yes |
 | **pynvml + dashboard** | `aiperf profile --model MODEL ... --gpu-telemetry pynvml dashboard` | Local GPUs via pynvml library | ✅ Yes | ✅ Yes ([see dashboard](#real-time-dashboard-view)) | ✅ Yes |
 | **amdsmi mode** | `aiperf profile --model MODEL ... --gpu-telemetry amdsmi` | Local AMD ROCm GPUs via amdsmi library | ✅ Yes | ❌ No | ✅ Yes |
-| **npu mode** | `aiperf profile --model MODEL ... --gpu-telemetry npu` | Local Ascend NPUs via npu-smi | ✅ Yes | ❌ No | ✅ Yes |
+| **npu mode** | `aiperf profile --model MODEL ... --gpu-telemetry npu http://node:8082/metrics` | Ascend NPU exporter (`npu_chip_info_*`) | ✅ Yes | ❌ No | ✅ Yes |
+| **npusmi mode** | `aiperf profile --model MODEL ... --gpu-telemetry npusmi` | Local Ascend NPUs via npu-smi | ✅ Yes | ❌ No | ✅ Yes |
 | **Disabled** | `aiperf profile --model MODEL ... --no-gpu-telemetry` | None | ❌ No | ❌ No | ❌ No |
 
 > [!WARNING]

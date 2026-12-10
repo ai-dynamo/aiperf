@@ -49,6 +49,15 @@ AMD_ENERGY_CONSUMPTION_FIELD = "amd_energy_consumption"
 ASCEND_POWER_FIELD = "ascend_power"
 ASCEND_ENERGY_CONSUMPTION_FIELD = "ascend_energy_consumption"
 
+# NPU exporter (Prometheus) metric names mapped onto telemetry fields. The
+# names come from Ascend npu-exporter's /metrics output; exporters for other
+# Ascend software stacks can be adapted by extending this map.
+ASCEND_TO_FIELD_MAPPING = {
+    "npu_chip_info_power": ASCEND_POWER_FIELD,
+    "npu_chip_info_temperature": "ascend_temperature",
+    "npu_chip_info_utilization": "ascend_aicore_utilization",
+}
+
 NVIDIA_TELEMETRY_FIELD_ALIASES = {
     "gpu_power_usage": NVIDIA_POWER_USAGE_FIELD,
     "energy_consumption": NVIDIA_ENERGY_CONSUMPTION_FIELD,

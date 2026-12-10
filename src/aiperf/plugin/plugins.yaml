@@ -1478,9 +1478,16 @@ gpu_telemetry_collector:
   npu:
     class: aiperf.gpu_telemetry.npu_collector:NpuTelemetryCollector
     description: |
-      Ascend NPU telemetry collector for local npu-smi monitoring. Collects
-      board power, temperature and AI Core utilization for every visible NPU
-      without requiring a remote metrics endpoint.
+      Ascend NPU telemetry collector for Prometheus exporters such as
+      npu-exporter. Scrapes chip power, temperature and AI Core utilization
+      from the exporter's /metrics endpoint; this is the same exporter contract
+      srt-slurm consumes through its kind: custom GPU exporter configuration.
+  npusmi:
+    class: aiperf.gpu_telemetry.npu_smi_collector:NpuSmiTelemetryCollector
+    description: |
+      Local Ascend NPU telemetry collector using the npu-smi CLI. Fallback for
+      hosts without a Prometheus NPU exporter; collects chip power,
+      temperature and AI Core utilization for every visible NPU.
     metadata:
       is_local: true
 

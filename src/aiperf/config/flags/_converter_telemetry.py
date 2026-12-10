@@ -37,28 +37,25 @@ def _is_localhost_url(url: str) -> bool:
     return hostname.lower() in ("localhost", "127.0.0.1", "::1")
 
 
-def _local_collector_keywords() -> dict[str, Any]:
+def _collector_keywords() -> dict[str, Any]:
     """CLI keyword (plugin name, lowercased) -> ``GPUTelemetryCollectorType``.
 
-    Derived from plugin metadata: any ``gpu_telemetry_collector`` plugin whose
-    metadata declares ``is_local: true`` becomes a valid keyword. Adding a new
-    local collector therefore only requires editing ``plugins.yaml`` — no edits
-    here.
+    Every registered ``gpu_telemetry_collector`` plugin is a valid keyword, so
+    both local collectors (``pynvml``, ``amdsmi``, ``npusmi``) and remote
+    exporter collectors (``npu``) can be selected without editing this module.
     """
-    from aiperf.plugin import plugins
     from aiperf.plugin.enums import GPUTelemetryCollectorType
 
     return {
         member.lower(): GPUTelemetryCollectorType(member)
         for member in GPUTelemetryCollectorType
-        if plugins.get_gpu_telemetry_collector_metadata(member).is_local
     }
 
 
 def _classify_gpu_telemetry_items(
     items: list[str],
     *,
-    local_keywords: dict[str, Any],
+    collector_keywords: dict[str, Any],
     collector_type: Any,
     mode: Any,
 ) -> tuple[Any, Any, list[str], Path | None]:
@@ -74,12 +71,15 @@ def _classify_gpu_telemetry_items(
 
     for item in items:
         lowered = item.lower()
-        if lowered in local_keywords:
-            selected = local_keywords[lowered]
+        if lowered in collector_keywords:
+            selected = collector_keywords[lowered]
             current_is_local = plugins.get_gpu_telemetry_collector_metadata(
                 collector_type
             ).is_local
-            if current_is_local and collector_type != selected:
+            selected_is_local = plugins.get_gpu_telemetry_collector_metadata(
+                selected
+            ).is_local
+            if current_is_local and selected_is_local and collector_type != selected:
                 raise ValueError(
                     "Conflicting local GPU telemetry collectors: "
                     f"'{collector_type}' and '{selected}'. Choose exactly one."
@@ -95,7 +95,7 @@ def _classify_gpu_telemetry_items(
         elif item.startswith("http") or ":" in item:
             urls.append(_url(item))
         else:
-            valid_kw = ", ".join(f"'{k}'" for k in sorted(local_keywords))
+            valid_kw = ", ".join(f"'{k}'" for k in sorted(collector_keywords))
             raise ValueError(
                 f"Invalid GPU telemetry item: {item}. Valid options are: "
                 f"{valid_kw}, 'dashboard', '.csv' file, and URLs."
@@ -152,7 +152,7 @@ def build_gpu_telemetry(cli: CLIConfig) -> dict[str, Any]:
 
     collector_type, mode, urls, metrics_file = _classify_gpu_telemetry_items(
         cli.gpu_telemetry,
-        local_keywords=_local_collector_keywords(),
+        collector_keywords=_collector_keywords(),
         collector_type=cli._gpu_telemetry_collector_type,
         mode=cli._gpu_telemetry_mode,
     )
