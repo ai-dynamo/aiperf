@@ -77,8 +77,6 @@ class TestBuildTablesToFit:
         tables = build_tables_to_fit(console, STAT_KEYS, _build)
 
         assert len(tables) > 1
-        # Every stat column appears exactly once, in order, each next to the
-        # label column; only the first table keeps the title.
         stat_headers = [c.header for t in tables for c in t.columns[1:]]
         assert stat_headers == list(STAT_KEYS)
         assert all(t.columns[0].header == "Metric" for t in tables)

@@ -1,6 +1,8 @@
 # SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 
+import io
+
 import pytest
 
 from aiperf.common.enums import PrometheusMetricType
@@ -388,3 +390,35 @@ def test_init_disables_when_speculative_decoding_stats_are_non_finite(
 
 def test_scaled_stat_rejects_non_finite_scaled_value() -> None:
     assert SGLangSpeculativeDecodingConsoleExporter._scaled_stat(1e308, 100.0) is None
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("width", [40, 60, 80, 115])
+async def test_export_splits_instead_of_truncating_on_narrow_console(
+    width: int,
+) -> None:
+    server_metrics_results = _results_for_endpoints(
+        {
+            "http://host-a:8081/metrics": {
+                "sglang:spec_accept_rate": _metric(0.6, 0.5, 0.62, 0.61, 0.63),
+                "sglang:spec_accept_length": _metric(2.5, 1.5, 4.0, 2.75, 3.8),
+            },
+            "http://host-b:8081/metrics": {
+                "sglang:spec_accept_rate": _metric(0.8, 0.73, 0.82, 0.81, 0.83),
+                "sglang:spec_accept_length": _metric(3.25, 1.75, 5.5, 3.0, 4.5),
+            },
+        }
+    )
+
+    exporter = SGLangSpeculativeDecodingConsoleExporter(_config(server_metrics_results))
+    console = fixed_console(width, record=True, file=io.StringIO())
+    await exporter.export(console)
+    output = console.export_text()
+
+    assert max(len(line) for line in output.splitlines()) <= width
+    assert "…" not in output
+    for value in ("60.0", "50.0", "62.0", "61.0", "63.0", "80.0", "73.0", "82.0"):
+        assert value in output
+    for value in ("2.50", "4.00", "3.80", "3.25", "1.75", "5.50", "4.50"):
+        assert value in output
+    assert output.count("Speculative Decoding") == 1  # title on the first table only
