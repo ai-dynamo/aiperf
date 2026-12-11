@@ -163,6 +163,13 @@ class ScenarioViolation(AIPerfBaseModel):
     current_value: Any = Field(description="The value the user provided.")
     required_value: Any = Field(description="The value the scenario requires.")
     message: str = Field(description="Human-readable explanation of the conflict.")
+    overridable: bool = Field(
+        default=True,
+        exclude=True,
+        description="Whether --unsafe-override may downgrade this violation to a "
+        "warning. False for configs that could hang the run, not just make it "
+        "incomparable. Excluded from serialization.",
+    )
 
     def __str__(self) -> str:
         return (
@@ -216,7 +223,8 @@ class ScenarioLockError(ValueError):
 
     By default the message suggests ``--unsafe-override``. Pass
     ``bypassable=False`` when the violations include hard locks that the
-    override cannot downgrade (e.g. AgentX on a synthetic default dataset).
+    override cannot downgrade (e.g. AgentX on a synthetic default dataset, or
+    a profiling phase that could run forever).
     """
 
     def __init__(
@@ -234,11 +242,12 @@ class ScenarioLockError(ValueError):
                 "(run will be marked submission_valid=false)."
             )
         else:
-            hint = (
-                "These violations cannot be bypassed with --unsafe-override. "
-                "Provide --public-dataset (e.g. semianalysis_cc_traces_weka_062126) "
-                "or --hf-weka-dataset semianalysisai/cc-traces-weka-062126."
-            )
+            hint = "These violations cannot be bypassed with --unsafe-override."
+            if any(v.flag == "--input-file (loader)" for v in violations):
+                hint += (
+                    " Provide --public-dataset (e.g. semianalysis_cc_traces_weka_062126) "
+                    "or --hf-weka-dataset semianalysisai/cc-traces-weka-062126."
+                )
         super().__init__(
             f"Scenario invariants violated ({len(violations)} conflict"
             f"{'s' if len(violations) != 1 else ''}):\n  - {joined}\n"
