@@ -27,6 +27,7 @@ from aiperf.config.flags.cli_config import CLIConfig
 from aiperf.dataset import payload_formatting
 from aiperf.dataset.dataset_manager import DatasetManager
 from aiperf.dataset.generator import corpus
+from aiperf.dataset.memory_map_utils import MemoryMapDatasetBackingStore
 from aiperf.plugin import plugins
 from aiperf.plugin.enums import (
     ComposerType,
@@ -305,12 +306,17 @@ async def test_composition_matches_synchronous_composer(
     expected_composer = composer_class(run=manager.run, tokenizer=manager.tokenizer)
     expected = expected_composer.create_dataset()
 
-    actual = await manager._load_composed_dataset(composer_type)
+    actual, context_mode, detected_type = await manager._load_composed_dataset(
+        composer_type
+    )
 
     assert [conv.model_dump_json() for conv in actual] == [
         conv.model_dump_json() for conv in expected
     ]
-    assert manager._default_context_mode == expected_composer.get_default_context_mode()
+    assert context_mode == expected_composer.get_default_context_mode()
+    assert detected_type == getattr(expected_composer, "detected_dataset_type", None)
+    assert manager._default_context_mode is None
+    assert manager._detected_dataset_type is None
 
 
 @pytest.mark.asyncio
@@ -412,10 +418,11 @@ async def test_synthetic_rankings_uses_background_composition(
     manager: DatasetManager, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(manager, "_is_rankings_endpoint", lambda _: True)
-    load = AsyncMock(return_value=[])
+    expected = ([], None, None)
+    load = AsyncMock(return_value=expected)
     monkeypatch.setattr(manager, "_load_composed_dataset", load)
 
-    assert await manager._load_synthetic_dataset() == []
+    assert await manager._load_synthetic_dataset() == expected
     load.assert_awaited_once_with(ComposerType.SYNTHETIC_RANKINGS)
 
 
@@ -587,7 +594,7 @@ async def test_preformatting_allows_heartbeats_before_dataset_adoption(
         )
         for session_id, text in [("second", "héllo"), ("first", "world")]
     ]
-    manager._load_composed_dataset = AsyncMock(return_value=conversations)
+    manager._load_composed_dataset = AsyncMock(return_value=(conversations, None, None))
     format_payloads = payload_formatting.format_conversation_payloads
     expected = [
         orjson.dumps(payload)
@@ -667,7 +674,17 @@ async def test_failed_or_cancelled_preformatting_cannot_adopt_dataset(
     conversations = [
         Conversation(session_id="late", turns=[Turn(texts=[Text(contents=["hello"])])])
     ]
-    manager._load_composed_dataset = AsyncMock(return_value=conversations)
+    previous_context = ConversationContextMode.DELTAS_WITHOUT_RESPONSES
+    previous_type = CustomDatasetType.SINGLE_TURN
+    manager._default_context_mode = previous_context
+    manager._detected_dataset_type = previous_type
+    manager._load_composed_dataset = AsyncMock(
+        return_value=(
+            conversations,
+            ConversationContextMode.MESSAGE_ARRAY_WITH_RESPONSES,
+            CustomDatasetType.RAW_PAYLOAD,
+        )
+    )
     loop = asyncio.get_running_loop()
     started = asyncio.Event()
     finished = asyncio.Event()
@@ -723,11 +740,18 @@ async def test_failed_or_cancelled_preformatting_cannot_adopt_dataset(
         release.set()
         continue_shutdown.set()
         await asyncio.gather(configure, return_exceptions=True)
-        await asyncio.wait_for(finished.wait(), timeout=5)
-        if stop is not None:
-            await stop
-        await manager.stop()
+        try:
+            if started.is_set():
+                await asyncio.wait_for(finished.wait(), timeout=5)
+        finally:
+            try:
+                if stop is not None:
+                    await stop
+            finally:
+                await manager.stop()
 
+    assert manager._default_context_mode == previous_context
+    assert manager._detected_dataset_type == previous_type
     assert manager.dataset == {}
     assert manager._conversation_ids_cache == []
     assert not manager._all_turns_source_loaded_payloads
@@ -735,3 +759,156 @@ async def test_failed_or_cancelled_preformatting_cannot_adopt_dataset(
     assert manager.dataset_metadata is None
     assert not manager.dataset_configured.is_set()
     manager.publish.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("composer_type", [ComposerType.CUSTOM, ComposerType.PUBLIC])
+@pytest.mark.parametrize(
+    ("phase", "compress_only"),
+    [
+        param("media", False, id="media"),
+        param("finalize", False, id="local-finalize"),
+        param("finalize", True, id="kubernetes-finalize"),
+    ],
+)  # fmt: skip
+@pytest.mark.parametrize(
+    "termination", ["cancel", "stop-success", "stop-error", "failure"]
+)
+async def test_interrupted_configuration_preserves_metadata_and_cleans_store(
+    manager: DatasetManager,
+    composer_type: ComposerType,
+    phase: str,
+    compress_only: bool,
+    termination: str,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Late media/finalization cannot adopt state or announce readiness."""
+    previous_context = ConversationContextMode.DELTAS_WITHOUT_RESPONSES
+    previous_type = CustomDatasetType.SINGLE_TURN
+    manager._default_context_mode = previous_context
+    manager._detected_dataset_type = previous_type
+    manager._compress_only = compress_only
+    manager._configure_tokenizer = AsyncMock()
+    started = asyncio.Event()
+    release = asyncio.Event()
+    shutdown_paused = asyncio.Event()
+    continue_shutdown = asyncio.Event()
+    cancel_tasks = manager.cancel_all_tasks
+    stores = []
+    original_finalize = MemoryMapDatasetBackingStore.finalize
+    error = ValueError("late configuration failure")
+    conversations = [Conversation(session_id="new", turns=[Turn(raw_payload={"x": 1})])]
+
+    class Composer:
+        detected_dataset_type = CustomDatasetType.RAW_PAYLOAD
+
+        def __init__(self, **kwargs: object) -> None:
+            pass
+
+        def create_dataset(self) -> list[Conversation]:
+            return conversations
+
+        async def create_dataset_async(self) -> list[Conversation]:
+            return conversations
+
+        def get_default_context_mode(self) -> ConversationContextMode:
+            return ConversationContextMode.MESSAGE_ARRAY_WITH_RESPONSES
+
+    async def finish() -> None:
+        started.set()
+        await release.wait()
+        if termination in ("stop-error", "failure"):
+            raise error
+
+    async def media(_: list[Conversation]) -> None:
+        await finish()
+
+    async def finalize(store: MemoryMapDatasetBackingStore) -> None:
+        stores.append(store)
+        await original_finalize(store)
+        if phase == "finalize":
+            await finish()
+
+    async def pause_before_cancellation() -> None:
+        shutdown_paused.set()
+        await continue_shutdown.wait()
+        await cancel_tasks()
+
+    endpoint_metadata = plugins.get_endpoint_metadata(manager.run.cfg.endpoint.type)
+    monkeypatch.setattr(
+        plugins,
+        "get_endpoint_metadata",
+        lambda _: endpoint_metadata.model_copy(update={"requires_inline_media": True}),
+    )
+    monkeypatch.setattr(manager, "_convert_media_urls_to_inline", media)
+    monkeypatch.setattr(MemoryMapDatasetBackingStore, "finalize", finalize)
+    if termination.startswith("stop-"):
+        monkeypatch.setattr(manager, "cancel_all_tasks", pause_before_cancellation)
+    if phase == "finalize":
+        release_media = AsyncMock()
+        monkeypatch.setattr(manager, "_convert_media_urls_to_inline", release_media)
+    with mock_plugin(PluginType.DATASET_COMPOSER, composer_type, Composer):
+        configure = manager.execute_async(
+            manager._profile_configure_command(
+                Command(cid="configure", cmd=CommandType.PROFILE_CONFIGURE)
+            )
+        )
+        stop = None
+        try:
+            await asyncio.wait_for(started.wait(), timeout=5)
+            assert manager._default_context_mode == previous_context
+            assert manager._detected_dataset_type == previous_type
+            assert manager.dataset == {}
+            assert manager._backing_store is None
+            if termination == "cancel":
+                configure.cancel()
+            elif termination.startswith("stop-"):
+                stop = asyncio.create_task(manager.stop())
+                await asyncio.wait_for(shutdown_paused.wait(), timeout=5)
+                assert manager.stop_requested
+                release.set()
+            else:
+                release.set()
+            with pytest.raises(
+                ValueError if termination == "failure" else asyncio.CancelledError
+            ) as caught:
+                await asyncio.wait_for(configure, timeout=5)
+            if termination == "failure":
+                assert caught.value is error
+        finally:
+            release.set()
+            continue_shutdown.set()
+            configure.cancel()
+            await asyncio.gather(configure, return_exceptions=True)
+            try:
+                if stop is not None:
+                    await stop
+            finally:
+                await manager.stop()
+
+    assert manager._default_context_mode == previous_context
+    assert manager._detected_dataset_type == previous_type
+    assert manager.dataset == {}
+    assert manager._conversation_ids_cache == []
+    assert manager._backing_store is None
+    assert manager.dataset_metadata is None
+    assert manager._last_dataset_configured_notification is None
+    assert not manager.dataset_configured.is_set()
+    if termination == "failure":
+        manager.publish.assert_awaited_once()
+        assert isinstance(
+            manager.publish.await_args.args[0], DatasetConfigurationFailedNotification
+        )
+    else:
+        manager.publish.assert_not_awaited()
+    assert len(stores) == (phase == "finalize")
+    for store in stores:
+        if compress_only:
+            assert store._raw_data_file.closed
+            assert store._stream_writer.closed
+        else:
+            assert store._data_file.closed
+        assert not store._data_path.exists()
+        assert not store._index_path.exists()
+        assert not store._compressed_data_path.exists()
+        assert not store._compressed_index_path.exists()
