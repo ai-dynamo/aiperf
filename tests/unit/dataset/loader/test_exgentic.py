@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Any
 from unittest.mock import MagicMock, patch
 
@@ -478,6 +479,65 @@ async def test_explicit_entries_win_over_request_count() -> None:
     assert loader._max_conversations() == 1
 
 
+def test_require_finite_max_conversations_request_count_alone_warns() -> None:
+    run = make_run_from_cli(
+        CLIConfig(
+            model_names=["target-model"],
+            public_dataset=PublicDatasetType.EXGENTIC,
+            request_count=100,
+        )
+    )
+    loader = ExgenticDatasetLoader(
+        run=run,
+        hf_dataset_name="Exgentic/agent-llm-traces",
+        streaming=True,
+    )
+    loader.warning = MagicMock()
+
+    assert loader._max_conversations() == 100
+    loader.warning.assert_called_once()
+    assert "--num-conversations" in loader.warning.call_args.args[0]
+
+
+@pytest.mark.parametrize(
+    "cli_fields",
+    [
+        param({"conversation_num": 6}, id="num-conversations-alone"),
+        param(
+            {"conversation_num": 6, "request_count": 100},
+            id="num-conversations-with-request-count",
+        ),
+        param(
+            {"conversation_num": 100, "request_count": 100},
+            id="num-conversations-equal-to-request-count",
+        ),
+        param(
+            {"conversation_num_dataset_entries": 4, "request_count": 100},
+            id="num-dataset-entries-with-request-count",
+        ),
+    ],
+)  # fmt: skip
+def test_require_finite_max_conversations_explicit_count_does_not_warn(
+    cli_fields: dict[str, int],
+) -> None:
+    run = make_run_from_cli(
+        CLIConfig(
+            model_names=["target-model"],
+            public_dataset=PublicDatasetType.EXGENTIC,
+            **cli_fields,
+        )
+    )
+    loader = ExgenticDatasetLoader(
+        run=run,
+        hf_dataset_name="Exgentic/agent-llm-traces",
+        streaming=True,
+    )
+    loader.warning = MagicMock()
+
+    loader._max_conversations()
+    loader.warning.assert_not_called()
+
+
 @pytest.mark.asyncio
 async def test_requires_finite_materialization_bound() -> None:
     run = make_run_from_cli(
@@ -592,3 +652,35 @@ async def test_max_conversations_stops_stream(monkeypatch: pytest.MonkeyPatch) -
     conversations = await loader.convert_to_conversations({"dataset": rows})
 
     assert [conversation.session_id for conversation in conversations] == ["session-0"]
+
+
+@pytest.mark.asyncio
+async def test_profiling_sessions_bound_materialization_without_entries_or_requests(
+    tmp_path: Path,
+) -> None:
+    config_file = tmp_path / "base.yaml"
+    config_file.write_text(
+        """
+schemaVersion: "2.0"
+benchmark:
+  model: target-model
+  endpoint:
+    url: http://localhost:8000
+    type: chat
+  dataset:
+    type: public
+    dataset: exgentic
+  profiling:
+    type: concurrency
+    concurrency: 1
+    sessions: 7
+"""
+    )
+    run = make_run_from_cli(CLIConfig(config_file=config_file))
+    loader = ExgenticDatasetLoader(
+        run=run,
+        hf_dataset_name="Exgentic/agent-llm-traces",
+        streaming=True,
+    )
+
+    assert loader._max_conversations() == 7
