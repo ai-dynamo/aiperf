@@ -7,6 +7,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
+from aiperf.common.exceptions import DatasetLoaderError
 from aiperf.dataset.loader.weka_trace import WekaTraceLoader
 from tests.unit.dataset.loader._shared_helpers import _write_trace
 
@@ -127,12 +128,51 @@ def test_max_isl_equals_input_length_keeps_request(tmp_path, monkeypatch):
 
 def test_max_isl_one_less_than_input_length_drops_request(tmp_path, monkeypatch):
     """`max_isl == input_length - 1` filters the request out."""
-    data = _base_trace([_normal(0.0, 100, 10, [1, 2])])
+    data = _base_trace([_normal(0.0, 50, 10, [1]), _normal(1.0, 100, 10, [1, 2])])
     path = _write_trace(tmp_path, data)
     uc = _mk_user_config(max_isl=99)
     loader = _make_loader(path, uc, monkeypatch)
     convs = loader.convert_to_conversations(loader.load_dataset())
-    assert len(convs[0].turns) == 0
+    assert len(convs[0].turns) == 1
+
+
+def test_max_isl_filtering_every_request_raises(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A trace whose every top-level request exceeds max_isl raises naming the flag
+    instead of reconstructing a zero-turn conversation."""
+    data = _base_trace(
+        [_normal(0.0, 100, 10, [1, 2]), _normal(1.0, 200, 10, [1, 2, 3])]
+    )
+    path = _write_trace(tmp_path, data)
+    uc = _mk_user_config(max_isl=99)
+    loader = _make_loader(path, uc, monkeypatch)
+    with pytest.raises(
+        DatasetLoaderError, match="2 over max_isl of 99.*--synthesis-max-isl"
+    ):
+        loader.convert_to_conversations(loader.load_dataset())
+
+
+def test_max_isl_does_not_raise_while_another_trace_survives(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The all-filtered error is dataset-wide: one trace losing every request to
+    max_isl is fine while another trace still has a turn to send."""
+    _write_trace(
+        tmp_path,
+        _base_trace([_normal(0.0, 500, 10, [1])], trace_id="drop"),
+        "drop.json",
+    )
+    _write_trace(
+        tmp_path, _base_trace([_normal(0.0, 50, 10, [1])], trace_id="keep"), "keep.json"
+    )
+    uc = _mk_user_config(max_isl=100)
+    loader = _make_loader(tmp_path, uc, monkeypatch)
+    convs = {
+        c.session_id: c for c in loader.convert_to_conversations(loader.load_dataset())
+    }
+    assert len(convs["keep"].turns) == 1
+    assert len(convs["drop"].turns) == 0
 
 
 def test_max_context_length_drops_trace_with_oversized_subagent(tmp_path, monkeypatch):
@@ -252,14 +292,20 @@ def test_schedule_end_offset_equal_to_request_timestamp_keeps(tmp_path, monkeypa
     assert len(convs[0].turns) == 1
 
 
-def test_schedule_start_greater_than_end_filters_all(monkeypatch):
-    """Inverted range (start > end) filters every request."""
+def test_schedule_start_greater_than_end_filters_all(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Inverted range (start > end) filters every request, which raises naming the
+    offset flags instead of reconstructing a zero-turn conversation."""
     uc = _mk_user_config()
     loader = _make_loader(
         FIXTURES / "simple.json", uc, monkeypatch, start=10_000.0, end=5_000.0
     )
-    convs = loader.convert_to_conversations(loader.load_dataset())
-    assert len(convs[0].turns) == 0
+    with pytest.raises(
+        DatasetLoaderError,
+        match="2 outside the fixed-schedule offset window.*--fixed-schedule-end-offset",
+    ):
+        loader.convert_to_conversations(loader.load_dataset())
 
 
 def test_schedule_start_zero_honors_is_none_check(monkeypatch):
@@ -280,12 +326,63 @@ def test_schedule_negative_start_offset_accepted(tmp_path, monkeypatch):
     assert len(convs[0].turns) == 1
 
 
-def test_schedule_negative_end_offset_filters_everything(monkeypatch):
-    """A negative `end` offset filters all requests (all t>=0 > -1)."""
+def test_schedule_negative_end_offset_filters_everything(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A negative `end` offset filters all requests (all t>=0 > -1) and raises."""
     uc = _mk_user_config()
     loader = _make_loader(FIXTURES / "simple.json", uc, monkeypatch, end=-1.0)
-    convs = loader.convert_to_conversations(loader.load_dataset())
-    assert len(convs[0].turns) == 0
+    with pytest.raises(DatasetLoaderError, match="outside the fixed-schedule offset"):
+        loader.convert_to_conversations(loader.load_dataset())
+
+
+def test_schedule_window_and_max_isl_filtering_everything_names_both_flags(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """When the offset window and max_isl together drop every request, the error
+    counts both causes and names both flags, so raising max_isl alone is not the
+    only hint."""
+    data = _base_trace(
+        [
+            _normal(0.0, 50, 10, [1]),
+            _normal(5.0, 500, 10, [1, 2]),
+            _normal(6.0, 500, 10, [1, 2]),
+        ]
+    )
+    path = _write_trace(tmp_path, data)
+    uc = _mk_user_config(max_isl=100)
+    loader = _make_loader(path, uc, monkeypatch, start=1000.0)
+    with pytest.raises(DatasetLoaderError) as exc_info:
+        loader.convert_to_conversations(loader.load_dataset())
+    msg = str(exc_info.value)
+    assert "1 outside the fixed-schedule offset window" in msg
+    assert "--fixed-schedule-start-offset" in msg
+    assert "2 over max_isl of 100" in msg
+    assert "--synthesis-max-isl" in msg
+
+
+def test_schedule_window_dropping_one_trace_does_not_raise_while_another_survives(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The window check is dataset-wide like max_isl: one trace emptied by the
+    window is fine while another still has a turn to send."""
+    _write_trace(
+        tmp_path,
+        _base_trace([_normal(0.0, 50, 10, [1])], trace_id="early"),
+        "early.json",
+    )
+    _write_trace(
+        tmp_path,
+        _base_trace([_normal(5.0, 50, 10, [1])], trace_id="late"),
+        "late.json",
+    )
+    uc = _mk_user_config()
+    loader = _make_loader(tmp_path, uc, monkeypatch, start=1000.0)
+    convs = {
+        c.session_id: c for c in loader.convert_to_conversations(loader.load_dataset())
+    }
+    assert len(convs["late"].turns) == 1
+    assert len(convs["early"].turns) == 0
 
 
 # Filter + subagent interaction
@@ -375,12 +472,22 @@ def test_subagent_inner_max_tokens_not_capped_by_max_osl(tmp_path, monkeypatch):
 
 def test_orphan_child_pruned_when_all_parents_filtered(tmp_path, monkeypatch):
     """When max_isl filters every parent turn, both the branch and the orphaned child conversation are dropped."""
+    # A small second trace keeps the dataset sendable; with nothing left at all
+    # the loader raises (test_max_isl_filtering_every_request_raises).
+    (tmp_path / "one_subagent.json").write_bytes(
+        (FIXTURES / "one_subagent.json").read_bytes()
+    )
+    _write_trace(
+        tmp_path, _base_trace([_normal(0.0, 40, 5, [])], trace_id="keep"), "keep.json"
+    )
     uc = _mk_user_config(max_isl=50)  # filters both in=200 and in=400
-    loader = _make_loader(FIXTURES / "one_subagent.json", uc, monkeypatch)
+    loader = _make_loader(tmp_path, uc, monkeypatch)
     convs = loader.convert_to_conversations(loader.load_dataset())
     session_ids = {c.session_id for c in convs}
-    assert session_ids == {"trace_sa"}, f"unexpected conversations: {session_ids}"
-    parent = convs[0]
+    assert session_ids == {"trace_sa", "keep"}, (
+        f"unexpected conversations: {session_ids}"
+    )
+    parent = next(c for c in convs if c.session_id == "trace_sa")
     assert parent.turns == []
     assert parent.branches == []
 

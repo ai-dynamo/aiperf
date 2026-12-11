@@ -1100,6 +1100,11 @@ class WekaTraceLoader(HashIdsPromptSynthesisMixin, BaseFileLoader):
         # both FileDataset and PublicDataset (HF-backed weka_hf) carry, so
         # --synthesis-max-isl/--synthesis-max-osl cap both file-based and HF Weka replay.
         self._max_isl = getattr(synthesis, "max_isl", None) if synthesis else None
+        # Top-level requests dropped by max_isl or by the fixed-schedule offset
+        # window in the last plan build; used to name the flag(s) responsible
+        # when the filters leave nothing to send.
+        self._skipped_max_isl = 0
+        self._skipped_offset_window = 0
         self._max_osl = getattr(synthesis, "max_osl", None) if synthesis else None
         self._max_context_length = getattr(dataset, "max_context_length", None)
         self._ignore_trace_delays = getattr(dataset, "ignore_trace_delays", False)
@@ -1311,12 +1316,50 @@ class WekaTraceLoader(HashIdsPromptSynthesisMixin, BaseFileLoader):
         start = self._fixed_schedule_start_offset
         end = self._fixed_schedule_end_offset
         t_ms = req.t * 1000.0
-        if start is not None and t_ms < start:
-            return False
-        if end is not None and t_ms > end:
+        if (start is not None and t_ms < start) or (end is not None and t_ms > end):
+            self._skipped_offset_window += 1
             return False
         max_isl = self._max_isl
-        return not (max_isl is not None and req.input_length > max_isl)
+        if max_isl is not None and req.input_length > max_isl:
+            self._skipped_max_isl += 1
+            return False
+        return True
+
+    def _raise_if_filters_left_nothing(self, plans: _ReconstructionPlans) -> None:
+        """Raise when the request filters dropped every top-level request.
+
+        Covers both filters in ``_request_passes_filters``: the fixed-schedule
+        offset window and max_isl. Without this the dataset reconstructs as
+        zero-turn conversations and the run fails later without naming either
+        flag. A subagent with no surviving parent turn is pruned along with its
+        children, and flat chains are split off surviving parent requests, so no
+        parent request left means nothing to send. Runs before the
+        serial/parallel split so both paths (and the HF-backed loader, which
+        delegates here) share the check.
+        """
+        if not (self._skipped_offset_window or self._skipped_max_isl):
+            return
+        if any(plan.normals for plan in plans.parent_plans):
+            return
+        reasons = []
+        if self._skipped_offset_window:
+            reasons.append(
+                f"{self._skipped_offset_window:,} outside the fixed-schedule offset "
+                f"window (start {self._fixed_schedule_start_offset} ms, end "
+                f"{self._fixed_schedule_end_offset} ms); check "
+                "--fixed-schedule-start-offset and --fixed-schedule-end-offset "
+                "against the trace's timestamps"
+            )
+        if self._skipped_max_isl:
+            reasons.append(
+                f"{self._skipped_max_isl:,} over max_isl of {self._max_isl}; check "
+                "--synthesis-max-isl against the trace's input lengths"
+            )
+        source = self._path if self._path is not None else "<hf dataset>"
+        raise DatasetLoaderError(
+            f"No trace requests remain in {source} after filtering: "
+            f"{'; '.join(reasons)}"
+        )
 
     def _filter_traces_by_max_context(
         self, data: dict[str, list[WekaTrace]], max_ctx: int
@@ -1401,6 +1444,8 @@ class WekaTraceLoader(HashIdsPromptSynthesisMixin, BaseFileLoader):
         flat_plans: list[_FlatChainPlan] = []
         split_stats = _SplitStats()
         split_enabled = Environment.DATASET.WEKA_SPLIT_FLATTENED_AGENTS
+        self._skipped_max_isl = 0
+        self._skipped_offset_window = 0
         for trace_id, wekas in data.items():
             trace = wekas[0]
             trace_bs = self._block_size_for_trace(trace)
@@ -1802,6 +1847,7 @@ class WekaTraceLoader(HashIdsPromptSynthesisMixin, BaseFileLoader):
         parent_plans = plans.parent_plans
         child_plans = plans.child_plans
         flat_plans = plans.flat_plans
+        self._raise_if_filters_left_nothing(plans)
         metric_values_by_trace = self._build_shared_metric_values(
             parent_plans, child_plans, flat_plans
         )

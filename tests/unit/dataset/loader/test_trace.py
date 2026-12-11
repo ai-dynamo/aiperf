@@ -925,27 +925,28 @@ class TestMooncakeTraceDatasetLoader:
     ):
         filename = create_jsonl_file(
             [
-                f'{{"input_length": 100, "output_length": 50, "timestamp": {t}}}'
-                for t in (1000, 2000, 3000)
+                f'{{"input_length": {isl}, "output_length": 50, "timestamp": 1000}}'
+                for isl in (100, 150, 200)
             ]
         )
         cli_config = CLIConfig(
             model_names=["test-model"],
             input_file=filename,
             custom_dataset_type=CustomDatasetType.MOONCAKE_TRACE,
+            synthesis_max_isl=50,
         )
         loader = MooncakeTraceDatasetLoader(
             filename=filename,
             run=make_run_from_cli(cli_config),
             prompt_generator=mock_prompt_generator,
         )
-        loader._max_isl = 50
 
         with pytest.raises(ValueError, match="No trace entries remain") as exc_info:
             loader.load_dataset()
 
         message = str(exc_info.value)
         assert "3 over max_isl of 50" in message
+        assert "--synthesis-max-isl" in message
         assert "offset window" not in message
 
     @pytest.mark.parametrize(
