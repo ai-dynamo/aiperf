@@ -13,6 +13,7 @@ from aiperf.dataset.loader.h_cua_perf_processing import (
     IMAGE_PLACEHOLDER,
     HCuaPerfFilters,
     apply_screenshot_window,
+    count_trace_screenshots,
     drop_screenshot,
     drop_structured_output,
     fit_lengths,
@@ -79,6 +80,64 @@ class TestSelectTraceLengths:
         # any smaller factor rounds 2 -> 1 and drops the mean below 2.
         plan = select_trace_lengths(HCuaPerfFilters(avg_trace_length=2), TURNS)
         assert plan == {"traj-a": 2, "traj-b": 1, "traj-c": 2, "traj-d": 3}
+
+
+class TestMaxTraceScreenshots:
+    def test_counts_distinct_screenshots_per_request(self) -> None:
+        counts = count_trace_screenshots(iter(RECORDS))
+        assert counts == {
+            "traj-a": [1, 2, 3],
+            "traj-b": [1],
+            "traj-c": [1, 2],
+            "traj-d": [1, 2, 3, 4],
+        }
+
+    def test_restored_screenshots_are_not_counted_twice(self) -> None:
+        window = [r for sid, n in TURNS.items() for r in trajectory(sid, n)]
+        for sid in TURNS:
+            apply_screenshot_window([r for r in window if r["session_id"] == sid], 3)
+        assert count_trace_screenshots(iter(window)) == count_trace_screenshots(
+            iter(RECORDS)
+        )
+
+    def test_drops_trajectories_over_the_limit(self) -> None:
+        screenshots = count_trace_screenshots(iter(RECORDS))
+        plan = select_trace_lengths(
+            HCuaPerfFilters(max_trace_screenshots=2), TURNS, screenshots=screenshots
+        )
+        assert plan == {"traj-b": 1, "traj-c": 2}
+
+    def test_counts_only_the_prefix_kept_by_max_trace_length(self) -> None:
+        screenshots = count_trace_screenshots(iter(RECORDS))
+        plan = select_trace_lengths(
+            HCuaPerfFilters(max_trace_length=2, max_trace_screenshots=2),
+            TURNS,
+            screenshots=screenshots,
+        )
+        assert plan == {"traj-a": 2, "traj-b": 1, "traj-c": 2, "traj-d": 2}
+
+    def test_first_n_applies_after_the_screenshot_filter(self) -> None:
+        screenshots = count_trace_screenshots(iter(RECORDS))
+        plan = select_trace_lengths(
+            HCuaPerfFilters(max_trace_screenshots=2),
+            TURNS,
+            first_n=2,
+            screenshots=screenshots,
+        )
+        assert plan == {"traj-b": 1, "traj-c": 2}
+
+    def test_nothing_eligible_raises(self) -> None:
+        screenshots = {sid: [5] * n for sid, n in TURNS.items()}
+        with pytest.raises(ValueError, match="at most 1 screenshots"):
+            select_trace_lengths(
+                HCuaPerfFilters(max_trace_screenshots=1),
+                TURNS,
+                screenshots=screenshots,
+            )
+
+    def test_missing_counts_are_rejected(self) -> None:
+        with pytest.raises(ValueError, match="screenshot counts"):
+            select_trace_lengths(HCuaPerfFilters(max_trace_screenshots=2), TURNS)
 
 
 class TestFitLengths:

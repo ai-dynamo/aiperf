@@ -72,6 +72,7 @@ The screenshot window, the session selection and the request shaping are `--data
 | `n_screenshots` | Sliding window of the N latest screenshots per request; the published records carry one. Wider windows both increase the input length and lower the KV-Cache hit rate. See the [dataset card](https://huggingface.co/datasets/Hcompany/h_cua_perf) for why. |
 | `min_trace_length` | Drop shorter sessions; truncations never go below it (default 1). |
 | `max_trace_length` | Keep each session's first N turns. |
+| `max_trace_screenshots` | Drop sessions with more than N distinct screenshots, counted over the turns kept by `max_trace_length`. Counts the session's own screenshots, whatever `n_screenshots` restores. Reads the whole trace once before the selection. |
 | `avg_trace_length` | Scale every session's length by the same factor until the mean reaches the target. |
 | `uuid_cache` | Send each screenshot in full only in the first request that carries it; later requests of the session reference it by `uuid` with `image_url` set to null. Needs a server that caches multimodal inputs by uuid, as vLLM does, and every request of a session routed to the same replica. |
 | `disable_structured_output` | Drop the recorded response format from the extra body, so the server applies no guided decoding; `tool_choice` is kept. The published records carry no response format, so this only changes builds whose agent used structured outputs. |
