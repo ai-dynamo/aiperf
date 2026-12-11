@@ -40,6 +40,15 @@ the profiling process and its child services:
 | `AIPERF_SERVICE_PROFILE_CONFIGURE_TIMEOUT` | `1800` seconds |
 | `AIPERF_UI_REALTIME_METRICS_ENABLED` | `true` |
 | `AIPERF_HTTP_TCP_USER_TIMEOUT` | `900000` milliseconds |
+| `AIPERF_RECORD_PROGRESS_STALL_TIMEOUT` | `0` (stall watchdog off) |
+
+The stall watchdog is off because the profiling duration and its grace period
+already end the run and cancel requests that are still in flight. A saturated
+server can spend minutes on long prefills without completing a request or
+streaming a chunk, and the watchdog cancels the run if such a pause reaches its
+600-second default. Set
+`AIPERF_RECORD_PROGRESS_STALL_TIMEOUT` to a positive number of seconds to turn
+it back on.
 
 Explicit CLI flags and runtime environment settings override the preset defaults. For example, `--warmup-grace-period 3600` extends warmup, and
 `--agentic-cache-warmup-duration 60` selects duration-based cache warmup instead

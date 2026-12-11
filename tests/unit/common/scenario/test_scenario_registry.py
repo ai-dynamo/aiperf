@@ -67,6 +67,7 @@ def test_agentx_environment_defaults_are_pinned():
         "SERVICE": {"PROFILE_CONFIGURE_TIMEOUT": 1800},
         "UI": {"REALTIME_METRICS_ENABLED": True},
         "HTTP": {"TCP_USER_TIMEOUT": 900000},
+        "RECORD": {"PROGRESS_STALL_TIMEOUT": 0},
     }
 
 
