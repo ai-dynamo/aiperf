@@ -12,6 +12,7 @@ from aiperf.common.enums import CreditPhase, MessageType
 from aiperf.common.messages import BaseServiceMessage
 from aiperf.common.models import CreditPhaseStats
 from aiperf.common.models.branch_stats import BranchStats
+from aiperf.common.scenario.context_overflow import is_context_overflow_response
 from aiperf.common.types import MessageTypeT
 from aiperf.credit.structs import Credit
 from aiperf.timing.config import CreditPhaseConfig
@@ -168,6 +169,22 @@ class CreditReturn(
     transport_eof_perf_ns: int | None = None
     clock_offset_ns: int | None = None
     clock_offset_spread_ns: int | None = None
+
+
+def is_terminal_context_overflow(credit_return: CreditReturn) -> bool:
+    """Whether the server rejected this non-final turn for exceeding the context length.
+
+    The worker drops the conversation's history on such a return, so no later
+    turn of the conversation can be sent faithfully: the router releases the
+    session's worker pin and the callback handler ends the conversation here
+    (agentic replay recycles the trajectory itself).
+    """
+    return (
+        not credit_return.credit.is_final_turn
+        and not credit_return.cancelled
+        and credit_return.error is not None
+        and is_context_overflow_response(body=credit_return.error)
+    )
 
 
 class TransportDispatched(Struct, frozen=True, kw_only=True, tag_field="t", tag="td"):

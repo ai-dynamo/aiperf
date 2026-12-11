@@ -359,6 +359,36 @@ def _build_chat_response_data(ctx: RequestCtx) -> dict[str, Any]:
     return attach_spec_decode(response, build_spec_decode_payload(ctx))
 
 
+def _context_overflow_response(
+    ctx: RequestCtx, req: ChatCompletionRequest
+) -> ORJSONResponse | None:
+    """vLLM's 400 when prompt + requested output exceeds ``--max-context-tokens``."""
+    limit = server_config.max_context_tokens
+    if limit is None:
+        return None
+    prompt_tokens = ctx.tokenized.prompt_token_count
+    completion_tokens = req.max_output_tokens or 0
+    requested = prompt_tokens + completion_tokens
+    if requested <= limit:
+        return None
+    message = (
+        f"This model's maximum context length is {limit} tokens. However, you "
+        f"requested {requested} tokens ({prompt_tokens} in the messages, "
+        f"{completion_tokens} in the completion). Please reduce the length of "
+        "the messages or completion."
+    )
+    return ORJSONResponse(
+        {
+            "object": "error",
+            "message": message,
+            "type": "BadRequestError",
+            "param": None,
+            "code": 400,
+        },
+        status_code=400,
+    )
+
+
 @app.post("/v1/chat/completions", response_model=None)
 @with_error_injection
 async def chat_completions(
@@ -370,6 +400,8 @@ async def chat_completions(
     endpoint = "/v1/chat/completions"
     init_model_config(req.model)
     ctx = make_ctx(req, endpoint, request.state.start_time)
+    if (overflow := _context_overflow_response(ctx, req)) is not None:
+        return overflow
 
     if req.stream:
         STREAMING_REQUESTS_TOTAL.labels(endpoint=endpoint, model=req.model).inc()

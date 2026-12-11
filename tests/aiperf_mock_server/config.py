@@ -489,6 +489,17 @@ class MockServerConfig(BaseSettings):
         Parameter(name="--error-rate"),
     ] = 0.0
 
+    max_context_tokens: Annotated[
+        int | None,
+        Field(
+            description="Reject a chat completion with a vLLM-style 400 when its "
+            "prompt tokens plus requested max tokens exceed this context length. "
+            "None disables the check.",
+            ge=1,
+        ),
+        Parameter(name="--max-context-tokens"),
+    ] = None
+
     random_seed: Annotated[
         int | None,
         Field(description="Random seed for reproducible errors"),

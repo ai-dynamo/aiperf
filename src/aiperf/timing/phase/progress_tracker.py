@@ -180,8 +180,10 @@ class PhaseProgressTracker:
         """
         self._counter.increment_prefill_released()
 
-    def end_session_early(self, skipped_turns: int) -> bool:
-        """Account for a root session ended early on a truncated turn.
+    def end_session_early(
+        self, skipped_turns: int, *, on_truncation: bool = True
+    ) -> bool:
+        """Account for a root session ended early (truncation or context overflow).
 
         Delegates to :meth:`CreditCounter.end_session_early`. If it returns
         True, the caller should freeze sent counts and set
@@ -189,7 +191,9 @@ class PhaseProgressTracker:
 
         CRITICAL: No async calls in this method - preserves atomicity.
         """
-        return self._counter.end_session_early(skipped_turns)
+        return self._counter.end_session_early(
+            skipped_turns, on_truncation=on_truncation
+        )
 
     def account_lane_session(self, session_turns: int) -> None:
         """Count a deferred-lane session that acquires its slot directly.

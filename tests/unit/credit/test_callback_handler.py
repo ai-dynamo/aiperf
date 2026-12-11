@@ -1113,6 +1113,7 @@ async def test_overflow_skips_intercept_and_runs_terminal_path(
     intercept entirely.
     """
     registry = MagicMock()
+    mock_strategy.ends_conversations_on_context_overflow = True  # agentic replay
     registry.has_tree.return_value = True
     mock_branch_orchestrator.intercept = AsyncMock(return_value=True)
     mock_branch_orchestrator.has_pending_branch_work = MagicMock(return_value=False)

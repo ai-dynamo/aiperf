@@ -1698,11 +1698,14 @@ context_overflow_count = sum(1 if request.context_overflow else 0)
 
 **Notes:**
 - Marked `ERROR_ONLY` / `NO_INDIVIDUAL_RECORDS` (aggregate signal only).
-- Under `--scenario inferencex-agentx-mvp`, matching overflows may take the
-  records-side skip path (`context_overflow_skip`) and land in the
-  `skipped_context_overflow_count` side channel instead of normal error
-  metrics; the aggregate exporter still merges both into the overflow rate
-  denominator (`request_count + error_request_count + skipped_context_overflow_count`).
+- Matching overflows take the records-side skip path (`context_overflow_skip`)
+  and land in the `skipped_context_overflow_count` side channel instead of
+  normal error metrics: every overflow under `--scenario inferencex-agentx-mvp`,
+  and in other timing modes an overflow on any turn after a conversation's
+  first. The overflowed conversation ends on that turn. A first-turn or
+  single-turn overflow outside agentic replay stays an error. The aggregate
+  exporter still merges both into the overflow rate denominator
+  (`request_count + error_request_count + skipped_context_overflow_count`).
 
 ---
 

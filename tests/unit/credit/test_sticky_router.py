@@ -1925,6 +1925,39 @@ class TestStickyCreditRouterEndedOnTruncation:
         assert router._workers["worker-A"].active_sessions == 0
         assert "corr-t" not in router._workers["worker-A"].active_session_ids
 
+    async def test_handle_router_message_context_overflow_releases_sticky(
+        self, benchmark_run
+    ) -> None:
+        router = StickyCreditRouter(run=benchmark_run, service_id="test-router")
+        router._router_client.send_to = AsyncMock()
+        router._register_worker("worker-A")
+        credit = await self._send_first_turn(router)
+
+        await router._handle_router_message(
+            "worker-A",
+            CreditReturn(
+                credit=credit,
+                error="This model's maximum context length is 160 tokens.",
+            ),
+        )
+
+        assert "corr-t" not in router._sticky_sessions
+        assert router._workers["worker-A"].active_sessions == 0
+
+    async def test_handle_router_message_other_error_keeps_sticky(
+        self, benchmark_run
+    ) -> None:
+        router = StickyCreditRouter(run=benchmark_run, service_id="test-router")
+        router._router_client.send_to = AsyncMock()
+        router._register_worker("worker-A")
+        credit = await self._send_first_turn(router)
+
+        await router._handle_router_message(
+            "worker-A", CreditReturn(credit=credit, error="Internal Server Error")
+        )
+
+        assert router._sticky_sessions["corr-t"].worker_id == "worker-A"
+
     async def test_handle_router_message_plain_return_keeps_sticky(
         self, benchmark_run
     ) -> None:

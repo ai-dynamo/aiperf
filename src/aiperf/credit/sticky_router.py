@@ -44,6 +44,7 @@ from aiperf.credit.messages import (
     WorkerDispatchable,
     WorkerShutdown,
     WorkerToRouterMessage,
+    is_terminal_context_overflow,
 )
 from aiperf.credit.structs import Credit
 
@@ -843,12 +844,14 @@ class StickyCreditRouter(CommunicationMixin):
     def _release_sticky_for_early_end(self, credit: Credit) -> None:
         """Release a root's sticky entry when its conversation ends early.
 
-        A conversation ended after a truncated turn never sends the final turn
-        whose dispatch normally drops the entry, so without this the owning
-        worker keeps counting the session in ``active_sessions`` for the rest
-        of the run and loses load-balancing ties it should win. Mirrors the
-        final-turn arm of ``send_credit`` for a root that declares no forks (the
-        option is rejected for DAG datasets, so an early-ended turn never forks).
+        A conversation ended after a truncated turn or a context-overflow
+        rejection never sends the final turn whose dispatch normally drops the
+        entry, so without this the owning worker keeps counting the session in
+        ``active_sessions`` for the rest of the run and loses load-balancing
+        ties it should win. Mirrors the final-turn arm of ``send_credit`` for a
+        root that declares no forks: an early-ended turn never forks, since
+        truncation ending is rejected for DAG datasets and an overflowed turn
+        skips the fork intercept.
         """
         key = credit.x_correlation_id
         entry = self._sticky_sessions.get(key)
@@ -926,14 +929,16 @@ class StickyCreditRouter(CommunicationMixin):
     async def _handle_credit_return(
         self, worker_id: str, message: CreditReturn
     ) -> None:
-        """Release credit and truncation-ended session state before notifying the phase."""
+        """Release credit and early-ended session state before notifying the phase."""
         self._track_credit_returned(
             worker_id,
             message.credit,
             message.cancelled,
             message.error is not None,
         )
-        if message.ended_on_truncation and not message.cancelled:
+        if (message.ended_on_truncation and not message.cancelled) or (
+            message.credit.agent_depth == 0 and is_terminal_context_overflow(message)
+        ):
             self._release_sticky_for_early_end(message.credit)
         if self._on_return_callback:
             # Credit returns release concurrency slots, so callback delays
