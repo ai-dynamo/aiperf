@@ -489,6 +489,21 @@ def test_duration_at_floor_ok() -> None:
     assert outcome.violations == []
 
 
+def test_agentx_rejects_infinite_grace_period_with_stall_watchdog_off(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The agentx preset turns the stall watchdog off, so the grace period must bound the run."""
+    monkeypatch.delenv("AIPERF_RECORD_PROGRESS_STALL_TIMEOUT", raising=False)
+    run = _build_run(streaming=True, extra={"ignore_eos": True}, scenario="agentx")
+    run.cfg.get_profiling_phases()[0].grace_period = float("inf")
+    with pytest.raises(ScenarioLockError) as exc:
+        apply_scenario(run)
+    assert "--benchmark-grace-period" in str(exc.value)
+
+    monkeypatch.setenv("AIPERF_RECORD_PROGRESS_STALL_TIMEOUT", "600")
+    assert apply_scenario(run).violations == []
+
+
 def test_duration_unset_auto_filled_to_scenario_default() -> None:
     # duration must be provided at config-build time (stop condition); use the
     # warmup-style scalar then clear it to simulate "unset" before apply.

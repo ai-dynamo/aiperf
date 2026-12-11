@@ -19,11 +19,13 @@ validator that mutated a v1 ``UserConfig``. It is invoked from the
 
 from __future__ import annotations
 
+import math
 import secrets
 from typing import TYPE_CHECKING, Any
 
 from aiperf.common.aiperf_logger import AIPerfLogger
 from aiperf.common.constants import DEFAULT_BENCHMARK_GRACE_PERIOD_SECONDS
+from aiperf.common.environment import Environment
 from aiperf.common.scenario.base import (
     ScenarioLockError,
     ScenarioOutcome,
@@ -634,6 +636,23 @@ def _apply_duration(
         for phase in profiling_phases
     ):
         applied.append("min_benchmark_duration")
+
+    with Environment.defaults(spec.environment_defaults):
+        stall_watchdog_off = Environment.RECORD.PROGRESS_STALL_TIMEOUT <= 0
+    for phase in profiling_phases:
+        if stall_watchdog_off and math.isinf(phase.grace_period or 0.0):
+            violations.append(
+                ScenarioViolation(
+                    flag="--benchmark-grace-period",
+                    current_value=phase.grace_period,
+                    required_value="finite",
+                    message=(
+                        "an infinite grace period needs the progress stall "
+                        "watchdog; set AIPERF_RECORD_PROGRESS_STALL_TIMEOUT > 0 "
+                        "or use a finite --benchmark-grace-period"
+                    ),
+                )
+            )
 
 
 def _apply_trajectory_ratios(
