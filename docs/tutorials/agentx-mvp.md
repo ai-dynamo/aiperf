@@ -358,11 +358,12 @@ When you pass the scenario flag, AIPerf checks (and in some cases sets) the
 following settings before the run starts. If any of them conflict with what you
 asked for, the run errors immediately with a clear message naming the offending
 flag, unless you pass [`--unsafe-override`](#--unsafe-override), which
-downgrades conflicts to warnings and stamps `submission_valid: false`. Two
-conflicts are errors even then: omitting a Weka dataset entirely, and an
-infinite `--benchmark-grace-period` while the progress stall watchdog is off
-(the `agentx` preset's default; set `AIPERF_RECORD_PROGRESS_STALL_TIMEOUT` > 0
-to keep an infinite grace period).
+downgrades conflicts to warnings and stamps `submission_valid: false`. Three
+conflicts are errors even then: omitting a Weka dataset entirely, a non-finite
+`--benchmark-duration` (the run would never end), and an infinite
+`--benchmark-grace-period` while the progress stall watchdog is off (the
+`agentx` preset's default; set `AIPERF_RECORD_PROGRESS_STALL_TIMEOUT` > 0 to
+keep an infinite grace period).
 
 | Locked setting | What it means | Why it matters |
 |---|---|---|
@@ -376,7 +377,7 @@ to keep an infinite grace period).
 | `--system-idle-gap-cap-seconds = 10` | When no request is active or ready, all pending replay timers shift uniformly so the next request arrives within 10 seconds | The benchmark avoids measuring long periods with no server work while preserving request order and relative spacing across every pending trajectory. |
 | `--cache-bust first_turn_prefix` | A unique per-trajectory-tree marker (shared by the root session and its subagents) is injected at the start of the first user turn of the request prefix for every play (each fresh dispatch of a trace, initial or recycled); a tree that continues from warmup into profiling keeps its marker | Without this, every time a trace is recycled the server's prefix cache would warm up further on identical content, and steady-state cache-hit rates would inflate the longer the run goes. The marker gives every recycled play a fresh prompt prefix. |
 | Loader is a pinned Weka with-subagents corpus | The dataset must be a with-subagents `--public-dataset` alias or `--hf-weka-dataset semianalysisai/cc-traces-weka-062126` (`weka_hf`). A local `weka_trace` directory is format-compatible but unpinned — the run refuses unless you pass `--unsafe-override` (which stamps `submission_valid: false`). A local `mooncake_trace` file (raw-content replay: messages + tools verbatim, no hash_ids) is likewise admitted format-compatible but unpinned, with the same `--unsafe-override` requirement. The [Troubleshooting](#troubleshooting) entry for this lock lists the exact flag forms. | Submission validity requires a known public corpus identity; arbitrary local files are not hash-verifiable. |
-| `--benchmark-duration >= 900` (defaults to 1800 when unset) | The run lasts at least 15 minutes; if omitted, it runs for 30 minutes | Steady-state needs time to stabilize; short runs are noise. |
+| `--benchmark-duration >= 900` and finite (defaults to 1800 when unset) | The run lasts at least 15 minutes; if omitted, it runs for 30 minutes. `inf` is rejected, even with `--unsafe-override` | Steady-state needs time to stabilize; short runs are noise. Steady-state replay recycles traces, so without a finite duration the run never ends. |
 | No client-side input truncation | `--synthesis-max-isl` (the synthesis ISL filter) is rejected for both `--public-dataset` / `--hf-weka-dataset` and file-based Weka inputs, because it drops traces whose input length exceeds the cap. `--synthesis-max-osl` is not checked (see [Quick Start](#quick-start)) | Truncating prompts on the client side would falsify the workload. |
 | `--random-seed` is set | If you didn't pass one, AIPerf picks a strong random one and logs it | Reproducibility — every replayed result can be regenerated. |
 

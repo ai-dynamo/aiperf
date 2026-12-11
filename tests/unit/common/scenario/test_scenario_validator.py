@@ -13,7 +13,7 @@ from pytest import param
 from aiperf.common.enums import CacheBustTarget
 from aiperf.common.environment import _Environment
 from aiperf.common.scenario import ScenarioLockError, apply_scenario
-from aiperf.common.scenario.base import ScenarioOutcome
+from aiperf.common.scenario.base import ScenarioOutcome, ScenarioViolation
 from aiperf.config.config import BenchmarkConfig
 from aiperf.config.resolution.plan import BenchmarkRun
 from aiperf.config.resolution.resolvers import build_default_resolver_chain
@@ -535,6 +535,46 @@ def test_agentx_infinite_grace_period_with_stall_watchdog_off_not_bypassable_via
     assert [v.flag for v in exc.value.violations] == ["--benchmark-grace-period"]
     assert "cannot be bypassed with --unsafe-override" in str(exc.value)
     assert "--public-dataset" not in str(exc.value)
+
+
+@pytest.mark.parametrize(
+    "scenario,unsafe_override",
+    [
+        param("agentx", False, id="agentx"),
+        param("agentx", True, id="agentx-unsafe-override"),
+        param("inferencex-agentx-mvp", False, id="mvp"),
+        param("inferencex-agentx-mvp", True, id="mvp-unsafe-override"),
+    ],
+)  # fmt: skip
+def test_non_finite_duration_rejected_even_with_unsafe_override(
+    monkeypatch: pytest.MonkeyPatch, scenario: str, unsafe_override: bool
+) -> None:
+    """Steady-state replay recycles traces, so a run without a finite duration never ends."""
+    _set_stall_timeout_env(monkeypatch, "120")
+    run = _build_run(
+        streaming=True,
+        extra={"ignore_eos": True},
+        scenario=scenario,
+        unsafe_override=unsafe_override,
+        duration=float("inf"),
+    )
+    with pytest.raises(ScenarioLockError) as exc:
+        apply_scenario(run)
+    assert exc.value.bypassable is False
+    assert [v.flag for v in exc.value.violations] == ["--benchmark-duration"]
+    assert "--public-dataset" not in str(exc.value)
+
+
+def test_non_overridable_flag_is_not_serialized() -> None:
+    """``overridable`` is control flow only; exported scenario outcomes keep their shape."""
+    violation = ScenarioViolation(
+        flag="--benchmark-duration",
+        current_value=float("inf"),
+        required_value="finite",
+        message="m",
+        overridable=False,
+    )
+    assert "overridable" not in violation.model_dump()
 
 
 def test_agentx_allows_infinite_grace_period_with_explicit_stall_timeout(

@@ -36,6 +36,7 @@ from aiperf.common.scenario.registry import get_scenario
 from aiperf.plugin.enums import PhaseType, TimingMode
 
 if TYPE_CHECKING:
+    from aiperf.config.phases import BasePhaseConfig
     from aiperf.config.resolution.plan import BenchmarkRun
 
 _logger = AIPerfLogger(__name__)
@@ -60,7 +61,6 @@ _AGENTX_WEKA_HF_REPO = "semianalysisai/cc-traces-weka-062126"
 _WEKA_HF_LOADER = "weka_hf"
 _WEKA_TRACE_LOADER = "weka_trace"
 _MOONCAKE_TRACE_LOADER = "mooncake_trace"
-_UNBOUNDED_GRACE_FLAG = "--benchmark-grace-period"
 
 
 def apply_scenario(run: BenchmarkRun) -> ScenarioOutcome:
@@ -72,8 +72,8 @@ def apply_scenario(run: BenchmarkRun) -> ScenarioOutcome:
     :class:`ScenarioLockError` on a hard conflict unless ``run.cfg.unsafe_override``
     is set (which downgrades violations to warnings and stamps
     ``submission_valid=False``). Exceptions: a synthetic default dataset under
-    ``require_loader`` and an infinite grace period with the stall watchdog off
-    always raise, even with ``unsafe_override`` (see
+    ``require_loader`` and a profiling phase that could run forever always
+    raise, even with ``unsafe_override`` (see
     :func:`_non_overridable_violations`).
     The result is stored on ``run.resolved.scenario_outcome`` and also returned.
     """
@@ -105,8 +105,7 @@ def apply_scenario(run: BenchmarkRun) -> ScenarioOutcome:
     # Some violations are never a meaningful override: a synthetic default
     # dataset under require_loader silently builds 1-turn Shakespeare sessions
     # that empty the AgentX trajectory pool, and an unbounded profiling phase
-    # with the stall watchdog off can hang forever. Fail hard even with
-    # --unsafe-override.
+    # can run forever. Fail hard even with --unsafe-override.
     hard = _non_overridable_violations(run, violations)
     if hard:
         raise ScenarioLockError(violations, bypassable=False)
@@ -149,14 +148,14 @@ def _non_overridable_violations(
     continuing would look like a corpus load while producing unusable 1-turn
     sessions.
 
-    An infinite grace period with the stall watchdog off is a hang risk, not a
-    comparability trade: a lost credit would hold the run, and its GPUs, until
-    someone kills it. Setting the stall timeout is the supported way to keep
-    an infinite grace period, so the override has nothing legitimate to allow.
+    An unbounded profiling phase (see :func:`_unbounded_phase_violation`) is
+    a hang risk, not a comparability trade: it would hold the run, and its
+    GPUs, until someone kills it. Those violations are built with
+    ``overridable=False``.
     """
     from aiperf.config.dataset import SyntheticDataset
 
-    hard = [v for v in violations if v.flag == _UNBOUNDED_GRACE_FLAG]
+    hard = [v for v in violations if not v.overridable]
     dataset = run.cfg.get_default_dataset()
     if isinstance(dataset, SyntheticDataset):
         hard += [v for v in violations if v.flag == "--input-file (loader)"]
@@ -649,19 +648,49 @@ def _apply_duration(
     with Environment.defaults(spec.environment_defaults):
         stall_watchdog_off = Environment.RECORD.PROGRESS_STALL_TIMEOUT <= 0
     for phase in profiling_phases:
-        if stall_watchdog_off and math.isinf(phase.grace_period or 0.0):
-            violations.append(
-                ScenarioViolation(
-                    flag=_UNBOUNDED_GRACE_FLAG,
-                    current_value=phase.grace_period,
-                    required_value="finite",
-                    message=(
-                        "an infinite grace period needs the progress stall "
-                        "watchdog; set AIPERF_RECORD_PROGRESS_STALL_TIMEOUT > 0 "
-                        "or use a finite --benchmark-grace-period"
-                    ),
-                )
-            )
+        violation = _unbounded_phase_violation(phase, stall_watchdog_off)
+        if violation is not None:
+            violations.append(violation)
+
+
+def _unbounded_phase_violation(
+    phase: BasePhaseConfig, stall_watchdog_off: bool
+) -> ScenarioViolation | None:
+    """Reject a profiling phase that nothing would end.
+
+    The phase deadline is duration plus grace; when it passes, outstanding
+    credits are cancelled and the phase is forced complete. A non-finite
+    duration removes that deadline outright, and the default steady-state
+    replay recycles traces, so even a healthy run never ends. A non-finite grace period does
+    the same once a credit is lost, unless the stall watchdog is on to catch
+    it. Neither is a comparability trade, so ``--unsafe-override`` cannot
+    downgrade them.
+    """
+    if phase.duration is not None and not math.isfinite(phase.duration):
+        return ScenarioViolation(
+            flag="--benchmark-duration",
+            current_value=phase.duration,
+            required_value="finite",
+            message=(
+                "a non-finite duration leaves the profiling phase without a "
+                "deadline, so the run never ends; pass a finite "
+                "--benchmark-duration"
+            ),
+            overridable=False,
+        )
+    if stall_watchdog_off and not math.isfinite(phase.grace_period or 0.0):
+        return ScenarioViolation(
+            flag="--benchmark-grace-period",
+            current_value=phase.grace_period,
+            required_value="finite",
+            message=(
+                "an infinite grace period needs the progress stall "
+                "watchdog; set AIPERF_RECORD_PROGRESS_STALL_TIMEOUT > 0 "
+                "or use a finite --benchmark-grace-period"
+            ),
+            overridable=False,
+        )
+    return None
 
 
 def _apply_trajectory_ratios(

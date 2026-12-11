@@ -163,6 +163,13 @@ class ScenarioViolation(AIPerfBaseModel):
     current_value: Any = Field(description="The value the user provided.")
     required_value: Any = Field(description="The value the scenario requires.")
     message: str = Field(description="Human-readable explanation of the conflict.")
+    overridable: bool = Field(
+        default=True,
+        exclude=True,
+        description="Whether --unsafe-override may downgrade this violation to a "
+        "warning. False for configs that could hang the run, not just make it "
+        "incomparable. Excluded from serialization.",
+    )
 
     def __str__(self) -> str:
         return (
@@ -217,7 +224,7 @@ class ScenarioLockError(ValueError):
     By default the message suggests ``--unsafe-override``. Pass
     ``bypassable=False`` when the violations include hard locks that the
     override cannot downgrade (e.g. AgentX on a synthetic default dataset, or
-    an infinite grace period with the stall watchdog off).
+    a profiling phase that could run forever).
     """
 
     def __init__(
