@@ -11,6 +11,7 @@ import pytest
 from pytest import param
 
 from aiperf.common.enums import CacheBustTarget
+from aiperf.common.environment import _Environment
 from aiperf.common.scenario import ScenarioLockError, apply_scenario
 from aiperf.common.scenario.base import ScenarioOutcome
 from aiperf.config.config import BenchmarkConfig
@@ -489,18 +490,40 @@ def test_duration_at_floor_ok() -> None:
     assert outcome.violations == []
 
 
+def _set_stall_timeout_env(
+    monkeypatch: pytest.MonkeyPatch, timeout: str | None
+) -> None:
+    """Set the stall timeout and rebuild the settings the validator reads.
+
+    The ``Environment`` singleton is built at import, so changing ``os.environ``
+    alone leaves whatever value pytest started with in place.
+    """
+    if timeout is None:
+        monkeypatch.delenv("AIPERF_RECORD_PROGRESS_STALL_TIMEOUT", raising=False)
+    else:
+        monkeypatch.setenv("AIPERF_RECORD_PROGRESS_STALL_TIMEOUT", timeout)
+    monkeypatch.setattr("aiperf.common.scenario.validator.Environment", _Environment())
+
+
 def test_agentx_rejects_infinite_grace_period_with_stall_watchdog_off(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """The agentx preset turns the stall watchdog off, so the grace period must bound the run."""
-    monkeypatch.delenv("AIPERF_RECORD_PROGRESS_STALL_TIMEOUT", raising=False)
+    _set_stall_timeout_env(monkeypatch, None)
     run = _build_run(streaming=True, extra={"ignore_eos": True}, scenario="agentx")
     run.cfg.get_profiling_phases()[0].grace_period = float("inf")
     with pytest.raises(ScenarioLockError) as exc:
         apply_scenario(run)
     assert "--benchmark-grace-period" in str(exc.value)
 
-    monkeypatch.setenv("AIPERF_RECORD_PROGRESS_STALL_TIMEOUT", "600")
+
+def test_agentx_allows_infinite_grace_period_with_explicit_stall_timeout(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # 120, not the 600 field default, so the test proves the explicit value is read.
+    _set_stall_timeout_env(monkeypatch, "120")
+    run = _build_run(streaming=True, extra={"ignore_eos": True}, scenario="agentx")
+    run.cfg.get_profiling_phases()[0].grace_period = float("inf")
     assert apply_scenario(run).violations == []
 
 
