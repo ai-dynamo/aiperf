@@ -66,10 +66,7 @@ AGENTX = INFERENCEX_AGENTX_MVP.model_copy(
             "SERVICE": {"PROFILE_CONFIGURE_TIMEOUT": 1800},
             "UI": {"REALTIME_METRICS_ENABLED": True},
             "HTTP": {"TCP_USER_TIMEOUT": 900000},
-            # The profiling duration and grace period already end the run and
-            # cancel requests still in flight. A saturated server can go
-            # minutes without completing a request or streaming a chunk, and
-            # the watchdog would read a long enough pause as a stall.
+            # The profiling duration already bounds the run.
             "RECORD": {"PROGRESS_STALL_TIMEOUT": 0},
         },
     }
