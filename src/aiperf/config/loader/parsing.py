@@ -1,11 +1,13 @@
 # SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 
+import re
 from enum import Enum
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 import orjson
+from pydantic import ValidationInfo
 
 from aiperf.common.utils import load_json_str
 from aiperf.plugin.enums import ServiceType
@@ -246,6 +248,237 @@ def parse_str_or_dict_as_tuple_list(input: Any | None) -> list[tuple[str, Any]] 
         return _parse_str_as_tuple_list(input)
 
     raise ValueError(f"User Config: {input} - must be a valid string, list, or dict")
+
+
+MAX_URL_HEADER_INDEX = 1023
+"""Upper bound for a per-URL header index when the URL count is not known."""
+
+# RFC 7230 ``token``: the characters aiohttp accepts in a header name. Used with
+# ``fullmatch``, so a trailing newline cannot slip past a ``$`` anchor.
+_HEADER_NAME_RE = re.compile(r"[!#$%&'*+\-.^_`|~0-9A-Za-z]+")
+# Characters that would split or truncate a header line.
+_HEADER_VALUE_FORBIDDEN = ("\r", "\n", "\0")
+
+
+def _url_header_value(name: str, value: Any, index: int) -> str:
+    """Render one per-URL header value as the string that goes on the wire.
+
+    Strings pass through; ints and floats are written as YAML spells them, and
+    booleans as ``true``/``false`` (not Python's ``True``). Null, lists and
+    mappings have no header spelling and are rejected. The value itself is
+    never echoed in an error, since it may be sensitive.
+    """
+    if isinstance(value, bool):
+        rendered = "true" if value else "false"
+    elif isinstance(value, str):
+        rendered = value
+    elif isinstance(value, int | float):
+        rendered = str(value)
+    else:
+        kind = "null" if value is None else type(value).__name__
+        raise ValueError(
+            f"url_headers: value of {name!r} for URL {index} is {kind}; "
+            "header values must be a string, number or boolean"
+        )
+    if any(ch in rendered for ch in _HEADER_VALUE_FORBIDDEN):
+        raise ValueError(
+            f"url_headers: value of {name!r} for URL {index} contains a CR, LF or "
+            "NUL character, which is not allowed in an HTTP header value"
+        )
+    return rendered
+
+
+def _parse_url_index(raw: Any) -> int:
+    """Parse a per-URL header index (the 0-based position in the URL list).
+
+    Only the index's type is reported on error: in the mapping form a
+    misplaced header name lands here as the key, and the entry around it holds
+    header values that may be sensitive.
+    """
+    if isinstance(raw, int) and not isinstance(raw, bool) and raw >= 0:
+        return raw
+    if isinstance(raw, str) and raw.strip().isdigit():
+        return int(raw.strip())
+    raise ValueError(
+        f"url_headers: a URL index must be a non-negative integer "
+        f"({type(raw).__name__} given); use a list of header mappings, or a "
+        "mapping of URL index to headers"
+    )
+
+
+def url_index_out_of_range_message(index: int, url_count: int) -> str:
+    """Error text for a per-URL header index past the configured URLs."""
+    return (
+        f"url_headers: URL index {index} is out of range; {url_count} URL(s) "
+        f"are configured, so valid indices are 0..{url_count - 1}."
+    )
+
+
+def _set_url_headers(
+    output: dict[int, dict[str, str]],
+    index: int,
+    headers: Any,
+    *,
+    url_count: int | None,
+    max_index: int = MAX_URL_HEADER_INDEX,
+) -> None:
+    if url_count is not None and index >= url_count:
+        raise ValueError(url_index_out_of_range_message(index, url_count=url_count))
+    if url_count is None and index > max_index:
+        raise ValueError(
+            f"User Config: URL index {index} for url_headers is above the "
+            f"maximum of {max_index}"
+        )
+    if headers is None:
+        headers = {}
+    if not isinstance(headers, dict):
+        raise ValueError(
+            f"url_headers: headers for URL {index} must be a mapping of header "
+            f"name to value, got {type(headers).__name__}"
+        )
+    target = output.setdefault(index, {})
+    for name, value in headers.items():
+        name = str(name).strip()
+        if not name:
+            raise ValueError(
+                f"url_headers: header name for URL {index} must not be empty"
+            )
+        if not _HEADER_NAME_RE.fullmatch(name):
+            raise ValueError(
+                f"url_headers: header name {name!r} for URL {index} is not a valid "
+                "HTTP header name (letters, digits and !#$%&'*+-.^_`|~ only; no "
+                "spaces or colons)"
+            )
+        rendered = _url_header_value(name, value, index)
+        # Header names are case-insensitive: a later assignment replaces an
+        # earlier one regardless of case instead of sending both.
+        for existing in [k for k in target if k.lower() == name.lower()]:
+            del target[existing]
+        target[name] = rendered
+
+
+def _merge_url_headers_item(
+    output: dict[int, dict[str, str]],
+    item: Any,
+    url_count: int | None,
+    max_index: int = MAX_URL_HEADER_INDEX,
+) -> None:
+    if isinstance(item, str) and item.lstrip().startswith(("{", "[")):
+        try:
+            item = load_json_str(item)
+        except orjson.JSONDecodeError as e:
+            # The message names the JSON error position, not the string,
+            # which may hold header values.
+            raise ValueError(f"url_headers: must be a valid JSON string ({e})") from e
+        if isinstance(item, list):
+            for index, headers in enumerate(item):
+                _set_url_headers(
+                    output,
+                    index,
+                    headers,
+                    url_count=url_count,
+                    max_index=max_index,
+                )
+            return
+    if isinstance(item, dict):
+        for raw_index, headers in item.items():
+            _set_url_headers(
+                output,
+                _parse_url_index(raw_index),
+                headers,
+                url_count=url_count,
+                max_index=max_index,
+            )
+    elif isinstance(item, str):
+        parts = item.split(":", 2)
+        if len(parts) != 3:
+            raise ValueError(
+                "url_headers: each --url-header entry must be in "
+                "'INDEX:Header:Value' format, e.g. '0:X-data-parallel-rank:0'"
+            )
+        index = _parse_url_index(parts[0])
+        _set_url_headers(
+            output,
+            index,
+            {parts[1]: parts[2].strip()},
+            url_count=url_count,
+            max_index=max_index,
+        )
+    else:
+        raise ValueError(
+            f"url_headers: got {type(item).__name__}; each entry must be an "
+            "'INDEX:Header:Value' string, a list of header mappings, or a "
+            "mapping of URL index to headers"
+        )
+
+
+def parse_url_headers(
+    input: Any,
+    url_count: int | None = None,
+    *,
+    max_index: int = MAX_URL_HEADER_INDEX,
+) -> list[dict[str, str]] | None:
+    """Parse per-URL headers into a list aligned with the URL list.
+
+    Entry ``i`` holds the headers for the ``i``-th URL; URLs without headers
+    get ``{}``. Accepts a list of header mappings (the YAML form), the
+    ``INDEX:Header:Value`` CLI form (the value may contain colons), a mapping
+    of URL index to headers, a JSON string of either, or a list of CLI
+    strings. Later entries for the same header win. Values are kept as
+    strings: unlike ``--header`` they are never coerced, so
+    ``0:X-data-parallel-rank:0`` sends ``"0"``. Header names are matched
+    case-insensitively, so a later ``x-route`` replaces an earlier ``X-Route``.
+
+    Indices are checked against ``url_count`` (when known) before any padding
+    is allocated; without it they are capped at ``max_index``. In the list form
+    a null entry means "no headers for this URL", like ``{}``.
+    """
+    if input is None:
+        return None
+    output: dict[int, dict[str, str]] = {}
+    if isinstance(input, (list, tuple)) and all(
+        isinstance(i, dict) or i is None for i in input
+    ):
+        for index, headers in enumerate(input):
+            _set_url_headers(
+                output,
+                index,
+                headers,
+                url_count=url_count,
+                max_index=max_index,
+            )
+    else:
+        for item in input if isinstance(input, (list, tuple)) else [input]:
+            _merge_url_headers_item(output, item, url_count, max_index)
+    size = max(output) + 1 if output else 0
+    return [output.get(index, {}) for index in range(size)]
+
+
+def parse_url_headers_for_urls(input: Any, info: ValidationInfo) -> Any:
+    """``parse_url_headers`` bound to the already-validated ``urls`` field.
+
+    An empty ``url_headers:`` (null) means no per-URL headers.
+    """
+    if input is None:
+        return []
+    urls = info.data.get("urls")
+    url_count = len(urls) if isinstance(urls, (list, tuple)) else None
+    return parse_url_headers(input, url_count)
+
+
+def parse_cli_url_headers(input: Any, info: ValidationInfo) -> Any:
+    """``parse_url_headers`` for ``--url-header``.
+
+    The exact URL-count check runs later in ``EndpointConfig``, where a YAML
+    ``urls`` list may still replace the CLI default, so here the index cap only
+    grows to cover the ``--url`` targets actually passed. That keeps the CLI
+    and YAML forms of one config in agreement past ``MAX_URL_HEADER_INDEX``.
+    """
+    urls = info.data.get("urls")
+    max_index = MAX_URL_HEADER_INDEX
+    if isinstance(urls, (list, tuple)):
+        max_index = max(max_index, len(urls) - 1)
+    return parse_url_headers(input, max_index=max_index)
 
 
 def print_str_or_list(input: Any) -> str:

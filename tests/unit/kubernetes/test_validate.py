@@ -651,6 +651,15 @@ class TestCredentialRedactionInValidationErrors:
                 "endpoint.apiKey",
                 id="malformed-api-key",
             ),
+            param(
+                {
+                    "urls": ["http://svc:8000"],
+                    "urlHeaders": [{"X-Tenant-Token": "SUPERSECRETTENANT"}],
+                },
+                "SUPERSECRETTENANT",
+                "credential-bearing",
+                id="credential-named-url-header",
+            ),
         ],
     )  # fmt: skip
     def test_malformed_credentials_are_not_echoed(
@@ -667,6 +676,30 @@ class TestCredentialRedactionInValidationErrors:
         assert "<redacted>" in joined
         # Diagnostics preserved: the user still learns which field is wrong.
         assert loc in joined
+
+    @pytest.mark.parametrize(
+        "url_headers",
+        [
+            param({"X-Tenant-Token": "SUPERSECRETTENANT"}, id="mapping-keyed-by-header-name"),
+            param([{"": "x", "X-Route": "SUPERSECRETTENANT"}], id="empty-header-name"),
+            param({"0": "X-Route=SUPERSECRETTENANT"}, id="headers-not-a-mapping"),
+        ],
+    )  # fmt: skip
+    def test_malformed_url_headers_are_not_echoed_in_the_error_message(
+        self, url_headers: object
+    ) -> None:
+        doc = _valid_doc()
+        doc["spec"]["benchmark"]["endpoint"] = {
+            "urls": ["http://svc:8000"],
+            "urlHeaders": url_headers,
+        }
+
+        result = validate_manifest(doc)
+
+        assert not result.passed
+        joined = "\n".join(result.errors)
+        assert "SUPERSECRETTENANT" not in joined, f"credential leaked: {joined}"
+        assert "url_headers" in joined
 
     def test_safe_error_text_scrubs_credential_siblings_of_a_missing_field(
         self,

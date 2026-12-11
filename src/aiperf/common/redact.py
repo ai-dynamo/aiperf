@@ -71,6 +71,28 @@ _SENSITIVE_HEADER_SUBSTRINGS: tuple[str, ...] = (
 )
 
 
+def is_credential_url_header_name(name: str) -> bool:
+    """Return True if a per-URL (``url_headers``) header name looks credential-bearing.
+
+    Same as :func:`is_sensitive_header_name` except that the bare ``session``
+    fragment does not count: per-URL headers exist for routing hints, and
+    session-affinity names such as ``X-Session-ID`` or ``X-Session-Affinity``
+    are the common case there. Exact names (``X-Session-Token``) and every
+    other fragment (``token``, ``auth``, ``secret``, ...) are still rejected.
+
+    Args:
+        name: Header name, any casing.
+    """
+    lowered = name.lower()
+    if lowered in _SENSITIVE_HEADER_NAMES:
+        return True
+    return any(
+        fragment in lowered
+        for fragment in _SENSITIVE_HEADER_SUBSTRINGS
+        if fragment != "session"
+    )
+
+
 def is_sensitive_header_name(name: str) -> bool:
     """Return True if a header name is treated as credential-bearing.
 
