@@ -16,10 +16,13 @@ from numpy.typing import NDArray
 
 from aiperf.analysis import sweepline as _sweepline
 from aiperf.analysis import sweepline_kv_cache as _kv_cache
+from aiperf.common.aiperf_logger import AIPerfLogger
 
 if TYPE_CHECKING:
     from aiperf.metrics.column_store import ColumnStore
     from aiperf.metrics.ragged_series import RaggedSeries
+
+_logger = AIPerfLogger(__name__)
 
 FloatArray: TypeAlias = NDArray[np.float64]
 
@@ -203,6 +206,26 @@ def _apply_record_mask(
     return masked
 
 
+def _numeric_or_nan(store: ColumnStore, tag: str, n: int) -> FloatArray:
+    """Return the first ``n`` values of ``tag``, NaN-filled when it was never recorded.
+
+    Embeddings, rankings and other endpoints that produce no tokens never record
+    ``output_sequence_length`` (and rankings no ``input_sequence_length``), so an
+    absent token column is expected here. ``ColumnStore.numeric`` would warn about
+    a likely typo for it; the sweeps only need NaN, which drops those records from
+    the token curves. The skip is logged at debug so a renamed tag still leaves a
+    trail.
+    """
+    if tag not in store.numeric_tags():
+        if n > 0:
+            _logger.debug(
+                f"Sweep curves: column '{tag}' was not recorded; "
+                "using NaN for its token curves"
+            )
+        return np.full(n, np.nan, dtype=np.float64)
+    return store.numeric(tag)[:n]
+
+
 def compute_sweep_curves(
     store: ColumnStore, mask: NDArray[np.bool_] | None = None
 ) -> _sweepline.SweepLineCurves:
@@ -221,9 +244,11 @@ def compute_sweep_curves(
     end_ns = _apply_record_mask(store.end_ns[:n], mask)
     generation_start_ns = _apply_record_mask(store.generation_start_ns[:n], mask)
     output_tokens = _apply_record_mask(
-        store.numeric("output_sequence_length")[:n], mask
+        _numeric_or_nan(store, "output_sequence_length", n), mask
     )
-    input_tokens = _apply_record_mask(store.numeric("input_sequence_length")[:n], mask)
+    input_tokens = _apply_record_mask(
+        _numeric_or_nan(store, "input_sequence_length", n), mask
+    )
 
     conc = _build_concurrency_curves(_sweepline, start_ns, end_ns, generation_start_ns)
     tput = _build_throughput_curves(
