@@ -4,8 +4,9 @@
 
 TraceLab publishes one JSONL row per LLM round. The Weka trace schema wants one
 object per *session*, carrying a per-request KV-cache block id list. This module
-groups rounds into sessions, synthesizes those block ids from TraceLab's
-engine-reported prefix decomposition, and reconstructs subagent nesting.
+groups rounds into sessions, synthesizes those block ids from each round's
+input growth and TraceLab's recorded prefix split, and reconstructs subagent
+nesting.
 
 Apart from one file-opening helper, nothing here imports aiperf: the output is
 a plain ``dict`` matching the Weka trace schema, which
@@ -140,10 +141,15 @@ def synthesize_hash_ids(
     """Rebuild a per-round KV-cache block chain from TraceLab's prefix split.
 
     TraceLab records ``input_tokens_total = prefix_tokens + newly_append_tokens``,
-    an engine-reported split of how much of this round's input was already
-    resident. That becomes block ids by keeping the first
-    ``prefix_tokens // block_size`` ids from the previous round and minting
-    fresh ids for the rest of the input.
+    where ``prefix_tokens`` is how much of the input the recording provider's
+    prompt cache served (for Claude rows it equals
+    ``claude_cache_read_input_tokens``). That is cache accounting, not content
+    identity: it drops on a TTL lapse, an eviction or a cache-breakpoint
+    placement while the conversation itself only grew. So a round whose input
+    did not shrink is treated as an append to the previous round's input, and
+    the reused span is the larger of ``prefix_tokens`` and the previous round's
+    ``input_tokens_total``. Block ids keep the first ``reused // block_size``
+    ids from the previous round and mint fresh ids for the rest of the input.
 
     ``hash_ids`` describes the request's ENTIRE input, not just its cached part,
     so the list is FLOOR(``input_tokens_total`` / ``block_size``) long: only
@@ -154,18 +160,22 @@ def synthesize_hash_ids(
     detection. The cache hit is recovered downstream by taking the longest
     common prefix against the preceding request.
 
-    Degrades correctly through context compaction: when the agent compacts, the
-    engine reports a smaller ``prefix_tokens``, the reused span shrinks, and
-    fresh ids are minted.
+    Context compaction is the case where the input shrinks: there the recorded
+    ``prefix_tokens`` is the only evidence of what survived, so it is kept, the
+    reused span shrinks, and fresh ids are minted.
 
     The minter is passed in rather than created here so that a parent and its
     nested subagents share one id namespace (see :class:`HashIdMinter`).
     """
     prev: list[int] = []
+    prev_total: int | None = None
     out: list[list[int]] = []
     for row in rows:
         total = max(int(row.get("input_tokens_total") or 0), 0)
         prefix = max(int(row.get("prefix_tokens") or 0), 0)
+        if prev_total is not None and prev_total <= total:
+            prefix = max(prefix, prev_total)
+        prev_total = total
         # Never claim more prefix than the input actually holds.
         prefix = min(prefix, total)
         n_blocks = total // block_size

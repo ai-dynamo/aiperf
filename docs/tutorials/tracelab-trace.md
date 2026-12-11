@@ -93,7 +93,7 @@ Each JSONL line is one LLM round, not one session. AIPerf groups rounds into ses
 
 - `session_id`: session this round belongs to, formatted `<provider>:<uuid>`
 - `round_index`: the corpus's own round ordering
-- `input_tokens_total`, `prefix_tokens`, `newly_append_tokens`: engine-reported input decomposition, where `input_tokens_total = prefix_tokens + newly_append_tokens`
+- `input_tokens_total`, `prefix_tokens`, `newly_append_tokens`: input size and the recording provider's prompt-cache split, where `input_tokens_total = prefix_tokens + newly_append_tokens` and `prefix_tokens` is the provider's cache read
 - `output_tokens`, `reasoning_output_tokens`: generated token counts
 - `model`, `provider`, `user`, `project`: identity fields
 - `timing_events[]`: per-event absolute ISO-8601 timestamps (`user_message`, `tool_result`, `text`, `reasoning`, `tool_call`)
@@ -117,7 +117,7 @@ Reproduced from the record:
 
 Reconstructed, because the corpus does not record it:
 
-- **KV-cache block IDs.** TraceLab carries no content hashes at all. AIPerf mints per-session virtual block IDs from the `prefix_tokens` / `newly_append_tokens` split, which reproduces the recorded prefix reuse to block granularity and degrades correctly when an agent compacts its context. Cross-session sharing is not recoverable: the corpus has no cross-session content identity.
+- **KV-cache block IDs.** TraceLab carries no content hashes at all. AIPerf mints per-session virtual block IDs from each round's input size. Because `prefix_tokens` records what the provider's cache served rather than what content was shared, a round whose input did not shrink reuses the previous round's whole input, so a provider cache miss does not replay as new content. A round whose input shrank (context compaction) reuses only its recorded `prefix_tokens`. Cross-session sharing is not recoverable: the corpus has no cross-session content identity.
 - **Subagent parent/child links.** A subagent round is filed under its own top-level `session_id` with no parent reference of any kind. AIPerf recovers the link by timing containment: a session sharing the same user and project whose entire span falls inside a spawning tool call's window is taken to be that call's subagent, and the tightest enclosing window wins. This is a containment rate, not an accuracy: the corpus has no ground truth for the join. Sessions that match no window are replayed as independent traces rather than attached to a guessed parent.
 - **`api_time`.** Derived from the span between a round's last input event and its last model-emitted event. The corpus records no server-reported latency and no TTFT, so this is a proxy with nothing to check it against.
 

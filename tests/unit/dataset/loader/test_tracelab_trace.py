@@ -200,16 +200,37 @@ class TestSynthesizeHashIds:
         assert len(second) == 6
         assert second[4:] == [5, 6]
 
+    @pytest.mark.parametrize(
+        "recorded_prefix",
+        [
+            param(0, id="provider_cache_miss"),
+            param(128, id="partial_provider_cache_hit"),
+        ],
+    )  # fmt: skip
+    def test_growing_input_reuses_the_whole_previous_input(self, recorded_prefix):
+        """``prefix_tokens`` counts provider cache reads, not shared content.
+
+        A provider cache miss (TTL lapse, eviction, breakpoint placement) on a
+        round whose input only grew must not replay as brand-new content.
+        """
+        rows = [
+            make_row(round_index=0, input_tokens=256, prefix_tokens=0),
+            make_row(round_index=1, input_tokens=384, prefix_tokens=recorded_prefix),
+        ]
+        first, second = synthesize_hash_ids(rows, 64, HashIdMinter())
+        assert second[:4] == first
+        assert second[4:] == [5, 6]
+
     def test_ids_are_unique_when_nothing_is_reused(self):
         rows = [
-            make_row(round_index=0, input_tokens=128, prefix_tokens=0),
+            make_row(round_index=0, input_tokens=256, prefix_tokens=0),
             make_row(round_index=1, input_tokens=128, prefix_tokens=0),
         ]
         first, second = synthesize_hash_ids(rows, 64, HashIdMinter())
         assert set(first).isdisjoint(second)
 
     def test_compaction_shrinks_the_reused_span(self):
-        """A smaller reported prefix means the agent compacted its context."""
+        """A shrinking input means the agent compacted its context."""
         rows = [
             make_row(round_index=0, input_tokens=640, prefix_tokens=0),
             make_row(round_index=1, input_tokens=704, prefix_tokens=640),
