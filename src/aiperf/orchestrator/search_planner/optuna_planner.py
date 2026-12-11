@@ -529,7 +529,7 @@ class OptunaSearchPlanner(SearchPlanner):
                     if pooled is not None:
                         out.append(float(pooled))
                         continue
-                    # Fall through: helper warned about missing JSONL.
+                    # Fall through: helper warned about a missing or unreadable JSONL.
             values, non_finite_dropped = self._collect_finite_values_for(
                 results, obj.metric, obj.stat
             )
