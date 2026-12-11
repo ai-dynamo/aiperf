@@ -4,6 +4,7 @@ import asyncio
 import os
 import sys
 import time
+from collections.abc import Callable
 from typing import TYPE_CHECKING, ClassVar, cast
 
 import orjson
@@ -2068,15 +2069,25 @@ class SystemController(
         """
         if self._was_cancelled:
             # SECOND Ctrl+C - Force quit immediately
-            self._print_force_quit_warning()
+            self._print_signal_notice(self._print_force_quit_warning)
             self.warning(f"Force quit requested (signal {sig})")
             await self._kill()
             return
 
         # FIRST Ctrl+C - Graceful cancel with warning
-        self._print_cancel_warning()
+        self._print_signal_notice(self._print_cancel_warning)
         self.warning(f"Graceful shutdown requested (signal {sig})")
         await self._cancel_profiling()
+
+    def _print_signal_notice(self, printer: Callable[[], None]) -> None:
+        """Print a Ctrl+C notice; an unwritable stderr (e.g. ``| tee`` killed by the same
+        Ctrl+C, which Rich turns into ``SystemExit``) must not abort cancellation."""
+        try:
+            printer()
+        except (OSError, SystemExit) as e:
+            self.warning(
+                f"Could not print the Ctrl+C notice to stderr ({e!r}); continuing"
+            )
 
     def _print_cancel_warning(self) -> None:
         """Print prominent warning panel on first Ctrl+C.

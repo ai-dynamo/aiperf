@@ -673,6 +673,54 @@ class TestSignalHandling:
         system_controller._cancel_profiling.assert_not_called()
 
     @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        "print_error",
+        [
+            param(BrokenPipeError(32, "Broken pipe"), id="broken-pipe"),
+            # Rich converts BrokenPipeError into SystemExit(1) (Console.on_broken_pipe).
+            param(SystemExit(1), id="rich-system-exit"),
+        ],
+    )
+    async def test_first_signal_cancels_even_if_stderr_is_broken(
+        self, system_controller: SystemController, print_error: BaseException
+    ):
+        """`aiperf ... | tee log` + Ctrl+C kills tee too; the notice must not abort cancellation."""
+        system_controller._cancel_profiling = AsyncMock()
+        system_controller._kill = AsyncMock()
+
+        with patch.object(
+            system_controller, "_print_cancel_warning", side_effect=print_error
+        ):
+            await system_controller._handle_signal(signal.SIGINT)
+
+        system_controller._cancel_profiling.assert_called_once()
+        system_controller._kill.assert_not_called()
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        "print_error",
+        [
+            param(BrokenPipeError(32, "Broken pipe"), id="broken-pipe"),
+            param(SystemExit(1), id="rich-system-exit"),
+        ],
+    )
+    async def test_second_signal_kills_even_if_stderr_is_broken(
+        self, system_controller: SystemController, print_error: BaseException
+    ):
+        """Force quit must still kill when the force-quit notice cannot be printed."""
+        system_controller._cancel_profiling = AsyncMock()
+        system_controller._kill = AsyncMock()
+        system_controller._was_cancelled = True
+
+        with patch.object(
+            system_controller, "_print_force_quit_warning", side_effect=print_error
+        ):
+            await system_controller._handle_signal(signal.SIGINT)
+
+        system_controller._kill.assert_called_once()
+        system_controller._cancel_profiling.assert_not_called()
+
+    @pytest.mark.asyncio
     async def test_first_signal_sets_was_cancelled_flag(
         self, system_controller: SystemController, mock_service_manager: AsyncMock
     ):
