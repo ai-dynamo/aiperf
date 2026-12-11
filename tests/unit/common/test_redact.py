@@ -4,16 +4,19 @@
 
 from shlex import quote
 from types import SimpleNamespace
+from typing import get_args
 from unittest.mock import MagicMock, patch
 
 import aiohttp
 import pytest
 from pytest import param
 
+from aiperf.cli_commands.profile import app
 from aiperf.common.models import AioHttpTraceData
 from aiperf.common.models.error_models import ErrorDetails
 from aiperf.common.models.model_endpoint_info import EndpointInfo
 from aiperf.common.redact import (
+    _CLI_SHORT_FLAGS_WITHOUT_VALUE,
     _SENSITIVE_HEADER_NAMES,
     REDACTED_VALUE,
     extract_sensitive_headers,
@@ -1864,8 +1867,6 @@ class TestCliCommandRedaction:
     def test_parsed_sensitive_header_values_absent_from_cli_command(self, header_args):
         """Every header the profile parser binds under a sensitive name must be
         hidden in cli_command, whichever argv spelling produced it."""
-        from aiperf.cli_commands.profile import app
-
         argv = ["--model", "gpt2", "--url", "http://localhost:8000", *header_args]
         _cmd, bound, _ignored = app.parse_args(argv, exit_on_error=False, verbose=False)
         headers = bound.arguments["cli_config"].headers
@@ -1891,20 +1892,23 @@ class TestCliCommandRedaction:
         assert REDACTED_VALUE not in cmd
 
     def test_short_flags_without_value_match_cli_config(self):
-        """Keep _CLI_SHORT_FLAGS_WITHOUT_VALUE in sync with the bool short
-        options of CLIConfig, otherwise -<flag>H... clusters are missed."""
-        from aiperf.common.redact import _CLI_SHORT_FLAGS_WITHOUT_VALUE
-
-        bool_shorts = {
+        """Keep _CLI_SHORT_FLAGS_WITHOUT_VALUE in sync with the short options of
+        CLIConfig that take no value (bool, optional bool or counting), otherwise
+        -<flag>H... clusters are missed."""
+        no_value_shorts = {
             name[1]
             for field in CLIConfig.model_fields.values()
-            if field.annotation is bool
             for meta in field.metadata
             if isinstance(getattr(meta, "name", None), tuple | list)
+            and (
+                field.annotation is bool
+                or bool in get_args(field.annotation)
+                or getattr(meta, "count", False)
+            )
             for name in meta.name
             if len(name) == 2 and name.startswith("-")
         }
-        assert bool_shorts == _CLI_SHORT_FLAGS_WITHOUT_VALUE
+        assert no_value_shorts == _CLI_SHORT_FLAGS_WITHOUT_VALUE
 
     def test_authorization_bearer_argv_redacted_in_cli_command(self):
         """Regression: argv with `--header Authorization:Bearer X` must be
