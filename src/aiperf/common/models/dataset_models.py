@@ -195,6 +195,16 @@ class TurnMetadata(AIPerfBaseModel):
             "without per-request timing."
         ),
     )
+    max_tokens: int | None = Field(
+        default=None,
+        ge=1,
+        description=(
+            "The turn's max_tokens: the output length the replay requests for this "
+            "turn. Trace loaders set it from the recorded output length. "
+            "AGENTIC_REPLAY's output-tokens start weighting uses it as an estimate of "
+            "how long the turn holds a lane. None for loaders without one."
+        ),
+    )
     source_trace_id: str | None = Field(
         default=None,
         description=(
@@ -497,6 +507,7 @@ class Turn(AIPerfBaseModel):
             timestamp_ms=self.timestamp,
             delay_ms=self.delay,
             api_time_ms=self.api_time_ms,
+            max_tokens=self.max_tokens,
             source_trace_id=self.source_trace_id,
             source_outer_idx=self.source_outer_idx,
             source_inner_idx=self.source_inner_idx,

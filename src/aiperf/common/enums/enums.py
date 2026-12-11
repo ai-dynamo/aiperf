@@ -265,6 +265,30 @@ class CacheBustTarget(CaseInsensitiveStrEnum):
     WARMUP_ISOLATION_FIRST_TURN = "warmup_isolation_first_turn"
 
 
+class TrajectoryStartWeighting(CaseInsensitiveStrEnum):
+    """How AGENTIC_REPLAY weights the traces it draws for the lanes a run starts with.
+
+    A run that has been going for a while has more lanes inside the traces that take longer to replay, because
+    they hold their lanes for longer. The weighting only changes which trace a starting lane draws: the start turn
+    inside the trace is always uniform. Lanes started later (recycles) always take the next trace from the dataset
+    sampler and start at its first turn, whatever the weighting.
+    """
+
+    NONE = "none"
+    """No weighting: each starting lane takes the next trace from the dataset sampler, whatever its length."""
+
+    REQUEST_COUNT = "request-count"
+    """Each starting lane draws a trace with probability proportional to its eligible start turns (about its
+    request count), with replacement: every eligible start turn of the dataset is equally likely. Exact when every
+    turn takes as long. Needs no recorded output length."""
+
+    OUTPUT_TOKENS = "output-tokens"
+    """Each starting lane draws a trace with probability proportional to the recorded output tokens of its eligible
+    start turns, with replacement. Output length stands for the time a turn holds its lane, so traces whose turns
+    generate more hold more of the starting lanes, as in a long run. Needs a recorded output length on every
+    turn."""
+
+
 class PromptCorpus(CaseInsensitiveStrEnum):
     """Corpus used for synthetic prompt text generation."""
 
