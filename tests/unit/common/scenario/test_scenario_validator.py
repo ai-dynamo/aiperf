@@ -517,6 +517,26 @@ def test_agentx_rejects_infinite_grace_period_with_stall_watchdog_off(
     assert "--benchmark-grace-period" in str(exc.value)
 
 
+def test_agentx_infinite_grace_period_with_stall_watchdog_off_not_bypassable_via_unsafe_override(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A hang risk is not a comparability trade, so --unsafe-override must not downgrade it."""
+    _set_stall_timeout_env(monkeypatch, None)
+    run = _build_run(
+        streaming=True,
+        extra={"ignore_eos": True},
+        scenario="agentx",
+        unsafe_override=True,
+    )
+    run.cfg.get_profiling_phases()[0].grace_period = float("inf")
+    with pytest.raises(ScenarioLockError) as exc:
+        apply_scenario(run)
+    assert exc.value.bypassable is False
+    assert [v.flag for v in exc.value.violations] == ["--benchmark-grace-period"]
+    assert "cannot be bypassed with --unsafe-override" in str(exc.value)
+    assert "--public-dataset" not in str(exc.value)
+
+
 def test_agentx_allows_infinite_grace_period_with_explicit_stall_timeout(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

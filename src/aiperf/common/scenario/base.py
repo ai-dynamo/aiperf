@@ -216,7 +216,8 @@ class ScenarioLockError(ValueError):
 
     By default the message suggests ``--unsafe-override``. Pass
     ``bypassable=False`` when the violations include hard locks that the
-    override cannot downgrade (e.g. AgentX on a synthetic default dataset).
+    override cannot downgrade (e.g. AgentX on a synthetic default dataset, or
+    an infinite grace period with the stall watchdog off).
     """
 
     def __init__(
@@ -234,11 +235,12 @@ class ScenarioLockError(ValueError):
                 "(run will be marked submission_valid=false)."
             )
         else:
-            hint = (
-                "These violations cannot be bypassed with --unsafe-override. "
-                "Provide --public-dataset (e.g. semianalysis_cc_traces_weka_062126) "
-                "or --hf-weka-dataset semianalysisai/cc-traces-weka-062126."
-            )
+            hint = "These violations cannot be bypassed with --unsafe-override."
+            if any(v.flag == "--input-file (loader)" for v in violations):
+                hint += (
+                    " Provide --public-dataset (e.g. semianalysis_cc_traces_weka_062126) "
+                    "or --hf-weka-dataset semianalysisai/cc-traces-weka-062126."
+                )
         super().__init__(
             f"Scenario invariants violated ({len(violations)} conflict"
             f"{'s' if len(violations) != 1 else ''}):\n  - {joined}\n"

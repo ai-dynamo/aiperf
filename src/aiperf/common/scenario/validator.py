@@ -60,6 +60,7 @@ _AGENTX_WEKA_HF_REPO = "semianalysisai/cc-traces-weka-062126"
 _WEKA_HF_LOADER = "weka_hf"
 _WEKA_TRACE_LOADER = "weka_trace"
 _MOONCAKE_TRACE_LOADER = "mooncake_trace"
+_UNBOUNDED_GRACE_FLAG = "--benchmark-grace-period"
 
 
 def apply_scenario(run: BenchmarkRun) -> ScenarioOutcome:
@@ -70,9 +71,10 @@ def apply_scenario(run: BenchmarkRun) -> ScenarioOutcome:
     default and validates each hard invariant, collecting violations. Raises
     :class:`ScenarioLockError` on a hard conflict unless ``run.cfg.unsafe_override``
     is set (which downgrades violations to warnings and stamps
-    ``submission_valid=False``). One exception: a synthetic default dataset
-    under ``require_loader`` always raises, even with ``unsafe_override``,
-    because continuing would silently build unusable 1-turn sessions.
+    ``submission_valid=False``). Exceptions: a synthetic default dataset under
+    ``require_loader`` and an infinite grace period with the stall watchdog off
+    always raise, even with ``unsafe_override`` (see
+    :func:`_non_overridable_violations`).
     The result is stored on ``run.resolved.scenario_outcome`` and also returned.
     """
     scenario_name = getattr(run.cfg, "scenario", None)
@@ -100,10 +102,11 @@ def apply_scenario(run: BenchmarkRun) -> ScenarioOutcome:
     _apply_system_idle_gap_cap(run, spec, violations, applied)
     _apply_random_seed(run, spec, applied)
 
-    # Synthetic (CLI default when no --public-dataset/--input-file) under a
-    # require_loader scenario is never a meaningful override — it silently
-    # builds 1-turn Shakespeare sessions that empty the AgentX trajectory
-    # pool. Fail hard even with --unsafe-override.
+    # Some violations are never a meaningful override: a synthetic default
+    # dataset under require_loader silently builds 1-turn Shakespeare sessions
+    # that empty the AgentX trajectory pool, and an unbounded profiling phase
+    # with the stall watchdog off can hang forever. Fail hard even with
+    # --unsafe-override.
     hard = _non_overridable_violations(run, violations)
     if hard:
         raise ScenarioLockError(violations, bypassable=False)
@@ -139,19 +142,25 @@ def _non_overridable_violations(
     run: BenchmarkRun,
     violations: list[ScenarioViolation],
 ) -> list[ScenarioViolation]:
-    """Return loader violations that ``--unsafe-override`` must not downgrade.
+    """Return violations that ``--unsafe-override`` must not downgrade.
 
     Explicit wrong loaders (e.g. ``sharegpt``) stay overridable for ablations.
     A synthetic default dataset means the user omitted a weka source entirely;
     continuing would look like a corpus load while producing unusable 1-turn
     sessions.
+
+    An infinite grace period with the stall watchdog off is a hang risk, not a
+    comparability trade: a lost credit would hold the run, and its GPUs, until
+    someone kills it. Setting the stall timeout is the supported way to keep
+    an infinite grace period, so the override has nothing legitimate to allow.
     """
     from aiperf.config.dataset import SyntheticDataset
 
+    hard = [v for v in violations if v.flag == _UNBOUNDED_GRACE_FLAG]
     dataset = run.cfg.get_default_dataset()
-    if not isinstance(dataset, SyntheticDataset):
-        return []
-    return [v for v in violations if v.flag == "--input-file (loader)"]
+    if isinstance(dataset, SyntheticDataset):
+        hard += [v for v in violations if v.flag == "--input-file (loader)"]
+    return hard
 
 
 def _is_falsy_extra_input(value: Any) -> bool:
@@ -643,7 +652,7 @@ def _apply_duration(
         if stall_watchdog_off and math.isinf(phase.grace_period or 0.0):
             violations.append(
                 ScenarioViolation(
-                    flag="--benchmark-grace-period",
+                    flag=_UNBOUNDED_GRACE_FLAG,
                     current_value=phase.grace_period,
                     required_value="finite",
                     message=(

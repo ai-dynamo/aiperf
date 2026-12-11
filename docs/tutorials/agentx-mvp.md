@@ -358,8 +358,11 @@ When you pass the scenario flag, AIPerf checks (and in some cases sets) the
 following settings before the run starts. If any of them conflict with what you
 asked for, the run errors immediately with a clear message naming the offending
 flag, unless you pass [`--unsafe-override`](#--unsafe-override), which
-downgrades conflicts to warnings and stamps `submission_valid: false`. Omitting
-a Weka dataset entirely is an error even then.
+downgrades conflicts to warnings and stamps `submission_valid: false`. Two
+conflicts are errors even then: omitting a Weka dataset entirely, and an
+infinite `--benchmark-grace-period` while the progress stall watchdog is off
+(the `agentx` preset's default; set `AIPERF_RECORD_PROGRESS_STALL_TIMEOUT` > 0
+to keep an infinite grace period).
 
 | Locked setting | What it means | Why it matters |
 |---|---|---|
@@ -696,7 +699,9 @@ A few wrinkles worth knowing:
   finishes during a grace-period drain and is included in the metrics; nothing
   *new* starts after the duration ends. The drain is bounded by
   `--benchmark-grace-period` (default 30 s, also applied when the scenario
-  fills in the default duration; `inf` waits indefinitely). Requests still in
+  fills in the default duration; `inf` waits indefinitely, and under the
+  `agentx` preset is rejected unless `AIPERF_RECORD_PROGRESS_STALL_TIMEOUT` > 0,
+  even with `--unsafe-override`). Requests still in
   flight when it expires are cancelled (logged as `Phase profiling timed out,
   cancelling all credits`), so raise it if long responses are being cut off.
 - **A context-overflow error ends that trajectory.** If the server rejects a
