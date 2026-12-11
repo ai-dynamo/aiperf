@@ -14,22 +14,31 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from aiperf.common.enums import CacheBustTarget, ConversationBranchMode, CreditPhase
+from aiperf.common.enums import (
+    CacheBustTarget,
+    ConversationBranchMode,
+    CreditPhase,
+    PrerequisiteKind,
+)
 from aiperf.common.loop_scheduler import LoopScheduler
 from aiperf.common.models import (
+    ConversationBranchInfo,
     ConversationMetadata,
     DatasetMetadata,
     ReplayTurnReference,
     TurnMetadata,
+    TurnPrerequisite,
 )
 from aiperf.common.scenario.base import TrajectoryWarmupFailedError
 from aiperf.config import BenchmarkRun
 from aiperf.credit.callback_handler import CreditCallbackHandler
 from aiperf.credit.dispatch import ChildDispatchResult, TurnAdmission
+from aiperf.credit.issuer import CreditIssuer
 from aiperf.credit.messages import CreditReturn
 from aiperf.credit.structs import Credit, TurnToSend
 from aiperf.dataset.dataset_samplers import SequentialSampler
 from aiperf.plugin.enums import DatasetSamplingStrategy, TimingMode
+from aiperf.timing.branch_orchestrator import BranchOrchestrator
 from aiperf.timing.config import CreditPhaseConfig
 from aiperf.timing.phase.progress_tracker import PhaseProgressTracker
 from aiperf.timing.replay_dependencies import (
@@ -37,7 +46,10 @@ from aiperf.timing.replay_dependencies import (
     ReplayResumeBoundary,
 )
 from aiperf.timing.session_tree import SessionTreeRegistry
-from aiperf.timing.strategies.agentic_replay import AgenticReplayStrategy
+from aiperf.timing.strategies.agentic_replay import (
+    _WARMUP_MAX_TOKENS,
+    AgenticReplayStrategy,
+)
 from aiperf.timing.trajectory_source import (
     ConversationState,
     Trajectory,
@@ -112,6 +124,7 @@ def _make_strategy(
     cfg.agentic_cache_warmup_duration_sec = cache_warmup_duration
     cfg.warmup_requests_per_lane = cache_warmup_requests_per_lane
     issuer = issuer if issuer is not None else AsyncMock()
+    issuer.cancel_paced_sends = MagicMock(return_value=0)
     issuer.replay_gate = MagicMock()
     issuer.replay_gate.completed_prefixes.return_value = ()
     issuer.replay_gate.pending_turns.return_value = ()
@@ -296,11 +309,19 @@ def test_warmup_only_overrides_max_tokens():
     warmup_session = warmup_source.session_for(trajectory)
     profiling_session = profiling_source.session_for(trajectory)
 
-    assert warmup._build_turn_for_session(warmup_session, 0).max_tokens_override == 1
+    assert (
+        warmup._build_turn_for_session(warmup_session, 0).max_tokens_override
+        == _WARMUP_MAX_TOKENS
+    )
     assert (
         profiling._build_turn_for_session(profiling_session, 1).max_tokens_override
         is None
     )
+
+
+def test_warmup_max_tokens_is_ten():
+    """The one place that states the value; other tests reference the constant."""
+    assert _WARMUP_MAX_TOKENS == 10
 
 
 # WARMUP phase
@@ -344,9 +365,9 @@ async def test_cache_warmup_starts_after_baseline_and_removes_idle_delay():
 
     pressure = issuer.issue_credit.await_args_list[1].args[0]
     assert pressure.turn_index == 2
-    assert pressure.max_tokens_override == 1
+    assert pressure.max_tokens_override == _WARMUP_MAX_TOKENS
     assert pressure.is_session_start is False
-    issuer.set_max_tokens_override.assert_called_once_with(1)
+    issuer.set_max_tokens_override.assert_called_once_with(_WARMUP_MAX_TOKENS)
     scheduler.schedule_later.assert_called_once()
     assert scheduler.schedule_later.call_args.args[0] == 600.0
 
@@ -686,8 +707,8 @@ async def test_count_cache_warmup_starts_without_duration_timer():
 
     pressure = issuer.issue_credit.await_args_list[1].args[0]
     assert pressure.turn_index == 2
-    assert pressure.max_tokens_override == 1
-    issuer.set_max_tokens_override.assert_called_once_with(1)
+    assert pressure.max_tokens_override == _WARMUP_MAX_TOKENS
+    issuer.set_max_tokens_override.assert_called_once_with(_WARMUP_MAX_TOKENS)
     scheduler.schedule_later.assert_not_called()
 
 
@@ -3785,6 +3806,305 @@ async def test_profiling_setup_logs_rootless_lane_count(caplog):
     assert any("rootless" in m and "1" in m for m in msgs), msgs
 
 
+def _burst_lane_trajectory() -> Trajectory:
+    """Lane 0: live root + one live child (primed at t*) + two children the trace
+    had not started by t* (next_turn_index=0)."""
+    return Trajectory(
+        conversation_id="trace_0",
+        start_turn_index=0,
+        snapshot=TrajectorySnapshot(
+            t_star_ms=0.0,
+            states=(
+                ConversationState(
+                    conversation_id="trace_0",
+                    x_correlation_id="lane-0-root",
+                    next_turn_index=1,
+                ),
+                ConversationState(
+                    conversation_id="trace_0",
+                    x_correlation_id="lane-0-child-live",
+                    next_turn_index=1,
+                    agent_depth=1,
+                    root_correlation_id="lane-0-root",
+                ),
+                ConversationState(
+                    conversation_id="trace_0",
+                    x_correlation_id="lane-0-child-new-a",
+                    next_turn_index=0,
+                    agent_depth=1,
+                    root_correlation_id="lane-0-root",
+                ),
+                ConversationState(
+                    conversation_id="trace_0",
+                    x_correlation_id="lane-0-child-new-b",
+                    next_turn_index=0,
+                    agent_depth=1,
+                    root_correlation_id="lane-0-root",
+                ),
+            ),
+        ),
+    )
+
+
+async def _burst_strategy(
+    *, requests_per_lane: int | None, duration: float | None = None
+) -> tuple[AgenticReplayStrategy, AsyncMock, list[tuple[str, int]]]:
+    """Strategy in the pressure stage whose mocked issuer runs admission and the
+    send pacer exactly where the real issuer does."""
+    strategy, issuer, _, _ = _make_strategy(
+        phase=CreditPhase.WARMUP,
+        trajectories=[_burst_lane_trajectory()],
+        cache_warmup_duration=duration,
+        cache_warmup_requests_per_lane=requests_per_lane,
+    )
+    issuer.set_turn_admission = MagicMock()
+    issuer.set_send_pacer = MagicMock()
+    await strategy.setup_phase()
+    strategy._baseline_correlations.update({"lane-0-root", "lane-0-child-live"})
+    strategy._baseline_warmup_turns.update(
+        {("lane-0-root", 0), ("lane-0-child-live", 0)}
+    )
+    issued: list[tuple[str, int]] = []
+
+    sends: set[asyncio.Task] = set()
+
+    async def paced_send(turn: TurnToSend) -> None:
+        await strategy._pace_burst_send(turn)
+        issued.append((turn.x_correlation_id, turn.turn_index))
+
+    async def issue(turn: TurnToSend) -> bool:
+        # Mirrors the real issuer: admission inline, the send in a task that
+        # waits for the lane slot so the caller never blocks.
+        if strategy._admit_cache_warmup_turn(turn) is TurnAdmission.ADMIT:
+            task = asyncio.ensure_future(paced_send(turn))
+            sends.add(task)
+            task.add_done_callback(sends.discard)
+        return True
+
+    strategy._test_sends = sends
+
+    issuer.issue_credit = AsyncMock(side_effect=issue)
+    issuer.dispatch_child_turn = AsyncMock(side_effect=issue)
+    strategy._accelerated_warmup_started = True
+    return strategy, issuer, issued
+
+
+def _warmup_return(x_correlation_id: str, turn_index: int, *, depth: int = 0) -> Credit:
+    return _make_credit(
+        conversation_id="trace_0",
+        x_correlation_id=x_correlation_id,
+        turn_index=turn_index,
+        num_turns=4,
+        phase=CreditPhase.WARMUP,
+        agent_depth=depth,
+        root_correlation_id=None if depth == 0 else "lane-0-root",
+    )
+
+
+def _lane_slots_held(strategy: AgenticReplayStrategy, lane: int) -> int:
+    """Lane slots held by sent, unreturned pressure turns."""
+    return sum(1 for held in strategy._burst_slot_lane.values() if held == lane)
+
+
+def _assert_lane_slots_full(
+    strategy: AgenticReplayStrategy, lane: int, cap: int
+) -> None:
+    """Every one of the lane's ``cap`` slots is held and none is free."""
+    assert _lane_slots_held(strategy, lane) == cap
+    assert strategy._burst_sem_by_lane[lane].locked()
+
+
+async def _return_credit(strategy: AgenticReplayStrategy, credit: Credit) -> None:
+    """Deliver a warmup return the way the callback handler does."""
+    strategy.observe_credit_return(credit)
+    await strategy._handle_accelerated_warmup_return(credit)
+
+
+@pytest.mark.asyncio
+async def test_cache_pressure_admits_every_state_at_once_and_paces_sends():
+    strategy, _, issued = await _burst_strategy(requests_per_lane=10)
+    trajectory = strategy.conversation_source.trajectories[0]
+
+    await strategy._dispatch_accelerated_trajectory(trajectory, 0)
+    for _ in range(3):
+        await asyncio.sleep(0)
+    # All four first turns are admitted (quota 4 of 10) but only the two
+    # streams the trace had live at t* are sent; the other two wait for a slot.
+    assert strategy._cache_warmup_requests_by_lane[0] == 4
+    _assert_lane_slots_full(strategy, 0, cap=2)
+    assert issued == [("lane-0-root", 1), ("lane-0-child-live", 1)]
+    assert len(strategy._test_sends) == 2
+
+    await _return_credit(strategy, _warmup_return("lane-0-root", 1))
+    for _ in range(3):
+        await asyncio.sleep(0)
+    # The freed slot goes to the next waiting first turn; the root's follow-up
+    # was admitted at return time (quota 5) and now waits for a slot itself.
+    assert issued[2:] == [("lane-0-child-new-a", 0)]
+    assert strategy._cache_warmup_requests_by_lane[0] == 5
+    _assert_lane_slots_full(strategy, 0, cap=2)
+
+    await _return_credit(strategy, _warmup_return("lane-0-child-live", 1, depth=1))
+    for _ in range(3):
+        await asyncio.sleep(0)
+    assert issued[3:] == [("lane-0-child-new-b", 0)]
+    await _return_credit(strategy, _warmup_return("lane-0-child-new-a", 0, depth=1))
+    for _ in range(3):
+        await asyncio.sleep(0)
+    assert issued[4:] == [("lane-0-root", 2)]
+    for task in list(strategy._test_sends):
+        task.cancel()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "requests_per_lane, duration",
+    [
+        pytest.param(10, None, id="count_mode"),
+        pytest.param(None, 5.0, id="duration_mode"),
+    ],
+)  # fmt: skip
+async def test_cache_pressure_installs_admission_and_pacer_in_both_modes(
+    requests_per_lane: int | None, duration: float | None
+):
+    strategy, issuer, _ = await _burst_strategy(
+        requests_per_lane=requests_per_lane, duration=duration
+    )
+
+    issuer.set_turn_admission.assert_called_once_with(strategy._admit_cache_warmup_turn)
+    issuer.set_send_pacer.assert_called_once_with(
+        strategy._pace_burst_send, on_unsent=strategy._on_pressure_turn_unsent
+    )
+
+
+@pytest.mark.asyncio
+async def test_cache_pressure_duration_mode_paces_sends_without_a_quota():
+    strategy, _, issued = await _burst_strategy(requests_per_lane=None, duration=5.0)
+    trajectory = strategy.conversation_source.trajectories[0]
+
+    await strategy._dispatch_accelerated_trajectory(trajectory, 0)
+    for _ in range(3):
+        await asyncio.sleep(0)
+
+    # All four first turns are admitted, and only the lane's two slots send.
+    assert issued == [("lane-0-root", 1), ("lane-0-child-live", 1)]
+    assert len(strategy._test_sends) == 2
+    for task in list(strategy._test_sends):
+        task.cancel()
+
+
+@pytest.mark.asyncio
+async def test_cache_pressure_unsent_turn_frees_its_lane_slot():
+    strategy, issuer, issued = await _burst_strategy(requests_per_lane=10)
+    trajectory = strategy.conversation_source.trajectories[0]
+    on_unsent = issuer.set_send_pacer.call_args.kwargs["on_unsent"]
+
+    await strategy._dispatch_accelerated_trajectory(trajectory, 0)
+    for _ in range(3):
+        await asyncio.sleep(0)
+    assert issued == [("lane-0-root", 1), ("lane-0-child-live", 1)]
+
+    # The issuer reports a turn that took a lane slot but was never sent.
+    unsent = TurnToSend(
+        conversation_id="trace_0",
+        x_correlation_id="lane-0-root",
+        turn_index=1,
+        num_turns=4,
+    )
+    on_unsent(unsent)
+    on_unsent(unsent)
+    for _ in range(3):
+        await asyncio.sleep(0)
+
+    # Exactly one slot came back: one waiting turn is sent, not two.
+    assert issued[2:] == [("lane-0-child-new-a", 0)]
+    _assert_lane_slots_full(strategy, 0, cap=2)
+    for task in list(strategy._test_sends):
+        task.cancel()
+
+
+@pytest.mark.asyncio
+async def test_cache_pressure_unsent_first_turns_reach_the_profiling_handoff():
+    strategy, issuer, issued = await _burst_strategy(
+        requests_per_lane=None, duration=5.0
+    )
+    trajectory = strategy.conversation_source.trajectories[0]
+    on_unsent = issuer.set_send_pacer.call_args.kwargs["on_unsent"]
+
+    await strategy._dispatch_accelerated_trajectory(trajectory, 0)
+    for _ in range(3):
+        await asyncio.sleep(0)
+    assert issued == [("lane-0-root", 1), ("lane-0-child-live", 1)]
+
+    # The duration ends with two first turns still queued behind the lane's
+    # slots; the issuer drops them and reports each one.
+    admitted = [
+        call.args[0]
+        for call in (
+            *issuer.issue_credit.call_args_list,
+            *issuer.dispatch_child_turn.call_args_list,
+        )
+    ]
+    queued = [turn for turn in admitted if turn.turn_index == 0]
+    assert len(queued) == 2
+    for task in list(strategy._test_sends):
+        task.cancel()
+    for turn in queued:
+        on_unsent(turn)
+
+    # Streams with no returned credit would otherwise be missing from profiling.
+    handoff = {
+        (state.x_correlation_id, state.next_turn_index)
+        for state in strategy._build_handoff_states()[0]
+    }
+    assert {("lane-0-child-new-a", 0), ("lane-0-child-new-b", 0)} <= handoff
+
+
+@pytest.mark.asyncio
+async def test_finalize_phase_cancels_paced_sends():
+    strategy, issuer, _ = await _burst_strategy(requests_per_lane=10)
+    issuer.cancel_paced_sends.return_value = 2
+
+    await strategy.finalize_phase()
+
+    issuer.cancel_paced_sends.assert_called_once_with()
+
+
+@pytest.mark.asyncio
+async def test_cache_pressure_quota_is_consumed_in_dispatch_order():
+    strategy, _, issued = await _burst_strategy(requests_per_lane=2)
+    trajectory = strategy.conversation_source.trajectories[0]
+    await strategy._dispatch_accelerated_trajectory(trajectory, 0)
+    for _ in range(3):
+        await asyncio.sleep(0)
+    # The first two states take the quota and are sent; the rest defer into
+    # the profiling handoff exactly as an all-at-once dispatch would.
+    assert issued == [("lane-0-root", 1), ("lane-0-child-live", 1)]
+    assert set(strategy._quota_handoff_turns) == {
+        ("trace_0", "lane-0-child-new-a", 0),
+        ("trace_0", "lane-0-child-new-b", 0),
+    }
+
+
+@pytest.mark.asyncio
+async def test_cache_pressure_slot_is_released_on_every_return():
+    strategy, _, issued = await _burst_strategy(requests_per_lane=10)
+    trajectory = strategy.conversation_source.trajectories[0]
+    await strategy._dispatch_accelerated_trajectory(trajectory, 0)
+    for _ in range(3):
+        await asyncio.sleep(0)
+    _assert_lane_slots_full(strategy, 0, cap=2)
+    # A return the orchestrator intercepts only reaches observe_credit_return.
+    strategy.observe_credit_return(_warmup_return("lane-0-child-live", 1, depth=1))
+    for _ in range(3):
+        await asyncio.sleep(0)
+    _assert_lane_slots_full(strategy, 0, cap=2)  # slot moved to child-new-a
+    assert issued[2:] == [("lane-0-child-new-a", 0)]
+    assert ("lane-0-child-live", 1) not in strategy._burst_slot_lane
+    for task in list(strategy._test_sends):
+        task.cancel()
+
+
 @pytest.mark.asyncio
 async def test_on_tree_drained_finite_dispatch_failure_propagates_to_replay_gate():
     """In finite replay, when a drained tree triggers root dispatch that fails
@@ -3991,3 +4311,216 @@ async def test_dispatch_finite_root_on_lane_admits_no_root_when_fatal():
     assert strategy._finite_roots[0] == "root_2"
     assert 0 not in strategy._finite_active_lanes
     issuer.issue_credit.assert_not_called()
+
+
+class _WiredPhase:
+    """One phase wired like ``PhaseRunner``: real issuer, branch orchestrator,
+    strategy and callback handler over a recording router."""
+
+    def __init__(
+        self,
+        phase: CreditPhase,
+        src: TrajectorySource,
+        *,
+        requests_per_lane: int | None = None,
+    ) -> None:
+        self.sent: list[Credit] = []
+        self.delays: list[float] = []
+        self._tasks: list[asyncio.Task[object]] = []
+        router = MagicMock()
+        router.send_credit = AsyncMock(side_effect=self._record)
+        concurrency = MagicMock()
+        concurrency.acquire_session_slot = AsyncMock(return_value=True)
+        concurrency.acquire_prefill_slot = AsyncMock(return_value=True)
+        cancellation = MagicMock()
+        cancellation.next_cancellation_delay_ns.return_value = None
+        lifecycle = MagicMock(is_complete=False)
+        lifecycle.now_ns.return_value = 0
+        stop_checker = MagicMock()
+        progress = PhaseProgressTracker(
+            CreditPhaseConfig(phase=phase, timing_mode=TimingMode.AGENTIC_REPLAY)
+        )
+        issuer = CreditIssuer(
+            phase=phase,
+            stop_checker=stop_checker,
+            progress=progress,
+            concurrency_manager=concurrency,
+            credit_router=router,
+            cancellation_policy=cancellation,
+            lifecycle=lifecycle,
+        )
+        self.orchestrator = BranchOrchestrator(
+            conversation_source=src,
+            credit_issuer=issuer,
+            allow_accelerated_warmup=phase == CreditPhase.WARMUP,
+        )
+        scheduler = MagicMock()
+        scheduler.schedule_later.side_effect = self._run_now
+        cfg = MagicMock()
+        cfg.phase = phase
+        cfg.concurrency = len(src.trajectories)
+        cfg.finite_replay = False
+        cfg.agentic_cache_warmup_duration_sec = None
+        cfg.warmup_requests_per_lane = requests_per_lane
+        self.strategy = AgenticReplayStrategy(
+            config=cfg,
+            conversation_source=src,
+            scheduler=scheduler,
+            stop_checker=stop_checker,
+            credit_issuer=issuer,
+            lifecycle=lifecycle,
+            branch_orchestrator=self.orchestrator,
+        )
+        self._handler = CreditCallbackHandler(concurrency)
+        self._handler.register_phase(
+            phase=phase,
+            progress=progress,
+            lifecycle=lifecycle,
+            stop_checker=stop_checker,
+            strategy=self.strategy,
+        )
+        self._handler.set_branch_orchestrator(self.orchestrator, phase=phase)
+
+    async def _record(self, credit: Credit) -> None:
+        self.sent.append(credit)
+
+    def _run_now(
+        self, delay: float, coro: Awaitable[object], **_kwargs: object
+    ) -> None:
+        self.delays.append(delay)
+        self._tasks.append(asyncio.create_task(coro))
+
+    async def start(self) -> None:
+        await self.strategy.setup_phase()
+        await self.strategy.execute_phase()
+        await self.settle()
+
+    async def settle(self) -> None:
+        for _ in range(5):
+            await asyncio.sleep(0)
+
+    def sent_turns(self, x_correlation_id: str) -> list[int]:
+        return [
+            c.turn_index for c in self.sent if c.x_correlation_id == x_correlation_id
+        ]
+
+    async def complete(self, conversation_id: str, turn_index: int) -> None:
+        """Return the sent credit for one turn through the callback handler."""
+        credit = next(
+            c
+            for c in self.sent
+            if (c.conversation_id, c.turn_index) == (conversation_id, turn_index)
+        )
+        await self._handler.on_credit_return("worker", CreditReturn(credit=credit))
+        await self.settle()
+
+
+def _two_gate_dataset() -> DatasetMetadata:
+    """trace_0 spawns one subagent on turn 1 (joined by turn 2) and another on
+    turn 2 (joined by turn 3); trace_1 is a plain four-turn root."""
+
+    def join(branch_id: str) -> list[TurnPrerequisite]:
+        return [TurnPrerequisite(kind=PrerequisiteKind.SPAWN_JOIN, branch_id=branch_id)]
+
+    def branch(branch_id: str, child_id: str) -> ConversationBranchInfo:
+        return ConversationBranchInfo(
+            branch_id=branch_id,
+            child_conversation_ids=[child_id],
+            mode=ConversationBranchMode.SPAWN,
+        )
+
+    def subagent(conversation_id: str, timestamp_ms: float) -> ConversationMetadata:
+        return ConversationMetadata(
+            conversation_id=conversation_id,
+            turns=[TurnMetadata(timestamp_ms=timestamp_ms)],
+            is_root=False,
+            agent_depth=1,
+            parent_conversation_id="trace_0",
+        )
+
+    return DatasetMetadata(
+        conversations=[
+            ConversationMetadata(
+                conversation_id="trace_0",
+                turns=[
+                    TurnMetadata(timestamp_ms=0.0),
+                    TurnMetadata(timestamp_ms=1000.0, branch_ids=["b0"]),
+                    TurnMetadata(
+                        timestamp_ms=5000.0,
+                        prerequisites=join("b0"),
+                        branch_ids=["b1"],
+                    ),
+                    TurnMetadata(timestamp_ms=9000.0, prerequisites=join("b1")),
+                ],
+                branches=[
+                    branch("b0", "trace_0::sa:0"),
+                    branch("b1", "trace_0::sa:1"),
+                ],
+            ),
+            subagent("trace_0::sa:0", 2000.0),
+            subagent("trace_0::sa:1", 6000.0),
+            ConversationMetadata(
+                conversation_id="trace_1",
+                turns=[TurnMetadata(timestamp_ms=1000.0 * i) for i in range(4)],
+            ),
+        ],
+        sampling_strategy=DatasetSamplingStrategy.SEQUENTIAL,
+    )
+
+
+@pytest.mark.asyncio
+async def test_quota_deferred_join_resumes_in_profiling():
+    """A join released after its lane spent the warmup quota is handed to
+    profiling as a dispatchable parent, so the lane keeps sending."""
+    src = _build_real_trajectory_source(
+        0,
+        0,
+        [
+            Trajectory(
+                conversation_id=trace_id,
+                start_turn_index=0,
+                x_correlation_id=root,
+                snapshot=TrajectorySnapshot(
+                    t_star_ms=500.0,
+                    states=(
+                        ConversationState(
+                            conversation_id=trace_id,
+                            x_correlation_id=root,
+                            next_turn_index=1,
+                        ),
+                    ),
+                ),
+            )
+            for trace_id, root in (("trace_0", "root-0"), ("trace_1", "root-1"))
+        ],
+        dataset=_two_gate_dataset(),
+    )
+
+    warmup = _WiredPhase(CreditPhase.WARMUP, src, requests_per_lane=2)
+    await warmup.start()
+    await warmup.complete("trace_0", 0)
+    await warmup.complete("trace_1", 0)
+    # Lane 0 spends its quota on root turn 1 and the subagent it spawns, while
+    # lane 1 is still under quota, so releases are not paused yet.
+    await warmup.complete("trace_0", 1)
+    await warmup.complete("trace_0::sa:0", 0)
+    assert ("trace_0", "root-0", 2) in warmup.strategy._quota_handoff_turns
+    assert warmup.orchestrator.stats.parents_suspended == 1
+    assert warmup.orchestrator.stats.parents_resumed == 0
+    await warmup.complete("trace_1", 1)
+    await warmup.complete("trace_1", 2)
+    await warmup.strategy.finalize_phase()
+
+    profiling = _WiredPhase(CreditPhase.PROFILING, src)
+    await profiling.start()
+
+    # The parent's gated turn fires once, at its recorded offset after lane 1.
+    assert profiling.sent_turns("root-0") == [2]
+    assert profiling.delays == [pytest.approx(2.0)]
+
+    # The next gate of the same parent still suspends and resumes it.
+    await profiling.complete("trace_0", 2)
+    await profiling.complete("trace_0::sa:1", 0)
+    assert profiling.sent_turns("root-0") == [2, 3]
+    assert profiling.orchestrator.stats.parents_suspended == 1
+    assert profiling.orchestrator.stats.parents_resumed == 1

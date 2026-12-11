@@ -5,16 +5,21 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from pytest import param
 
+from aiperf.common.environment import Environment
+from aiperf.common.scenario import get_scenario
 from aiperf.config.loader.parsing import (
     coerce_value,
     normalize_http_url,
     normalize_http_urls,
     parse_file,
+    parse_service_types,
     parse_str_as_numeric_dict,
     parse_str_or_dict_as_tuple_list,
     parse_str_or_list_of_positive_values,
 )
+from aiperf.plugin.enums import ServiceType
 
 
 class TestParseFile:
@@ -481,3 +486,45 @@ class TestNormalizeHttpUrl:
 
     def test_normalize_http_urls_empty_list_returns_empty(self) -> None:
         assert normalize_http_urls([]) == []
+
+
+class TestParseServiceTypes:
+    """parse_service_types accepts its own output, which Environment.defaults() re-validates."""
+
+    @pytest.mark.parametrize(
+        "value",
+        [
+            param("worker,records-manager", id="csv-string"),
+            param(["worker", "records_manager"], id="list"),
+            param({"worker", "records_manager"}, id="set"),
+            param(("worker", "records_manager"), id="tuple"),
+        ],
+    )  # fmt: skip
+    def test_parse_service_types_supported_input_returns_service_type_set(
+        self, value: Any
+    ) -> None:
+        expected = {ServiceType.WORKER, ServiceType.RECORDS_MANAGER}
+        assert parse_service_types(value) == expected
+
+    def test_parse_service_types_parsed_set_returns_same_set(self) -> None:
+        parsed = parse_service_types("worker,records-manager")
+        assert parse_service_types(parsed) == parsed
+
+    def test_parse_service_types_none_returns_none(self) -> None:
+        assert parse_service_types(None) is None
+
+    @pytest.mark.parametrize(
+        "field",
+        [
+            param("DEBUG_SERVICES", id="debug"),
+            param("TRACE_SERVICES", id="trace"),
+        ],
+    )  # fmt: skip
+    def test_environment_defaults_agentx_service_types_env_set_keeps_value(
+        self, monkeypatch: pytest.MonkeyPatch, field: str
+    ) -> None:
+        monkeypatch.setenv(f"AIPERF_DEV_{field}", "worker")
+        env = type(Environment)()
+        with env.defaults(get_scenario("agentx").environment_defaults):
+            value = getattr(env.DEV, field)
+        assert value == {ServiceType.WORKER}

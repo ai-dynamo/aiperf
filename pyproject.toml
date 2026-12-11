@@ -24,7 +24,8 @@ dependencies = [
   "aiofiles~=24.1.0",
   "aiohttp>=3.14.4,<4",
   "cyclopts>=4,<5",
-  "fastapi>=0.115,<1",
+  # Native telemetry in 0.142+ calls a positional logger API removed by OpenTelemetry 1.46.
+  "fastapi>=0.115,<0.142",
   "ffmpeg-python~=0.2.0",
   "filelock>=4.2.1", # Cross-process populate lock for the mmap dataset cache
   # datasets pulls pyarrow (its Arrow core), which has no Windows-on-ARM wheel
@@ -200,7 +201,9 @@ required-environments = [
 environments = ["python_full_version >= '3.11.5'"]
 # lighteval 0.13.0 (its latest release) pins nltk==3.9.1 exactly; lighteval main
 # already pins nltk==3.10.4. Drop this override once a lighteval release ships it.
-override-dependencies = ["nltk==3.10.4"]
+# mlflow 3.18.x (via the [mlflow] extra) caps gunicorn<27, which mlflow master still
+# does; drop the gunicorn override once an mlflow release allows gunicorn 27.
+override-dependencies = ["nltk==3.10.4", "gunicorn==27.0.0"]
 
 [tool.uv.sources]
 torch = { index = "pytorch-cpu" }

@@ -8,6 +8,7 @@ from __future__ import annotations
 import base64
 import hashlib
 import io
+import logging
 import subprocess
 import sys
 from collections.abc import Iterator
@@ -74,6 +75,12 @@ pathlib.Path(args[-1]).write_text(f"{w} {h} {frames} {args[args.index('-r') + 1]
 """
 
 
+@pytest.fixture(autouse=True)
+def _fresh_codec_memory(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Each test starts with no remembered working codec per ffmpeg binary."""
+    monkeypatch.setattr(dag_jsonl_media, "_WORKING_MP4_CODEC", {})
+
+
 @pytest.fixture
 def fake_ffmpeg(tmp_path: Path) -> Iterator[tuple[str, list[list[str]]]]:
     """Patch ``subprocess.Popen`` so ``fake_ffmpeg`` runs under this interpreter."""
@@ -90,6 +97,21 @@ def fake_ffmpeg(tmp_path: Path) -> Iterator[tuple[str, list[list[str]]]]:
 
     with patch("subprocess.Popen", side_effect=_popen):
         yield str(script), calls
+
+
+def _ffmpeg_with_encoder(encoder: str) -> str:
+    """Return the ffmpeg binary, skipping the test when it lacks ``encoder``."""
+    ff = find_ffmpeg_binary()
+    if ff is not None:
+        encoders = subprocess.run(
+            [ff, "-hide_banner", "-encoders"],
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout.split()
+        if encoder in encoders:
+            return ff
+    raise pytest.skip.Exception(f"no ffmpeg with the {encoder} encoder (found: {ff})")
 
 
 def _write_dag(tmp_path: Path, rows: list[dict]) -> Path:
@@ -252,20 +274,113 @@ class TestFfmpegPipeline:
         assert encode_cmd[encode_cmd.index("-c:v") + 1] == "libx264"
         assert "yuv4mpegpipe" in decode_cmd
 
-    def test_codec_fallback_and_stderr_tail_in_errors(
+    def test_encode_deterministic_mp4_pipes_use_explicit_pipe_urls(
+        self, fake_ffmpeg
+    ) -> None:
+        """Bare ``-`` needs the ``fd`` protocol, which the container ffmpeg omits."""
+        script, calls = fake_ffmpeg
+        encode_deterministic_mp4(DagMediaSegment.model_validate(VID), ffmpeg_bin=script)
+        encode_cmd, decode_cmd = calls
+        assert encode_cmd[encode_cmd.index("-i") + 1] == "pipe:0"
+        assert decode_cmd[-1] == "pipe:1"
+        assert "-" not in encode_cmd + decode_cmd
+
+    @pytest.mark.parametrize(
+        "failing, expected_codecs, expected_args",
+        [
+            param("libx264", ["libx264", "mpeg4"], [], id="mpeg4-fallback"),
+            param("libx264,mpeg4", ["libx264", "mpeg4", "libvpx-vp9"],
+                  ["-deadline", "realtime", "-cpu-used", "8"], id="vp9-fallback"),
+        ],
+    )  # fmt: skip
+    def test_encode_deterministic_mp4_codec_fails_falls_back_in_order(
+        self,
+        fake_ffmpeg,
+        monkeypatch: pytest.MonkeyPatch,
+        failing: str,
+        expected_codecs: list[str],
+        expected_args: list[str],
+    ) -> None:
+        script, calls = fake_ffmpeg
+        seg = DagMediaSegment.model_validate(VID)
+        monkeypatch.setenv("FAKE_FFMPEG_FAIL_CODECS", failing)
+        assert encode_deterministic_mp4(seg, ffmpeg_bin=script) == b"32 16 3 0.50"
+        encode_cmds = [c for c in calls if "-c:v" in c]
+        assert [c[c.index("-c:v") + 1] for c in encode_cmds] == expected_codecs
+        last = encode_cmds[-1]
+        assert (
+            last[last.index("yuv420p") + 1 : last.index("-movflags")] == expected_args
+        )
+
+    def test_encode_deterministic_mp4_fallback_codec_reused_for_later_clips(
+        self, fake_ffmpeg, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        script, calls = fake_ffmpeg
+        monkeypatch.setenv("FAKE_FFMPEG_FAIL_CODECS", "libx264,mpeg4")
+        for media_hash in ("clip_a", "clip_b", "clip_c"):
+            seg = DagMediaSegment.model_validate({**VID, "media_hash": media_hash})
+            encode_deterministic_mp4(seg, ffmpeg_bin=script)
+        codecs = [c[c.index("-c:v") + 1] for c in calls if "-c:v" in c]
+        assert codecs == ["libx264", "mpeg4", "libvpx-vp9", "libvpx-vp9", "libvpx-vp9"]
+
+    def test_encode_deterministic_mp4_remembered_codec_fails_falls_back_and_replaces(
         self, fake_ffmpeg, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         script, calls = fake_ffmpeg
         seg = DagMediaSegment.model_validate(VID)
-        monkeypatch.setenv("FAKE_FFMPEG_FAIL_CODECS", "libx264")
-        assert encode_deterministic_mp4(seg, ffmpeg_bin=script) == b"32 16 3 0.50"
-        assert [c[c.index("-c:v") + 1] for c in calls if "-c:v" in c] == [
-            "libx264",
-            "mpeg4",
-        ]
         monkeypatch.setenv("FAKE_FFMPEG_FAIL_CODECS", "libx264,mpeg4")
-        with pytest.raises(RuntimeError, match="(?s)mpeg4 rc=1: .*mpeg4 unavailable"):
-            encode_deterministic_mp4(seg, ffmpeg_bin=script)
+        encode_deterministic_mp4(seg, ffmpeg_bin=script)
+        calls.clear()
+        monkeypatch.setenv("FAKE_FFMPEG_FAIL_CODECS", "libvpx-vp9")
+        assert encode_deterministic_mp4(seg, ffmpeg_bin=script) == b"32 16 3 0.50"
+        codecs = [c[c.index("-c:v") + 1] for c in calls if "-c:v" in c]
+        assert codecs == ["libvpx-vp9", "libx264"]
+        assert dag_jsonl_media._WORKING_MP4_CODEC[script] == "libx264"
+
+    def test_encode_deterministic_mp4_fallback_codec_warns_once_with_reasons(
+        self,
+        fake_ffmpeg,
+        monkeypatch: pytest.MonkeyPatch,
+        caplog: pytest.LogCaptureFixture,
+    ) -> None:
+        script, _ = fake_ffmpeg
+        monkeypatch.setenv("FAKE_FFMPEG_FAIL_CODECS", "libx264,mpeg4")
+        with caplog.at_level(logging.INFO, logger=dag_jsonl_media.__name__):
+            for media_hash in ("clip_a", "clip_b"):
+                seg = DagMediaSegment.model_validate({**VID, "media_hash": media_hash})
+                encode_deterministic_mp4(seg, ffmpeg_bin=script)
+        records = [r for r in caplog.records if "encoding MP4s with" in r.message]
+        assert len(records) == 1
+        assert records[0].levelno == logging.WARNING
+        assert "libvpx-vp9" in records[0].message
+        assert "libx264 rc=1" in records[0].message
+        assert "mpeg4 unavailable" in records[0].message
+
+    def test_encode_deterministic_mp4_h264_logs_info_once(
+        self, fake_ffmpeg, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        script, _ = fake_ffmpeg
+        with caplog.at_level(logging.INFO, logger=dag_jsonl_media.__name__):
+            for media_hash in ("clip_a", "clip_b"):
+                seg = DagMediaSegment.model_validate({**VID, "media_hash": media_hash})
+                encode_deterministic_mp4(seg, ffmpeg_bin=script)
+        records = [r for r in caplog.records if "encoding MP4s with" in r.message]
+        assert [(r.levelno, "libx264" in r.message) for r in records] == [
+            (logging.INFO, True)
+        ]
+
+    def test_all_codecs_failing_reports_each_stderr_tail(
+        self, fake_ffmpeg, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        script, _ = fake_ffmpeg
+        monkeypatch.setenv("FAKE_FFMPEG_FAIL_CODECS", "libx264,mpeg4,libvpx-vp9")
+        with pytest.raises(
+            RuntimeError,
+            match="(?s)mpeg4 rc=1: .*mpeg4 unavailable.*libvpx-vp9 rc=1: .*libvpx-vp9 unavailable",
+        ):
+            encode_deterministic_mp4(
+                DagMediaSegment.model_validate(VID), ffmpeg_bin=script
+            )
 
     @pytest.mark.parametrize(
         "file_text, decode_rc, match",
@@ -336,13 +451,31 @@ class TestFfmpegPipeline:
 
     @pytest.mark.ffmpeg
     def test_real_ffmpeg_h264_roundtrip_is_deterministic(self) -> None:
-        ff = find_ffmpeg_binary()
-        if ff is None:
-            pytest.skip("ffmpeg binary not installed")
+        ff = _ffmpeg_with_encoder("libx264")
         seg = DagMediaSegment.model_validate({**VID, "width": 128, "height": 96})
         first = encode_deterministic_mp4(seg, ffmpeg_bin=ff)
         assert first == encode_deterministic_mp4(seg, ffmpeg_bin=ff)
         assert first[4:8] == b"ftyp"
+        assert b"avc1" in first
+
+    @pytest.mark.ffmpeg
+    def test_real_ffmpeg_vp9_only_roundtrip_is_deterministic(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """The container ffmpeg ships only VP9, so that path must work on its own."""
+        ff = _ffmpeg_with_encoder("libvpx-vp9")
+        monkeypatch.setattr(
+            dag_jsonl_media,
+            "_MP4_CODEC_ARGS",
+            {"libvpx-vp9": dag_jsonl_media._MP4_CODEC_ARGS["libvpx-vp9"]},
+        )
+        seg = DagMediaSegment.model_validate(
+            {**VID, "width": 640, "height": 384, "fps": 24.0, "num_frames": 16}
+        )
+        first = encode_deterministic_mp4(seg, ffmpeg_bin=ff)
+        assert first == encode_deterministic_mp4(seg, ffmpeg_bin=ff)
+        assert first[4:8] == b"ftyp"
+        assert b"vp09" in first
 
 
 class TestLoader:

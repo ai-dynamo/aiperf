@@ -14,10 +14,14 @@ from typing import TYPE_CHECKING, NamedTuple
 from aiperf.common.constants import MILLIS_PER_SECOND
 from aiperf.common.mixins import AIPerfLoggerMixin
 from aiperf.credit.structs import Credit, TurnToSend
+from aiperf.timing.strategies.child_continuation import (
+    issue_parked_child_continuation,
+)
 
 if TYPE_CHECKING:
     from aiperf.common.loop_scheduler import LoopScheduler
     from aiperf.credit.issuer import CreditIssuer
+    from aiperf.timing.branch_orchestrator import BranchOrchestrator
     from aiperf.timing.config import CreditPhaseConfig
     from aiperf.timing.conversation_source import ConversationSource
     from aiperf.timing.phase.lifecycle import PhaseLifecycle
@@ -50,6 +54,7 @@ class FixedScheduleStrategy(AIPerfLoggerMixin):
         credit_issuer: CreditIssuer,
         lifecycle: PhaseLifecycle,
         stop_checker: StopConditionChecker,
+        branch_orchestrator: BranchOrchestrator | None = None,
         **kwargs,
     ) -> None:
         """Initialize fixed schedule timing strategy with all dependencies."""
@@ -59,6 +64,7 @@ class FixedScheduleStrategy(AIPerfLoggerMixin):
         self._scheduler = scheduler
         self._credit_issuer = credit_issuer
         self._lifecycle = lifecycle
+        self._branch_orchestrator = branch_orchestrator
 
         # Computed in setup_phase
         self._absolute_schedule: list[ScheduleEntry] = []
@@ -190,18 +196,28 @@ class FixedScheduleStrategy(AIPerfLoggerMixin):
         # sticky router defers parent-entry eviction until DAG children drain
         # (dropping it premature-evicts a fork-bearing parent's later turns).
         turn = TurnToSend.from_previous_credit(credit, next_meta)
+        if turn.agent_depth > 0:
+            if self._branch_orchestrator is not None:
+                self._branch_orchestrator.park_child_turn(turn.x_correlation_id)
+            issue_turn = issue_parked_child_continuation(
+                turn,
+                credit_issuer=self._credit_issuer,
+                branch_orchestrator=self._branch_orchestrator,
+            )
+        else:
+            issue_turn = self._credit_issuer.issue_credit(turn)
 
         if next_meta.timestamp_ms is not None:
             self._scheduler.schedule_at_perf_sec(
                 self.schedule_target_perf_sec(next_meta.timestamp_ms),
-                self._credit_issuer.issue_credit(turn),
+                issue_turn,
             )
         elif next_meta.delay_ms is not None:
             self._scheduler.schedule_later(
                 next_meta.delay_ms / MILLIS_PER_SECOND,
-                self._credit_issuer.issue_credit(turn),
+                issue_turn,
             )
         else:
             self._scheduler.execute_async(
-                self._credit_issuer.issue_credit(turn),
+                issue_turn,
             )
