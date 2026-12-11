@@ -1,6 +1,7 @@
 # SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 import asyncio
+import errno
 import os
 import sys
 import time
@@ -115,6 +116,20 @@ dead before that report lands; acting on the first sighting would replace the
 real cause with "exited before registering". Counted in polls rather than wall
 time, like the heartbeat watchdog's confirmation ticks.
 """
+
+
+class _StderrNoticeConsole(Console):
+    """Console for the Ctrl+C notices on stderr.
+
+    Rich's default ``on_broken_pipe`` points ``sys.stdout`` at the null device
+    and raises ``SystemExit``, even when only stderr is broken; that would drop
+    the final summary on a healthy stdout. Raise ``BrokenPipeError`` instead and
+    leave stdout alone.
+    """
+
+    def on_broken_pipe(self) -> None:
+        self.quiet = True
+        raise BrokenPipeError(errno.EPIPE, "stderr is closed")
 
 
 class SystemController(
@@ -2098,7 +2113,7 @@ class SystemController(
         Uses stderr to ensure visibility even when stdout is redirected or
         captured by the UI.
         """
-        console = Console(file=sys.stderr, force_terminal=True)
+        console = _StderrNoticeConsole(file=sys.stderr, force_terminal=True)
         console.print()
         console.print(
             Panel(
@@ -2123,7 +2138,7 @@ class SystemController(
         Uses stderr to ensure visibility even when stdout is redirected or
         captured by the UI.
         """
-        console = Console(file=sys.stderr, force_terminal=True)
+        console = _StderrNoticeConsole(file=sys.stderr, force_terminal=True)
         console.print()
         console.print(
             Panel(
@@ -2767,7 +2782,8 @@ class SystemController(
 
                 if Environment.DEV.MODE:
                     print_developer_mode_warning()
-            except (UnicodeEncodeError, OSError) as e:
+            # Rich turns a closed stdout (e.g. `| head`) into SystemExit(1).
+            except (UnicodeEncodeError, OSError, SystemExit) as e:
                 self.error(f"Pre-shutdown reporting failed (continuing to exit): {e!r}")
             except Exception:
                 self.exception(
