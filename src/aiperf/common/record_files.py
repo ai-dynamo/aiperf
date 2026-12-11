@@ -314,15 +314,28 @@ def iter_records(path: str | Path) -> Iterator[dict[str, Any]]:
     if is_parquet_input(path):
         yield from _iter_parquet(parquet_files(path))
         return
-    with open_text_maybe_gzip(path) as f:
-        for lineno, line in enumerate(f, start=1):
+    for _, record in iter_jsonl_records_with_lines(path):
+        yield record
+
+
+def iter_jsonl_records_with_lines(
+    path: str | Path,
+) -> Iterator[tuple[int, dict[str, Any]]]:
+    """Yield physical line numbers and records from JSONL, optionally gzipped.
+
+    Blank lines are skipped without changing diagnostic coordinates.
+    Raises ValueError for invalid JSON, as :func:`iter_records` does.
+    """
+    with open_text_maybe_gzip(path) as stream:
+        for line_number, line in enumerate(stream, start=1):
             if line := line.strip():
                 try:
-                    yield orjson.loads(line)
-                except orjson.JSONDecodeError as e:
+                    record = orjson.loads(line)
+                except orjson.JSONDecodeError as error:
                     raise ValueError(
-                        f"Invalid JSON in dataset file {path} at line {lineno}: {e}"
+                        f"Invalid JSON in dataset file {path} at line {line_number}: {error}"
                     ) from None
+                yield line_number, record
 
 
 def first_record(path: str | Path) -> dict[str, Any] | None:
