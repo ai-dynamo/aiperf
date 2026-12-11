@@ -6,10 +6,11 @@ The JSON bus (``Message.to_json_bytes`` -> ``Message.from_json``) is the oracle:
 every record must decode to the same message the JSON path produced.
 """
 
-from typing import Any
+from typing import Any, get_args
 
 import msgspec
 import pytest
+from pydantic import BaseModel
 
 from aiperf.common.enums import CreditPhase, LifecycleState
 from aiperf.common.messages import HeartbeatMessage, InferenceResultsMessage, Message
@@ -22,7 +23,7 @@ from aiperf.common.models.record_models import (
     SSEMessage,
     TextResponse,
 )
-from aiperf.common.models.trace_models import AioHttpTraceData
+from aiperf.common.models.trace_models import AioHttpTraceData, BaseTraceData
 from aiperf.zmq.inference_results_wire import (
     WIRE_TAG,
     decode_inference_results,
@@ -160,6 +161,49 @@ def test_non_finite_float_becomes_none_like_json_path(value: float) -> None:
     )
     actual = _assert_matches_json_path(message)
     assert actual.record.request_info.audio_duration_seconds is None
+
+
+def _float_paths(annotation: Any, path: str, seen: set[type]) -> list[str]:
+    if annotation is float:
+        return [path]
+    if isinstance(annotation, type) and issubclass(annotation, BaseModel):
+        if annotation in seen:
+            return []
+        seen.add(annotation)
+        found: list[str] = []
+        for name, info in annotation.model_fields.items():
+            found += _float_paths(info.annotation, f"{path}.{name}", seen)
+        for name, info in annotation.model_computed_fields.items():
+            found += _float_paths(info.return_type, f"{path}.{name}", seen)
+        return found
+    return [
+        hit for arg in get_args(annotation) for hit in _float_paths(arg, path, seen)
+    ]
+
+
+def _trace_data_classes() -> list[type[BaseTraceData]]:
+    classes: list[type[BaseTraceData]] = []
+    pending: list[type[BaseTraceData]] = [BaseTraceData]
+    while pending:
+        cls = pending.pop()
+        classes.append(cls)
+        pending.extend(cls.__subclasses__())
+    return classes
+
+
+def test_trace_data_declares_no_float_fields() -> None:
+    """encode_inference_results leaves trace_data out of the non-finite scrub
+    because it holds only integer timings; a float field here would carry
+    inf/nan to the record processor where the JSON path wrote null."""
+    floats = [
+        hit
+        for cls in _trace_data_classes()
+        for hit in _float_paths(cls, cls.__name__, set())
+    ]
+    assert floats == [], (
+        f"trace_data fields typed float: {floats}. Include trace_data in the "
+        "scrub_non_finite walk in encode_inference_results, or keep these integer."
+    )
 
 
 def test_json_frame_is_rejected_by_msgpack_decoder() -> None:
