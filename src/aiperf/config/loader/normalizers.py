@@ -106,12 +106,17 @@ def _normalize_models(data: dict[str, Any]) -> None:
         data["models"] = {"items": [{"name": name} for name in models]}
 
 
-def _normalize_dataset_and_phases(data: dict[str, Any]) -> None:
+def normalize_dataset_shorthand(data: dict[str, Any]) -> None:
+    """Promote singular dataset input to a named list before path resolution."""
     if "dataset" in data and "datasets" not in data:
         ds = data.pop("dataset")
         if isinstance(ds, dict):
             ds = {"name": "default", **ds}
         data["datasets"] = [ds]
+
+
+def _normalize_dataset_and_phases(data: dict[str, Any]) -> None:
+    normalize_dataset_shorthand(data)
 
     if "phases" in data:
         phases = data["phases"]

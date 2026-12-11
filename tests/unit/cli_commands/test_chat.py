@@ -25,6 +25,7 @@ from aiperf.cli_commands.chat import (
     _settle,
 )
 from aiperf.common.exceptions import SSEResponseError
+from aiperf.transports.aiohttp_client import PoolCheckingTCPConnector
 
 
 @pytest.mark.parametrize(
@@ -304,6 +305,27 @@ async def test_chat_loop_quick_sends_one_turn(monkeypatch) -> None:
     )
     assert len(seen) == 1
     assert seen[0] == [{"role": "user", "content": "hi"}]
+
+
+@pytest.mark.asyncio
+async def test_chat_loop_session_checks_pooled_connections(monkeypatch) -> None:
+    connectors = []
+
+    async def _fake_run_turn(session, *, url, headers, model, conversation, encode):
+        connectors.append(session.connector)
+        return "reply"
+
+    monkeypatch.setattr(chat_mod, "_run_turn", _fake_run_turn)
+    await chat_mod._chat_loop(
+        model="m",
+        url="http://h/v1/chat/completions",
+        headers={},
+        system_prompt=None,
+        quick="hi",
+        no_history=False,
+        encode=lambda s: [],
+    )
+    assert isinstance(connectors[0], PoolCheckingTCPConnector)
 
 
 @pytest.mark.parametrize(

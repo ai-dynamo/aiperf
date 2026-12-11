@@ -3,14 +3,16 @@
 import asyncio
 import contextlib
 import errno
+import select
 import socket
 import time
+import weakref
 from typing import TYPE_CHECKING, Any, ClassVar
 
 import aiohttp
 from yarl import URL
 
-from aiperf.common.constants import NANOS_PER_SECOND
+from aiperf.common.constants import IS_WINDOWS, NANOS_PER_SECOND
 from aiperf.common.environment import Environment
 from aiperf.common.exceptions import ResponseBodyIncompleteError, SSEResponseError
 from aiperf.common.mixins import AIPerfLoggerMixin
@@ -22,7 +24,10 @@ from aiperf.common.models import (
     TextResponse,
 )
 from aiperf.common.monotonic_clock import process_clock
-from aiperf.transports.aiohttp_trace import create_aiohttp_trace_config
+from aiperf.transports.aiohttp_trace import (
+    create_aiohttp_trace_config,
+    start_request_trace,
+)
 from aiperf.transports.aws.eventstream import (
     EVENTSTREAM_CONTENT_TYPE,
     AwsEventStreamError,
@@ -107,6 +112,7 @@ class AioHttpClient(AIPerfLoggerMixin):
         self.collect_trace_chunks = collect_trace_chunks
         # Read by the worker's health report; see WorkerTaskStats.stream_chunks_received.
         self.stream_chunks_received = 0
+        self._trace_config = create_aiohttp_trace_config()
 
     async def close(self) -> None:
         """Close the client."""
@@ -169,13 +175,13 @@ class AioHttpClient(AIPerfLoggerMixin):
             trace_data=trace_data,
         )
 
-        # Create trace config for comprehensive timing.
+        # Start this request's trace state; the client's shared TraceConfig reads it.
         # The trace fires `on_request_sent` once `bytes_sent` reaches this size, so
         # the cancellation timer can start. Without it, multipart bodies wait until
         # the send-timeout safety net and surface as RequestSendTimeout.
         expected_request_body_size = _expected_request_body_size(data)
         collect_chunks = self.collect_trace_chunks
-        trace_config = create_aiohttp_trace_config(
+        request_trace = start_request_trace(
             record.trace_data,
             on_request_sent_event=on_request_sent,
             expected_request_body_size=expected_request_body_size,
@@ -184,7 +190,7 @@ class AioHttpClient(AIPerfLoggerMixin):
 
         try:
             # Make raw HTTP request with precise timing using aiohttp
-            # Create a new session for each request with unique trace config
+            # Create a new session for each request; they share one trace config
             # connector_owner controls whether session closes the connector:
             # - False (default): connector is shared/pooled, don't close it
             # - True: connector is owned by this request, close when done
@@ -198,7 +204,7 @@ class AioHttpClient(AIPerfLoggerMixin):
                     "Accept-Encoding",
                 ],
                 connector_owner=connector_owner,
-                trace_configs=[trace_config],
+                trace_configs=[self._trace_config],
                 trust_env=AioHttpDefaults.TRUST_ENV if trust_env is None else trust_env,
             ) as session:
                 # Session setup moved start_perf_ns past record construction; re-derive
@@ -209,7 +215,12 @@ class AioHttpClient(AIPerfLoggerMixin):
                     transport_start_callback(record.start_perf_ns)
 
                 async with session.request(
-                    method, url, data=data, headers=headers, **kwargs
+                    method,
+                    url,
+                    data=data,
+                    headers=headers,
+                    trace_request_ctx=request_trace,
+                    **kwargs,
                 ) as response:
                     record.status = response.status
 
@@ -576,6 +587,58 @@ class AioHttpClient(AIPerfLoggerMixin):
         return await self._request("GET", url, headers, **kwargs)
 
 
+def _idle_socket_has_pending_events(conn: aiohttp.connector.Connection) -> bool:
+    """Return True if an idle connection's socket is readable: the server has
+    closed it, or sent bytes no request asked for (such as a 408 before
+    closing), and the event loop has not processed that yet. Either way the
+    connection is not safe to send a request on."""
+    transport = conn.transport
+    sock = transport.get_extra_info("socket") if transport is not None else None
+    if sock is None:
+        return False
+    if IS_WINDOWS:
+        readable, _, _ = select.select([sock], [], [], 0)
+        return bool(readable)
+    poller = select.poll()
+    poller.register(sock, select.POLLIN)
+    return bool(poller.poll(0))
+
+
+class PoolCheckingTCPConnector(aiohttp.TCPConnector):
+    """A TCPConnector that does not hand out a pooled connection the server has
+    already closed or written to unasked.
+
+    A server closes a keep-alive connection once it has been idle for the
+    server's own timeout (uvicorn, vLLM, SGLang and TensorRT-LLM: 5 s). aiohttp
+    drops such a connection from its pool when the event loop processes the
+    close; on a busy loop a request can take the connection first, and the
+    server never reads it. aiohttp resends that only for idempotent methods, so
+    a POST failed with ServerDisconnectedError. Checking the socket before
+    reuse catches the close while it waits in the kernel, before anything is
+    written, as urllib3's is_connection_dropped does. A close that has not
+    reached the client when the request goes out is not caught; keeping
+    AIPERF_HTTP_KEEPALIVE_TIMEOUT below the server's idle timeout avoids it.
+    """
+
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        self._handed_out: weakref.WeakSet[Any] = weakref.WeakSet()
+
+    async def connect(self, *args: Any, **kwargs: Any) -> aiohttp.connector.Connection:
+        while True:
+            conn = await super().connect(*args, **kwargs)
+            protocol = conn.protocol
+            # A new connection is not checked, so a server that writes first
+            # cannot make this loop forever.
+            if protocol is None or protocol not in self._handed_out:
+                if protocol is not None:
+                    self._handed_out.add(protocol)
+                return conn
+            if not _idle_socket_has_pending_events(conn):
+                return conn
+            conn.close()
+
+
 def create_tcp_connector(**kwargs) -> aiohttp.TCPConnector:
     """Create a new connector with the given configuration."""
 
@@ -590,6 +653,6 @@ def create_tcp_connector(**kwargs) -> aiohttp.TCPConnector:
     default_kwargs["socket_factory"] = socket_factory
     default_kwargs.update(kwargs)
 
-    return aiohttp.TCPConnector(
+    return PoolCheckingTCPConnector(
         **default_kwargs,
     )
