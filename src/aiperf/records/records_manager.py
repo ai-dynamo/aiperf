@@ -79,6 +79,7 @@ from aiperf.common.scenario.registry import get_scenario
 from aiperf.common.types import MetricTagT
 from aiperf.common.utils import yield_to_event_loop
 from aiperf.config.comm import ZMQDualBindConfig
+from aiperf.config.dataset.truncation import end_conversation_on_truncation_enabled
 from aiperf.credit.messages import (
     CreditPhaseCompleteMessage,
     CreditPhaseProgressMessage,
@@ -1432,6 +1433,22 @@ class RecordsManager(PullClientMixin, BaseComponentService):
                 f"Processed {phase_stats.success_records} valid requests and {phase_stats.error_records} errors ({phase_stats.total_records} total)."
             )
         )
+        worker_errors = phase_stats.final_request_errors
+        if worker_errors is not None:
+            worker_errors -= self._skipped_context_overflow_counts_by_phase.get(
+                phase, 0
+            )
+        if (
+            worker_errors is not None
+            and self._records_tracker.has_complete_worker_error_counts_for_phase(phase)
+            and phase_stats.total_records == phase_stats.final_requests_completed
+            and 0 <= worker_errors < phase_stats.error_records
+        ):
+            self.info(
+                f"Error accounting: worker_errors={worker_errors:,}, "
+                f"response_processing_errors={phase_stats.error_records - worker_errors:,}, "
+                f"total_errors={phase_stats.error_records:,}."
+            )
 
         self.info("Received all records, processing now...")
         self.execute_async(
@@ -2112,7 +2129,7 @@ class RecordsManager(PullClientMixin, BaseComponentService):
         return timeslices
 
     async def _summarize_metric_record_accumulators(
-        self, phase: CreditPhase, cancelled: bool
+        self, phase: CreditPhase, cancelled: bool, *, include_timeslices: bool = True
     ) -> tuple[
         list[MetricResult], list[TimesliceResult], list[ErrorDetails], SummaryContext
     ]:
@@ -2155,6 +2172,7 @@ class RecordsManager(PullClientMixin, BaseComponentService):
             phase=phase,
             error_summary=self._error_tracker.get_error_summary_for_phase(phase),
             cancelled=cancelled,
+            include_timeslices=include_timeslices,
         )
         summaries = await asyncio.gather(
             *[
@@ -2331,6 +2349,7 @@ class RecordsManager(PullClientMixin, BaseComponentService):
                 stats.phase, phase_index=stats.phase_index
             ),
             cancelled=cancelled,
+            include_timeslices=False,
         )
 
     @staticmethod
@@ -2509,6 +2528,17 @@ class RecordsManager(PullClientMixin, BaseComponentService):
             return None, []
         return results, []
 
+    def _truncation_early_end_counts(self, stats: PhaseRecordsStats) -> dict[str, int]:
+        """Early-end counts for ProfileResults, omitted when the option is off."""
+        if not end_conversation_on_truncation_enabled(
+            self.run.cfg.get_default_dataset()
+        ):
+            return {}
+        return {
+            "conversations_ended_on_truncation": stats.sessions_ended_on_truncation,
+            "turns_skipped_on_truncation": stats.turns_skipped_on_truncation,
+        }
+
     def _create_phase_profile_result(
         self,
         *,
@@ -2567,6 +2597,7 @@ class RecordsManager(PullClientMixin, BaseComponentService):
         ) = await self._summarize_metric_record_accumulators(
             CreditPhase.WARMUP,
             self._records_tracker.was_phase_cancelled(CreditPhase.WARMUP),
+            include_timeslices=False,
         )
         if error_results:
             for error in error_results:
@@ -2806,6 +2837,7 @@ class RecordsManager(PullClientMixin, BaseComponentService):
                 context_overflow_count=self._skipped_context_overflow_counts_by_phase.get(
                     phase, 0
                 ),
+                **self._truncation_early_end_counts(phase_stats),
                 metric_duration_coverage=metric_duration_coverage,
                 runtime_submission_invalid_reasons=_profile_metric_coverage_reasons(
                     fatal_errors

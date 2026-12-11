@@ -11,6 +11,7 @@ import os
 import re
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from functools import cached_property
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -24,6 +25,11 @@ _logger = logging.getLogger(__name__)
 
 BUILTIN_TOKENIZER_NAME = "builtin"
 _BUILTIN_ENCODING = "o200k_base"
+# SentencePiece space marker, byte-level BPE space marker, literal space.
+_WORD_START_MARKERS = ("▁", "Ġ", " ")
+# A bare marker ("") or whitespace after it, as spelled in vocab pieces;
+# byte-level BPE writes newline/tab as Ċ/ĉ.
+_NOT_WORD_START_SECOND_CHARS = frozenset(["", *"▁Ġ Ċĉ\t\n\r"])
 # tiktoken encoding names that should be routed through tiktoken, not HF.
 # "gpt2" is excluded because it's also a valid HF model name.
 TIKTOKEN_ENCODING_NAMES = frozenset(
@@ -464,9 +470,6 @@ class Tokenizer:
         self._resolved_name: str | None = None
         self._call_args = {"add_special_tokens": False}
         self._encode_args = {"add_special_tokens": False}
-        # Prompt generation inserts BOS/EOS tokens as block separators
-        # (see PromptGenerator._build_token_sequence). Skipping special tokens
-        # during decode would silently strip those separators.
         self._decode_args = {"skip_special_tokens": False}
 
     def _require_init(self) -> None:
@@ -849,18 +852,61 @@ class Tokenizer:
         self._require_init()
         return self._tokenizer.eos_token_id
 
-    @property
+    @cached_property
     def block_separation_token_id(self) -> int | None:
-        """
-        Returns BOS, EOS, or None if none are available.
+        """Return a single ordinary newline token, or None if unavailable.
+
+        BOS/EOS spellings can expand into multiple tokens when a server encodes
+        them as ordinary chat content rather than recognizing special tokens.
+        Double-newline tokens can split when followed by text.
         """
         self._require_init()
 
-        if self.bos_token_id is not None:
-            return self.bos_token_id
-        if self.eos_token_id is not None:
-            return self.eos_token_id
+        tokens = self.encode("\n")
+        if (
+            len(tokens) == 1
+            and tokens[0] not in self.all_special_ids
+            and self.decode(tokens) == "\n"
+        ):
+            return tokens[0]
         return None
+
+    @cached_property
+    def word_start_token_ids(self) -> frozenset[int] | None:
+        """Return IDs of tokens that begin a new word, or None if unknown.
+
+        A word-start token carries a leading space: the SentencePiece ``▁``
+        marker, the byte-level BPE ``Ġ`` marker, or a literal space byte for
+        tiktoken. Hash blocks that start on one re-encode to the same tokens
+        after decoding.
+
+        For vocab-based tokenizers the marker must also be followed by a
+        non-whitespace character. A bare marker or a whitespace run (``▁▁``,
+        ``ĠĊ``) merges with whitespace at the end of the previous block when
+        re-encoded, and SentencePiece decoders strip one of its spaces at the
+        start of a prompt.
+
+        Returns None when the tokenizer cannot list its vocabulary
+        (``PreTrainedTokenizerBase.get_vocab`` raises ``NotImplementedError``
+        unless a subclass overrides it), so hash blocks keep their drawn start.
+        """
+        self._require_init()
+        if isinstance(self._tokenizer, _TiktokenAdapter):
+            ranks = _tiktoken_internal(self._tokenizer._encoding, "_mergeable_ranks")
+            ids = {id_ for piece, id_ in ranks.items() if piece[:1] == b" "}
+        else:
+            try:
+                vocab = self._tokenizer.get_vocab()
+            except NotImplementedError:
+                return None
+            ids = {
+                id_
+                for piece, id_ in vocab.items()
+                if isinstance(piece, str)
+                and piece[:1] in _WORD_START_MARKERS
+                and piece[1:2] not in _NOT_WORD_START_SECOND_CHARS
+            }
+        return frozenset(ids) or None
 
     @property
     def vocab_size(self) -> int:

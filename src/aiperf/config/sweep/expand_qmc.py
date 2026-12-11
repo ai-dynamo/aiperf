@@ -71,6 +71,11 @@ def expand_qmc_sweep(
     from aiperf.config.sweep.expand import (
         _promote_prompt_shorthand_means,
         _set_nested_value,
+        _validate_dataset_path_collisions,
+    )
+
+    _validate_dataset_path_collisions(
+        data.get("benchmark"), (dim.path for dim in dimensions)
     )
 
     if sweep_type == "sobol" and samples & (samples - 1) != 0:
@@ -113,7 +118,7 @@ def expand_qmc_sweep(
         variant = copy.deepcopy(base)
         body = variant.setdefault("benchmark", {})
         _promote_prompt_shorthand_means(body, values)
-        for path, value in values.items():
+        for path, value in sorted(values.items()):
             # Mirror the grid-sweep convention: dotted paths are body-rooted
             # under `benchmark:`. The single envelope-level escape is
             # `variables.<name>`, which writes into the root `variables:`
@@ -125,6 +130,7 @@ def expand_qmc_sweep(
                 _set_nested_value(variant, path, value)
             else:
                 _set_nested_value(body, path, value)
+            _validate_dataset_path_collisions(body, values, changed_path=path)
         if label_format == "kv":
             label = ", ".join(f"{k}={v}" for k, v in values.items())
         else:

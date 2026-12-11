@@ -67,6 +67,8 @@ aiperf profile --config benchmark.yaml
 
 Note the two `500`s map to different things. The CLI's `--request-count 500` is the *stop condition* — keep firing until 500 requests complete — and corresponds to `phases.profiling.requests: 500`. The `dataset.entries: 500` is the *dataset size* — how many unique synthetic prompts to generate up front — and has no CLI shorthand; it's recycled across requests if the phase runs longer than the dataset. They happen to share a value here but tune independently.
 
+A YAML phase needs an explicit stop condition: `requests`, `duration`, or `sessions`. To run every conversation in a fixed dataset exactly once (for example a SPEED-Bench category), set `sessions: all`; AIPerf resolves it at run time to the number of root conversations the dataset loaded (DAG fork/spawn children run inside their root's session). A full pass needs sampling without replacement, so it is rejected when the dataset sets `sampling: random`, and it is not supported on `user_centric` phases.
+
 What you gain over the flag form:
 
 - **It's all in one place** and you can comment it. No more lost shell history.
@@ -407,21 +409,38 @@ The `parameters:` keys are dot-paths into the `benchmark:` body. For phase lists
 - `phases.profiling.rate` → the phase named `profiling`, or the unique profiling-kind phase when unambiguous
 - `datasets.default.prompts.isl` → the dataset named `default` (the singular `dataset:` shorthand auto-names it `default`)
 
-The same named paths work with the singular `dataset:`, single mapping-shaped
-`phases:`, and top-level `warmup:`/`profiling:` forms. For example,
-`phases.warmup.concurrency` targets the top-level `warmup:` block. Flat `phases:`
-mappings also retain direct nested paths such as `phases.concurrency_ramp.duration`.
-Jinja expressions can keep referencing the shorthand fields; for example,
-`{{ dataset.entries }}` still refers to the sole dataset.
-For synthetic `dataset:` inputs that use top-level `isl` or `osl`, canonical
-`datasets.default.prompts.*` sweep paths update that shorthand so references such
-as `{{ dataset.isl }}` see each swept value. Explicit `prompts` fields take
-precedence; distribution fields omitted there inherit their top-level shorthand.
-A `.mean` sweep replaces a numeric shorthand with a distribution at the same raw
-field, so `{{ dataset.isl.mean | default(dataset.isl) }}` sees the varied mean.
-For grid, zip, and QMC sweeps, the mean is promoted before sibling distribution
-fields such as `.max` or `.stddev` are assigned, so the shorthand Jinja reference
-sees the varied mean regardless of field ordering.
+Dataset sweep paths work with both `dataset:` and `datasets:`. If the singular
+dataset has an explicit `name`, use that name in the path, for example
+`datasets.eval.prompts.isl` for `dataset: {name: eval, ...}`.
+Sobol and Latin hypercube sweeps can combine singular `dataset.*` paths with
+named `datasets.<name>.*` paths in either dimension order. With a `datasets:`
+base containing exactly one entry, `dataset.*` paths target that entry,
+regardless of its name. With multiple datasets, use `datasets.<name>.*` paths;
+singular paths raise an error instead of choosing a dataset implicitly.
+Do not sweep both spellings of the same field, such as `dataset.prompts.osl`
+and `datasets.eval.prompts.osl` for a sole dataset named `eval`; expansion
+rejects these duplicate targets. Mapping-valued overrides are copied for each
+variation, so later child-path overrides cannot change earlier variations or
+the authored parameter values.
+Duplicate-target checks follow dataset renames within each variation, including
+names supplied by whole-dataset overrides. A name change cannot make two paths
+silently overwrite the same field; mixed paths to distinct fields remain valid.
+Scenario overrides using `datasets:` also merge into a singular `dataset:`
+base by dataset name, preserving settings that the scenario does not override.
+
+Named phase paths also work with single mapping-shaped `phases:` and top-level
+`warmup:`/`profiling:` blocks. For example, `phases.warmup.concurrency` targets
+the top-level `warmup:` block. Flat `phases:` mappings support direct nested
+paths such as `phases.concurrency_ramp.duration`.
+
+Jinja templates can reference the authored shorthand fields, such as
+`{{ dataset.entries }}` for a singular dataset. For synthetic datasets with
+top-level `isl` or `osl`, a sweep targeting the corresponding `prompts` field
+updates the shorthand when it supplies the value. Explicit `prompts` fields
+take precedence, and omitted distribution fields inherit from the shorthand.
+A `.mean` sweep replaces a numeric shorthand with a distribution at the same
+field. Jinja can read the varied mean as `{{ dataset.isl.mean | default(dataset.isl) }}`,
+regardless of the ordering of sibling distribution fields in the sweep.
 
 The 12 most-swept phase fields also have bare-name sugar: `concurrency`, `prefill_concurrency`, `rate`, `requests`, `duration`, `sessions`, `users`, `smoothness`, `grace_period`, `concurrency_ramp`, `prefill_ramp`, `rate_ramp`. Each expands to `phases.profiling.<name>` and must still resolve unambiguously. The two forms are equivalent — see [Bare-Name Aliases](sweeps.md#bare-name-aliases-for-common-phase-fields).
 

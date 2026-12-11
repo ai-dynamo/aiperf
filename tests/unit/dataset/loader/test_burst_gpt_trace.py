@@ -7,7 +7,9 @@ from unittest.mock import Mock
 
 import pytest
 from pydantic import ValidationError
+from pytest import param
 
+from aiperf.common.exceptions import DatasetLoaderError
 from aiperf.config.flags.cli_config import CLIConfig
 from aiperf.dataset.loader.burst_gpt import BurstGPTTraceDatasetLoader
 from aiperf.dataset.loader.models import BurstGPTTrace
@@ -153,6 +155,16 @@ class TestLoadDataset:
         trace = next(iter(data.values()))[0]
         assert trace.timestamp == 1500.0
 
+    def test_finite_negative_timestamp_is_preserved(self, tmp_path: Path) -> None:
+        path = _make_csv_file([_make_row(timestamp="-0.5")], tmp_path)
+        loader = _make_loader(path)
+        loader.warning = Mock()
+
+        trace = next(iter(loader.load_dataset().values()))[0]
+
+        assert trace.timestamp == -500.0
+        loader.warning.assert_not_called()
+
     def test_loads_token_counts(self, tmp_path: Path) -> None:
         rows = [_make_row("0.1", "300", "75")]
         path = _make_csv_file(rows, tmp_path)
@@ -162,6 +174,93 @@ class TestLoadDataset:
         trace = next(iter(data.values()))[0]
         assert trace.input_length == 300
         assert trace.output_length == 75
+
+    @pytest.mark.parametrize(
+        "column,value,reason",
+        [
+            param("Timestamp", "", "Timestamp must be a number", id="empty_timestamp"),
+            param("Timestamp", "not_a_timestamp", "Timestamp must be a number", id="bad_timestamp"),
+            param("Timestamp", "nan", "Timestamp must be finite after conversion to milliseconds", id="nan_timestamp"),
+            param("Timestamp", "inf", "Timestamp must be finite after conversion to milliseconds", id="infinite_timestamp"),
+            param("Timestamp", "1e308", "Timestamp must be finite after conversion to milliseconds", id="overflow_milliseconds"),
+            param("Request tokens", "", "Request tokens must be an integer", id="empty_input"),
+            param("Request tokens", "bad_input_value", "Request tokens must be an integer", id="bad_input"),
+            param("Request tokens", "0", "Request tokens must be positive", id="zero_input"),
+            param("Request tokens", "-1", "Request tokens must be positive", id="negative_input"),
+            param("Response tokens", "", "Response tokens must be an integer", id="empty_output"),
+            param("Response tokens", "nan", "Response tokens must be an integer", id="bad_output"),
+            param("Response tokens", "-1", "Response tokens must be non-negative", id="negative_output"),
+        ],
+    )  # fmt: skip
+    def test_invalid_row_warns_with_line_and_reason_and_keeps_valid_rows(
+        self, tmp_path: Path, column: str, value: str, reason: str
+    ) -> None:
+        invalid_row = _make_row("0.2")
+        invalid_row[column] = value
+        path = _make_csv_file(
+            [_make_row("0.1"), invalid_row, _make_row("0.3")], tmp_path
+        )
+        loader = _make_loader(path)
+        loader.warning = Mock()
+
+        conversations = loader.convert_to_conversations(loader.load_dataset())
+
+        assert len(conversations) == 2
+        loader.warning.assert_any_call(f"Skipping BurstGPT row at CSV line 3: {reason}")
+        loader.warning.assert_any_call(
+            "Skipped invalid BurstGPT rows: skipped_rows=1, detailed_rows=1, suppressed_rows=0"
+        )
+        assert loader.warning.call_count == 2
+
+    def test_missing_csv_cell_warns_with_line_and_reason(self, tmp_path: Path) -> None:
+        path = tmp_path / "short.csv"
+        path.write_text(
+            "Timestamp,Request tokens,Response tokens\n"
+            "0.1,100,40\n"
+            "0.2,100\n"
+            "0.3,100,40\n"
+        )
+        loader = _make_loader(str(path))
+        loader.warning = Mock()
+
+        assert len(loader.convert_to_conversations(loader.load_dataset())) == 2
+        loader.warning.assert_any_call(
+            "Skipping BurstGPT row at CSV line 3: Response tokens must be an integer"
+        )
+        assert loader.warning.call_count == 2
+
+    @pytest.mark.parametrize("invalid_count", [1, 10, 11, 100])
+    def test_invalid_row_warnings_are_bounded_and_summarized(
+        self, tmp_path: Path, invalid_count: int
+    ) -> None:
+        invalid = _make_row()
+        invalid["Response tokens"] = "private-malformed-cell"
+        loader = _make_loader(
+            _make_csv_file([invalid] * invalid_count + [_make_row()], tmp_path)
+        )
+        loader.warning = Mock()
+
+        assert len(loader.load_dataset()) == 1
+
+        details = min(10, invalid_count)
+        assert loader.warning.call_count == details + 1
+        loader.warning.assert_any_call(
+            "Skipped invalid BurstGPT rows: "
+            f"skipped_rows={invalid_count}, detailed_rows={details}, "
+            f"suppressed_rows={invalid_count - details}"
+        )
+        messages = [call.args[0] for call in loader.warning.call_args_list]
+        assert all("private-malformed-cell" not in message for message in messages)
+        for index in range(details):
+            assert f"CSV line {index + 2}:" in messages[index]
+
+    @pytest.mark.parametrize("rows", [[], [_make_row(response_tokens="-1")] * 12])
+    def test_no_replayable_rows_raise_clear_error(
+        self, tmp_path: Path, rows: list[dict]
+    ) -> None:
+        loader = _make_loader(_make_csv_file(rows, tmp_path))
+        with pytest.raises(DatasetLoaderError, match="No replayable BurstGPT rows"):
+            loader.load_dataset()
 
     def test_skips_rows_with_bad_timestamp(self, tmp_path: Path) -> None:
         path = tmp_path / "bad.csv"
@@ -251,3 +350,59 @@ class TestMaxOslCapApplied:
         osls = [t.output_length for traces in data.values() for t in traces]
         assert osls == [30]
         assert loader._capped_max_osl == 0
+
+
+class TestFailedRows:
+    """The upstream BurstGPT files with failures record failed requests as
+    Response tokens = 0. Turn.max_tokens requires >= 1, so those rows must be
+    floored to 1 instead of failing conversation building."""
+
+    def test_zero_response_tokens_floored_to_one(self, tmp_path: Path) -> None:
+        rows = [_make_row("0.1", "100", "40"), _make_row("0.2", "50", "0")]
+        path = _make_csv_file(rows, tmp_path)
+        loader = _make_loader(path)
+        data = loader.load_dataset()
+
+        osls = sorted(t.output_length for traces in data.values() for t in traces)
+        assert osls == [1, 40]
+        assert loader._floored_zero_osl == 1
+
+    def test_zero_response_tokens_convert_to_conversations(
+        self, tmp_path: Path
+    ) -> None:
+        rows = [_make_row("0.1", "100", "40"), _make_row("0.2", "50", "0")]
+        path = _make_csv_file(rows, tmp_path)
+        loader = _make_loader(path)
+        conversations = loader.convert_to_conversations(loader.load_dataset())
+
+        max_tokens = sorted(
+            turn.max_tokens for conv in conversations for turn in conv.turns
+        )
+        assert max_tokens == [1, 40]
+
+    def test_filtered_zero_rows_not_counted(self, tmp_path: Path) -> None:
+        rows = [_make_row("0.1", "100", "40"), _make_row("5", "50", "0")]
+        path = _make_csv_file(rows, tmp_path)
+        loader = _make_loader(path)
+        loader._start_offset = 0
+        loader._end_offset = 1000
+        data = loader.load_dataset()
+
+        assert len(data) == 1
+        assert loader._floored_zero_osl == 0
+
+
+class TestEverythingFiltered:
+    def test_offset_window_excluding_every_row_raises(self, tmp_path: Path) -> None:
+        path = _make_csv_file([_make_row("5", "100", "40")], tmp_path)
+        loader = _make_loader(path)
+        loader._start_offset = 0
+        loader._end_offset = 1000
+        with pytest.raises(DatasetLoaderError, match="offset window"):
+            loader.load_dataset()
+
+    def test_empty_file_raises_clear_error(self, tmp_path: Path) -> None:
+        path = _make_csv_file([], tmp_path)
+        loader = _make_loader(path)
+        with pytest.raises(DatasetLoaderError, match="No replayable BurstGPT rows"):
+            loader.load_dataset()

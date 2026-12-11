@@ -46,6 +46,8 @@ Mooncake provides a specification and sample datasets for [trace replay](https:/
 
 Mooncake traces use a JSONL file where each line represents a request with timing information.
 
+Mooncake and Bailian traces may also be parquet files or directories of parquet shards (see [Parquet Datasets](../tutorials/remote-datasets.md#parquet-datasets)).
+
 Required fields for trace replay:
 - `timestamp`: Request arrival time in milliseconds
 - `input_length`: Number of input tokens
@@ -92,9 +94,15 @@ The `--fixed-schedule` flag tells AIPerf to send requests at the exact timestamp
 
 ### Automatic Fixed-Schedule Promotion
 
-When you supply a trace dataset (`--custom-dataset-type mooncake_trace`, `bailian_trace`, `burst_gpt_trace`, ...) and the file's first record carries a `timestamp` field, AIPerf automatically switches the profiling phase to fixed-schedule mode and fills `--request-count` from the number of trace entries. You can pass `--fixed-schedule` explicitly for clarity, but it's no longer required.
+When you supply a trace dataset (`--custom-dataset-type mooncake_trace`, `bailian_trace`, `burst_gpt_trace`, ...) and the file's first record carries a `timestamp` field, AIPerf automatically switches the profiling phase to fixed-schedule mode. You can pass `--fixed-schedule` explicitly for clarity, but it's no longer required.
 
-`weka_trace` is recognized by type rather than by probing: its timing lives at `requests[].t` and it is normally given as a *directory*, so neither is visible to a first-record probe. It also skips the `--request-count` autofill, because a weka trace is one JSON object per file — counting lines would measure formatting rather than workload. The real total comes from the dataset at run time.
+`weka_trace` is recognized by type rather than by probing: its timing lives at `requests[].t` and it is normally given as a *directory*, so neither is visible to a first-record probe.
+
+For every fixed-schedule dataset, the default request total comes from the loaded, filtered HTTP request metadata, including each DAG child instance and excluding virtual `no_request` turns. A shared SPAWN template contributes its requests once per invocation, including its descendants. It is not a raw file-entry or line count. An explicit `--request-count` instead caps requests actually sent across roots and children. Virtual turns marked `no_request` send no HTTP request and do not consume this explicit wire-request cap. A request cap can stop replay before every loaded turn is sent.
+
+The exported `input_config` preserves the resolved input: `phases.profiling.requests` is `null` when the request limit was omitted, and contains the explicit limit when supplied. Observed successful and errored requests are reported by the export's `request_count` and `error_request_count` metrics; the loaded dataset determines the runtime total. Plot metadata uses observed successful plus errored requests when the input has no request bound.
+
+BurstGPT rows with invalid timestamps, invalid token counts, non-positive request tokens, or negative response tokens are skipped. Recorded failed requests with zero response tokens retain their arrival and replay with one output token. At most ten warnings identify their CSV lines and validation reasons, followed by one summary of all invalid rows and suppressed warnings. A file with no replayable rows fails before any benchmark request is sent.
 
 Several other formats also carry timing somewhere a first-record probe cannot see — `sagemaker_data_capture` nests it under `eventMetadata`, `burst_gpt_trace` enforces a `Timestamp` column, and `tracelab` derives a submission time per round from `timing_events[]`. Fixed-schedule **validation** accepts all of these by type, so `--fixed-schedule` works with them. Auto-promotion does not yet cover them, so for those formats pass `--fixed-schedule` explicitly.
 

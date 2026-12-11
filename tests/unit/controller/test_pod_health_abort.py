@@ -10,12 +10,16 @@ profiling when the pod-failure threshold is breached mid-run.
 
 import asyncio
 import contextlib
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
 from aiperf.common.enums import SystemState
-from aiperf.common.exceptions import LifecycleOperationError, ServiceProcessDiedError
+from aiperf.common.exceptions import (
+    AIPerfError,
+    LifecycleOperationError,
+    ServiceProcessDiedError,
+)
 from aiperf.controller.protocols import KubernetesServiceManagerProtocol
 from aiperf.controller.system_controller import SystemController
 from aiperf.credit.messages import CreditsCompleteMessage
@@ -83,6 +87,7 @@ async def test_pod_failure_abort_event_cancels_profiling(
     event = asyncio.Event()
     mock_service_manager.pod_failure_abort_event = event
     mock_service_manager.pod_failure_abort_reason = "2/2 worker pods failed"
+    system_controller._system_state = SystemState.PROFILING
     system_controller._cancel_profiling = AsyncMock()
 
     watcher = asyncio.ensure_future(system_controller._watch_pod_failure_abort())
@@ -91,6 +96,64 @@ async def test_pod_failure_abort_event_cancels_profiling(
     await watcher
 
     system_controller._cancel_profiling.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_pod_failure_unwinds_pending_profile_start_before_teardown(
+    system_controller: SystemController,
+    mock_service_manager: AsyncMock,
+) -> None:
+    """A pod breach while PROFILE_START is pending belongs to startup's owner."""
+    event = mock_service_manager.pod_failure_abort_event
+    reason = "2/2 worker pods failed during PROFILE_START"
+    mock_service_manager.pod_failure_abort_reason = reason
+    system_controller._is_kubernetes = MagicMock(return_value=True)
+    system_controller._profile_configure_all_services = AsyncMock(return_value=set())
+    system_controller._verify_pods_healthy = AsyncMock()
+    system_controller._wait_for_dispatchable_worker_pods = AsyncMock()
+    entered = asyncio.Event()
+    unwound = asyncio.Event()
+
+    async def cancel_after_unwind(*, stop_on_complete: bool) -> None:
+        assert not stop_on_complete
+        assert unwound.is_set()
+        assert system_controller._service_startup_task is None
+        assert asyncio.current_task() is startup
+
+    system_controller._cancel_profiling = AsyncMock(side_effect=cancel_after_unwind)
+
+    async def blocked_profile_start() -> None:
+        entered.set()
+        try:
+            await asyncio.Event().wait()
+        finally:
+            unwound.set()
+
+    system_controller._start_profiling_all_services = blocked_profile_start
+    startup = asyncio.create_task(system_controller._start_services())
+    try:
+        await asyncio.wait_for(entered.wait(), timeout=20)
+        assert system_controller._pod_failure_watcher_task is not None
+        event.set()
+        with pytest.raises(AIPerfError, match=reason):
+            await asyncio.wait_for(startup, timeout=20)
+        assert unwound.is_set()
+        assert system_controller._service_startup_task is None
+        assert system_controller._startup_abort_reason == reason
+        system_controller._cancel_profiling.assert_awaited_once()
+        assert any(
+            reason in error.error_details.message
+            for error in system_controller._exit_errors
+        )
+        system_controller.stop.assert_not_awaited()
+    finally:
+        startup.cancel()
+        system_controller._disarm_pod_failure_watcher()
+        await asyncio.gather(
+            startup,
+            system_controller._pod_failure_watcher_task,
+            return_exceptions=True,
+        )
 
 
 @pytest.mark.asyncio
@@ -125,6 +188,7 @@ async def test_pod_failure_during_profiling_cancels_via_watcher_task(
     event = asyncio.Event()
     mock_service_manager.pod_failure_abort_event = event
     mock_service_manager.pod_failure_abort_reason = "2/2 worker pods failed"
+    system_controller._system_state = SystemState.PROFILING
     system_controller._cancel_profiling = AsyncMock()
 
     system_controller._pod_failure_watcher_task = asyncio.ensure_future(
@@ -214,6 +278,7 @@ async def test_pending_result_domain_does_not_disarm_watcher(
     the rest of the load phase.
     """
     system_controller._result_join_coordinator.register("records", "records_manager")
+    system_controller._system_state = SystemState.PROFILING
     event = asyncio.Event()
     mock_service_manager.pod_failure_abort_event = event
     mock_service_manager.pod_failure_abort_reason = "2/2 worker pods failed"
@@ -249,6 +314,7 @@ async def test_abort_completes_even_though_cancel_disarms_the_watcher(
     mock_service_manager.pod_failure_abort_event = event
     mock_service_manager.pod_failure_abort_reason = "2/2 worker pods failed"
 
+    system_controller._system_state = SystemState.PROFILING
     reached_the_end = False
 
     async def cancel_profiling() -> None:

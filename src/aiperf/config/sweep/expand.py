@@ -13,6 +13,8 @@ import warnings
 from collections.abc import Iterable
 from typing import TYPE_CHECKING, Any
 
+from aiperf.config.loader.normalizers import normalize_dataset_shorthand
+
 if TYPE_CHECKING:
     from aiperf.config.sweep.config import SweepVariation
 
@@ -239,6 +241,7 @@ def _expand_grid_sweep(
     from aiperf.config.sweep import SweepVariation
 
     body_paths, envelope_paths = _classify_sweep_parameters(parameters, mode="grid")
+    _validate_dataset_path_collisions(base_data.get("benchmark"), body_paths)
 
     # Sort field names alphabetically so variation order is stable across
     # writes / reads of the CR. The K8s apiserver alphabetizes object-typed
@@ -265,6 +268,9 @@ def _expand_grid_sweep(
                 _set_nested_value(variant, field_path, value)
             else:
                 _set_nested_value(body, field_path, value)
+            _validate_dataset_path_collisions(
+                body, field_names, changed_path=field_path
+            )
             values[field_path] = value
         variant = {k: v for k, v in variant.items() if k != "sweep"}
         label = ", ".join(f"{k}={v}" for k, v in values.items())
@@ -295,6 +301,7 @@ def _expand_zip_sweep(
     from aiperf.config.sweep import SweepVariation
 
     body_paths, envelope_paths = _classify_sweep_parameters(parameters, mode="zip")
+    _validate_dataset_path_collisions(base_data.get("benchmark"), body_paths)
 
     lengths = {k: len(v) for k, v in parameters.items()}
     if len(set(lengths.values())) > 1:
@@ -320,6 +327,9 @@ def _expand_zip_sweep(
                 _set_nested_value(variant, field_path, value)
             else:
                 _set_nested_value(body, field_path, value)
+            _validate_dataset_path_collisions(
+                body, field_names, changed_path=field_path
+            )
             values[field_path] = value
         variant = {k: v for k, v in variant.items() if k != "sweep"}
         label = ", ".join(f"{k}={v}" for k, v in values.items())
@@ -339,6 +349,8 @@ def _normalize_scenario_dataset_form(
     bench = scenario.get("benchmark")
     if not isinstance(bench, dict):
         return
+    if "datasets" in bench:
+        normalize_dataset_shorthand(base.get("benchmark", {}))
     if "dataset" not in bench:
         return
     if "datasets" in bench:
@@ -486,11 +498,107 @@ def _expand_magic_lists(
     return results
 
 
+def _set_nested_value(data: dict, path: str, value: Any) -> None:
+    """Set a nested value using dot-notation path.
+
+    Path segments traverse dicts by key; for list-of-named-dicts (e.g.
+    ``phases: [{name: profiling, ...}]``) the segment is matched against
+    each entry's ``name`` field, so ``phases.profiling.rate`` resolves to
+    the list entry whose name is ``profiling``. Missing-name segments
+    raise ValueError rather than silently appending a phantom entry.
+
+    Special case for ``phases.profiling.<X>``: when no phase named
+    ``profiling`` exists, fall back to the unique profiling-kind phase.
+    Legacy pre-kind configs with exactly one non-warmup phase keep the
+    old recipe-friendly fallback. See ``_find_phase_or_recipe_alias``.
+
+    Phase shorthand paths keep the authored shape so per-variation Jinja
+    references see the updated values. Dataset paths resolve singular
+    shorthand by its name and write through any raw prompt shorthand.
+    """
+    current, keys = _resolve_sweep_path_root(data, path)
+    for i, key in enumerate(keys[:-1]):
+        if isinstance(current, list) and _is_named_dict_list(current):
+            match = _find_phase_or_recipe_alias(
+                current, key, parent_key=keys[i - 1] if i > 0 else ""
+            )
+            if match is None:
+                _raise_named_list_resolution_error(
+                    path, key, current, parent_key=keys[i - 1] if i > 0 else ""
+                )
+            current = match
+            continue
+        if not isinstance(current, dict):
+            _raise_traversal_type_error(path, keys, i, current, descend=True)
+        if key not in current:
+            current[key] = {}
+        current = current[key]
+    last = keys[-1]
+    if isinstance(current, list) and _is_named_dict_list(current):
+        match = _find_phase_or_recipe_alias(
+            current, last, parent_key=keys[-2] if len(keys) >= 2 else ""
+        )
+        if match is None:
+            _raise_named_list_resolution_error(
+                path, last, current, parent_key=keys[-2] if len(keys) >= 2 else ""
+            )
+        match[last] = copy.deepcopy(value)
+    elif isinstance(current, dict):
+        current[last] = copy.deepcopy(value)
+    else:
+        _raise_traversal_type_error(path, keys, len(keys) - 1, current, descend=False)
+
+
+def _validate_dataset_path_collisions(
+    benchmark: Any, paths: Iterable[str], *, changed_path: str | None = None
+) -> None:
+    """Reject singular/named spellings that overwrite the same dataset field.
+
+    Recheck name and whole-dataset assignments because they can change
+    which canonical paths resolve to the singular shorthand.
+    """
+    if (
+        changed_path is not None
+        and changed_path not in {"dataset", "datasets"}
+        and not changed_path.endswith(".name")
+    ):
+        return
+    if not isinstance(benchmark, dict):
+        return
+    normalized = benchmark.copy()
+    normalize_dataset_shorthand(normalized)
+    datasets = normalized.get("datasets")
+    if not (
+        isinstance(datasets, list)
+        and len(datasets) == 1
+        and isinstance(datasets[0], dict)
+        and isinstance(datasets[0].get("name"), str)
+    ):
+        return
+    targets: dict[tuple[str, ...], str] = {}
+    for path in paths:
+        keys = tuple(path.split("."))
+        if keys[0] not in {"dataset", "datasets"}:
+            continue
+        if keys[0] == "dataset":
+            keys = ("datasets", datasets[0]["name"], *keys[1:])
+        if keys in targets:
+            raise ValueError(
+                f"sweep paths {targets[keys]!r} and {path!r} target the same "
+                "dataset field. Pick one spelling and remove the other."
+            )
+        targets[keys] = path
+
+
 def _promote_prompt_shorthand_means(body: dict[str, Any], paths: Iterable[str]) -> None:
     """Promote scalar means before sibling fields can create explicit prompts."""
     for path in paths:
-        if path.startswith("datasets.") and path.endswith(".mean"):
-            _resolve_shorthand_path(body, path)
+        if not (path.startswith(("dataset.", "datasets.")) and path.endswith(".mean")):
+            continue
+        target = _find_dataset_sweep_target(body, path.split("."))
+        if target is not None:
+            dataset, keys = target
+            _resolve_prompt_shorthand_path(dataset, keys)
 
 
 def _resolve_prompt_shorthand_path(
@@ -534,104 +642,71 @@ def _resolve_prompt_shorthand_path(
     return keys
 
 
-def _resolve_dataset_shorthand_path(
+def _find_dataset_sweep_target(
+    data: dict[str, Any], keys: list[str]
+) -> tuple[dict[str, Any], list[str]] | None:
+    if len(keys) < 2:
+        return None
+    datasets = data.get("datasets")
+    singular = data.get("dataset") if "datasets" not in data else None
+    if keys[0] == "dataset":
+        if isinstance(singular, dict):
+            return singular, keys[1:]
+        if (
+            isinstance(datasets, list)
+            and len(datasets) == 1
+            and isinstance(datasets[0], dict)
+        ):
+            return datasets[0], keys[1:]
+    elif keys[0] == "datasets" and len(keys) > 2:
+        if isinstance(singular, dict) and singular.get("name", "default") == keys[1]:
+            return singular, keys[2:]
+        if isinstance(datasets, list) and _is_named_dict_list(datasets):
+            target = _find_named(datasets, keys[1])
+            if target is not None:
+                return target, keys[2:]
+    return None
+
+
+def _resolve_phase_shorthand_path(
     data: dict[str, Any], path: str, keys: list[str]
 ) -> list[str]:
-    """Resolve either dataset container while retaining raw prompt aliases."""
-    datasets = data.get("datasets")
-    if isinstance(datasets, list) and _is_named_dict_list(datasets):
-        dataset = _find_named(datasets, keys[1])
-        if dataset is not None:
-            return [*keys[:2], *_resolve_prompt_shorthand_path(dataset, keys[2:])]
-    elif "datasets" not in data:
-        dataset = data.get("dataset")
-        if isinstance(dataset, dict):
-            entries = [{"name": "default", **dataset}]
-            if _find_named(entries, keys[1]) is None:
-                _raise_named_list_resolution_error(
-                    path, keys[1], entries, parent_key="datasets"
-                )
-            return ["dataset", *_resolve_prompt_shorthand_path(dataset, keys[2:])]
-    return keys
-
-
-def _resolve_shorthand_path(data: dict, path: str) -> list[str]:
-    """Resolve canonical paths without changing the raw envelope's Jinja names."""
-    keys = path.split(".")
-    if len(keys) < 3:
-        return keys
-
-    if keys[0] == "datasets":
-        return _resolve_dataset_shorthand_path(data, path, keys)
-
-    if keys[0] == "phases":
-        phases = data.get("phases")
-        if isinstance(phases, dict) and "type" in phases:
-            entries = [{"name": "profiling", "kind": "profiling", **phases}]
-            roots = ["phases"]
-        elif "phases" not in data and "profiling" in data:
-            roots = [name for name in ("warmup", "profiling") if name in data]
-            entries = [{"name": name, "kind": name, **data[name]} for name in roots]
-        else:
-            return keys
-        match = _find_phase_or_recipe_alias(entries, keys[1], parent_key="phases")
-        if match is None:
-            if isinstance(phases, dict) and not keys[1].isdigit():
-                return keys
-            _raise_named_list_resolution_error(
-                path, keys[1], entries, parent_key="phases"
-            )
-        return [roots[entries.index(match)], *keys[2:]]
-
-    return keys
-
-
-def _set_nested_value(data: dict, path: str, value: Any) -> None:
-    """Set a nested value using dot-notation path.
-
-    Path segments traverse dicts by key; for list-of-named-dicts (e.g.
-    ``phases: [{name: profiling, ...}]``) the segment is matched against
-    each entry's ``name`` field, so ``phases.profiling.rate`` resolves to
-    the list entry whose name is ``profiling``. Missing-name segments
-    raise ValueError rather than silently appending a phantom entry.
-
-    Special case for ``phases.profiling.<X>``: when no phase named
-    ``profiling`` exists, fall back to the unique profiling-kind phase.
-    Legacy pre-kind configs with exactly one non-warmup phase keep the
-    old recipe-friendly fallback. See ``_find_phase_or_recipe_alias``.
-    """
-    keys = _resolve_shorthand_path(data, path)
-    current: Any = data
-    for i, key in enumerate(keys[:-1]):
-        if isinstance(current, list) and _is_named_dict_list(current):
-            match = _find_phase_or_recipe_alias(
-                current, key, parent_key=keys[i - 1] if i > 0 else ""
-            )
-            if match is None:
-                _raise_named_list_resolution_error(
-                    path, key, current, parent_key=keys[i - 1] if i > 0 else ""
-                )
-            current = match
-            continue
-        if not isinstance(current, dict):
-            _raise_traversal_type_error(path, keys, i, current, descend=True)
-        if key not in current:
-            current[key] = {}
-        current = current[key]
-    last = keys[-1]
-    if isinstance(current, list) and _is_named_dict_list(current):
-        match = _find_phase_or_recipe_alias(
-            current, last, parent_key=keys[-2] if len(keys) >= 2 else ""
-        )
-        if match is None:
-            _raise_named_list_resolution_error(
-                path, last, current, parent_key=keys[-2] if len(keys) >= 2 else ""
-            )
-        match[last] = value
-    elif isinstance(current, dict):
-        current[last] = value
+    phases = data.get("phases")
+    if isinstance(phases, dict) and "type" in phases:
+        entries = [{"name": "profiling", "kind": "profiling", **phases}]
+        roots = ["phases"]
+    elif "phases" not in data and isinstance(data.get("profiling"), dict):
+        roots = [name for name in ("warmup", "profiling") if name in data]
+        entries = [{"name": name, "kind": name, **data[name]} for name in roots]
     else:
-        _raise_traversal_type_error(path, keys, len(keys) - 1, current, descend=False)
+        return keys
+    match = _find_phase_or_recipe_alias(entries, keys[1], parent_key="phases")
+    if match is None:
+        if isinstance(phases, dict) and not keys[1].isdigit():
+            return keys
+        _raise_named_list_resolution_error(path, keys[1], entries, parent_key="phases")
+    return [roots[entries.index(match)], *keys[2:]]
+
+
+def _resolve_sweep_path_root(data: dict[str, Any], path: str) -> tuple[Any, list[str]]:
+    keys = path.split(".")
+    if keys[0] == "datasets":
+        normalize_dataset_shorthand(data)
+
+    target = _find_dataset_sweep_target(data, keys)
+    if target is not None:
+        dataset, keys = target
+        return dataset, _resolve_prompt_shorthand_path(dataset, keys)
+
+    if keys[0] == "dataset" and "datasets" in data:
+        raise ValueError(
+            f"sweep path {path!r}: singular dataset paths require a field "
+            "and exactly one dataset mapping. Use 'datasets.<name>.<field>' "
+            "to select a dataset explicitly."
+        )
+    elif keys[0] == "phases" and len(keys) > 2:
+        keys = _resolve_phase_shorthand_path(data, path, keys)
+    return data, keys
 
 
 def _raise_traversal_type_error(

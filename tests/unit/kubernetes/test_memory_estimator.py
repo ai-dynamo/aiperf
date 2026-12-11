@@ -1321,6 +1321,11 @@ def _sse_chunk_json(request_idx: int, chunk_idx: int) -> str:
     ).decode()
 
 
+# Deep enough that the factory's frame survives below the Pydantic/orjson
+# internals where most of the measured allocations are made.
+_TRACEMALLOC_FRAMES = 25
+
+
 def _amortized_heap_bytes(factory: Callable[[int], object], n: int) -> float:
     """Amortized marginal heap bytes per object built by ``factory``.
 
@@ -1331,19 +1336,41 @@ def _amortized_heap_bytes(factory: Callable[[int], object], n: int) -> float:
     marginal one. ``sys.getsizeof`` cannot be used — it sees only the
     top-level object, missing ``__dict__`` / ``__pydantic_extra__`` and every
     referenced string.
+
+    Only allocations whose traceback passes through this module count, so
+    memory that other threads of the pytest process keep between the two
+    snapshots does not inflate the result.
     """
+    # Frames carry the code objects' co_filename, which can differ from
+    # __file__ when pytest loads a cached rewritten .pyc from a moved tree.
+    module_file = _amortized_heap_bytes.__code__.co_filename
     warmup = [factory(i) for i in range(16)]
     del warmup
     gc.collect()
 
-    tracemalloc.start()
-    gc.collect()
-    before = tracemalloc.take_snapshot()
-    live = [factory(i) for i in range(n)]
-    gc.collect()
-    after = tracemalloc.take_snapshot()
-    total = sum(stat.size_diff for stat in after.compare_to(before, "filename"))
-    tracemalloc.stop()
+    was_tracing = tracemalloc.is_tracing()
+    previous_limit = tracemalloc.get_traceback_limit()
+    # start() keeps the frame limit of a tracer that is already running (for
+    # example PYTHONTRACEMALLOC=1), and one frame drops the factory's frame.
+    if was_tracing and previous_limit < _TRACEMALLOC_FRAMES:
+        tracemalloc.stop()
+    tracemalloc.start(_TRACEMALLOC_FRAMES)
+    try:
+        gc.collect()
+        before = tracemalloc.take_snapshot()
+        live = [factory(i) for i in range(n)]
+        gc.collect()
+        after = tracemalloc.take_snapshot()
+    finally:
+        tracemalloc.stop()
+        if was_tracing:
+            tracemalloc.start(previous_limit)
+    total = sum(
+        stat.size_diff
+        for stat in after.compare_to(before, "traceback")
+        if any(frame.filename == module_file for frame in stat.traceback)
+    )
+    assert total > 0, f"no traced allocation passed through {module_file}"
 
     del live
     gc.collect()
@@ -1409,9 +1436,12 @@ class TestPerRequestBytesAgainstMeasuredHeap:
     over-estimate that would inflate recommended limits.
 
     Measurement is heap-shape-dependent, not timing-dependent, so it is stable
-    across machines for a given CPython build. It is sensitive to the CPython
-    version's object layout: a future interpreter that changes Pydantic model
-    or dataclass footprints should re-measure rather than widen the band.
+    across machines for a given CPython build — and ``_amortized_heap_bytes``
+    attributes the snapshot diff to the factory's call stack, so background
+    allocations from other tests in the shared suite process cannot inflate
+    it. It is sensitive to the CPython version's object layout: a future
+    interpreter that changes Pydantic model or dataclass footprints should
+    re-measure rather than widen the band.
     """
 
     # Ratios measured 2026-08-24 on CPython 3.12 sat in 1.01-1.07x.
@@ -2022,6 +2052,65 @@ class TestPhaseRequestRateTracksAvgSecPerRequest:
             _estimate_phase_duration(phase, 5)
             == 10 * 3 * _PHASE_AVG_SEC_PER_REQUEST / 5
         )
+
+    @pytest.mark.parametrize(
+        "full_pass_requests,expected",
+        [
+            param(None, None, id="unknown_dataset_size_uses_default"),
+            param(4000, 4000, id="declared_dataset_size"),
+        ],
+    )  # fmt: skip
+    def test_estimate_phase_requests_sessions_all(
+        self, full_pass_requests: int | None, expected: int | None
+    ) -> None:
+        from aiperf.kubernetes._memory_estimator.constants import (
+            _DEFAULT_PHASE_REQUEST_COUNT,
+            _PHASE_AVG_SEC_PER_REQUEST,
+        )
+        from aiperf.kubernetes._memory_estimator.params import (
+            _estimate_phase_duration,
+            _estimate_phase_requests,
+        )
+
+        phase = SimpleNamespace(duration=None, requests=None, rate=None, sessions="all")
+        requests = expected or _DEFAULT_PHASE_REQUEST_COUNT
+
+        assert (
+            _estimate_phase_requests(phase, 5, full_pass_requests=full_pass_requests)
+            == requests
+        )
+        assert (
+            _estimate_phase_duration(phase, 5, full_pass_requests=full_pass_requests)
+            == requests * _PHASE_AVG_SEC_PER_REQUEST / 5
+        )
+
+    def test_from_config_sessions_all_sizes_from_declared_entries(self) -> None:
+        from aiperf.config.config import AIPerfConfig
+
+        config = AIPerfConfig(
+            benchmark={
+                "models": "test-model",
+                "endpoint": {"urls": ["http://localhost:8000"]},
+                "datasets": [
+                    {
+                        "name": "main",
+                        "type": "synthetic",
+                        "entries": 400,
+                        "turns": {"mean": 3},
+                    }
+                ],
+                "phases": [
+                    {
+                        "name": "profiling",
+                        "type": "concurrency",
+                        "concurrency": 8,
+                        "sessions": "all",
+                    }
+                ],
+            }
+        )
+
+        assert MemoryEstimationParams.from_config(config).total_requests == 1200
 
     @pytest.mark.parametrize(
         "requests,concurrency",
