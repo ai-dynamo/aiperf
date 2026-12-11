@@ -320,6 +320,8 @@ class ExporterManager(AIPerfLoggerMixin):
             error_request_count=phase_result.error_request_count,
             error_summary=phase_result.error_summary,
             branch_stats=phase_result.branch_stats,
+            dataset_source_sha256=self._results.dataset_source_sha256,
+            dataset_source_hf_commit=self._results.dataset_source_hf_commit,
         )
         # Factories, not coroutine objects: the loop below awaits these one at
         # a time, and a BaseException (notably CancelledError, which the
