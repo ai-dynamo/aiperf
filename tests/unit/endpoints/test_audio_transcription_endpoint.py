@@ -8,7 +8,7 @@ import orjson
 import pytest
 from pydantic import TypeAdapter
 
-from aiperf.common.models import Audio, Text, Turn
+from aiperf.common.models import Audio, Text, TextResponseData, Turn
 from aiperf.common.models.model_endpoint_info import ModelEndpointInfo
 from aiperf.endpoints.openai_audio_transcription import (
     AudioTranscriptionEndpoint,
@@ -157,6 +157,16 @@ class TestAudioTranscriptionEndpoint:
     ) -> None:
         response = create_mock_response(json_data={"error": "bad request"})
         assert endpoint.parse_response(response) is None
+
+    def test_parse_response_empty_transcript_is_content(
+        self, endpoint: AudioTranscriptionEndpoint
+    ) -> None:
+        response = create_mock_response(json_data={"text": ""})
+
+        result = endpoint.parse_response(response)
+
+        assert result is not None
+        assert result.data == TextResponseData(text="")
 
     def test_parse_response_no_usage_is_fine(
         self, endpoint: AudioTranscriptionEndpoint
