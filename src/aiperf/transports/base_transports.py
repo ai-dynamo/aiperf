@@ -6,7 +6,7 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from collections.abc import Awaitable, Callable
 from typing import Protocol, runtime_checkable
-from urllib.parse import parse_qs, urlencode, urlparse, urlunparse
+from urllib.parse import parse_qsl, urlencode, urlparse, urlunparse
 
 from aiperf.auth.base_signer import SignedRequest
 from aiperf.common.environment import Environment
@@ -46,6 +46,8 @@ The worker uses this to release prefill concurrency once on meaningful content.
 Scenario coverage keeps observing afterward to retain the latest content timestamp.
 """
 
+TransportBoundaryCallback = Callable[[int], None]
+
 
 def _remove_headers_case_insensitive(
     headers: dict[str, str], names: tuple[str, ...]
@@ -77,7 +79,13 @@ class TransportProtocol(AIPerfLifecycleProtocol, Protocol):
     def stream_chunks_received(self) -> int: ...
 
     async def send_request(
-        self, request_info: RequestInfo, payload: RequestInputT
+        self,
+        request_info: RequestInfo,
+        payload: RequestInputT,
+        *,
+        first_token_callback: FirstTokenCallback | None = None,
+        transport_start_callback: TransportBoundaryCallback | None = None,
+        transport_eof_callback: TransportBoundaryCallback | None = None,
     ) -> RequestRecord: ...
 
 
@@ -223,17 +231,20 @@ class BaseTransport(AIPerfLifecycleMixin, ABC):
         parsed = urlparse(base_url)
 
         # Parse existing query params from URL
-        existing_params = parse_qs(parsed.query, keep_blank_values=True)
-        # Flatten from lists to single values (take first)
-        params = {k: v[0] if v else "" for k, v in existing_params.items()}
+        params = parse_qsl(parsed.query, keep_blank_values=True)
 
         # Merge endpoint params (these override existing params)
         if request_info.endpoint_params:
-            params.update(request_info.endpoint_params)
+            params = [
+                (key, value)
+                for key, value in params
+                if key not in request_info.endpoint_params
+            ]
+            params.extend(request_info.endpoint_params.items())
 
         # Rebuild URL with merged params
         if params:
-            return urlunparse(parsed._replace(query=urlencode(params)))
+            return urlunparse(parsed._replace(query=urlencode(params, doseq=True)))
 
         return base_url
 
@@ -284,6 +295,8 @@ class BaseTransport(AIPerfLifecycleMixin, ABC):
         payload: RequestInputT,
         *,
         first_token_callback: FirstTokenCallback | None = None,
+        transport_start_callback: TransportBoundaryCallback | None = None,
+        transport_eof_callback: TransportBoundaryCallback | None = None,
     ) -> RequestRecord:
         """Execute request via this transport protocol.
 
@@ -291,6 +304,8 @@ class BaseTransport(AIPerfLifecycleMixin, ABC):
             request_info: Request context and metadata
             payload: Request payload (format depends on transport)
             first_token_callback: Optional per-message callback; see FirstTokenCallback
+            transport_start_callback: Optional request-invocation timestamp callback.
+            transport_eof_callback: Optional successful response-body EOF callback.
 
         Returns:
             Record containing responses, timing, and any errors

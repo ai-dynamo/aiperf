@@ -42,6 +42,7 @@ from aiperf.common.models import (
     ProfileMetricDurationCoverage,
     TimesliceResult,
 )
+from aiperf.common.monotonic_clock import MonotonicClock
 from aiperf.config.resolution.plan import BenchmarkRun
 from aiperf.credit.callback_handler import CreditCallbackHandler
 from aiperf.credit.messages import CreditReturn, StreamingContent, WorkerToRouterMessage
@@ -594,8 +595,9 @@ class TestProcessResultsAccumulatorPath:
             timing_mode=TimingMode.REQUEST_RATE,
             expected_duration_sec=1800,
         )
+        clock = MonotonicClock()
         progress = PhaseProgressTracker(config)
-        lifecycle = PhaseLifecycle(config)
+        lifecycle = PhaseLifecycle(config, clock=clock)
         lifecycle.start()
         phase_start_ns = lifecycle.started_at_ns
         assert phase_start_ns is not None
@@ -632,7 +634,9 @@ class TestProcessResultsAccumulatorPath:
             cancelled=True,
             last_streaming_content_ns=phase_start_ns + 1790_000_000_000,
         )
-        router = StickyCreditRouter(run=benchmark_run, service_id="coverage-router")
+        router = StickyCreditRouter(
+            run=benchmark_run, service_id="coverage-router", clock=clock
+        )
         router.set_streaming_content_callback(handler.on_streaming_content)
         content = StreamingContent(
             phase=CreditPhase.PROFILING,
@@ -668,7 +672,7 @@ class TestProcessResultsAccumulatorPath:
         second_config = config.model_copy(
             update={"phase_index": 2, "profiling_index": 1, "phase_name": "second"}
         )
-        second_lifecycle = PhaseLifecycle(second_config)
+        second_lifecycle = PhaseLifecycle(second_config, clock=clock)
         second_lifecycle.start()
         tracker.update_phase_info(
             PhaseProgressTracker(second_config).create_stats(second_lifecycle)

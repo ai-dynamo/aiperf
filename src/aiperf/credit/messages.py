@@ -147,6 +147,15 @@ class CreditReturn(
         last_streaming_content_ns: Controller-clock timestamp of the latest parsed
             content chunk, including requests cancelled before emitting a record.
             Only set for scenarios that require profile metric coverage.
+        transport_eof_wall_ns: Successful response-body EOF in the worker's
+            monotonic wall-clock domain. Finite replay only.
+        transport_eof_perf_ns: Same-host performance timestamp for EOF in local
+            finite replay. The controller uses this directly instead of mapping
+            between independently anchored wall clocks.
+        clock_offset_ns: Worker-to-controller wall-clock correction sampled at
+            the EOF event. Finite replay only.
+        clock_offset_spread_ns: Range of worker clock-offset samples at EOF;
+            bounds correction uncertainty in finite replay.
     """
 
     credit: Credit
@@ -159,6 +168,27 @@ class CreditReturn(
     ended_on_truncation: bool = False
     worker_id: str | None = None
     last_streaming_content_ns: int | None = None
+    transport_eof_wall_ns: int | None = None
+    transport_eof_perf_ns: int | None = None
+    clock_offset_ns: int | None = None
+    clock_offset_spread_ns: int | None = None
+
+
+class TransportDispatched(Struct, frozen=True, kw_only=True, tag_field="t", tag="td"):
+    """Request invocation boundary on the existing credit return channel.
+
+    ``transport_start_perf_ns`` carries the same-host clock in local finite
+    replay. Kubernetes uses the wall timestamp and clock correction instead.
+    """
+
+    credit_id: int
+    phase: CreditPhase
+    phase_index: int | None
+    worker_id: str
+    transport_start_wall_ns: int
+    clock_offset_ns: int
+    clock_offset_spread_ns: int
+    transport_start_perf_ns: int | None = None
 
 
 class FirstToken(Struct, frozen=True, kw_only=True, tag_field="t", tag="ft"):
@@ -224,17 +254,20 @@ class TimePing(Struct, frozen=True, kw_only=True, tag_field="t", tag="tp"):
 class TimePong(Struct, frozen=True, kw_only=True, tag_field="t", tag="tpo"):
     """Router echoes back a TimePing as TimePong.
 
-    Both fields are echoed verbatim so the worker can match the reply to its probe
-    and compute RTT entirely against its own clock -- no router clock is involved,
-    which is what makes the RTT measurement immune to cross-machine skew.
+    The probe sequence and send timestamp are echoed so the worker can measure
+    RTT using its own clock. Finite Kubernetes replay also uses the optional
+    router wall timestamp to bootstrap the existing cross-machine offset tracker.
 
     Attributes:
         sequence: Probe sequence number (echoed from TimePing).
         sent_at_ns: Original worker send timestamp (echoed from TimePing).
+        router_sent_wall_ns: Router monotonic wall timestamp at send time, present
+            for finite replay calibration probes.
     """
 
     sequence: int
     sent_at_ns: int
+    router_sent_wall_ns: int | None = None
 
 
 # Union type for decoding worker -> router messages
@@ -245,6 +278,7 @@ WorkerToRouterMessage: TypeAlias = (
     | CreditReturn
     | FirstToken
     | StreamingContent
+    | TransportDispatched
     | TimePing
 )
 

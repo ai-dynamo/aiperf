@@ -30,6 +30,7 @@ from aiperf.common.enums import (
 )
 from aiperf.common.environment import Environment
 from aiperf.common.exceptions import MemoryMapSerializationError
+from aiperf.common.glibc_malloc import trim_heap
 from aiperf.common.hooks import on_command, on_request, on_stop
 from aiperf.common.messages import (
     ConversationRequestMessage,
@@ -55,6 +56,7 @@ from aiperf.common.tokenizer import Tokenizer
 from aiperf.config.artifacts import OutputDefaults
 from aiperf.config.dataset import FileDataset, PublicDataset
 from aiperf.dataset import mmap_cache
+from aiperf.dataset.json_stream import iter_json_bytes
 from aiperf.dataset.memory_map_utils import turn_from_payload_turn
 from aiperf.dataset.utils import encode_image, normalize_image_format
 from aiperf.plugin import plugins
@@ -244,6 +246,18 @@ class DatasetManager(ReplyClientMixin, BaseComponentService):
             await self._configure_dataset_locked()
 
     async def _configure_dataset_locked(self) -> None:
+        """Prepare the dataset without repeated cyclic scans of the live graph."""
+        # GC can run on the event-loop thread even when a composer is offloaded.
+        # Reference counting still releases temporaries during this bounded phase.
+        gc_enabled = gc.isenabled()
+        gc.disable()
+        try:
+            await self._prepare_dataset()
+        finally:
+            if gc_enabled:
+                gc.enable()
+
+    async def _prepare_dataset(self) -> None:
         """Run the cache-miss configure pipeline under the populate lock.
 
         Re-checks the cache (a concurrent process may have populated it while
@@ -354,6 +368,13 @@ class DatasetManager(ReplyClientMixin, BaseComponentService):
         self._conversation_ids_cache = []
         gc.collect()
         gc.collect()
+        # The freed conversations leave gigabytes of empty arena behind
+        # (11.5 GB anon after a 9,843-conversation cache build); hand it back.
+        # malloc_trim holds the main arena lock throughout, so the thread does
+        # not stop allocations on the loop from waiting (~0.2 s per 2.4 GB).
+        # That is harmless here: this runs inside PROFILE_CONFIGURE, which the
+        # controller waits on before PROFILE_START, so no credit is in flight.
+        await asyncio.to_thread(trim_heap)
 
         if self._compress_only:
             self.info(
@@ -531,15 +552,19 @@ class DatasetManager(ReplyClientMixin, BaseComponentService):
             await asyncio.to_thread(file_path.parent.mkdir, parents=True, exist_ok=True)
 
             model_endpoint = ModelEndpointInfo.from_run(self.run)
-            inputs = self._generate_input_payloads(model_endpoint)
 
-            async with aiofiles.open(temp_file_path, "wb") as f:
-                await f.write(
-                    orjson.dumps(
-                        inputs.model_dump(exclude_none=True, mode="json"),
-                        option=orjson.OPT_INDENT_2,
-                    )
+            inputs = await asyncio.to_thread(
+                self._generate_input_payloads, model_endpoint
+            )
+            data = {
+                "data": (
+                    session.model_dump(exclude_none=True, mode="json")
+                    for session in inputs.data
                 )
+            }
+            async with aiofiles.open(temp_file_path, "wb") as f:
+                async for chunk in iter_json_bytes(data, pretty=True):
+                    await f.write(chunk)
             temp_file_path.replace(file_path)
 
             duration = time.perf_counter() - start_time
@@ -1136,8 +1161,6 @@ class DatasetManager(ReplyClientMixin, BaseComponentService):
         Re-announcing is safe because every consumer is idempotent on the
         repeat: the WorkerGroupManager short-circuits once the dataset is
         downloaded, and a Kubernetes Worker defers to the pod-local download.
-        Restricted to Kubernetes precisely because the local-mode Worker path
-        re-opens its dataset client on each notification.
         """
         if not self._is_kubernetes_run():
             return

@@ -23,6 +23,7 @@ from aiperf.common.models import (
     Turn,
 )
 from aiperf.common.monotonic_clock import MonotonicClock, process_clock
+from aiperf.common.utils import yield_to_event_loop
 from aiperf.config.phases import ConcurrencyPhase
 from aiperf.credit.messages import CreditReturn, FirstToken, StreamingContent
 from aiperf.credit.structs import Credit, CreditContext
@@ -796,6 +797,29 @@ class TestRetrieveConversation:
         assert result == expected_conversation
         mock_fallback.assert_called_once_with("test-conv-123", sample_credit_context)
 
+    async def test_sessions_on_one_conversation_share_the_decoded_object(
+        self, mock_worker, sample_credit_context
+    ):
+        """The session path decodes a conversation once while a session holds it."""
+        mock_client = AsyncMock()
+        mock_client.get_conversation = AsyncMock(
+            side_effect=lambda conversation_id: Conversation(
+                session_id=conversation_id, turns=[]
+            )
+        )
+        mock_worker._dataset_client = mock_client
+        mock_worker._is_payload_bytes = False
+
+        first = await mock_worker._retrieve_conversation_for_session(
+            credit_context=sample_credit_context
+        )
+        second = await mock_worker._retrieve_conversation_for_session(
+            credit_context=sample_credit_context
+        )
+
+        assert second is first
+        mock_client.get_conversation.assert_called_once()
+
 
 @pytest.mark.asyncio
 class TestReleaseAndEvictForTerminal:
@@ -1109,6 +1133,7 @@ class TestPayloadBytesFastPath:
             timestamp=1234.5,
             source_kind="coding",
             audio_duration_seconds=30.0,
+            num_choices=2,
         )
 
         success_record = RequestRecord(
@@ -1134,6 +1159,7 @@ class TestPayloadBytesFastPath:
         assert sent_request_info.turns[0].source_kind == "coding"
         assert sent_request_info.turns[0].audio_duration_seconds == 30.0
         assert sent_request_info.source_kind == "coding"
+        assert sent_request_info.num_choices == 2
 
     async def test_retrieve_conversation_for_session_restores_scalars(
         self, mock_worker, sample_credit_context
@@ -1426,7 +1452,6 @@ async def test_credit_task_fallback_preserves_last_content(
     assert returned.cancelled is True
     assert returned.last_streaming_content_ns == last_content_ns
     assert sample_credit_context.returned is True
-    assert sample_credit_context.credit is None
     assert _credit_task_key(credit) not in mock_worker.credit_tasks
 
 
@@ -1631,6 +1656,85 @@ class TestMakeContentCallback:
         assert (
             sample_credit_context.last_streaming_content_ns is not None
         ) is has_content
+
+    def _arm_pending_transport_start(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+        mock_worker: Worker,
+        credit_context: CreditContext,
+    ) -> asyncio.Future[None]:
+        """Coverage and prefill on, with the finite transport-start send still in flight."""
+        mock_worker._prefill_concurrency_enabled = True
+        mock_worker._streaming_coverage_enabled = True
+        mock_worker._tracks_clock_offset = False
+        mock_worker.credit_return_push_client = AsyncMock()
+        setup_mock_endpoint(
+            mock_worker,
+            monkeypatch,
+            ParsedResponse(perf_ns=2_000_000_000, data=TextResponseData(text="hi")),
+        )
+        start = asyncio.get_running_loop().create_future()
+        mock_worker._transport_start_tasks[_credit_task_key(credit_context.credit)] = (
+            start
+        )
+        return start
+
+    def _sent(self, mock_worker: Worker) -> list[object]:
+        return [
+            call.args[0]
+            for call in mock_worker.credit_return_push_client.send.await_args_list
+        ]
+
+    async def test_callback_first_token_waits_for_transport_start(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+        mock_worker: Worker,
+        sample_credit_context: CreditContext,
+    ) -> None:
+        """FirstToken keeps main's ordering behind the finite transport-start notice."""
+        start = self._arm_pending_transport_start(
+            monkeypatch, mock_worker, sample_credit_context
+        )
+        callback = mock_worker._make_content_callback(sample_credit_context)
+        assert callback is not None
+
+        pending = asyncio.create_task(callback(1, SSEMessage(perf_ns=2_000_000_000)))
+        for _ in range(5):
+            await yield_to_event_loop()
+        assert not pending.done()
+        assert not any(isinstance(m, FirstToken) for m in self._sent(mock_worker))
+        assert sample_credit_context.first_token_sent is False
+
+        start.set_result(None)
+        assert await pending is False
+
+        assert [type(m) for m in self._sent(mock_worker)] == [
+            StreamingContent,
+            FirstToken,
+        ]
+        assert sample_credit_context.first_token_sent is True
+
+    async def test_callback_streaming_content_not_blocked_by_transport_start(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+        mock_worker: Worker,
+        sample_credit_context: CreditContext,
+    ) -> None:
+        """Coverage evidence does not depend on dispatch state, so it is not held."""
+        start = self._arm_pending_transport_start(
+            monkeypatch, mock_worker, sample_credit_context
+        )
+        callback = mock_worker._make_content_callback(sample_credit_context)
+        assert callback is not None
+
+        pending = asyncio.create_task(callback(1, SSEMessage(perf_ns=2_000_000_000)))
+        for _ in range(5):
+            await yield_to_event_loop()
+
+        assert sample_credit_context.last_streaming_content_ns is not None
+        assert [type(m) for m in self._sent(mock_worker)] == [StreamingContent]
+        start.set_result(None)
+        await pending
 
 
 # --- no_request (orchestrator) Credit Tests ---
