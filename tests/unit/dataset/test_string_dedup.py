@@ -50,7 +50,6 @@ def test_equal_large_strings_become_one_object() -> None:
     assert canonical == _BIG
     assert second.raw_messages[0]["content"] is canonical
     assert third.raw_messages[0]["content"] is canonical
-    # Nested content parts and media contents share the same object too.
     assert first.raw_messages[1]["content"][0]["text"] is canonical
     assert second.raw_messages[1]["content"][0]["text"] is canonical
     assert first.texts[0].contents[0] is canonical

@@ -942,12 +942,14 @@ class _HTTPSettings(BaseSettings):
     SO_RCVBUF: int = Field(
         ge=0,
         default=10485760,  # 10MB
-        description="Socket receive buffer size in bytes (default: 10MB for high-throughput streaming)",
+        description="Socket receive buffer size in bytes (default: 10MB for high-throughput streaming). "
+        "0 skips setsockopt and leaves the buffer to kernel TCP autotuning",
     )
     SO_SNDBUF: int = Field(
         ge=0,
         default=10485760,  # 10MB
-        description="Socket send buffer size in bytes (default: 10MB for high-throughput streaming)",
+        description="Socket send buffer size in bytes (default: 10MB for high-throughput streaming). "
+        "0 skips setsockopt and leaves the buffer to kernel TCP autotuning",
     )
     TCP_KEEPCNT: int = Field(
         ge=1,

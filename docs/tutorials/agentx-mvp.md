@@ -44,8 +44,10 @@ the profiling process and its child services:
 At very high concurrency on Linux, also consider `AIPERF_HTTP_SO_RCVBUF=0` and
 `AIPERF_HTTP_SO_SNDBUF=0`; the preset does not set them. The 10 MB defaults are
 applied with `setsockopt`, which turns off kernel TCP buffer autotuning for each
-socket and is silently capped by `net.core.rmem_max` (often ~416 KB effective).
-`0` skips the call and lets the kernel size buffers up to `net.ipv4.tcp_rmem`.
+socket and is silently capped by `net.core.rmem_max` for the receive buffer and
+`net.core.wmem_max` for the send buffer (often ~416 KB effective). `0` skips the
+call and lets the kernel size buffers up to `net.ipv4.tcp_rmem` (receive) and
+`net.ipv4.tcp_wmem` (send).
 The 50,000-lane warmup and memory measurements behind the AgentX scaling work
 used both set to `0`.
 

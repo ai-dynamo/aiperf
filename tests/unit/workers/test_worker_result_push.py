@@ -5,10 +5,13 @@
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
 
+import pytest
+
 from aiperf.common.exceptions import CommunicationError
 from aiperf.workers.worker import Worker
 
 
+@pytest.mark.asyncio
 async def test_failed_push_is_logged() -> None:
     owner = SimpleNamespace(
         inference_results_push_client=SimpleNamespace(
@@ -23,6 +26,7 @@ async def test_failed_push_is_logged() -> None:
     assert "encode failed" in owner.exception.call_args.args[0]
 
 
+@pytest.mark.asyncio
 async def test_successful_push_logs_nothing() -> None:
     msg = MagicMock()
     owner = SimpleNamespace(
