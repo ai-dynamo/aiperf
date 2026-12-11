@@ -428,6 +428,20 @@ silently overwrite the same field; mixed paths to distinct fields remain valid.
 Scenario overrides using `datasets:` also merge into a singular `dataset:`
 base by dataset name, preserving settings that the scenario does not override.
 
+Named phase paths also work with single mapping-shaped `phases:` and top-level
+`warmup:`/`profiling:` blocks. For example, `phases.warmup.concurrency` targets
+the top-level `warmup:` block. Flat `phases:` mappings support direct nested
+paths such as `phases.concurrency_ramp.duration`.
+
+Jinja templates can reference the authored shorthand fields, such as
+`{{ dataset.entries }}` for a singular dataset. For synthetic datasets with
+top-level `isl` or `osl`, a sweep targeting the corresponding `prompts` field
+updates the shorthand when it supplies the value. Explicit `prompts` fields
+take precedence, and omitted distribution fields inherit from the shorthand.
+A `.mean` sweep replaces a numeric shorthand with a distribution at the same
+field. Jinja can read the varied mean as `{{ dataset.isl.mean | default(dataset.isl) }}`,
+regardless of the ordering of sibling distribution fields in the sweep.
+
 The 12 most-swept phase fields also have bare-name sugar: `concurrency`, `prefill_concurrency`, `rate`, `requests`, `duration`, `sessions`, `users`, `smoothness`, `grace_period`, `concurrency_ramp`, `prefill_ramp`, `rate_ramp`. Each expands to `phases.profiling.<name>` and must still resolve unambiguously. The two forms are equivalent — see [Bare-Name Aliases](sweeps.md#bare-name-aliases-for-common-phase-fields).
 
 Other sweep modes available in YAML:

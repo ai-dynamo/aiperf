@@ -260,6 +260,7 @@ def _expand_grid_sweep(
     for idx, combo in enumerate(combinations):
         variant = copy.deepcopy(base_data)
         body = variant.setdefault("benchmark", {})
+        _promote_prompt_shorthand_means(body, body_paths)
         values: dict[str, Any] = {}
         for field_path, value in zip(field_names, combo, strict=False):
             if field_path in envelope_paths:
@@ -319,6 +320,7 @@ def _expand_zip_sweep(
     for idx, combo in enumerate(combinations):
         variant = copy.deepcopy(base_data)
         body = variant.setdefault("benchmark", {})
+        _promote_prompt_shorthand_means(body, body_paths)
         values: dict[str, Any] = {}
         for field_path, value in zip(field_names, combo, strict=False):
             if field_path in envelope_paths:
@@ -510,10 +512,9 @@ def _set_nested_value(data: dict, path: str, value: Any) -> None:
     Legacy pre-kind configs with exactly one non-warmup phase keep the
     old recipe-friendly fallback. See ``_find_phase_or_recipe_alias``.
 
-    Dataset paths promote the singular ``dataset:`` shorthand to the same
-    named list used by BenchmarkConfig before resolving the dataset name.
-    A singular ``dataset.<field>`` path targets the sole dataset when the
-    base already uses ``datasets:``; multiple datasets require a named path.
+    Phase shorthand paths keep the authored shape so per-variation Jinja
+    references see the updated values. Dataset paths resolve singular
+    shorthand by its name and write through any raw prompt shorthand.
     """
     current, keys = _resolve_sweep_path_root(data, path)
     for i, key in enumerate(keys[:-1]):
@@ -589,25 +590,122 @@ def _validate_dataset_path_collisions(
         targets[keys] = path
 
 
+def _promote_prompt_shorthand_means(body: dict[str, Any], paths: Iterable[str]) -> None:
+    """Promote scalar means before sibling fields can create explicit prompts."""
+    for path in paths:
+        if not (path.startswith(("dataset.", "datasets.")) and path.endswith(".mean")):
+            continue
+        target = _find_dataset_sweep_target(body, path.split("."))
+        if target is not None:
+            dataset, keys = target
+            _resolve_prompt_shorthand_path(dataset, keys)
+
+
+def _resolve_prompt_shorthand_path(
+    dataset: dict[str, Any], keys: list[str]
+) -> list[str]:
+    """Route prompt sweeps to their raw source, promoting scalar means in place."""
+    prompts = dataset.get("prompts", {})
+    if (
+        len(keys) < 2
+        or keys[0] != "prompts"
+        or keys[1] not in ("isl", "osl")
+        or keys[1] not in dataset
+        or dataset.get("type") not in ("synthetic", None)
+        or not isinstance(prompts, dict)
+    ):
+        return keys
+    field = keys[1]
+    explicit = prompts.get(field)
+    shorthand = dataset[field]
+    if (
+        field not in prompts
+        and keys[2:] == ["mean"]
+        and isinstance(shorthand, (int, float))
+    ):
+        # A mean override replaces the fixed scalar with a normal distribution.
+        dataset[field] = {"mean": shorthand}
+        return keys[1:]
+    # Keep precedence aligned with loader.normalizers._hoist_synthetic_prompt_fields.
+    # Explicit prompts win; omitted distribution fields inherit shorthand.
+    if (
+        field not in prompts
+        and (len(keys) == 2 or (isinstance(shorthand, dict) and keys[2] in shorthand))
+    ) or (
+        len(keys) > 2
+        and isinstance(explicit, dict)
+        and isinstance(shorthand, dict)
+        and keys[2] not in explicit
+        and keys[2] in shorthand
+    ):
+        return keys[1:]
+    return keys
+
+
+def _find_dataset_sweep_target(
+    data: dict[str, Any], keys: list[str]
+) -> tuple[dict[str, Any], list[str]] | None:
+    if len(keys) < 2:
+        return None
+    datasets = data.get("datasets")
+    singular = data.get("dataset") if "datasets" not in data else None
+    if keys[0] == "dataset":
+        if isinstance(singular, dict):
+            return singular, keys[1:]
+        if (
+            isinstance(datasets, list)
+            and len(datasets) == 1
+            and isinstance(datasets[0], dict)
+        ):
+            return datasets[0], keys[1:]
+    elif keys[0] == "datasets" and len(keys) > 2:
+        if isinstance(singular, dict) and singular.get("name", "default") == keys[1]:
+            return singular, keys[2:]
+        if isinstance(datasets, list) and _is_named_dict_list(datasets):
+            target = _find_named(datasets, keys[1])
+            if target is not None:
+                return target, keys[2:]
+    return None
+
+
+def _resolve_phase_shorthand_path(
+    data: dict[str, Any], path: str, keys: list[str]
+) -> list[str]:
+    phases = data.get("phases")
+    if isinstance(phases, dict) and "type" in phases:
+        entries = [{"name": "profiling", "kind": "profiling", **phases}]
+        roots = ["phases"]
+    elif "phases" not in data and isinstance(data.get("profiling"), dict):
+        roots = [name for name in ("warmup", "profiling") if name in data]
+        entries = [{"name": name, "kind": name, **data[name]} for name in roots]
+    else:
+        return keys
+    match = _find_phase_or_recipe_alias(entries, keys[1], parent_key="phases")
+    if match is None:
+        if isinstance(phases, dict) and not keys[1].isdigit():
+            return keys
+        _raise_named_list_resolution_error(path, keys[1], entries, parent_key="phases")
+    return [roots[entries.index(match)], *keys[2:]]
+
+
 def _resolve_sweep_path_root(data: dict[str, Any], path: str) -> tuple[Any, list[str]]:
-    """Resolve dataset shorthand without guessing among dataset entries."""
     keys = path.split(".")
     if keys[0] == "datasets":
         normalize_dataset_shorthand(data)
-    elif keys[0] == "dataset" and "datasets" in data:
-        datasets = data["datasets"]
-        if (
-            len(keys) < 2
-            or not isinstance(datasets, list)
-            or len(datasets) != 1
-            or not isinstance(datasets[0], dict)
-        ):
-            raise ValueError(
-                f"sweep path {path!r}: singular dataset paths require a field "
-                "and exactly one dataset mapping. Use 'datasets.<name>.<field>' "
-                "to select a dataset explicitly."
-            )
-        return datasets[0], keys[1:]
+
+    target = _find_dataset_sweep_target(data, keys)
+    if target is not None:
+        dataset, keys = target
+        return dataset, _resolve_prompt_shorthand_path(dataset, keys)
+
+    if keys[0] == "dataset" and "datasets" in data:
+        raise ValueError(
+            f"sweep path {path!r}: singular dataset paths require a field "
+            "and exactly one dataset mapping. Use 'datasets.<name>.<field>' "
+            "to select a dataset explicitly."
+        )
+    elif keys[0] == "phases" and len(keys) > 2:
+        keys = _resolve_phase_shorthand_path(data, path, keys)
     return data, keys
 
 
