@@ -1604,6 +1604,9 @@ class CLIConfig(BaseConfig):
             description="Mean number of tokens for synthetically generated input prompts. AIPerf generates prompts with lengths "
             "following a normal distribution around this mean (±`--prompt-input-tokens-stddev`). Applies only to synthetic datasets, "
             "not custom or public datasets. "
+            "The value is the prompt length the server sees, including the special tokens the tokenizer adds (e.g. BOS), "
+            "so the generated text is this value minus that count. "
+            "`--seq-dist` pairs are not reduced: their ISL is generated as given. "
             "Pass a comma-separated list (e.g. `--isl 128,512,2048`) to sweep over multiple "
             "input lengths; the converter promotes the list to a sweep on "
             "datasets.main.prompts.isl.mean before AIPerfConfig validation.",
@@ -1692,10 +1695,10 @@ class CLIConfig(BaseConfig):
             "Requires both `--isl` and `--osl` to be set explicitly — there is no default "
             "mean for either. "
             "Mutually exclusive with `--seq-dist`. "
-            "Under vllm style with a tokenizer configured, the ISL mean is automatically reduced by "
-            "`tokenizer.num_special_tokens_to_add(pair=False)` so `--isl` represents total "
-            "server-side input tokens, matching `vllm bench serve` semantics; sglang style "
-            "applies no such adjustment.",
+            "With a tokenizer configured, `tokenizer.num_special_tokens_to_add(pair=False)` is "
+            "subtracted so `--isl` represents total server-side input tokens: vllm style reduces "
+            "the ISL mean before computing the window, matching `vllm bench serve`; sglang style "
+            "subtracts from each drawn length, matching `sglang.benchmark.serving`.",
         ),
         CLIParameter(
             name=("--random-range-ratio",),

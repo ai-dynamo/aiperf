@@ -892,7 +892,7 @@ class RandomCorpusStyle(CaseInsensitiveStrEnum):
     """sglang ``benchmark.serving`` semantics under ``--dataset-name random-ids``:
     lower-bounded window ``[max(1, int(mean*r)), mean]``.
     r=0 allows full variability [1, mean]; r=1 fixes length at mean. Full vocab_size range
-    used for token sampling (no special-token exclusion). No BOS adjustment.
+    used for token sampling (no special-token exclusion). BOS subtracted from each drawn ISL.
 
     The default ``--dataset-name random`` is a different algorithm upstream
     (repeat/truncate ShareGPT token ids) and is not what this style mirrors."""
