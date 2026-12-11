@@ -236,6 +236,9 @@ class TestConstructorWiring:
 
         assert loader.hf_revision == "b" * 40
         assert loader.source_hf_commit is None
+        api.return_value.dataset_info.assert_called_once_with(
+            loader.hf_dataset_name, revision=None, timeout=10
+        )
 
     async def test_cache_root_named_for_commit_does_not_confirm_cached_revision(
         self, loader: SemiAnalysisCCTracesWekaLoader
