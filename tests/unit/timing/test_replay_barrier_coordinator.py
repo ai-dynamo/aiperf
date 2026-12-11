@@ -388,7 +388,13 @@ async def test_release_time_deferral_is_expected_not_refused_or_error(
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("pause_after_completion", [False, True])
+@pytest.mark.parametrize(
+    "pause_after_completion",
+    [
+        param(False, id="pause-before-completion"),
+        param(True, id="pause-after-completion-queued"),
+    ],
+)  # fmt: skip
 async def test_paused_releases_retain_ready_pending_for_phase_handoff(
     pause_after_completion: bool,
 ) -> None:
@@ -432,6 +438,24 @@ async def test_cancel_before_queued_release_notifies_refusal_once() -> None:
 
     issue.assert_not_awaited()
     on_refused.assert_awaited_once_with()
+    assert coordinator.pending_turns_by_root() == {}
+
+
+@pytest.mark.asyncio
+async def test_complete_does_not_queue_duplicate_release_in_same_tick() -> None:
+    coordinator = ReplayBarrierCoordinator(_metadata())
+    coordinator.activate()
+    issue = AsyncMock(return_value=ChildDispatchResult.ISSUED)
+    await coordinator.submit(_turn("d"), issue)
+
+    for name in "abc":
+        coordinator.complete(_credit(name))
+    coordinator.complete(_credit("e"))
+    tasks = list(coordinator._dispatch_tasks)
+    assert len(tasks) == 1
+    await asyncio.gather(*tasks)
+
+    issue.assert_awaited_once_with()
     assert coordinator.pending_turns_by_root() == {}
 
 
