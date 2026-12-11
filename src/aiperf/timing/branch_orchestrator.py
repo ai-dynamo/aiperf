@@ -413,7 +413,7 @@ class BranchOrchestrator:
         blocked = {
             correlation_id: pending.gated_turn_index
             for correlation_id, pending in self._active_joins.items()
-            if pending.gated_turn_index is not None
+            if pending.gated_turn_index is not None and not pending.is_satisfied
         }
         children: dict[str, list[tuple[str | None, int | None]]] = {}
         for correlation_id, entries in self._child_to_join.items():
