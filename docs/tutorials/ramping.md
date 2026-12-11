@@ -197,6 +197,8 @@ Both ramp in parallel, reaching their targets at 30 seconds.
 
 For long-context workloads, you may want to limit how many requests are in the "prefill" phase (processing input tokens) simultaneously. This prevents memory spikes from multiple large prompts being processed at once.
 
+Prefill concurrency requires `--streaming` so AIPerf can detect when each request finishes prefill from its first response token.
+
 ```bash
 aiperf profile \
     --model your-model \
@@ -204,6 +206,7 @@ aiperf profile \
     --concurrency 100 \
     --prefill-concurrency 20 \
     --prefill-concurrency-ramp-duration 20 \
+    --streaming \
     --synthetic-input-tokens-mean 8000
 ```
 
@@ -238,14 +241,14 @@ This limits prefill to 20 concurrent requests (ramped over 20 seconds), while al
 Each phase can have its own ramp settings. Warmup uses `--warmup-*` prefixed options:
 
 ```bash
+# Warmup phase: ramp to 50 concurrency over 10 seconds
+# Profiling phase: ramp to 200 concurrency over 30 seconds
 aiperf profile \
     --model your-model \
     --url localhost:8000 \
-    # Warmup phase: ramp to 50 concurrency over 10 seconds
     --warmup-concurrency 50 \
     --warmup-concurrency-ramp-duration 10 \
     --warmup-request-count 500 \
-    # Profiling phase: ramp to 200 concurrency over 30 seconds
     --concurrency 200 \
     --concurrency-ramp-duration 30 \
     --request-count 2000
@@ -279,6 +282,7 @@ aiperf profile \
     --concurrency 50 \
     --prefill-concurrency 5 \
     --prefill-concurrency-ramp-duration 30 \
+    --streaming \
     --synthetic-input-tokens-mean 32000
 ```
 

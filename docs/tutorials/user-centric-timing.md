@@ -177,6 +177,7 @@ To prevent overwhelming the server, you can cap concurrency with `--concurrency`
 aiperf profile \
     --user-centric-rate 1.0 \
     --num-users 15 \
+    --session-turns-mean 20 \
     --concurrency 15 \
     --model your-model \
     --url localhost:8000
