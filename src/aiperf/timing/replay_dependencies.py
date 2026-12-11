@@ -1006,7 +1006,8 @@ class ReplayBarrierCoordinator:
                 except Exception as cleanup_error:
                     self._fail_finite(cleanup_error)
             return
-        if not issued and pending.on_refused is not None:
+        rejected = issued is False or issued is ChildDispatchResult.REJECTED
+        if rejected and pending.on_refused is not None:
             try:
                 await pending.on_refused()
             except Exception as exc:
