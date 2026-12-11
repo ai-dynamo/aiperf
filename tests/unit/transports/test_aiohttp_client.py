@@ -6,11 +6,13 @@ import asyncio
 import errno
 import json
 import time
-from contextlib import contextmanager
+from collections.abc import AsyncIterator, Awaitable, Callable
+from contextlib import asynccontextmanager, contextmanager
 from unittest.mock import AsyncMock, Mock, patch
 
 import aiohttp
 import pytest
+from aiohttp import web
 
 from aiperf.common.models import SSEField, SSEMessage
 from aiperf.common.monotonic_clock import process_clock
@@ -743,3 +745,102 @@ class TestExpectedRequestBodySize:
                 raise ValueError("simulated aiohttp serialization failure")
 
         assert _expected_request_body_size(_BrokenFormData()) is None
+
+
+def _unknown_length_form() -> aiohttp.FormData:
+    """Multipart body whose size cannot be computed, so on_request_sent never fires."""
+
+    async def chunks() -> AsyncIterator[bytes]:
+        yield b"hello"
+
+    form = aiohttp.FormData()
+    form.add_field("file", chunks(), filename="input.bin")
+    return form
+
+
+@asynccontextmanager
+async def _serve_post(
+    handler: Callable[[web.Request], Awaitable[web.StreamResponse]],
+) -> AsyncIterator[str]:
+    app = web.Application()
+    app.router.add_post("/x", handler)
+    runner = web.AppRunner(app)
+    await runner.setup()
+    site = web.TCPSite(runner, "127.0.0.1", 0)
+    await site.start()
+    port = site._server.sockets[0].getsockname()[1]
+    try:
+        yield f"http://127.0.0.1:{port}/x"
+    finally:
+        await runner.cleanup()
+
+
+def _pending_event_waiters() -> list[asyncio.Task]:
+    return [
+        task
+        for task in asyncio.all_tasks()
+        if not task.done() and task.get_coro().__qualname__ == "Event.wait"
+    ]
+
+
+class TestRequestCancellationSendWait:
+    """Tests for the send-timeout safety net in _request_with_cancellation."""
+
+    @pytest.mark.asyncio
+    async def test_post_request_finished_before_send_event_returns_real_record(
+        self,
+    ) -> None:
+        """A request that completes without on_request_sent firing must return its
+        own record at once, not wait out the safety net and become RequestSendTimeout.
+        """
+        received: list[bytes] = []
+
+        async def respond(request: web.Request) -> web.Response:
+            received.append(await request.read())
+            return web.Response(text="ok")
+
+        client = AioHttpClient(timeout=3.0)
+        try:
+            async with _serve_post(respond) as url:
+                start = time.perf_counter()
+                record = await client.post_request(
+                    url, _unknown_length_form(), {}, cancel_after_ns=10_000_000_000
+                )
+                elapsed = time.perf_counter() - start
+        finally:
+            await client.close()
+
+        assert len(received) == 1
+        assert b"hello" in received[0]
+        assert record.error is None
+        assert record.status == 200
+        assert len(record.responses) == 1
+        assert elapsed < 1.5
+        assert _pending_event_waiters() == []
+
+    @pytest.mark.asyncio
+    async def test_post_request_neither_sent_nor_finished_returns_send_timeout(
+        self,
+    ) -> None:
+        """The safety net still fires when the request neither finishes nor reports
+        being sent within the client timeout."""
+        release = asyncio.Event()
+
+        async def hang(request: web.Request) -> web.Response:
+            await request.read()
+            await release.wait()
+            return web.Response(text="late")
+
+        client = AioHttpClient(timeout=0.3)
+        try:
+            async with _serve_post(hang) as url:
+                record = await client.post_request(
+                    url, _unknown_length_form(), {}, cancel_after_ns=10_000_000_000
+                )
+                release.set()
+        finally:
+            await client.close()
+
+        assert record.error is not None
+        assert record.error.type == "RequestSendTimeout"
+        assert _pending_event_waiters() == []
