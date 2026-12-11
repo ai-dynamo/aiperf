@@ -531,6 +531,7 @@ input_sequence_length = len(tokenizer.encode(prompt, add_special_tokens=False))
 
 **Notes:**
 - Tokenization uses `add_special_tokens=False` to count only content tokens, excluding special tokens added by the tokenizer.
+- On tokenizers that add a BOS token (e.g. Llama-3.1, Mistral-7B), the reported ISL reads one lower than the requested `--isl` (without `--apply-chat-template`), by design: `--isl` is the length the server sees, so AIPerf generates `--isl` minus the special-token count of text, and the server's BOS makes up the difference. Tokenizers that add no special tokens (e.g. Qwen3) report the requested value.
 - Useful for understanding the relationship between input size and latency/throughput.
 
 ---
