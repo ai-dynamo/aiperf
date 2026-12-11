@@ -41,6 +41,8 @@ PROFILING: each stream resumes at its first turn at/after t*
 (``next_turn_index``). Default dispatch subtracts one phase-wide minimum from
 every stream's recorded offset: the earliest eligible request fires at
 profiling-time 0 while all cross-trajectory spacing and ordering are preserved.
+With a finite ``--trace-idle-gap-cap-seconds``, each lane gets its own anchor
+instead, so first requests land evenly across the cap in recorded order.
 ``--burst-phase-starts`` instead collapses each lane's first eligible request
 to profiling-time 0. Accelerated cache warmup synthesizes a new replay boundary
 at the warmup handoff and carries each live stream's full next-turn delay into
@@ -58,6 +60,7 @@ next root drawn from the shared dataset sampler
 from __future__ import annotations
 
 import asyncio
+import math
 import time
 import uuid
 from collections import Counter, deque
@@ -250,11 +253,12 @@ class AgenticReplayStrategy(AIPerfLoggerMixin):
         # ``--burst-phase-starts`` (BasePhaseConfig.burst_phase_starts on the
         # profiling phase). Default False: WARMUP is globally t*-aligned and
         # PROFILING subtracts one global minimum so its earliest request starts
-        # immediately while every other request keeps its relative offset.
-        # When True, each lane subtracts its own minimum and the phase starts as
-        # a synchronized burst. Governs ONLY the two phase-start dispatch
-        # patterns; the rest of replay timing is faithful regardless. ``is
-        # True`` guards MagicMock/None test configs -> default (spread).
+        # immediately while every other request keeps its relative offset
+        # (with a finite trace idle-gap cap, lanes are staggered across the
+        # cap instead). When True, each lane subtracts its own minimum and the
+        # phase starts as a synchronized burst. Governs ONLY the two phase-start
+        # dispatch patterns; the rest of replay timing is faithful regardless.
+        # ``is True`` guards MagicMock/None test configs -> default (spread).
         profiling_phase = None
         if run is not None:
             phases = run.cfg.get_profiling_phases()
@@ -285,8 +289,13 @@ class AgenticReplayStrategy(AIPerfLoggerMixin):
             if run is not None
             else None
         )
+        self._trace_idle_gap_cap_seconds: float | None = (
+            float(trace_idle_cap_s)
+            if isinstance(trace_idle_cap_s, int | float)
+            else None
+        )
         if (
-            isinstance(trace_idle_cap_s, int | float)
+            self._trace_idle_gap_cap_seconds is not None
             and self._system_idle_gap_cap_seconds is None
         ):
             self.warning(
@@ -1389,7 +1398,8 @@ class AgenticReplayStrategy(AIPerfLoggerMixin):
         provide a common clock for every stream in a tree.  Subtracting the
         tree's sampled replay origin preserves the original flattened order
         and spacing across roots, children, sidecars, and gated joins.  The
-        profiling phase later subtracts one phase-wide minimum so the earliest
+        profiling phase later subtracts one phase-wide minimum (or, with a
+        finite trace idle-gap cap, a per-lane stagger anchor) so the earliest
         request starts immediately without turning the rest into a burst.
 
         Timestamp-less datasets have no shared clock, so retain the legacy
@@ -1517,8 +1527,13 @@ class AgenticReplayStrategy(AIPerfLoggerMixin):
             return
 
         phase_t0_offset_ms = self._profiling_phase_t0_offset_ms()
+        lane_t0_offsets_ms = self._staggered_lane_t0_offsets_ms()
         spread_s = self._profiling_spread_seconds()
         mode = "burst" if self._burst_phase_starts else "spread"
+        if lane_t0_offsets_ms:
+            lanes = len(lane_t0_offsets_ms)
+            spread_s = self._trace_idle_gap_cap_seconds * (lanes - 1) / lanes
+            mode = "staggered across the idle cap"
         self.info(
             f"PROFILING execute: resuming {len(self.conversation_source.trajectories)} "
             f"trajectory sessions ({mode}; first-request spread {spread_s:.1f}s)"
@@ -1530,7 +1545,7 @@ class AgenticReplayStrategy(AIPerfLoggerMixin):
         results = await asyncio.gather(
             *(
                 self._dispatch_one_profiling_trajectory(
-                    trajectory, lane, phase_t0_offset_ms
+                    trajectory, lane, lane_t0_offsets_ms.get(lane, phase_t0_offset_ms)
                 )
                 for lane, trajectory in enumerate(self.conversation_source.trajectories)
             ),
@@ -1628,6 +1643,47 @@ class AgenticReplayStrategy(AIPerfLoggerMixin):
         if not first_offsets:
             return 0.0
         return (max(first_offsets) - min(first_offsets)) / MILLIS_PER_SECOND
+
+    def _staggered_lane_t0_offsets_ms(self) -> dict[int, float]:
+        """Per-lane anchors that place first requests evenly across the idle cap.
+
+        Under a per-trace idle cap every lane starts its first idle interval at
+        the same instant, so each lane whose first request is further away than
+        the cap would be released together, exactly one cap into the phase.
+        Instead, lanes take evenly spaced first-request times across the cap
+        interval, in recorded order, starting at phase zero. A lane's streams
+        shift together, so timing within a lane is unchanged. Empty without a
+        finite cap or with ``--burst-phase-starts``: an infinite cap never
+        releases a lane, so there is no synchronized release to spread. A
+        finite cap too large to express in milliseconds is treated the same
+        way, since its step would turn the anchors into NaN.
+        """
+        cap_s = self._trace_idle_gap_cap_seconds
+        if cap_s is None or not math.isfinite(cap_s) or self._burst_phase_starts:
+            return {}
+        first_offset_ms: dict[int, float] = {}
+        for lane, trajectory in enumerate(self.conversation_source.trajectories):
+            if trajectory.snapshot is None:
+                continue
+            offsets = [
+                state.next_dispatch_offset_ms
+                for state in trajectory.snapshot.states
+                if not state.waiting_on_children
+            ]
+            if offsets:
+                first_offset_ms[lane] = min(offsets)
+        if not first_offset_ms:
+            return {}
+        step_ms = cap_s * MILLIS_PER_SECOND / len(first_offset_ms)
+        if not math.isfinite(step_ms):
+            return {}
+        ordered = sorted(
+            first_offset_ms, key=lambda lane: (first_offset_ms[lane], lane)
+        )
+        return {
+            lane: first_offset_ms[lane] - rank * step_ms
+            for rank, lane in enumerate(ordered)
+        }
 
     def _profiling_phase_t0_offset_ms(self) -> float:
         """Global spread anchor that starts the earliest request at phase zero."""
@@ -1961,12 +2017,15 @@ class AgenticReplayStrategy(AIPerfLoggerMixin):
         Each stream profiles from turn ``next_turn_index`` (the first turn at
         or after t*; its predecessor, if any, was primed during WARMUP).
 
-        Dispatch anchoring depends on ``--burst-phase-starts``. By default one
-        phase-wide minimum is subtracted from every stream: the earliest
+        ``phase_t0_offset_ms`` is the anchor subtracted from every stream in
+        this trajectory. By default it is one phase-wide minimum: the earliest
         request starts at profiling-time 0 and all cross-trajectory spacing is
-        preserved. With ``--burst-phase-starts`` each trajectory subtracts its
-        own minimum, so every lane starts at profiling-time 0. Relative timing
-        within each trajectory is identical either way.
+        preserved. With a finite ``--trace-idle-gap-cap-seconds`` it is the
+        lane's stagger anchor, so first requests land evenly across the cap in
+        recorded order. With ``--burst-phase-starts`` it is ignored and each
+        trajectory subtracts its own minimum, so every lane starts at
+        profiling-time 0. Relative timing within each trajectory is identical
+        in every case.
 
         Gated parents (``waiting_on_children``) are not dispatched here; their
         join is seeded with the orchestrator and their gated turn fires at the

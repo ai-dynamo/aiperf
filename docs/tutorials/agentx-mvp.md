@@ -628,16 +628,22 @@ filter them out when analyzing profiling records.
 After warmup, the profiling phase opens. Now you're measuring. Each trajectory
 keeps replaying its conversation from turn `k_i + 1` onward, honoring the
 original recorded inter-turn gaps as end-to-start delays counted from the
-moment the previous turn completes. At the phase boundary, AIPerf subtracts
-one global minimum from the pending first-request offsets: the earliest
-request starts immediately, while every other trajectory keeps the same
-relative spacing. With
+moment the previous turn completes. Without a trace idle-gap cap, AIPerf
+subtracts one global minimum from the pending first-request offsets at the
+phase boundary: the earliest request starts immediately, while every other
+trajectory keeps the same relative spacing. With
 `--trace-idle-gap-cap-seconds S`, a per-trajectory watchdog covers initial
 future work and restarts when the last in-flight request across the root and
 all descendant streams completes.
 If that tree remains idle for `S` seconds, AIPerf uniformly advances only its
 pending timers; dataset timestamps, relative timer spacing, request order, and
-spawn/join gates remain unchanged. If every request completes while future
+spawn/join gates remain unchanged.
+Because the watchdog would release every trajectory whose first request is
+more than `S` seconds away at the same moment, a finite cap also places each
+trajectory's first request evenly across the first `S` seconds, in recorded
+order. Timing within each trajectory is unchanged. An infinite cap never
+releases a trajectory, so it keeps the global-minimum spacing.
+If every request completes while future
 requests remain scheduled more than 10 seconds away, AIPerf
 shifts all pending request timers earlier by the same amount. This bounds true
 system-idle time without changing request order or the relative spacing among
@@ -646,6 +652,13 @@ replay barrier instead of reaching the wire; AIPerf re-evaluates the guard
 after that scheduler task drains so a nearby blocked turn cannot hide a much
 later dispatchable timer. The phase-end log reports how many global jumps
 occurred and how many seconds they skipped.
+The two guards interact at phase start. When the stagger step `S / N` is
+longer than the global idle cap, the system goes idle between staggered first
+requests and the global guard pulls the next one earlier, so first requests
+can land closer together than `S / N`. Request order is unchanged. With the
+`agentx` defaults (`S = 300`, global cap 10 seconds) this can happen with
+fewer than 30 trajectories; for example, 4 trajectories with `S = 80` started
+at about 0, 15, 29-35, and 49-55 seconds instead of 0, 20, 40, and 60.
 
 Concurrency here is **per session tree**: each lane holds one slot for a
 whole tree — the root conversation plus every subagent worker stream it

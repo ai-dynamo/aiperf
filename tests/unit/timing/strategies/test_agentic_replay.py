@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import math
 import re
 import time
 from collections import deque
@@ -13,6 +14,7 @@ from collections.abc import Awaitable, Callable
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
+from pytest import param
 
 from aiperf.common.enums import (
     CacheBustTarget,
@@ -2086,6 +2088,196 @@ async def test_profiling_globally_anchors_earliest_request_preserving_spacing():
     for _, coro in scheduled:
         await coro
     assert issued == [("trace_0", 0), ("trace_1", 0)]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("cap_seconds", "expected_delays"),
+    [
+        param(300.0, [100.0, 200.0], id="finite-cap-staggers"),
+        param(math.inf, [30.0, 870.0], id="inf-cap-keeps-recorded-spacing"),
+        param(1e308, [30.0, 870.0], id="cap-overflowing-ms-keeps-recorded-spacing"),
+    ],
+)  # fmt: skip
+async def test_profiling_staggers_first_requests_evenly_across_the_idle_cap(
+    cap_seconds: float, expected_delays: list[float]
+):
+    """With a 300s per-trace idle cap, first requests recorded 30s/60s/900s apart fire at 0s/100s/200s: evenly across the cap, in recorded order, instead of the 900s lane being released by the cap at 300s. An infinite cap never releases a lane, so lanes keep their recorded spacing (0s/30s/870s) and every lane still fires; so does a finite cap too large to convert to milliseconds, which would otherwise produce NaN anchors."""
+    lanes = (("trace_0", 30_000.0), ("trace_1", 60_000.0), ("trace_2", 900_000.0))
+    ds = DatasetMetadata(
+        conversations=[
+            ConversationMetadata(
+                conversation_id=conversation_id,
+                turns=[TurnMetadata(timestamp_ms=offset_ms)],
+            )
+            for conversation_id, offset_ms in lanes
+        ],
+        sampling_strategy=DatasetSamplingStrategy.SEQUENTIAL,
+    )
+    src = TrajectorySource.__new__(TrajectorySource)
+    src._dataset_metadata = ds
+    src._dataset_sampler = MagicMock()
+    src._metadata_lookup = {c.conversation_id: c for c in ds.conversations}
+    src.trajectories = [
+        Trajectory(
+            conversation_id=conversation_id,
+            start_turn_index=0,
+            snapshot=TrajectorySnapshot(
+                t_star_ms=0.0,
+                states=(
+                    ConversationState(
+                        conversation_id=conversation_id,
+                        x_correlation_id=f"root-{conversation_id}",
+                        next_turn_index=0,
+                        next_dispatch_offset_ms=offset_ms,
+                    ),
+                ),
+            ),
+        )
+        for conversation_id, offset_ms in lanes
+    ]
+
+    issued: list[str] = []
+
+    async def capture(turn):
+        issued.append(turn.conversation_id)
+        return True
+
+    issuer = AsyncMock()
+    issuer.issue_credit.side_effect = capture
+    scheduled: list[tuple[float, object]] = []
+    scheduler = MagicMock()
+    scheduler.schedule_later.side_effect = (
+        lambda delay, coro, **_kwargs: scheduled.append((delay, coro))
+    )
+    cfg = MagicMock()
+    cfg.phase = CreditPhase.PROFILING
+    cfg.concurrency = len(lanes)
+    cfg.finite_replay = False
+    strategy = AgenticReplayStrategy(
+        config=cfg,
+        conversation_source=src,
+        scheduler=scheduler,
+        stop_checker=MagicMock(),
+        credit_issuer=issuer,
+        lifecycle=MagicMock(),
+    )
+    strategy._trace_idle_gap_cap_seconds = cap_seconds
+
+    await strategy.setup_phase()
+    await strategy.execute_phase()
+
+    assert issued == ["trace_0"]
+    assert [delay for delay, _ in scheduled] == [
+        pytest.approx(delay) for delay in expected_delays
+    ]
+    for _, coro in scheduled:
+        await coro
+    assert issued == ["trace_0", "trace_1", "trace_2"]
+
+
+def _stagger_strategy(
+    lanes: list[tuple[str, list[tuple[float, bool]] | None]],
+    cap_seconds: float = 300.0,
+    burst: bool = False,
+) -> AgenticReplayStrategy:
+    """Strategy whose lanes carry the given (offset_ms, waiting_on_children) snapshot states; None means no snapshot."""
+    ds = DatasetMetadata(
+        conversations=[
+            ConversationMetadata(
+                conversation_id=conversation_id,
+                turns=[TurnMetadata(timestamp_ms=0.0)],
+            )
+            for conversation_id, _ in lanes
+        ],
+        sampling_strategy=DatasetSamplingStrategy.SEQUENTIAL,
+    )
+    src = TrajectorySource.__new__(TrajectorySource)
+    src._dataset_metadata = ds
+    src._dataset_sampler = MagicMock()
+    src._metadata_lookup = {c.conversation_id: c for c in ds.conversations}
+    src.trajectories = [
+        Trajectory(
+            conversation_id=conversation_id,
+            start_turn_index=0,
+            snapshot=None
+            if states is None
+            else TrajectorySnapshot(
+                t_star_ms=0.0,
+                states=tuple(
+                    ConversationState(
+                        conversation_id=conversation_id,
+                        x_correlation_id=f"root-{conversation_id}-{i}",
+                        next_turn_index=0,
+                        next_dispatch_offset_ms=offset_ms,
+                        waiting_on_children=gated,
+                    )
+                    for i, (offset_ms, gated) in enumerate(states)
+                ),
+            ),
+        )
+        for conversation_id, states in lanes
+    ]
+    cfg = MagicMock()
+    cfg.phase = CreditPhase.PROFILING
+    cfg.concurrency = len(lanes)
+    cfg.finite_replay = False
+    strategy = AgenticReplayStrategy(
+        config=cfg,
+        conversation_source=src,
+        scheduler=MagicMock(),
+        stop_checker=MagicMock(),
+        credit_issuer=AsyncMock(),
+        lifecycle=MagicMock(),
+    )
+    strategy._trace_idle_gap_cap_seconds = cap_seconds
+    strategy._burst_phase_starts = burst
+    return strategy
+
+
+@pytest.mark.parametrize(
+    ("lanes", "burst", "expected"),
+    [
+        param(
+            [("t0", [(900_000.0, False)]), ("t1", [(30_000.0, False)]), ("t2", [(60_000.0, False)])],
+            False,
+            {1: 30_000.0, 2: -40_000.0, 0: 700_000.0},
+            id="ranks-by-recorded-offset-not-lane-index",
+        ),
+        param(
+            [("t0", [(50_000.0, False), (500_000.0, False), (10_000.0, True)]), ("t1", [(80_000.0, False)])],
+            False,
+            {0: 50_000.0, 1: -70_000.0},
+            id="lane-first-offset-is-earliest-dispatchable-stream",
+        ),
+        param(
+            [("t0", [(30_000.0, False)]), ("t1", None), ("t2", [(60_000.0, False)])],
+            False,
+            {0: 30_000.0, 2: -90_000.0},
+            id="step-counts-only-anchored-lanes",
+        ),
+        param(
+            [("t0", None), ("t1", None)],
+            False,
+            {},
+            id="no-snapshots-no-anchors",
+        ),
+        param(
+            [("t0", [(900_000.0, False)]), ("t1", [(30_000.0, False)])],
+            True,
+            {},
+            id="burst-phase-starts-no-anchors",
+        ),
+    ],
+)  # fmt: skip
+def test_staggered_lane_anchors(
+    lanes: list[tuple[str, list[tuple[float, bool]] | None]],
+    burst: bool,
+    expected: dict[int, float],
+):
+    """Per-lane anchors under a 300s cap: lane k in recorded order fires k*cap/N after phase zero, where a lane's first offset is its earliest stream not gated on children, N counts only lanes with a dispatchable snapshot, and burst mode or no snapshot yields no anchors."""
+    strategy = _stagger_strategy(lanes, burst=burst)
+    assert strategy._staggered_lane_t0_offsets_ms() == pytest.approx(expected)
 
 
 @pytest.mark.asyncio
