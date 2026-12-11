@@ -7,6 +7,7 @@ import select
 import socket
 import time
 import weakref
+from http import HTTPStatus
 from typing import TYPE_CHECKING, Any, ClassVar
 
 import aiohttp
@@ -24,6 +25,7 @@ from aiperf.common.models import (
     TextResponse,
 )
 from aiperf.common.monotonic_clock import process_clock
+from aiperf.common.rate_limit import parse_retry_after
 from aiperf.transports.aiohttp_trace import (
     create_aiohttp_trace_config,
     start_request_trace,
@@ -246,6 +248,8 @@ class AioHttpClient(AIPerfLoggerMixin):
                             type=response.reason,
                             message=error_text,
                         )
+                        if response.status == HTTPStatus.TOO_MANY_REQUESTS:
+                            record._retry_after_s = parse_retry_after(response.headers)
                         return record
 
                     record.recv_start_perf_ns = time.perf_counter_ns()

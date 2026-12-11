@@ -229,6 +229,13 @@ class MetricRecordMetadata(AIPerfBaseModel):
         description="Wall clock timestamp (time.time_ns) when the credit was issued by the rate limiter. "
         "This is the control point for accurate rate measurement, before ZeroMQ transit to workers.",
     )
+    rate_limit_wait_ns: int | None = Field(
+        default=None,
+        ge=0,
+        description="Nanoseconds from the start of the first attempt to request_start_ns, spent on HTTP "
+        "429 responses and the backoff between them (AIPERF_HTTP_RATE_LIMIT_MAX_RETRIES). None when 429 "
+        "retry is off.",
+    )
     request_start_ns: int = Field(
         ...,
         description="The wall clock timestamp of the request start time measured as time.time_ns().",
@@ -1227,6 +1234,8 @@ class RequestRecord(AIPerfBaseModel):
     """Record of a request with its associated responses."""
 
     _redirect_locations: tuple[str, ...] = PrivateAttr(default=())
+    # Seconds from a 429's retry-after-ms / Retry-After, read by the 429 retry in InferenceClient.
+    _retry_after_s: float | None = PrivateAttr(default=None)
     """Download redirect metadata, local to the transport and never serialized."""
 
     _parsed_responses_cache: list[ParsedResponse] | None = PrivateAttr(default=None)
@@ -1300,6 +1309,19 @@ class RequestRecord(AIPerfBaseModel):
         "(InferenceX AgentX scenario, RFC section 7). Set on the worker side at "
         "response-parsing time; consumed by the ``ContextOverflowCountMetric`` "
         "aggregate counter.",
+    )
+    rate_limit_retries: int | None = Field(
+        default=None,
+        ge=0,
+        description="HTTP 429 responses this request got and retried before the attempt recorded here "
+        "(AIPERF_HTTP_RATE_LIMIT_MAX_RETRIES). None when 429 retry is off. Timing fields describe that "
+        "final attempt only.",
+    )
+    rate_limit_wait_ns: int | None = Field(
+        default=None,
+        ge=0,
+        description="Nanoseconds from the start of the first attempt to the start of the attempt "
+        "recorded here: the 429 responses and the backoff between them. None when 429 retry is off.",
     )
     credit_drop_latency: int | None = Field(
         default=None,
@@ -1836,6 +1858,16 @@ class ParsedResponseRecord:
         (perf-counter deltas own that).
         """
         return self.request.controller_timestamp_ns
+
+    @cached_property
+    def first_attempt_timestamp_ns(self) -> int:
+        """``timestamp_ns`` of the request's first attempt, in the controller's frame.
+
+        Differs from ``timestamp_ns`` only for a request retried after HTTP 429, whose
+        record describes the answering attempt. Use it where the question is when the
+        client sent the request (benchmark start, replay schedule lag).
+        """
+        return self.timestamp_ns - (self.request.rate_limit_wait_ns or 0)
 
     # TODO: How do we differentiate the end of the request vs the time of the last response?
     #       Which one should we use for the latency metrics?

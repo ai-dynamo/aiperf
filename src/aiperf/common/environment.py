@@ -1064,6 +1064,39 @@ class _HTTPSettings(BaseSettings):
         "Each hop re-checks the original endpoint origin before sending credentials. "
         "Set to 0 to refuse redirects. Applies to the aiohttp transport.",
     )
+    RATE_LIMIT_MAX_RETRIES: int = Field(
+        default=0,
+        ge=0,
+        le=100,
+        description="Times a request that gets HTTP 429 is sent again, as an OpenAI SDK client does "
+        "(its default is 2). 0 (the default) records the 429 as an error and moves on. TTFT and latency "
+        "describe the attempt that answered; the record also carries the retry count and the time "
+        "from the first attempt to that one. Each attempt gets the full cancel_after_ns, as the "
+        "SDK's timeout applies per attempt. Applies to requests whose own HTTP response is 429 "
+        "(aiohttp transport); video generation jobs are not retried, since resending would submit "
+        "another job.",
+    )
+    RATE_LIMIT_INITIAL_BACKOFF: float = Field(
+        default=0.5,
+        gt=0.0,
+        le=600.0,
+        description="Backoff in seconds before the first 429 retry when the response has no usable "
+        "Retry-After; it doubles per retry up to AIPERF_HTTP_RATE_LIMIT_MAX_BACKOFF and is reduced by "
+        "up to 25% of random jitter (OpenAI SDK defaults).",
+    )
+    RATE_LIMIT_MAX_BACKOFF: float = Field(
+        default=8.0,
+        gt=0.0,
+        le=600.0,
+        description="Upper bound in seconds of the exponential 429 backoff.",
+    )
+    RATE_LIMIT_MAX_RETRY_AFTER: float = Field(
+        default=120.0,
+        ge=0.0,
+        le=3600.0,
+        description="Longest server-directed delay (retry-after-ms or Retry-After, in seconds or as an "
+        "HTTP date) that a 429 retry honors. A longer delay is not retried: the 429 is recorded.",
+    )
 
 
 class _LoggingSettings(BaseSettings):

@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import time
 from typing import TYPE_CHECKING, Any
 from urllib.parse import urlparse
@@ -19,6 +20,7 @@ from aiperf.common.models import (
     RequestInfo,
     RequestRecord,
 )
+from aiperf.common.rate_limit import RateLimitRetryPolicy, is_rate_limited
 from aiperf.common.redact import redact_headers
 from aiperf.endpoints.payload_extraction import count_choices
 from aiperf.plugin import plugins
@@ -110,6 +112,7 @@ class InferenceClient(AIPerfLifecycleMixin):
                 "multipart request bodies are sent unchanged."
             )
             self._request_id_field = None
+        self._rate_limit = RateLimitRetryPolicy.from_environment()
 
         # Detect and set transport type if not explicitly set
         if not model_endpoint.transport:
@@ -256,19 +259,77 @@ class InferenceClient(AIPerfLifecycleMixin):
             )
         if self.is_trace_enabled and request_info.turns:
             self.trace(f"Calling inference API for turn: {request_info.turns[-1]}")
+        # The first attempt caches its encoded body in payload_bytes; a retry starts
+        # from this value so it builds the wire payload the same way (FormData stays FormData).
+        unsent_payload_bytes = request_info.payload_bytes
         record = await self._send_request_internal(
             request_info,
             first_token_callback,
             transport_start_callback,
             transport_eof_callback,
         )
+        first_start_perf_ns = record.start_perf_ns
+        if self._rate_limit.max_retries:
+            record = await self._retry_rate_limited(
+                record=record,
+                request_info=request_info,
+                unsent_payload_bytes=unsent_payload_bytes,
+                first_token_callback=first_token_callback,
+                transport_eof_callback=transport_eof_callback,
+            )
         # Redact sensitive headers on the request_info now that the transport has
         # consumed them.  This prevents raw credentials from flowing back through
         # ZMQ messages (which are TRACE-logged as serialised JSON / repr).
         request_info.endpoint_headers = (
             redact_headers(request_info.endpoint_headers) or {}
         )
-        return self._finalize_request_record(record=record, request_info=request_info)
+        return self._finalize_request_record(
+            record=record,
+            request_info=request_info,
+            first_start_perf_ns=first_start_perf_ns,
+        )
+
+    async def _retry_rate_limited(
+        self,
+        *,
+        record: RequestRecord,
+        request_info: RequestInfo,
+        unsent_payload_bytes: bytes | None,
+        first_token_callback: FirstTokenCallback | None,
+        transport_eof_callback: TransportBoundaryCallback | None,
+    ) -> RequestRecord:
+        """Send a request that got HTTP 429 again, up to AIPERF_HTTP_RATE_LIMIT_MAX_RETRIES times.
+
+        Only a complete 429 response to the request itself is retried (``is_rate_limited``),
+        which leaves video jobs out. The wait follows ``RateLimitRetryPolicy.delay``.
+
+        The transport start callback is not passed on: the credit was dispatched once, by
+        the first attempt. ``cancel_after_ns`` applies to each attempt, as the OpenAI SDK's
+        timeout does.
+        """
+        first_start_perf_ns = record.start_perf_ns
+        retry_info = request_info.model_copy(
+            update={"payload_bytes": unsent_payload_bytes}
+        )
+        retries = 0
+        while retries < self._rate_limit.max_retries and is_rate_limited(record):
+            delay = self._rate_limit.delay(
+                retries=retries, retry_after=record._retry_after_s
+            )
+            if delay is None:
+                break
+            await asyncio.sleep(delay)
+            retries += 1
+            # A fresh copy per attempt: _send_request_to_transport writes the encoded body back.
+            record = await self._send_request_internal(
+                retry_info.model_copy(),
+                first_token_callback,
+                None,
+                transport_eof_callback,
+            )
+        record.rate_limit_retries = retries
+        record.rate_limit_wait_ns = record.start_perf_ns - first_start_perf_ns
+        return record
 
     @staticmethod
     def _enrich_request_record(
@@ -295,6 +356,7 @@ class InferenceClient(AIPerfLifecycleMixin):
         *,
         record: RequestRecord,
         request_info: RequestInfo,
+        first_start_perf_ns: int | None = None,
     ) -> RequestRecord:
         """Enrich a RequestRecord with the original request info, hoisting
         per-turn values (``max_tokens``, ``audio_duration_seconds``,
@@ -325,9 +387,12 @@ class InferenceClient(AIPerfLifecycleMixin):
 
         # If this is the first turn, calculate the credit drop latency
         if request_info.turn_index == 0 and request_info.drop_perf_ns is not None:
-            record.credit_drop_latency = (
-                record.start_perf_ns - request_info.drop_perf_ns
+            sent_perf_ns = (
+                record.start_perf_ns
+                if first_start_perf_ns is None
+                else first_start_perf_ns
             )
+            record.credit_drop_latency = sent_perf_ns - request_info.drop_perf_ns
 
         # Always redact at this boundary to guarantee no raw headers leak downstream,
         # even if a transport pre-populates record.request_headers.
