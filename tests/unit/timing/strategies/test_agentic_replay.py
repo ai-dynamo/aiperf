@@ -445,6 +445,7 @@ async def test_cache_warmup_request_budget_is_enforced_per_lane():
     assert admission(lane_0) is TurnAdmission.ADMIT
     assert admission(lane_0) is TurnAdmission.ADMIT
     assert admission(lane_0) is TurnAdmission.DEFER
+    issuer.replay_gate.pause_releases.assert_not_called()
     assert admission(lane_1) is TurnAdmission.ADMIT
     assert admission(lane_1) is TurnAdmission.ADMIT
     assert admission(lane_1) is TurnAdmission.DEFER

@@ -39,6 +39,7 @@ import msgspec
 from msgspec import Struct
 
 from aiperf.common.enums import CommAddress
+from aiperf.common.finite import scrub_non_finite
 from aiperf.common.messages import InferenceResultsMessage, Message
 from aiperf.common.models.base_models import msgspec_enc_hook
 from aiperf.common.models.record_models import (
@@ -178,6 +179,13 @@ def encode_inference_results(message: Message) -> bytes:
         exclude=_RECORD_DUMP_EXCLUDE,
         context=_RECORD_DUMP_CONTEXT,
     )
+    # orjson turned inf/nan into null on the JSON path; msgpack would carry
+    # them. trace_data holds only integer chunk timings and is the bulk of the
+    # dict, so it is left out of the walk.
+    trace_data = record_fields.pop("trace_data", None)
+    record_fields = scrub_non_finite(record_fields)
+    if trace_data is not None:
+        record_fields["trace_data"] = trace_data
     if all(type(response) is SSEMessage for response in responses):
         frame = InferenceResultsFrame(
             service_id=message.service_id,

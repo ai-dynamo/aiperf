@@ -36,7 +36,11 @@ _CHUNK = (
 )
 
 
-def _message(responses: list[Any], error: ErrorDetails | None = None) -> Any:
+def _message(
+    responses: list[Any],
+    error: ErrorDetails | None = None,
+    audio_duration_seconds: float | None = None,
+) -> Any:
     record = RequestRecord(
         request_info=RecordContext(
             credit_num=7,
@@ -47,6 +51,7 @@ def _message(responses: list[Any], error: ErrorDetails | None = None) -> Any:
             x_correlation_id="corr-1",
             payload_bytes=b'{"model":"m"}',
             max_tokens=64,
+            audio_duration_seconds=audio_duration_seconds,
         ),
         model_name="m",
         start_perf_ns=1_000,
@@ -145,6 +150,16 @@ def test_error_record_without_responses_matches_json_path() -> None:
     actual = _assert_matches_json_path(message)
     assert actual.record.responses == []
     assert actual.record.error == message.record.error
+
+
+@pytest.mark.parametrize("value", [float("inf"), float("-inf"), float("nan")])
+def test_non_finite_float_becomes_none_like_json_path(value: float) -> None:
+    message = _message(
+        [SSEMessage(perf_ns=2_000, packets=[SSEField("data", _CHUNK)])],
+        audio_duration_seconds=value,
+    )
+    actual = _assert_matches_json_path(message)
+    assert actual.record.request_info.audio_duration_seconds is None
 
 
 def test_json_frame_is_rejected_by_msgpack_decoder() -> None:
