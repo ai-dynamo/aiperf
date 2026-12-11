@@ -60,6 +60,7 @@ class PhaseLifecycle:
         # Wall-clock-domain timestamps from the shared clock
         self.started_at_ns: int | None = None
         self.sending_complete_at_ns: int | None = None
+        self.last_child_sent_at_ns: int | None = None
         self.complete_at_ns: int | None = None
 
         # Performance timestamps (process-local - time.perf_counter_ns())
@@ -123,6 +124,16 @@ class PhaseLifecycle:
         self.sending_complete_at_ns = self._clock.now_ns()
         if timeout_triggered:
             self.timeout_triggered = True
+
+    def record_post_cutoff_child_send(self, issued_at_ns: int) -> None:
+        """Record a preserved DAG child wire send occurring after sending-complete."""
+        if not self.is_sending_complete or self.sending_complete_at_ns is None:
+            return
+        if (
+            self.last_child_sent_at_ns is None
+            or issued_at_ns > self.last_child_sent_at_ns
+        ):
+            self.last_child_sent_at_ns = issued_at_ns
 
     def mark_complete(self, *, grace_period_triggered: bool = False) -> None:
         """Transition to COMPLETE state.

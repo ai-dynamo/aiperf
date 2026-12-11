@@ -250,6 +250,9 @@ class PhaseRunner(TaskManagerMixin):
         self._execution_task: asyncio.Task | None = None
         self._progress_task: asyncio.Task | None = None
         self._return_wait_task: asyncio.Task | None = None
+        self._child_cutoff_task: asyncio.Task | None = None
+        self._pending_teardown_strategy: TimingStrategyProtocol | None = None
+        self._phase_torn_down = False
         self._router_phase_started = False
         self._was_cancelled = False
         self._cancel_event = asyncio.Event()
@@ -515,6 +518,7 @@ class PhaseRunner(TaskManagerMixin):
             self._progress_task.cancel()
         if self._return_wait_task:
             self._return_wait_task.cancel()
+        self._disarm_retained_child_cutoff()
         for ramper in self._rampers:
             ramper.stop()
         self._scheduler.cancel_all()
@@ -533,7 +537,9 @@ class PhaseRunner(TaskManagerMixin):
         """
         if self._progress_task:
             self._progress_task.cancel()
-        self._release_router_phase_state()
+        strategy = self._pending_teardown_strategy
+        self._pending_teardown_strategy = None
+        self._finish_phase_teardown(strategy)
 
         # Retrieve the detached task's own exception so it is not left as an
         # unretrieved-task-exception, and treat it as a phase failure.
@@ -698,10 +704,32 @@ class PhaseRunner(TaskManagerMixin):
         (idempotent no-op if ``finalize_phase`` already ran it on the normal
         completion path) so an exception raised mid-phase doesn't leave a
         dangling idle-watchdog timer or scheduler drain observer armed.
+
+        When a seamless phase leaves ``_return_wait_task`` draining in the
+        background, defer scheduler and orchestrator teardown until that wait
+        completes so preserved delayed-child timers can still dispatch.
         """
-        cleanup_on_abort = getattr(strategy, "cleanup_on_abort", None)
-        if cleanup_on_abort is not None:
-            cleanup_on_abort()
+        if (
+            not self._was_cancelled
+            and self._return_wait_task is not None
+            and not self._return_wait_task.done()
+        ):
+            self._pending_teardown_strategy = strategy
+            return
+        self._finish_phase_teardown(strategy)
+
+    def _finish_phase_teardown(
+        self, strategy: TimingStrategyProtocol | None = None
+    ) -> None:
+        """Complete scheduler, orchestrator, tree-slot, and router teardown."""
+        if self._phase_torn_down:
+            return
+        self._phase_torn_down = True
+        self._scheduler.cancel_all()
+        if strategy is not None:
+            cleanup_on_abort = getattr(strategy, "cleanup_on_abort", None)
+            if cleanup_on_abort is not None:
+                cleanup_on_abort()
         if self._branch_orchestrator is not None:
             self._callback_handler.set_branch_orchestrator(
                 None,
@@ -710,8 +738,7 @@ class PhaseRunner(TaskManagerMixin):
             )
             self._branch_orchestrator.cleanup()
         self._release_tree_slots()
-        if self._return_wait_task is None or self._return_wait_task.done():
-            self._release_router_phase_state()
+        self._release_router_phase_state()
 
     def _release_router_phase_state(self) -> None:
         """Release router state only after this phase's returns have drained."""
@@ -818,7 +845,10 @@ class PhaseRunner(TaskManagerMixin):
         # Progress task continues in background until phase complete.
         # Warmup never detaches: the server-metrics barrier must finish before
         # profiling credits start, even when the next phase is marked seamless.
-        if seamless_to_next and not is_final_phase and not self._is_warmup:
+        detached_return_wait = (
+            seamless_to_next and not is_final_phase and not self._is_warmup
+        )
+        if detached_return_wait:
             self._return_wait_task = self.execute_async(
                 self._wait_for_returning_complete(strategy, phase_id=phase_id)
             )
@@ -835,9 +865,7 @@ class PhaseRunner(TaskManagerMixin):
         if self._config.finite_replay:
             self._log_finite_replay_diagnostics()
 
-        for ramper in self._rampers:
-            ramper.stop()
-        self._scheduler.cancel_all()
+        self._stop_rampers_and_scheduler(cancel_scheduler=not detached_return_wait)
 
         # Accelerated cache-pressure warmup persists its drained DAG state into
         # the shared TrajectorySource here -- after returns are complete and
@@ -856,6 +884,13 @@ class PhaseRunner(TaskManagerMixin):
             self._report_warmup_failures(strategy)
 
         return self._create_final_stats()
+
+    def _stop_rampers_and_scheduler(self, *, cancel_scheduler: bool) -> None:
+        """Stop phase rampers and cancel scheduler tasks when not detached."""
+        for ramper in self._rampers:
+            ramper.stop()
+        if cancel_scheduler:
+            self._scheduler.cancel_all()
 
     async def _finish_cancelled_phase(self, phase_id: str) -> CreditPhaseStats:
         if not self._lifecycle.is_complete:
@@ -1245,18 +1280,30 @@ class PhaseRunner(TaskManagerMixin):
             preserve_branch_handoff = self._preserve_replay_gate_until_finalize(
                 strategy
             )
+            preserve_children = False
             if not self._lifecycle.is_sending_complete:
                 self._lifecycle.mark_sending_complete(timeout_triggered=timed_out)
                 self._progress.freeze_sent_counts()
-                self._scheduler.cancel_all_pending()
-                if (
-                    self._branch_orchestrator is not None
-                    and not preserve_branch_handoff
-                ):
-                    await self._branch_orchestrator.expire_replay_deadlines()
+                orchestrator = self._branch_orchestrator
+                if orchestrator is not None and not preserve_branch_handoff:
+                    preserve_children = (
+                        not timed_out and self._credit_issuer.can_dispatch_child_turn()
+                    )
+                    self._scheduler.cancel_all_pending(
+                        keep=orchestrator.pending_child_dispatches()
+                        if preserve_children
+                        else None
+                    )
+                    await orchestrator.expire_replay_deadlines(
+                        preserve_child_dispatches=preserve_children
+                    )
+                    if preserve_children:
+                        self._arm_retained_child_cutoff()
+                else:
+                    self._scheduler.cancel_all_pending()
                 self._progress.all_credits_sent_event.set()
 
-            if not preserve_branch_handoff:
+            if not preserve_branch_handoff and not preserve_children:
                 await self._credit_issuer.replay_gate.cancel(
                     notify_refused=self._config.phase == CreditPhase.PROFILING
                 )
@@ -1265,6 +1312,62 @@ class PhaseRunner(TaskManagerMixin):
             self.notice(self._format_phase_sending_complete(stats))
             await self._phase_publisher.publish_progress(stats)
             await self._phase_publisher.publish_phase_sending_complete(stats)
+
+    def _arm_retained_child_cutoff(self) -> None:
+        """Watch for a later request-count or duration cutoff closing the child gate."""
+        if not self._credit_issuer.can_dispatch_child_turn():
+            self._on_retained_child_gate_closed()
+            return
+        self._credit_issuer.set_on_child_gate_closed(
+            self._on_retained_child_gate_closed
+        )
+        if self._lifecycle.time_left_in_seconds() is not None:
+            self._child_cutoff_task = self.execute_async(
+                self._watch_child_duration_cutoff()
+            )
+
+    def _disarm_retained_child_cutoff(self) -> None:
+        """Clear post-cutoff child-gate watchers."""
+        self._credit_issuer.set_on_child_gate_closed(None)
+        if self._child_cutoff_task is not None:
+            if self._child_cutoff_task is not asyncio.current_task():
+                self._child_cutoff_task.cancel()
+            self._child_cutoff_task = None
+
+    def _on_retained_child_gate_closed(self) -> None:
+        """Synchronously cancel retained timers and schedule orchestrator rollback."""
+        self._disarm_retained_child_cutoff()
+        self._scheduler.cancel_all_pending()
+        if self._branch_orchestrator is not None:
+            self.execute_async(self._abandon_retained_child_dispatches())
+
+    async def _abandon_retained_child_dispatches(self) -> None:
+        """Cancel any remaining child timers and roll back their DAG bookkeeping."""
+        if self._lifecycle.is_complete or self._was_cancelled:
+            return
+        self._disarm_retained_child_cutoff()
+        self._scheduler.cancel_all_pending()
+        await self._credit_issuer.replay_gate.cancel(
+            notify_refused=self._config.phase == CreditPhase.PROFILING
+        )
+        if self._branch_orchestrator is not None:
+            await self._branch_orchestrator.expire_replay_deadlines(
+                preserve_child_dispatches=False
+            )
+
+    async def _watch_child_duration_cutoff(self) -> None:
+        """Abandon retained child timers as soon as benchmark duration expires."""
+        try:
+            while not self._lifecycle.is_complete and not self._was_cancelled:
+                remaining = self._lifecycle.time_left_in_seconds()
+                if remaining is None:
+                    return
+                if remaining <= 0:
+                    await self._abandon_retained_child_dispatches()
+                    return
+                await asyncio.sleep(remaining)
+        except asyncio.CancelledError:
+            pass
 
     async def _wait_for_returning_complete(
         self,
@@ -1333,7 +1436,11 @@ class PhaseRunner(TaskManagerMixin):
                     f"cancelled={stats.requests_cancelled}, "
                     f"in_flight={stats.in_flight_requests}"
                 )
+                self._disarm_retained_child_cutoff()
+                self._credit_issuer.stop_issuing()
+                self._scheduler.cancel_all_pending()
                 await self._credit_router.cancel_all_credits()
+                self.execute_async(self._abandon_retained_child_dispatches())
                 stats = self._progress.create_stats(self._lifecycle)
                 need = (
                     stats.final_requests_sent
@@ -1375,6 +1482,9 @@ class PhaseRunner(TaskManagerMixin):
                         self._progress.freeze_completed_counts()
                     self._progress.all_credits_returned_event.set()
         finally:
+            self._disarm_retained_child_cutoff()
+            if not self._preserve_replay_gate_until_finalize(strategy):
+                await self._credit_issuer.replay_gate.cancel(notify_refused=False)
             if not self._lifecycle.is_complete:
                 self._lifecycle.mark_complete(grace_period_triggered=timed_out)
                 self._progress.freeze_completed_counts()
