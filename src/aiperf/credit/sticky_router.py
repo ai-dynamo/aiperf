@@ -37,6 +37,7 @@ from aiperf.credit.messages import (
     CancelCredits,
     CreditReturn,
     FirstToken,
+    StreamingContent,
     TimePing,
     TimePong,
     TransportDispatched,
@@ -219,6 +220,12 @@ class CreditRouterProtocol(Protocol):
         """
         ...
 
+    def set_streaming_content_callback(
+        self, callback: Callable[[StreamingContent], Awaitable[None]]
+    ) -> None:
+        """Register the phase-coverage observer for in-flight content."""
+        ...
+
     @property
     def clock(self) -> MonotonicClock:
         """Controller monotonic wall-clock source."""
@@ -342,6 +349,9 @@ class StickyCreditRouter(CommunicationMixin):
         self._on_first_token_callback: (
             Callable[[FirstToken], Awaitable[None]] | None
         ) = None
+        self._on_streaming_content_callback: (
+            Callable[[StreamingContent], Awaitable[None]] | None
+        ) = None
         self._on_transport_dispatched_callback: (
             Callable[[TransportDispatched], Awaitable[None]] | None
         ) = None
@@ -453,6 +463,12 @@ class StickyCreditRouter(CommunicationMixin):
     ) -> None:
         """Set callback for first token events (enables prefill concurrency release)."""
         self._on_first_token_callback = callback
+
+    def set_streaming_content_callback(
+        self, callback: Callable[[StreamingContent], Awaitable[None]]
+    ) -> None:
+        """Set the coverage observer without changing request or prefill counts."""
+        self._on_streaming_content_callback = callback
 
     def set_transport_dispatched_callback(
         self, callback: Callable[[TransportDispatched], Awaitable[None]]
@@ -890,7 +906,7 @@ class StickyCreditRouter(CommunicationMixin):
         id rides inside CreditReturn (FirstToken does not need it). Unpack it and
         delegate to the common handler.
 
-        Ordering note: CreditReturn/FirstToken now arrive on this PULL channel while
+        Ordering note: CreditReturn/FirstToken/StreamingContent arrive on this PULL channel while
         WorkerDispatchable/WorkerShutdown stay on the DEALER, so a worker's returns and its
         lifecycle messages are no longer mutually ordered (on the single bidirectional
         DEALER they were). That is safe because a worker only emits WorkerShutdown
@@ -943,14 +959,14 @@ class StickyCreditRouter(CommunicationMixin):
     async def _handle_router_message(
         self, worker_id: str, message: WorkerToRouterMessage
     ) -> None:
-        """Handle CreditReturn, FirstToken, WorkerDispatchable, WorkerShutdown from workers."""
+        """Dispatch worker return, streaming activity, and lifecycle messages."""
         match message:
             case CreditReturn():
                 await self._handle_credit_return(worker_id, message)
             case FirstToken():
-                if self._on_first_token_callback:
-                    # Forward TTFT to orchestrator so it can release the prefill slot.
-                    await self._on_first_token_callback(message)
+                await self._handle_first_token(message)
+            case StreamingContent():
+                await self._handle_streaming_content(message)
             case TransportDispatched():
                 await self._handle_transport_dispatched(worker_id, message)
             case TimePing():
@@ -979,6 +995,16 @@ class StickyCreditRouter(CommunicationMixin):
                 )
             case _:
                 self.warning(f"Unknown message type: {type(message).__name__}")
+
+    async def _handle_first_token(self, message: FirstToken) -> None:
+        """Forward TTFT to the orchestrator so it can release the prefill slot."""
+        if self._on_first_token_callback:
+            await self._on_first_token_callback(message)
+
+    async def _handle_streaming_content(self, message: StreamingContent) -> None:
+        """Forward in-flight content evidence to the phase coverage observer."""
+        if self._on_streaming_content_callback:
+            await self._on_streaming_content_callback(message)
 
     async def _handle_time_ping(self, worker_id: str, message: TimePing) -> None:
         """Echo a TimePing back as a TimePong on the credit channel.
