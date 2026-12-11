@@ -453,6 +453,7 @@ async def test_console_summary_failure_still_announces_results(
     controller = _build_controller(benchmark_run, ServiceRunType.MULTIPROCESSING)
     controller.run.cfg.artifacts.dir = tmp_path
     controller.publish = AsyncMock()
+    controller.warning = MagicMock()
     controller._profile_results = MagicMock()
     controller._profile_results.results.records = [MagicMock()]
     controller._profile_results.results.successful_request_count = 1
@@ -485,6 +486,11 @@ async def test_console_summary_failure_still_announces_results(
         await controller._print_post_benchmark_info_and_metrics()
 
     assert (tmp_path / ".aiperf_results_ready.json").exists()
+    controller.publish.assert_awaited_once()
     published = controller.publish.await_args.args[0]
     assert published.message_type == MessageType.RESULTS_EXPORTED
     assert controller._exit_errors == []
+    controller.warning.assert_called_once()
+    warning = controller.warning.call_args.args[0]
+    assert warning.startswith("Console summary failed")
+    assert repr(error) in warning
