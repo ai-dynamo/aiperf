@@ -696,6 +696,73 @@ class TestDatasetResolver:
         assert multi_turn is True
         assert single_turn is False
 
+    def test_multi_turn_first_turn_timestamp_then_delay_reports_timing_data(
+        self, tmp_path
+    ):
+        """Only the first turn needs a timestamp; later turns may use a delay."""
+        run = self._multi_turn_run(
+            tmp_path,
+            [
+                {"timestamp": 0, "text": "What is deep learning?"},
+                {"delay": 500, "text": "Who are you?"},
+            ],
+        )
+
+        DatasetResolver().resolve(run)
+
+        assert run.resolved.dataset_has_timing_data == {"main": True}
+        TimingResolver().resolve(run)
+
+    @staticmethod
+    def _inline_multi_turn_run(tmp_path: Path, turns: list[dict]) -> BenchmarkRun:
+        config = BenchmarkConfig(
+            models=["test-model"],
+            endpoint={"urls": ["http://localhost:8000/v1/chat/completions"]},
+            datasets=[
+                {
+                    "name": "main",
+                    "type": "file",
+                    "format": "multi_turn",
+                    "records": [{"session_id": "session_123", "turns": turns}],
+                }
+            ],
+            phases=[{"name": "profiling", "type": "fixed_schedule"}],
+        )
+        return _make_run(config, artifact_dir=tmp_path / "out")
+
+    def test_inline_multi_turn_per_turn_timestamps_report_timing_data(self, tmp_path):
+        """Inline ``records:`` take a separate path from the file probe and must
+        apply the same per-turn rule as the equivalent JSONL file."""
+        run = self._inline_multi_turn_run(
+            tmp_path,
+            [
+                {"timestamp": 0, "text": "What is deep learning?"},
+                {"timestamp": 1000, "text": "Who are you?"},
+            ],
+        )
+
+        DatasetResolver().resolve(run)
+
+        assert run.resolved.dataset_has_timing_data == {"main": True}
+        TimingResolver().resolve(run)
+
+    def test_inline_multi_turn_delay_only_reports_no_timing_data(self, tmp_path):
+        run = self._inline_multi_turn_run(
+            tmp_path,
+            [
+                {"delay": 0, "text": "What is deep learning?"},
+                {"delay": 1000, "text": "Who are you?"},
+            ],
+        )
+
+        DatasetResolver().resolve(run)
+
+        assert run.resolved.dataset_has_timing_data == {"main": False}
+        with pytest.raises(
+            ValueError, match="timestamp on the first turn of each session"
+        ):
+            TimingResolver().resolve(run)
+
     @pytest.mark.parametrize(
         "turns",
         [
@@ -707,6 +774,14 @@ class TestDatasetResolver:
                 ],
                 id="delay_only",
             ),
+            param(
+                [
+                    {"text": "What is deep learning?"},
+                    {"timestamp": 1000, "text": "Who are you?"},
+                ],
+                id="timestamp_only_on_later_turn",
+            ),
+            param(["What is deep learning?"], id="non_dict_turn"),
             param([], id="empty_turns"),
         ],
     )  # fmt: skip
@@ -721,7 +796,9 @@ class TestDatasetResolver:
         DatasetResolver().resolve(run)
 
         assert run.resolved.dataset_has_timing_data == {"main": False}
-        with pytest.raises(ValueError, match="uses fixed_schedule which requires"):
+        with pytest.raises(
+            ValueError, match="timestamp on the first turn of each session"
+        ):
             TimingResolver().resolve(run)
 
 
