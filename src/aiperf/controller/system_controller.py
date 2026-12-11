@@ -2959,22 +2959,30 @@ class SystemController(
         # partial export.
         self._surface_export_failures(export_failures)
 
-        # Export console output with complete dataset including telemetry
-        await exporter_manager.export_console(console=console)
+        # The console summary is a view of results that are already on disk.
+        # A closed stdout (e.g. `| head`, which Rich turns into SystemExit(1))
+        # must not skip the readiness handshake below.
+        try:
+            # Export console output with complete dataset including telemetry
+            await exporter_manager.export_console(console=console)
 
-        console.print()
-        self._print_cli_command(console)
-        self._print_benchmark_duration(console)
-        self._print_exported_file_infos(exporter_manager, console)
-        self._print_log_file_info(console)
-        self._print_degraded_producers(console)
-        if self._was_cancelled:
-            console.print(
-                "[italic yellow]The profile run was cancelled early. Results shown may be incomplete or inaccurate.[/italic yellow]"
+            console.print()
+            self._print_cli_command(console)
+            self._print_benchmark_duration(console)
+            self._print_exported_file_infos(exporter_manager, console)
+            self._print_log_file_info(console)
+            self._print_degraded_producers(console)
+            if self._was_cancelled:
+                console.print(
+                    "[italic yellow]The profile run was cancelled early. Results shown may be incomplete or inaccurate.[/italic yellow]"
+                )
+
+            console.print()
+            console.file.flush()
+        except (UnicodeEncodeError, OSError, SystemExit) as e:
+            self.warning(
+                f"Console summary failed; exported results are unaffected: {e!r}"
             )
-
-        console.print()
-        console.file.flush()
 
         await self._run_kubernetes_auto_plot()
         await self._announce_results_exported()

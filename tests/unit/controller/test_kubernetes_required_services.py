@@ -427,3 +427,54 @@ async def test_multiprocessing_does_not_run_controller_auto_plot(
         await controller._run_kubernetes_auto_plot()
 
     auto_plot.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("failing_step", ["export_console", "console_print"])
+async def test_console_summary_failure_still_announces_results(
+    benchmark_run, tmp_path, failing_step: str
+) -> None:
+    """A closed stdout during the summary must not withhold results readiness.
+
+    Rich turns a broken stdout into ``SystemExit(1)``. The exported files are
+    complete at that point, so the ready marker and ResultsExportedMessage must
+    still be published.
+    """
+    controller = _build_controller(benchmark_run, ServiceRunType.MULTIPROCESSING)
+    controller.run.cfg.artifacts.dir = tmp_path
+    controller.publish = AsyncMock()
+    controller._profile_results = MagicMock()
+    controller._profile_results.results.records = [MagicMock()]
+    controller._profile_results.results.successful_request_count = 1
+    controller._profile_results.results.error_request_count = 0
+    controller._inject_accuracy_results_into_records = MagicMock()
+    controller._surface_export_failures = MagicMock(return_value=False)
+    controller._print_exported_file_infos = MagicMock()
+
+    exporter_manager = MagicMock()
+    exporter_manager.export_data = AsyncMock(return_value=[])
+    exporter_manager.export_console = AsyncMock(
+        side_effect=SystemExit(1) if failing_step == "export_console" else None
+    )
+    console = MagicMock()
+    console.width = 120
+    if failing_step == "console_print":
+        console.print.side_effect = SystemExit(1)
+
+    with (
+        patch(
+            "aiperf.controller.system_controller.ExporterManager",
+            return_value=exporter_manager,
+        ),
+        patch("aiperf.controller.system_controller.Console", return_value=console),
+        patch(
+            "aiperf.kubernetes.completion_signal.signal_benchmark_complete",
+            new_callable=AsyncMock,
+        ),
+    ):
+        await controller._print_post_benchmark_info_and_metrics()
+
+    assert (tmp_path / ".aiperf_results_ready.json").exists()
+    published = controller.publish.await_args.args[0]
+    assert published.message_type == MessageType.RESULTS_EXPORTED
+    assert controller._exit_errors == []
