@@ -1654,7 +1654,9 @@ class AgenticReplayStrategy(AIPerfLoggerMixin):
         interval, in recorded order, starting at phase zero. A lane's streams
         shift together, so timing within a lane is unchanged. Empty without a
         finite cap or with ``--burst-phase-starts``: an infinite cap never
-        releases a lane, so there is no synchronized release to spread.
+        releases a lane, so there is no synchronized release to spread. A
+        finite cap too large to express in milliseconds is treated the same
+        way, since its step would turn the anchors into NaN.
         """
         cap_s = self._trace_idle_gap_cap_seconds
         if cap_s is None or not math.isfinite(cap_s) or self._burst_phase_starts:
@@ -1673,6 +1675,8 @@ class AgenticReplayStrategy(AIPerfLoggerMixin):
         if not first_offset_ms:
             return {}
         step_ms = cap_s * MILLIS_PER_SECOND / len(first_offset_ms)
+        if not math.isfinite(step_ms):
+            return {}
         ordered = sorted(
             first_offset_ms, key=lambda lane: (first_offset_ms[lane], lane)
         )

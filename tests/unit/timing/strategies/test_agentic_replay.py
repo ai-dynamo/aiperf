@@ -2087,12 +2087,13 @@ async def test_profiling_globally_anchors_earliest_request_preserving_spacing():
     [
         param(300.0, [100.0, 200.0], id="finite-cap-staggers"),
         param(math.inf, [30.0, 870.0], id="inf-cap-keeps-recorded-spacing"),
+        param(1e308, [30.0, 870.0], id="cap-overflowing-ms-keeps-recorded-spacing"),
     ],
 )  # fmt: skip
 async def test_profiling_staggers_first_requests_evenly_across_the_idle_cap(
     cap_seconds: float, expected_delays: list[float]
 ):
-    """With a 300s per-trace idle cap, first requests recorded 30s/60s/900s apart fire at 0s/100s/200s: evenly across the cap, in recorded order, instead of the 900s lane being released by the cap at 300s. An infinite cap never releases a lane, so lanes keep their recorded spacing (0s/30s/870s) and every lane still fires."""
+    """With a 300s per-trace idle cap, first requests recorded 30s/60s/900s apart fire at 0s/100s/200s: evenly across the cap, in recorded order, instead of the 900s lane being released by the cap at 300s. An infinite cap never releases a lane, so lanes keep their recorded spacing (0s/30s/870s) and every lane still fires; so does a finite cap too large to convert to milliseconds, which would otherwise produce NaN anchors."""
     lanes = (("trace_0", 30_000.0), ("trace_1", 60_000.0), ("trace_2", 900_000.0))
     ds = DatasetMetadata(
         conversations=[
