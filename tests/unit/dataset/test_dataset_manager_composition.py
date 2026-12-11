@@ -6,7 +6,9 @@ from __future__ import annotations
 
 import asyncio
 import threading
+from collections.abc import Iterator
 from pathlib import Path
+from typing import Any
 from unittest.mock import AsyncMock, Mock
 
 import orjson
@@ -20,8 +22,9 @@ from aiperf.common.messages import (
     DatasetConfigurationFailedNotification,
     DatasetConfiguredNotification,
 )
-from aiperf.common.models import Conversation, Turn
+from aiperf.common.models import Conversation, ModelEndpointInfo, Text, Turn
 from aiperf.config.flags.cli_config import CLIConfig
+from aiperf.dataset import payload_formatting
 from aiperf.dataset.dataset_manager import DatasetManager
 from aiperf.dataset.generator import corpus
 from aiperf.plugin import plugins
@@ -567,3 +570,168 @@ async def test_public_trace_prompt_generator_allows_control_heartbeats(
         release.set()
         await asyncio.gather(configure, return_exceptions=True)
         await manager._cleanup()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("composer_type", [ComposerType.CUSTOM])
+async def test_preformatting_allows_heartbeats_before_dataset_adoption(
+    manager: DatasetManager, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Real endpoint payloads survive off-loop formatting and mmap storage."""
+    monkeypatch.setattr(Environment.DATASET, "PREFORMAT_PAYLOADS", True)
+    conversations = [
+        Conversation(
+            session_id=session_id,
+            system_message="system",
+            turns=[Turn(texts=[Text(contents=[text])], max_tokens=7)],
+        )
+        for session_id, text in [("second", "héllo"), ("first", "world")]
+    ]
+    manager._load_composed_dataset = AsyncMock(return_value=conversations)
+    format_payloads = payload_formatting.format_conversation_payloads
+    expected = [
+        orjson.dumps(payload)
+        for _, _, payload in format_payloads(
+            conversations, ModelEndpointInfo.from_run(manager.run)
+        )
+    ]
+    loop = asyncio.get_running_loop()
+    loop_thread = threading.get_ident()
+    started = asyncio.Event()
+    release = threading.Event()
+    thread_ids = []
+
+    def blocked_format(
+        *args: Any,
+    ) -> Iterator[tuple[str, int, dict[str, Any]]]:
+        thread_ids.append(threading.get_ident())
+        loop.call_soon_threadsafe(started.set)
+        if not release.wait(timeout=3):
+            raise TimeoutError("payload formatting blocked service heartbeats")
+        yield from format_payloads(*args)
+
+    monkeypatch.setattr(
+        payload_formatting, "format_conversation_payloads", blocked_format
+    )
+    configure = asyncio.create_task(manager._configure_dataset())
+    try:
+        await asyncio.wait_for(started.wait(), timeout=5)
+        assert not configure.done()
+        assert manager.dataset == {}
+        assert manager._conversation_ids_cache == []
+        assert manager._backing_store is None
+        for _ in range(3):
+            await manager._heartbeat_task()
+        assert manager.control_client.send.await_count == 3
+        assert all(
+            isinstance(call.args[0], Heartbeat)
+            for call in manager.control_client.send.await_args_list
+        )
+        release.set()
+        await asyncio.wait_for(configure, timeout=5)
+        assert len(thread_ids) == 1
+        assert thread_ids[0] != loop_thread
+        assert list(manager.dataset) == ["second", "first"]
+        assert not manager._all_turns_source_loaded_payloads
+        await manager._configure_dataset_client_and_free_memory()
+        assert (
+            await asyncio.gather(
+                *(
+                    manager._dataset_client.get_payload_bytes(
+                        conversation.session_id, 0
+                    )
+                    for conversation in conversations
+                )
+            )
+            == expected
+        )
+    finally:
+        release.set()
+        await asyncio.gather(configure, return_exceptions=True)
+        await manager._cleanup()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("composer_type", [ComposerType.CUSTOM])
+@pytest.mark.parametrize(
+    "termination",
+    ["cancel", "stop", "stop-before-cancellation", "stop-error", "failure"],
+)
+async def test_failed_or_cancelled_preformatting_cannot_adopt_dataset(
+    manager: DatasetManager,
+    termination: str,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A late worker result or error cannot initialize a stopped service."""
+    monkeypatch.setattr(Environment.DATASET, "PREFORMAT_PAYLOADS", True)
+    conversations = [
+        Conversation(session_id="late", turns=[Turn(texts=[Text(contents=["hello"])])])
+    ]
+    manager._load_composed_dataset = AsyncMock(return_value=conversations)
+    loop = asyncio.get_running_loop()
+    started = asyncio.Event()
+    finished = asyncio.Event()
+    shutdown_paused = asyncio.Event()
+    continue_shutdown = asyncio.Event()
+    release = threading.Event()
+    format_payloads = payload_formatting.format_conversation_payloads
+    cancel_tasks = manager.cancel_all_tasks
+
+    def blocked_format(
+        *args: Any,
+    ) -> Iterator[tuple[str, int, dict[str, Any]]]:
+        loop.call_soon_threadsafe(started.set)
+        try:
+            if not release.wait(timeout=3):
+                raise TimeoutError("test did not release payload formatter")
+            if termination in ("stop-error", "failure"):
+                raise ValueError("late formatting failure")
+            yield from format_payloads(*args)
+        finally:
+            loop.call_soon_threadsafe(finished.set)
+
+    async def pause_before_cancellation() -> None:
+        shutdown_paused.set()
+        await continue_shutdown.wait()
+        await cancel_tasks()
+
+    monkeypatch.setattr(
+        payload_formatting, "format_conversation_payloads", blocked_format
+    )
+    if termination.startswith("stop-"):
+        monkeypatch.setattr(manager, "cancel_all_tasks", pause_before_cancellation)
+    configure = manager.execute_async(manager._configure_dataset())
+    stop = None
+    try:
+        await asyncio.wait_for(started.wait(), timeout=5)
+        if termination == "failure":
+            release.set()
+        elif termination == "cancel":
+            configure.cancel()
+        elif termination == "stop":
+            await manager.stop()
+        else:
+            stop = asyncio.create_task(manager.stop())
+            await asyncio.wait_for(shutdown_paused.wait(), timeout=5)
+            assert manager.stop_requested
+            release.set()
+        with pytest.raises(
+            ValueError if termination == "failure" else asyncio.CancelledError
+        ):
+            await asyncio.wait_for(configure, timeout=5)
+    finally:
+        release.set()
+        continue_shutdown.set()
+        await asyncio.gather(configure, return_exceptions=True)
+        await asyncio.wait_for(finished.wait(), timeout=5)
+        if stop is not None:
+            await stop
+        await manager.stop()
+
+    assert manager.dataset == {}
+    assert manager._conversation_ids_cache == []
+    assert not manager._all_turns_source_loaded_payloads
+    assert manager._backing_store is None
+    assert manager.dataset_metadata is None
+    assert not manager.dataset_configured.is_set()
+    manager.publish.assert_not_awaited()

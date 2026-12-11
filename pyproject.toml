@@ -282,8 +282,6 @@ max-complexity = 10
 "json.load".msg = "Use orjson.loads on file bytes instead."
 
 [tool.coverage.run]
-patch = ["subprocess"]
-sigterm = true
 omit = [
     # Verbatim third-party sources: see src/aiperf/dataset/loader/vendor/README.md.
     # Measuring coverage of an unmodified upstream file is meaningless -- AIPerf

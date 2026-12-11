@@ -382,7 +382,9 @@ class DatasetManager(ReplyClientMixin, BaseComponentService):
             resolve_alias=tokenizer_config.should_resolve_alias,
         )
 
-    async def _convert_media_urls_to_inline(self) -> None:
+    async def _convert_media_urls_to_inline(
+        self, conversations: list[Conversation] | None = None
+    ) -> None:
         """Download HTTP(S) image URLs and replace them with base64 data URLs.
 
         Collects unique URLs across all conversations/turns, downloads each once,
@@ -391,7 +393,9 @@ class DatasetManager(ReplyClientMixin, BaseComponentService):
         """
         url_to_locations: dict[str, list[tuple[list[str], int]]] = {}
 
-        for conversation in self.dataset.values():
+        for conversation in (
+            conversations if conversations is not None else self.dataset.values()
+        ):
             for turn in conversation.turns:
                 for image in turn.images:
                     for i, content in enumerate(image.contents):
@@ -1059,15 +1063,10 @@ class DatasetManager(ReplyClientMixin, BaseComponentService):
         else:
             conversations = await self._load_synthetic_dataset()
 
-        self.dataset = {conv.session_id: conv for conv in conversations}
-        self._conversation_ids_cache = [
-            conversation.session_id for conversation in conversations
-        ]
-
         # Capture pre-preformat raw_payload state. Once _preformat_payloads
         # runs, synthesized turns also gain raw_payload, which would falsely
         # trip the "payloads are pre-built" inputs.json skip in the caller.
-        self._all_turns_source_loaded_payloads = bool(conversations) and all(
+        all_turns_source_loaded_payloads = bool(conversations) and all(
             turn.raw_payload is not None
             for conv in conversations
             for turn in conv.turns
@@ -1088,13 +1087,31 @@ class DatasetManager(ReplyClientMixin, BaseComponentService):
             self.run.cfg.endpoint.type
         )
         if endpoint_meta.requires_inline_media:
-            await self._convert_media_urls_to_inline()
+            await self._convert_media_urls_to_inline(conversations)
+
+        if self.stop_requested:
+            raise asyncio.CancelledError
 
         # Pre-format payloads after all mutations (media rewriting, etc.) are
         # complete. Safe only when every turn's payload is fully deterministic
         # at compose time: single-turn conversations, or multi-turn with
         # pre-canned assistant responses (WITH_RESPONSES context modes).
-        self._preformat_payloads(conversations)
+        # Keep these conversations local until the worker finishes: cancellation
+        # must not leave it mutating a dataset already adopted by the service.
+        try:
+            await asyncio.to_thread(self._preformat_payloads, conversations)
+        except Exception as error:
+            if self.stop_requested:
+                raise asyncio.CancelledError from error
+            raise
+        if self.stop_requested:
+            raise asyncio.CancelledError
+
+        self.dataset = {conv.session_id: conv for conv in conversations}
+        self._conversation_ids_cache = [
+            conversation.session_id for conversation in conversations
+        ]
+        self._all_turns_source_loaded_payloads = all_turns_source_loaded_payloads
 
         mmap_format = self._select_mmap_format(conversations)
 

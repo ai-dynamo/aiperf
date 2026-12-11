@@ -50,6 +50,11 @@ or an active pacer raises `OSError`, AIPerf falls back to event-loop timers.
 Timer precision does not guarantee dispatch
 latency or the achieved request rate under load.
 
+This changes macOS request-rate pacing from the dedicated thread to event-loop
+timers, including when `AIPERF_TIMING_HIGH_RES_TIMER=true`. Existing macOS runs
+can therefore have different inter-arrival timing; compare achieved rates and
+latency distributions when upgrading.
+
 ### Pacing env vars
 
 | Variable | Default | Description |
