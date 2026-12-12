@@ -71,8 +71,9 @@ async def on_delete(
           in-flight monitor/completion coroutines short-circuit at their
           next await boundary (avoids blocking delete on fetch backoff).
         - Closes the cached ProgressClient (releases aiohttp session).
-        - Drops every ``runs_index`` row for this job so the index does
-          not retain orphaned entries pointing at a deleted CR.
+        - Drops this job's ``runs_index`` rows that have no published
+          results; published epochs keep their rows because the results
+          outlive the CR.
         - Explicitly deletes the owned JobSet (best-effort) so the pod
           termination cascade starts immediately rather than waiting for
           the GC controller to notice the CR is gone.  On a loaded kind
