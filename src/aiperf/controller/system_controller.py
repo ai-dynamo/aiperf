@@ -1,9 +1,11 @@
 # SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 import asyncio
+import errno
 import os
 import sys
 import time
+from collections.abc import Callable
 from typing import TYPE_CHECKING, ClassVar, cast
 
 import orjson
@@ -114,6 +116,20 @@ dead before that report lands; acting on the first sighting would replace the
 real cause with "exited before registering". Counted in polls rather than wall
 time, like the heartbeat watchdog's confirmation ticks.
 """
+
+
+class _StderrNoticeConsole(Console):
+    """Console for the Ctrl+C notices on stderr.
+
+    Rich's default ``on_broken_pipe`` points ``sys.stdout`` at the null device
+    and raises ``SystemExit``, even when only stderr is broken; that would drop
+    the final summary on a healthy stdout. Raise ``BrokenPipeError`` instead and
+    leave stdout alone.
+    """
+
+    def on_broken_pipe(self) -> None:
+        self.quiet = True
+        raise BrokenPipeError(errno.EPIPE, "stderr is closed")
 
 
 class SystemController(
@@ -2068,15 +2084,25 @@ class SystemController(
         """
         if self._was_cancelled:
             # SECOND Ctrl+C - Force quit immediately
-            self._print_force_quit_warning()
+            self._print_signal_notice(self._print_force_quit_warning)
             self.warning(f"Force quit requested (signal {sig})")
             await self._kill()
             return
 
         # FIRST Ctrl+C - Graceful cancel with warning
-        self._print_cancel_warning()
+        self._print_signal_notice(self._print_cancel_warning)
         self.warning(f"Graceful shutdown requested (signal {sig})")
         await self._cancel_profiling()
+
+    def _print_signal_notice(self, printer: Callable[[], None]) -> None:
+        """Print a Ctrl+C notice; an unwritable stderr (e.g. ``| tee`` killed by the same
+        Ctrl+C, which Rich turns into ``SystemExit``) must not abort cancellation."""
+        try:
+            printer()
+        except (OSError, SystemExit) as e:
+            self.warning(
+                f"Could not print the Ctrl+C notice to stderr ({e!r}); continuing"
+            )
 
     def _print_cancel_warning(self) -> None:
         """Print prominent warning panel on first Ctrl+C.
@@ -2087,7 +2113,7 @@ class SystemController(
         Uses stderr to ensure visibility even when stdout is redirected or
         captured by the UI.
         """
-        console = Console(file=sys.stderr, force_terminal=True)
+        console = _StderrNoticeConsole(file=sys.stderr, force_terminal=True)
         console.print()
         console.print(
             Panel(
@@ -2112,7 +2138,7 @@ class SystemController(
         Uses stderr to ensure visibility even when stdout is redirected or
         captured by the UI.
         """
-        console = Console(file=sys.stderr, force_terminal=True)
+        console = _StderrNoticeConsole(file=sys.stderr, force_terminal=True)
         console.print()
         console.print(
             Panel(
@@ -2756,7 +2782,8 @@ class SystemController(
 
                 if Environment.DEV.MODE:
                     print_developer_mode_warning()
-            except (UnicodeEncodeError, OSError) as e:
+            # Rich turns a closed stdout (e.g. `| head`) into SystemExit(1).
+            except (UnicodeEncodeError, OSError, SystemExit) as e:
                 self.error(f"Pre-shutdown reporting failed (continuing to exit): {e!r}")
             except Exception:
                 self.exception(
@@ -2932,25 +2959,40 @@ class SystemController(
         # partial export.
         self._surface_export_failures(export_failures)
 
-        # Export console output with complete dataset including telemetry
-        await exporter_manager.export_console(console=console)
+        # The console summary is a view of results that are already on disk.
+        # A closed stdout (e.g. `| head`, which Rich turns into SystemExit(1))
+        # must not skip the readiness handshake below. The failure is logged
+        # only after readiness, so a log write on the same broken stream
+        # cannot skip it either.
+        summary_error: BaseException | None = None
+        try:
+            # Export console output with complete dataset including telemetry
+            await exporter_manager.export_console(console=console)
 
-        console.print()
-        self._print_cli_command(console)
-        self._print_benchmark_duration(console)
-        self._print_exported_file_infos(exporter_manager, console)
-        self._print_log_file_info(console)
-        self._print_degraded_producers(console)
-        if self._was_cancelled:
-            console.print(
-                "[italic yellow]The profile run was cancelled early. Results shown may be incomplete or inaccurate.[/italic yellow]"
-            )
+            console.print()
+            self._print_cli_command(console)
+            self._print_benchmark_duration(console)
+            self._print_exported_file_infos(exporter_manager, console)
+            self._print_log_file_info(console)
+            self._print_degraded_producers(console)
+            if self._was_cancelled:
+                console.print(
+                    "[italic yellow]The profile run was cancelled early. Results shown may be incomplete or inaccurate.[/italic yellow]"
+                )
 
-        console.print()
-        console.file.flush()
+            console.print()
+            console.file.flush()
+        except (UnicodeEncodeError, OSError, SystemExit) as e:
+            summary_error = e
 
         await self._run_kubernetes_auto_plot()
         await self._announce_results_exported()
+
+        if summary_error is not None:
+            self.warning(
+                f"Console summary failed; exported results are unaffected: "
+                f"{summary_error!r}"
+            )
 
     async def _begin_results_export_transaction(self) -> bool:
         """Hide stale exports before a Kubernetes result export begins."""

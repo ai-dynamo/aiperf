@@ -427,3 +427,82 @@ async def test_multiprocessing_does_not_run_controller_auto_plot(
         await controller._run_kubernetes_auto_plot()
 
     auto_plot.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("failing_step", ["export_console", "console_print"])
+@pytest.mark.parametrize(
+    "error",
+    [
+        SystemExit(1),
+        BrokenPipeError(32, "Broken pipe"),
+        UnicodeEncodeError("ascii", "\u2713", 0, 1, "ordinal not in range"),
+    ],
+    ids=["system_exit", "broken_pipe", "unicode_encode"],
+)
+@pytest.mark.parametrize("warning_fails", [False, True], ids=["", "warning_fails"])
+async def test_console_summary_failure_still_announces_results(
+    benchmark_run,
+    tmp_path,
+    failing_step: str,
+    error: BaseException,
+    warning_fails: bool,
+) -> None:
+    """A failing console summary must not withhold results readiness.
+
+    Rich turns a broken stdout into ``SystemExit(1)``; a direct write can raise
+    ``OSError`` and a narrow terminal encoding ``UnicodeEncodeError``. The
+    exported files are complete at that point, so the ready marker and
+    ResultsExportedMessage must still be published, even when logging the
+    failure hits the same broken stream.
+    """
+    controller = _build_controller(benchmark_run, ServiceRunType.MULTIPROCESSING)
+    controller.run.cfg.artifacts.dir = tmp_path
+    controller.publish = AsyncMock()
+    controller.warning = MagicMock(side_effect=error if warning_fails else None)
+    controller._profile_results = MagicMock()
+    controller._profile_results.results.records = [MagicMock()]
+    controller._profile_results.results.successful_request_count = 1
+    controller._profile_results.results.error_request_count = 0
+    controller._inject_accuracy_results_into_records = MagicMock()
+    controller._surface_export_failures = MagicMock(return_value=False)
+    controller._print_exported_file_infos = MagicMock()
+
+    exporter_manager = MagicMock()
+    exporter_manager.export_data = AsyncMock(return_value=[])
+    exporter_manager.export_console = AsyncMock(
+        side_effect=error if failing_step == "export_console" else None
+    )
+    console = MagicMock()
+    console.width = 120
+    if failing_step == "console_print":
+        console.print.side_effect = error
+
+    with (
+        patch(
+            "aiperf.controller.system_controller.ExporterManager",
+            return_value=exporter_manager,
+        ),
+        patch("aiperf.controller.system_controller.Console", return_value=console),
+        patch(
+            "aiperf.kubernetes.completion_signal.signal_benchmark_complete",
+            new_callable=AsyncMock,
+        ),
+    ):
+        if warning_fails:
+            # The failure surfaces to the stop hook's reporting guard, but
+            # only after readiness has been published.
+            with pytest.raises(type(error)):
+                await controller._print_post_benchmark_info_and_metrics()
+        else:
+            await controller._print_post_benchmark_info_and_metrics()
+
+    assert (tmp_path / ".aiperf_results_ready.json").exists()
+    controller.publish.assert_awaited_once()
+    published = controller.publish.await_args.args[0]
+    assert published.message_type == MessageType.RESULTS_EXPORTED
+    assert controller._exit_errors == []
+    controller.warning.assert_called_once()
+    warning = controller.warning.call_args.args[0]
+    assert warning.startswith("Console summary failed")
+    assert repr(error) in warning
