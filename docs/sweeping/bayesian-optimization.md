@@ -157,10 +157,10 @@ Multi-dim:
 
 ### Initial points
 
-The first `--search-initial-points` iterations of the `bayesian` and `optuna` planners are a scrambled Sobol design over the search space, seeded by `--search-random-seed`. The sampler's model proposes every iteration after that.
+The first `--search-initial-points` iterations of the `bayesian` and `optuna` planners are a scrambled Sobol design over the search space, seeded by `--search-random-seed`. After them the sampler proposes each iteration until the search converges or reaches `--search-max-iterations`. [Convergence](#convergence-detection) can also stop the search before every initial point has run.
 
 - **Any count works.** The planner draws the next power-of-two block of Sobol points and keeps the first `N`, so `N` does not have to be a power of two.
-- **Scale follows the prior.** A `log-uniform` dimension gets log-spaced points; a `uniform` one gets linearly spaced points.
+- **Scale follows the prior.** A `log-uniform` dimension gets log-spaced points; a `uniform` one gets linearly spaced points. A `log-uniform` integer dimension needs a lower bound of at least 1.
 - **Narrow integer ranges repeat values.** Integer dimensions are rounded, so a range with fewer integers than initial points proposes some values more than once (8 points on `1,4:int` give each value twice).
 - **Seeded runs changed.** Earlier releases drew these points uniformly at random. A given seed now proposes different initial points, so a `search_history.json` from an earlier release does not match a rerun point for point, and a Kubernetes sweep upgraded in the middle of an adaptive search fails to restore the checkpoint its earlier release wrote.
 

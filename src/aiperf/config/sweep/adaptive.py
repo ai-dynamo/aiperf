@@ -101,11 +101,12 @@ class SearchSpaceDimension(BaseConfig):
         default="uniform",
         description=(
             "Sampling prior for BO/Optuna planners. 'uniform' spreads the Sobol "
-            "initial points, and the sampler's later proposals, linearly across "
-            "[lo, hi]; 'log-uniform' spreads them log-spaced. "
+            "initial points linearly across [lo, hi] and the sampler models the "
+            "dimension on a linear scale; 'log-uniform' does both on a log scale. "
             "Use 'log-uniform' when a parameter spans orders of magnitude (e.g. "
             "concurrency in [1, 1000]) so the initial-points phase covers low "
-            "and high decades evenly. Requires lo > 0. Ignored by planners that "
+            "and high decades evenly. Requires lo > 0 (lo >= 1 for an int "
+            "dimension). Ignored by planners that "
             "do not draw initial points (monotonic, smooth_isotonic) where the "
             "search procedure is structurally adaptive rather than sampling-based."
         ),
@@ -136,6 +137,14 @@ class SearchSpaceDimension(BaseConfig):
             raise ValueError(
                 f"search-space dim {self.path!r}: prior='log-uniform' requires "
                 f"lo > 0, got lo={self.lo}."
+            )
+        # An int dim is suggested over [int(lo), int(hi)], and a log scale needs
+        # that lower bound to be at least 1: lo=0.5 passes the check above but
+        # truncates to 0.
+        if self.prior == "log-uniform" and self.kind == "int" and int(self.lo) < 1:
+            raise ValueError(
+                f"search-space dim {self.path!r}: prior='log-uniform' with "
+                f"kind='int' requires lo >= 1, got lo={self.lo}."
             )
         self._check_field_bounds()
         return self

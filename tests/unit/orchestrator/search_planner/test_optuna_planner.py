@@ -129,6 +129,18 @@ def _make_result(
     )
 
 
+def _ask_tell_initial_points(planner: OptunaSearchPlanner, n: int) -> list[dict]:
+    """Drive ``n`` ask()/tell() rounds and return each proposal's values."""
+    proposals: list[dict] = []
+    for _ in range(n):
+        _, variation = planner.ask()
+        proposals.append(dict(variation.values))
+        planner.tell(
+            variation, [_make_result(variation, throughput=10.0, ttft_p95=50.0)]
+        )
+    return proposals
+
+
 class _NumpyScalarSampler(optuna.samplers.RandomSampler):
     """Sampler that returns ``numpy.float64`` from float suggestions.
 
@@ -138,9 +150,12 @@ class _NumpyScalarSampler(optuna.samplers.RandomSampler):
     the sampler produces reaches the caller of ``suggest_float`` unchanged.
     """
 
+    numpy_draws = 0
+
     def sample_independent(self, study, trial, param_name, param_distribution):
         value = super().sample_independent(study, trial, param_name, param_distribution)
         if isinstance(param_distribution, optuna.distributions.FloatDistribution):
+            self.numpy_draws += 1
             return np.float64(value)
         return value
 
@@ -258,10 +273,15 @@ def test_ask_real_dim_returns_native_float_when_sampler_emits_numpy(
     ``isinstance(np.float64(1.0), float)`` is True, so only an exact type check
     catches this; orjson rejects the subclass even though isinstance passes.
     """
-    planner = OptunaSearchPlanner(_base_config(), _real_dim_cfg())
+    cfg = _real_dim_cfg()
+    planner = OptunaSearchPlanner(_base_config(), cfg)
+    # The Sobol initial points are native floats; drain them so the next
+    # proposal comes from the numpy-emitting sampler.
+    _ask_tell_initial_points(planner, cfg.n_initial_points)
     proposal = planner.ask()
     assert proposal is not None
     _, variation = proposal
+    assert planner._study.sampler.numpy_draws == 1
     assert type(variation.values["endpoint.timeout"]) is float
 
 
@@ -269,13 +289,18 @@ def test_history_variation_values_are_orjson_serializable_with_numpy_sampler(
     numpy_scalar_sampler,
 ) -> None:
     """History must serialize with orjson so write_search_history() can export it."""
-    planner = OptunaSearchPlanner(_base_config(), _real_dim_cfg())
+    cfg = _real_dim_cfg()
+    planner = OptunaSearchPlanner(_base_config(), cfg)
+    # Drain the native-float Sobol points so the last history entry holds a
+    # value the numpy-emitting sampler proposed.
+    _ask_tell_initial_points(planner, cfg.n_initial_points)
     _, variation = planner.ask()
     planner.tell(variation, [_make_result(variation, throughput=10.0, ttft_p95=50.0)])
 
     encoded = orjson.dumps([h.variation_values for h in planner.history()])
 
-    assert orjson.loads(encoded)[0]["endpoint.timeout"] == pytest.approx(
+    assert planner._study.sampler.numpy_draws == 1
+    assert orjson.loads(encoded)[-1]["endpoint.timeout"] == pytest.approx(
         variation.values["endpoint.timeout"]
     )
 
@@ -628,18 +653,6 @@ def test_random_seed_reproducibility_first_5_proposals():
 # ----------------------------------------------------------------------------
 # 14. Initial points come from a scrambled Sobol design.
 # ----------------------------------------------------------------------------
-
-
-def _ask_tell_initial_points(planner: OptunaSearchPlanner, n: int) -> list[dict]:
-    """Drive ``n`` ask()/tell() rounds and return each proposal's values."""
-    proposals: list[dict] = []
-    for _ in range(n):
-        _, variation = planner.ask()
-        proposals.append(dict(variation.values))
-        planner.tell(
-            variation, [_make_result(variation, throughput=10.0, ttft_p95=50.0)]
-        )
-    return proposals
 
 
 @pytest.mark.parametrize(
