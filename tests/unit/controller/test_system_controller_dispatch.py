@@ -17,6 +17,7 @@ from aiperf.common.control_structs import (
     Command,
     CommandAck,
     CommandErr,
+    CommandResponse,
     CommandUnhandled,
     Heartbeat,
     Registration,
@@ -37,6 +38,7 @@ from aiperf.common.hooks import AIPerfHook
 from aiperf.common.models import ErrorDetails, ServiceRunInfo
 from aiperf.common.models.error_models import ExitErrorInfo
 from aiperf.common.service_registry import ServiceRegistry
+from aiperf.config import BenchmarkRun
 from aiperf.controller.system_controller import SystemController
 from aiperf.plugin.enums import ServiceType
 
@@ -435,7 +437,9 @@ def test_is_replacement_worker_group_registration_ignores_other_types(
     )
 
 
-def test_control_router_is_not_lifecycle_managed_by_comms(benchmark_run) -> None:
+def test_control_router_is_not_lifecycle_managed_by_comms(
+    benchmark_run: BenchmarkRun,
+) -> None:
     """Invariant: comms must not own the control ROUTER.
 
     ``FakeCommunication`` never attaches child lifecycles at all, so only a
@@ -454,11 +458,15 @@ def test_control_router_is_not_lifecycle_managed_by_comms(benchmark_run) -> None
 
 
 @pytest.mark.asyncio
-async def test_send_control_command_to_all_preserves_input_order(controller) -> None:
+async def test_send_control_command_to_all_preserves_input_order(
+    controller: SystemController,
+) -> None:
     """Invariant I9: two callers zip(service_ids, responses, strict=True)."""
     order = ["c", "a", "b"]
 
-    async def fake_request_to(identity, struct, timeout):
+    async def fake_request_to(
+        identity: str, struct: Command, timeout: float
+    ) -> CommandResponse:
         if identity == "c":
             await asyncio.sleep(0.05)  # finishes last, must still come first
         return CommandAck(cid=struct.cid, cmd=struct.cmd, sid=identity)
@@ -472,9 +480,11 @@ async def test_send_control_command_to_all_preserves_input_order(controller) -> 
 
 @pytest.mark.asyncio
 async def test_send_control_command_to_all_reports_timeout_as_error_details(
-    controller,
+    controller: SystemController,
 ) -> None:
-    async def fake_request_to(identity, struct, timeout):
+    async def fake_request_to(
+        identity: str, struct: Command, timeout: float
+    ) -> CommandResponse:
         raise TimeoutError
 
     controller.control_router.request_to = fake_request_to
@@ -485,7 +495,9 @@ async def test_send_control_command_to_all_reports_timeout_as_error_details(
 
 
 @pytest.mark.asyncio
-async def test_control_command_arm_dispatches_to_on_command_hooks(controller) -> None:
+async def test_control_command_arm_dispatches_to_on_command_hooks(
+    controller: SystemController,
+) -> None:
     """The Command arm must reach the hooks, not log-and-drop.
 
     A stub that returns None short-circuits the real GET_POD_STATES handler,
@@ -514,7 +526,7 @@ async def test_control_command_arm_dispatches_to_on_command_hooks(controller) ->
 
 @pytest.mark.asyncio
 async def test_dispatch_control_command_unmatched_returns_command_unhandled(
-    controller,
+    controller: SystemController,
 ) -> None:
     """Invariant I7: no handler is a failure, not an ack."""
     response = await controller._handle_control_message(
@@ -528,7 +540,7 @@ async def test_dispatch_control_command_unmatched_returns_command_unhandled(
 
 @pytest.mark.asyncio
 async def test_dispatch_control_command_raising_hook_returns_command_err(
-    controller,
+    controller: SystemController,
 ) -> None:
     async def handler(message: Command) -> None:
         raise ValueError("boom")
@@ -548,7 +560,9 @@ async def test_dispatch_control_command_raising_hook_returns_command_err(
 
 
 @pytest.mark.asyncio
-async def test_finalize_artifacts_logs_unhandled_local_processor(controller) -> None:
+async def test_finalize_artifacts_logs_unhandled_local_processor(
+    controller: SystemController,
+) -> None:
     """Local artifact ACK failures do not discard already-flushed results."""
     controller.service_manager.service_id_map = {
         "rp-1": ServiceRunInfo(
@@ -562,7 +576,9 @@ async def test_finalize_artifacts_logs_unhandled_local_processor(controller) -> 
     }
     controller._exit_errors = []
 
-    async def fake_request_to(identity, struct, timeout):
+    async def fake_request_to(
+        identity: str, struct: Command, timeout: float
+    ) -> CommandResponse:
         return CommandUnhandled(cid=struct.cid, cmd=struct.cmd, sid=identity)
 
     controller.control_router.request_to = fake_request_to
@@ -574,7 +590,7 @@ async def test_finalize_artifacts_logs_unhandled_local_processor(controller) -> 
 
 @pytest.mark.asyncio
 async def test_finalize_artifacts_logs_unpopulated_command_locally(
-    controller,
+    controller: SystemController,
 ) -> None:
     """A malformed local ACK is logged without failing already-flushed results."""
     controller.service_manager.service_id_map = {
@@ -589,7 +605,9 @@ async def test_finalize_artifacts_logs_unpopulated_command_locally(
     }
     controller._exit_errors = []
 
-    async def fake_request_to(identity, struct, timeout):
+    async def fake_request_to(
+        identity: str, struct: Command, timeout: float
+    ) -> CommandResponse:
         return CommandAck(cid=struct.cid, sid=identity)  # cmd left at ""
 
     controller.control_router.request_to = fake_request_to
@@ -600,7 +618,9 @@ async def test_finalize_artifacts_logs_unpopulated_command_locally(
 
 
 @pytest.mark.asyncio
-async def test_finalize_artifacts_accepts_matching_ack(controller) -> None:
+async def test_finalize_artifacts_accepts_matching_ack(
+    controller: SystemController,
+) -> None:
     """Invariant I8: the ack identity check passes on cmd + sid."""
     controller.service_manager.service_id_map = {
         "rp-1": ServiceRunInfo(
@@ -614,7 +634,9 @@ async def test_finalize_artifacts_accepts_matching_ack(controller) -> None:
     }
     controller._exit_errors = []
 
-    async def fake_request_to(identity, struct, timeout):
+    async def fake_request_to(
+        identity: str, struct: Command, timeout: float
+    ) -> CommandResponse:
         return CommandAck(cid=struct.cid, cmd=struct.cmd, sid=identity)
 
     controller.control_router.request_to = fake_request_to
@@ -625,7 +647,9 @@ async def test_finalize_artifacts_accepts_matching_ack(controller) -> None:
 
 
 @pytest.mark.asyncio
-async def test_finalize_artifacts_excludes_reaped_processors(controller) -> None:
+async def test_finalize_artifacts_excludes_reaped_processors(
+    controller: SystemController,
+) -> None:
     """Invariant I3: reaped services stay out of the fan-out target list."""
     controller.service_manager.service_id_map = {
         sid: ServiceRunInfo(
@@ -642,7 +666,9 @@ async def test_finalize_artifacts_excludes_reaped_processors(controller) -> None
     controller._exit_errors = []
     targeted: list[str] = []
 
-    async def fake_request_to(identity, struct, timeout):
+    async def fake_request_to(
+        identity: str, struct: Command, timeout: float
+    ) -> CommandResponse:
         targeted.append(identity)
         return CommandAck(cid=struct.cid, cmd=struct.cmd, sid=identity)
 
@@ -653,7 +679,9 @@ async def test_finalize_artifacts_excludes_reaped_processors(controller) -> None
     assert targeted == ["rp-1"]
 
 
-def test_live_service_ids_excludes_exited_local_workers(controller) -> None:
+def test_live_service_ids_excludes_exited_local_workers(
+    controller: SystemController,
+) -> None:
     """Invariant I3: a worker whose process exited is not a fan-out target.
 
     The registration-wait reaper drops it from the process list without
@@ -683,7 +711,7 @@ def test_live_service_ids_excludes_exited_local_workers(controller) -> None:
 
 
 def test_parse_responses_for_errors_ignores_preexisting_exit_errors(
-    controller,
+    controller: SystemController,
 ) -> None:
     """Invariant I4: only THIS batch's errors raise.
 
@@ -702,7 +730,9 @@ def test_parse_responses_for_errors_ignores_preexisting_exit_errors(
     assert len(controller._exit_errors) == 1
 
 
-def test_parse_responses_for_errors_raises_on_command_err(controller) -> None:
+def test_parse_responses_for_errors_raises_on_command_err(
+    controller: SystemController,
+) -> None:
     controller._exit_errors = []
     with pytest.raises(LifecycleOperationError):
         controller._parse_responses_for_errors(
@@ -718,7 +748,9 @@ def test_parse_responses_for_errors_raises_on_command_err(controller) -> None:
 
 
 @pytest.mark.asyncio
-async def test_fail_fast_does_not_abort_on_an_unhandled_command(controller) -> None:
+async def test_fail_fast_does_not_abort_on_an_unhandled_command(
+    controller: SystemController,
+) -> None:
     """PROFILE_CONFIGURE fans out at every service; several have no handler.
 
     RecordsManager has no PROFILE_CONFIGURE hook, so aborting on CommandUnhandled
@@ -728,7 +760,9 @@ async def test_fail_fast_does_not_abort_on_an_unhandled_command(controller) -> N
     """
     reached: list[str] = []
 
-    async def fake_request_to(identity, struct, timeout):
+    async def fake_request_to(
+        identity: str, struct: Command, timeout: float
+    ) -> CommandResponse:
         reached.append(identity)
         if identity == "records-manager":
             return CommandUnhandled(cid=struct.cid, cmd=struct.cmd, sid=identity)
@@ -745,8 +779,12 @@ async def test_fail_fast_does_not_abort_on_an_unhandled_command(controller) -> N
 
 
 @pytest.mark.asyncio
-async def test_fail_fast_still_aborts_on_a_command_error(controller) -> None:
-    async def fake_request_to(identity, struct, timeout):
+async def test_fail_fast_still_aborts_on_a_command_error(
+    controller: SystemController,
+) -> None:
+    async def fake_request_to(
+        identity: str, struct: Command, timeout: float
+    ) -> CommandResponse:
         if identity == "a":
             return CommandErr(cid=struct.cid, cmd=struct.cmd, sid=identity, error="no")
         await asyncio.sleep(5)  # must be cancelled, never awaited to completion

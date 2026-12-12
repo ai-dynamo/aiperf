@@ -12,6 +12,7 @@ from pytest import param
 from aiperf.common.control_structs import CommandAck
 from aiperf.common.enums import CommandType, ServiceRegistrationStatus
 from aiperf.common.models import ServiceRunInfo
+from aiperf.config import BenchmarkRun
 from aiperf.controller.multiprocess_service_manager import (
     MultiProcessRunInfo,
     MultiProcessServiceManager,
@@ -56,7 +57,9 @@ def _register(
     ],
 )  # fmt: skip
 async def test_start_services_worker_dies_after_registering_skips_it(
-    system_controller: SystemController, benchmark_run, worker_dies: bool
+    system_controller: SystemController,
+    benchmark_run: BenchmarkRun,
+    worker_dies: bool,
 ) -> None:
     manager = MultiProcessServiceManager(required_services={}, run=benchmark_run)
     manager.start = AsyncMock()
@@ -66,6 +69,7 @@ async def test_start_services_worker_dies_after_registering_skips_it(
     system_controller._is_kubernetes = lambda: False
     system_controller._verify_pods_healthy = AsyncMock()
     system_controller._wait_for_dispatchable_worker_pods = AsyncMock()
+    system_controller._initial_workers_spawned.set()
 
     doomed = _process(alive=True)
     sends: list[tuple[str, str]] = []
