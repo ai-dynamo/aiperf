@@ -8,7 +8,9 @@ from aiperf.common.models import (
     BaseResponseData,
     EmbeddingResponseData,
     RankingsResponseData,
+    SSEMessage,
     TextResponse,
+    TextResponseData,
     Turn,
 )
 from aiperf.endpoints.raw_endpoint import RawEndpoint
@@ -85,3 +87,19 @@ class TestRawEndpointParseResponse:
         parsed = raw_endpoint.parse_response(response)
         assert parsed is not None
         assert parsed.data == expected
+
+    def test_parse_response_sse_done_sentinel_returns_none(
+        self, raw_endpoint: RawEndpoint
+    ) -> None:
+        """The SSE ``data: [DONE]`` terminator is not generated text."""
+        response = SSEMessage.parse("data: [DONE]", perf_ns=1)
+        assert raw_endpoint.parse_response(response) is None
+
+    def test_parse_response_sse_plain_text_falls_back_to_text(
+        self, raw_endpoint: RawEndpoint
+    ) -> None:
+        """Non-JSON SSE data other than the terminator is still returned as text."""
+        response = SSEMessage.parse("data: Hello", perf_ns=1)
+        parsed = raw_endpoint.parse_response(response)
+        assert parsed is not None
+        assert parsed.data == TextResponseData(text="Hello")

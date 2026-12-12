@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 from aiperf.common.exceptions import InvalidStateError
-from aiperf.common.models import Image, Text, Turn
+from aiperf.common.models import Image, SSEMessage, Text, Turn
 from aiperf.common.models.record_models import TextResponseData
 from aiperf.endpoints.template_endpoint import TemplateEndpoint
 from aiperf.plugin import plugins
@@ -446,6 +446,20 @@ class TestTemplateEndpointParseResponse:
         )
 
         assert parsed is None
+
+    def test_parse_response_sse_done_sentinel_returns_none(self, endpoint):
+        """The SSE ``data: [DONE]`` terminator is not generated text."""
+        response = SSEMessage.parse("data: [DONE]", perf_ns=1)
+
+        assert endpoint.parse_response(response) is None
+
+    def test_parse_response_sse_plain_text_falls_back_to_text(self, endpoint):
+        """Non-JSON SSE data other than the terminator is still returned as text."""
+        response = SSEMessage.parse("data: Hello", perf_ns=1)
+        parsed = endpoint.parse_response(response)
+
+        assert parsed is not None
+        assert parsed.data.text == "Hello"
 
 
 def test_metadata():

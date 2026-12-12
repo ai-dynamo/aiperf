@@ -7,6 +7,9 @@ import jmespath
 
 from aiperf.common.models import InferenceServerResponse, ParsedResponse
 
+SSE_DONE_SENTINEL = "[DONE]"
+"""OpenAI-style SSE stream terminator (``data: [DONE]``). It ends the stream and is not response content."""
+
 
 class JMESPathResponseMixin:
     """Response-parsing mixin: JMESPath + auto-detect.
@@ -69,7 +72,8 @@ class JMESPathResponseMixin:
         Resolution order:
 
         1. If the response has no JSON body, fall back to the raw text body
-           wrapped in ``TextResponseData`` (or ``None`` if both are empty).
+           wrapped in ``TextResponseData`` (or ``None`` if both are empty or
+           the text is the SSE ``[DONE]`` terminator).
         2. If a ``response_field`` JMESPath query was compiled at init,
            run it against the JSON; on a non-empty match, hand the value to
            ``convert_to_response_data`` for type detection.
@@ -89,7 +93,8 @@ class JMESPathResponseMixin:
         """
         json_obj = response.get_json()
         if not json_obj:
-            if text := response.get_text():
+            text = response.get_text()
+            if text and text != SSE_DONE_SENTINEL:
                 return ParsedResponse(
                     perf_ns=response.perf_ns, data=self.make_text_response_data(text)
                 )
