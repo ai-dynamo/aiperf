@@ -937,7 +937,10 @@ class StickyCreditRouter(CommunicationMixin):
             message.error is not None,
         )
         if (message.ended_on_truncation and not message.cancelled) or (
-            message.credit.agent_depth == 0 and is_terminal_context_overflow(message)
+            message.credit.agent_depth == 0
+            and is_terminal_context_overflow(
+                message.credit, cancelled=message.cancelled, error=message.error
+            )
         ):
             self._release_sticky_for_early_end(message.credit)
         if self._on_return_callback:

@@ -430,22 +430,32 @@ def _extract_osl_fingerprint(request: RequestT) -> dict[str, object]:
     return fp
 
 
+def _message_texts(msg: Any) -> list[str]:
+    """Text parts of one chat message."""
+    content = msg.content
+    if isinstance(content, str):
+        return [content]
+    if isinstance(content, list):
+        return [
+            item.get("text", "")
+            for item in content
+            if isinstance(item, dict) and item.get("type") == "text"
+        ]
+    return []
+
+
 def _extract_chat_messages(messages: list) -> str:
     """Extract text content from chat messages."""
-    texts = []
-    for msg in messages:
-        if msg.role != "user":
-            continue
-        content = msg.content
-        if isinstance(content, str):
-            texts.append(content)
-        elif isinstance(content, list):
-            texts.extend(
-                item.get("text", "")
-                for item in content
-                if isinstance(item, dict) and item.get("type") == "text"
-            )
-    return "\n".join(texts)
+    return "\n".join(
+        text for msg in messages if msg.role == "user" for text in _message_texts(msg)
+    )
+
+
+def count_context_tokens(messages: list) -> int:
+    """Tokens of every message's text, all roles: what fills the context window."""
+    return count_tokens(
+        "\n".join(text for msg in messages for text in _message_texts(msg))
+    )
 
 
 def _generate_output_tokens(

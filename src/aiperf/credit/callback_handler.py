@@ -409,7 +409,9 @@ class CreditCallbackHandler:
         # Context overflow on a non-final turn is trajectory death: the worker
         # has already dropped the session's history. Classified once, on the
         # authored credit, before an early end below rewrites ``num_turns``.
-        overflow_terminal = is_terminal_context_overflow(credit_return)
+        overflow_terminal = is_terminal_context_overflow(
+            credit, cancelled=credit_return.cancelled, error=credit_return.error
+        )
         if credit.agent_depth == 0 and not credit.is_final_turn:
             if credit_return.ended_on_truncation and not credit_return.cancelled:
                 credit_return = self._end_conversation_early(credit_return, handler)
@@ -623,6 +625,10 @@ class CreditCallbackHandler:
                 await handler.strategy.handle_credit_return(
                     credit, error=credit_return.error
                 )
+        elif overflow_terminal and not _strategy_owns_context_overflow(handler):
+            # The worker dropped the child's history, so its next turn must not
+            # be sent. Stopped rather than errored, matching agentic replay.
+            await self._notify_child_stopped(orchestrator, credit)
         elif (
             credit.is_final_turn
             or handler.stop_checker.can_send_child_turn()
@@ -631,15 +637,8 @@ class CreditCallbackHandler:
             await handler.strategy.handle_credit_return(
                 credit, error=credit_return.error
             )
-        elif orchestrator is not None:
-            try:
-                await orchestrator.on_child_stopped(credit.x_correlation_id)
-            except Exception as exc:
-                _logger.warning(
-                    lambda exc=exc: f"BranchOrchestrator on_child_stopped "
-                    f"hook failed for x_correlation_id="
-                    f"{credit.x_correlation_id}: {exc}"
-                )
+        else:
+            await self._notify_child_stopped(orchestrator, credit)
 
         # WARMUP terminal-failure handling: accumulate, and live-abort on, a
         # terminal WARMUP root failure.
@@ -653,6 +652,22 @@ class CreditCallbackHandler:
         # ``has_pending_branch_work``, at which point this check on the
         # child's own return path fires the event.
         self._finish_return_processing(key, handler, phase)
+
+    @staticmethod
+    async def _notify_child_stopped(
+        orchestrator: BranchOrchestrator | None, credit: Credit
+    ) -> None:
+        """Tell the orchestrator a child's remaining turns will not be sent."""
+        if orchestrator is None:
+            return
+        try:
+            await orchestrator.on_child_stopped(credit.x_correlation_id)
+        except Exception as exc:
+            _logger.warning(
+                lambda exc=exc: f"BranchOrchestrator on_child_stopped "
+                f"hook failed for x_correlation_id="
+                f"{credit.x_correlation_id}: {exc}"
+            )
 
     @staticmethod
     def _controller_perf_ns(

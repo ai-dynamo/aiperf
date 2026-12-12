@@ -171,19 +171,21 @@ class CreditReturn(
     clock_offset_spread_ns: int | None = None
 
 
-def is_terminal_context_overflow(credit_return: CreditReturn) -> bool:
+def is_terminal_context_overflow(
+    credit: Credit, *, cancelled: bool, error: str | None
+) -> bool:
     """Whether the server rejected this non-final turn for exceeding the context length.
 
-    The worker drops the conversation's history on such a return, so no later
-    turn of the conversation can be sent faithfully: the router releases the
-    session's worker pin and the callback handler ends the conversation here
-    (agentic replay recycles the trajectory itself).
+    No later turn of the conversation can be sent faithfully after such a
+    return: the worker evicts the session's history, the router releases its
+    worker pin, and the callback handler ends the conversation (agentic replay
+    recycles the trajectory itself).
     """
     return (
-        not credit_return.credit.is_final_turn
-        and not credit_return.cancelled
-        and credit_return.error is not None
-        and is_context_overflow_response(body=credit_return.error)
+        not credit.is_final_turn
+        and not cancelled
+        and error is not None
+        and is_context_overflow_response(body=error)
     )
 
 

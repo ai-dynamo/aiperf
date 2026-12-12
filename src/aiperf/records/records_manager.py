@@ -1255,10 +1255,11 @@ class RecordsManager(PullClientMixin, BaseComponentService):
 
         phase = message.metadata.benchmark_phase
 
-        # Context-overflow records in AGENTIC_REPLAY scenarios bypass normal
-        # user-facing per-record processing but still advance the records-side
-        # success counter so the completion barrier converges. Keep only a
-        # narrow aggregate side-channel count for runtime submission validation.
+        # Context-overflow records that ended a conversation after its first
+        # turn (any turn under AGENTIC_REPLAY) bypass normal user-facing
+        # per-record processing but still advance the records-side success
+        # counter so the completion barrier converges. Keep only a narrow
+        # aggregate side-channel count for runtime submission validation.
         if getattr(message.metadata, "context_overflow_skip", False):
             await self._handle_context_overflow_skip(message, phase)
             return
