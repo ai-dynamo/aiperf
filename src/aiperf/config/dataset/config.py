@@ -401,8 +401,9 @@ class FileDataset(SystemPromptMixin, EndOnTruncationMixin):
         Field(
             ge=1,
             default=None,
-            description="Limit number of records to use from file. "
-            "If not specified, uses all records in the file.",
+            description="For random_pool, number of conversations to generate by sampling from all pool records. "
+            "Does not limit source records for single_turn, multi_turn, raw_payload, or most trace files. For weka_trace files, caps the loaded traces to the first eligible entries. "
+            "Use --num-conversations to limit conversations issued from ordinary files.",
         ),
     ]
 
@@ -522,7 +523,8 @@ class FileDataset(SystemPromptMixin, EndOnTruncationMixin):
             default=None,
             description="Output sequence length to apply when records do not specify one. "
             "Can be a fixed integer or {mean, stddev} distribution. "
-            "Per-line `output_length` values in the file always take precedence.",
+            "Per-line `output_length` values in single-turn or nested-turn records "
+            "always take precedence. Random-pool records do not support `output_length`.",
         ),
     ]
 
