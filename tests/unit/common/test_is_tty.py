@@ -175,6 +175,28 @@ class TestCustomRichHandlerStreamFailures:
 
         assert len(handle_error) == 1
 
+    def test_unencodable_record_does_not_block_later_records(self, monkeypatch) -> None:
+        stream = io.TextIOWrapper(io.BytesIO(), encoding="ascii")
+        handler = CustomRichHandler(
+            console=NonExitingConsole(file=stream, force_terminal=False, width=80),
+            show_time=False,
+            show_level=False,
+            show_path=False,
+        )
+        handle_error = []
+        monkeypatch.setattr(handler, "handleError", handle_error.append)
+
+        handler.emit(_record("snowman \u2603"))
+        handler.emit(_record("plain"))
+        handler.emit(_record("ascii"))
+
+        assert len(handle_error) == 1
+        stream.flush()
+        output = stream.buffer.getvalue().decode("ascii")
+        assert "plain" in output
+        assert "ascii" in output
+        assert "snowman" not in output
+
     def test_log_handler_console_raises_broken_pipe_without_touching_stdout(
         self, monkeypatch
     ) -> None:

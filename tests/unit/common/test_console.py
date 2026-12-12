@@ -34,17 +34,26 @@ def _stdout_never_replaced() -> Iterator[None]:
     dup2.assert_not_called()
 
 
-@pytest.fixture
-def restore_root_logging() -> Iterator[None]:
+@contextlib.contextmanager
+def _isolated_root_logging() -> Iterator[None]:
+    """Detach the root handlers (including pytest's) while plot setup replaces them.
+
+    The plot setup functions close every attached root handler, so this runs
+    inside the test body, where pytest's call-phase handlers are attached.
+    """
     root = logging.getLogger()
-    handlers, level = root.handlers[:], root.level
-    yield
-    for handler in root.handlers[:]:
+    saved, level = root.handlers[:], root.level
+    for handler in saved:
         root.removeHandler(handler)
-        handler.close()
-    for handler in handlers:
-        root.addHandler(handler)
-    root.setLevel(level)
+    try:
+        yield
+    finally:
+        for handler in root.handlers[:]:
+            root.removeHandler(handler)
+            handler.close()
+        for handler in saved:
+            root.addHandler(handler)
+        root.setLevel(level)
 
 
 def test_closed_stream_raises_broken_pipe_without_touching_stdout(
@@ -63,21 +72,21 @@ def test_closed_stream_raises_broken_pipe_without_touching_stdout(
         pytest.param(lambda tmp_path: setup_plot_logging(tmp_path), id="plot"),
     ],
 )
-@pytest.mark.usefixtures("restore_root_logging")
 def test_plot_log_handler_survives_closed_stdout(
     setup, tmp_path, closed_pipe, monkeypatch
 ) -> None:
-    setup(tmp_path)
-    (handler,) = [h for h in logging.getLogger().handlers if hasattr(h, "console")]
-    assert isinstance(handler.console, NonExitingConsole)
-    handler.console.file = closed_pipe
-    handle_error: list[logging.LogRecord] = []
-    monkeypatch.setattr(handler, "handleError", handle_error.append)
+    with _isolated_root_logging():
+        setup(tmp_path)
+        (handler,) = [h for h in logging.getLogger().handlers if hasattr(h, "console")]
+        assert isinstance(handler.console, NonExitingConsole)
+        handler.console.file = closed_pipe
+        handle_error: list[logging.LogRecord] = []
+        monkeypatch.setattr(handler, "handleError", handle_error.append)
 
-    with _stdout_never_replaced():
-        logging.getLogger("aiperf.plot.test").warning(_LINE)
+        with _stdout_never_replaced():
+            logging.getLogger("aiperf.plot.test").warning(_LINE)
 
-    assert len(handle_error) == 1
+        assert len(handle_error) == 1
 
 
 def test_exporter_live_console_raises_broken_pipe(closed_pipe) -> None:
@@ -87,3 +96,16 @@ def test_exporter_live_console_raises_broken_pipe(closed_pipe) -> None:
     assert isinstance(console, NonExitingConsole)
     with _stdout_never_replaced(), pytest.raises(BrokenPipeError):
         console.print(_LINE)
+
+
+def test_failed_write_is_not_retried_by_later_prints() -> None:
+    stream = io.TextIOWrapper(io.BytesIO(), encoding="ascii")
+    console = NonExitingConsole(file=stream, force_terminal=False, width=80)
+
+    with pytest.raises(UnicodeEncodeError):
+        console.print("snowman \u2603")
+    console.print("plain")
+    console.print("ascii")
+
+    stream.flush()
+    assert stream.buffer.getvalue() == b"plain\nascii\n"
