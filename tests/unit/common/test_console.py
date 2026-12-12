@@ -12,6 +12,7 @@ import pytest
 from aiperf.common.console import NonExitingConsole
 from aiperf.exporters.exporter_manager import ExporterManager
 from aiperf.plot.logging import setup_console_only_logging, setup_plot_logging
+from tests.harness.root_logging import isolated_root_logging
 
 _LINE = "results summary"
 
@@ -34,28 +35,6 @@ def _stdout_never_replaced() -> Iterator[None]:
     dup2.assert_not_called()
 
 
-@contextlib.contextmanager
-def _isolated_root_logging() -> Iterator[None]:
-    """Detach the root handlers (including pytest's) while plot setup replaces them.
-
-    The plot setup functions close every attached root handler, so this runs
-    inside the test body, where pytest's call-phase handlers are attached.
-    """
-    root = logging.getLogger()
-    saved, level = root.handlers[:], root.level
-    for handler in saved:
-        root.removeHandler(handler)
-    try:
-        yield
-    finally:
-        for handler in root.handlers[:]:
-            root.removeHandler(handler)
-            handler.close()
-        for handler in saved:
-            root.addHandler(handler)
-        root.setLevel(level)
-
-
 def test_closed_stream_raises_broken_pipe_without_touching_stdout(
     closed_pipe,
 ) -> None:
@@ -75,7 +54,7 @@ def test_closed_stream_raises_broken_pipe_without_touching_stdout(
 def test_plot_log_handler_survives_closed_stdout(
     setup, tmp_path, closed_pipe, monkeypatch
 ) -> None:
-    with _isolated_root_logging():
+    with isolated_root_logging():
         setup(tmp_path)
         (handler,) = [h for h in logging.getLogger().handlers if hasattr(h, "console")]
         assert isinstance(handler.console, NonExitingConsole)
