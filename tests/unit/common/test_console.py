@@ -4,11 +4,14 @@ import contextlib
 import io
 import logging
 import os
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
+from pathlib import Path
 from unittest.mock import patch
 
 import pytest
+from rich.logging import RichHandler
 
+import aiperf.kubernetes.console  # noqa: F401  (installs the kube log handlers)
 from aiperf.common.console import NonExitingConsole
 from aiperf.exporters.exporter_manager import ExporterManager
 from aiperf.plot.logging import setup_console_only_logging, setup_plot_logging
@@ -36,7 +39,7 @@ def _stdout_never_replaced() -> Iterator[None]:
 
 
 def test_closed_stream_raises_broken_pipe_without_touching_stdout(
-    closed_pipe,
+    closed_pipe: io.TextIOWrapper,
 ) -> None:
     console = NonExitingConsole(file=closed_pipe, force_terminal=True)
     with _stdout_never_replaced(), pytest.raises(BrokenPipeError):
@@ -52,7 +55,10 @@ def test_closed_stream_raises_broken_pipe_without_touching_stdout(
     ],
 )
 def test_plot_log_handler_survives_closed_stdout(
-    setup, tmp_path, closed_pipe, monkeypatch
+    setup: Callable[[Path], None],
+    tmp_path: Path,
+    closed_pipe: io.TextIOWrapper,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     with isolated_root_logging():
         setup(tmp_path)
@@ -68,7 +74,9 @@ def test_plot_log_handler_survives_closed_stdout(
         assert len(handle_error) == 1
 
 
-def test_exporter_live_console_raises_broken_pipe(closed_pipe) -> None:
+def test_exporter_live_console_raises_broken_pipe(
+    closed_pipe: io.TextIOWrapper,
+) -> None:
     console = ExporterManager._fixed_width_console(
         width=120, file=closed_pipe, force_terminal=True
     )
@@ -92,12 +100,10 @@ def test_failed_write_is_not_retried_by_later_prints() -> None:
 
 @pytest.mark.parametrize("logger_name", ["aiperf.kube", "aiperf.kube.stderr"])
 def test_kube_log_handlers_survive_closed_stream(
-    logger_name, closed_pipe, monkeypatch
+    logger_name: str,
+    closed_pipe: io.TextIOWrapper,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from rich.logging import RichHandler
-
-    import aiperf.kubernetes.console  # noqa: F401  (installs the handlers)
-
     (handler,) = [
         h for h in logging.getLogger(logger_name).handlers if isinstance(h, RichHandler)
     ]

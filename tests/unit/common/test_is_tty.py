@@ -161,7 +161,9 @@ def _record(msg: str = "hello") -> logging.LogRecord:
 class TestCustomRichHandlerStreamFailures:
     """A failing console stream must never raise into the code that logged."""
 
-    def test_emit_routes_write_failure_to_handle_error(self, monkeypatch) -> None:
+    def test_emit_routes_write_failure_to_handle_error(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
         handler = CustomRichHandler(
             console=Console(file=_FailingStream(), force_terminal=True),
             show_time=False,
@@ -175,7 +177,9 @@ class TestCustomRichHandlerStreamFailures:
 
         assert len(handle_error) == 1
 
-    def test_unencodable_record_does_not_block_later_records(self, monkeypatch) -> None:
+    def test_unencodable_record_does_not_block_later_records(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
         stream = io.TextIOWrapper(io.BytesIO(), encoding="ascii")
         handler = CustomRichHandler(
             console=NonExitingConsole(file=stream, force_terminal=False, width=80),
@@ -198,7 +202,7 @@ class TestCustomRichHandlerStreamFailures:
         assert "snowman" not in output
 
     def test_log_handler_console_raises_broken_pipe_without_touching_stdout(
-        self, monkeypatch
+        self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         dup2_calls = []
         monkeypatch.setattr(os, "dup2", lambda *args: dup2_calls.append(args))
