@@ -109,15 +109,16 @@ Python's GIL; this does not guarantee a bound on event-loop delays for arbitrari
 large documents. No parser subprocess or additional temporary document is used.
 HTTP operations retain their asynchronous interface on the event loop. Opt-in
 payload preformatting also runs in a background thread after media rewriting.
-The conversations stay local until preformatting finishes and a stop check
-passes, so cancellation cannot let that worker mutate an adopted dataset.
+The conversations and composer format metadata stay local through media rewriting,
+preformatting and backing-store finalization. A stop check precedes their adoption
+and readiness publication, so cancellation cannot let a worker mutate an adopted
+dataset or publish a late configuration. An interrupted backing store is stopped
+without adoption.
 Cancelling a batched converter prevents further reads or conversions after its
 current operation; an in-flight read or codec may finish, and its batch result is
 discarded. Trace
 adapters that already compose in a whole worker may finish that worker after
-cancellation. Composer format metadata is adopted on the event loop after
-composition succeeds; the dataset itself is adopted after media rewriting and
-preformatting succeed. Cancelling configuration while composition or
+cancellation. Cancelling configuration while composition or
 preformatting is pending discards its result; synchronous work may finish in its
 thread, but cannot publish dataset readiness or initialize a backing store
 afterwards. Cancellation during later steps, such as `inputs.json`
