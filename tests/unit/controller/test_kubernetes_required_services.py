@@ -440,20 +440,26 @@ async def test_multiprocessing_does_not_run_controller_auto_plot(
     ],
     ids=["system_exit", "broken_pipe", "unicode_encode"],
 )
+@pytest.mark.parametrize("warning_fails", [False, True], ids=["", "warning_fails"])
 async def test_console_summary_failure_still_announces_results(
-    benchmark_run, tmp_path, failing_step: str, error: BaseException
+    benchmark_run,
+    tmp_path,
+    failing_step: str,
+    error: BaseException,
+    warning_fails: bool,
 ) -> None:
     """A failing console summary must not withhold results readiness.
 
     Rich turns a broken stdout into ``SystemExit(1)``; a direct write can raise
     ``OSError`` and a narrow terminal encoding ``UnicodeEncodeError``. The
     exported files are complete at that point, so the ready marker and
-    ResultsExportedMessage must still be published.
+    ResultsExportedMessage must still be published, even when logging the
+    failure hits the same broken stream.
     """
     controller = _build_controller(benchmark_run, ServiceRunType.MULTIPROCESSING)
     controller.run.cfg.artifacts.dir = tmp_path
     controller.publish = AsyncMock()
-    controller.warning = MagicMock()
+    controller.warning = MagicMock(side_effect=error if warning_fails else None)
     controller._profile_results = MagicMock()
     controller._profile_results.results.records = [MagicMock()]
     controller._profile_results.results.successful_request_count = 1
@@ -483,7 +489,13 @@ async def test_console_summary_failure_still_announces_results(
             new_callable=AsyncMock,
         ),
     ):
-        await controller._print_post_benchmark_info_and_metrics()
+        if warning_fails:
+            # The failure surfaces to the stop hook's reporting guard, but
+            # only after readiness has been published.
+            with pytest.raises(type(error)):
+                await controller._print_post_benchmark_info_and_metrics()
+        else:
+            await controller._print_post_benchmark_info_and_metrics()
 
     assert (tmp_path / ".aiperf_results_ready.json").exists()
     controller.publish.assert_awaited_once()

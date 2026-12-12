@@ -2961,7 +2961,10 @@ class SystemController(
 
         # The console summary is a view of results that are already on disk.
         # A closed stdout (e.g. `| head`, which Rich turns into SystemExit(1))
-        # must not skip the readiness handshake below.
+        # must not skip the readiness handshake below. The failure is logged
+        # only after readiness, so a log write on the same broken stream
+        # cannot skip it either.
+        summary_error: BaseException | None = None
         try:
             # Export console output with complete dataset including telemetry
             await exporter_manager.export_console(console=console)
@@ -2980,12 +2983,16 @@ class SystemController(
             console.print()
             console.file.flush()
         except (UnicodeEncodeError, OSError, SystemExit) as e:
-            self.warning(
-                f"Console summary failed; exported results are unaffected: {e!r}"
-            )
+            summary_error = e
 
         await self._run_kubernetes_auto_plot()
         await self._announce_results_exported()
+
+        if summary_error is not None:
+            self.warning(
+                f"Console summary failed; exported results are unaffected: "
+                f"{summary_error!r}"
+            )
 
     async def _begin_results_export_transaction(self) -> bool:
         """Hide stale exports before a Kubernetes result export begins."""
