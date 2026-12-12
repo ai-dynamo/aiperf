@@ -3,6 +3,7 @@
 import asyncio
 import math
 import time
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import numpy as np
@@ -244,7 +245,15 @@ async def test_request_rate_update_wakes_pending_sleep() -> None:
 
 
 @pytest.mark.asyncio
-async def test_high_res_pacer_rate_update_reschedules_before_issuing_credit() -> None:
+async def test_high_res_pacer_rate_update_reschedules_before_issuing_credit(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Rate updates replace an active wait before issuing their first credit."""
+    clock = SimpleNamespace(now=100.0)
+    monkeypatch.setattr(
+        request_rate_module, "time", SimpleNamespace(perf_counter=lambda: clock.now)
+    )
+
     class FakeIntervalGenerator:
         def __init__(self, config) -> None:
             self.rate = config.request_rate
@@ -258,24 +267,34 @@ async def test_high_res_pacer_rate_update_reschedules_before_issuing_credit() ->
     class FakePacer:
         def __init__(self) -> None:
             self.started = asyncio.Event()
-            self.cancelled = False
+            self.release_initial_wait = asyncio.Event()
+            self.updated_wait_started = asyncio.Event()
+            self.release_updated_wait = asyncio.Event()
+            self.cancelled_deadlines: list[float] = []
             self.deadlines: list[float] = []
+            self.updated_wait_finished = False
+            self.closed = False
 
         async def sleep_until(self, deadline_perf_s: float) -> None:
             self.deadlines.append(deadline_perf_s)
             if len(self.deadlines) == 1:
                 self.started.set()
                 try:
-                    await asyncio.Event().wait()
+                    await self.release_initial_wait.wait()
                 except asyncio.CancelledError:
-                    self.cancelled = True
+                    self.cancelled_deadlines.append(deadline_perf_s)
                     raise
+            else:
+                self.updated_wait_started.set()
+                await self.release_updated_wait.wait()
+                clock.now = deadline_perf_s
+                self.updated_wait_finished = True
 
         def close(self) -> None:
-            pass
+            self.closed = True
 
     lifecycle = MagicMock()
-    lifecycle.started_at_perf_ns = int(time.perf_counter() * NANOS_PER_SECOND)
+    lifecycle.started_at_perf_ns = int(clock.now * NANOS_PER_SECOND)
     conversation_source = MagicMock()
     conversation_source.next.return_value.build_first_turn.return_value = object()
     credit_issuer = MagicMock()
@@ -302,15 +321,37 @@ async def test_high_res_pacer_rate_update_reschedules_before_issuing_credit() ->
         )
 
     pacer = FakePacer()
+
+    async def issue_credit(_turn: object) -> bool:
+        assert pacer.updated_wait_finished
+        return False
+
+    credit_issuer.try_issue_credit.side_effect = issue_credit
     with patch.object(strategy, "_create_high_res_pacer", return_value=pacer):
         task = asyncio.create_task(strategy.execute_phase())
-        await pacer.started.wait()
-        strategy.set_request_rate(1000.0)
-        await asyncio.wait_for(task, timeout=1.0)
+        try:
+            await asyncio.wait_for(pacer.started.wait(), timeout=1.0)
+            credit_issuer.try_issue_credit.assert_not_awaited()
+            strategy.set_request_rate(1000.0)
+            await asyncio.wait_for(pacer.updated_wait_started.wait(), timeout=1.0)
+            assert pacer.cancelled_deadlines == [pacer.deadlines[0]]
+            assert len(pacer.deadlines) == 2
+            assert pacer.deadlines == pytest.approx([100.05, 100.001])
+            assert pacer.deadlines[1] < pacer.deadlines[0]
+            credit_issuer.try_issue_credit.assert_not_awaited()
+            pacer.release_updated_wait.set()
+            await asyncio.wait_for(task, timeout=1.0)
+        finally:
+            pacer.release_initial_wait.set()
+            pacer.release_updated_wait.set()
+            task.cancel()
+            await asyncio.wait_for(
+                asyncio.gather(task, return_exceptions=True), timeout=1.0
+            )
 
-    assert pacer.cancelled
-    assert len(pacer.deadlines) == 2
-    assert pacer.deadlines[1] < pacer.deadlines[0]
+    assert pacer.updated_wait_finished
+    assert pacer.closed
+    assert strategy._pacer is None
     credit_issuer.try_issue_credit.assert_awaited_once()
 
 
