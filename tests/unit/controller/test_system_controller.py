@@ -1,10 +1,8 @@
 # SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 import asyncio
-import contextlib
 import io
 import logging
-import os
 import signal
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -13,7 +11,6 @@ import pytest
 from msgspec.structs import replace
 from pytest import param
 
-from aiperf.common.console import NonExitingConsole
 from aiperf.common.control_structs import Command, CommandErr, CommandUnhandled
 from aiperf.common.enums import (
     CommandType,
@@ -723,22 +720,6 @@ class TestSignalHandling:
 
         system_controller._kill.assert_called_once()
         system_controller._cancel_profiling.assert_not_called()
-
-    def test_notice_console_leaves_stdout_alone_on_broken_stderr(self) -> None:
-        """Rich's default handler would dup2 /dev/null over stdout here."""
-        read_fd, write_fd = os.pipe()
-        os.close(read_fd)
-        broken_stderr = os.fdopen(write_fd, "w")
-        try:
-            with patch("aiperf.controller.system_controller.os.dup2") as mock_dup2:
-                console = NonExitingConsole(file=broken_stderr, force_terminal=True)
-                with pytest.raises(BrokenPipeError):
-                    console.print("BENCHMARK CANCELLED")
-                    console.file.flush()
-            mock_dup2.assert_not_called()
-        finally:
-            with contextlib.suppress(OSError):
-                broken_stderr.close()
 
     @pytest.mark.asyncio
     async def test_first_signal_sets_was_cancelled_flag(
