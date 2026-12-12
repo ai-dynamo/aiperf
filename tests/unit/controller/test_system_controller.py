@@ -2,6 +2,8 @@
 # SPDX-License-Identifier: Apache-2.0
 import asyncio
 import contextlib
+import io
+import logging
 import os
 import signal
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -948,6 +950,65 @@ class TestStopHookHardening:
             system_controller.proxy_manager.stop.assert_awaited_once()
             mock_cleanup.assert_awaited_once()
             mock_exit.assert_called_once()
+
+    @pytest.mark.asyncio
+    async def test_stop_hook_cleans_up_when_reporting_log_hits_failing_stream(
+        self,
+        system_controller: SystemController,
+        mock_service_manager: AsyncMock,
+        monkeypatch,
+    ) -> None:
+        """The guard's own error log must not skip cleanup when the console is gone."""
+        from rich.console import Console
+
+        from aiperf.common.logging import CustomRichHandler
+
+        class FailingStream(io.StringIO):
+            def write(self, s: str) -> int:
+                raise OSError(5, "Input/output error")
+
+        handler = CustomRichHandler(
+            console=Console(file=FailingStream(), force_terminal=True),
+            show_time=False,
+            show_level=False,
+            show_path=False,
+        )
+        handle_error = []
+        monkeypatch.setattr(handler, "handleError", handle_error.append)
+        root_logger = logging.getLogger()
+        root_logger.addHandler(handler)
+
+        system_controller._exit_errors = []
+        system_controller.publish = AsyncMock()
+        system_controller.service_manager = mock_service_manager
+        system_controller.comms = AsyncMock()
+        system_controller.proxy_manager = AsyncMock()
+        system_controller.ui = AsyncMock()
+        system_controller._print_post_benchmark_info_and_metrics = AsyncMock(
+            side_effect=OSError(5, "Input/output error")
+        )
+        system_controller._announce_benchmark_complete = AsyncMock()
+        system_controller._retire_api_service = AsyncMock()
+
+        try:
+            with (
+                patch(
+                    "aiperf.controller.system_controller.cleanup_global_log_queue",
+                    new_callable=AsyncMock,
+                ) as mock_cleanup,
+                patch("aiperf.controller.system_controller.os._exit") as mock_exit,
+            ):
+                await system_controller._stop_system_controller()
+        finally:
+            root_logger.removeHandler(handler)
+
+        assert handle_error, "the reporting failure was not logged"
+        system_controller._announce_benchmark_complete.assert_awaited_once()
+        system_controller._retire_api_service.assert_awaited_once()
+        system_controller.comms.stop.assert_awaited_once()
+        system_controller.proxy_manager.stop.assert_awaited_once()
+        mock_cleanup.assert_awaited_once()
+        mock_exit.assert_called_once()
 
     @pytest.mark.asyncio
     async def test_stop_hook_exits_when_exit_error_print_raises(

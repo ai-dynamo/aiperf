@@ -1,17 +1,21 @@
 # SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
+import contextlib
 import io
 import logging
+import os
 import re
 import time
 
 import pytest
+from rich.console import Console
 
 from aiperf.common.logging import (
     _BASIC_DATE_FORMAT,
     _BASIC_LOG_FORMAT,
     CustomRichHandler,
     _create_basic_handler,
+    _LogConsole,
 )
 from aiperf.common.utils import is_tty
 
@@ -143,3 +147,60 @@ class TestFileHandlerFormat:
         output = handler.format(record)
         # Expect YYYY-MM-DD HH:MM:SS.mmm format in the output
         assert re.search(r"\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d{3}", output)
+
+
+class _FailingStream(io.StringIO):
+    """A stream whose writes fail, like a terminal that went away."""
+
+    def write(self, s: str) -> int:
+        raise OSError(5, "Input/output error")
+
+
+def _record(msg: str = "hello") -> logging.LogRecord:
+    return logging.LogRecord("aiperf.test", logging.ERROR, __file__, 1, msg, None, None)
+
+
+class TestCustomRichHandlerStreamFailures:
+    """A failing console stream must never raise into the code that logged."""
+
+    def test_emit_routes_write_failure_to_handle_error(self, monkeypatch) -> None:
+        handler = CustomRichHandler(
+            console=Console(file=_FailingStream(), force_terminal=True),
+            show_time=False,
+            show_level=False,
+            show_path=False,
+        )
+        handle_error = []
+        monkeypatch.setattr(handler, "handleError", handle_error.append)
+
+        handler.emit(_record())
+
+        assert len(handle_error) == 1
+
+    def test_log_console_raises_broken_pipe_without_touching_stdout(
+        self, monkeypatch
+    ) -> None:
+        dup2_calls = []
+        monkeypatch.setattr(os, "dup2", lambda *args: dup2_calls.append(args))
+        read_fd, write_fd = os.pipe()
+        os.close(read_fd)
+        stream = os.fdopen(write_fd, "w")
+        try:
+            console = _LogConsole(file=stream, force_terminal=True)
+            with pytest.raises(BrokenPipeError):
+                console.print("x" * 70000)
+
+            handler = CustomRichHandler(
+                console=_LogConsole(file=stream, force_terminal=True),
+                show_time=False,
+                show_level=False,
+                show_path=False,
+            )
+            handle_error = []
+            monkeypatch.setattr(handler, "handleError", handle_error.append)
+            handler.emit(_record("y" * 70000))
+            assert len(handle_error) == 1
+        finally:
+            with contextlib.suppress(OSError):
+                stream.close()
+        assert dup2_calls == []
