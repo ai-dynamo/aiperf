@@ -894,6 +894,95 @@ class TestSingleTurnMediaEncoding:
         with pytest.raises(FileNotFoundError):
             loader.convert_to_conversations(data)
 
+    def test_convert_local_image_object_to_base64(
+        self, create_jsonl_file, create_test_image, default_cfg
+    ):
+        """Image objects with local files are encoded like string-form images."""
+        test_image = create_test_image("test_image.jpg")
+        url = "https://example.com/image.png"
+
+        content = [
+            json.dumps(
+                {
+                    "text": "What is in these images?",
+                    "images": [
+                        {
+                            "name": "image_url",
+                            "contents": [test_image, url, ""],
+                            "uuids": ["uuid-a", "uuid-b", "uuid-c"],
+                        }
+                    ],
+                }
+            )
+        ]
+        filename = create_jsonl_file(content)
+
+        loader = SingleTurnDatasetLoader(
+            filename=filename, run=make_run_from_cli(default_cfg)
+        )
+        data = loader.load_dataset()
+        conversations = loader.convert_to_conversations(data)
+
+        image = conversations[0].turns[0].images[0]
+        assert image.name == "image_url"
+        assert image.uuids == ["uuid-a", "uuid-b", "uuid-c"]
+        assert image.contents[0].startswith("data:image/")
+        assert ";base64," in image.contents[0]
+        assert image.contents[1] == url
+        assert image.contents[2] == ""
+
+    def test_invalid_image_object_path_raises_error(
+        self, create_jsonl_file, default_cfg
+    ):
+        """A missing local file inside an Image object fails like the string form."""
+        content = [
+            json.dumps(
+                {
+                    "text": "Invalid image",
+                    "images": [
+                        {"name": "image_url", "contents": ["/nonexistent/image.png"]}
+                    ],
+                }
+            )
+        ]
+        filename = create_jsonl_file(content)
+
+        loader = SingleTurnDatasetLoader(
+            filename=filename, run=make_run_from_cli(default_cfg)
+        )
+        data = loader.load_dataset()
+
+        with pytest.raises(FileNotFoundError):
+            loader.convert_to_conversations(data)
+
+    def test_convert_local_audio_object_to_base64(
+        self, create_jsonl_file, create_test_audio, default_cfg
+    ):
+        """Audio objects with local files are encoded like string-form audio."""
+        test_audio = create_test_audio("test_audio.wav")
+
+        content = [
+            json.dumps(
+                {
+                    "text": "What is in this audio?",
+                    "audios": [{"name": "input_audio", "contents": [test_audio]}],
+                }
+            )
+        ]
+        filename = create_jsonl_file(content)
+
+        loader = SingleTurnDatasetLoader(
+            filename=filename, run=make_run_from_cli(default_cfg)
+        )
+        data = loader.load_dataset()
+        conversations = loader.convert_to_conversations(data)
+
+        audio = conversations[0].turns[0].audios[0]
+        assert audio.name == "input_audio"
+        format_part, base64_part = audio.contents[0].split(",", 1)
+        assert format_part.lower() == "wav"
+        assert base64.b64decode(base64_part)
+
     def test_convert_local_audio_to_base64(
         self, create_jsonl_file, create_test_audio, default_cfg
     ):

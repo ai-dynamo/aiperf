@@ -74,10 +74,26 @@ class MediaConversionMixin:
         if values is None or not isinstance(values, Iterable):
             return []
 
-        # If already correct media objects, return as is. Per-Image `uuids`
-        # (when supplied via the embedded-object form) ride along on the model.
+        # Already media objects: the authored name and per-Image `uuids` ride
+        # along on the model, but local files are still encoded like the string
+        # forms. Empty contents are UUID-only image slots and stay empty.
         if all(isinstance(v, media_class) for v in values):
-            return values
+            if field not in [MediaType.IMAGE, MediaType.VIDEO, MediaType.AUDIO]:
+                return values
+            media_type = MediaType(field)
+            return [
+                v.model_copy(
+                    update={
+                        "contents": [
+                            self._handle_media_content(c, media_type=media_type)
+                            if c
+                            else c
+                            for c in v.contents
+                        ]
+                    }
+                )
+                for v in values
+            ]
 
         image_uuids = getattr(data, "image_uuids", None)
         if field == MediaType.IMAGE and image_uuids:
