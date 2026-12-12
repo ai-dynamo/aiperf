@@ -43,7 +43,7 @@ Flag-by-flag for this scenario (general semantics live in the [BO reference](../
 
 - `--search-space "concurrency:1,1000:int"` — `concurrency` is bare-name sugar for `phases.profiling.concurrency` (the same dotted path a YAML grid sweep would use; see [Bare-Name Aliases](sweeps.md#bare-name-aliases-for-common-phase-fields)); `:int` makes the planner round to integers so we never propose `concurrency=472.6`.
 - `--search-max-iterations 25` — upper bound on outer iterations. Convergence may stop earlier (improvement-patience or plateau-CV; see [Convergence detection](../sweeping/bayesian-optimization.md#convergence-detection)).
-- `--search-initial-points 5` — the first 5 iterations are random Sobol draws (no GP yet); iterations 6–25 are GP-driven. With a one-dimensional search 5 is plenty; raise it for higher-dimensional spaces.
+- `--search-initial-points 5` — the first 5 iterations are scrambled Sobol points (no GP yet); iterations 6–25 are GP-driven. With a one-dimensional search 5 is plenty; raise it for higher-dimensional spaces.
 - `--search-random-seed 42` — same seed, same trajectory. Drop it for production search; keep it while you are tuning the *recipe* itself.
 - `--num-profile-runs 3` — three benchmarks per proposed point. The planner records one aggregate vector per point: by default each objective is the mean of finite trial values, or the pooled percentile when percentile pooling is configured. The GP/Optuna planner sees one observation per point, not three separate per-trial observations. See [Objective semantics](../sweeping/bayesian-optimization.md#objective-semantics).
 - `--warmup-request-count 50` — 50 warmup requests before each timed run, so cold-cache effects don't poison early observations the GP is fitting on.
@@ -260,7 +260,7 @@ The orchestrator log shape is the same as single-objective:
 - After each iteration's three trials, the standard per-run `profile_export_aiperf.json` logs.
 - On exit: `Adaptive outer loop terminated after <N> iterations (reason=<convergence_reason>)`. Convergence reasons are the same set as single-objective; in multi-objective mode `improvement_patience` and `plateau_cv` operate on the **hypervolume time series** (a non-dominated point either expands the front or doesn't, so hypervolume is monotone non-decreasing across iterations). See [Search History API → Convergence Reasons](../api/search-history.md#convergence-reasons).
 
-The first 10 iterations are Sobol draws covering the concurrency range coarsely. After that the qLogNEHVI acquisition starts steering toward expected-hypervolume-gain — typically a mix of "exploit the current front" (push the throughput end further) and "explore a low-TTFT region" (find non-dominated points the front does not yet contain).
+The first 10 iterations are Sobol points covering the concurrency range coarsely. After that the qLogNEHVI acquisition starts steering toward expected-hypervolume-gain — typically a mix of "exploit the current front" (push the throughput end further) and "explore a low-TTFT region" (find non-dominated points the front does not yet contain).
 
 ### How `best_trials` becomes the Pareto front
 

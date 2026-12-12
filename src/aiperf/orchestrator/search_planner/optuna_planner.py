@@ -32,6 +32,7 @@ from aiperf.orchestrator.aggregation.sweep import OptimizationDirection
 from aiperf.orchestrator.search_planner._optuna_helpers import (
     _attr_key,
     build_sampler,
+    sobol_initial_points,
 )
 from aiperf.orchestrator.search_planner._pooled_percentile import (
     percentile_from_stat,
@@ -183,6 +184,10 @@ class OptunaSearchPlanner(SearchPlanner):
             for obj in cfg.objectives
         ]
         self._study = optuna.create_study(directions=directions, sampler=sampler)
+        # The samplers' own startup trials are uniform random draws; enqueue a
+        # scrambled Sobol design so the initial-points phase covers the space.
+        for params in sobol_initial_points(sampler_cfg):
+            self._study.enqueue_trial(params)
         self._terminator, self._terminator_reason = _build_terminator(
             cfg.optuna_terminator
         )

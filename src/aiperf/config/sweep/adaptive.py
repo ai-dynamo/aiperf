@@ -100,8 +100,8 @@ class SearchSpaceDimension(BaseConfig):
     prior: Literal["uniform", "log-uniform"] = Field(
         default="uniform",
         description=(
-            "Sampling prior for BO/Optuna planners. 'uniform' draws Sobol/random "
-            "samples linearly across [lo, hi]; 'log-uniform' draws them log-spaced. "
+            "Sampling prior for BO/Optuna planners. 'uniform' spreads the Sobol "
+            "initial points linearly across [lo, hi]; 'log-uniform' draws them log-spaced. "
             "Use 'log-uniform' when a parameter spans orders of magnitude (e.g. "
             "concurrency in [1, 1000]) so the initial-points phase covers low "
             "and high decades evenly. Requires lo > 0. Ignored by planners that "

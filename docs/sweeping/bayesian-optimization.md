@@ -75,7 +75,7 @@ This runs 30 search iterations × 3 trials each = 90 benchmarks. `--search-plann
 | `--search-stat STAT` | no | Statistic on the metric: `avg` / `p50` / `p90` / `p95` / `p99`. Default `avg`. See [Objective semantics](#objective-semantics) for the mean-vs-pooled trade-off when STAT is a percentile. |
 | `--search-direction DIR` | yes | `maximize` (throughput, goodput) or `minimize` (latency, TTFT). |
 | `--search-max-iterations N` | yes | Maximum search iterations. 2–200. |
-| `--search-initial-points N` | no | Random Sobol points before GP fitting. Default 5. Must be < `--search-max-iterations`. |
+| `--search-initial-points N` | no | Scrambled Sobol points before GP fitting. Default 5. Must be < `--search-max-iterations`. |
 | `--search-random-seed N` | no | Reproducibility seed for the Optuna study. When unset, sampling is non-deterministic. |
 | `--search-percentile-pooling MODE` | no | `mean` (default) or `pooled`. When `--search-stat` is a percentile, switches the BO objective from mean-of-per-trial-percentiles to the percentile of the pooled per-request samples across all trials. `pooled` requires `--export-level records`. See [Objective semantics](#objective-semantics). |
 | `--search-planner NAME` | no | `bayesian` (default; curated Optuna preset with BoTorch-if-available fallback to TPE) / `optuna` (expert mode) / `monotonic_sla` / `smooth_isotonic`. |
@@ -181,7 +181,7 @@ The loop terminates when any of:
 
 Whichever signal fires first wins; the reason is logged and recorded under `convergence_reason` in `search_history.json` so post-run audit can tell which terminated. `"max_iterations"`, `"improvement_patience"`, `"plateau_cv"`, or — when `--optuna-terminator` is set under `--search-planner=optuna` — `"posterior_regret_bound"` (Makarova 2022) / `"emmr"` (Ishibashi 2023).
 
-Plateau detection is **scale-free** — works for throughput (~1000) and latency (~50) without tuning. Convergence can fire as early as iteration `plateau_window` if the first random-Sobol points happen to land in a flat region; this is correct behavior, not a bug.
+Plateau detection is **scale-free** — works for throughput (~1000) and latency (~50) without tuning. Convergence can fire as early as iteration `plateau_window` if the first Sobol points happen to land in a flat region; this is correct behavior, not a bug.
 
 ### Mutual exclusion
 

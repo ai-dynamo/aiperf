@@ -1754,7 +1754,7 @@ Maximum number of search iterations. Each iteration runs --num-profile-runs benc
 
 #### `--search-initial-points` `<int>`
 
-Random Sobol points before fitting the GP. Defaults to 5 when omitted. Must be &lt; --search-max-iterations.
+Scrambled Sobol points before fitting the GP. Defaults to 5 when omitted. Must be &lt; --search-max-iterations.
 <br/>_Constraints: ≥ 1_
 
 #### `--search-random-seed` `<int>`
@@ -3435,7 +3435,7 @@ Maximum number of search iterations. Each iteration runs --num-profile-runs benc
 
 #### `--search-initial-points` `<int>`
 
-Random Sobol points before fitting the GP. Defaults to 5 when omitted. Must be &lt; --search-max-iterations.
+Scrambled Sobol points before fitting the GP. Defaults to 5 when omitted. Must be &lt; --search-max-iterations.
 <br/>_Constraints: ≥ 1_
 
 #### `--search-random-seed` `<int>`
@@ -5111,7 +5111,7 @@ Maximum number of search iterations. Each iteration runs --num-profile-runs benc
 
 #### `--search-initial-points` `<int>`
 
-Random Sobol points before fitting the GP. Defaults to 5 when omitted. Must be &lt; --search-max-iterations.
+Scrambled Sobol points before fitting the GP. Defaults to 5 when omitted. Must be &lt; --search-max-iterations.
 <br/>_Constraints: ≥ 1_
 
 #### `--search-random-seed` `<int>`
@@ -7294,7 +7294,7 @@ Maximum number of search iterations. Each iteration runs --num-profile-runs benc
 
 #### `--search-initial-points` `<int>`
 
-Random Sobol points before fitting the GP. Defaults to 5 when omitted. Must be &lt; --search-max-iterations.
+Scrambled Sobol points before fitting the GP. Defaults to 5 when omitted. Must be &lt; --search-max-iterations.
 <br/>_Constraints: ≥ 1_
 
 #### `--search-random-seed` `<int>`

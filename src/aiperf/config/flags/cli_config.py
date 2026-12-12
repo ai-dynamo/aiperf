@@ -3771,7 +3771,7 @@ class CLIConfig(BaseConfig):
             default=None,
             ge=1,
             description=(
-                "Random Sobol points before fitting the GP. Defaults to 5 "
+                "Scrambled Sobol points before fitting the GP. Defaults to 5 "
                 "when omitted. Must be < --search-max-iterations."
             ),
         ),

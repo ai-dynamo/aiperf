@@ -526,7 +526,7 @@ n_initial_points (<n>) must be < max_iterations (<m>); otherwise the GP never fi
 
 **Cause:**
 
-`AdaptiveSearchSweep._check_initial_points_below_max_iterations` in `src/aiperf/config/sweep/config.py` rejects the configuration. BO needs at least one iteration **after** the random Sobol-seeded initial points so the GP can fit and the sampler can propose informed points. Default for `--search-initial-points` is `5`; `--search-max-iterations` has no default and is required whenever `--search-space` is set.
+`AdaptiveSearchSweep._check_initial_points_below_max_iterations` in `src/aiperf/config/sweep/config.py` rejects the configuration. BO needs at least one iteration **after** the scrambled Sobol initial points so the GP can fit and the sampler can propose informed points. Default for `--search-initial-points` is `5`; `--search-max-iterations` has no default and is required whenever `--search-space` is set.
 
 **Fix:**
 
@@ -539,7 +539,7 @@ aiperf profile --search-max-iterations 30 --search-initial-points 5 ...
 
 **Why this rule exists:**
 
-The Sobol-random phase exists to seed the GP with diverse points before it can fit a meaningful posterior. If the entire iteration budget is consumed by the random phase, the run is just expensive uniform sampling — there's no BO-shaped value left to extract. The strict `<` ensures at least one GP-driven iteration runs.
+The Sobol initial-points phase exists to seed the GP with diverse points before it can fit a meaningful posterior. If the entire iteration budget is consumed by the initial-points phase, the run is just an expensive space-filling design — there's no BO-shaped value left to extract. The strict `<` ensures at least one GP-driven iteration runs.
 
 ---
 

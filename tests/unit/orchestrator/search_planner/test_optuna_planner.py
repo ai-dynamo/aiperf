@@ -36,6 +36,7 @@ from aiperf.orchestrator.search_planner._optuna_helpers import (  # noqa: E402
     _UNMEASURABLE_VIOLATION,
     _attr_key,
     _signed_violation,
+    sobol_initial_points,
 )
 from aiperf.orchestrator.search_planner.optuna_planner import (  # noqa: E402
     OptunaSearchPlanner,
@@ -619,6 +620,63 @@ def test_random_seed_reproducibility_first_5_proposals():
         planner_a.tell(va, [_make_result(va, throughput=10.0, ttft_p95=50.0)])
         planner_b.tell(vb, [_make_result(vb, throughput=10.0, ttft_p95=50.0)])
     assert proposals_a == proposals_b
+
+
+# ----------------------------------------------------------------------------
+# 14. Initial points come from a scrambled Sobol design.
+# ----------------------------------------------------------------------------
+
+
+def _skip_unless_sampler_available(sampler_name: str) -> None:
+    if sampler_name == "gp":
+        pytest.importorskip("torch")
+    if sampler_name == "botorch":
+        pytest.importorskip("optuna_integration")
+        pytest.importorskip("botorch")
+
+
+@pytest.mark.parametrize("sampler_name", ["tpe", "gp", "botorch"])
+def test_initial_points_are_the_sobol_design(sampler_name):
+    """The first n_initial_points ask() calls return the enqueued Sobol points,
+    not the samplers' own RandomSampler startup draws."""
+    _skip_unless_sampler_available(sampler_name)
+    cfg = _cfg(
+        max_iterations=10,
+        n_initial_points=4,
+        optuna_sampler=sampler_name,
+        extra_dims=[
+            SearchSpaceDimension(
+                path="phases.profiling.requests", lo=10, hi=500, kind="int"
+            )
+        ],
+    )
+    expected = sobol_initial_points(cfg)
+    planner = OptunaSearchPlanner(_base_config(), cfg)
+    got = []
+    for _ in range(cfg.n_initial_points):
+        _, v = planner.ask()
+        got.append(dict(v.values))
+        planner.tell(v, [_make_result(v, throughput=10.0, ttft_p95=50.0)])
+    assert got == expected
+
+
+def test_initial_points_differ_from_random_sampler_draws():
+    cfg = _cfg(max_iterations=10, n_initial_points=8, random_seed=0)
+    planner = OptunaSearchPlanner(_base_config(), cfg)
+    random_study = optuna.create_study(
+        direction="maximize", sampler=optuna.samplers.RandomSampler(seed=0)
+    )
+    planner_draws, random_draws = [], []
+    for _ in range(cfg.n_initial_points):
+        _, v = planner.ask()
+        planner_draws.append(v.values["phases.profiling.concurrency"])
+        planner.tell(v, [_make_result(v, throughput=10.0, ttft_p95=50.0)])
+        t = random_study.ask()
+        random_draws.append(t.suggest_int("phases.profiling.concurrency", 1, 100))
+        random_study.tell(t, 0.0)
+    assert planner_draws != random_draws
+    # One point per eighth of [1, 100]: the Sobol design stratifies the range.
+    assert sorted((c - 1) * 8 // 100 for c in planner_draws) == list(range(8))
 
 
 # ---------------------------------------------------------------------------
