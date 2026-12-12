@@ -9,6 +9,7 @@ module-scope is the right home.
 
 from __future__ import annotations
 
+import math
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
@@ -19,7 +20,7 @@ if TYPE_CHECKING:
         Objective,
         OutcomeConstraint,
     )
-    from aiperf.config.sweep.adaptive import SLAFilter
+    from aiperf.config.sweep.adaptive import SearchSpaceDimension, SLAFilter
 
 
 __all__ = [
@@ -97,19 +98,34 @@ def build_constraints_func(
     return constraints_func
 
 
+def _map_unit_coord(u: float, dim: SearchSpaceDimension) -> int | float:
+    """Map a unit-interval coordinate onto ``dim`` the way Optuna maps its own
+    distributions, so the value is one ``suggest_int`` / ``suggest_float``
+    would accept: linear or log-spaced per ``dim.prior``, and ints padded by
+    half a step on each side then rounded so every integer in ``[lo, hi]``
+    gets an equal share.
+    """
+    is_int = dim.kind == "int"
+    lo, hi = (int(dim.lo), int(dim.hi)) if is_int else (float(dim.lo), float(dim.hi))
+    pad = 0.5 if is_int else 0.0
+    padded_lo, padded_hi = lo - pad, hi + pad
+    if dim.prior == "log-uniform":
+        log_lo, log_hi = math.log(padded_lo), math.log(padded_hi)
+        x = math.exp(log_lo + u * (log_hi - log_lo))
+    else:
+        x = padded_lo + u * (padded_hi - padded_lo)
+    return min(max(round(x) if is_int else x, lo), hi)
+
+
 def sobol_initial_points(cfg: AdaptiveSearchSweep) -> list[dict[str, int | float]]:
     """Draw ``cfg.n_initial_points`` scrambled Sobol points over the search space.
 
     Optuna samplers draw their startup trials from their independent
     sampler, which is a seeded ``RandomSampler`` for GP, TPE and BoTorch.
     The planner enqueues these points instead so the initial-points phase
-    is a low-discrepancy design. Each unit coordinate is mapped the way
-    Optuna maps its own distributions: linear or log-spaced per
-    ``dim.prior``, and ints padded by half a step on each side then
-    rounded so every integer in ``[lo, hi]`` gets an equal share.
+    is a low-discrepancy design, seeded by ``cfg.random_seed``.
     """
-    import math
-
+    # Lazy like the other scipy QMC user (config/sweep/expand_qmc.py).
     from scipy.stats import qmc
 
     dims = cfg.search_space
@@ -117,28 +133,14 @@ def sobol_initial_points(cfg: AdaptiveSearchSweep) -> list[dict[str, int | float
     sobol = qmc.Sobol(d=len(dims), scramble=True, seed=cfg.random_seed)
     # Draw a power-of-two block (Sobol's balance properties hold there) and
     # keep its first n points: still lower discrepancy than n random draws.
-    unit = sobol.random_base2(m=max(0, math.ceil(math.log2(n))))[:n]
-
-    points: list[dict[str, int | float]] = []
-    for row in unit:
-        point: dict[str, int | float] = {}
-        for dim, u in zip(dims, row, strict=True):
-            if dim.kind == "int":
-                lo, hi = int(dim.lo), int(dim.hi)
-                a, b = lo - 0.5, hi + 0.5
-            else:
-                lo, hi = float(dim.lo), float(dim.hi)
-                a, b = lo, hi
-            if dim.prior == "log-uniform":
-                x = math.exp(math.log(a) + float(u) * (math.log(b) - math.log(a)))
-            else:
-                x = a + float(u) * (b - a)
-            if dim.kind == "int":
-                point[dim.path] = min(max(round(x), lo), hi)
-            else:
-                point[dim.path] = min(max(x, lo), hi)
-        points.append(point)
-    return points
+    unit = sobol.random_base2(m=math.ceil(math.log2(n)))[:n]
+    return [
+        {
+            dim.path: _map_unit_coord(float(u), dim)
+            for dim, u in zip(dims, row, strict=True)
+        }
+        for row in unit
+    ]
 
 
 def build_sampler(cfg: AdaptiveSearchSweep) -> Any:

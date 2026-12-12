@@ -155,6 +155,15 @@ Multi-dim:
 --search-space "phases.profiling.request_rate:0.1,100.0:real"
 ```
 
+### Initial points
+
+The first `--search-initial-points` iterations of the `bayesian` and `optuna` planners are a scrambled Sobol design over the search space, seeded by `--search-random-seed`. The sampler's model proposes every iteration after that.
+
+- **Any count works.** The planner draws the next power-of-two block of Sobol points and keeps the first `N`, so `N` does not have to be a power of two.
+- **Scale follows the prior.** A `log-uniform` dimension gets log-spaced points; a `uniform` one gets linearly spaced points.
+- **Narrow integer ranges repeat values.** Integer dimensions are rounded, so a range with fewer integers than initial points proposes some values more than once (8 points on `1,4:int` give each value twice).
+- **Seeded runs changed.** Earlier releases drew these points uniformly at random. A given seed now proposes different initial points, so a `search_history.json` from an earlier release does not match a rerun point for point, and a Kubernetes sweep upgraded in the middle of an adaptive search fails to restore the checkpoint its earlier release wrote.
+
 ### Objective semantics
 
 `--search-metric` must match a key in `RunResult.summary_metrics` produced by the run — that is, the bare metric tag (`output_token_throughput`, `time_to_first_token`), not the flattened `_avg`/`_p99` aggregator-suffixed form.
@@ -700,7 +709,7 @@ The current planner family is a noisy-objective BO with the conventional knobs p
 ## See also
 
 - [Search Recipes](search-recipes.md) — recipe catalog and authoring guide.
-- [Space-filling designs](space-filling.md) — Sobol / LHS designs for the initial-points phase.
+- [Space-filling designs](space-filling.md) — fixed-budget `sobol` / `latin_hypercube` sweep types, a separate path from the adaptive planners' initial points.
 - [Adaptive Search Tutorial](../tutorials/adaptive-search.md) — narrative walkthrough of a single-objective run.
 - [Search History API](../api/search-history.md) — full `search_history.json` schema, including the multi-objective `best_trials` shape and `boundary_summary` fields.
 - [Sweeps troubleshooting](../troubleshooting/sweeps.md) — common issues and fixes.

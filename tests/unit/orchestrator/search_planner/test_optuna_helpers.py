@@ -107,10 +107,13 @@ def _two_dims() -> list[SearchSpaceDimension]:
     ]
 
 
-def test_sobol_initial_points_count_and_bounds() -> None:
-    cfg = _sobol_cfg(_two_dims(), n_initial_points=7)
-    points = sobol_initial_points(cfg)
+def test_sobol_initial_points_returns_n_initial_points() -> None:
+    points = sobol_initial_points(_sobol_cfg(_two_dims(), n_initial_points=7))
     assert len(points) == 7
+
+
+def test_sobol_initial_points_stay_in_bounds_with_native_types() -> None:
+    points = sobol_initial_points(_sobol_cfg(_two_dims(), n_initial_points=7))
     for p in points:
         assert set(p) == {"phases.profiling.concurrency", "phases.profiling.rate"}
         c = p["phases.profiling.concurrency"]
@@ -119,12 +122,22 @@ def test_sobol_initial_points_count_and_bounds() -> None:
         assert isinstance(r, float) and 0.5 <= r <= 50.0
 
 
-def test_sobol_initial_points_deterministic_for_seed() -> None:
+def test_sobol_initial_points_same_seed_same_points() -> None:
     a = sobol_initial_points(_sobol_cfg(_two_dims(), random_seed=123))
     b = sobol_initial_points(_sobol_cfg(_two_dims(), random_seed=123))
-    c = sobol_initial_points(_sobol_cfg(_two_dims(), random_seed=124))
     assert a == b
-    assert a != c
+
+
+def test_sobol_initial_points_different_seed_different_points() -> None:
+    a = sobol_initial_points(_sobol_cfg(_two_dims(), random_seed=123))
+    b = sobol_initial_points(_sobol_cfg(_two_dims(), random_seed=124))
+    assert a != b
+
+
+def test_sobol_initial_points_unset_seed_is_not_deterministic() -> None:
+    a = sobol_initial_points(_sobol_cfg(_two_dims(), random_seed=None))
+    b = sobol_initial_points(_sobol_cfg(_two_dims(), random_seed=None))
+    assert a != b
 
 
 def test_sobol_initial_points_match_scrambled_sobol_design() -> None:

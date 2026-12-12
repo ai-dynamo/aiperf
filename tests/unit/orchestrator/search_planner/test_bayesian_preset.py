@@ -16,6 +16,7 @@ import pytest
 
 optuna = pytest.importorskip("optuna")
 
+from aiperf.common.models.export_models import JsonMetricResult  # noqa: E402
 from aiperf.config.config import BenchmarkConfig  # noqa: E402
 from aiperf.config.sweep import (  # noqa: E402
     AdaptiveSearchSweep,
@@ -23,6 +24,10 @@ from aiperf.config.sweep import (  # noqa: E402
 )
 from aiperf.config.sweep.adaptive import SearchSpaceDimension  # noqa: E402
 from aiperf.orchestrator.aggregation.sweep import OptimizationDirection  # noqa: E402
+from aiperf.orchestrator.models import RunResult  # noqa: E402
+from aiperf.orchestrator.search_planner._optuna_helpers import (  # noqa: E402
+    sobol_initial_points,
+)
 from aiperf.orchestrator.search_planner.bayesian import (  # noqa: E402
     BayesianSearchPlanner,
 )
@@ -160,3 +165,24 @@ def test_preset_ask_returns_proposal():
     benchmark_cfg, variation = proposal
     assert variation.index == 0
     assert "phases.profiling.concurrency" in variation.values
+
+
+def test_preset_initial_points_are_the_sobol_design() -> None:
+    """The preset inherits the Sobol initial-points phase from the Optuna planner."""
+    cfg = _adaptive_cfg(n_objectives=1, random_seed=7)
+    planner = BayesianSearchPlanner(_base_config(), cfg)
+    proposals = []
+    for _ in range(cfg.n_initial_points):
+        _, variation = planner.ask()
+        proposals.append(dict(variation.values))
+        result = RunResult(
+            label="t",
+            success=True,
+            summary_metrics={
+                "output_token_throughput": JsonMetricResult(unit="tok/s", avg=10.0)
+            },
+            variation_label=variation.label,
+            variation_values=variation.values,
+        )
+        planner.tell(variation, [result])
+    assert proposals == sobol_initial_points(cfg)
