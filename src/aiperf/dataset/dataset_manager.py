@@ -1048,6 +1048,39 @@ class DatasetManager(ReplyClientMixin, BaseComponentService):
         except Exception as e:
             self.warning(f"Failed to populate mmap cache: {e!r}")
 
+    async def _prepare_conversation_payloads(
+        self, conversations: list[Conversation]
+    ) -> None:
+        """Prepare unadopted payloads while preserving shutdown cancellation."""
+        endpoint_meta: EndpointMetadata = plugins.get_endpoint_metadata(
+            self.run.cfg.endpoint.type
+        )
+        if endpoint_meta.requires_inline_media:
+            try:
+                await self._convert_media_urls_to_inline(conversations)
+            except Exception as error:
+                if self.stop_requested:
+                    raise asyncio.CancelledError from error
+                raise
+
+        if self.stop_requested:
+            raise asyncio.CancelledError
+
+        # Pre-format payloads after all mutations (media rewriting, etc.) are
+        # complete. Safe only when every turn's payload is fully deterministic
+        # at compose time: single-turn conversations, or multi-turn with
+        # pre-canned assistant responses (WITH_RESPONSES context modes).
+        # Keep these conversations local until the worker finishes: cancellation
+        # must not leave it mutating a dataset already adopted by the service.
+        try:
+            await asyncio.to_thread(self._preformat_payloads, conversations)
+        except Exception as error:
+            if self.stop_requested:
+                raise asyncio.CancelledError from error
+            raise
+        if self.stop_requested:
+            raise asyncio.CancelledError
+
     async def _configure_dataset(self) -> None:
         self.dataset_configured.clear()
         context_mode = None
@@ -1103,34 +1136,7 @@ class DatasetManager(ReplyClientMixin, BaseComponentService):
             )
         )
 
-        endpoint_meta: EndpointMetadata = plugins.get_endpoint_metadata(
-            self.run.cfg.endpoint.type
-        )
-        if endpoint_meta.requires_inline_media:
-            try:
-                await self._convert_media_urls_to_inline(conversations)
-            except Exception as error:
-                if self.stop_requested:
-                    raise asyncio.CancelledError from error
-                raise
-
-        if self.stop_requested:
-            raise asyncio.CancelledError
-
-        # Pre-format payloads after all mutations (media rewriting, etc.) are
-        # complete. Safe only when every turn's payload is fully deterministic
-        # at compose time: single-turn conversations, or multi-turn with
-        # pre-canned assistant responses (WITH_RESPONSES context modes).
-        # Keep these conversations local until the worker finishes: cancellation
-        # must not leave it mutating a dataset already adopted by the service.
-        try:
-            await asyncio.to_thread(self._preformat_payloads, conversations)
-        except Exception as error:
-            if self.stop_requested:
-                raise asyncio.CancelledError from error
-            raise
-        if self.stop_requested:
-            raise asyncio.CancelledError
+        await self._prepare_conversation_payloads(conversations)
 
         mmap_format = self._select_mmap_format(conversations)
 
