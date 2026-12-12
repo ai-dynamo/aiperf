@@ -285,7 +285,8 @@ class MetricRecordMetadata(AIPerfBaseModel):
     context_overflow_skip: bool = Field(
         default=False,
         description="True iff the record was classified as a context-overflow event "
-        "AND the active scenario uses AGENTIC_REPLAY timing. Set on the worker side "
+        "on a turn after the conversation's first, or on any turn when the active "
+        "scenario uses AGENTIC_REPLAY timing. Set on the worker side "
         "by ``RecordProcessor`` and consumed by ``RecordsManager``: the record still "
         "increments ``total_records`` (so the records-side counter stays in lockstep "
         "with the credit-side ``final_requests_completed`` and the completion barrier "

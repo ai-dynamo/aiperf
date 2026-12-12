@@ -42,6 +42,7 @@ from aiperf_mock_server.metrics_utils import (
     record_embedding_success,
     record_image_retrieval_success,
     record_ranking_success,
+    record_rejection,
     record_request_bytes,
     record_tgi_success,
     register_dcgm_load_callback,
@@ -67,6 +68,7 @@ from aiperf_mock_server.node_exporter_faker import (
 )
 from aiperf_mock_server.request_recorder import RequestRecorder, set_global_recorder
 from aiperf_mock_server.scheduler import init_scheduler, shutdown_scheduler
+from aiperf_mock_server.tokens import count_context_tokens
 from aiperf_mock_server.utils import (
     RequestCtx,
     anthropic_stop_reason,
@@ -359,6 +361,37 @@ def _build_chat_response_data(ctx: RequestCtx) -> dict[str, Any]:
     return attach_spec_decode(response, build_spec_decode_payload(ctx))
 
 
+def _context_overflow_response(
+    req: ChatCompletionRequest, endpoint: str
+) -> ORJSONResponse | None:
+    """vLLM's 400 when prompt + requested output exceeds ``--max-context-tokens``."""
+    limit = server_config.max_context_tokens
+    if limit is None:
+        return None
+    prompt_tokens = count_context_tokens(req.messages)
+    completion_tokens = req.max_output_tokens or 0
+    requested = prompt_tokens + completion_tokens
+    if requested <= limit:
+        return None
+    message = (
+        f"This model's maximum context length is {limit} tokens. However, you "
+        f"requested {requested} tokens ({prompt_tokens} in the messages, "
+        f"{completion_tokens} in the completion). Please reduce the length of "
+        "the messages or completion."
+    )
+    record_rejection(endpoint, status="400", error_type="ContextLengthExceeded")
+    return ORJSONResponse(
+        {
+            "object": "error",
+            "message": message,
+            "type": "BadRequestError",
+            "param": None,
+            "code": 400,
+        },
+        status_code=400,
+    )
+
+
 @app.post("/v1/chat/completions", response_model=None)
 @with_error_injection
 async def chat_completions(
@@ -369,6 +402,8 @@ async def chat_completions(
     control_state.record("inference")
     endpoint = "/v1/chat/completions"
     init_model_config(req.model)
+    if (overflow := _context_overflow_response(req, endpoint)) is not None:
+        return overflow
     ctx = make_ctx(req, endpoint, request.state.start_time)
 
     if req.stream:

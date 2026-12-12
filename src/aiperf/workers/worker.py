@@ -87,7 +87,6 @@ from aiperf.common.protocols import (
     StreamingDealerClientProtocol,
     StreamingPushClientProtocol,
 )
-from aiperf.common.scenario.context_overflow import is_context_overflow_response
 from aiperf.config.adaptive_scale_phase import (
     sla_filters_require_first_token_observation,
 )
@@ -102,6 +101,7 @@ from aiperf.credit.messages import (
     WorkerConnected,
     WorkerDispatchable,
     WorkerShutdown,
+    is_terminal_context_overflow,
 )
 from aiperf.credit.structs import Credit, CreditContext
 from aiperf.dataset.memory_map_utils import (
@@ -175,23 +175,6 @@ def _error_message(error: str | ErrorDetails | None) -> str | None:
     if error is None:
         return None
     return error.message if isinstance(error, ErrorDetails) else str(error)
-
-
-def _is_terminal_context_overflow(
-    credit: Credit, credit_context: CreditContext
-) -> bool:
-    """Whether this credit return ends the conversation via context overflow.
-
-    A context-overflow error on a non-final, non-cancelled turn is terminal:
-    agentic_replay recycles the lane and issues no further (final/cancel) credit
-    for the session, so the worker must treat it as a terminal disposition.
-    Mirrors the strategy's own ``terminal_overflow`` classification, applied to
-    the same error body the worker returns on the credit.
-    """
-    if credit.is_final_turn or credit_context.cancelled:
-        return False
-    body = _error_message(credit_context.error)
-    return body is not None and is_context_overflow_response(body=body)
 
 
 def _apply_cache_bust_to_system_message(
@@ -2317,7 +2300,11 @@ class Worker(BaseComponentService, ProcessHealthMixin):
             credit.is_final_turn
             or credit_context.cancelled
             or credit_context.ended_on_truncation
-            or _is_terminal_context_overflow(credit, credit_context)
+            or is_terminal_context_overflow(
+                credit,
+                cancelled=credit_context.cancelled,
+                error=_error_message(credit_context.error),
+            )
         ):
             self._release_and_evict_for_terminal(credit, x_correlation_id)
 

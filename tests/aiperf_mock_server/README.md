@@ -141,6 +141,7 @@ Configuration via CLI arguments or environment variables (`MOCK_SERVER_` prefix)
 |--------|---------|-------------|
 | `--error-rate` | `0.0` | Error injection rate (0-100%) |
 | `--random-seed` | `None` | Seed for reproducible errors |
+| `--max-context-tokens` | `None` | Reject a chat completion whose message tokens (all roles) plus `max_tokens` exceed this, with vLLM's 400 context-length error |
 
 ### Speculative Decoding
 
@@ -461,6 +462,8 @@ Models with `gpt-oss` or `qwen` in the name support reasoning:
 ### Error Injection
 
 When `--error-rate` is set, requests randomly fail with HTTP 500. Use `--random-seed` for reproducible error sequences.
+
+`--max-context-tokens N` models a model's context window on `/v1/chat/completions`: a request whose messages (every role, so system prompts and conversation history count) plus requested output exceed `N` tokens gets vLLM's 400 `This model's maximum context length is N tokens...` error, which AIPerf classifies as a context overflow. Rejections count in `aiperf_mock_requests_total` with status 400 and in `aiperf_mock_errors_total` as `ContextLengthExceeded`.
 
 ## Saturation modeling (design B)
 

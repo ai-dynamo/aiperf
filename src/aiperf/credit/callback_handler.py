@@ -22,7 +22,7 @@ from msgspec.structs import replace as _struct_replace
 
 from aiperf.common.aiperf_logger import AIPerfLogger
 from aiperf.common.enums import CreditPhase
-from aiperf.common.scenario.context_overflow import is_context_overflow_response
+from aiperf.credit.messages import is_terminal_context_overflow
 from aiperf.timing.concurrency import PhaseRuntimeKey
 
 if TYPE_CHECKING:
@@ -54,6 +54,14 @@ class PhaseCallbackContext:
     concurrency_manager: ConcurrencyManager
     handle_credit_result: Callable[[CreditReturn], Awaitable[None]] | None = None
     handle_first_token: Callable[[FirstToken], Awaitable[None]] | None = None
+
+
+def _strategy_owns_context_overflow(handler: PhaseCallbackContext) -> bool:
+    """Whether the phase's strategy ends a conversation on context overflow itself."""
+    return (
+        getattr(handler.strategy, "ends_conversations_on_context_overflow", False)
+        is True
+    )
 
 
 # =============================================================================
@@ -398,13 +406,19 @@ class CreditCallbackHandler:
             )
             return
 
-        if (
-            credit_return.ended_on_truncation
-            and credit.agent_depth == 0
-            and not credit.is_final_turn
-            and not credit_return.cancelled
-        ):
-            credit_return = self._end_conversation_early(credit_return, handler)
+        # Context overflow on a non-final turn is trajectory death: the worker
+        # has already dropped the session's history. Classified once, on the
+        # authored credit, before an early end below rewrites ``num_turns``.
+        overflow_terminal = is_terminal_context_overflow(
+            credit, cancelled=credit_return.cancelled, error=credit_return.error
+        )
+        if credit.agent_depth == 0 and not credit.is_final_turn:
+            if credit_return.ended_on_truncation and not credit_return.cancelled:
+                credit_return = self._end_conversation_early(credit_return, handler)
+            elif overflow_terminal and not _strategy_owns_context_overflow(handler):
+                credit_return = self._end_conversation_early(
+                    credit_return, handler, on_truncation=False
+                )
             credit = credit_return.credit
 
         # 1. ATOMIC COUNTING (no await before this!)
@@ -543,11 +557,6 @@ class CreditCallbackHandler:
         # ``on_root_terminal`` / strategy overflow recycle /
         # ``_handle_warmup_failure``. Skip intercept entirely on overflow
         # terminal -- spawning or suspending a dead parent is wrong.
-        overflow_terminal = (
-            not credit.is_final_turn
-            and credit_return.error is not None
-            and is_context_overflow_response(body=credit_return.error)
-        )
         root_terminal = credit.is_final_turn or overflow_terminal
 
         # The orchestrator intercept runs FIRST (when not overflow-terminal)
@@ -616,6 +625,10 @@ class CreditCallbackHandler:
                 await handler.strategy.handle_credit_return(
                     credit, error=credit_return.error
                 )
+        elif overflow_terminal and not _strategy_owns_context_overflow(handler):
+            # The worker dropped the child's history, so its next turn must not
+            # be sent. Stopped rather than errored, matching agentic replay.
+            await self._notify_child_stopped(orchestrator, credit)
         elif (
             credit.is_final_turn
             or handler.stop_checker.can_send_child_turn()
@@ -624,15 +637,8 @@ class CreditCallbackHandler:
             await handler.strategy.handle_credit_return(
                 credit, error=credit_return.error
             )
-        elif orchestrator is not None:
-            try:
-                await orchestrator.on_child_stopped(credit.x_correlation_id)
-            except Exception as exc:
-                _logger.warning(
-                    lambda exc=exc: f"BranchOrchestrator on_child_stopped "
-                    f"hook failed for x_correlation_id="
-                    f"{credit.x_correlation_id}: {exc}"
-                )
+        else:
+            await self._notify_child_stopped(orchestrator, credit)
 
         # WARMUP terminal-failure handling: accumulate, and live-abort on, a
         # terminal WARMUP root failure.
@@ -646,6 +652,22 @@ class CreditCallbackHandler:
         # ``has_pending_branch_work``, at which point this check on the
         # child's own return path fires the event.
         self._finish_return_processing(key, handler, phase)
+
+    @staticmethod
+    async def _notify_child_stopped(
+        orchestrator: BranchOrchestrator | None, credit: Credit
+    ) -> None:
+        """Tell the orchestrator a child's remaining turns will not be sent."""
+        if orchestrator is None:
+            return
+        try:
+            await orchestrator.on_child_stopped(credit.x_correlation_id)
+        except Exception as exc:
+            _logger.warning(
+                lambda exc=exc: f"BranchOrchestrator on_child_stopped "
+                f"hook failed for x_correlation_id="
+                f"{credit.x_correlation_id}: {exc}"
+            )
 
     @staticmethod
     def _controller_perf_ns(
@@ -679,12 +701,17 @@ class CreditCallbackHandler:
 
     @staticmethod
     def _end_conversation_early(
-        credit_return: CreditReturn, handler: PhaseCallbackContext
+        credit_return: CreditReturn,
+        handler: PhaseCallbackContext,
+        *,
+        on_truncation: bool = True,
     ) -> CreditReturn:
-        """Rewrite a truncation-ended return so the session ends on this turn.
+        """Rewrite an early-ended return so the session ends on this turn.
 
         The worker ended the conversation because this turn hit the
-        output-token cap (end_conversation_on_truncation). Shrinking the
+        output-token cap (end_conversation_on_truncation), or because the
+        server rejected it for exceeding the model's context length
+        (``on_truncation=False``; not counted as truncation). Shrinking the
         credit's ``num_turns`` makes ``is_final_turn`` True for every consumer
         below -- session counting, slot release, tree registry, strategy
         dispatch -- so each one ends the session exactly as it would on an
@@ -698,7 +725,9 @@ class CreditCallbackHandler:
         credit = credit_return.credit
         skipped_turns = credit.num_turns - credit.turn_index - 1
         if (
-            handler.progress.end_session_early(skipped_turns)
+            handler.progress.end_session_early(
+                skipped_turns, on_truncation=on_truncation
+            )
             and not handler.progress.all_credits_sent_event.is_set()
         ):
             handler.progress.freeze_sent_counts()

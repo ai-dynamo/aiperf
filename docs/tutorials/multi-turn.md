@@ -477,6 +477,16 @@ aiperf profile \
 - Do not combine it with `--extra-inputs ignore_eos:true`. That setting makes every turn run to the cap, so every conversation would end after its first turn. AIPerf warns when both are set.
 - DAG datasets (`dag_jsonl` and other datasets that declare branches) and agentic replay reject the option at startup, because their branch orchestration owns when a session ends.
 
+### Ending Conversations at the Model's Context Length
+
+Each turn resends the whole conversation, so a long conversation can outgrow the model's context window. When the server rejects a turn because the prompt plus the requested output exceeds the model's context length (vLLM, SGLang and OpenAI-compatible servers answer with an error such as `This model's maximum context length is ... tokens`), AIPerf ends that conversation there and skips its remaining turns. No option is needed. It follows the AgentX convention that a conversation which has outgrown the context window is finished.
+
+- The rejected turn is not counted as an error. It adds no requests or tokens to the throughput counts and no samples to the per-request latency metrics. The time it took still falls inside the benchmark's duration, which throughput is divided by. `profile_export_aiperf.json` reports how many turns were rejected this way in `skipped_context_overflow_count`.
+- Outside agentic replay, a rejection on a conversation's first turn, or on a single-turn request, means the prompt never fit the model. That is a configuration problem, so it still counts as an error. Agentic replay skips every rejected turn, the first one included.
+- In a DAG dataset, a rejected turn on a child branch stops that branch, and the parent's join goes ahead without it.
+- An ended conversation counts as completed for `--conversation-num`, so the run sends fewer requests than conversations × turns.
+- A rejection is recognized by its error text. The default list is `context length`, `maximum context`, `context_length_exceeded` and `prompt is too long`. Override it with `AIPERF_AGENTX_CONTEXT_OVERFLOW_SUBSTRINGS`.
+
 ## Quick Reference
 
 **Conversation Control:**

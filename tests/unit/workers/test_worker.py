@@ -31,7 +31,6 @@ from aiperf.plugin.enums import EndpointType
 from aiperf.workers.session_manager import UserSession
 from aiperf.workers.worker import (
     Worker,
-    _is_terminal_context_overflow,
     _phase_needs_first_token_callback,
 )
 from tests.harness.fake_communication import FakeCommunication as FakeCommunication
@@ -869,28 +868,6 @@ class TestReleaseAndEvictForTerminal:
         assert manager.get(corr) is not None
 
 
-_OVERFLOW_BODY = "This model's maximum context length is 8192 tokens"
-
-
-class TestTerminalContextOverflowClassifier:
-    """``_is_terminal_context_overflow`` classifies a context-overflow error on a non-final, non-cancelled turn as terminal, but not final-turn or cancelled returns."""
-
-    @pytest.mark.parametrize(
-        "is_final, cancelled, error, expected",
-        [
-            param(False, False, _OVERFLOW_BODY, True, id="nonfinal-overflow"),
-            param(False, False, "connection reset by peer", False, id="nonfinal-plain-error"),
-            param(False, False, None, False, id="nonfinal-no-error"),
-            param(True, False, _OVERFLOW_BODY, False, id="final-turn"),
-            param(False, True, _OVERFLOW_BODY, False, id="cancelled"),
-        ],
-    )  # fmt: skip
-    def test_classifier(self, is_final, cancelled, error, expected) -> None:
-        credit = MagicMock(is_final_turn=is_final)
-        ctx = MagicMock(cancelled=cancelled, error=error)
-        assert _is_terminal_context_overflow(credit, ctx) is expected
-
-
 class TestDetectEndedOnTruncation:
     """``_detect_ended_on_truncation`` flags only a truncated, successful,
     non-final root turn, and only when the option is enabled."""
@@ -934,6 +911,9 @@ class TestDetectEndedOnTruncation:
     )  # fmt: skip
     def test_detect_not_applicable_leaves_flag_unset(self, kwargs: dict) -> None:
         assert self._detect(**kwargs) is False
+
+
+_OVERFLOW_BODY = "This model's maximum context length is 8192 tokens"
 
 
 class TestTerminalDisposition:

@@ -64,6 +64,24 @@ if TYPE_CHECKING:
     from aiperf.config.resolution.plan import BenchmarkRun
 
 
+def is_context_overflow_skip(record: RequestRecord, *, agentic_replay: bool) -> bool:
+    """Whether a context-overflow record is skipped instead of reported as an error.
+
+    A context overflow ends its conversation (AgentX convention), and the
+    skipped record is reported only in ``skipped_context_overflow_count``.
+    Agentic replay skips every overflow. Other timing modes skip one only after
+    the conversation has grown past its first turn: a first-turn overflow
+    means the prompt never fit the model, a configuration error that stays an
+    error.
+    """
+    if getattr(record, "context_overflow", False) is not True:
+        return False
+    if agentic_replay:
+        return True
+    request_info = record.request_info
+    return request_info is not None and request_info.turn_index > 0
+
+
 class RecordProcessor(PullClientMixin, BaseComponentService):
     """RecordProcessor is responsible for processing the records and pushing them to the RecordsManager.
     This service is meant to be run in a distributed fashion, where the amount of record processors can be scaled
@@ -579,8 +597,8 @@ class RecordProcessor(PullClientMixin, BaseComponentService):
             record, message.service_id, last_response_perf_ns
         )
 
-        # Flag context-overflow records for the records-side "skip" path when
-        # the active scenario uses AGENTIC_REPLAY. RecordsManager will count
+        # Flag context-overflow records for the records-side "skip" path (see
+        # ``is_context_overflow_skip``). RecordsManager will count
         # the record toward ``total_records`` (so the records-side counter
         # stays in lockstep with credit-side ``final_requests_completed``
         # and the completion barrier converges -- returning early here instead
@@ -588,13 +606,13 @@ class RecordProcessor(PullClientMixin, BaseComponentService):
         # end-of-phase) but skip the error tracker, accumulators, and stream
         # exporters so the overflow event doesn't show up in any user-facing
         # metric.
-        if self._drop_agentic_overflow_records and getattr(
-            record, "context_overflow", False
+        if is_context_overflow_skip(
+            record, agentic_replay=self._drop_agentic_overflow_records
         ):
             metadata = metadata.model_copy(update={"context_overflow_skip": True})
             self.debug(
                 lambda r=record: (
-                    f"AGENTIC_REPLAY: flagging context-overflow record as "
+                    f"Flagging context-overflow record as "
                     f"metrics-skip (credit={r.request_info.credit_num} "
                     f"conv={r.request_info.conversation_id} "
                     f"turn={r.request_info.turn_index})"

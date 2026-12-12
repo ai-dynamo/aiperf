@@ -333,6 +333,11 @@ class AgenticReplayStrategy(AIPerfLoggerMixin):
         )
 
     @property
+    def ends_conversations_on_context_overflow(self) -> bool:
+        """Overflow recycles the trajectory here, not via the callback handler's early end."""
+        return True
+
+    @property
     def wants_returns_after_sending_complete(self) -> bool:
         """Pressure warmup returns must be observed to build the handoff state."""
         return self.config.phase == CreditPhase.WARMUP and self._cache_warmup_enabled
