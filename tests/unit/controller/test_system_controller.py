@@ -13,6 +13,7 @@ import pytest
 from msgspec.structs import replace
 from pytest import param
 
+from aiperf.common.console import NonExitingConsole
 from aiperf.common.control_structs import Command, CommandErr, CommandUnhandled
 from aiperf.common.enums import (
     CommandType,
@@ -32,10 +33,7 @@ from aiperf.common.models import (
     ProfileResults,
 )
 from aiperf.controller.protocols import LocalProcessServiceManagerProtocol
-from aiperf.controller.system_controller import (
-    SystemController,
-    _StderrNoticeConsole,
-)
+from aiperf.controller.system_controller import SystemController
 from aiperf.plugin.enums import AccuracyBenchmarkType, ServiceType
 from tests.unit.controller.conftest import MockTestException
 
@@ -733,7 +731,7 @@ class TestSignalHandling:
         broken_stderr = os.fdopen(write_fd, "w")
         try:
             with patch("aiperf.controller.system_controller.os.dup2") as mock_dup2:
-                console = _StderrNoticeConsole(file=broken_stderr, force_terminal=True)
+                console = NonExitingConsole(file=broken_stderr, force_terminal=True)
                 with pytest.raises(BrokenPipeError):
                     console.print("BENCHMARK CANCELLED")
                     console.file.flush()
@@ -815,7 +813,7 @@ class TestSignalHandling:
     ):
         """_print_cancel_warning prints to console."""
         with patch(
-            "aiperf.controller.system_controller._StderrNoticeConsole"
+            "aiperf.controller.system_controller.NonExitingConsole"
         ) as mock_console_class:
             mock_console = MagicMock()
             mock_console_class.return_value = mock_console
@@ -831,7 +829,7 @@ class TestSignalHandling:
     ):
         """_print_force_quit_warning prints to console."""
         with patch(
-            "aiperf.controller.system_controller._StderrNoticeConsole"
+            "aiperf.controller.system_controller.NonExitingConsole"
         ) as mock_console_class:
             mock_console = MagicMock()
             mock_console_class.return_value = mock_console
@@ -957,8 +955,10 @@ class TestStopHookHardening:
         system_controller: SystemController,
         mock_service_manager: AsyncMock,
         monkeypatch,
+        caplog,
     ) -> None:
         """The guard's own error log must not skip cleanup when the console is gone."""
+        caplog.set_level(logging.ERROR, logger=system_controller.logger.logger_name)
         from rich.console import Console
 
         from aiperf.common.logging import CustomRichHandler

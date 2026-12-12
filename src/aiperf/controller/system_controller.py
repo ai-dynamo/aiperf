@@ -1,7 +1,6 @@
 # SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 import asyncio
-import errno
 import os
 import sys
 import time
@@ -21,6 +20,7 @@ from aiperf.cli_utils import (
     warn_osl_without_ignore_eos,
 )
 from aiperf.common.base_service import BaseService
+from aiperf.common.console import NonExitingConsole
 from aiperf.common.control_structs import (
     Command,
     CommandAck,
@@ -116,20 +116,6 @@ dead before that report lands; acting on the first sighting would replace the
 real cause with "exited before registering". Counted in polls rather than wall
 time, like the heartbeat watchdog's confirmation ticks.
 """
-
-
-class _StderrNoticeConsole(Console):
-    """Console for the Ctrl+C notices on stderr.
-
-    Rich's default ``on_broken_pipe`` points ``sys.stdout`` at the null device
-    and raises ``SystemExit``, even when only stderr is broken; that would drop
-    the final summary on a healthy stdout. Raise ``BrokenPipeError`` instead and
-    leave stdout alone.
-    """
-
-    def on_broken_pipe(self) -> None:
-        self.quiet = True
-        raise BrokenPipeError(errno.EPIPE, "stderr is closed")
 
 
 class SystemController(
@@ -2113,7 +2099,7 @@ class SystemController(
         Uses stderr to ensure visibility even when stdout is redirected or
         captured by the UI.
         """
-        console = _StderrNoticeConsole(file=sys.stderr, force_terminal=True)
+        console = NonExitingConsole(file=sys.stderr, force_terminal=True)
         console.print()
         console.print(
             Panel(
@@ -2138,7 +2124,7 @@ class SystemController(
         Uses stderr to ensure visibility even when stdout is redirected or
         captured by the UI.
         """
-        console = _StderrNoticeConsole(file=sys.stderr, force_terminal=True)
+        console = NonExitingConsole(file=sys.stderr, force_terminal=True)
         console.print()
         console.print(
             Panel(

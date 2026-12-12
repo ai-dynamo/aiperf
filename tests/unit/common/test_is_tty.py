@@ -10,12 +10,12 @@ import time
 import pytest
 from rich.console import Console
 
+from aiperf.common.console import NonExitingConsole
 from aiperf.common.logging import (
     _BASIC_DATE_FORMAT,
     _BASIC_LOG_FORMAT,
     CustomRichHandler,
     _create_basic_handler,
-    _LogConsole,
 )
 from aiperf.common.utils import is_tty
 
@@ -150,8 +150,6 @@ class TestFileHandlerFormat:
 
 
 class _FailingStream(io.StringIO):
-    """A stream whose writes fail, like a terminal that went away."""
-
     def write(self, s: str) -> int:
         raise OSError(5, "Input/output error")
 
@@ -177,7 +175,7 @@ class TestCustomRichHandlerStreamFailures:
 
         assert len(handle_error) == 1
 
-    def test_log_console_raises_broken_pipe_without_touching_stdout(
+    def test_log_handler_console_raises_broken_pipe_without_touching_stdout(
         self, monkeypatch
     ) -> None:
         dup2_calls = []
@@ -186,19 +184,19 @@ class TestCustomRichHandlerStreamFailures:
         os.close(read_fd)
         stream = os.fdopen(write_fd, "w")
         try:
-            console = _LogConsole(file=stream, force_terminal=True)
+            console = NonExitingConsole(file=stream, force_terminal=True)
             with pytest.raises(BrokenPipeError):
-                console.print("x" * 70000)
+                console.print("results summary")
 
             handler = CustomRichHandler(
-                console=_LogConsole(file=stream, force_terminal=True),
+                console=NonExitingConsole(file=stream, force_terminal=True),
                 show_time=False,
                 show_level=False,
                 show_path=False,
             )
             handle_error = []
             monkeypatch.setattr(handler, "handleError", handle_error.append)
-            handler.emit(_record("y" * 70000))
+            handler.emit(_record("results summary"))
             assert len(handle_error) == 1
         finally:
             with contextlib.suppress(OSError):

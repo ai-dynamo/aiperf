@@ -2,7 +2,6 @@
 # SPDX-License-Identifier: Apache-2.0
 import asyncio
 import codecs
-import errno
 import logging
 import multiprocessing
 import queue
@@ -12,13 +11,14 @@ import time
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from rich.console import Console, ConsoleRenderable, Group
+from rich.console import ConsoleRenderable, Group
 from rich.highlighter import ReprHighlighter
 from rich.logging import RichHandler
 from rich.text import Text
 from rich.traceback import Traceback
 
 from aiperf.common.aiperf_logger import _DEBUG, _TRACE, AIPerfLogger
+from aiperf.common.console import NonExitingConsole
 from aiperf.common.environment import Environment
 from aiperf.common.utils import is_tty
 from aiperf.config.artifacts import OutputDefaults
@@ -147,7 +147,7 @@ def _remove_preflight_handlers() -> None:
 def _create_basic_handler(level: str | int) -> logging.StreamHandler:
     """Create a basic non-rich StreamHandler for non-TTY environments.
 
-    Uses sys.stdout to match CustomRichHandler's _LogConsole() which also defaults to stdout.
+    Uses sys.stdout to match CustomRichHandler's NonExitingConsole() which also defaults to stdout.
     """
     handler = logging.StreamHandler(sys.stdout)
     handler.setLevel(level)
@@ -266,7 +266,7 @@ def setup_child_process_logging(
         rich_handler = CustomRichHandler(
             rich_tracebacks=True,
             show_path=False,
-            console=_LogConsole(),
+            console=NonExitingConsole(),
             show_time=False,
             show_level=False,
             tracebacks_show_locals=False,
@@ -296,7 +296,7 @@ def setup_rich_logging(run: "BenchmarkRun") -> None:
         console_handler = CustomRichHandler(
             rich_tracebacks=True,
             show_path=False,
-            console=_LogConsole(),
+            console=NonExitingConsole(),
             show_time=False,
             show_level=False,
             tracebacks_show_locals=False,
@@ -332,22 +332,6 @@ def create_file_handler(
         )
     )
     return file_handler
-
-
-class _LogConsole(Console):
-    """Console for the log handler.
-
-    Rich's default ``on_broken_pipe`` dup2()s ``/dev/null`` over ``sys.stdout``
-    and raises ``SystemExit``, which escapes ``except Exception`` and would let a
-    log call end its caller (e.g. skip shutdown cleanup). Raise the original
-    ``BrokenPipeError`` instead, so ``CustomRichHandler.emit`` can hand it to
-    ``handleError`` like any other stream failure. Later records still reach
-    the file handler.
-    """
-
-    def on_broken_pipe(self) -> None:
-        self.quiet = True
-        raise BrokenPipeError(errno.EPIPE, "log stream is closed")
 
 
 class CustomRichHandler(RichHandler):
