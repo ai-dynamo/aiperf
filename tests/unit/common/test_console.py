@@ -109,3 +109,26 @@ def test_failed_write_is_not_retried_by_later_prints() -> None:
 
     stream.flush()
     assert stream.buffer.getvalue() == b"plain\nascii\n"
+
+
+@pytest.mark.parametrize("logger_name", ["aiperf.kube", "aiperf.kube.stderr"])
+def test_kube_log_handlers_survive_closed_stream(
+    logger_name, closed_pipe, monkeypatch
+) -> None:
+    from rich.logging import RichHandler
+
+    import aiperf.kubernetes.console  # noqa: F401  (installs the handlers)
+
+    (handler,) = [
+        h for h in logging.getLogger(logger_name).handlers if isinstance(h, RichHandler)
+    ]
+    assert isinstance(handler.console, NonExitingConsole)
+    monkeypatch.setattr(handler.console, "file", closed_pipe)
+    monkeypatch.setattr(handler.console, "quiet", False)
+    handle_error: list[logging.LogRecord] = []
+    monkeypatch.setattr(handler, "handleError", handle_error.append)
+
+    with _stdout_never_replaced():
+        logging.getLogger(logger_name).warning(_LINE)
+
+    assert len(handle_error) == 1

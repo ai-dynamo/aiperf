@@ -206,10 +206,6 @@ class TestCustomRichHandlerStreamFailures:
         os.close(read_fd)
         stream = os.fdopen(write_fd, "w")
         try:
-            console = NonExitingConsole(file=stream, force_terminal=True)
-            with pytest.raises(BrokenPipeError):
-                console.print("results summary")
-
             handler = CustomRichHandler(
                 console=NonExitingConsole(file=stream, force_terminal=True),
                 show_time=False,
