@@ -3,14 +3,16 @@
 import asyncio
 import math
 import time
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import numpy as np
 import pytest
+from pytest import param
 from scipy import stats
 
 from aiperf.common import random_generator as rng
-from aiperf.common.constants import NANOS_PER_SECOND
+from aiperf.common.constants import IS_MACOS, NANOS_PER_SECOND
 from aiperf.common.enums import CreditPhase
 from aiperf.plugin.enums import ArrivalPattern, TimingMode
 from aiperf.timing.config import CreditPhaseConfig
@@ -20,6 +22,7 @@ from aiperf.timing.intervals import (
     IntervalGeneratorConfig,
     PoissonIntervalGenerator,
 )
+from aiperf.timing.strategies import request_rate as request_rate_module
 from aiperf.timing.strategies.request_rate import RequestRateStrategy
 from tests.unit.timing.conftest import OrchestratorHarness, get_session_stats
 
@@ -242,7 +245,15 @@ async def test_request_rate_update_wakes_pending_sleep() -> None:
 
 
 @pytest.mark.asyncio
-async def test_high_res_pacer_rate_update_reschedules_before_issuing_credit() -> None:
+async def test_high_res_pacer_rate_update_reschedules_before_issuing_credit(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Rate updates replace an active wait before issuing their first credit."""
+    clock = SimpleNamespace(now=100.0)
+    monkeypatch.setattr(
+        request_rate_module, "time", SimpleNamespace(perf_counter=lambda: clock.now)
+    )
+
     class FakeIntervalGenerator:
         def __init__(self, config) -> None:
             self.rate = config.request_rate
@@ -256,24 +267,34 @@ async def test_high_res_pacer_rate_update_reschedules_before_issuing_credit() ->
     class FakePacer:
         def __init__(self) -> None:
             self.started = asyncio.Event()
-            self.cancelled = False
+            self.release_initial_wait = asyncio.Event()
+            self.updated_wait_started = asyncio.Event()
+            self.release_updated_wait = asyncio.Event()
+            self.cancelled_deadlines: list[float] = []
             self.deadlines: list[float] = []
+            self.updated_wait_finished = False
+            self.closed = False
 
         async def sleep_until(self, deadline_perf_s: float) -> None:
             self.deadlines.append(deadline_perf_s)
             if len(self.deadlines) == 1:
                 self.started.set()
                 try:
-                    await asyncio.Event().wait()
+                    await self.release_initial_wait.wait()
                 except asyncio.CancelledError:
-                    self.cancelled = True
+                    self.cancelled_deadlines.append(deadline_perf_s)
                     raise
+            else:
+                self.updated_wait_started.set()
+                await self.release_updated_wait.wait()
+                clock.now = deadline_perf_s
+                self.updated_wait_finished = True
 
         def close(self) -> None:
-            pass
+            self.closed = True
 
     lifecycle = MagicMock()
-    lifecycle.started_at_perf_ns = int(time.perf_counter() * NANOS_PER_SECOND)
+    lifecycle.started_at_perf_ns = int(clock.now * NANOS_PER_SECOND)
     conversation_source = MagicMock()
     conversation_source.next.return_value.build_first_turn.return_value = object()
     credit_issuer = MagicMock()
@@ -300,15 +321,37 @@ async def test_high_res_pacer_rate_update_reschedules_before_issuing_credit() ->
         )
 
     pacer = FakePacer()
+
+    async def issue_credit(_turn: object) -> bool:
+        assert pacer.updated_wait_finished
+        return False
+
+    credit_issuer.try_issue_credit.side_effect = issue_credit
     with patch.object(strategy, "_create_high_res_pacer", return_value=pacer):
         task = asyncio.create_task(strategy.execute_phase())
-        await pacer.started.wait()
-        strategy.set_request_rate(1000.0)
-        await asyncio.wait_for(task, timeout=1.0)
+        try:
+            await asyncio.wait_for(pacer.started.wait(), timeout=1.0)
+            credit_issuer.try_issue_credit.assert_not_awaited()
+            strategy.set_request_rate(1000.0)
+            await asyncio.wait_for(pacer.updated_wait_started.wait(), timeout=1.0)
+            assert pacer.cancelled_deadlines == [pacer.deadlines[0]]
+            assert len(pacer.deadlines) == 2
+            assert pacer.deadlines == pytest.approx([100.05, 100.001])
+            assert pacer.deadlines[1] < pacer.deadlines[0]
+            credit_issuer.try_issue_credit.assert_not_awaited()
+            pacer.release_updated_wait.set()
+            await asyncio.wait_for(task, timeout=1.0)
+        finally:
+            pacer.release_initial_wait.set()
+            pacer.release_updated_wait.set()
+            task.cancel()
+            await asyncio.wait_for(
+                asyncio.gather(task, return_exceptions=True), timeout=1.0
+            )
 
-    assert pacer.cancelled
-    assert len(pacer.deadlines) == 2
-    assert pacer.deadlines[1] < pacer.deadlines[0]
+    assert pacer.updated_wait_finished
+    assert pacer.closed
+    assert strategy._pacer is None
     credit_issuer.try_issue_credit.assert_awaited_once()
 
 
@@ -485,19 +528,74 @@ def _build_minimal_strategy() -> RequestRateStrategy:
 class TestHighResPacerFactory:
     """Tests for the high-resolution pacer selection factory."""
 
-    def test_returns_none_when_disabled(self) -> None:
-        """No pacer is created when HIGH_RES_TIMER is off."""
+    @pytest.mark.parametrize("platform", ["linux", "macos", "windows"])
+    def test_returns_none_when_disabled(self, platform: str) -> None:
+        """The explicit opt-out never constructs a native pacer on any platform."""
         strategy = _build_minimal_strategy()
-        with patch(
-            "aiperf.timing.strategies.request_rate.Environment.TIMING.HIGH_RES_TIMER",
-            False,
+        with (
+            patch.object(request_rate_module, "IS_LINUX", platform == "linux"),
+            patch.object(request_rate_module, "IS_MACOS", platform == "macos"),
+            patch.object(
+                request_rate_module.Environment.TIMING, "HIGH_RES_TIMER", False
+            ),
+            patch("aiperf.timing.high_res_timer.TimerFdPacer") as timerfd,
+            patch("aiperf.timing.high_res_timer.ThreadPacer") as thread,
         ):
             assert strategy._create_high_res_pacer() is None
+        timerfd.assert_not_called()
+        thread.assert_not_called()
 
-    async def test_returns_pacer_when_enabled(self) -> None:
-        """A pacer is created (and closes cleanly) when HIGH_RES_TIMER is on.
+    @pytest.mark.parametrize(
+        ("platform", "timerfd_error", "thread_error", "expected"),
+        [
+            param("linux", False, False, "timerfd", id="linux-timerfd"),
+            param("linux", True, False, "thread", id="linux-thread-fallback"),
+            param("linux", True, True, None, id="linux-event-loop-fallback"),
+            param("windows", False, False, "thread", id="windows-thread"),
+            param("windows", False, True, None, id="windows-event-loop-fallback"),
+            param("macos", False, False, None, id="macos-event-loop"),
+        ],
+    )  # fmt: skip
+    def test_selects_platform_backend(
+        self,
+        platform: str,
+        timerfd_error: bool,
+        thread_error: bool,
+        expected: str | None,
+    ) -> None:
+        """Select the intended backend without constructing unsupported native timers."""
+        strategy = _build_minimal_strategy()
+        with (
+            patch.object(request_rate_module, "IS_LINUX", platform == "linux"),
+            patch.object(request_rate_module, "IS_MACOS", platform == "macos"),
+            patch.object(
+                request_rate_module.Environment.TIMING, "HIGH_RES_TIMER", True
+            ),
+            patch("aiperf.timing.high_res_timer.TimerFdPacer") as timerfd,
+            patch("aiperf.timing.high_res_timer.ThreadPacer") as thread,
+        ):
+            if timerfd_error:
+                timerfd.side_effect = OSError("timerfd unavailable")
+            if thread_error:
+                thread.side_effect = RuntimeError("thread unavailable")
+            pacer = strategy._create_high_res_pacer()
+            assert (
+                pacer
+                is {
+                    "timerfd": timerfd.return_value,
+                    "thread": thread.return_value,
+                    None: None,
+                }[expected]
+            )
+        assert timerfd.call_count == int(platform == "linux")
+        assert thread.call_count == int(
+            platform == "windows" or (platform == "linux" and timerfd_error)
+        )
 
-        Must run inside an event loop: both pacers capture the running loop.
+    async def test_real_backend_matches_platform(self) -> None:
+        """Exercise the real constructor where selected, including Mac's event-loop policy.
+
+        Must run inside an event loop: native pacers capture the running loop.
         """
         strategy = _build_minimal_strategy()
         with patch(
@@ -505,8 +603,11 @@ class TestHighResPacerFactory:
             True,
         ):
             pacer = strategy._create_high_res_pacer()
-        assert pacer is not None
-        pacer.close()
+        if IS_MACOS:
+            assert pacer is None
+        else:
+            assert pacer is not None
+            pacer.close()
 
 
 class TestConcurrencyBurstGenerator:

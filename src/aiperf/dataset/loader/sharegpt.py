@@ -6,11 +6,12 @@ from __future__ import annotations
 import asyncio
 from typing import TYPE_CHECKING, Any
 
+import orjson
+
 from aiperf.common import random_generator as rng
 from aiperf.common.enums import ModelSelectionStrategy
 from aiperf.common.models import Conversation, Text, Turn
 from aiperf.common.tokenizer import Tokenizer
-from aiperf.common.utils import load_json_str
 from aiperf.dataset.loader.base_public_dataset import BasePublicDatasetLoader
 from aiperf.plugin.enums import DatasetSamplingStrategy
 
@@ -82,7 +83,7 @@ class ShareGPTLoader(BasePublicDatasetLoader):
         loaded_dataset = await self._load_dataset(
             headers={"Accept": "application/json"}
         )
-        return load_json_str(loaded_dataset)
+        return await asyncio.to_thread(orjson.loads, loaded_dataset)
 
     async def convert_to_conversations(
         self, dataset: dict[str, Any]
@@ -99,6 +100,10 @@ class ShareGPTLoader(BasePublicDatasetLoader):
         Returns:
             list[Conversation]: The list of conversations.
         """
+        return await asyncio.to_thread(self._convert_to_conversations, dataset)
+
+    def _convert_to_conversations(self, dataset: dict[str, Any]) -> list[Conversation]:
+        """Convert already materialized rows and tokenize in the same worker."""
         self.info(
             f"Validating {self.tag} dataset and constructing conversation dataset"
         )
@@ -123,9 +128,7 @@ class ShareGPTLoader(BasePublicDatasetLoader):
                 flat_texts.append(completion)
 
         all_lengths = (
-            await asyncio.to_thread(self.tokenizer.encode_lengths_batch, flat_texts)
-            if flat_texts
-            else []
+            self.tokenizer.encode_lengths_batch(flat_texts) if flat_texts else []
         )
         filtered_dataset = []
         skipped_entries = 0

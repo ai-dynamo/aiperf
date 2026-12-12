@@ -1,5 +1,5 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = ">=3.11, <3.14"
 resolution-markers = [
     "python_full_version >= '3.13' and platform_machine == 'ARM64' and sys_platform == 'win32'",
@@ -303,6 +303,7 @@ accuracy = [
     { name = "deepeval" },
     { name = "latex2sympy2-extended" },
     { name = "lighteval" },
+    { name = "opentelemetry-api" },
     { name = "soupsieve" },
     { name = "sympy" },
 ]
@@ -325,6 +326,7 @@ dev = [
     { name = "jsonschema" },
     { name = "looptime" },
     { name = "mlflow" },
+    { name = "opentelemetry-api" },
     { name = "opentelemetry-exporter-otlp-proto-http" },
     { name = "opentelemetry-sdk" },
     { name = "pre-commit" },
@@ -340,6 +342,7 @@ dev = [
 ]
 mlflow = [
     { name = "mlflow" },
+    { name = "opentelemetry-api" },
 ]
 optuna = [
     { name = "botorch" },
@@ -349,6 +352,7 @@ optuna = [
     { name = "torch", version = "2.13.0+cpu", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "sys_platform == 'linux' or sys_platform == 'win32'" },
 ]
 otel = [
+    { name = "opentelemetry-api" },
     { name = "opentelemetry-exporter-otlp-proto-http" },
     { name = "opentelemetry-sdk" },
 ]
@@ -371,6 +375,7 @@ test = [
     { name = "trustme", marker = "platform_machine != 'ARM64' or sys_platform != 'win32'" },
 ]
 wandb = [
+    { name = "opentelemetry-api" },
     { name = "wandb" },
 ]
 
@@ -420,6 +425,10 @@ requires-dist = [
     { name = "msgspec", specifier = ">=0.19.0,<1.0.0" },
     { name = "numpy", specifier = ">=1.26.4,<3" },
     { name = "nvidia-ml-py" },
+    { name = "opentelemetry-api", marker = "extra == 'accuracy'", specifier = ">=1.24.0,<1.46.0" },
+    { name = "opentelemetry-api", marker = "extra == 'mlflow'", specifier = ">=1.24.0,<1.46.0" },
+    { name = "opentelemetry-api", marker = "extra == 'otel'", specifier = ">=1.24.0,<1.46.0" },
+    { name = "opentelemetry-api", marker = "extra == 'wandb'", specifier = ">=1.24.0,<1.46.0" },
     { name = "opentelemetry-exporter-otlp-proto-http", marker = "extra == 'otel'", specifier = ">=1.24.0,<2.0.0" },
     { name = "opentelemetry-sdk", marker = "extra == 'otel'", specifier = ">=1.24.0,<2.0.0" },
     { name = "optuna", specifier = ">=3.6" },

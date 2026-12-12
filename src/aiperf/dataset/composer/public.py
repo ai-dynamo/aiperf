@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 from __future__ import annotations
 
+import asyncio
 from typing import TYPE_CHECKING, Any
 
 from aiperf.common.models import Conversation
@@ -43,7 +44,9 @@ class PublicDatasetComposer(BaseDatasetComposer):
 
         LoaderClass = plugins.get_class(PluginType.PUBLIC_DATASET_LOADER, dataset_type)
 
-        loader_kwargs = self._build_loader_kwargs(dataset_type, LoaderClass)
+        loader_kwargs = await asyncio.to_thread(
+            self._build_loader_kwargs, dataset_type, LoaderClass
+        )
         loader = LoaderClass(
             run=self.run,
             tokenizer=self.tokenizer,
@@ -53,12 +56,14 @@ class PublicDatasetComposer(BaseDatasetComposer):
         data = await loader.load_dataset()
         conversations = await loader.convert_to_conversations(data)
 
+        await asyncio.to_thread(self._finalize_dataset, conversations)
+        return conversations
+
+    def _finalize_dataset(self, conversations: list[Conversation]) -> None:
         for conversation in conversations:
             for turn in conversation.turns:
                 self._finalize_turn(turn)
-
         self._finalize_conversations(conversations)
-        return conversations
 
     def _build_loader_kwargs(
         self, dataset_type: PublicDatasetType, loader_class: type
