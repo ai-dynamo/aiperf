@@ -687,14 +687,26 @@ def test_initial_points_differ_from_random_sampler_draws() -> None:
 
 
 def test_initial_points_stratify_the_range() -> None:
-    """Eight Sobol points put one point in each eighth of [1, 100]."""
-    cfg = _cfg(max_iterations=10, n_initial_points=8, random_seed=0)
+    """Eight Sobol points put one point in each eighth of [1, 80].
+
+    80 integers split into eight bins of ten, which line up with the eight
+    equal slices of the padded range [0.5, 80.5], so this holds for any seed.
+    """
+    cfg = _cfg(
+        max_iterations=10,
+        n_initial_points=8,
+        search_space=[
+            SearchSpaceDimension(
+                path="phases.profiling.concurrency", lo=1, hi=80, kind="int"
+            )
+        ],
+    )
     planner = OptunaSearchPlanner(_base_config(), cfg)
     draws = [
         values["phases.profiling.concurrency"]
         for values in _ask_tell_initial_points(planner, 8)
     ]
-    assert sorted((c - 1) * 8 // 100 for c in draws) == list(range(8))
+    assert sorted((c - 1) // 10 for c in draws) == list(range(8))
 
 
 def test_initial_phase_consumes_every_enqueued_point() -> None:

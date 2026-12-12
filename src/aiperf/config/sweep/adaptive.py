@@ -101,7 +101,8 @@ class SearchSpaceDimension(BaseConfig):
         default="uniform",
         description=(
             "Sampling prior for BO/Optuna planners. 'uniform' spreads the Sobol "
-            "initial points linearly across [lo, hi]; 'log-uniform' draws them log-spaced. "
+            "initial points, and the sampler's later proposals, linearly across "
+            "[lo, hi]; 'log-uniform' spreads them log-spaced. "
             "Use 'log-uniform' when a parameter spans orders of magnitude (e.g. "
             "concurrency in [1, 1000]) so the initial-points phase covers low "
             "and high decades evenly. Requires lo > 0. Ignored by planners that "
