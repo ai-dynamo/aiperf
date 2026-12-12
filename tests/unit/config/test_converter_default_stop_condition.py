@@ -183,3 +183,22 @@ def test_full_pass_by_default_set_on_every_spec_decode_suite() -> None:
     assert not plugins.get_public_dataset_loader_metadata(
         "sharegpt"
     ).full_pass_by_default
+
+
+@pytest.mark.parametrize("request_count", [None, 3])
+def test_fixed_schedule_uses_only_explicit_request_cap(
+    tmp_path: Path, request_count: int | None
+) -> None:
+    input_file = tmp_path / "multi-turn.jsonl"
+    input_file.write_text(
+        '{"session_id":"s","timestamp":0,"input_length":8,"output_length":2}\n'
+    )
+    cli = _make_cli(
+        input_file=str(input_file),
+        fixed_schedule=True,
+        **({"request_count": request_count} if request_count is not None else {}),
+    )
+
+    profiling = convert_cli_to_aiperf(cli).benchmark.phases[-1]
+
+    assert profiling.requests == request_count

@@ -123,3 +123,47 @@ class TestLoader:
 
         with pytest.raises(DatasetLoaderError, match=match):
             loader.load_dataset()
+
+
+def test_large_local_manifest_preserves_plan_and_trace_identity(tmp_path: Path) -> None:
+    """The local parser retains a complete manifest before validating its trace."""
+    trace = build(tmp_path, "h_cua.jsonl.zst")
+    manifest = tmp_path / "h_cua.meta.json"
+    meta = orjson.loads(manifest.read_bytes()) | {"notes": "雪𝄞" * 10_000}
+    manifest.write_bytes(orjson.dumps(meta))
+    generator = MagicMock()
+    loader = HCuaPerfFileLoader(
+        filename=trace, prompt_generator=generator, run=_run(trace)
+    )
+    loader._init_trace_scope()
+    expected = hashlib.sha256(trace.read_bytes()).hexdigest()[:16]
+    assert loader._plan == SESSION_TURNS
+    assert loader._trace_id == expected
+    generator._hash_id_corpus_rng.set_trace_id.assert_called_once_with(expected)
+    generator._cache.clear.assert_called_once()
+
+
+def test_large_local_manifest_rejects_trailing_data_with_native_cause(
+    tmp_path: Path,
+) -> None:
+    """Malformed full documents keep the existing loader error and decoder coordinates."""
+    trace = build(tmp_path, "h_cua.jsonl.zst")
+    manifest = tmp_path / "h_cua.meta.json"
+    meta = orjson.loads(manifest.read_bytes()) | {"notes": "雪𝄞" * 10_000}
+    source = orjson.dumps(meta) + b"\ntrailing"
+    manifest.write_bytes(source)
+    generator = MagicMock()
+    loader = HCuaPerfFileLoader(
+        filename=trace, prompt_generator=generator, run=_run(trace)
+    )
+    with pytest.raises(orjson.JSONDecodeError) as expected:
+        orjson.loads(source)
+    with pytest.raises(DatasetLoaderError) as actual:
+        loader._init_trace_scope()
+    cause = actual.value.__cause__
+    assert isinstance(cause, orjson.JSONDecodeError)
+    for field in ("msg", "doc", "pos", "lineno", "colno", "args"):
+        assert getattr(cause, field) == getattr(expected.value, field)
+    assert str(actual.value) == f"HCuaPerf: {expected.value}"
+    generator._hash_id_corpus_rng.set_trace_id.assert_not_called()
+    generator._cache.clear.assert_not_called()

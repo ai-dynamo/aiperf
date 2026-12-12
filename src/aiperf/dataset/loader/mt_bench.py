@@ -36,18 +36,12 @@ class MTBenchDatasetLoader(BaseHFDatasetLoader):
     ) -> list[Conversation]:
         """Convert each MT-Bench row into a multi-turn Conversation."""
         dataset = data["dataset"]
-        conversations: list[Conversation] = []
         skipped = 0
-        max_conversations = self._max_conversations()
 
         column_validated = False
-        for row in dataset:
-            if (
-                max_conversations is not None
-                and len(conversations) >= max_conversations
-            ):
-                break
 
+        def convert_row(row: dict[str, Any]) -> Conversation | None:
+            nonlocal skipped, column_validated
             if not column_validated:
                 column_validated = True
                 if self.PROMPT_COLUMN not in row:
@@ -60,7 +54,7 @@ class MTBenchDatasetLoader(BaseHFDatasetLoader):
             turns_raw = row.get(self.PROMPT_COLUMN)
             if not isinstance(turns_raw, list):
                 skipped += 1
-                continue
+                return None
 
             conv_turns: list[Turn] = []
             for t in turns_raw:
@@ -69,14 +63,14 @@ class MTBenchDatasetLoader(BaseHFDatasetLoader):
                     conv_turns.append(Turn(texts=[Text(contents=[text])]))
             if not conv_turns:
                 skipped += 1
-                continue
+                return None
 
-            conversations.append(
-                Conversation(
-                    session_id=self.session_id_generator.next(),
-                    turns=conv_turns,
-                )
+            return Conversation(
+                session_id=self.session_id_generator.next(),
+                turns=conv_turns,
             )
+
+        conversations = await self._convert_dataset_rows(dataset, convert_row)
 
         if skipped > 0 and not conversations:
             self.warning(

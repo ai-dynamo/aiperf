@@ -241,13 +241,20 @@ class SystemController(
         # a later one (``_kill``'s "entered FAILED state") is a consequence.
         self._worker_startup_failures: dict[str, ErrorDetails] = {}
         self._all_workers_failed_to_start = False
-        # Set when every worker failed while _start_services was still running;
-        # that task aborts at its next checkpoint (see _on_worker_startup_failure).
+        # Fatal service failures must unwind startup before teardown closes the
+        # control channel and cancels its outstanding configure/start commands.
         self._startup_abort_reason: str | None = None
+        self._startup_abort_event = asyncio.Event()
+        self._startup_cancel_requested = False
+        self._profiling_start_requested = False
+        self._service_startup_task: asyncio.Task | None = None
+        self._startup_owner_task: asyncio.Task | None = None
         # Workers that have ever registered. Kept past reaping, which drops a
         # worker from service_id_map, so a reaped worker is never mistaken for
         # one that failed before registering.
         self._registered_worker_ids: set[str] = set()
+        self._initial_workers_spawned = asyncio.Event()
+        self._spawn_workers_error: BaseException | None = None
         self._worker_start_watch_task: asyncio.Task | None = None
         self._export_failed = False
         self._failed_exporters: list[str] = []
@@ -485,11 +492,22 @@ class SystemController(
         that does not filter it gets ``EHOSTUNREACH`` from ROUTER_MANDATORY --
         which, on a fail-fast fan-out, aborts the whole benchmark because one
         optional peer (GPU telemetry with no DCGM, say) went away.
+
+        Locally spawned workers whose process has exited are excluded too. The
+        registration-wait reaper drops a dead worker from the manager's process
+        list without telling the controller, and the heartbeat watchdog only
+        reaps it a few ticks later, so in between it is in ``service_id_map``
+        but not in ``_reaped_service_ids``.
         """
+        dead_workers = (
+            self.service_manager.spawned_worker_ids()
+            - self.service_manager.live_worker_ids()
+        )
         return [
             service_id
             for service_id in self.service_manager.service_id_map
             if service_id not in self._reaped_service_ids
+            and service_id not in dead_workers
         ]
 
     def _records_manager_ids(self) -> list[str]:
@@ -550,6 +568,88 @@ class SystemController(
 
     @on_start
     async def _start_services(self) -> None:
+        """Keep startup aborts on the lifecycle task that owns teardown."""
+        self._startup_owner_task = asyncio.current_task()
+        self._raise_if_startup_aborted()
+        startup = asyncio.create_task(self._bootstrap_services())
+        self._service_startup_task = startup
+        aborted = asyncio.create_task(self._startup_abort_event.wait())
+        startup_error: Exception | None = None
+        try:
+            done, _ = await asyncio.wait(
+                {startup, aborted}, return_when=asyncio.FIRST_COMPLETED
+            )
+            if not self._startup_cancel_requested:
+                if startup not in done:
+                    self._raise_if_startup_aborted()
+                await startup
+        except Exception as error:
+            startup_error = error
+        finally:
+            startup.cancel()
+            aborted.cancel()
+            startup_result, _ = await asyncio.gather(
+                startup, aborted, return_exceptions=True
+            )
+            self._service_startup_task = None
+            cancel_startup = self._startup_cancel_requested or (
+                self._profiling_start_requested
+                and (
+                    startup_error is not None or self._startup_abort_reason is not None
+                )
+            )
+            if isinstance(startup_result, Exception) and (
+                cancel_startup or startup_result is not startup_error
+            ):
+                self._record_startup_error(startup_result)
+
+        if cancel_startup:
+            await self._finish_startup_cancellation(startup_error, startup_result)
+        elif startup_error is not None:
+            # Signals must still defer while the lifecycle takes over failure teardown.
+            raise startup_error
+        else:
+            self._raise_if_startup_aborted()
+            self._startup_owner_task = None
+            # A short run may finish before PROFILE_START acknowledgements arrive.
+            # Recheck only after bootstrap is joined, from the lifecycle owner.
+            await self._check_and_trigger_shutdown()
+
+    async def _finish_startup_cancellation(
+        self, startup_error: Exception | None, startup_result: object
+    ) -> None:
+        """Collect partial results before returning fatal errors to the lifecycle."""
+        self._startup_cancel_requested = True
+        failure = startup_error
+        if failure is None and isinstance(startup_result, Exception):
+            failure = startup_result
+        if self._startup_abort_reason is not None:
+            abort_error = AIPerfError(self._startup_abort_reason)
+            self._record_startup_error(abort_error, operation="startup_abort")
+            if failure is None:
+                failure = abort_error
+        elif startup_error is not None and startup_error is not startup_result:
+            self._record_startup_error(startup_error)
+        if failure is None:
+            await self._cancel_profiling()
+        else:
+            await self._cancel_profiling(stop_on_complete=False)
+            raise failure
+        self._startup_owner_task = None
+
+    def _record_startup_error(
+        self, error: Exception, *, operation: str = "startup"
+    ) -> None:
+        """Retain startup failures that teardown would otherwise mask."""
+        self._exit_errors.append(
+            ExitErrorInfo(
+                error_details=ErrorDetails.from_exception(error),
+                operation=operation,
+                service_id=self.id,
+            )
+        )
+
+    async def _bootstrap_services(self) -> None:
         """Bootstrap the system services.
 
         This method will:
@@ -591,6 +691,12 @@ class SystemController(
             await self.service_manager.wait_for_all_services_registration(
                 stop_event=self._stop_requested_event,
             )
+            if not self._is_kubernetes():
+                await asyncio.wait_for(
+                    self._initial_workers_spawned.wait(),
+                    timeout=Environment.SERVICE.START_TIMEOUT,
+                )
+                self._raise_if_spawn_workers_failed()
 
         # Services are silent while starting up, so staleness only becomes
         # meaningful once every one of them has registered.
@@ -599,7 +705,24 @@ class SystemController(
         self._raise_if_startup_aborted()
         await self._set_system_state(SystemState.CONFIGURING)
         self.info("AIPerf System is CONFIGURING")
-        await self._profile_configure_all_services()
+        configured_ids = await self._profile_configure_all_services()
+        if not self._is_kubernetes() and isinstance(
+            self.service_manager, LocalProcessServiceManagerProtocol
+        ):
+            # Spawned workers and record processors may still be registering
+            # during the first fan-out. Configure those it did not target
+            # before starting profiling.
+            await self.service_manager.wait_for_all_services_registration(
+                stop_event=self._stop_requested_event,
+            )
+            late_ids = set(self._live_service_ids()) - configured_ids
+            if late_ids:
+                responses = await self._send_control_command_to_all_fail_fast(
+                    CommandType.PROFILE_CONFIGURE,
+                    sorted(late_ids),
+                    timeout=Environment.SERVICE.PROFILE_CONFIGURE_TIMEOUT,
+                )
+                self._parse_responses_for_errors(responses, "Configure Profiling")
         self._raise_if_startup_aborted()
         await self._set_system_state(SystemState.READY)
         self.info("AIPerf System is CONFIGURED")
@@ -610,19 +733,12 @@ class SystemController(
                 self._watch_pod_failure_abort()
             )
         self._raise_if_startup_aborted()
+        self._profiling_start_requested = True
         await self._start_profiling_all_services()
+        self._raise_if_startup_aborted()
         await self._set_system_state(SystemState.PROFILING)
         self.info("AIPerf System is PROFILING")
-        # Every worker failed while PROFILE_START was in flight: no checkpoint
-        # remains, and the handler deferred to this task, so cancel from here.
-        if self._startup_abort_reason is not None:
-            await self._cancel_profiling()
-            return
-        # A very short run can publish its terminal result while PROFILE_START
-        # acknowledgements are still being collected. Re-check after leaving
-        # the startup states so an earlier, deliberately ignored readiness
-        # notification cannot strand the controller.
-        await self._check_and_trigger_shutdown()
+        self._raise_if_startup_aborted()
 
     async def _verify_pods_healthy(self) -> None:
         """Gate PROFILE_START on worker-pod health.
@@ -694,13 +810,13 @@ class SystemController(
             await asyncio.sleep(poll_interval)
 
     async def _watch_pod_failure_abort(self) -> None:
-        """Cancel the benchmark when failed worker pods breach the threshold.
+        """Abort startup or profiling when failed worker pods breach the threshold.
 
         The Kubernetes service manager's monitoring loop sets the event; the
-        controller reacts through the same ``_cancel_profiling`` path a Ctrl+C
-        takes, so partial results are still exported.
+        controller unwinds pending startup before teardown. Once startup has
+        finished, cancellation still exports partial results.
 
-        Only armed for the load phase. Worker pods exit legitimately once
+        Armed just before PROFILE_START. Worker pods exit legitimately once
         credits are complete, so a breach observed after that is normal
         teardown, not a failure -- see ``_disarm_pod_failure_watcher``.
         """
@@ -716,7 +832,9 @@ class SystemController(
         self.error(
             f"Aborting benchmark: {self.service_manager.pod_failure_abort_reason}"
         )
-        await self._cancel_profiling()
+        await self._abort_for_required_service_failure(
+            self.service_manager.pod_failure_abort_reason
+        )
 
     def _disarm_pod_failure_watcher(self) -> None:
         """Stop treating worker-pod exits as benchmark failures.
@@ -775,7 +893,7 @@ class SystemController(
             SystemStateChangedMessage(service_id=self.service_id, state=state)
         )
 
-    async def _profile_configure_all_services(self) -> None:
+    async def _profile_configure_all_services(self) -> set[str]:
         """Configure all services to start profiling.
 
         This is a blocking call that will wait for all services to be configured
@@ -784,19 +902,20 @@ class SystemController(
         """
         self.info("Configuring all services to start profiling")
         begin = time.perf_counter()
+        service_ids = self._live_service_ids()
         responses = await self._send_control_command_to_all_fail_fast(
             CommandType.PROFILE_CONFIGURE,
-            self._live_service_ids(),
+            service_ids,
             timeout=Environment.SERVICE.PROFILE_CONFIGURE_TIMEOUT,
         )
         duration = time.perf_counter() - begin
         self._parse_responses_for_errors(responses, "Configure Profiling")
         self.info(f"All services configured in {duration:.2f} seconds")
-
         if not Environment.HTTP.SSL_VERIFY:
             self.warning(
                 "SSL certificate verification is DISABLED - this is insecure. This should only be used for testing in a trusted environment."
             )
+        return set(service_ids)
 
     async def _start_profiling_all_services(self) -> None:
         """Tell all services to start profiling.
@@ -957,10 +1076,10 @@ class SystemController(
             self._retired_result_producer_ids.add(message.service_id)
         else:
             self._result_join_coordinator.unregister_service(message.service_id)
-        if self._is_required_service(message.service_id) and (
-            self._system_state not in {SystemState.STOPPING, SystemState.SHUTDOWN}
-        ):
-            await self._cancel_profiling()
+        if self._is_required_service(message.service_id):
+            await self._abort_for_required_service_failure(
+                f"Service '{message.service_id}' failed: {message.error.message}"
+            )
             return
         await self._check_and_trigger_shutdown()
 
@@ -1026,22 +1145,27 @@ class SystemController(
             )
             for service_id, error in self._worker_startup_failures.items()
         )
-        if self._system_state in _PRE_BENCHMARK_STATES:
-            # _start_services is still running on its own task. Tearing down
-            # from here would race it: start-up carries on after the teardown
-            # begins, then fails, and that failure can reach runner shutdown
-            # before the in-flight stop reaches os._exit, hanging the process.
-            # Start-up aborts at its next checkpoint instead.
-            self._startup_abort_reason = (
-                f"Every worker failed to start "
-                f"({len(self._worker_startup_failures)}); see the worker errors."
-            )
+        await self._abort_for_required_service_failure(
+            f"Every worker failed to start "
+            f"({len(self._worker_startup_failures)}); see the worker errors."
+        )
+
+    async def _abort_for_required_service_failure(self, reason: str) -> None:
+        """Interrupt startup, or cancel profiling once startup has finished."""
+        if self._system_state in {SystemState.STOPPING, SystemState.SHUTDOWN}:
             return
-        if self._system_state not in {SystemState.STOPPING, SystemState.SHUTDOWN}:
+        if (
+            self._system_state in _PRE_BENCHMARK_STATES
+            or self._startup_owner_task is not None
+        ):
+            if self._startup_abort_reason is None:
+                self._startup_abort_reason = reason
+            self._startup_abort_event.set()
+        else:
             await self._cancel_profiling()
 
     def _raise_if_startup_aborted(self) -> None:
-        """Abort ``_start_services`` at a checkpoint once every worker has failed.
+        """Abort ``_start_services`` once a fatal service failure is reported.
 
         Raised on the start-up task itself, so the run ends through the ordinary
         start-up failure path rather than a second, concurrent teardown.
@@ -1169,7 +1293,9 @@ class SystemController(
                     and self._system_state
                     not in {SystemState.STOPPING, SystemState.SHUTDOWN}
                 ):
-                    await self._cancel_profiling()
+                    await self._abort_for_required_service_failure(
+                        f"Required service '{service_id}' died ({reason})."
+                    )
                 else:
                     await self._check_and_trigger_shutdown()
                 return
@@ -1205,8 +1331,9 @@ class SystemController(
         # not already winding down, not just PROFILING, so a required
         # non-producer reaped during PROCESSING (after credits complete,
         # before results are joined) still aborts the run.
-        if self._system_state not in {SystemState.STOPPING, SystemState.SHUTDOWN}:
-            await self._cancel_profiling()
+        await self._abort_for_required_service_failure(
+            f"Required service '{service_id}' died ({reason})."
+        )
 
     def _forget_reaped_service(self, service_id: str) -> None:
         """Drop a confirmed-dead service from the command-target maps.
@@ -1286,26 +1413,36 @@ class SystemController(
         # Re-check shutdown readiness in case results arrived before status message
         await self._check_and_trigger_shutdown()
 
+    def _raise_if_spawn_workers_failed(self) -> None:
+        if self._spawn_workers_error is not None:
+            raise self._spawn_workers_error
+
     @on_command(CommandType.SPAWN_WORKERS)
     async def _handle_spawn_workers_command(self, message: Command) -> None:
         """Handle a spawn workers command."""
         self.debug(lambda: f"Received spawn workers command: {message}")
-        num_workers = int(orjson.loads(message.payload)["num_workers"])
-        # Spawn the workers
-        await self.service_manager.run_service(ServiceType.WORKER, num_workers)
-        if self.service_manager.spawned_worker_ids() and (
-            self._worker_start_watch_task is None
-            or self._worker_start_watch_task.done()
-        ):
-            self._worker_start_watch_task = self.execute_async(
-                self._watch_workers_until_registered()
-            )
-        # If we are scaling the record processor service count with the number of workers, spawn the record processors
-        if self.scale_record_processors_with_workers:
-            await self.service_manager.run_service(
-                ServiceType.RECORD_PROCESSOR,
-                max(1, num_workers // Environment.RECORD.PROCESSOR_SCALE_FACTOR),
-            )
+        try:
+            num_workers = int(orjson.loads(message.payload)["num_workers"])
+            # Spawn the workers
+            await self.service_manager.run_service(ServiceType.WORKER, num_workers)
+            if self.service_manager.spawned_worker_ids() and (
+                self._worker_start_watch_task is None
+                or self._worker_start_watch_task.done()
+            ):
+                self._worker_start_watch_task = self.execute_async(
+                    self._watch_workers_until_registered()
+                )
+            # If we are scaling the record processor service count with the number of workers, spawn the record processors
+            if self.scale_record_processors_with_workers:
+                await self.service_manager.run_service(
+                    ServiceType.RECORD_PROCESSOR,
+                    max(1, num_workers // Environment.RECORD.PROCESSOR_SCALE_FACTOR),
+                )
+        except BaseException as e:
+            self._spawn_workers_error = e
+            raise
+        finally:
+            self._initial_workers_spawned.set()
 
     @on_command(CommandType.GET_POD_STATES)
     async def _handle_get_pod_states_command(
@@ -1871,6 +2008,15 @@ class SystemController(
         ``_shutdown_triggered`` atomic against concurrently-arriving result
         messages, preventing double-triggering of stop().
         """
+        # Bootstrap must be joined before readiness can close the control channel.
+        # Startup cancellation owns teardown even after bootstrap has unwound.
+        if (
+            self.stop_requested
+            or self._service_startup_task is not None
+            or self._startup_owner_task is not None
+            or self._startup_cancel_requested
+        ):
+            return
         self.debug(
             lambda: (
                 "_check_and_trigger_shutdown: "
@@ -1992,10 +2138,20 @@ class SystemController(
         console.print()
         console.file.flush()
 
-    async def _cancel_profiling(self) -> None:
+    async def _cancel_profiling(self, *, stop_on_complete: bool = True) -> None:
+        """Flush results, optionally leaving stop to the bounded failure lifecycle."""
         self.debug("Cancelling profiling of all services")
         self._was_cancelled = True
         self._disarm_pod_failure_watcher()
+        if self.stop_requested:
+            return
+        owner = self._startup_owner_task
+        if owner is not None and owner is not asyncio.current_task():
+            # The start hook must finish unwinding bootstrap and own teardown;
+            # cancelling its lifecycle task here would let the event loop exit early.
+            self._startup_cancel_requested = True
+            self._startup_abort_event.set()
+            return
         await self._set_system_state(SystemState.STOPPING)
 
         # Mark shutdown as triggered FIRST to prevent _check_and_trigger_shutdown()
@@ -2056,8 +2212,9 @@ class SystemController(
         # Only call stop() if we were the first to trigger shutdown
         if should_call_stop:
             await self._finalize_kubernetes_raw_artifacts()
-            self.debug("Stopping system controller after profiling cancelled")
-            await asyncio.shield(self.stop())
+            if stop_on_complete:
+                self.debug("Stopping system controller after profiling cancelled")
+                await asyncio.shield(self.stop())
 
     def _consume_profile_cancel_responses(
         self, responses: list[CommandResponse | ErrorDetails]
@@ -2716,6 +2873,11 @@ class SystemController(
             return
 
         if not self._profile_results or not self._profile_results.results.records:
+            if self._startup_cancel_requested:
+                self.info(
+                    "Benchmark cancelled during startup before collecting records"
+                )
+                return
             self.error("No profile results to export")
             # Record the failure in _exit_errors so the caller's
             # ``os._exit(1 if self._exit_errors else 0)`` exits non-zero.

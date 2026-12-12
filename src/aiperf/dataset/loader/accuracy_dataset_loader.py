@@ -24,6 +24,7 @@ rejects non-sequential strategies in accuracy mode.
 
 from __future__ import annotations
 
+import asyncio
 from typing import TYPE_CHECKING
 
 from aiperf.accuracy.benchmark_loader import load_benchmark_problems
@@ -97,7 +98,7 @@ class AccuracyDatasetLoader:
                 f"(see docs/accuracy/accuracy-benchmarking.md) or omit "
                 f"the flag to evaluate all tasks."
             )
-        return self._convert_to_conversations(problems)
+        return await asyncio.to_thread(self._convert_to_conversations, problems)
 
     def _convert_to_conversations(
         self, problems: list[BenchmarkProblem]

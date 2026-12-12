@@ -186,7 +186,9 @@ def socket_factory_setup():
     """Fixture providing common socket factory test setup."""
 
     def _setup():
-        with patch("aiohttp.TCPConnector") as mock_connector_class:
+        with patch(
+            "aiperf.transports.aiohttp_client.PoolCheckingTCPConnector"
+        ) as mock_connector_class:
             create_tcp_connector()
             socket_factory = mock_connector_class.call_args[1]["socket_factory"]
             return mock_connector_class, socket_factory

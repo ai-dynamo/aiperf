@@ -32,6 +32,7 @@ from aiperf.common.enums import (
 from aiperf.common.models import DatasetMetadata
 from aiperf.common.scenario.base import EmptyTracePoolError
 from aiperf.dataset.protocols import DatasetSamplingStrategyProtocol
+from aiperf.plugin.enums import DatasetSamplingStrategy
 from aiperf.timing.conversation_source import ConversationSource, SampledSession
 from aiperf.timing.replay_dependencies import ReplayResumeBoundary
 
@@ -229,6 +230,22 @@ class TrajectorySource(ConversationSource):
     state survives the WARMUP -> PROFILING boundary.
     """
 
+    _warmup_counts: tuple[tuple[int, ...], int] | None = None
+    """``(warmup_credit_counts_by_lane, warmup_credit_count)`` for the current
+    ``trajectories`` list; reset whenever the list is assigned."""
+
+    @property
+    def trajectories(self) -> list[Trajectory]:
+        return self._trajectories
+
+    @trajectories.setter
+    def trajectories(self, trajectories: list[Trajectory]) -> None:
+        # The list is only ever replaced wholesale (construction, the warmup
+        # handoff), so assignment is the one invalidation point. Resetting
+        # here also drops the reference to the previous list.
+        self._trajectories = trajectories
+        self._warmup_counts = None
+
     def __init__(
         self,
         *,
@@ -243,6 +260,7 @@ class TrajectorySource(ConversationSource):
         total_expected_requests: int | None = None,
         expected_duration_sec: float | None = None,
         cache_bust_enabled: bool = False,
+        finite_replay: bool = False,
     ) -> None:
         super().__init__(
             dataset_metadata=dataset_metadata, dataset_sampler=dataset_sampler
@@ -267,20 +285,31 @@ class TrajectorySource(ConversationSource):
             for conv in dataset_metadata.conversations
             if getattr(conv, "is_root", True) is not False
         )
-        validate_dataset_wrap_policy(
-            distinct=pool_size,
-            concurrency=concurrency,
-            allow_dataset_wrap=allow_dataset_wrap,
-            expected_num_sessions=expected_num_sessions,
-            total_expected_requests=total_expected_requests,
-            expected_duration_sec=expected_duration_sec,
-            cache_bust_enabled=cache_bust_enabled,
-        )
+        if not finite_replay:
+            validate_dataset_wrap_policy(
+                distinct=pool_size,
+                concurrency=concurrency,
+                allow_dataset_wrap=allow_dataset_wrap,
+                expected_num_sessions=expected_num_sessions,
+                total_expected_requests=total_expected_requests,
+                expected_duration_sec=expected_duration_sec,
+                cache_bust_enabled=cache_bust_enabled,
+            )
         self._concurrency = concurrency
         self._pool_size = pool_size
         self._allow_dataset_wrap = allow_dataset_wrap
+        self.finite_root_ids: tuple[str, ...] = ()
         self._children_by_parent: dict[str, set[str]] = self._build_child_index()
         self._warned_live_delta_snapshot = False
+
+        if finite_replay:
+            self._initialize_finite_replay(
+                dataset_metadata=dataset_metadata,
+                concurrency=concurrency,
+                allow_dataset_wrap=allow_dataset_wrap,
+            )
+            return
+
         # One trajectory per concurrency lane, sampled straight from the dataset
         # sampler (which wraps -- sequential round-robin / shuffle / random --
         # and so alone decides trace selection AND repetition when concurrency
@@ -291,7 +320,7 @@ class TrajectorySource(ConversationSource):
         # or a one-pass / in-corpus session budget; see
         # ``validate_dataset_wrap_policy``.
         self._target_size = concurrency
-        self.trajectories: list[Trajectory] = self._build_trajectories()
+        self.trajectories = self._build_trajectories()
 
         if not self.trajectories:
             raise EmptyTracePoolError(
@@ -320,6 +349,55 @@ class TrajectorySource(ConversationSource):
             )
 
         self._log_trajectory_summary()
+
+    def _initialize_finite_replay(
+        self,
+        *,
+        dataset_metadata: DatasetMetadata,
+        concurrency: int,
+        allow_dataset_wrap: bool,
+    ) -> None:
+        if allow_dataset_wrap:
+            raise ValueError("Finite replay does not support dataset wrapping")
+
+        eligible_roots = tuple(
+            conversation.conversation_id
+            for conversation in dataset_metadata.conversations
+            if conversation.is_root and conversation.turns
+        )
+        if not eligible_roots:
+            raise EmptyTracePoolError("Finite replay has no eligible root traces")
+        if len(set(eligible_roots)) != len(eligible_roots):
+            raise ValueError("Finite replay root conversation IDs must be unique")
+
+        if dataset_metadata.sampling_strategy == DatasetSamplingStrategy.RANDOM:
+            # Random sampling normally replaces roots; finite replay needs a
+            # random order without replacement to execute each root once.
+            ordered_roots = list(eligible_roots)
+            np.random.default_rng(self._random_seed).shuffle(ordered_roots)
+        else:
+            remaining = set(eligible_roots)
+            ordered_roots = []
+            for _ in range(len(dataset_metadata.conversations)):
+                try:
+                    root_id = self._dataset_sampler.next_conversation_id()
+                except StopIteration:
+                    break
+                if root_id in remaining:
+                    ordered_roots.append(root_id)
+                    remaining.remove(root_id)
+                if not remaining:
+                    break
+            if remaining:
+                raise ValueError(
+                    "Finite replay dataset sampler did not yield every eligible "
+                    f"root: {sorted(remaining)}"
+                )
+
+        self.finite_root_ids = tuple(ordered_roots)
+
+        self.trajectories: list[Trajectory] = []
+        self._target_size = min(concurrency, len(self.finite_root_ids))
 
     @property
     def cache_bust_ledger(self) -> CacheBustLedger:
@@ -429,6 +507,19 @@ class TrajectorySource(ConversationSource):
         send the join turn n, so n-1 is still its warmup turn). Streams whose
         first request is at/after t* contribute nothing to warm.
         """
+        return self._warmup_counts_for_list()[0]
+
+    @property
+    def warmup_credit_count(self) -> int:
+        """Total mandatory snapshot primers across all trajectory lanes."""
+        return self._warmup_counts_for_list()[1]
+
+    def _warmup_counts_for_list(self) -> tuple[tuple[int, ...], int]:
+        # Trajectories and their snapshots are frozen, so the counts are a
+        # pure function of the current list. Every warmup credit return reads
+        # the total, so cache it with the per-lane counts.
+        if self._warmup_counts is not None:
+            return self._warmup_counts
         counts: list[int] = []
         for trajectory in self.trajectories:
             if trajectory.snapshot is None:
@@ -441,12 +532,9 @@ class TrajectorySource(ConversationSource):
                         if state.warmup_turn_index is not None
                     )
                 )
-        return tuple(counts)
-
-    @property
-    def warmup_credit_count(self) -> int:
-        """Total mandatory snapshot primers across all trajectory lanes."""
-        return sum(self.warmup_credit_counts_by_lane)
+        by_lane = tuple(counts)
+        self._warmup_counts = (by_lane, sum(by_lane))
+        return self._warmup_counts
 
     def _build_trajectories(self) -> list[Trajectory]:
         """Sample one trajectory per concurrency lane straight from the sampler.

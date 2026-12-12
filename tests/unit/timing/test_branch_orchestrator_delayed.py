@@ -45,6 +45,7 @@ def _mk_credit(conv_id: str, corr_id: str, turn_index: int):
         agent_depth=0,
         parent_correlation_id=None,
         branch_mode=ConversationBranchMode.FORK,
+        finite_replay=False,
     )
 
 
@@ -709,6 +710,33 @@ async def test_overlap_dispatch_skips_fork_branches() -> None:
     cs.start_branch_child.assert_not_called()
     issuer.dispatch_first_turn.assert_not_awaited()
     assert orch._overlap_dispatched_branches == set()
+
+
+def test_close_replay_root_drops_only_that_roots_markers() -> None:
+    def credit(root: str, parent: str) -> MagicMock:
+        return MagicMock(effective_root_correlation_id=root, x_correlation_id=parent)
+
+    orch = BranchOrchestrator(
+        conversation_source=_mk_source([_mk_conv("root", [], [])]),
+        credit_issuer=MagicMock(),
+    )
+    orch._mark_overlap_dispatched(credit("root-a", "root-a"), ["b0", "b1"])
+    orch._mark_overlap_dispatched(credit("root-a", "child-a"), ["b2"])
+    orch._mark_overlap_dispatched(credit("root-b", "child-b"), ["b0"])
+    orch._mark_overlap_dispatched(credit("root-c", "root-c"), [])
+
+    assert orch._overlap_dispatched_branches == {
+        ("root-a", "root-a", "b0"),
+        ("root-a", "root-a", "b1"),
+        ("root-a", "child-a", "b2"),
+        ("root-b", "child-b", "b0"),
+    }
+    assert "root-c" not in orch._overlap_by_root
+
+    orch.close_replay_root("root-a")
+
+    assert orch._overlap_dispatched_branches == {("root-b", "child-b", "b0")}
+    assert set(orch._overlap_by_root) == {"root-b"}
 
 
 @pytest.mark.asyncio

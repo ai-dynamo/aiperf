@@ -305,7 +305,7 @@ class BranchOrchestrator:
         # an active join dispatches the gated turn.
         self._future_joins: dict[str, dict[int, PendingBranchJoin]] = {}
         self._active_joins: dict[str, PendingBranchJoin] = {}
-        self._child_to_join: dict[str, list[ChildJoinEntry]] = {}
+        self._child_to_join: dict[str, list[ChildJoinEntry]] = ChildJoinIndex()
         self._parent_locks: defaultdict[str, asyncio.Lock] = defaultdict(asyncio.Lock)
         self._descendant_counts: dict[str, int] = {}
         # Phase 2b: records (conv_id, branch_id) for branches that were
@@ -314,7 +314,11 @@ class BranchOrchestrator:
         # children are not dispatched a second time when the parent's
         # turn 0 credit returns.
         self._pre_dispatched_branches: set[tuple[str, str]] = set()
-        self._overlap_dispatched_branches: set[tuple[str, str]] = set()
+        self._overlap_dispatched_branches: set[tuple[str, str, str]] = set()
+        # Same membership indexed by root. close_replay_root runs every time a
+        # session tree drains; rebuilding a set sized by every live tree is
+        # O(live lanes) per drain, which is O(50k) at the 50k target.
+        self._overlap_by_root: dict[str, set[tuple[str, str, str]]] = {}
         self._fail_fast = Environment.DAG.FAIL_FAST
         self._cleaning_up: bool = False
         # Pulsed (set, then replaced) by cleanup() and at the sending cutoff
@@ -338,6 +342,7 @@ class BranchOrchestrator:
         # keyed by child x_correlation_id so the sending cutoff cancels only
         # tasks still waiting out their offset, never one already dispatching.
         self._delayed_dispatch_tasks: dict[str, asyncio.Task] = {}
+        self._finite_dispatch_tasks: set[asyncio.Task] = set()
         # Delayed children whose turn-0 has not dispatched yet:
         # child x_correlation_id -> (child session, parent x_correlation_id).
         # Their bookkeeping is registered at spawn time, so when the phase
@@ -393,11 +398,18 @@ class BranchOrchestrator:
 
     def close_replay_root(self, root_correlation_id: str) -> None:
         """Discard per-instance overlap markers after a tree drains."""
-        self._overlap_dispatched_branches = {
-            item
-            for item in self._overlap_dispatched_branches
-            if item[0] != root_correlation_id
+        self._overlap_dispatched_branches.difference_update(
+            self._overlap_by_root.pop(root_correlation_id, ())
+        )
+
+    def _mark_overlap_dispatched(self, credit, branch_ids: list[str]) -> None:
+        root_corr = credit.effective_root_correlation_id
+        markers = {
+            (root_corr, credit.x_correlation_id, branch_id) for branch_id in branch_ids
         }
+        if markers:
+            self._overlap_dispatched_branches.update(markers)
+            self._overlap_by_root.setdefault(root_corr, set()).update(markers)
 
     def snapshot_annotations(
         self,
@@ -412,7 +424,7 @@ class BranchOrchestrator:
         blocked = {
             correlation_id: pending.gated_turn_index
             for correlation_id, pending in self._active_joins.items()
-            if pending.gated_turn_index is not None
+            if pending.gated_turn_index is not None and not pending.is_satisfied
         }
         children: dict[str, list[tuple[str | None, int | None]]] = {}
         for correlation_id, entries in self._child_to_join.items():
@@ -480,26 +492,74 @@ class BranchOrchestrator:
 
     async def on_credit_issued(self, credit) -> None:
         """Start branches that overlapped their spawning request in the capture."""
+        if credit.finite_replay:
+            return
         if self._cleaning_up or credit.agent_depth > 0:
             return
         if credit.phase == CreditPhase.WARMUP and not self._accelerated_warmup_started:
             return
+        overlapping = self._overlapping_spawn_branch_ids(credit)
+        if not overlapping:
+            return
+        parent_corr = credit.x_correlation_id
         parent_meta = self._cs.get_metadata(credit.conversation_id)
-        if getattr(parent_meta, "replay_scope_id", None) is None:
+        parent_start_ms = _as_timestamp_ms(
+            parent_meta.turns[credit.turn_index].timestamp_ms
+        )
+        async with self._parent_locks[parent_corr]:
+            await self._spawn_children_and_register_gates(
+                credit,
+                overlapping,
+                dispatch_origin_ms=parent_start_ms,
+            )
+            self._mark_overlap_dispatched(credit, overlapping)
+
+    async def on_transport_dispatched(self, credit) -> None:
+        if self._cleaning_up or not credit.finite_replay:
             return
-        if credit.turn_index >= len(parent_meta.turns):
+        overlapping = self._overlapping_spawn_branch_ids(credit)
+        if not overlapping:
             return
+        parent_meta = self._cs.get_metadata(credit.conversation_id)
+        parent_start_ms = _as_timestamp_ms(
+            parent_meta.turns[credit.turn_index].timestamp_ms
+        )
+        assert parent_start_ms is not None
+        parent_corr = credit.x_correlation_id
+        async with self._parent_locks[parent_corr]:
+            overlapping = [
+                branch_id
+                for branch_id in overlapping
+                if (
+                    credit.effective_root_correlation_id,
+                    parent_corr,
+                    branch_id,
+                )
+                not in self._overlap_dispatched_branches
+            ]
+            if not overlapping:
+                return
+            await self._spawn_children_and_register_gates(
+                credit,
+                overlapping,
+                dispatch_origin_ms=parent_start_ms,
+            )
+            self._mark_overlap_dispatched(credit, overlapping)
+
+    def _overlapping_spawn_branch_ids(self, credit) -> list[str]:
+        parent_meta = self._cs.get_metadata(credit.conversation_id)
+        if getattr(
+            parent_meta, "replay_scope_id", None
+        ) is None or credit.turn_index >= len(parent_meta.turns):
+            return []
         turn_meta = parent_meta.turns[credit.turn_index]
         parent_start_ms = _as_timestamp_ms(turn_meta.timestamp_ms)
         parent_api_ms = _as_timestamp_ms(turn_meta.api_time_ms)
         if parent_start_ms is None or parent_api_ms is None or parent_api_ms <= 0:
-            return
+            return []
         parent_end_ms = parent_start_ms + parent_api_ms
         branches_by_id = {branch.branch_id: branch for branch in parent_meta.branches}
-        # Overlap-at-issue is SPAWN-only: FORK children sticky-clone the parent
-        # turn_list and must wait until the declaring turn returns (response
-        # stored). Dispatching FORK here would hand the child incomplete context.
-        overlapping = [
+        return [
             branch_id
             for branch_id in turn_meta.branch_ids
             if (branch := branches_by_id.get(branch_id)) is not None
@@ -507,18 +567,6 @@ class BranchOrchestrator:
             and (branch_start := self._branch_start_timestamp_ms(branch)) is not None
             and branch_start < parent_end_ms
         ]
-        if not overlapping:
-            return
-        parent_corr = credit.x_correlation_id
-        async with self._parent_locks[parent_corr]:
-            await self._spawn_children_and_register_gates(
-                credit,
-                overlapping,
-                dispatch_origin_ms=parent_start_ms,
-            )
-            self._overlap_dispatched_branches.update(
-                (parent_corr, branch_id) for branch_id in overlapping
-            )
 
     def _marker_for_root(self, root_correlation_id: str | None) -> str | None:
         """Resolve the tree-root cache-bust marker for a spawned descendant.
@@ -936,6 +984,10 @@ class BranchOrchestrator:
         async with self._parent_locks[parent_corr]:
             if branch_ids:
                 await self._spawn_children_and_register_gates(credit, branch_ids)
+                if credit.finite_replay:
+                    self._mark_overlap_dispatched(
+                        credit, self._overlapping_spawn_branch_ids(credit)
+                    )
 
             # Breeze-through: the parent's next turn is a gate whose children
             # already drained before the parent arrived. Rather than let the
@@ -1000,7 +1052,12 @@ class BranchOrchestrator:
             # (dispatch_origin_ms is None) must not dispatch it a second time.
             if (
                 dispatch_origin_ms is None
-                and (parent_corr, b_id) in self._overlap_dispatched_branches
+                and (
+                    credit.effective_root_correlation_id,
+                    parent_corr,
+                    b_id,
+                )
+                in self._overlap_dispatched_branches
             ):
                 continue
             branch_gates = gate_for_branch.get(branch.branch_id, [])
@@ -1126,6 +1183,15 @@ class BranchOrchestrator:
             # registered so the gate considers this prereq satisfied (0
             # expected, 0 completed, registered=True -> is_done).
             state.registered = True
+
+        if credit.finite_replay:
+            for child in all_children:
+                self._start_finite_first_turn(child, parent_corr)
+            if not all_children:
+                await self._finalize_failed_dispatches(
+                    parent_corr, next_turn_index=credit.turn_index + 1
+                )
+            return
 
         # Dispatch children. A SPAWN child whose recorded first request
         # starts after the branch spawn dispatches through the shared replay
@@ -1384,6 +1450,26 @@ class BranchOrchestrator:
             lambda done: self._forget_delayed_dispatch_task(child_corr, done)
         )
         self.stats.children_delayed += 1
+
+    def _start_finite_first_turn(self, child, parent_corr: str) -> None:
+        task = asyncio.create_task(self._dispatch_finite_first_turn(child, parent_corr))
+        self._finite_dispatch_tasks.add(task)
+        task.add_done_callback(self._finite_dispatch_tasks.discard)
+
+    async def _dispatch_finite_first_turn(self, child, parent_corr: str) -> None:
+        async def rollback() -> None:
+            async with self._parent_locks[parent_corr]:
+                self._rollback_failed_first_turn(child, False, parent_corr)
+                await self._finalize_failed_dispatches(parent_corr)
+
+        try:
+            async with self._parent_locks[parent_corr]:
+                await self._issuer.dispatch_first_turn(child, on_refused=rollback)
+        except Exception as exc:
+            self._issuer.replay_gate.fail_finite(exc)
+            async with self._parent_locks[parent_corr]:
+                self._rollback_failed_first_turn(child, exc, parent_corr)
+                await self._finalize_failed_dispatches(parent_corr)
 
     def _forget_delayed_dispatch_task(
         self, child_corr: str, task: asyncio.Task
@@ -2254,6 +2340,9 @@ class BranchOrchestrator:
         for task in self._delayed_dispatch_tasks.values():
             task.cancel()
         self._delayed_dispatch_tasks.clear()
+        for task in self._finite_dispatch_tasks:
+            task.cancel()
+        self._finite_dispatch_tasks.clear()
         self._pending_delayed_children.clear()
         self._parked_child_turns.clear()
         s = self.stats
@@ -2303,6 +2392,56 @@ class BranchOrchestrator:
         self._parent_locks.clear()
         self._pre_dispatched_branches.clear()
         self._overlap_dispatched_branches.clear()
+        self._overlap_by_root.clear()
+
+
+class ChildJoinIndex(dict[str, list[ChildJoinEntry]]):
+    """``child_corr -> join entries`` that also counts tracked children per parent.
+
+    ``any_child_tracked_for_parent`` runs after every immediate child gather,
+    and scanning every tracked child there grew with the number of in-flight
+    subagents. The count is maintained on every write, so the answer is one
+    lookup. A child counts for each parent named by its entries, exactly the
+    set the full scan would find.
+    """
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.tracked_per_parent: dict[str, int] = {}
+
+    def _parents(self, entries: list[ChildJoinEntry]) -> set[str]:
+        return {e.parent_correlation_id for e in entries}
+
+    def _untrack(self, child_corr: str) -> None:
+        for parent in self._parents(super().get(child_corr, [])):
+            remaining = self.tracked_per_parent[parent] - 1
+            if remaining:
+                self.tracked_per_parent[parent] = remaining
+            else:
+                del self.tracked_per_parent[parent]
+
+    def __setitem__(self, child_corr: str, entries: list[ChildJoinEntry]) -> None:
+        self._untrack(child_corr)
+        super().__setitem__(child_corr, entries)
+        for parent in self._parents(entries):
+            self.tracked_per_parent[parent] = self.tracked_per_parent.get(parent, 0) + 1
+
+    def __delitem__(self, child_corr: str) -> None:
+        self._untrack(child_corr)
+        super().__delitem__(child_corr)
+
+    def pop(self, child_corr: str, *default: Any) -> Any:
+        self._untrack(child_corr)
+        return super().pop(child_corr, *default)
+
+    def clear(self) -> None:
+        super().clear()
+        self.tracked_per_parent.clear()
+
+    def _unsupported(self, *args: Any, **kwargs: Any) -> Any:
+        raise TypeError("this mutator would bypass the per-parent count")
+
+    setdefault = update = popitem = __ior__ = _unsupported
 
 
 def any_child_tracked_for_parent(
@@ -2314,6 +2453,8 @@ def any_child_tracked_for_parent(
     _spawn_children_and_register_gates to decide whether all children rolled
     back and no per-parent state should remain reserved.
     """
+    if isinstance(child_to_join, ChildJoinIndex):
+        return parent_corr in child_to_join.tracked_per_parent
     return any(
         any(e.parent_correlation_id == parent_corr for e in ents)
         for ents in child_to_join.values()
