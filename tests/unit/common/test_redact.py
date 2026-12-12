@@ -19,6 +19,8 @@ from aiperf.common.redact import (
     _CLI_SHORT_FLAGS_WITHOUT_VALUE,
     _SENSITIVE_HEADER_NAMES,
     REDACTED_VALUE,
+    _attached_short_header_value,
+    _redact_cli_header_value,
     extract_sensitive_headers,
     has_sensitive_query_parameters,
     is_sensitive_header_name,
@@ -1982,6 +1984,22 @@ class TestCliCommandRedaction:
         )
         assert secret not in cmd
         assert REDACTED_VALUE in cmd
+
+    @pytest.mark.parametrize("arg", ["-v", "-vv"])
+    def test_short_cluster_without_h_has_no_header_value(self, arg):
+        assert _attached_short_header_value(arg) is None
+
+    @pytest.mark.parametrize(
+        "value, expected",
+        [
+            param(None, None, id="not-a-string"),
+            param('{"X-Request-Id": "42"', REDACTED_VALUE, id="undecodable-json"),
+            param('{"X-Request-Id": "42"}', '{"X-Request-Id": "42"}', id="json-without-sensitive-name"),
+            param('[["X-Request-Id", "42"]]', '[["X-Request-Id", "42"]]', id="json-pairs-without-sensitive-name"),
+        ],
+    )  # fmt: skip
+    def test_header_value_edge_cases(self, value, expected):
+        assert _redact_cli_header_value(value) == expected
 
 
 # =============================================================================
