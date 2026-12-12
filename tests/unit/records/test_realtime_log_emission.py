@@ -7,6 +7,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 
 from aiperf.common.enums import CreditPhase
+from aiperf.common.models import credit_models
 from aiperf.common.models.credit_models import PhaseRecordsStats
 from aiperf.common.models.record_models import MetricResult
 from aiperf.records import records_manager as rm_module
@@ -71,8 +72,14 @@ def _make_manager(phase_stats: PhaseRecordsStats):
 
 @pytest.mark.asyncio
 async def test_report_realtime_metrics_emits_log_block() -> None:
-    rm = _make_manager(_phase_stats(completed=1903, sent=2031))
+    phase_stats = _phase_stats(completed=1903, sent=2031)
+    assert phase_stats.start_ns is not None
+    snapshot_ns = phase_stats.start_ns + 10_000_000_000
+    rm = _make_manager(phase_stats)
     with (
+        patch.object(
+            credit_models, "time", SimpleNamespace(time_ns=lambda: snapshot_ns)
+        ),
         patch.object(
             rm_module,
             "generate_realtime_metrics",

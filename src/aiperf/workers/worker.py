@@ -2625,7 +2625,8 @@ class Worker(BaseComponentService, ProcessHealthMixin):
         Flow:
         1. Update task statistics (total and success/failure counts)
         2. Wrap record in InferenceResultsMessage
-        3. Push to RecordProcessor via PUSH socket (fire-and-forget)
+        3. Push to RecordProcessor via PUSH socket (fire-and-forget). This channel
+           is encoded as msgpack, not JSON: see ``aiperf.zmq.inference_results_wire``.
 
         Note: Uses execute_async() so the ZMQ NOBLOCK send does not block the
         credit-return path. The ZMQ layer drains in-flight push tasks on socket
@@ -2669,7 +2670,14 @@ class Worker(BaseComponentService, ProcessHealthMixin):
             service_id=self.service_id,
             record=record,
         )
-        self.execute_async(self.inference_results_push_client.push(msg))
+        self.execute_async(self._push_inference_result(msg))
+
+    async def _push_inference_result(self, msg: InferenceResultsMessage) -> None:
+        # Fire-and-forget: log a failed push here, since nothing awaits the task.
+        try:
+            await self.inference_results_push_client.push(msg)
+        except Exception as e:
+            self.exception(f"Dropped an inference result: {e!r}")
 
     @on_command(CommandType.PROFILE_CONFIGURE)
     async def _on_profile_configure_command(self, message: Command) -> None:

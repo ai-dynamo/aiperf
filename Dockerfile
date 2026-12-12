@@ -128,6 +128,12 @@ RUN mkdir -p /opt/licenses/dpkg \
 # buffer source/sink filters (19 filters in all). Verify with
 # `ffmpeg -encoders`, not `-codecs`.
 #
+# dag_jsonl video synthesis (dag_jsonl_media.py) encodes VP9 MP4s here and
+# decode-verifies each by piping it out as YUV4MPEG2. That needs the native
+# vp9 decoder (with its vp9_superframe_split bsf), the yuv4mpegpipe muxer and
+# the wrapped_avframe encoder that muxer consumes; dropping any of them fails
+# every video dag_jsonl dataset at load time.
+#
 # The tarball comes from ffmpeg.org only and is checked against FFMPEG_SHA256,
 # so bumping FFMPEG_VERSION requires updating the hash too. curl rather than
 # wget: wget treats a failed TLS handshake as fatal and never retries it, and
@@ -173,14 +179,14 @@ RUN if [ "${ENABLE_FFMPEG}" != "1" ]; then \
         --disable-programs \
         --enable-ffmpeg \
         --enable-ffprobe \
-        --enable-encoder=libvpx_vp8,libvpx_vp9,libvorbis,libopus \
-        --enable-decoder=rawvideo,png,pcm_s16le,pcm_s24le,pcm_s32le,pcm_u8 \
+        --enable-encoder=libvpx_vp8,libvpx_vp9,libvorbis,libopus,wrapped_avframe \
+        --enable-decoder=rawvideo,png,pcm_s16le,pcm_s24le,pcm_s32le,pcm_u8,vp9 \
         --enable-demuxer=rawvideo,image2,wav,matroska,mov \
-        --enable-muxer=webm,matroska,mp4 \
+        --enable-muxer=webm,matroska,mp4,yuv4mpegpipe \
         --enable-parser=png,vp9,opus,vorbis \
         --enable-protocol=file,pipe \
         --enable-filter=scale,format,aformat,aresample,anull,null,copy \
-        --enable-bsf=vp9_superframe \
+        --enable-bsf=vp9_superframe,vp9_superframe_split \
         --disable-doc \
         --disable-htmlpages \
         --disable-manpages \
@@ -226,6 +232,24 @@ RUN { dpkg -S /bin/bash 2>/dev/null; \
 
 ENV PATH="/opt/ffmpeg/bin${PATH:+:${PATH}}"
 ENV LD_LIBRARY_PATH="/opt/ffmpeg/lib${LD_LIBRARY_PATH:+:${LD_LIBRARY_PATH}}"
+
+# Smoke-test the minimal build the way dag_jsonl_media.py drives it: raw RGB on
+# pipe:0 -> VP9 MP4 -> YUV4MPEG2 on pipe:1, then check the Y4M is exactly one
+# header plus four "FRAME\n" + 64x48 yuv444p frames. Trimming the allowlist
+# above below what that path needs then fails the image build here, instead of
+# failing every video dag_jsonl dataset at load time. Keep the arguments in
+# sync with _encode_mp4 and verify_mp4_decodable.
+RUN if [ "${ENABLE_FFMPEG}" != "1" ]; then exit 0; fi; \
+    head -c $((64 * 48 * 3 * 4)) /dev/zero \
+    | ffmpeg -y -loglevel error -f rawvideo -pix_fmt rgb24 -s 64x48 -r 24.00 -i pipe:0 \
+        -an -c:v libvpx-vp9 -pix_fmt yuv420p -deadline realtime -cpu-used 8 \
+        -movflags +faststart /tmp/ffmpeg-smoke.mp4 \
+    && ffmpeg -v error -i /tmp/ffmpeg-smoke.mp4 \
+        -f yuv4mpegpipe -pix_fmt yuv444p -strict -1 pipe:1 > /tmp/ffmpeg-smoke.y4m \
+    && head -c 10 /tmp/ffmpeg-smoke.y4m | grep -q '^YUV4MPEG2 ' \
+    && [ "$(wc -c < /tmp/ffmpeg-smoke.y4m)" -eq "$(( $(head -n 1 /tmp/ffmpeg-smoke.y4m | wc -c) + 4 * (6 + 64 * 48 * 3) ))" ] \
+    && rm -f /tmp/ffmpeg-smoke.mp4 /tmp/ffmpeg-smoke.y4m \
+    || { echo "Error: ffmpeg smoke test (VP9 MP4 encode via pipe:0, Y4M decode via pipe:1) failed"; exit 1; }
 
 # Create directories for the nvs user (UID 1000 in NVIDIA distroless)
 RUN mkdir -p /app /app/artifacts /app/.cache \

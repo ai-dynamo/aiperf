@@ -156,7 +156,11 @@ async def on_connection_create_start(
     params: aiohttp.TraceConnectionCreateStartParams,
 ) -> None:
     """Called when TCP connection creation starts (includes TLS for HTTPS)."""
-    _state(trace_config_ctx).trace_data.tcp_connect_start_perf_ns = perf_counter_ns()
+    trace_data = _state(trace_config_ctx).trace_data
+    trace_data.tcp_connect_start_perf_ns = perf_counter_ns()
+    # A pooled connection taken first was found closed by the server and
+    # dropped; the request goes out on this new one.
+    trace_data.connection_reused_perf_ns = None
 
 
 async def on_connection_create_end(

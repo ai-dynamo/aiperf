@@ -6,7 +6,6 @@ import io
 from pathlib import Path
 from unittest.mock import patch
 
-import aiofiles
 import numpy as np
 import pytest
 import soundfile as sf
@@ -213,11 +212,13 @@ async def test_corrupt_path_backed_audio_is_skipped_without_reading(
     assert dataset[0]["audio"]["bytes"] is None
 
     with patch(
-        "aiperf.dataset.loader.hf_asr.aiofiles.open", wraps=aiofiles.open
+        "aiperf.dataset.loader.hf_asr.Path.read_bytes",
+        autospec=True,
+        side_effect=Path.read_bytes,
     ) as open_audio:
         conversations = await loader.convert_to_conversations({"dataset": dataset})
 
-    assert [call.args[0] for call in open_audio.call_args_list] == [str(valid_path)]
+    assert [call.args[0] for call in open_audio.call_args_list] == [valid_path]
     assert len(conversations) == 1
     turn = conversations[0].turns[0]
     assert turn.audio_duration_seconds == pytest.approx(0.5)
@@ -234,7 +235,7 @@ async def test_embedded_audio_bytes_are_decoded_when_duration_is_unknown(
     row = _make_audio_row(0.5)
     with (
         patch.object(loader, "_duration_seconds", return_value=None),
-        patch("aiperf.dataset.loader.hf_asr.aiofiles.open") as open_audio,
+        patch("aiperf.dataset.loader.hf_asr.Path.read_bytes") as open_audio,
     ):
         conversations = await loader.convert_to_conversations({"dataset": [row]})
 
@@ -260,10 +261,12 @@ async def test_path_backed_long_and_missing_audio_are_skipped(
         _make_audio_row(1.0),
     ]
     with patch(
-        "aiperf.dataset.loader.hf_asr.aiofiles.open", wraps=aiofiles.open
+        "aiperf.dataset.loader.hf_asr.Path.read_bytes",
+        autospec=True,
+        side_effect=Path.read_bytes,
     ) as open_audio:
         conversations = await loader.convert_to_conversations({"dataset": rows})
-    assert str(long_path) not in [call.args[0] for call in open_audio.call_args_list]
+    assert long_path not in [call.args[0] for call in open_audio.call_args_list]
     assert len(conversations) == 1
     assert conversations[0].turns[0].audio_duration_seconds == pytest.approx(1.0)
 

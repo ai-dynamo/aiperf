@@ -31,7 +31,9 @@ class TestCreateTcpConnector:
 
     def test_create_default_connector(self) -> None:
         """Test creating connector with default parameters."""
-        with patch("aiohttp.TCPConnector") as mock_connector_class:
+        with patch(
+            "aiperf.transports.aiohttp_client.PoolCheckingTCPConnector"
+        ) as mock_connector_class:
             mock_connector = Mock()
             mock_connector_class.return_value = mock_connector
 
@@ -67,7 +69,9 @@ class TestCreateTcpConnector:
             "keepalive_timeout": 120,
         }
 
-        with patch("aiohttp.TCPConnector") as mock_connector_class:
+        with patch(
+            "aiperf.transports.aiohttp_client.PoolCheckingTCPConnector"
+        ) as mock_connector_class:
             mock_connector = Mock()
             mock_connector_class.return_value = mock_connector
 
@@ -173,7 +177,9 @@ class TestCreateTcpConnector:
             expected_value: int | None,
         ) -> None:
             """Test socket factory handles Linux-specific TCP options."""
-            with patch("aiohttp.TCPConnector") as mock_connector_class:
+            with patch(
+                "aiperf.transports.aiohttp_client.PoolCheckingTCPConnector"
+            ) as mock_connector_class:
                 create_tcp_connector()
 
                 socket_factory = mock_connector_class.call_args[1]["socket_factory"]
@@ -211,7 +217,9 @@ class TestCreateTcpConnector:
         self, family: int, sock_type: int, proto: int
     ) -> None:
         """Test socket factory with different address families."""
-        with patch("aiohttp.TCPConnector") as mock_connector_class:
+        with patch(
+            "aiperf.transports.aiohttp_client.PoolCheckingTCPConnector"
+        ) as mock_connector_class:
             create_tcp_connector()
 
             socket_factory = mock_connector_class.call_args[1]["socket_factory"]
@@ -255,7 +263,9 @@ class TestCreateTcpConnector:
         """Test that SSL_VERIFY setting is correctly passed to the connector."""
         monkeypatch.setattr(AioHttpDefaults, "SSL_VERIFY", ssl_verify)
 
-        with patch("aiohttp.TCPConnector") as mock_connector_class:
+        with patch(
+            "aiperf.transports.aiohttp_client.PoolCheckingTCPConnector"
+        ) as mock_connector_class:
             mock_connector = Mock()
             mock_connector_class.return_value = mock_connector
 
@@ -269,7 +279,9 @@ class TestCreateTcpConnector:
         # Even if SSL_VERIFY is True, passing ssl=False should override
         monkeypatch.setattr(AioHttpDefaults, "SSL_VERIFY", True)
 
-        with patch("aiohttp.TCPConnector") as mock_connector_class:
+        with patch(
+            "aiperf.transports.aiohttp_client.PoolCheckingTCPConnector"
+        ) as mock_connector_class:
             mock_connector = Mock()
             mock_connector_class.return_value = mock_connector
 
