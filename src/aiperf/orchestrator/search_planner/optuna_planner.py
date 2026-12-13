@@ -128,6 +128,10 @@ class OptunaSearchPlanner(SearchPlanner):
     acquisition should pick ``--search-planner bayesian`` instead.
     """
 
+    # Version 1 checkpoints were written while the initial points were random
+    # draws; this planner now starts from a Sobol design and cannot replay them.
+    min_checkpoint_version = 2
+
     def __init__(
         self,
         base_config: BenchmarkConfig,

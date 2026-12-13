@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, ClassVar
 
 if TYPE_CHECKING:
     from aiperf.config.config import BenchmarkConfig
@@ -76,6 +76,14 @@ class SearchPlanner(ABC):
       - ``OptunaSearchPlanner`` (expert mode: Optuna TPE / GP / BoTorch backends)
       - ``MonotonicSLASearchPlanner`` (1D binary search on SLA boundary)
       - ``SmoothIsotonicSLAPlanner`` (1D PAVA + PCHIP isotonic regression)
+    """
+
+    min_checkpoint_version: ClassVar[int] = 1
+    """Oldest ``search_checkpoint.json`` version this planner can replay.
+
+    Raise it when the same config and seed start proposing different values,
+    so a restart rejects the older checkpoint with a clear error instead of a
+    value mismatch partway through the replay.
     """
 
     @abstractmethod

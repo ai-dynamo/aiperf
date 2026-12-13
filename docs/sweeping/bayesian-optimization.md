@@ -162,7 +162,7 @@ The first `--search-initial-points` iterations of the `bayesian` and `optuna` pl
 - **Any count works.** The planner draws the next power-of-two block of Sobol points and keeps the first `N`, so `N` does not have to be a power of two.
 - **Scale follows the prior.** A `log-uniform` dimension gets log-spaced points; a `uniform` one gets linearly spaced points. A `log-uniform` integer dimension needs a lower bound of at least 1.
 - **Narrow integer ranges repeat values.** Integer dimensions are rounded, so a range with fewer integers than initial points proposes some values more than once (8 points on `1,4:int` give each value twice).
-- **Seeded runs changed.** Earlier releases drew these points uniformly at random. A given seed now proposes different initial points, so a `search_history.json` from an earlier release does not match a rerun point for point, and a Kubernetes sweep upgraded in the middle of an adaptive search fails to restore the checkpoint its earlier release wrote.
+- **Seeded runs changed.** Earlier releases drew these points uniformly at random. A given seed now proposes different initial points, so a `search_history.json` from an earlier release does not match a rerun point for point. A Kubernetes sweep upgraded in the middle of an adaptive search stops at restart with an error saying its checkpoint predates the Sobol initial points; rerun the sweep from the start, or finish it on the earlier release.
 
 ### Objective semantics
 

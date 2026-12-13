@@ -91,8 +91,10 @@ async def _restore_adaptive_checkpoint(planner: Any) -> None:
     )
 
     checkpoint = await asyncio.to_thread(read_search_checkpoint, RESULTS_DIR)
-    if checkpoint:
-        restore_planner_history(planner, checkpoint)
+    if checkpoint.history:
+        restore_planner_history(
+            planner, checkpoint.history, checkpoint_version=checkpoint.version
+        )
 
 
 # K8s rejects CR patches > ~1 MiB with HTTP 413; the inline aggregate budget
