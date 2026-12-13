@@ -2747,7 +2747,7 @@ class CLIConfig(BaseConfig):
             gt=0,
             description="Additional agentic replay warmup duration in seconds. "
             "After the normal snapshot warmup drains, AIPerf continues the live "
-            "trajectories without recorded idle delays and with one-token outputs, "
+            "trajectories without recorded idle delays and with outputs capped at 10 tokens, "
             "then drains and resumes profiling from the resulting trajectory state "
             "using each live stream's full next-turn delay. Mutually exclusive "
             "with --warmup-requests-per-lane.",
@@ -3310,9 +3310,9 @@ class CLIConfig(BaseConfig):
         Field(
             repr=False,
             description=(
-                "Custom HTTP headers to include with server-metrics requests. "
+                "Custom HTTP headers for explicitly configured server-metrics URLs. "
                 "Specify as `Header:Value` pairs (e.g., "
-                "`--server-metrics-header Authorization:Bearer token`) or as a "
+                '`--server-metrics-header "Authorization:Bearer <token>"`) or as a '
                 "JSON string. Can be specified multiple times. These headers are "
                 "independent of inference request headers from `--header` / `-H`."
             ),

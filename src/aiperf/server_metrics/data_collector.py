@@ -154,9 +154,10 @@ class ServerMetricsDataCollector(BaseMetricsCollectorMixin[ServerMetricsRecord])
         2. Parses Prometheus-format data into ServerMetricsRecord objects
         3. Sends records via callback (via mixin's _send_records_via_callback)
 
-        On the first IncompatibleMetricsEndpointError (typical trigger:
-        TRT-LLM serves an iteration-stats JSON array at ``/metrics``), the
-        collector probes ``<base>/prometheus/metrics`` once. If that path
+        For requests without custom headers, on the first
+        IncompatibleMetricsEndpointError (typical trigger: TRT-LLM serves an
+        iteration-stats JSON array at ``/metrics``), the collector probes
+        ``<base>/prometheus/metrics`` once. If that path
         returns valid Prometheus exposition, the collector swaps its
         endpoint URL there and continues — the user gets metrics without
         having to manually move the URL. If the fallback also fails, the
@@ -187,12 +188,10 @@ class ServerMetricsDataCollector(BaseMetricsCollectorMixin[ServerMetricsRecord])
             await self._send_records_via_callback([record])
 
     def _should_probe_prometheus_fallback(self) -> bool:
-        """The fallback probe runs at most once and only when the active URL
-        ends with ``/metrics`` (so we have a deterministic alternate path to
-        try). URLs that already point at ``/prometheus/metrics`` or that use
-        a non-standard suffix are left untouched."""
+        """Probe the alternate path once for anonymous ``/metrics`` scrapes."""
         return (
-            not self._prometheus_fallback_attempted
+            not self._headers
+            and not self._prometheus_fallback_attempted
             and self._endpoint_url.endswith("/metrics")
             and not self._endpoint_url.endswith("/prometheus/metrics")
         )

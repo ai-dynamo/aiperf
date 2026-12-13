@@ -54,21 +54,14 @@ class MMVUDatasetLoader(BaseHFDatasetLoader):
     ) -> list[Conversation]:
         """Convert each MMVU row into a single-turn video Conversation."""
         dataset = data["dataset"]
-        conversations = []
         skipped = 0
-        max_conversations = self._max_conversations()
 
-        for row in dataset:
-            if (
-                max_conversations is not None
-                and len(conversations) >= max_conversations
-            ):
-                break
-
+        def convert_row(row: dict[str, Any]) -> Conversation | None:
+            nonlocal skipped
             prompt = self._format_prompt(row)
             if not prompt:
                 skipped += 1
-                continue
+                return None
 
             videos = self._extract_videos(row, self.video_column)
             if not videos:
@@ -76,19 +69,19 @@ class MMVUDatasetLoader(BaseHFDatasetLoader):
                     f"Row has no video in column '{self.video_column}' — skipping."
                 )
                 skipped += 1
-                continue
+                return None
 
-            conversations.append(
-                Conversation(
-                    session_id=self.session_id_generator.next(),
-                    turns=[
-                        Turn(
-                            texts=[Text(contents=[prompt])],
-                            videos=videos,
-                        )
-                    ],
-                )
+            return Conversation(
+                session_id=self.session_id_generator.next(),
+                turns=[
+                    Turn(
+                        texts=[Text(contents=[prompt])],
+                        videos=videos,
+                    )
+                ],
             )
+
+        conversations = await self._convert_dataset_rows(dataset, convert_row)
 
         if skipped > 0 and not conversations:
             self.warning(f"All {skipped} rows were skipped — no conversations loaded.")

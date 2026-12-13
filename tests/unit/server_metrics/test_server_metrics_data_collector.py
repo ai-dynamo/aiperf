@@ -787,6 +787,25 @@ class TestPrometheusFallbackProbe:
             assert mock_fetch.await_count == 1
         assert collector._prometheus_fallback_attempted is False
 
+    @pytest.mark.asyncio
+    async def test_no_prometheus_fallback_with_custom_headers(self) -> None:
+        collector = ServerMetricsDataCollector(
+            endpoint_url="https://metrics.example/metrics",
+            headers={"Authorization": "Bearer metrics-test-token"},
+        )
+
+        with (
+            patch.object(
+                collector,
+                "_fetch_metrics_text",
+                side_effect=IncompatibleMetricsEndpointError("invalid metrics"),
+            ) as fetch,
+            pytest.raises(IncompatibleMetricsEndpointError, match="invalid metrics"),
+        ):
+            await collector._collect_and_process_metrics()
+
+        fetch.assert_awaited_once()
+
 
 class TestAsyncLifecycle:
     """Test async lifecycle management."""

@@ -77,7 +77,7 @@ class TestServerMetricsManagerInitialization:
 
         assert manager._collectors == {}
         # Should include inference endpoint with /metrics appended
-        assert manager._server_metrics_endpoints == [
+        assert list(manager._server_metrics_endpoints) == [
             "http://localhost:8000/v1/chat/metrics"
         ]
         assert manager._collection_interval == 0.333  # SERVER_METRICS default (333ms)
@@ -93,8 +93,9 @@ class TestServerMetricsManagerInitialization:
         )
 
         # Should include inference port (localhost:8000) by default
-        assert len(manager._server_metrics_endpoints) == 1
-        assert "localhost:8000" in manager._server_metrics_endpoints[0]
+        assert list(manager._server_metrics_endpoints) == [
+            "http://localhost:8000/v1/chat/metrics"
+        ]
 
     def test_custom_server_metrics_urls_added(
         self,
@@ -235,18 +236,31 @@ class TestProfileConfigure:
             assert len(manager._collectors) > 0
 
     @pytest.mark.asyncio
-    async def test_configure_passes_server_metrics_headers_to_collector(self):
+    async def test_configure_passes_headers_only_to_explicit_metrics_endpoints(self):
         cfg = CLIConfig(
             model_names=["test-model"],
             endpoint_type=EndpointType.CHAT,
-            urls=["http://localhost:8000/v1/chat"],
+            urls=["http://inference:8000", "https://metrics.example"],
+            server_metrics=["https://metrics.example/metrics/"],
             server_metrics_headers=[("Authorization", "Bearer metrics-secret")],
         )
         manager = ServerMetricsManager(run=make_run_from_cli(cfg))
 
-        with patch(
-            "aiperf.server_metrics.manager.ServerMetricsDataCollector"
-        ) as mock_collector_class:
+        with (
+            patch(
+                "aiperf.server_metrics.manager.ServerMetricsDataCollector"
+            ) as mock_collector_class,
+            patch.object(
+                manager,
+                "_run_metrics_discovery",
+                new=AsyncMock(
+                    return_value=[
+                        "https://metrics.example/metrics",
+                        "http://discovered:9090/prometheus",
+                    ]
+                ),
+            ),
+        ):
             mock_collector = AsyncMock()
             mock_collector.is_url_reachable = AsyncMock(return_value=True)
             mock_collector_class.return_value = mock_collector
@@ -255,9 +269,17 @@ class TestProfileConfigure:
                 Command(cid="c-headers", cmd=CommandType.PROFILE_CONFIGURE)
             )
 
-            assert mock_collector_class.call_args.kwargs["headers"] == {
-                "Authorization": "Bearer metrics-secret"
-            }
+        assert [
+            (call.kwargs["endpoint_url"], call.kwargs["headers"])
+            for call in mock_collector_class.call_args_list
+        ] == [
+            ("http://inference:8000/metrics", None),
+            (
+                "https://metrics.example/metrics/",
+                {"Authorization": "Bearer metrics-secret"},
+            ),
+            ("http://discovered:9090/prometheus", None),
+        ]
 
     @pytest.mark.asyncio
     async def test_configure_with_unreachable_endpoints(
@@ -1976,13 +1998,10 @@ class TestKubernetesDiscoveryIntegration:
             await manager._merge_discovered_endpoints()
             await manager._merge_discovered_endpoints()
 
-        assert (
-            manager._server_metrics_endpoints.count("http://discovered:9090/vllm/stats")
-            == 1
-        )
-        assert "http://discovered:9090/vllm/stats/metrics" not in (
-            manager._server_metrics_endpoints
-        )
+        assert list(manager._server_metrics_endpoints) == [
+            "http://localhost:8000/v1/chat/metrics",
+            "http://discovered:9090/vllm/stats",
+        ]
         discover.assert_awaited()
 
     @pytest.mark.asyncio

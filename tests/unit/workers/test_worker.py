@@ -793,6 +793,29 @@ class TestRetrieveConversation:
         assert result == expected_conversation
         mock_fallback.assert_called_once_with("test-conv-123", sample_credit_context)
 
+    async def test_sessions_on_one_conversation_share_the_decoded_object(
+        self, mock_worker, sample_credit_context
+    ):
+        """The session path decodes a conversation once while a session holds it."""
+        mock_client = AsyncMock()
+        mock_client.get_conversation = AsyncMock(
+            side_effect=lambda conversation_id: Conversation(
+                session_id=conversation_id, turns=[]
+            )
+        )
+        mock_worker._dataset_client = mock_client
+        mock_worker._is_payload_bytes = False
+
+        first = await mock_worker._retrieve_conversation_for_session(
+            credit_context=sample_credit_context
+        )
+        second = await mock_worker._retrieve_conversation_for_session(
+            credit_context=sample_credit_context
+        )
+
+        assert second is first
+        mock_client.get_conversation.assert_called_once()
+
 
 @pytest.mark.asyncio
 class TestReleaseAndEvictForTerminal:

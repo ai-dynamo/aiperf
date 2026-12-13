@@ -676,6 +676,178 @@ class TestSendingCompleteSignals:
 
 
 # =============================================================================
+# Test: Paced Sends
+# =============================================================================
+
+
+async def _settle() -> None:
+    """Let a paced send task and its done callback run."""
+    for _ in range(4):
+        await asyncio.sleep(0)
+
+
+class TestPacedSends:
+    """With a send pacer the send runs in a task that waits for the pacer.
+
+    A turn that never reaches the router must give back its prefill slot and
+    tell the pacer; a credit that was handed off leaves both to its return.
+    """
+
+    @pytest.fixture
+    def pace(self, credit_issuer):
+        """Install a pacer that blocks until ``pace.gate`` is set."""
+        gate = asyncio.Event()
+
+        async def pacer(turn: TurnToSend) -> None:
+            await gate.wait()
+
+        on_unsent = MagicMock()
+        credit_issuer.set_send_pacer(pacer, on_unsent=on_unsent)
+        return MagicMock(gate=gate, on_unsent=on_unsent)
+
+    async def test_send_waits_for_the_pacer(
+        self, credit_issuer, mock_router, mock_concurrency, pace
+    ) -> None:
+        assert await credit_issuer.issue_credit(make_turn(turn_index=1)) is True
+        await _settle()
+        mock_router.send_credit.assert_not_awaited()
+
+        pace.gate.set()
+        await _settle()
+
+        mock_router.send_credit.assert_awaited_once()
+        # The credit was handed off: its return releases the slots.
+        mock_concurrency.release_prefill_slot.assert_not_called()
+        pace.on_unsent.assert_not_called()
+        assert credit_issuer._paced_sends == {}
+
+    @pytest.mark.parametrize("started", [False, True])
+    async def test_cancelled_send_gives_its_slots_back(
+        self, credit_issuer, mock_router, mock_concurrency, pace, started: bool
+    ) -> None:
+        turn = make_turn(turn_index=1)
+        await credit_issuer.issue_credit(turn)
+        if started:
+            await _settle()
+
+        assert credit_issuer.cancel_paced_sends() == 1
+        # The slots are back before the cancelled task has run.
+        mock_concurrency.release_prefill_slot.assert_called_once_with(
+            CreditPhase.PROFILING
+        )
+        pace.on_unsent.assert_called_once_with(turn)
+        assert credit_issuer.cancel_paced_sends() == 0
+
+        pace.gate.set()
+        await _settle()
+
+        mock_router.send_credit.assert_not_awaited()
+        mock_concurrency.release_prefill_slot.assert_called_once()
+        pace.on_unsent.assert_called_once()
+        assert credit_issuer._paced_sends == {}
+
+    @pytest.mark.parametrize("failing", ["pacer", "send"])
+    async def test_failed_send_fails_the_phase_and_gives_its_slots_back(
+        self,
+        credit_issuer,
+        mock_router,
+        mock_concurrency,
+        mock_progress,
+        monkeypatch: pytest.MonkeyPatch,
+        failing: str,
+    ) -> None:
+        logger = MagicMock()
+        monkeypatch.setattr("aiperf.credit.issuer._logger", logger)
+        on_unsent = MagicMock()
+        error = RuntimeError("No workers available for routing")
+        if failing == "pacer":
+            credit_issuer.set_send_pacer(
+                AsyncMock(side_effect=error), on_unsent=on_unsent
+            )
+        else:
+            credit_issuer.set_send_pacer(AsyncMock(), on_unsent=on_unsent)
+            mock_router.send_credit.side_effect = error
+        turn = make_turn(turn_index=1)
+
+        # The failure is in the task, so the caller still sees True.
+        assert await credit_issuer.issue_credit(turn) is True
+        await _settle()
+
+        logger.error.assert_called_once()
+        assert "No workers available" in logger.error.call_args.args[0]
+        # As with an inline send, the failure reaches the phase runner.
+        mock_progress.record_fatal_error.assert_called_once_with(error)
+        assert mock_progress.all_credits_sent_event.is_set()
+        mock_concurrency.release_prefill_slot.assert_called_once_with(
+            CreditPhase.PROFILING
+        )
+        on_unsent.assert_called_once_with(turn)
+
+    async def test_send_queued_when_issuing_stops_is_dropped(
+        self, credit_issuer, mock_router, mock_concurrency, pace
+    ) -> None:
+        turn = make_turn(turn_index=1)
+        await credit_issuer.issue_credit(turn)
+        await _settle()
+
+        credit_issuer.mark_sending_complete()
+        pace.gate.set()
+        await _settle()
+
+        mock_router.send_credit.assert_not_awaited()
+        mock_concurrency.release_prefill_slot.assert_called_once_with(
+            CreditPhase.PROFILING
+        )
+        pace.on_unsent.assert_called_once_with(turn)
+
+    async def test_failure_after_handoff_does_not_release_twice(
+        self,
+        credit_issuer,
+        mock_router,
+        mock_concurrency,
+        monkeypatch: pytest.MonkeyPatch,
+        pace,
+    ) -> None:
+        logger = MagicMock()
+        monkeypatch.setattr("aiperf.credit.issuer._logger", logger)
+        credit_issuer.replay_gate.observe_issued = AsyncMock(
+            side_effect=RuntimeError("after handoff")
+        )
+        pace.gate.set()
+
+        await credit_issuer.issue_credit(make_turn(turn_index=1))
+        await _settle()
+
+        mock_router.send_credit.assert_awaited_once()
+        logger.error.assert_called_once()
+        mock_concurrency.release_prefill_slot.assert_not_called()
+        pace.on_unsent.assert_not_called()
+
+    async def test_handed_off_send_is_not_cancelled(
+        self, credit_issuer, mock_router, mock_concurrency, pace
+    ) -> None:
+        handed_off = asyncio.Event()
+        finish = asyncio.Event()
+
+        async def observe_issued(credit) -> None:
+            handed_off.set()
+            await finish.wait()
+
+        credit_issuer.replay_gate.observe_issued = observe_issued
+        pace.gate.set()
+        await credit_issuer.issue_credit(make_turn(turn_index=1))
+        await asyncio.wait_for(handed_off.wait(), timeout=1.0)
+
+        assert credit_issuer.cancel_paced_sends() == 0
+        finish.set()
+        await _settle()
+
+        mock_concurrency.release_prefill_slot.assert_not_called()
+        pace.on_unsent.assert_not_called()
+        assert credit_issuer._paced_sends == {}
+
+
+# =============================================================================
 # Test: Cancellation Policy Integration
 # =============================================================================
 
@@ -880,28 +1052,72 @@ class TestConcurrencySlotContract:
 class TestIssuedAtTimestamp:
     """Tests for credit timestamp accuracy."""
 
-    async def test_issued_at_ns_is_recent(self, credit_issuer, mock_router):
-        """Issued timestamp should be very recent (within 1 second).
+    async def test_issued_at_ns_is_recent(
+        self, credit_issuer, mock_router, mock_lifecycle
+    ):
+        """Issued timestamp must be taken from the current clock at issue time.
 
         Production code derives ``issued_at_ns`` from the router's wall-clock
         anchor plus a monotonic delta. On Windows the two clocks can drift by a few
         microseconds, so allow a small slack window on either side instead
         of strict ``before <= ts <= after``.
+
+        The invariant asserted here is that the timestamp lands inside the
+        wall-clock bracket of the call that produced it: fresh within the
+        platform slack and not from the future. There is deliberately no
+        fixed bound on ``after - issued_at_ns``: that would assert the
+        test's own execution speed, which says nothing about freshness.
+
+        This real-clock smoke cannot fully reject a cached timestamp: on
+        Windows the 50 ms slack can still contain the previous call's
+        reading. The deterministic cached-timestamp guard is
+        ``test_issued_at_ns_uses_the_clock_at_each_issue`` below.
         """
         import sys
 
         slack_ns = 50_000_000 if sys.platform == "win32" else 0  # 50ms on Windows
-        before = time.time_ns()
-        turn = make_turn()
+        # Anchor the clock now: a wall-clock step after fixture setup would put
+        # issued_at_ns and the time.time_ns() bracket in different frames. A
+        # pause between the anchor's two reads moves every derived timestamp
+        # forward by up to anchor_error_ns, so the upper bound allows for it.
+        perf_anchor_ns = time.perf_counter_ns()
+        wall_anchor_ns = time.time_ns()
+        anchor_error_ns = time.perf_counter_ns() - perf_anchor_ns
+        mock_lifecycle._clock = MonotonicClock(perf_anchor_ns, wall_anchor_ns)
+        issued: list[int] = []
+        for _ in range(2):
+            before = time.time_ns()
+            await credit_issuer.issue_credit(make_turn())
+            after = time.time_ns()
+            sent_credit = mock_router.send_credit.call_args.kwargs["credit"]
+            assert (before - slack_ns) <= sent_credit.issued_at_ns
+            assert sent_credit.issued_at_ns <= after + slack_ns + anchor_error_ns
+            issued.append(sent_credit.issued_at_ns)
 
-        await credit_issuer.issue_credit(turn)
+        assert issued[1] >= issued[0]
 
-        after = time.time_ns()
-        sent_credit = mock_router.send_credit.call_args.kwargs["credit"]
+    async def test_issued_at_ns_uses_the_clock_at_each_issue(
+        self, credit_issuer, mock_router, mock_lifecycle
+    ):
+        """Each credit carries the clock value read during its own issue.
 
-        assert (before - slack_ns) <= sent_credit.issued_at_ns <= (after + slack_ns)
-        # Should be within 1 second
-        assert (after - sent_credit.issued_at_ns) < 1_000_000_000
+        Deterministic cached-timestamp regression guard: stub the lifecycle
+        clock with distinct per-call readings and require each issued credit
+        to carry exactly its own call's reading. Reusing an earlier reading
+        (cached across calls) fails here regardless of platform clock slack,
+        which the real-clock bracket test above cannot guarantee: with the
+        Windows slack window, a value cached from the immediately preceding
+        call could still land inside the next call's bracket.
+        """
+        readings = [1_700_000_000_000_000_000, 1_700_000_123_456_789_000]
+        mock_lifecycle.now_ns = MagicMock(side_effect=iter(readings))
+
+        for expected in readings:
+            await credit_issuer.issue_credit(make_turn())
+            sent_credit = mock_router.send_credit.call_args.kwargs["credit"]
+            assert sent_credit.issued_at_ns == expected
+
+        assert mock_lifecycle.now_ns.call_count == len(readings)
 
 
 # =============================================================================

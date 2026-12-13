@@ -267,8 +267,16 @@ server_metrics:
     X-Tenant: benchmark
 ```
 
-Headers apply to auto-discovery probes and every subsequent scrape. AIPerf
-redacts credential-bearing values in serialized run configuration and logs.
+Headers apply to reachability probes and scrapes for the URLs listed in
+`--server-metrics` or `server_metrics.urls`. Targets inferred from inference
+URLs or discovered through Kubernetes receive no custom headers. To
+authenticate a default `/metrics` endpoint, list its URL explicitly. When an
+automatically selected URL differs from an explicit URL only by its trailing
+slash, AIPerf uses the explicit URL and keeps its path as written.
+
+Requests with custom headers stay on their configured URL, so configure the
+final path if the endpoint redirects or requires `/prometheus/metrics`.
+AIPerf redacts credential-bearing values in serialized run configuration and logs.
 Use HTTPS endpoints for credential-bearing headers; HTTP sends those values in
 cleartext to the explicitly configured metrics endpoint.
 For Kubernetes runs, provide sensitive metrics headers through the

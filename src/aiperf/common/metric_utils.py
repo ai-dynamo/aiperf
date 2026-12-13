@@ -1,6 +1,7 @@
 # SPDX-FileCopyrightText: Copyright (c) 2025 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 
+from collections.abc import Iterable
 from urllib.parse import urlsplit, urlunsplit
 
 
@@ -55,3 +56,30 @@ def normalize_metrics_endpoint_url(
     if not path.endswith("/metrics"):
         path = f"{path}/metrics"
     return urlunsplit(parts._replace(path=path))
+
+
+def metrics_endpoint_key(url: str) -> str:
+    """Ignore trailing path slashes for deduplication, keeping the request URL intact."""
+    parts = urlsplit(url)
+    return urlunsplit(parts._replace(path=parts.path.rstrip("/")))
+
+
+def resolve_server_metrics_endpoints(
+    inference_urls: Iterable[str], explicit_urls: Iterable[str]
+) -> dict[str, bool]:
+    """Map scrape URLs to whether they were explicitly configured.
+
+    When URLs share a deduplication key, prefer the first explicit URL so its
+    original path and header configuration are used.
+    """
+    explicit_by_key: dict[str, str] = {}
+    for url in explicit_urls:
+        normalized = normalize_metrics_endpoint_url(url, preserve_explicit_path=True)
+        explicit_by_key.setdefault(metrics_endpoint_key(normalized), normalized)
+
+    urls_by_key = {
+        metrics_endpoint_key(url): url
+        for url in map(normalize_metrics_endpoint_url, inference_urls)
+    }
+    urls_by_key.update(explicit_by_key)
+    return {url: key in explicit_by_key for key, url in urls_by_key.items()}

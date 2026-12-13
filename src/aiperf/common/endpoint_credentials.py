@@ -418,7 +418,7 @@ def _missing_redacted_header_env_names(run: BenchmarkRun) -> list[str]:
     header_sources = (
         (endpoint.headers, AIPERF_INJECTED_HEADERS),
         (
-            getattr(run.cfg.server_metrics, "headers", {}),
+            run.cfg.server_metrics.headers,
             AIPERF_INJECTED_SERVER_METRICS_HEADERS,
         ),
     )

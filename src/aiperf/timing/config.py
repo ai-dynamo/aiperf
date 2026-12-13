@@ -722,7 +722,7 @@ def _agentic_warmup_grace_period(phase: PhaseConfig) -> float | None:
     cache-pressure warmup drain is bounded by the larger of the benchmark grace
     period (resolved onto the profiling phase's ``grace_period``) and a relaxed
     default of ``min(cache_warmup_duration, 300s)`` — long accelerated warmups
-    hold many in-flight one-token requests, so a 30s benchmark grace drains too
+    hold many in-flight short-output requests, so a 30s benchmark grace drains too
     aggressively. A plain snapshot warmup keeps the infinite barrier.
     """
     grace_period = getattr(phase, "agentic_warmup_grace_period", None)

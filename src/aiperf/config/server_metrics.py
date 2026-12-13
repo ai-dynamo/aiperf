@@ -153,7 +153,7 @@ class ServerMetricsConfig(BaseConfig):
             default_factory=dict,
             repr=False,
             description=(
-                "Custom HTTP headers to include in server-metrics requests. "
+                "Custom HTTP headers for the endpoints in server_metrics.urls. "
                 "Values support environment variable substitution. These headers "
                 "are independent of inference endpoint headers."
             ),
