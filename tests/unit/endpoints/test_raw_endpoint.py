@@ -103,3 +103,12 @@ class TestRawEndpointParseResponse:
         parsed = raw_endpoint.parse_response(response)
         assert parsed is not None
         assert parsed.data == TextResponseData(text="Hello")
+
+    def test_parse_response_non_sse_done_text_is_kept(
+        self, raw_endpoint: RawEndpoint
+    ) -> None:
+        """A non-streaming body that reads ``[DONE]`` is content, not a terminator."""
+        response = TextResponse(perf_ns=1, text="[DONE]")
+        parsed = raw_endpoint.parse_response(response)
+        assert parsed is not None
+        assert parsed.data == TextResponseData(text="[DONE]")

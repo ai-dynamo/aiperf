@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 from aiperf.common.exceptions import InvalidStateError
-from aiperf.common.models import Image, SSEMessage, Text, Turn
+from aiperf.common.models import Image, SSEMessage, Text, TextResponse, Turn
 from aiperf.common.models.record_models import TextResponseData
 from aiperf.endpoints.template_endpoint import TemplateEndpoint
 from aiperf.plugin import plugins
@@ -447,19 +447,32 @@ class TestTemplateEndpointParseResponse:
 
         assert parsed is None
 
-    def test_parse_response_sse_done_sentinel_returns_none(self, endpoint):
+    def test_parse_response_sse_done_sentinel_returns_none(
+        self, endpoint: TemplateEndpoint
+    ) -> None:
         """The SSE ``data: [DONE]`` terminator is not generated text."""
         response = SSEMessage.parse("data: [DONE]", perf_ns=1)
 
         assert endpoint.parse_response(response) is None
 
-    def test_parse_response_sse_plain_text_falls_back_to_text(self, endpoint):
+    def test_parse_response_sse_plain_text_falls_back_to_text(
+        self, endpoint: TemplateEndpoint
+    ) -> None:
         """Non-JSON SSE data other than the terminator is still returned as text."""
         response = SSEMessage.parse("data: Hello", perf_ns=1)
         parsed = endpoint.parse_response(response)
 
         assert parsed is not None
         assert parsed.data.text == "Hello"
+
+    def test_parse_response_non_sse_done_text_is_kept(
+        self, endpoint: TemplateEndpoint
+    ) -> None:
+        """A non-streaming body that reads ``[DONE]`` is content, not a terminator."""
+        parsed = endpoint.parse_response(TextResponse(perf_ns=1, text="[DONE]"))
+
+        assert parsed is not None
+        assert parsed.data.text == "[DONE]"
 
 
 def test_metadata():
