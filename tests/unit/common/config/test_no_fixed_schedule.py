@@ -5,9 +5,9 @@
 
 When a CLI invocation supplies a trace ``--custom-dataset-type`` whose
 first record carries a ``timestamp`` field, the CLI->YAML converter
-promotes the profiling phase to ``fixed_schedule`` and fills
-``phase.requests`` from the dataset record count. ``--no-fixed-schedule``
-suppresses the promotion.
+promotes the profiling phase to ``fixed_schedule``. The loaded dataset metadata
+determines the replay request count unless an explicit cap is supplied.
+``--no-fixed-schedule`` suppresses the promotion.
 """
 
 from __future__ import annotations
@@ -61,8 +61,7 @@ class TestTraceAutoPromotion:
         prof = build_profiling(cli)
 
         assert prof["type"] == PhaseType.FIXED_SCHEDULE
-        # records=3 -> requests autofills to 3
-        assert prof.get("requests") == 3
+        assert prof.get("requests") is None
 
     def test_no_fixed_schedule_flag_suppresses_promotion(self, tmp_path):
         """--no-fixed-schedule keeps the user-selected timing mode."""
@@ -124,8 +123,10 @@ class TestTraceAutoPromotion:
 
         assert prof["type"] != PhaseType.FIXED_SCHEDULE
 
-    def test_explicit_fixed_schedule_fills_requests_from_record_count(self, tmp_path):
-        """``--fixed-schedule`` alone fills phase.requests from the file."""
+    def test_explicit_fixed_schedule_defers_request_count_to_loaded_metadata(
+        self, tmp_path
+    ):
+        """Physical records can contain several turns or be filtered by the loader."""
         trace = _write_trace_file(
             tmp_path,
             [
@@ -145,10 +146,13 @@ class TestTraceAutoPromotion:
         prof = build_profiling(cli)
 
         assert prof["type"] == PhaseType.FIXED_SCHEDULE
-        assert prof.get("requests") == 5
+        assert prof.get("requests") is None
 
-    def test_explicit_request_count_overrides_autofill(self, tmp_path):
-        """When --request-count is explicit, it wins over the file count."""
+    @pytest.mark.parametrize("fixed_schedule", [False, True])
+    def test_fixed_schedule_preserves_explicit_request_cap(
+        self, tmp_path, fixed_schedule
+    ):
+        """Explicit caps survive both auto-promotion and --fixed-schedule."""
         trace = _write_trace_file(
             tmp_path,
             [{"timestamp": 0}, {"timestamp": 100}, {"timestamp": 200}],
@@ -156,7 +160,7 @@ class TestTraceAutoPromotion:
         cli = _make_cli(
             input_file=str(trace),
             custom_dataset_type="mooncake_trace",
-            fixed_schedule=True,
+            fixed_schedule=fixed_schedule,
             request_count=2,
         )
 

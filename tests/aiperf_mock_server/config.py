@@ -100,6 +100,16 @@ class MockServerConfig(BaseSettings):
         Parameter(name=("--workers", "-w")),
     ] = 1
 
+    timeout_keep_alive: Annotated[
+        int,
+        Field(
+            description="Seconds an idle keep-alive connection stays open before the "
+            "server closes it (uvicorn's timeout_keep_alive)",
+            ge=1,
+        ),
+        Parameter(name="--timeout-keep-alive"),
+    ] = 5
+
     ttft: Annotated[
         float,
         Field(description="Time to first token (ms)", ge=0.0),
@@ -433,6 +443,15 @@ class MockServerConfig(BaseSettings):
         bool,
         Field(description="Fast mode (zero latency for integration testing)"),
         Parameter(name=("--fast", "-f")),
+    ] = False
+
+    emit_empty_chat_content: Annotated[
+        bool,
+        Field(
+            description="Emit one explicit empty content chunk before streaming "
+            "Chat Completions output."
+        ),
+        Parameter(name="--emit-empty-chat-content"),
     ] = False
 
     anthropic_split_usage: Annotated[

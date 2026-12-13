@@ -12,7 +12,7 @@ import pytest
 from pytest import param
 from rich.console import Console
 
-from aiperf.cli_commands.plugins import plugins
+from aiperf.cli_commands.plugins import app, plugins
 from aiperf.plugin.cli import (
     _hint,
     _title,
@@ -437,7 +437,10 @@ class TestShowTypeDetails:
             make_plugin_entry(name="completions"),
         ]
 
-        show_type_details("endpoint", "nonexistent")
+        with pytest.raises(SystemExit) as exc_info:
+            show_type_details("endpoint", "nonexistent")
+
+        assert exc_info.value.code == 1
 
         call_args = str(mock_console.print.call_args_list[0])
         assert "Not found: endpoint:nonexistent" in call_args
@@ -483,7 +486,10 @@ class TestShowTypeDetails:
         mock_plugins.get_entry.side_effect = KeyError("Not found")
         mock_plugins.list_entries.return_value = []
 
-        show_type_details("endpoint", "nonexistent")
+        with pytest.raises(SystemExit) as exc_info:
+            show_type_details("endpoint", "nonexistent")
+
+        assert exc_info.value.code == 1
 
         assert_console_contains(mock_console, "Not found")
         assert_console_not_contains(mock_console, "Available:")
@@ -532,6 +538,26 @@ class TestRunValidate:
 
 class TestPluginsCliCommand:
     """Tests for plugins_cli_command() routing."""
+
+    def test_unknown_plugin_exits_one_with_available_types(
+        self, capture_console: tuple[Console, StringIO]
+    ) -> None:
+        """A missing plugin must fail for scripts while retaining the lookup hint."""
+        with pytest.raises(SystemExit) as exc_info:
+            app(["endpoint", "aip3817_missing_plugin"], result_action="return_value")
+
+        assert exc_info.value.code == 1
+        output = get_console_output(capture_console)
+        assert "Not found: endpoint:aip3817_missing_plugin" in output
+        assert "Available:" in output
+        assert "chat" in output
+
+    def test_registered_plugin_succeeds(
+        self, capture_console: tuple[Console, StringIO]
+    ) -> None:
+        app(["endpoint", "chat"], result_action="return_value")
+
+        assert "endpoint:chat" in get_console_output(capture_console)
 
     @pytest.mark.parametrize(
         ("category", "name", "all_plugins", "validate", "expected_call"),
@@ -626,3 +652,36 @@ class TestEdgeCases:
 
         output = get_console_output(capture_console)
         assert "API endpoints" in output
+
+
+# =============================================================================
+# Real descriptions render as text
+# =============================================================================
+
+
+class TestRegisteredDescriptionsRender:
+    """Descriptions are plain text: brackets in one must not be parsed as Rich markup."""
+
+    @pytest.fixture
+    def rendered(self) -> Generator[StringIO, None, None]:
+        out = StringIO()
+        with patch("aiperf.plugin.cli.console", Console(file=out, width=200)):
+            yield out
+
+    def test_every_registered_category_and_type_renders(
+        self, rendered: StringIO
+    ) -> None:
+        from aiperf.plugin import plugins as registry
+
+        show_packages_detailed()
+        show_categories_overview()
+        for category in registry.list_categories():
+            show_category_types(category)
+            for entry in registry.list_entries(category):
+                show_type_details(category, entry.name)
+
+    def test_bracketed_reference_syntax_prints_literally(
+        self, rendered: StringIO
+    ) -> None:
+        show_type_details("dataset_source_resolver", "hf")
+        assert "[@<rev>][/<path>]" in rendered.getvalue()

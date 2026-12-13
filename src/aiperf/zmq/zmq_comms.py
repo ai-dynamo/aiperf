@@ -17,6 +17,7 @@ from aiperf.common.singleton import Singleton
 from aiperf.config.comm import ZMQDualBindConfig, ZMQIPCConfig, ZMQTCPConfig
 from aiperf.plugin import plugins
 from aiperf.plugin.enums import PluginType
+from aiperf.zmq.inference_results_wire import WIRE_CODECS
 
 if TYPE_CHECKING:
     from aiperf.common.protocols import CommunicationClientProtocol
@@ -108,6 +109,12 @@ class BaseZMQCommunication(BaseCommunication, AIPerfLoggerMixin, ABC, Singleton)
             attach_lifecycle: Whether this communication layer should manage the client's lifecycle.
                 Pass False when the caller must own the client's start/stop ordering itself.
         """
+        # A channel's wire codec is a property of the channel, not of the caller:
+        # every PUSH and PULL client on it gets the same codec, so one socket can
+        # never carry two encodings.
+        wire_codec = WIRE_CODECS.get((client_type, address))
+        if wire_codec is not None:
+            kwargs = {**kwargs, **wire_codec}
         cache_kwargs = {
             **kwargs,
             "socket_ops": socket_ops,

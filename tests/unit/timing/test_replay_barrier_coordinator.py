@@ -3,7 +3,7 @@
 
 import asyncio
 import logging
-from unittest.mock import MagicMock
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from pytest import param
@@ -388,7 +388,16 @@ async def test_release_time_deferral_is_expected_not_refused_or_error(
 
 
 @pytest.mark.asyncio
-async def test_paused_releases_retain_ready_pending_for_phase_handoff() -> None:
+@pytest.mark.parametrize(
+    "pause_after_completion",
+    [
+        param(False, id="pause-before-completion"),
+        param(True, id="pause-after-completion-queued"),
+    ],
+)  # fmt: skip
+async def test_paused_releases_retain_ready_pending_for_phase_handoff(
+    pause_after_completion: bool,
+) -> None:
     coordinator = ReplayBarrierCoordinator(_metadata())
     coordinator.activate()
     issued: list[str] = []
@@ -398,15 +407,56 @@ async def test_paused_releases_retain_ready_pending_for_phase_handoff() -> None:
         pending_turn,
         lambda: _record_issue(issued, "d"),
     )
-    coordinator.pause_releases()
+    if not pause_after_completion:
+        coordinator.pause_releases()
 
     for name in "abc":
         coordinator.complete(_credit(name))
+    if pause_after_completion:
+        # Completion queued a release, but its task has not run yet.
+        coordinator.pause_releases()
+    assert coordinator.pending_turns_by_root() == {"root": (pending_turn,)}
     await asyncio.sleep(0)
 
     assert issued == []
     assert coordinator.pending_turns("root") == (pending_turn,)
     assert coordinator.pending_turns_by_root() == {"root": (pending_turn,)}
+
+
+@pytest.mark.asyncio
+async def test_cancel_before_queued_release_notifies_refusal_once() -> None:
+    coordinator = ReplayBarrierCoordinator(_metadata())
+    coordinator.activate()
+    issue = AsyncMock(return_value=ChildDispatchResult.ISSUED)
+    on_refused = AsyncMock()
+    await coordinator.submit(_turn("d"), issue, on_refused=on_refused)
+
+    for name in "abc":
+        coordinator.complete(_credit(name))
+    await coordinator.cancel_pending(notify_refused=True)
+    await asyncio.sleep(0)
+
+    issue.assert_not_awaited()
+    on_refused.assert_awaited_once_with()
+    assert coordinator.pending_turns_by_root() == {}
+
+
+@pytest.mark.asyncio
+async def test_complete_does_not_queue_duplicate_release_in_same_tick() -> None:
+    coordinator = ReplayBarrierCoordinator(_metadata())
+    coordinator.activate()
+    issue = AsyncMock(return_value=ChildDispatchResult.ISSUED)
+    await coordinator.submit(_turn("d"), issue)
+
+    for name in "abc":
+        coordinator.complete(_credit(name))
+    coordinator.complete(_credit("e"))
+    tasks = list(coordinator._dispatch_tasks)
+    assert len(tasks) == 1
+    await asyncio.gather(*tasks)
+
+    issue.assert_awaited_once_with()
+    assert coordinator.pending_turns_by_root() == {}
 
 
 @pytest.mark.asyncio
@@ -621,6 +671,31 @@ async def test_idle_watchdog_debug_logs_fire_that_advances_nothing(
         "Idle watchdog root=root: fired but advanced nothing, pending_timers=0"
     )
     assert coordinator._roots["root"].idle_cap_expired is True
+    await coordinator.cancel_pending(notify_refused=False)
+
+
+@pytest.mark.asyncio
+async def test_idle_cap_jump_logs_at_debug_not_info(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """A capped run jumps once per idle gap per trace; INFO would flood the log."""
+    caplog.set_level(logging.DEBUG, logger=replay_dependencies.__name__)
+    scheduler = MagicMock()
+    scheduler.cap_pending_delay_for_group.return_value = 4.5
+    coordinator = _watchdog_coordinator(scheduler)
+    coordinator.observe_idle_root("root")
+
+    coordinator._enforce_root_idle_cap("root")
+
+    jumps = [
+        record
+        for record in caplog.records
+        if record.getMessage().startswith("Per-trace idle cap advanced")
+    ]
+    assert [(r.levelno, r.getMessage()) for r in jumps] == [
+        (logging.DEBUG, "Per-trace idle cap advanced replay root root by 4.500s"),
+    ]
+    assert coordinator._root_idle_jumps == 1
     await coordinator.cancel_pending(notify_refused=False)
 
 

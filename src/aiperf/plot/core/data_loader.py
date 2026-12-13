@@ -19,6 +19,7 @@ import pandas as pd
 from pydantic import Field, ValidationError
 
 from aiperf.common.constants import STAT_KEYS
+from aiperf.common.finite import is_finite_value
 from aiperf.common.mixins import AIPerfLoggerMixin
 from aiperf.common.models import AIPerfBaseModel
 from aiperf.common.models.export_models import JsonMetricResult
@@ -1687,6 +1688,29 @@ class DataLoader(AIPerfLoggerMixin):
                 return names[0]
         return None
 
+    @staticmethod
+    def _resolve_request_count(
+        authored: int | None, aggregated: dict[str, Any]
+    ) -> int | None:
+        """Preserve authored bounds, otherwise use a finite observed total."""
+        if authored is not None:
+            return authored
+        metrics = aggregated.get("metrics")
+        if not isinstance(metrics, dict):
+            metrics = aggregated
+        counts = [
+            metric.avg if isinstance(metric, JsonMetricResult) else metric.get("avg")
+            for tag in ("request_count", "error_request_count")
+            if isinstance(metric := metrics.get(tag), JsonMetricResult | dict)
+        ]
+        observed = [
+            count
+            for count in counts
+            if isinstance(count, int | float) and is_finite_value(count) and count >= 0
+        ]
+        total = sum(observed) if observed else None
+        return int(total) if is_finite_value(total) else None
+
     def _extract_metadata(
         self,
         run_path: Path,
@@ -1724,6 +1748,10 @@ class DataLoader(AIPerfLoggerMixin):
 
             if "endpoint" in config and "type" in config["endpoint"]:
                 endpoint_type = config["endpoint"]["type"]
+
+        # Request counts in input_config describe an authored bound. Trace
+        # replay can omit that bound, so display the observed total instead.
+        request_count = self._resolve_request_count(request_count, aggregated)
 
         if aggregated:
             start_time = aggregated.get("start_time")
