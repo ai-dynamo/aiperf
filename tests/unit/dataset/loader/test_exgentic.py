@@ -679,3 +679,19 @@ def test_use_think_time_only_is_rejected(
 ) -> None:
     with pytest.raises(DatasetLoaderError, match="--use-think-time-only"):
         _delay_loader(loader_cls, use_think_time_only=True)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("loader_cls", _EXGENTIC_LOADERS)
+async def test_convert_to_conversations_capped_delays_logs_summary_per_load(
+    loader_cls: type[ExgenticDatasetLoader],
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    loader = _delay_loader(loader_cls, inter_turn_delay_cap_seconds=5.0)
+
+    for _ in range(2):
+        caplog.clear()
+        with caplog.at_level("INFO", logger="aiperf"):
+            await loader.convert_to_conversations({"dataset": [_idle_session_row()]})
+
+        assert any("Capped 1 inter-turn" in r.message for r in caplog.records)

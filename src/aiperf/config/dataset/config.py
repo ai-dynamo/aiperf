@@ -616,7 +616,7 @@ class FileDataset(SystemPromptMixin, EndOnTruncationMixin):
             "Compresses replay wall time against zero-latency mocks because the recorded `api_time` portion of "
             "each gap is dropped. Mirrors kv-cache-tester's default `--timing-strategy think-only`. Falls back to "
             "the full delta for turns whose recorded `think_time` is null. Mutually exclusive with "
-            "ignore_trace_delays. No effect on non-weka trace loaders.",
+            "ignore_trace_delays. Rejected by the Exgentic loaders; no effect on other non-weka trace loaders.",
         ),
     ]
 
