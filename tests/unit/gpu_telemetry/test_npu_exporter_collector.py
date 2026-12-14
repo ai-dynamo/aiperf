@@ -78,3 +78,70 @@ def test_chip_id_label_variant() -> None:
 
 def test_empty_body() -> None:
     assert _collector()._parse_metrics_to_records("") == []
+
+
+QUERY_PAYLOAD = """\
+{
+  "status": "success",
+  "data": {
+    "resultType": "vector",
+    "result": [
+      {"metric": {"__name__": "npu_chip_info_power", "kubernetes_node": "node1", "id": "0", "model_name": "950DT"}, "value": [1700000000, "400.5"]},
+      {"metric": {"__name__": "npu_chip_info_power", "kubernetes_node": "node1", "id": "1", "model_name": "950DT"}, "value": [1700000000, "401.5"]},
+      {"metric": {"__name__": "npu_chip_info_power", "kubernetes_node": "node2", "id": "0", "model_name": "950DT"}, "value": [1700000001, "500.5"]},
+      {"metric": {"__name__": "npu_chip_info_power", "kubernetes_node": "node2", "id": "1", "model_name": "950DT"}, "value": [1700000001, "501.5"]}
+    ]
+  }
+}
+"""
+
+
+def _query_collector(nodes: str = "node1,node2") -> NpuTelemetryCollector:
+    return NpuTelemetryCollector(
+        f"http://vmetrics/api/v1/query?nodes={nodes}&interval=60"
+    )
+
+
+def test_query_url_multi_node_records() -> None:
+    collector = _query_collector()
+
+    records = collector._parse_query_to_records(QUERY_PAYLOAD)
+
+    assert collector.collection_interval == pytest.approx(60.0)
+    assert len(records) == 4
+    assert [record.gpu_index for record in records] == [0, 1, 1000, 1001]
+    assert [record.gpu_uuid for record in records] == [
+        "node1/0",
+        "node1/1",
+        "node2/0",
+        "node2/1",
+    ]
+    assert [record.hostname for record in records] == [
+        "node1",
+        "node1",
+        "node2",
+        "node2",
+    ]
+    assert records[0].telemetry_data.ascend_power == pytest.approx(400.5)
+    assert records[2].telemetry_data.ascend_power == pytest.approx(500.5)
+
+
+def test_query_url_keeps_full_promql() -> None:
+    collector = NpuTelemetryCollector(
+        "http://vmetrics/api/v1/query?query=npu_chip_info_power%7Bkubernetes_node%3D%22node1%22%7D&interval=30"
+    )
+
+    assert collector.endpoint_url == (
+        "http://vmetrics/api/v1/query?"
+        "query=npu_chip_info_power%7Bkubernetes_node%3D%22node1%22%7D"
+    )
+    assert collector.collection_interval == pytest.approx(30.0)
+
+
+def test_query_url_requires_selector() -> None:
+    with pytest.raises(ValueError, match="query.*nodes"):
+        NpuTelemetryCollector("http://vmetrics/api/v1/query?interval=60")
+
+
+def test_query_url_invalid_json_is_skipped() -> None:
+    assert _query_collector()._parse_query_to_records("{not json") == []

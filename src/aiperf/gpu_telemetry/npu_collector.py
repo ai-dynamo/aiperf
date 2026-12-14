@@ -9,6 +9,19 @@ Prometheus contract srt-slurm consumes through its ``kind: custom`` GPU
 exporter configuration, so any exporter exposing the standard metric names
 works without code changes.
 
+The collector also accepts a Prometheus query endpoint (``/api/v1/query``).
+That mode is useful when the exporter is only reachable through a central
+Prometheus/vmetrics service. The query endpoint URL carries the selector, so
+the AgentX command line stays the same::
+
+    --gpu-telemetry npu \
+      'https://vmetrics.example/api/v1/query?nodes=node1,node2&interval=60'
+
+or, with a full PromQL expression::
+
+    --gpu-telemetry npu \
+      'https://vmetrics.example/api/v1/query?query=npu_chip_info_power%7Bkubernetes_node%3D~%22node1%7Cnode2%22%7D&interval=60'
+
 The NPU exporter reports **chip** power, not board or module power; the metric
 header in the energy dashboard says so explicitly. Energy is derived from
 ``ascend_power`` by the energy-efficiency analyzer when the exporter provides
@@ -17,7 +30,10 @@ no cumulative counter.
 
 from __future__ import annotations
 
+import asyncio
+import json
 import time
+from urllib.parse import parse_qs, urlencode, urlparse, urlunparse
 
 from prometheus_client.parser import text_string_to_metric_families
 
@@ -28,6 +44,10 @@ from aiperf.common.mixins import (
     TRecordCallback,
 )
 from aiperf.common.models import GpuMetadata, TelemetryMetrics, TelemetryRecord
+from aiperf.common.mixins.base_metrics_collector_mixin import (
+    FetchResult,
+    HttpTraceTiming,
+)
 from aiperf.gpu_telemetry.constants import (
     ASCEND_GPU_TELEMETRY_PLATFORM,
     ASCEND_TO_FIELD_MAPPING,
@@ -39,8 +59,10 @@ __all__ = ["NpuTelemetryCollector"]
 _INDEX_LABELS = ("id", "chip_id", "npu_id", "gpu")
 _IDENTITY_LABELS = ("device_id", "uuid", "serial_number", "serial")
 _MODEL_LABELS = ("model_name", "modelName", "chip_name")
-_HOSTNAME_LABELS = ("hostname", "Hostname")
+_HOSTNAME_LABELS = ("hostname", "Hostname", "kubernetes_node", "node")
 _DEVICE_LABELS = ("device",)
+_QUERY_PATH_SUFFIX = "/api/v1/query"
+_DEFAULT_QUERY_METRIC = "npu_chip_info_power"
 
 
 def _first_label(labels: dict[str, str], names: tuple[str, ...]) -> str | None:
@@ -51,13 +73,71 @@ def _first_label(labels: dict[str, str], names: tuple[str, ...]) -> str | None:
     return None
 
 
+def _is_prometheus_query_url(url: str) -> bool:
+    """Return True for a Prometheus HTTP API query endpoint."""
+    return urlparse(url).path.rstrip("/").endswith(_QUERY_PATH_SUFFIX)
+
+
+def _build_query_url(url: str) -> tuple[str, float | None]:
+    """Normalize a Prometheus query URL and return ``(url, interval_seconds)``.
+
+    Supported URL shapes:
+      * ``.../api/v1/query?query=<promql>&interval=60``
+      * ``.../api/v1/query?nodes=node1,node2&interval=60``
+      * ``.../api/v1/query?nodes=node1,node2&metric=npu_chip_info_power``
+
+    ``interval`` is consumed by the collector and stripped from the HTTP
+    request. ``query`` or ``nodes`` is required so the collector never
+    accidentally pulls every NPU in the fleet.
+    """
+    parsed = urlparse(url)
+    params = parse_qs(parsed.query)
+    query = (params.get("query") or [""])[0].strip()
+    if not query:
+        nodes_raw = params.get("nodes") or params.get("node") or []
+        nodes = [node.strip() for value in nodes_raw for node in value.split(",") if node.strip()]
+        if not nodes:
+            raise ValueError(
+                "Prometheus NPU query URL must include a 'query' or 'nodes' "
+                "selector so the run can be scoped to its NPU nodes"
+            )
+        metric = (params.get("metric") or [_DEFAULT_QUERY_METRIC])[0].strip()
+        if not metric:
+            metric = _DEFAULT_QUERY_METRIC
+        selector = "|".join(nodes)
+        query = f'{metric}{{kubernetes_node=~"{selector}"}}'
+
+    interval_raw = (params.get("interval") or [None])[0]
+    interval: float | None = None
+    if interval_raw not in (None, ""):
+        try:
+            interval = float(interval_raw)
+        except ValueError as exc:
+            raise ValueError(f"invalid interval in NPU query URL: {interval_raw!r}") from exc
+        if not 0.01 <= interval <= 300.0:
+            raise ValueError(f"interval in NPU query URL must be 0.01..300s: {interval}")
+
+    normalized = urlunparse(
+        (
+            parsed.scheme,
+            parsed.netloc,
+            parsed.path,
+            parsed.params,
+            urlencode({"query": query}),
+            parsed.fragment,
+        )
+    )
+    return normalized, interval
+
+
 class NpuTelemetryCollector(BaseMetricsCollectorMixin[TelemetryRecord]):
-    """Collects Ascend NPU metrics from a Prometheus exporter endpoint.
+    """Collects Ascend NPU metrics from an exporter or Prometheus query URL.
 
     Args:
-        npu_url: URL of the NPU exporter metrics endpoint
-            (e.g. ``http://node1:8082/metrics``).
-        collection_interval: Seconds between collections.
+        npu_url: NPU exporter ``/metrics`` URL or Prometheus ``/api/v1/query``
+            URL carrying a ``query``/``nodes`` selector.
+        collection_interval: Seconds between collections. A URL
+            ``interval=...`` parameter takes precedence.
         reachability_timeout: Timeout in seconds for reachability checks.
         record_callback: Optional async callback receiving records.
         error_callback: Optional async callback receiving collection errors.
@@ -78,6 +158,11 @@ class NpuTelemetryCollector(BaseMetricsCollectorMixin[TelemetryRecord]):
         error_callback: TErrorCallback | None = None,
         collector_id: str = "npu_telemetry_collector",
     ) -> None:
+        self._query_mode = _is_prometheus_query_url(npu_url)
+        if self._query_mode:
+            npu_url, url_interval = _build_query_url(npu_url)
+            if url_interval is not None:
+                collection_interval = url_interval
         super().__init__(
             endpoint_url=npu_url,
             collection_interval=collection_interval,
@@ -87,11 +172,52 @@ class NpuTelemetryCollector(BaseMetricsCollectorMixin[TelemetryRecord]):
             id=collector_id,
         )
 
+    async def _fetch_metrics_text(self) -> FetchResult:
+        """Fetch JSON from a Prometheus query endpoint.
+
+        The base implementation intentionally rejects ``application/json`` so a
+        ``/metrics`` parser does not loop on TRT-LLM-style payloads. Query mode
+        expects JSON, so bypass that content-type guard.
+        """
+        if not self._query_mode:
+            return await super()._fetch_metrics_text()
+
+        if self.stop_requested:
+            raise asyncio.CancelledError
+        session = self._session
+        if not session:
+            raise RuntimeError("HTTP session not initialized")
+        if session.closed:
+            raise asyncio.CancelledError
+
+        started = time.perf_counter_ns()
+        async with session.get(self._endpoint_url) as response:
+            response.raise_for_status()
+            text = await response.text()
+            content_type = response.headers.get("content-type")
+        timing = HttpTraceTiming(
+            start_perf_ns=started,
+            first_byte_perf_ns=started,
+            end_perf_ns=time.perf_counter_ns(),
+        )
+        response_hash = hash(text)
+        is_duplicate = response_hash == self._last_response_hash
+        self._last_response_hash = response_hash
+        return FetchResult(
+            text=text,
+            trace_timing=timing,
+            is_duplicate=is_duplicate,
+            content_type=content_type.lower() if content_type else None,
+        )
+
     async def _collect_and_process_metrics(self) -> None:
         fetch_result = await self._fetch_metrics_text()
         if fetch_result.is_duplicate:
             return
-        records = self._parse_metrics_to_records(fetch_result.text)
+        if self._query_mode:
+            records = self._parse_query_to_records(fetch_result.text or "")
+        else:
+            records = self._parse_metrics_to_records(fetch_result.text or "")
         await self._send_records_via_callback(records)
 
     def _parse_metrics_to_records(self, metrics_data: str) -> list[TelemetryRecord]:
@@ -146,6 +272,89 @@ class NpuTelemetryCollector(BaseMetricsCollectorMixin[TelemetryRecord]):
         except ValueError as exc:
             self.warning(f"Failed to parse NPU Prometheus metrics: {exc}")
             return []
+
+        records: list[TelemetryRecord] = []
+        for chip_index, metrics in samples.items():
+            if "ascend_power" not in metrics:
+                continue
+            records.append(
+                TelemetryRecord(
+                    timestamp_ns=timestamp_ns,
+                    telemetry_source_url=self.endpoint_url,
+                    **metadata[chip_index].model_dump(),
+                    telemetry_data=TelemetryMetrics(**metrics),
+                )
+            )
+        return records
+
+    def _parse_query_to_records(self, payload: str) -> list[TelemetryRecord]:
+        """Parse a Prometheus ``/api/v1/query`` JSON response into records.
+
+        Multi-node responses are keyed by ``kubernetes_node`` so different
+        nodes with the same chip ``id`` do not overwrite each other. The
+        synthetic ``gpu_index`` is offset per node; ``gpu_uuid`` retains the
+        real ``<node>/<chip-id>`` identity for reporting.
+        """
+        if not payload.strip():
+            return []
+        try:
+            data = json.loads(payload)
+        except ValueError as exc:
+            self.warning(f"Failed to parse NPU Prometheus query JSON: {exc}")
+            return []
+        if data.get("status") != "success":
+            self.warning(f"Prometheus NPU query failed: {data}")
+            return []
+        result = data.get("data", {}).get("result", [])
+        if not isinstance(result, list):
+            return []
+
+        timestamp_ns = time.time_ns()
+        samples: dict[int, dict[str, float]] = {}
+        metadata: dict[int, GpuMetadata] = {}
+        node_order: dict[str, int] = {}
+
+        for item in result:
+            if not isinstance(item, dict):
+                continue
+            metric = item.get("metric") or {}
+            metric_name = metric.get("__name__", "")
+            field_name = ASCEND_TO_FIELD_MAPPING.get(metric_name.removesuffix("_total"))
+            if field_name is None:
+                continue
+            raw_index = _first_label(metric, _INDEX_LABELS)
+            if raw_index is None:
+                continue
+            try:
+                chip_id = int(raw_index)
+            except ValueError:
+                continue
+            node = _first_label(metric, ("kubernetes_node", "node", "hostname", "Hostname")) or "unknown"
+            if node not in node_order:
+                node_order[node] = len(node_order)
+            chip_index = node_order[node] * 1000 + chip_id
+
+            value = item.get("value") or []
+            try:
+                raw_value = float(value[1])
+                source_ts = float(value[0])
+            except (TypeError, ValueError, IndexError):
+                continue
+            if raw_value != raw_value or raw_value in (float("inf"), float("-inf")):
+                continue
+            if source_ts > 0:
+                timestamp_ns = max(timestamp_ns, int(source_ts * 1e9))
+
+            if chip_index not in metadata:
+                metadata[chip_index] = GpuMetadata(
+                    gpu_index=chip_index,
+                    gpu_uuid=f"{node}/{raw_index}",
+                    gpu_model_name=_first_label(metric, _MODEL_LABELS) or "Ascend NPU",
+                    device=f"npu{chip_index}",
+                    hostname=node,
+                    platform=ASCEND_GPU_TELEMETRY_PLATFORM,
+                )
+            samples.setdefault(chip_index, {})[field_name] = raw_value
 
         records: list[TelemetryRecord] = []
         for chip_index, metrics in samples.items():

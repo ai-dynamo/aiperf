@@ -37,6 +37,23 @@ It scrapes `npu_chip_info_power`, `npu_chip_info_temperature` and `npu_chip_info
 
 For hosts without a Prometheus exporter, the local `npu-smi` fallback is available as `--gpu-telemetry npusmi` (requires the Ascend driver's `npu-smi` on `PATH`).
 
+#### Querying a central Prometheus/vmetrics service
+
+When the per-node exporter is only reachable from inside the NPU node, the same collector can query a central Prometheus-compatible endpoint. Pass the query endpoint URL and let the URL carry the node selector:
+
+```bash
+aiperf profile --model MODEL ... \
+  --gpu-telemetry npu \
+  'https://vmetrics.example/api/v1/query?nodes=node1,node2&interval=60'
+```
+
+`nodes` is a comma-separated `kubernetes_node` list; the collector builds
+`npu_chip_info_power{kubernetes_node=~"node1|node2"}`. You can also pass a full
+PromQL expression with `query=...`. `interval` overrides the collection cadence
+for that endpoint (useful for 1-minute sources); omit it to use
+`AIPERF_GPU_COLLECTION_INTERVAL`. Multi-node responses are keyed by
+`<node>/<chip-id>`, so duplicate chip indexes across nodes do not collide.
+
 ## Prerequisites
 
 - NVIDIA GPU with CUDA support, **or** AMD GPU with ROCm 6.x/7.x
