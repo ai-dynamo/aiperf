@@ -3,7 +3,9 @@
 
 import base64
 import json
+from collections.abc import Callable
 
+import orjson
 import pytest
 from pytest import param
 
@@ -1278,13 +1280,16 @@ def test_single_turn_loader_system_and_user_raw_messages_become_one_turn(
     assert turn.raw_messages[1]["content"] == "Hello"
 
 
-class TestSingleTurnFixedScheduleOffsets:
-    """The fixed-schedule offset window applies to single_turn records."""
+LoaderFactory = Callable[[str, int | None, int | None], SingleTurnDatasetLoader]
 
-    TIMESTAMPS = (0, 100, 200, 300, 400)
 
-    @staticmethod
-    def make_loader(filename: str, start: int | None, end: int | None):
+@pytest.fixture
+def make_offset_loader() -> LoaderFactory:
+    """Build a single_turn loader for a fixed-schedule run with an offset window."""
+
+    def _make(
+        filename: str, start: int | None, end: int | None
+    ) -> SingleTurnDatasetLoader:
         cli_config = CLIConfig(
             model_names=["test-model"],
             file=filename,
@@ -1296,13 +1301,22 @@ class TestSingleTurnFixedScheduleOffsets:
             filename=filename, run=make_run_from_cli(cli_config)
         )
 
-    def write_records(self, create_jsonl_file) -> str:
-        return create_jsonl_file(
-            [
-                json.dumps({"timestamp": t, "text": f"question {i}"})
-                for i, t in enumerate(self.TIMESTAMPS)
-            ]
-        )
+    return _make
+
+
+@pytest.fixture
+def timestamped_records_file(create_jsonl_file: Callable[[list[str]], str]) -> str:
+    """A single_turn file with records at 0, 100, 200, 300 and 400 ms."""
+    return create_jsonl_file(
+        [
+            orjson.dumps({"timestamp": t, "text": f"question {i}"}).decode()
+            for i, t in enumerate((0, 100, 200, 300, 400))
+        ]
+    )
+
+
+class TestSingleTurnFixedScheduleOffsets:
+    """The fixed-schedule offset window applies to single_turn records."""
 
     @pytest.mark.parametrize(
         "start,end,expected",
@@ -1313,9 +1327,14 @@ class TestSingleTurnFixedScheduleOffsets:
         ],
     )  # fmt: skip
     def test_load_dataset_offsets_keep_only_window(
-        self, create_jsonl_file, start, end, expected
-    ):
-        loader = self.make_loader(self.write_records(create_jsonl_file), start, end)
+        self,
+        make_offset_loader: LoaderFactory,
+        timestamped_records_file: str,
+        start: int | None,
+        end: int | None,
+        expected: list[int],
+    ) -> None:
+        loader = make_offset_loader(timestamped_records_file, start, end)
 
         dataset = loader.load_dataset()
 
@@ -1323,8 +1342,10 @@ class TestSingleTurnFixedScheduleOffsets:
         assert kept == expected
 
     def test_load_dataset_offsets_keep_records_without_timestamp(
-        self, create_jsonl_file
-    ):
+        self,
+        make_offset_loader: LoaderFactory,
+        create_jsonl_file: Callable[[list[str]], str],
+    ) -> None:
         filename = create_jsonl_file(
             [
                 '{"timestamp": 0, "text": "before the window"}',
@@ -1332,15 +1353,17 @@ class TestSingleTurnFixedScheduleOffsets:
                 '{"timestamp": 150, "text": "inside the window"}',
             ]
         )
-        loader = self.make_loader(filename, 100, 200)
+        loader = make_offset_loader(filename, 100, 200)
 
         dataset = loader.load_dataset()
 
         texts = sorted(t.text for turns in dataset.values() for t in turns)
         assert texts == ["inside the window", "no timestamp"]
 
-    def test_load_dataset_offsets_filter_everything_raises(self, create_jsonl_file):
-        loader = self.make_loader(self.write_records(create_jsonl_file), 1000, 2000)
+    def test_load_dataset_offsets_filter_everything_raises(
+        self, make_offset_loader: LoaderFactory, timestamped_records_file: str
+    ) -> None:
+        loader = make_offset_loader(timestamped_records_file, 1000, 2000)
 
         with pytest.raises(ValueError, match="5 outside the fixed-schedule offset"):
             loader.load_dataset()
