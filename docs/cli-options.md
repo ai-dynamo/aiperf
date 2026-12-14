@@ -912,9 +912,20 @@ Source corpus for synthetic prompt text generation. 'sonnet' uses Shakespeare so
 
 #### `--cache-bust` `<str>`
 
-Where (and how) to inject a cache-bust marker. Two families: (1) RID targets (system_prefix, system_suffix, first_turn_prefix, first_turn_suffix) — inject a per-trajectory unique SHA-256 digest marker that is identical across warmup and profiling, so warmup KV-cache work transfers to profiling while preventing cross-trajectory cache sharing. Prefix variants prepend at token 0; suffix variants append after existing content. (2) Warmup-isolation targets (warmup_isolation_system, warmup_isolation_first_turn) — inject a constant '[warmup]' marker only during the WARMUP phase; profiling sees no marker (fully cold start or system-pre-warmed). Incompatible with agentic_replay timing mode. 'none' disables the feature (default). See [cache-bust.md](reference/cache-bust.md) for detailed semantics, trade-offs, and examples.
+Where (and how) to inject a cache-bust marker. Two families: (1) RID targets (system_prefix, system_suffix, first_turn_prefix, first_turn_suffix) — inject a per-trajectory unique SHA-256 digest marker that is identical across warmup and profiling, so warmup KV-cache work transfers to profiling while preventing cross-trajectory cache sharing (under the default --cache-bust-scope play; see that flag for run scope). Prefix variants prepend at token 0; suffix variants append after existing content. (2) Warmup-isolation targets (warmup_isolation_system, warmup_isolation_first_turn) — inject a constant '[warmup]' marker only during the WARMUP phase; profiling sees no marker (fully cold start or system-pre-warmed). Incompatible with agentic_replay timing mode. 'none' disables the feature (default). See [cache-bust.md](reference/cache-bust.md) for detailed semantics, trade-offs, and examples.
 <br/>_Choices: [`none`, `system_prefix`, `system_suffix`, `first_turn_prefix`, `first_turn_suffix`, `warmup_isolation_system`, `warmup_isolation_first_turn`]_
 <br/>_Default: `none`_
+
+#### `--cache-bust-scope` `<str>`
+
+What a RID --cache-bust marker hashes; the target still picks where it goes. 'play' (default): one marker per play of a conversation, so no two plays share cache after the marker. 'run': one marker per play index per run, so each conversation's n-th play in a run shares a marker, a replayed conversation always gets a new one, and every run draws new markers. Requires a RID --cache-bust target; rejected with the random_pool dataset type. See [cache-bust.md](reference/cache-bust.md).
+
+**Choices:**
+
+| | | |
+|-------|:-------:|-------------|
+| `play` | _default_ | One marker per play of a conversation (default); no two plays share it. |
+| `run` |  | One marker per play index per run: every conversation's n-th play in a run shares a marker, and each run draws new markers. |
 
 #### `--cache-bust-media-uuids`
 
@@ -2593,9 +2604,20 @@ Source corpus for synthetic prompt text generation. 'sonnet' uses Shakespeare so
 
 #### `--cache-bust` `<str>`
 
-Where (and how) to inject a cache-bust marker. Two families: (1) RID targets (system_prefix, system_suffix, first_turn_prefix, first_turn_suffix) — inject a per-trajectory unique SHA-256 digest marker that is identical across warmup and profiling, so warmup KV-cache work transfers to profiling while preventing cross-trajectory cache sharing. Prefix variants prepend at token 0; suffix variants append after existing content. (2) Warmup-isolation targets (warmup_isolation_system, warmup_isolation_first_turn) — inject a constant '[warmup]' marker only during the WARMUP phase; profiling sees no marker (fully cold start or system-pre-warmed). Incompatible with agentic_replay timing mode. 'none' disables the feature (default). See [cache-bust.md](reference/cache-bust.md) for detailed semantics, trade-offs, and examples.
+Where (and how) to inject a cache-bust marker. Two families: (1) RID targets (system_prefix, system_suffix, first_turn_prefix, first_turn_suffix) — inject a per-trajectory unique SHA-256 digest marker that is identical across warmup and profiling, so warmup KV-cache work transfers to profiling while preventing cross-trajectory cache sharing (under the default --cache-bust-scope play; see that flag for run scope). Prefix variants prepend at token 0; suffix variants append after existing content. (2) Warmup-isolation targets (warmup_isolation_system, warmup_isolation_first_turn) — inject a constant '[warmup]' marker only during the WARMUP phase; profiling sees no marker (fully cold start or system-pre-warmed). Incompatible with agentic_replay timing mode. 'none' disables the feature (default). See [cache-bust.md](reference/cache-bust.md) for detailed semantics, trade-offs, and examples.
 <br/>_Choices: [`none`, `system_prefix`, `system_suffix`, `first_turn_prefix`, `first_turn_suffix`, `warmup_isolation_system`, `warmup_isolation_first_turn`]_
 <br/>_Default: `none`_
+
+#### `--cache-bust-scope` `<str>`
+
+What a RID --cache-bust marker hashes; the target still picks where it goes. 'play' (default): one marker per play of a conversation, so no two plays share cache after the marker. 'run': one marker per play index per run, so each conversation's n-th play in a run shares a marker, a replayed conversation always gets a new one, and every run draws new markers. Requires a RID --cache-bust target; rejected with the random_pool dataset type. See [cache-bust.md](reference/cache-bust.md).
+
+**Choices:**
+
+| | | |
+|-------|:-------:|-------------|
+| `play` | _default_ | One marker per play of a conversation (default); no two plays share it. |
+| `run` |  | One marker per play index per run: every conversation's n-th play in a run shares a marker, and each run draws new markers. |
 
 #### `--cache-bust-media-uuids`
 
@@ -4269,9 +4291,20 @@ Source corpus for synthetic prompt text generation. 'sonnet' uses Shakespeare so
 
 #### `--cache-bust` `<str>`
 
-Where (and how) to inject a cache-bust marker. Two families: (1) RID targets (system_prefix, system_suffix, first_turn_prefix, first_turn_suffix) — inject a per-trajectory unique SHA-256 digest marker that is identical across warmup and profiling, so warmup KV-cache work transfers to profiling while preventing cross-trajectory cache sharing. Prefix variants prepend at token 0; suffix variants append after existing content. (2) Warmup-isolation targets (warmup_isolation_system, warmup_isolation_first_turn) — inject a constant '[warmup]' marker only during the WARMUP phase; profiling sees no marker (fully cold start or system-pre-warmed). Incompatible with agentic_replay timing mode. 'none' disables the feature (default). See [cache-bust.md](reference/cache-bust.md) for detailed semantics, trade-offs, and examples.
+Where (and how) to inject a cache-bust marker. Two families: (1) RID targets (system_prefix, system_suffix, first_turn_prefix, first_turn_suffix) — inject a per-trajectory unique SHA-256 digest marker that is identical across warmup and profiling, so warmup KV-cache work transfers to profiling while preventing cross-trajectory cache sharing (under the default --cache-bust-scope play; see that flag for run scope). Prefix variants prepend at token 0; suffix variants append after existing content. (2) Warmup-isolation targets (warmup_isolation_system, warmup_isolation_first_turn) — inject a constant '[warmup]' marker only during the WARMUP phase; profiling sees no marker (fully cold start or system-pre-warmed). Incompatible with agentic_replay timing mode. 'none' disables the feature (default). See [cache-bust.md](reference/cache-bust.md) for detailed semantics, trade-offs, and examples.
 <br/>_Choices: [`none`, `system_prefix`, `system_suffix`, `first_turn_prefix`, `first_turn_suffix`, `warmup_isolation_system`, `warmup_isolation_first_turn`]_
 <br/>_Default: `none`_
+
+#### `--cache-bust-scope` `<str>`
+
+What a RID --cache-bust marker hashes; the target still picks where it goes. 'play' (default): one marker per play of a conversation, so no two plays share cache after the marker. 'run': one marker per play index per run, so each conversation's n-th play in a run shares a marker, a replayed conversation always gets a new one, and every run draws new markers. Requires a RID --cache-bust target; rejected with the random_pool dataset type. See [cache-bust.md](reference/cache-bust.md).
+
+**Choices:**
+
+| | | |
+|-------|:-------:|-------------|
+| `play` | _default_ | One marker per play of a conversation (default); no two plays share it. |
+| `run` |  | One marker per play index per run: every conversation's n-th play in a run shares a marker, and each run draws new markers. |
 
 #### `--cache-bust-media-uuids`
 
@@ -6452,9 +6485,20 @@ Source corpus for synthetic prompt text generation. 'sonnet' uses Shakespeare so
 
 #### `--cache-bust` `<str>`
 
-Where (and how) to inject a cache-bust marker. Two families: (1) RID targets (system_prefix, system_suffix, first_turn_prefix, first_turn_suffix) — inject a per-trajectory unique SHA-256 digest marker that is identical across warmup and profiling, so warmup KV-cache work transfers to profiling while preventing cross-trajectory cache sharing. Prefix variants prepend at token 0; suffix variants append after existing content. (2) Warmup-isolation targets (warmup_isolation_system, warmup_isolation_first_turn) — inject a constant '[warmup]' marker only during the WARMUP phase; profiling sees no marker (fully cold start or system-pre-warmed). Incompatible with agentic_replay timing mode. 'none' disables the feature (default). See [cache-bust.md](reference/cache-bust.md) for detailed semantics, trade-offs, and examples.
+Where (and how) to inject a cache-bust marker. Two families: (1) RID targets (system_prefix, system_suffix, first_turn_prefix, first_turn_suffix) — inject a per-trajectory unique SHA-256 digest marker that is identical across warmup and profiling, so warmup KV-cache work transfers to profiling while preventing cross-trajectory cache sharing (under the default --cache-bust-scope play; see that flag for run scope). Prefix variants prepend at token 0; suffix variants append after existing content. (2) Warmup-isolation targets (warmup_isolation_system, warmup_isolation_first_turn) — inject a constant '[warmup]' marker only during the WARMUP phase; profiling sees no marker (fully cold start or system-pre-warmed). Incompatible with agentic_replay timing mode. 'none' disables the feature (default). See [cache-bust.md](reference/cache-bust.md) for detailed semantics, trade-offs, and examples.
 <br/>_Choices: [`none`, `system_prefix`, `system_suffix`, `first_turn_prefix`, `first_turn_suffix`, `warmup_isolation_system`, `warmup_isolation_first_turn`]_
 <br/>_Default: `none`_
+
+#### `--cache-bust-scope` `<str>`
+
+What a RID --cache-bust marker hashes; the target still picks where it goes. 'play' (default): one marker per play of a conversation, so no two plays share cache after the marker. 'run': one marker per play index per run, so each conversation's n-th play in a run shares a marker, a replayed conversation always gets a new one, and every run draws new markers. Requires a RID --cache-bust target; rejected with the random_pool dataset type. See [cache-bust.md](reference/cache-bust.md).
+
+**Choices:**
+
+| | | |
+|-------|:-------:|-------------|
+| `play` | _default_ | One marker per play of a conversation (default); no two plays share it. |
+| `run` |  | One marker per play index per run: every conversation's n-th play in a run shares a marker, and each run draws new markers. |
 
 #### `--cache-bust-media-uuids`
 

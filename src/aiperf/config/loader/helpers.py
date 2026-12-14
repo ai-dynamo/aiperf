@@ -18,6 +18,7 @@ from aiperf.config.comm.build import build_comm_config
 if TYPE_CHECKING:
     from aiperf.common.enums import (
         AIPerfLogLevel,
+        CacheBustScope,
         CacheBustTarget,
         GPUTelemetryMode,
         PromptCorpus,
@@ -93,6 +94,13 @@ class BenchmarkHelpersMixin:
 
         cache_bust = self._get_cache_bust_config()
         return cache_bust.target if cache_bust is not None else CacheBustTarget.NONE
+
+    def get_cache_bust_scope(self) -> CacheBustScope:
+        """Scope of the block :meth:`get_cache_bust_target` reads (PLAY when absent)."""
+        from aiperf.common.enums import CacheBustScope
+
+        cache_bust = self._get_cache_bust_config()
+        return cache_bust.scope if cache_bust is not None else CacheBustScope.PLAY
 
     def is_cache_bust_media_uuids_enabled(self) -> bool:
         """Whether ``media_uuids`` is set in the block :meth:`get_cache_bust_target` reads."""

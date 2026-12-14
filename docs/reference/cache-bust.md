@@ -66,7 +66,9 @@ per-trajectory unique marker derived from a SHA-256 digest of the benchmark ID, 
 trajectory index, and base trace ID. The same trajectory always receives the same digest — across
 warmup and profiling — so warmup KV-cache work transfers to profiling for that trajectory.
 Different trajectories (different lanes or recycle passes) receive distinct digests, preventing
-cross-trajectory cache sharing.
+cross-trajectory cache sharing. This is the default `play` scope; see
+[Scope](#scope-which-plays-share-a-marker) for `run`, where plays with the same play index share a
+marker.
 
 The marker format is `[rid:<12-hex-chars>]`. Prefix variants append `\n\n` after the marker;
 suffix variants prepend `\n\n` before it.
@@ -153,6 +155,94 @@ cache_bust:
 All turns of a trajectory share the digest. Media without a `uuid` is unchanged. A uuid-only
 reference (no media data) also gets the suffix, so it misses unless the same play sent the media
 earlier, for example when `agentic_replay` starts a play mid-trajectory.
+
+## Scope: which plays share a marker
+
+`cache_bust.scope` (CLI: `--cache-bust-scope`) picks what a RID marker hashes. The target still
+picks where the marker goes. `run` needs a RID target; with any other target the run fails at
+startup.
+
+| Scope | Digest input | Which plays share a marker |
+|---|---|---|
+| `play` (default) | benchmark ID, recycle pass, trajectory index, base trace ID | None. Each play of each conversation gets its own marker. |
+| `run` | a key drawn once per run, and the conversation's play index | Every conversation's n-th play in the run. A new run draws new markers. |
+
+A conversation's **play index** counts how many times it has started in this run: 0 for its first
+play, 1 for its second. The count covers every phase, so a conversation that warmup played and
+profiling plays again is at index 1.
+
+```mermaid
+flowchart LR
+    subgraph p0["play index 0: one marker"]
+        A0["A, first play"]
+        B0["B, first play"]
+        C0["C, first play"]
+    end
+    subgraph p1["play index 1: another marker"]
+        A1["A, second play"]
+        B1["B, second play"]
+    end
+    A0 --> A1
+    B0 --> B1
+```
+
+```yaml
+cache_bust:
+  target: system_prefix
+  scope: run
+```
+
+```bash
+aiperf profile --cache-bust system_prefix --cache-bust-scope run ...
+```
+
+Under `run`:
+
+- **Same index, shared cache.** Sessions with the same play index share the server's prefix cache
+  wherever their content after the marker matches, such as common instructions.
+- **A replay never hits its own earlier cache.** The dataset wrapping, two agentic lanes playing
+  one trace, a recycled lane, a second fixed-schedule phase: each is a new play index and a new
+  marker.
+- **Nothing after the marker carries across runs.** Content before the marker is the same in every
+  run and can hit cache an earlier run left on the server.
+- **One session keeps one marker.** A session, or an agentic trajectory tree with its subagents,
+  that continues from warmup into profiling keeps its marker.
+
+### Choosing a target under `run`
+
+| Question | `first_turn_prefix` + `run` | `system_prefix` + `run` |
+|---|---|---|
+| What an earlier run can warm | The system prompt (and tools, where the server renders them before the first user turn), if the server kept them. | Nothing AIPerf marks. |
+| A run's first requests | May or may not hit the system prompt, depending on what ran before. | Cold from the marker on; warmup can prime them. |
+| Run-to-run comparability | Lower: results depend on the server's history. | Higher: every run starts from the same state. |
+| Models | A long-lived server whose system prompt stays hot. | A fresh deployment. |
+
+Use `system_prefix` with `run` for benchmarks you compare across runs. AIPerf sends tools as a
+separate request field and never marks them; where they land in the token stream is the server's
+chat template's choice. With the suffix targets the marker sits at the end of the system prompt or
+first user turn, so everything before it is shared across runs.
+
+### Costs and limits of `run`
+
+- **Each play index pays one cold prefill.** Sessions share cache only within a play index, so each
+  further pass over the dataset, and each further agentic lane replaying a trace, prefills the
+  shared content after the marker again. Sessions of one index that start together may each
+  prefill before the first one's cache is usable. A session the load generator draws ahead of
+  time but never sends still uses up an index.
+- **Warmup primes only what it did not play.** If warmup plays the whole dataset, profiling's first
+  pass is all play index 1, which warmup never touched; only content before the marker is warm.
+- **Plays are told apart by conversation ID, not by content.** A file that holds the same
+  conversation twice under two IDs replays it under one marker. The `random_pool` dataset type
+  builds conversations by drawing pool entries with replacement, so the run rejects it with
+  `scope: run`; use `single_turn`. Synthetic prompts and `hash_ids` traces can share blocks between
+  conversations by design; that overlap is part of the workload.
+- **A DAG `SPAWN` child counts its own plays.** Several parents can spawn the same child
+  conversation, so under `run` each start of the child takes the child's next play index instead
+  of its parent's marker. A child whose index differs from its parent's shares nothing with the
+  parent after the marker. `FORK` children continue the parent's history, and agentic subagents
+  keep sharing their tree's marker.
+- **The AgentX scenarios reject `scope: run`** unless `--unsafe-override` is set: they pin
+  `first_turn_prefix` so that no play warms another play's boilerplate.
 
 ## Warmup-Isolation Targets
 

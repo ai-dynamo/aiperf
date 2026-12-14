@@ -461,6 +461,36 @@ def test_explicit_cache_bust_none_raises() -> None:
     assert "cache_bust" in str(exc.value).lower()
 
 
+def _run_scope_dataset() -> dict[str, Any]:
+    return {
+        "name": "main",
+        "type": "public",
+        "dataset": _WEKA_LOADER,
+        "cache_bust": {"target": "first_turn_prefix", "scope": "run"},
+    }
+
+
+def test_cache_bust_run_scope_raises() -> None:
+    run = _build_run(
+        streaming=True, extra={"ignore_eos": True}, dataset=_run_scope_dataset()
+    )
+    with pytest.raises(ScenarioLockError) as exc:
+        apply_scenario(run)
+    assert [v.flag for v in exc.value.violations] == ["--cache-bust-scope"]
+
+
+def test_cache_bust_run_scope_passes_with_unsafe_override() -> None:
+    run = _build_run(
+        streaming=True,
+        extra={"ignore_eos": True},
+        dataset=_run_scope_dataset(),
+        unsafe_override=True,
+    )
+    outcome = apply_scenario(run)
+    assert outcome.submission_valid is False
+    assert [v.flag for v in outcome.violations] == ["--cache-bust-scope"]
+
+
 def test_explicit_cache_bust_first_turn_prefix_ok() -> None:
     run = _build_run(
         streaming=True,

@@ -486,6 +486,8 @@ SWEEP_FLAG_COMPANIONS: dict[str, dict[str, Any]] = {
     },
     # Suffixes media uuids with the RID digest, so it needs a RID target.
     "cache_bust_media_uuids": {"cache_bust": "system_suffix"},
+    # Picks what a RID marker hashes, so it needs a RID target.
+    "cache_bust_scope": {"cache_bust": "system_suffix"},
 }
 
 _COMPANION_REQUIRED_FIELDS: frozenset[str] = (

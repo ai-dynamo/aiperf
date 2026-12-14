@@ -27,11 +27,13 @@ from pydantic import (
 
 from aiperf.common.aiperf_logger import AIPerfLogger
 from aiperf.common.enums import (
+    CacheBustScope,
     DatasetFormat,
     DatasetType,
     PromptCorpus,
 )
 from aiperf.config.dataset.content import (
+    RUN_SCOPE_RANDOM_POOL_ERROR,
     AudioConfig,
     CacheBustConfig,
     ImageConfig,
@@ -689,6 +691,20 @@ class FileDataset(SystemPromptMixin, EndOnTruncationMixin):
                 "--ignore-trace-delays and --use-think-time-only are mutually "
                 "exclusive (each sets Turn.delay differently)."
             )
+        return self
+
+    @model_validator(mode="after")
+    def _validate_run_scope_rejects_random_pool(self) -> FileDataset:
+        """Reject ``cache_bust.scope: run`` on an explicit random_pool format.
+
+        A random_pool detected only at load time is rejected by
+        ``CustomDatasetComposer.create_dataset``.
+        """
+        if (
+            self.cache_bust.scope == CacheBustScope.RUN
+            and self.format == DatasetFormat.RANDOM_POOL
+        ):
+            raise ValueError(RUN_SCOPE_RANDOM_POOL_ERROR)
         return self
 
     @model_validator(mode="after")

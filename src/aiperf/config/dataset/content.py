@@ -25,6 +25,7 @@ from pydantic import (
 
 from aiperf.common.enums import (
     AudioFormat,
+    CacheBustScope,
     CacheBustTarget,
     ImageFormat,
     ImageSource,
@@ -65,6 +66,14 @@ def _parse_image_source(value: object) -> object:
     return value
 
 
+RUN_SCOPE_RANDOM_POOL_ERROR = (
+    "cache_bust.scope 'run' (--cache-bust-scope run) is rejected with the "
+    "random_pool dataset type: random_pool draws pool entries with replacement, "
+    "so two conversations can carry the same prompt under one marker and the "
+    "second replays the first. Use single_turn instead."
+)
+
+
 class CacheBustConfig(BaseConfig):
     """Per-run cache-bust marker configuration.
 
@@ -78,6 +87,13 @@ class CacheBustConfig(BaseConfig):
     profiling. Different trajectories (different lanes or recycle passes) receive
     distinct markers. Prefix variants diverge at token 0; suffix variants append
     after existing content.
+
+    ``scope`` picks what a RID marker hashes; the target still picks where it
+    goes. The description above is ``scope: play`` (default). Under
+    ``scope: run`` the digest covers only a per-run key and the conversation's
+    play index (how many times it has started in this run), so every
+    conversation's n-th play shares one marker, a replayed conversation always
+    lands under a new one, and each run draws new markers.
 
     Warmup-isolation targets (``warmup_isolation_system``,
     ``warmup_isolation_first_turn``): inject a constant ``[warmup]`` marker only
@@ -108,6 +124,20 @@ class CacheBustConfig(BaseConfig):
         ),
     ]
 
+    scope: Annotated[
+        CacheBustScope,
+        Field(
+            default=CacheBustScope.PLAY,
+            description=(
+                "What a RID marker hashes. 'play' (default): one marker per play "
+                "of a conversation, so no two plays share cache after the marker. "
+                "'run': one marker per play index per run, so each conversation's "
+                "n-th play in a run shares a marker, a replayed conversation gets "
+                "a new one, and every run draws new markers. Requires a RID target."
+            ),
+        ),
+    ]
+
     media_uuids: Annotated[
         bool,
         Field(
@@ -125,6 +155,15 @@ class CacheBustConfig(BaseConfig):
         if self.media_uuids and self.target not in RID_TARGETS:
             raise ValueError(
                 "--cache-bust-media-uuids requires a RID --cache-bust target "
+                f"({', '.join(map(str, RID_TARGETS))}), got {self.target}"
+            )
+        return self
+
+    @model_validator(mode="after")
+    def _run_scope_needs_rid_target(self) -> Self:
+        if self.scope == CacheBustScope.RUN and self.target not in RID_TARGETS:
+            raise ValueError(
+                "--cache-bust-scope run requires a RID --cache-bust target "
                 f"({', '.join(map(str, RID_TARGETS))}), got {self.target}"
             )
         return self

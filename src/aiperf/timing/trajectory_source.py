@@ -25,6 +25,8 @@ import numpy as np
 
 from aiperf.common.aiperf_logger import AIPerfLogger
 from aiperf.common.enums import (
+    CacheBustScope,
+    CacheBustTarget,
     ConversationBranchMode,
     ConversationContextMode,
     PrerequisiteKind,
@@ -261,9 +263,14 @@ class TrajectorySource(ConversationSource):
         expected_duration_sec: float | None = None,
         cache_bust_enabled: bool = False,
         finite_replay: bool = False,
+        cache_bust_target: CacheBustTarget = CacheBustTarget.NONE,
+        cache_bust_scope: CacheBustScope = CacheBustScope.PLAY,
     ) -> None:
         super().__init__(
-            dataset_metadata=dataset_metadata, dataset_sampler=dataset_sampler
+            dataset_metadata=dataset_metadata,
+            dataset_sampler=dataset_sampler,
+            cache_bust_target=cache_bust_target,
+            cache_bust_scope=cache_bust_scope,
         )
 
         if not dataset_metadata.conversations:

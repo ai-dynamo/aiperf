@@ -41,6 +41,7 @@ from aiperf.common.enums import (
     AgenticReplayLifecycle,
     AIPerfLogLevel,
     AudioFormat,
+    CacheBustScope,
     CacheBustTarget,
     ConnectionReuseStrategy,
     ConvergenceStat,
@@ -1445,7 +1446,8 @@ class CLIConfig(BaseConfig):
                 "(1) RID targets (system_prefix, system_suffix, first_turn_prefix, "
                 "first_turn_suffix) — inject a per-trajectory unique SHA-256 digest "
                 "marker that is identical across warmup and profiling, so warmup KV-cache "
-                "work transfers to profiling while preventing cross-trajectory cache sharing. "
+                "work transfers to profiling while preventing cross-trajectory cache sharing "
+                "(under the default --cache-bust-scope play; see that flag for run scope). "
                 "Prefix variants prepend at token 0; suffix variants append after existing "
                 "content. "
                 "(2) Warmup-isolation targets (warmup_isolation_system, "
@@ -1461,6 +1463,26 @@ class CLIConfig(BaseConfig):
             group=Groups.CACHE_BUST,
         ),
     ] = CacheBustTarget.NONE
+
+    cache_bust_scope: Annotated[
+        CacheBustScope,
+        Field(
+            description=(
+                "What a RID --cache-bust marker hashes; the target still picks where "
+                "it goes. 'play' (default): one marker per play of a conversation, so "
+                "no two plays share cache after the marker. 'run': one marker per play "
+                "index per run, so each conversation's n-th play in a run shares a "
+                "marker, a replayed conversation always gets a new one, and every run "
+                "draws new markers. Requires a RID --cache-bust target; rejected with "
+                "the random_pool dataset type. "
+                "See [cache-bust.md](reference/cache-bust.md)."
+            ),
+        ),
+        CLIParameter(
+            name=("--cache-bust-scope",),
+            group=Groups.CACHE_BUST,
+        ),
+    ] = CacheBustScope.PLAY
 
     cache_bust_media_uuids: Annotated[
         bool,

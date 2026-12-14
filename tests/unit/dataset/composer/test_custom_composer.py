@@ -636,6 +636,24 @@ class TestExplicitCustomDatasetType:
         assert isinstance(composer.loader, RandomPoolDatasetLoader)
         assert len(conversations) == 10
 
+    def test_auto_detected_random_pool_rejects_run_scope(
+        self, tmp_path: Path, mock_tokenizer: Mock
+    ) -> None:
+        """No explicit format: the type is only known once the file is read."""
+        jsonl = tmp_path / "rp.jsonl"
+        jsonl.write_text('{"type": "random_pool", "text": "hello world"}\n')
+        cli_config = CLIConfig(
+            model_names=["test-model"],
+            input_file=str(jsonl),
+            cache_bust="system_prefix",
+            cache_bust_scope="run",
+        )
+        composer = CustomDatasetComposer(
+            run=make_run(cli_config), tokenizer=mock_tokenizer
+        )
+        with pytest.raises(ValueError, match="rejected with the random_pool"):
+            composer.create_dataset()
+
     def test_random_pool_samples_with_replacement(self, tmp_path, mock_tokenizer):
         """A 2-prompt pool sampled into 200 conversations should hit each prompt
         many times — silent fallback to single_turn would give exactly 2."""

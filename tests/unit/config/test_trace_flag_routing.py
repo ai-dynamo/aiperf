@@ -216,6 +216,100 @@ class TestCacheBustRouting:
         benchmark = convert_cli_to_aiperf(cli).benchmark
         assert benchmark.is_cache_bust_media_uuids_enabled()
 
+    def test_scope_routes_onto_file_trace(self, trace_jsonl: Path) -> None:
+        cli = _file_cli(trace_jsonl, cache_bust="system_prefix", cache_bust_scope="run")
+        assert build_dataset(cli).get("cache_bust") == {
+            "target": "system_prefix",
+            "scope": "run",
+        }
+        assert str(convert_cli_to_aiperf(cli).benchmark.get_cache_bust_scope()) == "run"
+
+    def test_scope_routes_onto_public_weka_hf(self) -> None:
+        cli = _public_cli(cache_bust="first_turn_prefix", cache_bust_scope="run")
+        assert str(convert_cli_to_aiperf(cli).benchmark.get_cache_bust_scope()) == "run"
+
+    def test_scope_routes_onto_synthetic_prompts(self) -> None:
+        cli = CLIConfig(
+            model_names=["test-model"],
+            endpoint_type="chat",
+            cache_bust="first_turn_prefix",
+            cache_bust_scope="run",
+        )
+        assert build_dataset(cli)["prompts"]["cache_bust"] == {
+            "target": "first_turn_prefix",
+            "scope": "run",
+        }
+        assert str(convert_cli_to_aiperf(cli).benchmark.get_cache_bust_scope()) == "run"
+
+    def test_scope_defaults_to_play(self, trace_jsonl: Path) -> None:
+        cli = _file_cli(trace_jsonl, cache_bust="system_suffix")
+        assert (
+            str(convert_cli_to_aiperf(cli).benchmark.get_cache_bust_scope()) == "play"
+        )
+
+    @pytest.mark.parametrize(
+        "target",
+        [
+            param(None, id="unset"),
+            param("none", id="none"),
+            param("warmup_isolation_system", id="warmup_isolation_system"),
+        ],
+    )  # fmt: skip
+    def test_run_scope_needs_a_rid_target(
+        self, trace_jsonl: Path, target: str | None
+    ) -> None:
+        extra = {} if target is None else {"cache_bust": target}
+        cli = _file_cli(trace_jsonl, cache_bust_scope="run", **extra)
+        with pytest.raises(ValueError, match="--cache-bust-scope run requires a RID"):
+            convert_cli_to_aiperf(cli)
+
+    def test_run_scope_needs_a_rid_target_on_synthetic_and_public(self) -> None:
+        synthetic = CLIConfig(
+            model_names=["test-model"], endpoint_type="chat", cache_bust_scope="run"
+        )
+        for cli in (synthetic, _public_cli(cache_bust_scope="run")):
+            with pytest.raises(
+                ValueError, match="--cache-bust-scope run requires a RID"
+            ):
+                convert_cli_to_aiperf(cli)
+
+    def test_run_scope_rejects_explicit_random_pool(self, trace_jsonl: Path) -> None:
+        cli = _file_cli(
+            trace_jsonl,
+            custom_dataset_type=CustomDatasetType.RANDOM_POOL,
+            cache_bust="system_prefix",
+            cache_bust_scope="run",
+        )
+        with pytest.raises(ValueError, match="rejected with the random_pool"):
+            convert_cli_to_aiperf(cli)
+
+    def test_cli_scope_composes_with_config_file_target(self, tmp_path: Path) -> None:
+        trace = tmp_path / "trace.jsonl"
+        trace.write_text('{"text": "hi", "hash_ids": [1]}\n')
+        cfg = tmp_path / "trace.yaml"
+        cfg.write_text(
+            f"""\
+schemaVersion: "2.0"
+benchmark:
+  model: test-model
+  endpoint:
+    url: http://localhost:8000
+  dataset:
+    type: file
+    path: {trace}
+    format: mooncake_trace
+    cache_bust:
+      target: system_prefix
+  phases:
+    type: concurrency
+    concurrency: 1
+    requests: 1
+"""
+        )
+        resolved = resolve_config(CLIConfig(cache_bust_scope="run"), cfg)
+        assert str(resolved.benchmark.get_cache_bust_target()) == "system_prefix"
+        assert str(resolved.benchmark.get_cache_bust_scope()) == "run"
+
     def test_media_uuids_defaults_off(self, trace_jsonl: Path) -> None:
         cli = _file_cli(trace_jsonl, cache_bust="system_suffix")
         benchmark = convert_cli_to_aiperf(cli).benchmark

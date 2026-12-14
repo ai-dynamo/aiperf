@@ -255,6 +255,8 @@ The default is `none` (no marker injected).
 
 The marker looks like `[rid:8a3f2c1b9e7d]` and is derived deterministically within a run from the auto-generated benchmark ID, the trace's recycle count, the trajectory index, and the trace ID — same trace, same recycle pass, same marker for every turn in that play. Markers differ across runs (the benchmark ID is a fresh UUID each time).
 
+That is the default `--cache-bust-scope play`. With `--cache-bust-scope run` the marker instead covers a per-run key and the trace's play index, so every trace's n-th play in a run shares one marker while a replayed trace still gets a new one; see [Scope](../reference/cache-bust.md#scope-which-plays-share-a-marker). The AgentX MVP scenario rejects `run`.
+
 This is locked on for the AgentX MVP scenario — auto-injected as `first_turn_prefix` when you don't pass `--cache-bust` yourself, and any explicit conflicting value is rejected at startup. Outside that scenario it's optional and defaults to `none`.
 
 A few details worth knowing if you're using `--cache-bust` outside the scenario:
