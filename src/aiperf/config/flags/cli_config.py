@@ -3899,13 +3899,16 @@ class CLIConfig(BaseConfig):
                 "percentile (p50/p90/p95/p99). ``mean`` (default) computes the "
                 "BO objective as the arithmetic mean of per-trial percentiles "
                 "across --num-profile-runs trials. ``pooled`` walks each trial's "
-                "per-request profile_export.jsonl, accumulates raw samples, and "
-                "computes ``np.percentile`` over the pooled bag -- exposing "
+                "per-request profile_export.jsonl, accumulates raw samples "
+                "from successful profiling-phase rows (warmup and error rows "
+                "are excluded), and computes ``np.percentile`` over the pooled "
+                "bag -- exposing "
                 "more tail mass than mean-of-percentiles (correct for SLO "
                 "claims; same argmax for ranking on monotone problems). "
-                "``pooled`` requires --export-level records; if the JSONL is "
-                "missing the planner falls back to mean with a one-time "
-                "warning. Rejected when --search-stat is ``avg``."
+                "``pooled`` requires --export-level records; if a trial's JSONL "
+                "is missing or unreadable the planner falls back to mean for "
+                "that iteration with a warning. Rejected when --search-stat is "
+                "``avg``."
             ),
         ),
         CLIParameter(
