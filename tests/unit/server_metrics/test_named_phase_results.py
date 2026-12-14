@@ -75,6 +75,7 @@ async def test_export_results_contains_exact_named_phase_summaries() -> None:
                 model_names=["model"],
                 endpoint_type=EndpointType.CHAT,
                 urls=["http://server:8000/v1/chat/completions"],
+                warmup_request_count=1,
             )
         )
     )
@@ -98,6 +99,31 @@ async def test_export_results_contains_exact_named_phase_summaries() -> None:
 
 
 @pytest.mark.asyncio
+async def test_export_results_skips_phase_summaries_for_single_phase_run() -> None:
+    accumulator = ServerMetricsAccumulator(
+        run=make_run_from_cli(
+            CLIConfig(
+                model_names=["model"],
+                endpoint_type=EndpointType.CHAT,
+                urls=["http://server:8000/v1/chat/completions"],
+            )
+        )
+    )
+    for record in (
+        _warmup_record(10, 1.0, phase_instance_id=1),
+        _record(20, phase_index=0, profiling_index=0, phase_name="profiling"),
+        _record(30, phase_index=0, profiling_index=0, phase_name="profiling"),
+    ):
+        await accumulator.process_record(record)
+
+    results = await accumulator.export_results(ExportContext(start_ns=20, end_ns=31))
+
+    assert results is not None
+    assert results.endpoint_summaries
+    assert results.phase_results == []
+
+
+@pytest.mark.asyncio
 async def test_export_results_keeps_repeated_agentic_warmup_instances_distinct() -> (
     None
 ):
@@ -116,6 +142,7 @@ async def test_export_results_keeps_repeated_agentic_warmup_instances_distinct()
                 model_names=["model"],
                 endpoint_type=EndpointType.CHAT,
                 urls=["http://server:8000/v1/chat/completions"],
+                warmup_request_count=1,
             )
         )
     )
@@ -205,6 +232,7 @@ async def test_interleaved_scrapes_keep_one_warmup_instance_together() -> None:
                 model_names=["model"],
                 endpoint_type=EndpointType.CHAT,
                 urls=["http://server:8000/v1/chat/completions"],
+                warmup_request_count=1,
             )
         )
     )
@@ -242,6 +270,7 @@ async def test_stamped_instance_ids_separate_repeated_warmups() -> None:
                 model_names=["model"],
                 endpoint_type=EndpointType.CHAT,
                 urls=["http://server:8000/v1/chat/completions"],
+                warmup_request_count=1,
             )
         )
     )
@@ -309,6 +338,7 @@ async def test_divergent_phase_labels_split_one_occurrence() -> None:
                 model_names=["model"],
                 endpoint_type=EndpointType.CHAT,
                 urls=["http://server:8000/v1/chat/completions"],
+                warmup_request_count=1,
             )
         )
     )
@@ -333,6 +363,7 @@ async def test_divergent_phase_labels_split_one_occurrence() -> None:
                 model_names=["model"],
                 endpoint_type=EndpointType.CHAT,
                 urls=["http://server:8000/v1/chat/completions"],
+                warmup_request_count=1,
             )
         )
     )
