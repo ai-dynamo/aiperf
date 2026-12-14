@@ -1471,3 +1471,53 @@ class TestWarmupIsolationMarkerEmission:
         sent_credit = mock_router.send_credit.call_args.kwargs["credit"]
         assert sent_credit.cache_bust_marker == "[rid:abc123def456]"
         assert sent_credit.cache_bust_target == CacheBustTarget.SYSTEM_PREFIX
+
+
+class TestStopIssuingAfterPrefillSlot:
+    @pytest.mark.asyncio
+    async def test_child_turn_rejected_when_stop_issuing_fires_during_prefill_wait(
+        self,
+        mock_stop_checker,
+        mock_progress,
+        mock_concurrency,
+        mock_router,
+        mock_cancellation,
+        mock_lifecycle,
+    ):
+        """A child waiting on acquire_prefill_slot must release the slot and reject
+        if stop_issuing() was called before the slot wait completed."""
+        from aiperf.credit.dispatch import ChildDispatchResult
+
+        issuer = CreditIssuer(
+            phase=CreditPhase.PROFILING,
+            stop_checker=mock_stop_checker,
+            progress=mock_progress,
+            concurrency_manager=mock_concurrency,
+            credit_router=mock_router,
+            cancellation_policy=mock_cancellation,
+            lifecycle=mock_lifecycle,
+        )
+
+        async def _stop_while_waiting(_phase_key, _can_proceed_fn):
+            issuer.stop_issuing()
+            return True
+
+        mock_concurrency.acquire_prefill_slot = AsyncMock(
+            side_effect=_stop_while_waiting
+        )
+
+        turn = TurnToSend(
+            conversation_id="child-1",
+            x_correlation_id="c1",
+            turn_index=0,
+            num_turns=1,
+            agent_depth=1,
+            counts_toward_phase_target=False,
+        )
+        result = await issuer.dispatch_child_turn(turn)
+
+        assert result is ChildDispatchResult.REJECTED
+        mock_concurrency.release_prefill_slot.assert_called_once_with(
+            CreditPhase.PROFILING
+        )
+        mock_router.send_credit.assert_not_awaited()
