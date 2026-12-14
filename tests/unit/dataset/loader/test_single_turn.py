@@ -1276,3 +1276,71 @@ def test_single_turn_loader_system_and_user_raw_messages_become_one_turn(
     (turn,) = conversations[0].turns
     assert [m["role"] for m in turn.raw_messages] == ["system", "user"]
     assert turn.raw_messages[1]["content"] == "Hello"
+
+
+class TestSingleTurnFixedScheduleOffsets:
+    """The fixed-schedule offset window applies to single_turn records."""
+
+    TIMESTAMPS = (0, 100, 200, 300, 400)
+
+    @staticmethod
+    def make_loader(filename: str, start: int | None, end: int | None):
+        cli_config = CLIConfig(
+            model_names=["test-model"],
+            file=filename,
+            fixed_schedule=True,
+            fixed_schedule_start_offset=start,
+            fixed_schedule_end_offset=end,
+        )
+        return SingleTurnDatasetLoader(
+            filename=filename, run=make_run_from_cli(cli_config)
+        )
+
+    def write_records(self, create_jsonl_file) -> str:
+        return create_jsonl_file(
+            [
+                json.dumps({"timestamp": t, "text": f"question {i}"})
+                for i, t in enumerate(self.TIMESTAMPS)
+            ]
+        )
+
+    @pytest.mark.parametrize(
+        "start,end,expected",
+        [
+            param(100, 200, [100, 200], id="both-inclusive"),
+            param(250, None, [300, 400], id="start-only"),
+            param(None, 100, [0, 100], id="end-only"),
+        ],
+    )  # fmt: skip
+    def test_load_dataset_offsets_keep_only_window(
+        self, create_jsonl_file, start, end, expected
+    ):
+        loader = self.make_loader(self.write_records(create_jsonl_file), start, end)
+
+        dataset = loader.load_dataset()
+
+        kept = sorted(t.timestamp for turns in dataset.values() for t in turns)
+        assert kept == expected
+
+    def test_load_dataset_offsets_keep_records_without_timestamp(
+        self, create_jsonl_file
+    ):
+        filename = create_jsonl_file(
+            [
+                '{"timestamp": 0, "text": "before the window"}',
+                '{"text": "no timestamp"}',
+                '{"timestamp": 150, "text": "inside the window"}',
+            ]
+        )
+        loader = self.make_loader(filename, 100, 200)
+
+        dataset = loader.load_dataset()
+
+        texts = sorted(t.text for turns in dataset.values() for t in turns)
+        assert texts == ["inside the window", "no timestamp"]
+
+    def test_load_dataset_offsets_filter_everything_raises(self, create_jsonl_file):
+        loader = self.make_loader(self.write_records(create_jsonl_file), 1000, 2000)
+
+        with pytest.raises(ValueError, match="5 outside the fixed-schedule offset"):
+            loader.load_dataset()

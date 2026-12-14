@@ -120,18 +120,7 @@ class BaseTraceDatasetLoader(
         self._trace_id: str = ""
 
         # Fixed-schedule timestamp window lives on FixedSchedulePhase entries.
-        # Read from the first profiling phase that exposes it (if any).
-        start_offset: int | None = None
-        end_offset: int | None = None
-        for phase in self.run.cfg.phases:
-            phase_start = getattr(phase, "start_offset", None)
-            phase_end = getattr(phase, "end_offset", None)
-            if phase_start is not None or phase_end is not None:
-                start_offset = phase_start
-                end_offset = phase_end
-                break
-        self._start_offset = start_offset
-        self._end_offset = end_offset
+        self._start_offset, self._end_offset = self._fixed_schedule_window()
 
         # Synthesis lives on FileDataset.synthesis; max_isl filters traces and
         # max_osl caps final traces after optional synthesis.

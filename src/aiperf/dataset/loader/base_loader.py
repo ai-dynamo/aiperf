@@ -91,6 +91,19 @@ class BaseLoader(AIPerfLoggerMixin, ABC):
         seed = getattr(dataset, "random_seed", None) or self.run.random_seed
         self.session_id_generator = SessionIDGenerator(seed=seed)
 
+    def _fixed_schedule_window(self) -> tuple[int | None, int | None]:
+        """Return the fixed-schedule (start, end) offsets in ms, or (None, None).
+
+        The window lives on FixedSchedulePhase entries; the first phase setting
+        either offset wins.
+        """
+        for phase in self.run.cfg.phases:
+            start = getattr(phase, "start_offset", None)
+            end = getattr(phase, "end_offset", None)
+            if start is not None or end is not None:
+                return start, end
+        return None, None
+
     @classmethod
     def get_default_context_mode(cls) -> ConversationContextMode | None:
         """Dataset-level default context mode for conversations without an explicit one.

@@ -98,10 +98,32 @@ class SingleTurnDatasetLoader(BaseFileLoader, MediaConversionMixin):
         Each record represents a single turn conversation. Multiple records with
         the same session_id (or generated UUID) are grouped together.
         """
+        start, end = self._fixed_schedule_window()
+        skipped = 0
         data: dict[str, list[SingleTurn]] = defaultdict(list)
         for single_turn_data in self._iter_authored_records(SingleTurn):
+            timestamp = single_turn_data.timestamp
+            if timestamp is not None and (
+                (start is not None and timestamp < start)
+                or (end is not None and timestamp > end)
+            ):
+                skipped += 1
+                continue
             session_id = single_turn_data.session_id or self.session_id_generator.next()
             data[session_id].append(single_turn_data)
+        if skipped:
+            if not data:
+                raise ValueError(
+                    f"No records remain in {self.filename or '<inline records>'} after "
+                    f"filtering: {skipped:,} outside the fixed-schedule offset window "
+                    f"(start {start} ms, end {end} ms); check "
+                    "--fixed-schedule-start-offset and --fixed-schedule-end-offset "
+                    "against the records' timestamps."
+                )
+            self.info(
+                f"Skipped {skipped:,} records outside the fixed-schedule offset "
+                f"window (start {start} ms, end {end} ms)"
+            )
         return data
 
     def convert_to_conversations(
