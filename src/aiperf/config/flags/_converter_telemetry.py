@@ -130,9 +130,8 @@ def build_gpu_telemetry(cli: CLIConfig) -> dict[str, Any]:
     """Translate ``--gpu-telemetry`` magic-list into the telemetry dict.
 
     Classifies each ``--gpu-telemetry`` item into a collector type, URLs,
-    optional metrics file, or dashboard mode. Local collector keywords are
-    discovered from plugin metadata (``is_local: true``) so adding a new
-    local backend never touches this converter.
+    optional metrics file, or dashboard mode. Every registered collector name
+    is a valid keyword, so adding a new collector never touches this converter.
 
     Ports v1 ``_parse_gpu_telemetry_config``: rejects the mutex of
     ``--no-gpu-telemetry`` + ``--gpu-telemetry``, validates the ``.csv``

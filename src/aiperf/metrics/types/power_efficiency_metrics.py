@@ -11,10 +11,10 @@ throughput/latency totals via the ``SummaryContext``. ``_derive_value``
 therefore always defers with ``NoMetricValue`` so the derivation walk skips
 these tags; the analyzer supplies the real values.
 
-Each metric exists in an NVIDIA variant (``nvidia_`` prefix,
-``GPU_POWER_EFFICIENCY_NVIDIA`` console group) and an AMD variant (``amd_``
-prefix, ``GPU_POWER_EFFICIENCY_AMD`` console group). The analyzer emits only
-the variants whose vendor actually reported data during the run.
+Each metric exists in NVIDIA (``nvidia_`` prefix), AMD (``amd_`` prefix), and
+Ascend (``ascend_`` prefix) variants, each with its own
+``MetricConsoleGroup``. The analyzer emits only the variants whose vendor
+actually reported data during the run.
 
 See design doc ``0005-energy-efficiency-metrics.md``.
 """

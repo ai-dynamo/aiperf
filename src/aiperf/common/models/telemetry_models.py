@@ -8,6 +8,7 @@ from numpy.typing import NDArray
 from pydantic import AliasChoices, ConfigDict, Field
 
 from aiperf.common.exceptions import NoMetricValue
+from aiperf.common.finite import FiniteFloat
 from aiperf.common.models.base_models import AIPerfBaseModel
 from aiperf.common.models.export_models import TelemetryExportData
 from aiperf.common.models.record_models import MetricResult
@@ -138,24 +139,33 @@ class TelemetryMetrics(AIPerfBaseModel):
         "indicator is active, 0.0 otherwise)",
     )
 
-    # Ascend NPU telemetry (collected by NpuTelemetryCollector via npu-smi).
-    # ``ascend_power`` is instantaneous board power in W;
-    # ``ascend_energy_consumption`` is optional because many npu-smi versions
-    # expose no cumulative energy counter, in which case the energy analyzer
-    # integrates power over the profiling window.
-    ascend_power: float | None = Field(
-        default=None, description="Ascend NPU instantaneous board power in W"
-    )
-    ascend_energy_consumption: float | None = Field(
+    # Ascend NPU telemetry (collected by the npu-exporter and npu-smi
+    # collectors).
+    # ``ascend_power`` is instantaneous chip power in W;
+    # ``ascend_energy_consumption`` is optional because many drivers expose no
+    # cumulative energy counter, in which case the energy analyzer integrates
+    # power over the profiling window.
+    ascend_power: FiniteFloat | None = Field(
         default=None,
+        ge=0,
+        description="Ascend NPU instantaneous chip power in W",
+    )
+    ascend_energy_consumption: FiniteFloat | None = Field(
+        default=None,
+        ge=0,
         description="Ascend NPU cumulative energy consumption in MJ, when the "
         "driver exposes a counter",
     )
-    ascend_temperature: float | None = Field(
-        default=None, description="Ascend NPU die temperature in Celsius"
+    ascend_temperature: FiniteFloat | None = Field(
+        default=None,
+        ge=-273.15,
+        description="Ascend NPU die temperature in Celsius",
     )
-    ascend_aicore_utilization: float | None = Field(
-        default=None, description="Ascend NPU AI Core utilization percentage (0-100)"
+    ascend_aicore_utilization: FiniteFloat | None = Field(
+        default=None,
+        ge=0,
+        le=100,
+        description="Ascend NPU AI Core utilization percentage (0-100)",
     )
 
 
@@ -192,7 +202,7 @@ class GpuMetadata(AIPerfBaseModel):
     )
     platform: str = Field(
         default=UNKNOWN_GPU_TELEMETRY_PLATFORM,
-        description="GPU telemetry platform namespace, e.g. 'nvidia', 'amd', or 'unknown'",
+        description="GPU telemetry platform namespace, e.g. 'nvidia', 'amd', 'ascend', or 'unknown'",
     )
 
 

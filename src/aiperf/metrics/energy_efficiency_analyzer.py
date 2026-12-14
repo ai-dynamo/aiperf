@@ -13,8 +13,8 @@ to power-integration (``fleet_power * duration``) when only the power gauge is
 available (e.g. pynvml/amdsmi collectors that expose no energy counter).
 
 Vendor fan-out: the analyzer calls ``gpu.available_platforms()`` and emits
-``nvidia_*`` metrics for NVIDIA GPUs and ``amd_*`` metrics for AMD GPUs.
-Mixed-vendor runs emit both families independently.
+``nvidia_*``, ``amd_*``, or ``ascend_*`` metrics for the vendors that reported
+data. Mixed-vendor runs emit each family independently.
 """
 
 from __future__ import annotations

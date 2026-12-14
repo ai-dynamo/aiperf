@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 
-"""Constants for GPU telemetry collection (DCGM, pynvml, and amdsmi)."""
+"""Constants for GPU telemetry collection (DCGM, pynvml, amdsmi, and Ascend)."""
 
 from aiperf.common.enums import (
     EnergyMetricUnit,
@@ -42,10 +42,10 @@ NVIDIA_ENERGY_CONSUMPTION_FIELD = "nvidia_energy_consumption"
 AMD_POWER_FIELD = "amd_power"
 AMD_ENERGY_CONSUMPTION_FIELD = "amd_energy_consumption"
 
-# Canonical Ascend NPU telemetry field names. ``npu-smi`` reports instantaneous
-# board power in W but (unlike NVML/DCGM) does not expose a cumulative energy
-# counter on all driver versions, so energy is derived by power integration
-# when ``ascend_energy_consumption`` is absent.
+# Canonical Ascend NPU telemetry field names. Both the NPU exporter and
+# ``npu-smi`` report instantaneous chip power in W but (unlike NVML/DCGM) do not
+# expose a cumulative energy counter on all driver versions, so energy is
+# derived by power integration when ``ascend_energy_consumption`` is absent.
 ASCEND_POWER_FIELD = "ascend_power"
 ASCEND_ENERGY_CONSUMPTION_FIELD = "ascend_energy_consumption"
 
@@ -151,8 +151,8 @@ GPU_TELEMETRY_METRICS_CONFIG: list[tuple[str, str, MetricUnitT]] = [
     ("AMD GPU Temperature", "amd_temperature", TemperatureMetricUnit.CELSIUS),
     ("AMD ECC Uncorrectable", "amd_ecc_uncorrectable", GenericMetricUnit.COUNT),
     ("AMD Throttle Status", "amd_throttle_status", GenericMetricUnit.COUNT),
-    # Ascend NPU telemetry (collected by NpuTelemetryCollector via npu-smi).
-    ("Ascend NPU Power", ASCEND_POWER_FIELD, PowerMetricUnit.WATT),
+    # Ascend NPU telemetry (collected by the npu-exporter and npu-smi collectors).
+    ("Ascend NPU Chip Power", ASCEND_POWER_FIELD, PowerMetricUnit.WATT),
     (
         "Ascend NPU Energy Consumption",
         ASCEND_ENERGY_CONSUMPTION_FIELD,

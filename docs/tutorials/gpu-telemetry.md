@@ -10,7 +10,7 @@ This guide shows you how to collect GPU metrics (power, utilization, memory, tem
 
 ## Overview
 
-This guide covers three setup paths depending on your inference backend and requirements:
+This guide covers five setup paths depending on your inference backend and requirements:
 
 ### Path 1: Dynamo (Built-in DCGM)
 If you're using **Dynamo**, it comes with DCGM pre-configured on port 9401. No additional setup needed! Just use the `--gpu-telemetry` flag to enable console display and optionally add additional DCGM url endpoints. URLs can be specified with or without the `http://` prefix (e.g., `localhost:9400` or `http://localhost:9400`).
@@ -47,16 +47,19 @@ aiperf profile --model MODEL ... \
   'https://vmetrics.example/api/v1/query?nodes=node1,node2&interval=60'
 ```
 
-`nodes` is a comma-separated `kubernetes_node` list; the collector builds
-`npu_chip_info_power{kubernetes_node=~"node1|node2"}`. You can also pass a full
-PromQL expression with `query=...`. `interval` overrides the collection cadence
-for that endpoint (useful for 1-minute sources); omit it to use
-`AIPERF_GPU_COLLECTION_INTERVAL`. Multi-node responses are keyed by
-`<node>/<chip-id>`, so duplicate chip indexes across nodes do not collide.
+`nodes` is a comma-separated `kubernetes_node` list; by default the collector
+queries all mapped chip metrics with
+`{__name__=~"npu_chip_info_power|npu_chip_info_temperature|npu_chip_info_utilization",kubernetes_node=~"node1|node2"}`.
+Pass `metric=npu_chip_info_power` to restrict the query to one metric. You can
+also pass a full PromQL expression with `query=...`. `interval` overrides the
+collection cadence for that endpoint (useful for 1-minute sources); omit it to
+use `AIPERF_GPU_COLLECTION_INTERVAL`. Extra query parameters are preserved.
+Multi-node responses are keyed by `<node>/<chip-id>`, so duplicate chip indexes
+across nodes do not collide.
 
 ## Prerequisites
 
-- NVIDIA GPU with CUDA support, **or** AMD GPU with ROCm 6.x/7.x
+- NVIDIA GPU with CUDA support, **or** AMD GPU with ROCm 6.x/7.x, **or** Ascend NPU
 - Docker installed and configured
 
 ## Understanding GPU Telemetry in AIPerf
@@ -90,7 +93,7 @@ interval would suggest.
 >
 > **pynvml mode:** When using `--gpu-telemetry pynvml`, DCGM endpoints are NOT used. Metrics are collected directly from local GPUs via the nvidia-ml-py library.
 >
-> **Platform naming:** NVIDIA metrics from DCGM and pynvml are emitted under `nvidia_*` field names. AMD metrics from amdsmi are emitted under `amd_*` field names. Ascend metrics from npu-smi are emitted under `ascend_*` field names. Final GPU summaries include a `platform` field. Metric semantics are platform-specific; do not compare telemetry across NVIDIA and AMD platforms without validating the workload, collector behavior, and metric definitions.
+> **Platform naming:** NVIDIA metrics from DCGM and pynvml are emitted under `nvidia_*` field names. AMD metrics from amdsmi are emitted under `amd_*` field names. Ascend metrics from the NPU exporter and `npu-smi` are emitted under `ascend_*` field names; `ascend_power` is chip power, not board or module power. Final GPU summaries include a `platform` field. Metric semantics are platform-specific; do not compare telemetry across NVIDIA, AMD, and Ascend platforms without validating the workload, collector behavior, and metric definitions.
 >
 > **amdsmi mode:** When using `--gpu-telemetry amdsmi`, DCGM endpoints are NOT used. Metrics are collected directly from local AMD GPUs via the amdsmi library and emitted under vendor-namespaced `amd_*` field names (`amd_power`, `amd_gfx_activity`, `amd_temperature`, etc.) rather than NVML-shaped names. On Instinct datacenter parts `amd_mm_activity` is generally absent (sensor returns `'N/A'`); `amd_throttle_status` is a 0.0/1.0 snapshot per scrape (amdsmi exposes a boolean state, not a duration counter).
 >

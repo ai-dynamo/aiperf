@@ -518,7 +518,7 @@ class GPUTelemetryAccumulator(BaseMetricsProcessor):
         return total_energy_j, gpu_count
 
     def available_platforms(self) -> set[str]:
-        """Return the set of GPU platforms (e.g. ``"nvidia"``, ``"amd"``) that
+        """Return the set of GPU platforms (e.g. ``"nvidia"``, ``"amd"``, ``"ascend"``) that
         have contributed at least one telemetry record.
 
         Query surface for ``EnergyEfficiencyAnalyzer`` so it can fan out
@@ -537,7 +537,7 @@ class GPUTelemetryAccumulator(BaseMetricsProcessor):
         """Per-vendor total of avg(power) over ``[start_ns, end_ns)``.
 
         Query surface for cross-accumulator analyzers (e.g. energy efficiency).
-        ``platform`` selects the vendor (``"nvidia"`` or ``"amd"``); when
+        ``platform`` selects the vendor (``"nvidia"``, ``"amd"`` or ``"ascend"``); when
         ``None``, only NVIDIA GPUs are summed using ``nvidia_power_usage``
         (backward compat for single-vendor callers — AMD and unknown-platform
         GPUs are excluded). Returns ``(total_power_watts, gpu_count)``;
@@ -561,7 +561,7 @@ class GPUTelemetryAccumulator(BaseMetricsProcessor):
         Query surface for cross-accumulator analyzers. ``platform`` selects the
         vendor (``"nvidia"`` or ``"amd"``); when ``None``, only NVIDIA GPUs are
         summed using ``nvidia_energy_consumption`` (backward compat for
-        single-vendor callers — AMD and unknown-platform GPUs are excluded).
+        single-vendor callers — AMD, Ascend and unknown-platform GPUs are excluded).
         ``end_ns`` is widened by ``Environment.GPU.FINAL_SCRAPE_GRACE_NS`` so
         the trailing scrape that closes the phase is captured (see
         ``_sum_gpu_energy_joules``). Returns ``(total_energy_joules,

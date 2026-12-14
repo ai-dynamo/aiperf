@@ -1604,3 +1604,17 @@ def test_prometheus_query_url_is_not_suffixed_with_metrics() -> None:
     assert GPUTelemetryManager._normalize_dcgm_url("http://node1:8082") == (
         "http://node1:8082/metrics"
     )
+
+
+def test_npu_collector_candidates_use_only_explicit_urls() -> None:
+    cli_config = _create_cfg(gpu_telemetry=["npu", "http://node1:8082/metrics"])
+    manager = TestTelemetryManagerInitialization()._create_manager_with_mocked_base(
+        cli_config
+    )
+
+    assert manager._dcgm_endpoints == ["http://node1:8082/metrics"]
+    candidates = manager._collector_candidates()
+
+    assert len(candidates) == 1
+    assert candidates[0].collector_type == GPUTelemetryCollectorType.NPU
+    assert candidates[0].url == "http://node1:8082/metrics"

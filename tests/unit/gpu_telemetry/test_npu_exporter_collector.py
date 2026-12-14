@@ -5,6 +5,9 @@
 
 from __future__ import annotations
 
+from types import SimpleNamespace
+from urllib.parse import parse_qs, urlparse
+
 import pytest
 
 from aiperf.gpu_telemetry.constants import ASCEND_GPU_TELEMETRY_PLATFORM
@@ -80,6 +83,35 @@ def test_empty_body() -> None:
     assert _collector()._parse_metrics_to_records("") == []
 
 
+def test_multi_node_metrics_do_not_collide() -> None:
+    text = """\
+npu_chip_info_power{id="0",hostname="node1",device_id="dev0"} 100.0
+npu_chip_info_power{id="0",hostname="node2",device_id="dev1"} 200.0
+"""
+
+    records = _collector()._parse_metrics_to_records(text)
+
+    assert len(records) == 2
+    assert [record.gpu_index for record in records] == [0, 1000]
+    assert [record.gpu_uuid for record in records] == [
+        "node1/dev0",
+        "node2/dev1",
+    ]
+    assert [record.hostname for record in records] == ["node1", "node2"]
+
+
+def test_credentials_are_redacted_from_telemetry_source_url() -> None:
+    collector = NpuTelemetryCollector("http://alice:secret@node1:8082/metrics")
+
+    records = collector._parse_metrics_to_records(
+        'npu_chip_info_power{id="0",device_id="dev0"} 100.0\n'
+    )
+
+    assert records[0].telemetry_source_url == ("http://<redacted>@node1:8082/metrics")
+    assert "alice" not in records[0].telemetry_source_url
+    assert "secret" not in records[0].telemetry_source_url
+
+
 QUERY_PAYLOAD = """\
 {
   "status": "success",
@@ -143,5 +175,82 @@ def test_query_url_requires_selector() -> None:
         NpuTelemetryCollector("http://vmetrics/api/v1/query?interval=60")
 
 
+def test_query_url_nodes_queries_all_mapped_metrics() -> None:
+    collector = _query_collector()
+    query = parse_qs(urlparse(collector.endpoint_url).query)["query"][0]
+
+    assert "__name__=~" in query
+    for metric in (
+        "npu_chip_info_power",
+        "npu_chip_info_temperature",
+        "npu_chip_info_utilization",
+    ):
+        assert metric in query
+    assert 'kubernetes_node=~"node1|node2"' in query
+
+
+def test_query_url_preserves_unconsumed_params() -> None:
+    collector = NpuTelemetryCollector(
+        "http://vmetrics/api/v1/query?nodes=node1&interval=60&timeout=5s"
+    )
+    parsed = parse_qs(urlparse(collector.endpoint_url).query)
+
+    assert parsed["timeout"] == ["5s"]
+    assert "interval" not in parsed
+    assert "__name__=~" in parsed["query"][0]
+    assert 'kubernetes_node=~"node1"' in parsed["query"][0]
+
+
 def test_query_url_invalid_json_is_skipped() -> None:
     assert _query_collector()._parse_query_to_records("{not json") == []
+
+
+def test_query_mode_maps_all_mapped_metrics() -> None:
+    payload = """{
+      "status": "success",
+      "data": {
+        "result": [
+          {"metric": {"__name__": "npu_chip_info_power", "kubernetes_node": "node1", "id": "0"}, "value": [1700000000, "100.5"]},
+          {"metric": {"__name__": "npu_chip_info_temperature", "kubernetes_node": "node1", "id": "0"}, "value": [1700000000, "45"]},
+          {"metric": {"__name__": "npu_chip_info_utilization", "kubernetes_node": "node1", "id": "0"}, "value": [1700000000, "88"]}
+        ]
+      }
+    }"""
+
+    records = _query_collector()._parse_query_to_records(payload)
+
+    assert len(records) == 1
+    assert records[0].telemetry_data.ascend_power == pytest.approx(100.5)
+    assert records[0].telemetry_data.ascend_temperature == pytest.approx(45.0)
+    assert records[0].telemetry_data.ascend_aicore_utilization == pytest.approx(88.0)
+
+
+@pytest.mark.asyncio
+async def test_query_mode_reemits_duplicate_response(monkeypatch) -> None:
+    collector = _query_collector()
+    records = []
+
+    async def on_records(batch, collector_id: str) -> None:
+        records.extend(batch)
+
+    async def fetch_duplicate():
+        return SimpleNamespace(text=QUERY_PAYLOAD, is_duplicate=True)
+
+    collector._record_callback = on_records
+    monkeypatch.setattr(collector, "_fetch_metrics_text", fetch_duplicate)
+
+    await collector._collect_and_process_metrics()
+
+    assert len(records) == 4
+
+
+def test_query_credentials_are_redacted_from_source_url() -> None:
+    collector = NpuTelemetryCollector(
+        "http://alice:secret@vmetrics/api/v1/query?nodes=node1&interval=60"
+    )
+
+    records = collector._parse_query_to_records(QUERY_PAYLOAD)
+
+    assert records
+    assert "alice" not in records[0].telemetry_source_url
+    assert "secret" not in records[0].telemetry_source_url

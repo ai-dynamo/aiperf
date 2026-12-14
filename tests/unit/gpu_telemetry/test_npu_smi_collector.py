@@ -3,15 +3,12 @@
 
 """Unit tests for the Ascend NPU collector (``npu-smi``).
 
-The collector shells out to the driver CLI, so the tests provide a fake
-``npu-smi`` executable on ``PATH`` instead of requiring Ascend hardware.
+The collector shells out to the driver CLI, so the tests replace
+``_run_npu_smi`` with an in-process fake instead of requiring Ascend hardware
+or a platform-specific shell script.
 """
 
 from __future__ import annotations
-
-import os
-import stat
-from pathlib import Path
 
 import pytest
 
@@ -21,6 +18,7 @@ from aiperf.gpu_telemetry.constants import (
 )
 from aiperf.gpu_telemetry.npu_smi_collector import (
     NpuSmiTelemetryCollector,
+    _parse_model_name,
     _parse_npu_ids,
     _parse_power_table,
 )
@@ -37,11 +35,27 @@ OVERVIEW_TABLE = """
 +---------------------------+---------------+-------------------------------+
 """
 
+PARTIAL_OVERVIEW = """
++---------------------------+---------------+-------------------------------+
+| NPU   Name                | Health        | Power(W) Temp(C) AICore(%)    |
++===========================+===============+===============================+
+| 0     910B3               | OK            | 92.3     34      0            |
++---------------------------+---------------+-------------------------------+
+"""
+
 POWER_DETAIL = """
 +-------------------+-----------------+
 | NPU ID            | Power(W)        |
 +===================+=================+
 | 0                 | 92.3            |
++-------------------+-----------------+
+"""
+
+POWER_DETAIL_ONE = """
++-------------------+-----------------+
+| NPU ID            | Power(W)        |
++===================+=================+
+| 1                 | 95.1            |
 +-------------------+-----------------+
 """
 
@@ -64,53 +78,45 @@ NPU_LIST = """
 """
 
 
-def _fake_npu_smi(overview: bool) -> str:
-    overview_block = (
-        "cat <<'EOF'\n" + OVERVIEW_TABLE + "\nEOF" if overview else "exit 1"
-    )
-    return f"""#!/bin/bash
-case "$*" in
-  "info -l")
-    cat <<'EOF'
-{NPU_LIST}
-EOF
-    ;;
-  "info")
-    {overview_block}
-    ;;
-  "info -t board -i 0"|"info -t board -i 1")
-    echo "| Product Name | 910B3 |"
-    ;;
-  "info -t power")
-    cat <<'EOF'
-{POWER_ALL}
-EOF
-    ;;
-  "info -t power -i 0")
-    cat <<'EOF'
-{POWER_DETAIL}
-EOF
-    ;;
-  *)
-    exit 1
-    ;;
-esac
-"""
+class _FakeNpuSmi:
+    def __init__(self, *, overview: bool = True, partial: bool = False) -> None:
+        self.overview = overview
+        self.partial = partial
+
+    def __call__(self, args: list[str]) -> str:
+        command = " ".join(args)
+        if command == "info -l":
+            return NPU_LIST
+        if command == "info":
+            if not self.overview:
+                raise RuntimeError("overview unavailable")
+            return PARTIAL_OVERVIEW if self.partial else OVERVIEW_TABLE
+        if command in {"info -t board -i 0", "info -t board -i 1"}:
+            return "Product Name : 910B3\n"
+        if command == "info -t power":
+            return POWER_ALL
+        if command == "info -t power -i 0":
+            return POWER_DETAIL
+        if command == "info -t power -i 1":
+            return POWER_DETAIL_ONE
+        raise RuntimeError(f"unexpected npu-smi invocation: {command}")
 
 
 def _install_fake(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, *, overview: bool
-) -> None:
-    binary = tmp_path / "npu-smi"
-    binary.write_text(_fake_npu_smi(overview))
-    binary.chmod(binary.stat().st_mode | stat.S_IXUSR)
-    monkeypatch.setenv("PATH", f"{tmp_path}{os.pathsep}{os.environ.get('PATH', '')}")
+    monkeypatch: pytest.MonkeyPatch, *, overview: bool = True, partial: bool = False
+) -> _FakeNpuSmi:
+    fake = _FakeNpuSmi(overview=overview, partial=partial)
+    monkeypatch.setattr("aiperf.gpu_telemetry.npu_smi_collector._run_npu_smi", fake)
+    monkeypatch.setattr(
+        "aiperf.gpu_telemetry.npu_smi_collector.shutil.which",
+        lambda _: "/usr/bin/npu-smi",
+    )
+    return fake
 
 
 @pytest.fixture
-def fake_npu_smi(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    _install_fake(tmp_path, monkeypatch, overview=True)
-    return tmp_path / "npu-smi"
+def fake_npu_smi(monkeypatch: pytest.MonkeyPatch) -> _FakeNpuSmi:
+    return _install_fake(monkeypatch)
 
 
 def test_parse_power_table_overview() -> None:
@@ -155,26 +161,58 @@ def test_parse_npu_ids() -> None:
     assert _parse_npu_ids(NPU_LIST) == [0, 1]
 
 
+def test_parse_model_name_key_value() -> None:
+    assert _parse_model_name("Product Name : 910B3\n") == "910B3"
+
+
+def test_parse_model_name_table() -> None:
+    assert _parse_model_name("| Product Name | 910B3 |\n") == "910B3"
+
+
 def test_validate_environment_requires_npu_smi(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setenv("PATH", str(tmp_path))
+    monkeypatch.setattr(
+        "aiperf.gpu_telemetry.npu_smi_collector.shutil.which", lambda _: None
+    )
 
     with pytest.raises(RuntimeError, match="npu-smi not found"):
         NpuSmiTelemetryCollector.validate_environment()
 
 
-def test_validate_environment_accepts_fake_npu_smi(fake_npu_smi: Path) -> None:
+def test_validate_environment_accepts_fake_npu_smi(
+    fake_npu_smi: _FakeNpuSmi,
+) -> None:
     NpuSmiTelemetryCollector.validate_environment()
 
 
-async def test_is_url_reachable(fake_npu_smi: Path) -> None:
+def test_validate_environment_falls_back_to_info(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def fake(args: list[str]) -> str:
+        if args == ["info", "-l"]:
+            raise RuntimeError("info -l unsupported")
+        if args == ["info"]:
+            return OVERVIEW_TABLE
+        raise RuntimeError(f"unexpected npu-smi invocation: {' '.join(args)}")
+
+    monkeypatch.setattr("aiperf.gpu_telemetry.npu_smi_collector._run_npu_smi", fake)
+    monkeypatch.setattr(
+        "aiperf.gpu_telemetry.npu_smi_collector.shutil.which",
+        lambda _: "/usr/bin/npu-smi",
+    )
+
+    NpuSmiTelemetryCollector.validate_environment()
+
+
+@pytest.mark.asyncio
+async def test_is_url_reachable(fake_npu_smi: _FakeNpuSmi) -> None:
     collector = NpuSmiTelemetryCollector(collection_interval=0.5)
 
     assert await collector.is_url_reachable() is True
 
 
-def test_collect_records_uses_overview_table(fake_npu_smi: Path) -> None:
+def test_collect_records_uses_overview_table(fake_npu_smi: _FakeNpuSmi) -> None:
     collector = NpuSmiTelemetryCollector(collection_interval=0.5)
     collector._devices = collector._build_devices()
     collector._initialized = True
@@ -184,6 +222,7 @@ def test_collect_records_uses_overview_table(fake_npu_smi: Path) -> None:
     assert len(records) == 2
     assert [record.gpu_uuid for record in records] == ["NPU-0", "NPU-1"]
     assert all(record.platform == ASCEND_GPU_TELEMETRY_PLATFORM for record in records)
+    assert all(record.gpu_model_name == "910B3" for record in records)
     assert all(
         record.telemetry_source_url == NPU_SOURCE_IDENTIFIER for record in records
     )
@@ -193,10 +232,10 @@ def test_collect_records_uses_overview_table(fake_npu_smi: Path) -> None:
     assert temperatures == pytest.approx([34.0, 36.0])
 
 
-def test_collect_records_falls_back_to_power_detail(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+def test_collect_records_falls_back_to_all_device_power_table(
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    _install_fake(tmp_path, monkeypatch, overview=False)
+    _install_fake(monkeypatch, overview=False)
 
     collector = NpuSmiTelemetryCollector(collection_interval=0.5)
     collector._devices = collector._build_devices()
@@ -206,5 +245,21 @@ def test_collect_records_falls_back_to_power_detail(
 
     assert len(records) == 2
     assert [record.gpu_uuid for record in records] == ["NPU-0", "NPU-1"]
+    assert records[0].telemetry_data.ascend_power == pytest.approx(92.3)
+    assert records[1].telemetry_data.ascend_power == pytest.approx(95.1)
+
+
+def test_collect_records_queries_missing_device_individually(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _install_fake(monkeypatch, partial=True)
+
+    collector = NpuSmiTelemetryCollector(collection_interval=0.5)
+    collector._devices = collector._build_devices()
+    collector._initialized = True
+
+    records = collector._collect_records()
+
+    assert len(records) == 2
     assert records[0].telemetry_data.ascend_power == pytest.approx(92.3)
     assert records[1].telemetry_data.ascend_power == pytest.approx(95.1)

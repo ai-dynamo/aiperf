@@ -3,7 +3,7 @@
 
 """Ascend NPU telemetry collector using the ``npu-smi`` CLI.
 
-Collects board power, die temperature and AI Core utilization for every NPU
+Collects chip power, die temperature and AI Core utilization for every NPU
 visible to the current process. ``npu-smi`` ships with the Ascend driver, so no
 Python package is required; the collector shells out to it once per collection
 interval and parses the human-readable tables emitted by the driver.
@@ -127,8 +127,80 @@ def _parse_key_value_power(text: str) -> dict[int, dict[str, float]]:
     return devices
 
 
+@dataclass(frozen=True, slots=True)
+class _PowerColumns:
+    power: int
+    temperature: int | None
+    packed_temperature: bool
+    aicore: int | None
+    packed_aicore: bool
+
+
+def _column_index(
+    rows: list[list[str]], keyword: str, header_row: int, power_cell: int
+) -> int | None:
+    """Return the column for ``keyword`` on the power header row, if separate."""
+    found = _find_row(rows, keyword)
+    if found is None or found[0] != header_row or found[1] == power_cell:
+        return None
+    return found[1]
+
+
+def _power_columns(
+    rows: list[list[str]], header_row: int, power_cell: int
+) -> _PowerColumns:
+    header = rows[header_row][power_cell].lower()
+    packed_temperature = "temp" in header
+    packed_aicore = "aicore" in header
+    return _PowerColumns(
+        power=power_cell,
+        temperature=None
+        if packed_temperature
+        else _column_index(rows, "temp", header_row, power_cell),
+        packed_temperature=packed_temperature,
+        aicore=None
+        if packed_aicore
+        else _column_index(rows, "aicore", header_row, power_cell),
+        packed_aicore=packed_aicore,
+    )
+
+
+def _copy_number(
+    cells: list[str], index: int, sample: dict[str, float], key: str
+) -> None:
+    if len(cells) <= index:
+        return
+    value = _first_number(cells[index])
+    if value is not None:
+        sample[key] = value
+
+
+def _parse_power_row(
+    cells: list[str], columns: _PowerColumns
+) -> tuple[int, dict[str, float]] | None:
+    if len(cells) <= columns.power:
+        return None
+    first_tokens = cells[0].split()
+    if not first_tokens or not first_tokens[0].isdigit():
+        return None
+    power_values = _numbers(cells[columns.power])
+    if not power_values:
+        return None
+
+    sample: dict[str, float] = {"power": power_values[0]}
+    if columns.packed_temperature and len(power_values) > 1:
+        sample["temperature"] = power_values[1]
+    elif columns.temperature is not None:
+        _copy_number(cells, columns.temperature, sample, "temperature")
+    if columns.packed_aicore and len(power_values) > 2:
+        sample["aicore"] = power_values[2]
+    elif columns.aicore is not None:
+        _copy_number(cells, columns.aicore, sample, "aicore")
+    return int(first_tokens[0]), sample
+
+
 def _parse_power_table(text: str) -> dict[int, dict[str, float]]:
-    """Parse per-NPU power/temperature/AICore samples from ``npu-smi`` output.
+    """Parse per-NPU chip power/temperature/AICore samples from ``npu-smi``.
 
     Supports the two-line-per-NPU overview table (``npu-smi info``) and the
     single-NPU detail view (``npu-smi info -t power -i N``). The overview's
@@ -144,52 +216,51 @@ def _parse_power_table(text: str) -> dict[int, dict[str, float]]:
     power_header = _find_row(rows, "power")
     if power_header is None:
         return _parse_key_value_power(text)
-    power_header_row, power_cell_index = power_header
-
-    header_cell = rows[power_header_row][power_cell_index].lower()
-    packed_temperature = "temp" in header_cell
-    packed_aicore = "aicore" in header_cell
-    temperature_header = _find_row(rows, "temp")
-    aicore_header = _find_row(rows, "aicore")
+    header_row, power_cell = power_header
+    columns = _power_columns(rows, header_row, power_cell)
 
     devices: dict[int, dict[str, float]] = {}
-    for cells in rows[power_header_row + 1 :]:
-        if len(cells) <= power_cell_index:
-            continue
-        first_tokens = cells[0].split()
-        if not first_tokens or not first_tokens[0].isdigit():
-            continue
-        npu_id = int(first_tokens[0])
-        power_values = _numbers(cells[power_cell_index])
-        if not power_values:
-            continue
-        sample: dict[str, float] = {"power": power_values[0]}
-        if packed_temperature and len(power_values) > 1:
-            sample["temperature"] = power_values[1]
-        elif (
-            temperature_header is not None
-            and temperature_header[0] == power_header_row
-            and temperature_header[1] != power_cell_index
-        ):
-            _, temperature_cell = temperature_header
-            if len(cells) > temperature_cell:
-                temperature = _first_number(cells[temperature_cell])
-                if temperature is not None:
-                    sample["temperature"] = temperature
-        if packed_aicore and len(power_values) > 2:
-            sample["aicore"] = power_values[2]
-        elif (
-            aicore_header is not None
-            and aicore_header[0] == power_header_row
-            and aicore_header[1] != power_cell_index
-        ):
-            _, aicore_cell = aicore_header
-            if len(cells) > aicore_cell:
-                aicore = _first_number(cells[aicore_cell])
-                if aicore is not None:
-                    sample["aicore"] = aicore
-        devices.setdefault(npu_id, sample)
+    for cells in rows[header_row + 1 :]:
+        parsed = _parse_power_row(cells, columns)
+        if parsed is not None:
+            npu_id, sample = parsed
+            devices.setdefault(npu_id, sample)
     return devices
+
+
+def _model_name_from_table(text: str) -> str | None:
+    for cells in _table_rows(text):
+        for index, cell in enumerate(cells):
+            lowered = cell.lower()
+            if "product name" not in lowered and "chip name" not in lowered:
+                continue
+            if ":" in cell:
+                value = cell.split(":", 1)[1].strip()
+            elif index + 1 < len(cells):
+                value = cells[index + 1].strip()
+            else:
+                value = ""
+            if value and value.lower() not in {"product name", "chip name"}:
+                return value
+    return None
+
+
+def _model_name_from_key_value(text: str) -> str | None:
+    for line in text.splitlines():
+        if ":" not in line:
+            continue
+        name, value = line.split(":", 1)
+        lowered = name.lower()
+        if "product name" in lowered or "chip name" in lowered:
+            value = value.strip()
+            if value:
+                return value
+    return None
+
+
+def _parse_model_name(text: str) -> str | None:
+    """Extract a product/chip name from table or key/value ``npu-smi`` output."""
+    return _model_name_from_table(text) or _model_name_from_key_value(text)
 
 
 def _parse_npu_ids(text: str) -> list[int]:
@@ -244,7 +315,7 @@ class NpuSmiTelemetryCollector(AIPerfLifecycleMixin):
                 "remote NPU exporter instead."
             )
         try:
-            ids = _parse_npu_ids(_run_npu_smi(["info", "-l"]))
+            ids = cls._discover_npu_ids()
         except RuntimeError as exc:  # surface a concise, actionable message
             raise RuntimeError(f"npu-smi is not usable: {exc}") from exc
         if not ids:
@@ -284,21 +355,14 @@ class NpuSmiTelemetryCollector(AIPerfLifecycleMixin):
             text = _run_npu_smi(["info", "-t", "board", "-i", str(npu_id)])
         except RuntimeError:
             return "Ascend NPU"
-        for cells in _table_rows(text):
-            for cell in cells:
-                lowered = cell.lower()
-                if "product name" in lowered or "chip name" in lowered:
-                    value = cell.split(":", 1)[-1].strip()
-                    if value and value.lower() not in {"product name", "chip name"}:
-                        return value
-        return "Ascend NPU"
+        return _parse_model_name(text) or "Ascend NPU"
 
     @on_init
     async def _initialize_devices(self) -> None:
+        devices = await asyncio.to_thread(self._build_devices)
+        if not devices:
+            raise RuntimeError("No Ascend NPU detected via npu-smi")
         with self._lock:
-            devices = self._build_devices()
-            if not devices:
-                raise RuntimeError("No Ascend NPU detected via npu-smi")
             self._devices = devices
             self._initialized = True
         self.info(f"npu-smi initialized with {len(devices)} NPU(s)")
