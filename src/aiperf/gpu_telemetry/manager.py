@@ -150,6 +150,12 @@ class GPUTelemetryManager(BaselineCollectorMixin, BaseComponentService):
             str: URL ending with /metrics
         """
         url = url.rstrip("/")
+        # Prometheus query endpoints are already complete; appending /metrics
+        # would corrupt query parameters such as interval=60.
+        from urllib.parse import urlparse
+
+        if urlparse(url).path.rstrip("/").endswith("/api/v1/query"):
+            return url
         if not url.endswith("/metrics"):
             url = f"{url}/metrics"
         return url

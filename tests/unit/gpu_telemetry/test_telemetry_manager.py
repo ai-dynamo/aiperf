@@ -1594,3 +1594,13 @@ class TestAmdsmiCollectorIntegration:
         assert "amdsmi configuration failed" in call_args.reason
         manager.error.assert_called_once()
         assert "Failed to configure amdsmi collector" in str(manager.error.call_args)
+
+
+def test_prometheus_query_url_is_not_suffixed_with_metrics() -> None:
+    from aiperf.gpu_telemetry.manager import GPUTelemetryManager
+
+    url = "https://vmetrics/api/v1/query?nodes=node1&interval=60"
+    assert GPUTelemetryManager._normalize_dcgm_url(url) == url
+    assert GPUTelemetryManager._normalize_dcgm_url("http://node1:8082") == (
+        "http://node1:8082/metrics"
+    )
