@@ -38,11 +38,16 @@ def _row(
 
 
 def _trial(
-    tmp_path: Path, name: str, rows: list[dict], *, success: bool = True
+    tmp_path: Path,
+    name: str,
+    rows: list[dict],
+    *,
+    success: bool = True,
+    jsonl_filename: str = "profile_export.jsonl",
 ) -> RunResult:
     run_dir = tmp_path / name
     run_dir.mkdir()
-    (run_dir / "profile_export.jsonl").write_bytes(
+    (run_dir / jsonl_filename).write_bytes(
         b"\n".join(orjson.dumps(row) for row in rows) + b"\n"
     )
     return RunResult(label=name, success=success, artifacts_path=run_dir)
@@ -175,26 +180,21 @@ def test_pooled_percentile_jsonl_vanishes_before_read_returns_none(
     assert pooled_percentile_from_results([ok, gone], TTFT, 50.0) is None
 
 
-def _prefixed_trial(
-    tmp_path: Path, name: str, jsonl_filename: str, rows: list[dict]
-) -> RunResult:
-    run_dir = tmp_path / name
-    run_dir.mkdir()
-    (run_dir / jsonl_filename).write_bytes(
-        b"\n".join(orjson.dumps(row) for row in rows) + b"\n"
-    )
-    return RunResult(label=name, success=True, artifacts_path=run_dir)
-
-
 def test_pooled_percentile_prefixed_jsonl_filename_pools_prefixed_file(
     tmp_path: Path,
 ) -> None:
     results = [
-        _prefixed_trial(
-            tmp_path, "t0", "run_a.jsonl", [_row("profiling", v) for v in (1.0, 2.0)]
+        _trial(
+            tmp_path,
+            "t0",
+            [_row("profiling", v) for v in (1.0, 2.0)],
+            jsonl_filename="run_a.jsonl",
         ),
-        _prefixed_trial(
-            tmp_path, "t1", "run_a.jsonl", [_row("profiling", v) for v in (3.0, 4.0)]
+        _trial(
+            tmp_path,
+            "t1",
+            [_row("profiling", v) for v in (3.0, 4.0)],
+            jsonl_filename="run_a.jsonl",
         ),
     ]
     assert (
@@ -208,7 +208,9 @@ def test_pooled_percentile_prefixed_jsonl_filename_pools_prefixed_file(
 def test_pooled_percentile_prefixed_jsonl_default_name_returns_none(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
-    results = [_prefixed_trial(tmp_path, "t0", "run_a.jsonl", [_row("profiling", 1.0)])]
+    results = [
+        _trial(tmp_path, "t0", [_row("profiling", 1.0)], jsonl_filename="run_a.jsonl")
+    ]
     with caplog.at_level(logging.WARNING):
         assert pooled_percentile_from_results(results, TTFT, 50.0) is None
     # The warning names the file it looked for, so the user can tell a
@@ -285,17 +287,17 @@ def test_optuna_planner_pooled_objective_uses_artifacts_jsonl_filename(
         _prefixed_base_config(prefix), _pooled_sweep_cfg()
     )
     results = [
-        _prefixed_trial(
+        _trial(
             tmp_path,
             "t0",
-            expected_filename,
             [_row("warmup", 5000.0)] + [_row("profiling", v) for v in (10.0, 20.0)],
+            jsonl_filename=expected_filename,
         ),
-        _prefixed_trial(
+        _trial(
             tmp_path,
             "t1",
-            expected_filename,
             [_row("profiling", v) for v in (30.0, 40.0)],
+            jsonl_filename=expected_filename,
         ),
     ]
     # Pooled p90 over 10, 20, 30, 40 (warmup excluded) is 37; the mean of the
