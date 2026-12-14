@@ -526,17 +526,24 @@ class AioHttpClient(AIPerfLoggerMixin):
             )
         )
 
-        # Wait for request to be sent, then apply cancellation timeout.
-        # Use wait_for with a safety net timeout - the request_task should complete
-        # (with error) or set the event on exception, but if something goes wrong
-        # we don't want to hang forever.
+        # Wait for the request to be sent, then apply the cancellation timeout.
+        # The event only fires for bodies of known size (or on an aiohttp
+        # exception), so also stop waiting when the request finishes: otherwise a
+        # completed request would sit out the safety net and be reported as a
+        # send timeout.
         send_timeout = (
             self.timeout.total or Environment.HTTP.REQUEST_CANCELLATION_SEND_TIMEOUT
         )
+        sent_waiter = asyncio.create_task(request_sent.wait())
         try:
-            await asyncio.wait_for(request_sent.wait(), timeout=send_timeout)
-        except TimeoutError:
-            # Request never got sent - cancel and return error
+            await asyncio.wait(
+                (sent_waiter, request_task),
+                timeout=send_timeout,
+                return_when=asyncio.FIRST_COMPLETED,
+            )
+        finally:
+            sent_waiter.cancel()
+        if not request_sent.is_set() and not request_task.done():
             request_task.cancel()
             with contextlib.suppress(asyncio.CancelledError):
                 await request_task
