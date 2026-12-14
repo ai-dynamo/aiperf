@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from typing import TYPE_CHECKING, Any
 
 from aiperf.accuracy.models import (
@@ -14,6 +15,7 @@ from aiperf.accuracy.models import (
 )
 from aiperf.common.exceptions import ConsoleExporterDisabled
 from aiperf.common.mixins import AIPerfLoggerMixin
+from aiperf.exporters.console_table_fit import build_tables_to_fit
 from aiperf.exporters.exporter_config import ExporterConfig
 
 if TYPE_CHECKING:
@@ -70,41 +72,50 @@ class AccuracyConsoleExporter(AIPerfLoggerMixin):
             if m.tag.startswith(ACCURACY_UNPARSED_TASK_TAG_PREFIX)
         }
 
-        table = Table(title="Accuracy Benchmark Results", show_lines=True)
-        table.add_column("Task", style="cyan", min_width=30)
-        table.add_column("Correct", justify="right")
-        table.add_column("Total", justify="right")
-        table.add_column("Unparsed", justify="right", style="yellow")
-        table.add_column("Accuracy", justify="right", style="bold")
+        columns = {"Correct": "", "Total": "", "Unparsed": "yellow", "Accuracy": "bold"}
 
-        for m in task_metrics:
-            task_name = m.tag.removeprefix(ACCURACY_TASK_TAG_PREFIX)
-            acc_str = f"{m.current:.2%}" if m.current is not None else "N/A"
-            unparsed_count = str(unparsed_by_task.get(task_name, 0))
-            table.add_row(
-                task_name,
-                str(m.sum or 0),
-                str(m.count or 0),
-                unparsed_count,
-                acc_str,
-            )
+        def build_table(selected: Sequence[str]) -> Table:
+            table = Table(title="Accuracy Benchmark Results", show_lines=True)
+            table.add_column("Task", style="cyan", overflow="fold")
+            for column in selected:
+                table.add_column(
+                    column, justify="right", style=columns[column], no_wrap=True
+                )
 
-        if overall:
-            acc_str = f"{overall.current:.2%}" if overall.current is not None else "N/A"
-            overall_unparsed = str(
-                int(unparsed_overall.sum or 0) if unparsed_overall else 0
-            )
-            table.add_row(
-                "[bold]OVERALL[/bold]",
-                str(overall.sum or 0),
-                str(overall.count or 0),
-                overall_unparsed,
-                f"[bold green]{acc_str}[/bold green]",
-                style="on dark_green",
-            )
+            for metric in task_metrics:
+                task = metric.tag.removeprefix(ACCURACY_TASK_TAG_PREFIX)
+                values = {
+                    "Correct": str(metric.sum or 0),
+                    "Total": str(metric.count or 0),
+                    "Unparsed": str(unparsed_by_task.get(task, 0)),
+                    "Accuracy": f"{metric.current:.2%}"
+                    if metric.current is not None
+                    else "N/A",
+                }
+                table.add_row(task, *(values[key] for key in selected))
+
+            if overall:
+                accuracy = (
+                    f"{overall.current:.2%}" if overall.current is not None else "N/A"
+                )
+                values = {
+                    "Correct": str(overall.sum or 0),
+                    "Total": str(overall.count or 0),
+                    "Unparsed": str(
+                        int(unparsed_overall.sum or 0) if unparsed_overall else 0
+                    ),
+                    "Accuracy": f"[bold green]{accuracy}[/bold green]",
+                }
+                table.add_row(
+                    "[bold]OVERALL[/bold]",
+                    *(values[key] for key in selected),
+                    style="on dark_green",
+                )
+            return table
 
         console.print()
-        console.print(table)
+        for table in build_tables_to_fit(console, tuple(columns), build_table):
+            console.print(table)
 
         self._maybe_warn_all_unparsed(console, overall, unparsed_overall)
 

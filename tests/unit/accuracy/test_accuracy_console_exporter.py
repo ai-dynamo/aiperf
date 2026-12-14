@@ -5,6 +5,7 @@ import io
 from unittest.mock import MagicMock
 
 import pytest
+from pytest import param
 from rich.console import Console
 
 from aiperf.accuracy.accuracy_console_exporter import AccuracyConsoleExporter
@@ -72,6 +73,42 @@ class TestAccuracyConsoleExporterExport:
         assert "history" in output
         assert "OVERALL" in output
         assert "Unparsed" in output
+
+    @pytest.mark.parametrize(
+        "width",
+        [
+            param(40, id="narrow"),
+            param(120, id="wide"),
+        ],
+    )  # fmt: skip
+    async def test_export_keeps_task_and_overall_numbers_intact(
+        self, width: int
+    ) -> None:
+        exporter = _make_exporter(
+            records=[
+                _make_metric("accuracy.task.algebra", 123456, 200000, 0.61728),
+                _make_metric("accuracy.unparsed.task.algebra", 22222, 200000, 0.11111),
+                _make_metric("accuracy.overall", 654321, 1000000, 0.654321),
+                _make_metric("accuracy.unparsed", 33333, 1000000, 0.033333),
+            ]
+        )
+        buf = io.StringIO()
+        await exporter.export(Console(file=buf, width=width, highlight=False))
+
+        output = buf.getvalue()
+        assert output.count("Accuracy Benchmark Results") == 1
+        assert output.count("algebra") == output.count("OVERALL")
+        if width == 40:
+            assert output.count("algebra") > 1
+        else:
+            assert output.count("algebra") == 1
+        for label, numbers in (
+            ("algebra", ("123456", "200000", "22222", "61.73%")),
+            ("OVERALL", ("654321", "1000000", "33333", "65.43%")),
+        ):
+            rows = [line for line in output.splitlines() if label in line]
+            for number in numbers:
+                assert any(number in row for row in rows), output
 
     async def test_no_output_when_results_is_none(self) -> None:
         exporter = _make_exporter(records=None)
