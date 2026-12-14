@@ -196,19 +196,6 @@ def test_invalid_nested_write_is_unknown(
     assert usage.prompt_cache_write_tokens is None
 
 
-def test_unreported_placeholder_does_not_become_measured_zero() -> None:
-    usage = Usage(
-        {
-            "input_tokens_details": {
-                "cache_write_tokens": 0,
-                "cache_write_tokens_reported": False,
-            },
-            "cache_creation_input_tokens": 999,
-        }
-    )
-    assert usage.prompt_cache_write_tokens is None
-
-
 def _parse_final_write_stream(
     endpoint_type: EndpointType, final_write: dict[str, object]
 ) -> ParsedResponseRecord:
@@ -292,10 +279,8 @@ def _parse_final_write_stream(
     "endpoint_type,final_write",
     [
         param(EndpointType.CHAT, {"cache_write_tokens": None}, id="chat-null"),
-        param(EndpointType.CHAT, {"cache_write_tokens": 0, "cache_write_tokens_reported": False}, id="chat-unreported"),
         param(EndpointType.MESSAGES, {"cache_creation_input_tokens": None}, id="messages-null"),
         param(EndpointType.RESPONSES, {"cache_write_tokens": None}, id="responses-null"),
-        param(EndpointType.RESPONSES, {"cache_write_tokens": 0, "cache_write_tokens_reported": False}, id="responses-unreported"),
     ],
 )  # fmt: skip
 def test_final_unknown_write_does_not_restore_an_earlier_count(

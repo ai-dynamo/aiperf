@@ -48,11 +48,12 @@ class TestMetricsAccumulator:
     @pytest.mark.parametrize(
         "values,expected",
         [
-            pytest.param((3, None, 0, 5), 8, id="sum-reported-only"),
-            pytest.param((0, None), 0, id="reported-zero"),
-            pytest.param((None, None), None, id="all-unknown"),
+            param((3, None, 0, 5), 8, id="sum-reported-only"),
+            param((0, None), 0, id="reported-zero"),
+            param((None, None), None, id="all-unknown"),
         ],
-    )
+    )  # fmt: skip
+    @pytest.mark.asyncio
     async def test_cache_write_total_preserves_unknown_and_zero(
         self, mock_run, values: tuple[int | None, ...], expected: int | None
     ) -> None:

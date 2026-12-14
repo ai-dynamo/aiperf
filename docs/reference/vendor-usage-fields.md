@@ -54,7 +54,7 @@ After normalization, each property reads through an ordered synonym list (the `*
 
 For cache writes, `Usage` checks `prompt_tokens_details` before `input_tokens_details`. Within each details object, the first present field wins: `cache_write_tokens`, then `created_cache_tokens`. The shared normalizer accepts both aliases in either envelope for compatible servers; the vendor sections below describe the fields each vendor currently reports, not a guarantee that every combination appears on its wire protocol.
 
-If neither details object contains a recognized write field, lookup falls back to top-level `cache_creation_input_tokens`, then `cacheWriteInputTokens`. Missing or non-object details are skipped. A present null or invalid nested write stops lookup, as does `cache_write_tokens_reported: false` paired with a present `cache_write_tokens`; none falls back to an earlier or lower-priority count. Nested counts must be nonnegative integers; booleans, strings and other types remain unknown. An explicit zero remains a reported zero.
+If neither details object contains a recognized write field, lookup falls back to top-level `cache_creation_input_tokens`, then `cacheWriteInputTokens`. Missing or non-object details are skipped. A present null or invalid nested write stops lookup. Nested counts must be nonnegative integers; booleans, strings and other types remain unknown. An explicit zero remains a reported zero.
 
 ## Per-vendor verification details
 
@@ -111,7 +111,7 @@ vLLM is OpenAI-compatible, but its `*_tokens_details` sub-objects are neither a 
 
 AIPerf models `cached_tokens`, `reasoning_tokens`, and `created_cache_tokens`. The latter populates `usage_prompt_cache_write_tokens` and its total metric. `multimodal_tokens` is preserved on the raw usage dict but is not mapped to per-modality metrics.
 
-For Responses, vLLM also declares `input_tokens_details.cache_write_tokens` as a required integer ([protocol at `48ab853fa1`](https://github.com/vllm-project/vllm/blob/48ab853fa1/vllm/entrypoints/openai/responses/protocol.py#L88)). The [serving implementation](https://github.com/vllm-project/vllm/blob/48ab853fa1/vllm/entrypoints/openai/responses/serving.py#L865) populates it unconditionally from `num_cache_creation_tokens`, defaulting to zero when that context attribute is absent. AIPerf maps this field to `Usage.prompt_cache_write_tokens` and the same per-record and total cache-write metrics.
+For Responses, vLLM also declares `input_tokens_details.cache_write_tokens` as a required integer ([protocol at `48ab853fa1`](https://github.com/vllm-project/vllm/blob/48ab853fa1/vllm/entrypoints/openai/responses/protocol.py#L88)). The [serving implementation](https://github.com/vllm-project/vllm/blob/48ab853fa1/vllm/entrypoints/openai/responses/serving.py#L865) populates it unconditionally from `num_cache_creation_tokens`, defaulting to zero when that context attribute is absent. The [Responses context](https://github.com/vllm-project/vllm/blob/42dfe1d2f5c77d81d1d85f36690f6712cb4bc22a/vllm/entrypoints/openai/responses/context.py#L217-L236) also initializes the count to zero and keeps it when the engine supplies no measurement. AIPerf counts a returned zero in both per-request and total metrics. The wire value alone cannot tell you whether the engine measured zero writes or did not track them.
 
 vLLM may emit `prompt_tokens_details: null` and `completion_tokens_details: null` explicitly; AIPerf's nested-field walk handles that case (the `isinstance(details, dict)` guard returns False, and the property returns None).
 

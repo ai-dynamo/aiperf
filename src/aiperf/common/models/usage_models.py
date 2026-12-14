@@ -359,10 +359,7 @@ class Usage(dict):
 
         Missing/null or invalid nested counts remain unknown; a nonnegative
         integer, including explicit zero, is a reported count.
-        A present cache_write_tokens paired with cache_write_tokens_reported=False
-        marks a compatibility placeholder, not a measured count; it stops
-        lookup just like a present null. These are API token
-        observations, not physical transfer bytes or a billing calculation.
+        These counts do not measure physical transfers or billing.
         """
         for details_key in self.PROMPT_DETAILS_KEYS:
             details = self.get(details_key)
@@ -370,11 +367,6 @@ class Usage(dict):
                 continue
             for key in self.CACHE_WRITE_DETAILS_KEYS:
                 if key in details:
-                    if (
-                        key == "cache_write_tokens"
-                        and details.get("cache_write_tokens_reported") is False
-                    ):
-                        return None
                     value = details[key]
                     return value if type(value) is int and value >= 0 else None
         return self._first_present(self.CACHE_WRITE_TOP_LEVEL_KEYS)
