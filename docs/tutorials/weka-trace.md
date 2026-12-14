@@ -84,6 +84,45 @@ Whatever you pass to `--model` becomes the model the server actually sees. Trace
 
 The `--fixed-schedule` flag replays requests at their recorded timestamps; subagents run in parallel and the parent's next turn waits until they complete.
 
+### Finite agentic replay
+
+Use finite replay to admit each root trace once and keep its lane occupied until
+its background descendants finish:
+
+```bash
+aiperf profile \
+    --url localhost:8000 \
+    --model claude-opus-4-5-20251101 \
+    --endpoint-type chat \
+    --streaming \
+    --input-file artifacts/kv-cache-tester/traces/ \
+    --agentic-replay-lifecycle finite \
+    --concurrency 2 \
+    --export-level raw
+```
+
+`--dataset-sampling-strategy sequential` admits roots in dataset order;
+`shuffle` admits them in the sampler's shuffled order. `random` uses a seeded
+random order without replacement so every eligible root still runs once.
+
+Finite mode uses the first HTTP request in each root as its timeline origin.
+Subsequent requests wait for their root-relative timestamp floor and any
+recorded predecessor transport events. The Weka loader currently infers
+zero-delay cross-stream completion edges and SPAWN timing from trace timestamps;
+it does not accept the typed dependency format in issue #1458. Finite mode
+requires HTTP and excludes warmup, request/duration caps, cancellation, dataset
+wrapping, and trace-delay compression.
+Local workers use the same performance clock as the controller for dependency
+timing. Kubernetes workers calibrate their clock offset before dispatch.
+
+For successful finite requests, `profile_export.jsonl` records the client-side
+response-body EOF separately as `metadata.response_body_eof_ns`. With
+`--export-level raw`, `profile_export_raw.jsonl` also contains
+`response_body_eof_perf_ns`, in the same worker monotonic clock domain as
+`start_perf_ns`. The existing `request_end_ns` and last raw SSE event retain
+their existing meanings. Client HTTP start is a request invocation boundary;
+EOF is receipt of the response body, not the engine's final token.
+
 ### Directory vs Single File
 
 Both work:
@@ -307,6 +346,7 @@ flowchart LR
 Details worth knowing:
 
 - **One hash namespace per trace file.** `hash_id_scope: "local"` is enforced for everything in a file — root, subagent children, and detected chains share one decode scope, so the same `hash_id` yields identical tokens everywhere and the server observes the genuine shared prefixes. The theoretical prefix-cache metric uses one shared per-trace seen-set in global time order for the same reason.
+- **Shared hash ID objects.** Within each trace, repeated `hash_ids` values are stored as one `int` object, which cuts dataset preparation memory on large corpora. Values, order and serialization are unchanged.
 - **Setup prefix ("keep the longer one").** The latest captures declare `tool_tokens: 0` / `system_tokens: 0`, so the system-segment boundary is derived empirically per namespace group (the LCP over member chains' first requests) and the longer of declared vs observed wins. Every turn 0 in a group places the system|user boundary at the same block offset, which keeps rendered prompts byte-shared across conversations.
 - **Child turn 0 keeps the parent's message layout.** A child's first request splits the hash prefix it shares with the parent turn it forked from (a detected chain from its fork point, a subagent from the root turn that spawns it) into the same roles and message boundaries, then adds the rest as one user message. Each message holds the child's own decoded blocks, so the tokens and their count are the same as in the flat form; only the message boundaries change. A message can end inside a block, and a partial block holds the first tokens of its own hash. So the rendered prompt keeps the parent's shared prefix, except where tool shaping moves an assistant call without its result into the child's user message. Turn 0 keeps the flat form when the shared prefix ends inside the parent's first message, or when inheriting could end a request with an assistant message. `AIPERF_DATASET_WEKA_FORK_PARENT_MESSAGES=false` restores the old flattened form.
 - **Same-model rule.** A chain is only ever continued by requests of the same model; cross-model attachment is always a spawn (a Haiku worker reading Opus context is a different agent).

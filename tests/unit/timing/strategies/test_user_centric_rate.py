@@ -1,17 +1,33 @@
 # SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
-from unittest.mock import MagicMock
+from collections.abc import Callable
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
+from pytest import param
 
-from aiperf.common.enums import CreditPhase
-from aiperf.common.models import ConversationMetadata, DatasetMetadata, TurnMetadata
+from aiperf.common.enums import ConversationBranchMode, CreditPhase
+from aiperf.common.models import (
+    ConversationBranchInfo,
+    ConversationMetadata,
+    DatasetMetadata,
+    TurnMetadata,
+)
+from aiperf.credit.dispatch import ChildDispatchResult
+from aiperf.credit.messages import CreditPhaseCompleteMessage
 from aiperf.credit.structs import Credit
 from aiperf.plugin.enums import DatasetSamplingStrategy, TimingMode
 from aiperf.timing.config import CreditPhaseConfig
 from aiperf.timing.conversation_source import ConversationSource
+from aiperf.timing.phase.publisher import PhasePublisher
+from aiperf.timing.phase_orchestrator import PhaseOrchestrator
 from aiperf.timing.strategies.user_centric_rate import User, UserCentricStrategy
-from tests.unit.timing.conftest import OrchestratorHarness, make_sampler
+from tests.unit.timing.conftest import (
+    MockCreditRouter,
+    OrchestratorHarness,
+    make_sampler,
+    make_timing_config,
+)
 
 TWO_TURN = [("c1", 2), ("c2", 2), ("c3", 2), ("c4", 2), ("c5", 2)]
 MULTI_TURN = [("c1", 3), ("c2", 3), ("c3", 3), ("c4", 3)]
@@ -182,8 +198,219 @@ def make_strategy(num_turns: int = 2) -> UserCentricStrategy:
     )
 
 
+@pytest.mark.parametrize(
+    "requested,expected", [param(None, 2, id="default"), param(1, 1, id="short"), param(5, 2, id="too-long")]
+)  # fmt: skip
+def test_user_turn_budget_fits_sampled_conversation(
+    requested: int | None, expected: int
+) -> None:
+    strategy = make_strategy(num_turns=2)
+    user = strategy._generate_next_user(max_turns=requested)
+    assert user.max_turns == expected
+
+
+@pytest.mark.asyncio
+async def test_user_centric_mixed_conversation_lengths(
+    create_orchestrator_harness: Callable[..., OrchestratorHarness],
+) -> None:
+    conversations = [(f"c{i}", 1 if i % 2 else 6) for i in range(20)]
+    lengths = dict(conversations)
+    harness = create_orchestrator_harness(
+        conversations=conversations,
+        user_centric_rate=20.0,
+        num_users=8,
+        request_count=24,
+    )
+    await harness.run_with_auto_return()
+
+    assert len(harness.sent_credits) == 24
+    assert all(
+        credit.num_turns <= lengths[credit.conversation_id]
+        for credit in harness.sent_credits
+    )
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("request_count,rate,child_turns", [(4, 1, 2), (3, 10, 1)])
+async def test_internal_user_centric_dag_metadata_completes_and_drains_cutoff(
+    mock_zmq: None,
+    request_count: int,
+    rate: int,
+    child_turns: int,
+) -> None:
+    """Exercise the internal metadata contract; file-config DAG formats are refused."""
+    metadata = DatasetMetadata(
+        sampling_strategy=DatasetSamplingStrategy.SEQUENTIAL,
+        conversations=[
+            ConversationMetadata(
+                conversation_id="root",
+                turns=[TurnMetadata(branch_ids=["root:0"]), TurnMetadata()],
+                branches=[
+                    ConversationBranchInfo(
+                        branch_id="root:0",
+                        child_conversation_ids=["child"],
+                        mode=ConversationBranchMode.SPAWN,
+                        is_background=True,
+                    )
+                ],
+            ),
+            ConversationMetadata(
+                conversation_id="child",
+                turns=[TurnMetadata(), TurnMetadata(delay_ms=500)],
+                is_root=False,
+                agent_depth=1,
+                parent_conversation_id="root",
+            ),
+        ],
+    )
+    publisher = PhasePublisher(
+        pub_client=MagicMock(publish=AsyncMock()),
+        service_id="test",
+        profile_cancel_sender=AsyncMock(),
+    )
+    router = MockCreditRouter()
+    orchestrator = PhaseOrchestrator(
+        config=make_timing_config(
+            timing_mode=TimingMode.USER_CENTRIC_RATE,
+            request_rate=rate,
+            num_users=1,
+            request_count=request_count,
+            concurrency=1,
+        ),
+        phase_publisher=publisher,
+        credit_router=router,
+        dataset_metadata=metadata,
+    )
+    harness = OrchestratorHarness(orchestrator=orchestrator, router=router)
+    return_errors: list[Exception] = []
+    return_credit = harness.router._do_return
+
+    async def capture_return_errors(credit: Credit) -> None:
+        try:
+            await return_credit(credit)
+        except Exception as exc:
+            return_errors.append(exc)
+
+    harness.router._do_return = capture_return_errors
+
+    await harness.run_with_auto_return()
+
+    assert not return_errors
+    assert len(harness.sent_credits) == request_count
+    assert [
+        credit.turn_index
+        for credit in harness.sent_credits
+        if credit.conversation_id == "root"
+    ] == [0, 1]
+    assert [
+        credit.turn_index
+        for credit in harness.sent_credits
+        if credit.conversation_id == "child"
+    ] == list(range(child_turns))
+    complete = next(
+        call.args[0]
+        for call in publisher._pub_client.publish.call_args_list
+        if isinstance(call.args[0], CreditPhaseCompleteMessage)
+    )
+    assert complete.branch_stats.children_spawned == 1
+    assert complete.branch_stats.children_completed == int(child_turns == 2)
+    assert complete.branch_stats.children_truncated == int(child_turns == 1)
+
+
 @pytest.mark.asyncio
 class TestUserCentricCreditReturn:
+    @pytest.mark.parametrize("delay_ms", [None, 250])
+    @pytest.mark.parametrize(
+        "claimed,disposition,expected_dispatch,expected_stop",
+        [
+            param(True, ChildDispatchResult.ISSUED, True, False, id="issued-retains-child"),
+            param(True, ChildDispatchResult.DEFERRED, True, False, id="deferred-retains-child"),
+            param(True, ChildDispatchResult.REJECTED, True, True, id="rejected-drains-child"),
+            param(False, ChildDispatchResult.REJECTED, False, False, id="cutoff-retired-child"),
+        ],
+    )  # fmt: skip
+    async def test_child_continuation_preserves_lifecycle_and_root_user(
+        self,
+        delay_ms: int | None,
+        claimed: bool,
+        disposition: ChildDispatchResult,
+        expected_dispatch: bool,
+        expected_stop: bool,
+    ) -> None:
+        strategy = make_strategy()
+        await strategy.setup_phase()
+        root_users = strategy._session_to_user.copy()
+        root_times = {key: user.next_send_time for key, user in root_users.items()}
+        strategy._conversation_source._metadata_lookup["c1"].turns[
+            1
+        ].delay_ms = delay_ms
+        orchestrator = MagicMock()
+        orchestrator.try_claim_parked_child_turn.return_value = claimed
+        orchestrator.on_child_stopped = AsyncMock()
+        strategy._branch_orchestrator = orchestrator
+        strategy._credit_issuer.issue_credit = MagicMock()
+        strategy._credit_issuer.dispatch_child_turn = AsyncMock(
+            return_value=disposition
+        )
+        credit = Credit(
+            id=1,
+            phase=CreditPhase.PROFILING,
+            conversation_id="c1",
+            x_correlation_id="background-child",
+            parent_correlation_id=next(iter(root_users)),
+            agent_depth=1,
+            turn_index=0,
+            num_turns=2,
+            issued_at_ns=1000,
+        )
+
+        await strategy.handle_credit_return(credit)
+
+        orchestrator.park_child_turn.assert_called_once_with("background-child")
+        delay, continuation = strategy._scheduler.schedule_later.call_args.args
+        assert delay == (delay_ms or 0) / 1000
+        await continuation
+        assert strategy._credit_issuer.dispatch_child_turn.await_count == int(
+            expected_dispatch
+        )
+        assert orchestrator.on_child_stopped.await_count == int(expected_stop)
+        if expected_dispatch:
+            turn = strategy._credit_issuer.dispatch_child_turn.call_args.args[0]
+            assert turn.turn_index == 1
+            assert turn.agent_depth == 1
+            assert turn.parent_correlation_id == credit.parent_correlation_id
+        strategy._credit_issuer.issue_credit.assert_not_called()
+        assert strategy._session_to_user == root_users
+        assert {
+            key: user.next_send_time for key, user in strategy._session_to_user.items()
+        } == root_times
+
+    async def test_final_child_does_not_retire_root_user_or_release_marker(
+        self,
+    ) -> None:
+        strategy = make_strategy()
+        await strategy.setup_phase()
+        root_users = strategy._session_to_user.copy()
+        strategy._conversation_source.release_marker_for_correlation_id = MagicMock()
+        credit = Credit(
+            id=1,
+            phase=CreditPhase.PROFILING,
+            conversation_id="c1",
+            x_correlation_id="background-child",
+            parent_correlation_id=next(iter(root_users)),
+            agent_depth=1,
+            turn_index=1,
+            num_turns=2,
+            issued_at_ns=1000,
+        )
+
+        await strategy.handle_credit_return(credit)
+
+        assert strategy._session_to_user == root_users
+        strategy._conversation_source.release_marker_for_correlation_id.assert_not_called()
+        strategy._scheduler.schedule_later.assert_not_called()
+        strategy._scheduler.schedule_at_perf_sec.assert_not_called()
+
     async def test_continuation_turn_carries_has_forks(self) -> None:
         """has_forks from the NEXT turn's metadata must ride onto the
         continuation turn (the sticky router defers parent-entry eviction until
@@ -197,8 +424,8 @@ class TestUserCentricCreditReturn:
         meta.turns[1].has_forks = True
 
         captured: list = []
-        strategy._credit_issuer.issue_credit = (
-            lambda turn: captured.append(turn) or True
+        strategy._credit_issuer.issue_credit = lambda turn: (
+            captured.append(turn) or True
         )
         # setup_phase registered the t=0 replacement user; use its session id.
         x_correlation_id = next(iter(strategy._session_to_user))

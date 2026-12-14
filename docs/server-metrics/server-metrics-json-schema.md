@@ -60,7 +60,7 @@ data["metrics"]["metric_name"]["series"][0]["stats"]["p99"]
 ```json
 {
   "schema_version": "1.1",
-  "aiperf_version": "0.13.0",
+  "aiperf_version": "0.14.0",
   "benchmark_id": "550e8400-e29b-41d4-a716-446655440000",
   "summary": { ... },
   "metrics_phase": "profiling",
@@ -73,7 +73,7 @@ data["metrics"]["metric_name"]["series"][0]["stats"]["p99"]
 | Field | Type | Description |
 |-------|------|-------------|
 | `schema_version` | string | Schema version for this export format (e.g., `"1.1"`) |
-| `aiperf_version` | string or null | AIPerf version that generated this export (e.g., `"0.13.0"`). `null` if version unavailable. |
+| `aiperf_version` | string or null | AIPerf version that generated this export (e.g., `"0.14.0"`). `null` if version unavailable. |
 | `benchmark_id` | string or null | Unique UUID identifying this benchmark run. `null` if not available. |
 | [`summary`](#summary-section) | object | Collection metadata and endpoint information. `phase_time_ranges` is present with at least a `profiling` entry when the profiling window is non-degenerate; `warmup` is the optional second key. |
 | `metrics_phase` | string | Benchmark phase represented by the top-level `metrics` field. Always `"profiling"` (kept for backward compatibility). |
@@ -816,13 +816,14 @@ The +Inf bucket sum is calculated as `total_sum - estimated_finite_sum`. Observa
 
 **Phase 4 - Generate finite observations with sum constraint:**
 For each bucket, observations are placed using one of several strategies based on learned statistics:
+- **Exact edge**: When every observation in the bucket is known to sit on its upper edge (`le`), all of them are placed on `le`. This applies when the learned mean equals `le` and the single-bucket intervals it was learned from cover the bucket's full count before downsampling with no counter reset in the window, or when the bucket holds every finite observation, the `+Inf` bucket is empty (so the finite sum is known), and their average equals `le`
 - **F3 two-point mass**: When variance is extremely tight (&lt; 1% of bucket width)
 - **Blended distribution**: When variance is tight (&lt; 20%) and mean is near center (&lt; 30% offset)
 - **Variance-aware distribution**: When variance is moderate
 - **Shifted uniform**: Fallback when only mean is learned (no variance data)
 - **Pure uniform**: Final fallback using bucket midpoint
 
-After initial placement, positions are adjusted proportionally across all buckets to match the adjusted target sum (`total_sum - inf_sum_estimate`), with each bucket's adjustment capped at ±40% of bucket width.
+After initial placement, positions are adjusted proportionally across all buckets except exact-edge ones (whose values are known) to match the adjusted target sum (`total_sum - inf_sum_estimate`), with each bucket's adjustment capped at ±40% of bucket width.
 
 ### Percentile Field Naming
 
@@ -883,7 +884,7 @@ for series in metric["series"]:
 ```json
 {
   "schema_version": "1.1",
-  "aiperf_version": "0.13.0",
+  "aiperf_version": "0.14.0",
   "benchmark_id": "550e8400-e29b-41d4-a716-446655440000",
   "metrics_phase": "profiling",
   "summary": {
