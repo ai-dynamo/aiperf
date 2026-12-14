@@ -662,11 +662,12 @@ def test_empty_dataset_accepts():
 
 
 @pytest.mark.flaky(reruns=3, only_rerun=[r"AssertionError: validator took"])
-def test_ten_thousand_conversations_validates_under_10_seconds():
+def test_ten_thousand_conversations_validates_under_10_seconds() -> None:
     """10k conversations each with a SPAWN branch and one child: validator
-    must complete inside 10 seconds (perf regression guard).
+    must complete inside 10 seconds of CPU time (perf regression guard).
 
-    Shared CI runners stall for several seconds at a time, so only a timing
+    CPU time leaves out time the process spends descheduled. Shared CI runners
+    can still stall in ways that are charged to the process, so only a timing
     failure is rerun; any other failure fails at once.
     """
     convs: list[ConversationMetadata] = []
@@ -690,9 +691,9 @@ def test_ten_thousand_conversations_validates_under_10_seconds():
             )
         )
     md = _dataset(*convs)
-    t0 = time.perf_counter()
+    t0 = time.process_time()
     validate_for_orchestrator_v1(md)
-    elapsed = time.perf_counter() - t0
+    elapsed = time.process_time() - t0
     assert elapsed < 10.0, f"validator took {elapsed:.2f}s on 10k conversations"
 
 
