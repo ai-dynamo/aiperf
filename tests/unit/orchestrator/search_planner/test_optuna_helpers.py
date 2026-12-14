@@ -107,11 +107,6 @@ def _two_dims() -> list[SearchSpaceDimension]:
     ]
 
 
-def test_sobol_initial_points_returns_n_initial_points() -> None:
-    points = sobol_initial_points(_sobol_cfg(_two_dims(), n_initial_points=7))
-    assert len(points) == 7
-
-
 def test_sobol_initial_points_stay_in_bounds_with_native_types() -> None:
     points = sobol_initial_points(_sobol_cfg(_two_dims(), n_initial_points=7))
     for p in points:
@@ -211,5 +206,5 @@ def test_sobol_initial_points_log_uniform_int_stays_in_bounds() -> None:
 def test_sobol_initial_points_non_power_of_two_emits_no_warning() -> None:
     with warnings.catch_warnings():
         warnings.simplefilter("error")
-        points = sobol_initial_points(_sobol_cfg(_two_dims(), n_initial_points=5))
-    assert len(points) == 5
+        points = sobol_initial_points(_sobol_cfg(_two_dims(), n_initial_points=7))
+    assert len(points) == 7

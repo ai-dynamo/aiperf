@@ -125,7 +125,6 @@ def sobol_initial_points(cfg: AdaptiveSearchSweep) -> list[dict[str, int | float
     The planner enqueues these points instead so the initial-points phase
     is a low-discrepancy design, seeded by ``cfg.random_seed``.
     """
-    # Lazy like the other scipy QMC user (config/sweep/expand_qmc.py).
     from scipy.stats import qmc
 
     dims = cfg.search_space
