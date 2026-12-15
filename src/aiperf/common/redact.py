@@ -4,7 +4,7 @@
 
 import re
 import shlex
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from copy import deepcopy
 from typing import Any
 from urllib.parse import unquote_plus
@@ -423,32 +423,117 @@ _CLI_COMMAND_SENSITIVE_TOKENS = (
 )  # fmt: skip
 
 
+# ``--header``/``-H`` is ``consume_multiple=True`` (see ``cli_config.py``), so
+# every token up to the next flag is another header value.
+_CLI_HEADER_FLAGS: frozenset[str] = frozenset({"--header", "-H"})
+
+# Short options that take no value. Cyclopts keeps reading a short-option
+# cluster after these (-vH...), while any other short option takes the rest of
+# the token as its value (-uHost means --url Host).
+_CLI_SHORT_FLAGS_WITHOUT_VALUE: frozenset[str] = frozenset({"v"})
+
+
+def _attached_short_header_value(arg: str) -> str | None:
+    """Return what follows ``H`` in a short-option cluster such as ``-vHName:Value``.
+
+    None if the cluster has no ``-H`` or an earlier option takes the rest of
+    the token as its value.
+    """
+    for i, char in enumerate(arg[1:], start=1):
+        if char == "H":
+            return arg[i + 1 :]
+        if char not in _CLI_SHORT_FLAGS_WITHOUT_VALUE:
+            return None
+    return None
+
+
+def _redact_cli_header_value(value: Any) -> Any:
+    """Redact one ``--header`` value through :func:`is_sensitive_header_name`.
+
+    Accepts the same shapes the profile parser does: JSON (an object, or a
+    list of pairs or ``Name:Value`` strings) or comma-separated ``Name:Value``
+    pairs. Only the values of sensitive names are replaced, so benign headers
+    stay readable.
+    """
+    if not isinstance(value, str):
+        return value
+    stripped = value.strip()
+    if stripped[:1] in ("{", "["):
+        # Cyclopts JSON-decodes a token that starts with { or [ after
+        # whitespace before the header validator sees it, so classify the
+        # decoded names (escapes included) and hide anything undecodable.
+        from aiperf.config.loader.parsing import parse_str_or_dict_as_tuple_list
+
+        try:
+            parsed = orjson.loads(stripped)
+            pairs = parse_str_or_dict_as_tuple_list(parsed) or []
+        except (orjson.JSONDecodeError, ValueError):
+            return REDACTED_VALUE
+        if not any(is_sensitive_header_name(str(name)) for name, _ in pairs):
+            return value
+        if not isinstance(parsed, dict):
+            return REDACTED_VALUE
+        return orjson.dumps(
+            {
+                name: REDACTED_VALUE if is_sensitive_header_name(name) else v
+                for name, v in parsed.items()
+            }
+        ).decode()
+    items = []
+    for item in value.split(","):
+        name, sep, _ = item.partition(":")
+        if sep and is_sensitive_header_name(name.strip()):
+            item = f"{name}:{REDACTED_VALUE}"
+        items.append(item)
+    return ",".join(items)
+
+
+def _cli_header_redactor(flag: str) -> Callable[[Any], Any] | None:
+    if flag in _CLI_HEADER_FLAGS:
+        return _redact_cli_header_value
+    if flag.lstrip("-").lower() in {"server-metrics-header", "server_metrics_header"}:
+        # Metrics header values may contain literal commas.
+        return _redact_server_metrics_header_value
+    return None
+
+
 def _redact_cli_args(args: list) -> list:
-    """Redact secret flags, metrics headers, and opaque profiler JSON before assembly."""
+    """Token-wise redaction for secret flags, opaque profiler JSON and HTTP headers.
+
+    Helper for build_cli_command. Header values go through the same
+    ``is_sensitive_header_name`` gate as ``redact_headers``, so custom names
+    like ``X-Acme-Token`` and the 2nd+ value after ``-H`` are covered too.
+    """
     out: list = []
     redact_next = False
-    in_server_metrics_header_window = False
+    redact_header: Callable[[Any], Any] | None = None
     for arg in args:
         if redact_next:
             out.append(REDACTED_VALUE)
             redact_next = False
             continue
-        if isinstance(arg, str) and arg.startswith("-"):
-            in_server_metrics_header_window = False
-            name = arg.lstrip("-").lower()
-            key, _, inline = name.partition("=")
-            if key in {"server-metrics-header", "server_metrics_header"}:
-                if inline:
-                    flag = arg.split("=", 1)[0]
-                    out.append(
-                        f"{flag}={_redact_server_metrics_header_value(arg.split('=', 1)[1])}"
-                    )
-                else:
-                    out.append(arg)
-                # consume_multiple=True accepts every following non-option
-                # token as another header value, including after inline use.
-                in_server_metrics_header_window = True
+        if (
+            isinstance(arg, str)
+            and arg.startswith("-")
+            and not arg.startswith(("--", "-H="))
+            and (attached := _attached_short_header_value(arg)) is not None
+        ):
+            # Cyclopts also accepts -H inside a short-option cluster with the
+            # value attached (-HName:Value, -vHName:Value) and keeps consuming
+            # the tokens that follow as more headers.
+            redact_header = _redact_cli_header_value
+            flags = arg[: len(arg) - len(attached)]
+            out.append(f"{flags}{_redact_cli_header_value(attached)}")
+            continue
+        # Cyclopts reads number- and slice-shaped tokens (-1, -1.5, -1:01) as
+        # values, so they do not end the header window.
+        if isinstance(arg, str) and arg.startswith("-") and not arg[1:2].isdigit():
+            flag, eq, inline = arg.partition("=")
+            redact_header = _cli_header_redactor(flag)
+            if redact_header is not None:
+                out.append(f"{flag}={redact_header(inline)}" if eq else arg)
                 continue
+            key = flag.lstrip("-").lower()
             if key == "server-profiler-start-body" or any(
                 tok in key for tok in _CLI_COMMAND_SENSITIVE_TOKENS
             ):
@@ -458,8 +543,8 @@ def _redact_cli_args(args: list) -> list:
                     out.append(arg)
                     redact_next = True
                 continue
-        if in_server_metrics_header_window:
-            out.append(_redact_server_metrics_header_value(arg))
+        elif redact_header is not None:
+            out.append(redact_header(arg))
             continue
         out.append(arg)
     return out
@@ -495,9 +580,11 @@ def build_cli_command() -> str:
 
     Used as `default_factory` for `BenchmarkRun.cli_command` so that runs auto-
     capture the launching command (for reproducibility in
-    `profile_export_aiperf.json`). `_redact_cli_args` handles credential flags,
-    metrics headers, and profiler start bodies token-wise. `redact_cli_command`
-    then catches sensitive headers and URLs in the assembled string.
+    `profile_export_aiperf.json`). `_redact_cli_args` handles --api-key-shaped
+    flags and all HTTP headers token-wise; `redact_cli_command` then
+    runs its string-level patterns over the assembled command so the
+    canonical cli_command stored in JSON exports is never the source of a
+    credential leak.
     """
     import sys
 
