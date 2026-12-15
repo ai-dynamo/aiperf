@@ -549,12 +549,10 @@ class TestConcurrencyManager:
         m = ConcurrencyManager()
         m.configure_for_phase(W, None, None, None)
         m.configure_for_phase(P, None, None, 1)
-        assert m.request_slot_available(W) is True
         assert m.try_acquire_request_slot(W, lambda: True) is True
         assert await m.acquire_request_slot(W, lambda: True) is True
         assert m.try_acquire_request_slot(P, lambda: True) is True
         assert m.try_acquire_request_slot(P, lambda: True) is False
-        assert m.request_slot_available(P) is False
 
     @pytest.mark.asyncio
     async def test_uncapped_phase_request_acquire_does_not_block_on_capped_phase(
@@ -582,7 +580,6 @@ class TestConcurrencyManager:
         m.configure_for_phase(P, None, None, 1)
         assert await m.acquire_request_slot(P, lambda: True)
         m.configure_for_phase(W, None, None, None)
-        assert m.request_slot_available(P) is False
         assert m.try_acquire_request_slot(P, lambda: True) is False
         with pytest.raises(TimeoutError):
             await asyncio.wait_for(m.acquire_request_slot(P, lambda: True), 0.05)
@@ -597,7 +594,6 @@ class TestConcurrencyManager:
         m.configure_for_phase(P, None, None, 1)
         assert await m.acquire_request_slot(P, lambda: True)
         m.configure_for_phase(W, None, None, None)
-        assert m.request_slot_available(W) is True
         assert await asyncio.wait_for(m.acquire_request_slot(W, lambda: True), 0.5)
         assert m.try_acquire_request_slot(W, lambda: True) is True
         assert m._request_limiter.get_held_slots(P) == 1

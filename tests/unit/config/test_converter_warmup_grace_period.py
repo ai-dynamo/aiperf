@@ -268,3 +268,91 @@ class TestWarmupPrefillMirrorClampsToWarmupRequestCap:
         )
         cfg = convert_cli_to_aiperf(_make_user(loadgen))
         assert cfg is not None
+
+
+def _warmup_profiling_prefill_pairs(cfg) -> list[tuple[int, int]]:
+    from aiperf.config.loader.plan import build_benchmark_plan
+
+    plan = build_benchmark_plan(cfg)
+    pairs = []
+    for config in plan.configs:
+        prefill = {p.name: p.prefill_concurrency for p in config.phases}
+        pairs.append((prefill["warmup"], prefill["profiling"]))
+    return sorted(pairs)
+
+
+class TestSweptPrefillClampsToWarmupRequestCap:
+    """A swept --prefill-concurrency list is clamped per value, keeping it a sweep."""
+
+    def test_list_prefill_with_request_concurrency_cap_converts_without_error(self):
+        loadgen = CLIConfig(
+            streaming=True,
+            concurrency=16,
+            request_concurrency=4,
+            prefill_concurrency="2,4",
+            warmup_request_count=10,
+        )
+        cfg = convert_cli_to_aiperf(_make_user(loadgen))
+        assert cfg.sweep.parameters["phases.warmup.prefill_concurrency"] == [2, 4]
+        assert _warmup_profiling_prefill_pairs(cfg) == [
+            (2, 2),
+            (2, 4),
+            (4, 2),
+            (4, 4),
+        ]
+
+    def test_list_prefill_with_warmup_request_concurrency_clamps_each_value(self):
+        loadgen = CLIConfig(
+            streaming=True,
+            concurrency=16,
+            prefill_concurrency="2,4",
+            warmup_request_count=10,
+            warmup_request_concurrency=3,
+        )
+        cfg = convert_cli_to_aiperf(_make_user(loadgen))
+        assert cfg.sweep.parameters["phases.warmup.prefill_concurrency"] == [2, 3]
+        assert _warmup_profiling_prefill_pairs(cfg) == [
+            (2, 2),
+            (2, 4),
+            (3, 2),
+            (3, 4),
+        ]
+
+    def test_grid_duplicates_after_clamp_collapse_to_scalar_warmup_prefill(self):
+        loadgen = CLIConfig(
+            streaming=True,
+            concurrency=16,
+            prefill_concurrency="2,4",
+            warmup_request_count=10,
+            warmup_request_concurrency=1,
+        )
+        cfg = convert_cli_to_aiperf(_make_user(loadgen))
+        assert "phases.warmup.prefill_concurrency" not in cfg.sweep.parameters
+        assert _warmup_profiling_prefill_pairs(cfg) == [(1, 2), (1, 4)]
+
+    def test_zip_sweep_keeps_clamped_list_length_and_pairs_by_position(self):
+        loadgen = CLIConfig(
+            streaming=True,
+            concurrency=16,
+            prefill_concurrency="2,4",
+            warmup_request_count=10,
+            warmup_request_concurrency=3,
+            sweep_type="zip",
+        )
+        cfg = convert_cli_to_aiperf(_make_user(loadgen))
+        assert cfg.sweep.type == "zip"
+        assert cfg.sweep.parameters["phases.warmup.prefill_concurrency"] == [2, 3]
+        assert _warmup_profiling_prefill_pairs(cfg) == [(2, 2), (3, 4)]
+
+    def test_zip_sweep_does_not_collapse_duplicate_clamped_values(self):
+        loadgen = CLIConfig(
+            streaming=True,
+            concurrency=16,
+            prefill_concurrency="2,4",
+            warmup_request_count=10,
+            warmup_request_concurrency=1,
+            sweep_type="zip",
+        )
+        cfg = convert_cli_to_aiperf(_make_user(loadgen))
+        assert cfg.sweep.parameters["phases.warmup.prefill_concurrency"] == [1, 1]
+        assert _warmup_profiling_prefill_pairs(cfg) == [(1, 2), (1, 4)]

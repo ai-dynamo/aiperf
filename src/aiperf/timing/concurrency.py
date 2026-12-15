@@ -568,16 +568,6 @@ class ConcurrencyManager:
         if self._prefill_limiter.enabled:
             self._prefill_limiter.release(phase)
 
-    def request_slot_available(self, phase: PhaseRuntimeKey) -> bool:
-        """Check if a request slot is available without blocking.
-
-        A phase configured with a cap is limited by its own cap; a phase with no
-        cap bypasses the limiter, regardless of other phases' settings.
-        """
-        if not self._request_limiter.has_phase(phase):
-            return True
-        return self._request_limiter.slot_available(phase)
-
     async def acquire_request_slot(
         self, phase: PhaseRuntimeKey, can_proceed_fn: Callable[[], bool]
     ) -> bool:

@@ -806,3 +806,31 @@ def test_explicit_warmup_prefill_above_yaml_warmup_request_concurrency_raises(
             ),
             config_file,
         )
+
+
+def test_warmup_prefill_list_clamped_by_warmup_request_concurrency_override_on_yaml_warmup(
+    config_file: Path,
+) -> None:
+    """--prefill-concurrency 2,4 with --warmup-request-concurrency 3 sweeps the YAML warmup's prefill as [2, 3]."""
+    from aiperf.config.loader.plan import build_benchmark_plan
+
+    _write_streaming_capped_warmup(config_file)
+
+    config = resolve_config(
+        CLIConfig(
+            warmup_duration=20,
+            warmup_request_concurrency=3,
+            prefill_concurrency="2,4",
+        ),
+        config_file,
+    )
+
+    assert config.sweep.parameters["phases.warmup.prefill_concurrency"] == [2, 3]
+    per_variation = sorted(
+        (
+            next(p.prefill_concurrency for p in c.phases if p.name == "warmup"),
+            next(p.prefill_concurrency for p in c.phases if p.name == "profiling"),
+        )
+        for c in build_benchmark_plan(config).configs
+    )
+    assert per_variation == [(2, 2), (2, 4), (3, 2), (3, 4)]

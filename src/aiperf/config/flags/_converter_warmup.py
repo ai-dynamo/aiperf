@@ -130,8 +130,31 @@ def _warmup_ramps(w: dict[str, Any], cli: CLIConfig, s: set[str]) -> None:
         w["rate_ramp"] = {"duration": rr}
 
 
+def clamp_prefill_to_request_cap(prefill: Any, cap: int, sweep_type: str) -> Any:
+    """Clamp a prefill concurrency (int, sweep list, or None) to a request cap.
+
+    A zip sweep pairs list values by position, so its length is kept. A grid
+    sweep drops values that the clamp made equal, and a single survivor becomes
+    a plain int so it is not left as a sweep axis.
+    """
+    if prefill is None:
+        return None
+    if isinstance(prefill, int):
+        return min(prefill, cap)
+    clamped = [min(value, cap) for value in prefill]
+    if sweep_type == "zip":
+        return clamped
+    unique = list(dict.fromkeys(clamped))
+    return unique[0] if len(unique) == 1 else unique
+
+
 def _warmup_concurrency_caps(
-    w: dict[str, Any], cli: CLIConfig, s: set[str], *, base_warmup: bool
+    w: dict[str, Any],
+    cli: CLIConfig,
+    s: set[str],
+    *,
+    base_warmup: bool,
+    sweep_type: str,
 ) -> None:
     if "warmup_request_concurrency" in s:
         w["request_concurrency"] = cli.warmup_request_concurrency
@@ -147,8 +170,8 @@ def _warmup_concurrency_caps(
         # user never paired.
         prefill = cli.prefill_concurrency
         request_cap = w.get("request_concurrency")
-        if prefill is not None and request_cap is not None:
-            prefill = min(prefill, request_cap)
+        if request_cap is not None:
+            prefill = clamp_prefill_to_request_cap(prefill, request_cap, sweep_type)
         w["prefill_concurrency"] = prefill
 
 
@@ -202,7 +225,9 @@ def build_warmup(cli: CLIConfig, *, base_warmup: bool = False) -> dict[str, Any]
         _warmup_pattern_type(w, cli, s)
     _warmup_ramps(w, cli, s)
     _apply_agentic_replay_fields(w, cli)
-    _warmup_concurrency_caps(w, cli, s, base_warmup=base_warmup)
+    _warmup_concurrency_caps(
+        w, cli, s, base_warmup=base_warmup, sweep_type=cli.sweep_type
+    )
     if cli.warmup_grace_period is not None:
         # grace_period is a duration-phase concept (a tail on top of ``duration``);
         # PhaseConfig rejects it without ``duration`` set. Raise a targeted error
