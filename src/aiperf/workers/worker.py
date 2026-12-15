@@ -150,12 +150,10 @@ def _credit_task_key(credit: Credit) -> tuple[str, int | None, int]:
     return (credit.phase, credit.phase_index, credit.id)
 
 
-def _clear_transport_eof_on_error(
-    record: RequestRecord, context: CreditContext
-) -> None:
+def _clear_replay_eof_on_error(record: RequestRecord, context: CreditContext) -> None:
+    """Failed requests cannot satisfy replay gates, even when transport EOF is known."""
     if record.error is None:
         return
-    record.response_body_eof_perf_ns = None
     context.transport_eof_wall_ns = None
     context.transport_eof_perf_ns = None
     context.transport_eof_correction_ns = None
@@ -2057,7 +2055,7 @@ class Worker(BaseComponentService, ProcessHealthMixin):
             ),
             transport_eof_callback=self._make_transport_eof_callback(credit_context),
         )
-        _clear_transport_eof_on_error(record, credit_context)
+        _clear_replay_eof_on_error(record, credit_context)
         self._populate_response_metrics(credit_context, record)
         self._detect_ended_on_truncation(credit_context, record)
         await self._send_inference_result_message(record)
@@ -2399,7 +2397,7 @@ class Worker(BaseComponentService, ProcessHealthMixin):
             ),
             transport_eof_callback=self._make_transport_eof_callback(credit_context),
         )
-        _clear_transport_eof_on_error(record, credit_context)
+        _clear_replay_eof_on_error(record, credit_context)
         await self._send_inference_result_message(record)
         credit_context.record_emitted = True
         if record.error is not None:
@@ -2625,7 +2623,8 @@ class Worker(BaseComponentService, ProcessHealthMixin):
         Flow:
         1. Update task statistics (total and success/failure counts)
         2. Wrap record in InferenceResultsMessage
-        3. Push to RecordProcessor via PUSH socket (fire-and-forget)
+        3. Push to RecordProcessor via PUSH socket (fire-and-forget). This channel
+           is encoded as msgpack, not JSON: see ``aiperf.zmq.inference_results_wire``.
 
         Note: Uses execute_async() so the ZMQ NOBLOCK send does not block the
         credit-return path. The ZMQ layer drains in-flight push tasks on socket
@@ -2669,7 +2668,14 @@ class Worker(BaseComponentService, ProcessHealthMixin):
             service_id=self.service_id,
             record=record,
         )
-        self.execute_async(self.inference_results_push_client.push(msg))
+        self.execute_async(self._push_inference_result(msg))
+
+    async def _push_inference_result(self, msg: InferenceResultsMessage) -> None:
+        # Fire-and-forget: log a failed push here, since nothing awaits the task.
+        try:
+            await self.inference_results_push_client.push(msg)
+        except Exception as e:
+            self.exception(f"Dropped an inference result: {e!r}")
 
     @on_command(CommandType.PROFILE_CONFIGURE)
     async def _on_profile_configure_command(self, message: Command) -> None:

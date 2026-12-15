@@ -8,7 +8,12 @@ import asyncio
 import time
 from typing import TYPE_CHECKING
 
-from aiperf.common.constants import IS_LINUX, MILLIS_PER_SECOND, NANOS_PER_SECOND
+from aiperf.common.constants import (
+    IS_LINUX,
+    IS_MACOS,
+    MILLIS_PER_SECOND,
+    NANOS_PER_SECOND,
+)
 from aiperf.common.environment import Environment
 from aiperf.common.mixins import AIPerfLoggerMixin
 from aiperf.common.utils import yield_to_event_loop
@@ -136,10 +141,13 @@ class RequestRateStrategy(AIPerfLoggerMixin):
     def _create_high_res_pacer(self) -> TimerFdPacer | ThreadPacer | None:
         """Create the best available high-resolution pacer, else None.
 
-        Selection order: Linux timerfd (kernel hrtimer, in-loop fd) ->
-        dedicated sleep thread (all platforms) -> event-loop timers (None).
+        macOS uses event-loop timers: hosted measurements show larger deadline
+        misses with condition-thread pacing. Elsewhere prefer Linux timerfd,
+        then a dedicated thread, then event-loop timers (None).
         """
         if not Environment.TIMING.HIGH_RES_TIMER:
+            return None
+        if IS_MACOS:
             return None
         if IS_LINUX:
             try:
@@ -247,9 +255,9 @@ class RequestRateStrategy(AIPerfLoggerMixin):
         on every tick and silently under-delivers high request rates. Genuine
         stalls beyond the window still re-anchor to avoid a burst storm.
 
-        A high-resolution pacer (Environment.TIMING.HIGH_RES_TIMER) sleeps to
-        absolute deadlines with ~50us precision (Linux timerfd, else a dedicated
-        sleep thread), bypassing the event-loop timer wheel entirely.
+        Native pacers (Environment.TIMING.HIGH_RES_TIMER) use Linux timerfd
+        or a dedicated condition-wait thread where available. macOS retains
+        event-loop timers, whose ~1ms granularity can limit sub-ms rates.
         """
         if self._lifecycle.started_at_perf_ns is None:
             raise RuntimeError("started_at_perf_ns is not set in the lifecycle")
