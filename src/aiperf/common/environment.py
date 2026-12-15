@@ -221,13 +221,23 @@ class _APIServerSettings(BaseSettings):
         ge=0.0,
         le=300.0,
         default=5.0,
-        description="Seconds the API listener stays open after a benchmark terminates "
-        "so polling clients can observe the final status before the server shuts down. "
-        "Set to 0 to skip the grace window and shut down immediately. Not used under "
-        "ServiceRunType.KUBERNETES, where the controller pod outlives its benchmark and "
-        "is retired explicitly via POST /api/shutdown instead -- see "
-        "FastAPIService._on_shutdown_command. A fixed window there is shorter than the "
+        description="Seconds the API listener stays open after the benchmark's final results "
+        "are published (exported, marked ready, and reported as complete/cancelled on "
+        "/api/results) so polling clients can observe and download them before the server "
+        "shuts down. Set to 0 to close the listener as soon as the results are published. "
+        "Not used under ServiceRunType.KUBERNETES, where the controller pod outlives its "
+        "benchmark and is retired explicitly via POST /api/shutdown instead -- see "
+        "FastAPIService._defers_broadcast_shutdown. A fixed window there is shorter than the "
         "operator's monitor interval and strands the AIPerfJob in a pre-terminal phase.",
+    )
+    COMPLETE_ACK_TIMEOUT: float = Field(
+        ge=0.1,
+        le=60.0,
+        default=5.0,
+        description="Seconds the SystemController waits for the API service to confirm it "
+        "holds the run's terminal state before retiring it. A healthy API answers in "
+        "milliseconds; on timeout the controller logs a warning and retires the API anyway, "
+        "so this bounds how long a wedged API can delay exit.",
     )
     WEBSOCKET_MAX_CONNECTIONS: int = Field(
         ge=1,
@@ -764,6 +774,14 @@ class _EndpointSettings(BaseSettings):
         "inputs (e.g. OpenAI Dynamo). Enable when the target server requires "
         "the structured content-parts shape unconditionally.",
     )
+    REQUEST_ID_FIELD: str | None = Field(
+        default=None,
+        description="Top-level request-body field that also carries the per-request "
+        "X-Request-ID value, for servers that take a client request ID only from the "
+        "body (e.g. 'rid' for SGLang). Server-side per-request logs can then be joined "
+        "to the profile export on x_request_id. JSON object bodies only; the value "
+        "overwrites a field of that name already in the payload.",
+    )
 
 
 class _DagSettings(BaseSettings):
@@ -916,17 +934,22 @@ class _HTTPSettings(BaseSettings):
         ge=0,
         le=10000,
         default=300,
-        description="HTTP connection keepalive timeout in seconds for connection pooling",
+        description="HTTP connection keepalive timeout in seconds for connection pooling. "
+        "Keep it below the server's idle timeout (5 s for uvicorn, vLLM, SGLang and TensorRT-LLM) "
+        "to avoid requests sent on a connection the server is closing, at the cost of fewer "
+        "reused connections when turns are spaced close to that timeout",
     )
     SO_RCVBUF: int = Field(
-        ge=1024,
+        ge=0,
         default=10485760,  # 10MB
-        description="Socket receive buffer size in bytes (default: 10MB for high-throughput streaming)",
+        description="Socket receive buffer size in bytes (default: 10MB for high-throughput streaming). "
+        "0 skips setsockopt and leaves the buffer to kernel TCP autotuning",
     )
     SO_SNDBUF: int = Field(
-        ge=1024,
+        ge=0,
         default=10485760,  # 10MB
-        description="Socket send buffer size in bytes (default: 10MB for high-throughput streaming)",
+        description="Socket send buffer size in bytes (default: 10MB for high-throughput streaming). "
+        "0 skips setsockopt and leaves the buffer to kernel TCP autotuning",
     )
     TCP_KEEPCNT: int = Field(
         ge=1,
@@ -1197,7 +1220,8 @@ class _MLflowSettings(BaseSettings):
         default=30.0,
         description="Timeout in seconds for the post-run MLflow export operation. "
         "If the MLflow tracking server is unreachable, the export will be abandoned "
-        "after this duration rather than blocking indefinitely.",
+        "after this duration rather than blocking indefinitely. If the CLI dies, "
+        "the export subprocess exits about this long afterwards.",
     )
 
 
@@ -1625,11 +1649,11 @@ class _TimingSettings(BaseSettings):
     )
     HIGH_RES_TIMER: bool = Field(
         default=True,
-        description="Use high-resolution rate-loop pacing instead of event-loop timers, which "
-        "quantize sub-millisecond sleeps to ~1ms granularity. Restores exact rate delivery and "
-        "arrival-distribution fidelity at high request rates. Uses a Linux timerfd (kernel "
-        "hrtimer, ~50us wakeup precision) when available, and a dedicated sleep thread on other "
-        "platforms (~100us POSIX, ~0.5ms Windows). Set to false to force event-loop timer pacing.",
+        description="Use native rate-loop pacing where available: Linux timerfd, otherwise a "
+        "dedicated condition-wait thread outside macOS. macOS retains event-loop timers to "
+        "avoid condition-thread deadline misses. Event-loop timers have ~1ms granularity, "
+        "which can limit rate accuracy and arrival-distribution fidelity at sub-millisecond "
+        "intervals. Set to false to force event-loop timer pacing on every platform.",
     )
     MAX_CATCHUP_SECONDS: float = Field(
         ge=0.0,
@@ -1883,6 +1907,15 @@ class _ServiceSettings(_ServiceCommunicationFields, _ServiceHealthFields, BaseSe
         default=2.0,
         description="Maximum time in seconds to wait for simple tasks to complete when cancelling",
     )
+    SHUTDOWN_EXIT_TIMEOUT: float = Field(
+        ge=1.0,
+        le=100000.0,
+        default=8.0,
+        description="Maximum time in seconds the controller waits, after broadcasting SHUTDOWN, for "
+        "service processes to exit on their own before force-killing the survivors. Must cover the "
+        "slowest service cleanup (the records manager can spend up to 7 seconds stopping its telemetry "
+        "child); killing a service mid-cleanup orphans its children.",
+    )
     # Event loop health monitoring settings
     EVENT_LOOP_HEALTH_ENABLED: bool = Field(
         default=True,
@@ -2078,7 +2111,8 @@ class _WandbSettings(BaseSettings):
         default=30.0,
         description="Timeout in seconds for the post-run Weights & Biases export operation. "
         "If the W&B backend is unreachable, the export will be abandoned "
-        "after this duration rather than blocking indefinitely.",
+        "after this duration rather than blocking indefinitely. If the CLI dies, "
+        "the export subprocess exits about this long afterwards.",
     )
 
 
@@ -2257,10 +2291,12 @@ class _WorkerSettings(BaseSettings):
         le=100000.0,
         default=30.0,
         description="Total seconds a worker may spend on startup TimePing/TimePong "
-        "clock-offset RTT probes before giving up and announcing readiness "
-        "uncalibrated. Hard ceiling on the whole probe sequence, not per probe, so "
-        "a router that never echoes cannot stall worker registration past "
-        "AIPERF_SERVICE_REGISTRATION_TIMEOUT. Sized for real cluster startup, "
+        "clock-offset RTT probes. Steady-state workers may announce readiness "
+        "uncalibrated after this budget; finite replay workers fail readiness "
+        "unless clock calibration and a baseline RTT are available. Hard ceiling "
+        "on the whole probe sequence, not per probe, so a router that never echoes "
+        "cannot stall worker registration past AIPERF_SERVICE_REGISTRATION_TIMEOUT. "
+        "Sized for real cluster startup, "
         "where the credit ROUTER is commonly not echoing for the first several "
         "seconds after a worker container starts. Kubernetes mode only.",
     )

@@ -2,20 +2,28 @@
 # SPDX-License-Identifier: Apache-2.0
 """Tests for centralized API key / credential redaction."""
 
+from shlex import quote
+from types import SimpleNamespace
+from typing import get_args
 from unittest.mock import MagicMock, patch
 
 import aiohttp
 import pytest
 from pytest import param
 
+from aiperf.cli_commands.profile import app
 from aiperf.common.models import AioHttpTraceData
 from aiperf.common.models.error_models import ErrorDetails
 from aiperf.common.models.model_endpoint_info import EndpointInfo
 from aiperf.common.redact import (
+    _CLI_SHORT_FLAGS_WITHOUT_VALUE,
     _SENSITIVE_HEADER_NAMES,
     REDACTED_VALUE,
+    _attached_short_header_value,
+    _redact_cli_header_value,
     extract_sensitive_headers,
     has_sensitive_query_parameters,
+    is_sensitive_header_name,
     redact_cli_command,
     redact_endpoint_spec,
     redact_headers,
@@ -24,7 +32,10 @@ from aiperf.common.redact import (
 )
 from aiperf.config.endpoint import EndpointConfig
 from aiperf.config.flags.cli_config import CLIConfig
-from aiperf.transports.aiohttp_trace import create_aiohttp_trace_config
+from aiperf.transports.aiohttp_trace import (
+    create_aiohttp_trace_config,
+    start_request_trace,
+)
 
 # =============================================================================
 # redact_headers
@@ -888,6 +899,73 @@ class TestRedactCliCommandSecrets:
             assert secret not in result, f"Secret {secret!r} leaked in: {result}"
         assert REDACTED_VALUE in result
 
+    @pytest.mark.parametrize("separator", [" ", "="])
+    @pytest.mark.parametrize(
+        "value",
+        [
+            param(
+                quote('{"token": "profiler-secret", "num_steps": 2}'),
+                id="single-quoted",
+            ),
+            param(r'"{\"token\": \"profiler-secret\"}"', id="double-quoted"),
+            param(r"{\"token\":\"profiler-secret\"}", id="unquoted"),
+            param(
+                quote('{"token": "profiler-secret\'s value"}'), id="escaped-apostrophe"
+            ),
+        ],
+    )
+    def test_profiler_start_body_redacted(self, separator: str, value: str) -> None:
+        """Hide the whole JSON shell argument while preserving subsequent flags."""
+        cmd = f"aiperf profile --server-profiler-start-body{separator}{value} --concurrency 2"
+        assert redact_cli_command(cmd) == (
+            f"aiperf profile --server-profiler-start-body{separator}'{REDACTED_VALUE}' --concurrency 2"
+        )
+
+    @pytest.mark.parametrize(
+        "flag,separator",
+        [
+            ("--url", " "),
+            ("-u", " "),
+            ("--server-profiler-url", " "),
+            ("--server-profiler-url", "="),
+        ],
+    )
+    @pytest.mark.parametrize("wrapper", ["", "'", '"'])
+    def test_query_credentials_redacted_in_all_url_values(
+        self, flag: str, separator: str, wrapper: str
+    ) -> None:
+        """Every URL query is redacted without consuming quotes or later flags."""
+        urls = [
+            "https://worker1?token=first-secret",
+            "worker2?token=second-secret&region=us",
+        ]
+        values = " ".join(f"{wrapper}{url}{wrapper}" for url in urls)
+        cmd = f"aiperf profile {flag}{separator}{values} --model token=public"
+
+        assert redact_cli_command(cmd) == (
+            f"aiperf profile {flag}{separator}'https://worker1?token={REDACTED_VALUE}' "
+            f"'worker2?token={REDACTED_VALUE}&region=us' --model token=public"
+        )
+
+    @pytest.mark.parametrize("separator", [" ", "="])
+    @pytest.mark.parametrize("wrapper", ["'", '"'])
+    def test_quoted_url_query_whitespace_redacted(
+        self, separator: str, wrapper: str
+    ) -> None:
+        """Redact complete first and later query values containing spaces."""
+        cmd = (
+            f"aiperf profile --server-profiler-url{separator}"
+            f"{wrapper}http://first?token=first secret{wrapper}  "
+            f"{wrapper}http://second?token=second secret&region=us west{wrapper}"
+            "\t--model 'public model'"
+        )
+        assert redact_cli_command(cmd) == (
+            f"aiperf profile --server-profiler-url{separator}"
+            f"'http://first?token={REDACTED_VALUE}'  "
+            f"'http://second?token={REDACTED_VALUE}&region=us west'"
+            "\t--model 'public model'"
+        )
+
 
 _MUST_KEEP_CASES = [
     # Normal flags and values
@@ -1234,6 +1312,18 @@ class TestRedactCliCommandUrlFlags:
                 ["--url", "@host1", "@host2"],
                 id="multi-url-scheme-less-bare-userinfo-quoted",
             ),
+            param(
+                "aiperf profile --server-profiler-url user1:pass1@worker1:9090 user2:pass2@worker2:9090",
+                ["user1:pass1", "user2:pass2"],
+                ["--server-profiler-url", "@worker1:9090", "@worker2:9090"],
+                id="profiler-multi-url-scheme-less-userinfo",
+            ),
+            param(
+                "aiperf profile --server-profiler-url 'user1:pass1@worker1:9090?token=first-secret' 'user2:pass2@worker2:9090'",
+                ["user1:pass1", "user2:pass2", "first-secret"],
+                ["--server-profiler-url", "@worker1:9090", "@worker2:9090"],
+                id="profiler-multi-url-quoted-userinfo-and-query",
+            ),
         ],
     )  # fmt: skip
     def test_multi_url_consume_multiple_redacts_all(
@@ -1335,6 +1425,11 @@ class TestRedactCliCommandUrlFlags:
             param(
                 "aiperf profile --url http://localhost:8000 --model foo@bar",
                 id="stray-safety-net-does-not-touch-non-url-arg",
+            ),
+            param(
+                "aiperf profile --server-profiler-url worker1 "
+                "'worker2?contact=alice:team@corp.com'",
+                id="later-profiler-url-query-email",
             ),
         ],
     )  # fmt: skip
@@ -1618,6 +1713,42 @@ class TestCliCommandRedaction:
         assert "sk-12345" not in cmd
         assert REDACTED_VALUE in cmd
 
+    @pytest.mark.parametrize("inline", [False, True])
+    def test_profiler_start_body_redacted_in_cli_command(self, inline: bool) -> None:
+        """Redact opaque JSON before command assembly without changing argv."""
+        body = '{"token": "profiler-secret\'s value", "num_steps": 2}'
+        flag = "--server-profiler-start-body"
+        args = [f"{flag}={body}"] if inline else [flag, body]
+        argv = ["aiperf", "profile", *args, "--concurrency", "2"]
+        original = argv.copy()
+
+        cmd = self._build_cli_command(argv)
+
+        assert "profiler-secret" not in cmd
+        assert "num_steps" not in cmd
+        assert REDACTED_VALUE in cmd
+        assert "--concurrency 2" in cmd
+        assert argv == original
+
+    @pytest.mark.parametrize("flag", ["--url", "-u", "--server-profiler-url"])
+    def test_all_url_query_credentials_redacted_in_cli_command(self, flag: str) -> None:
+        """Command assembly must redact later URL values as well as the first."""
+        cmd = self._build_cli_command(
+            [
+                "aiperf",
+                "profile",
+                flag,
+                "https://worker1?token=first-secret",
+                "https://worker2?token=second-secret&region=us",
+                "--model",
+                "public-model",
+            ]
+        )
+        assert "first-secret" not in cmd
+        assert "second-secret" not in cmd
+        assert f"https://worker2?token={REDACTED_VALUE}&region=us'" in cmd
+        assert "public-model" in cmd
+
     @pytest.mark.parametrize(
         "flag, header_value, secret",
         [
@@ -1645,6 +1776,141 @@ class TestCliCommandRedaction:
         )
         assert secret not in cmd
         assert REDACTED_VALUE in cmd
+
+    @pytest.mark.parametrize(
+        "header_args, secret",
+        [
+            param(
+                ["--header", "X-Acme-Token:sk-custom"],
+                "sk-custom",
+                id="custom-name-header",
+            ),
+            param(
+                ["-H", "X-Request-Id:42", "X-API-Key:sk-second"],
+                "sk-second",
+                id="second-value-after-H",
+            ),
+            param(
+                ["-H", "X-Request-Id:42", "X-Tenant-Secret:sk-second-custom"],
+                "sk-second-custom",
+                id="second-value-custom-name",
+            ),
+            param(
+                ["--header=X-API-Key:sk-inline"],
+                "sk-inline",
+                id="inline-equals-form",
+            ),
+            param(
+                ["-H", "X-Request-Id:42,X-Acme-Token:sk-comma"],
+                "sk-comma",
+                id="comma-separated-pairs",
+            ),
+            param(
+                ["-H", '{"X-Request-Id":"42","Authorization":"Bearer sk-json"}'],
+                "sk-json",
+                id="json-object",
+            ),
+            param(
+                ["-HX-Acme-Token:sk-attached"],
+                "sk-attached",
+                id="attached-short-form",
+            ),
+            param(
+                ["-HX-Request-Id:42", "Authorization:Bearer sk-after-attached"],
+                "sk-after-attached",
+                id="value-after-attached-short-form",
+            ),
+        ],
+    )
+    def test_header_values_gated_by_is_sensitive_header_name(self, header_args, secret):
+        """Regression: every --header/-H value must go through the same
+        is_sensitive_header_name gate as redact_headers, including custom
+        credential names and the 2nd+ values of the consume_multiple flag."""
+        cmd = self._build_cli_command(
+            ["aiperf", "profile", "--model", "gpt2", *header_args]
+        )
+        assert secret not in cmd
+        assert REDACTED_VALUE in cmd
+
+    def test_benign_header_values_preserved_in_cli_command(self):
+        cmd = self._build_cli_command(
+            [
+                "aiperf",
+                "profile",
+                "-H",
+                "X-Request-Id:42",
+                '{"X-Trace":"abc","X-Acme-Token":"sk-json"}',
+                "--model",
+                "gpt2",
+            ]
+        )
+        assert "X-Request-Id:42" in cmd
+        assert '"X-Trace":"abc"' in cmd
+        assert "sk-json" not in cmd
+        assert "'gpt2'" in cmd
+
+    @pytest.mark.parametrize(
+        "header_args",
+        [
+            param(["-HX-Acme-Token:sk-a"], id="attached"),
+            param(["-HX-Request-Id:42", "Authorization:Bearer sk-b"], id="attached-then-more"),
+            param(["-H=X-Acme-Token:sk-c"], id="equals"),
+            param(["-vHX-Acme-Token:sk-e"], id="clustered-attached"),
+            param(["-vH", "X-Acme-Token:sk-f"], id="clustered-separate"),
+            param(["-vH=X-Request-Id:42", "X-Acme-Token:sk-g"], id="clustered-equals-then-more"),
+            param(["-H", "X-Request-Id:ok", "-1:01", "X-Tenant-Secret:sk-h"], id="number-shaped-value"),
+            param(["-H", ' {"Ocp-Apim-Subscription-Key":"sk-i"}'], id="json-leading-space"),
+            param(["-H", ' {"\\u004fcp-Apim-Subscription-Key":"sk-j"}'], id="json-escaped-name"),
+            param(["-H", '["Ocp-Apim-Subscription-Key:sk-k"]'], id="json-list-of-strings"),
+            param(["-H", '[["Ocp-Apim-Subscription-Key", "sk-l"]]'], id="json-list-of-pairs"),
+            param(["--header", "X-Request-Id:42", "X-Tenant-Secret:sk-d"], id="long-multiple"),
+        ],
+    )  # fmt: skip
+    def test_parsed_sensitive_header_values_absent_from_cli_command(self, header_args):
+        """Every header the profile parser binds under a sensitive name must be
+        hidden in cli_command, whichever argv spelling produced it."""
+        argv = ["--model", "gpt2", "--url", "http://localhost:8000", *header_args]
+        _cmd, bound, _ignored = app.parse_args(argv, exit_on_error=False, verbose=False)
+        headers = bound.arguments["cli_config"].headers
+        sensitive = [v for name, v in headers if is_sensitive_header_name(name)]
+        assert sensitive
+
+        cmd = self._build_cli_command(["aiperf", "profile", *argv])
+        for value in sensitive:
+            assert value.split()[-1] not in cmd
+
+    @pytest.mark.parametrize(
+        "argv",
+        [
+            param(["-uHF-tokenizer:8000"], id="url-value-starting-with-H"),
+            param(["-mHermes", "--url", "http://localhost:8000"], id="model-value-starting-with-H"),
+        ],
+    )  # fmt: skip
+    def test_short_option_values_starting_with_h_preserved(self, argv):
+        """A value attached to a value-taking short option is not a -H cluster,
+        so it must come back unchanged."""
+        cmd = self._build_cli_command(["aiperf", "profile", "--model", "m", *argv])
+        assert argv[0] in cmd
+        assert REDACTED_VALUE not in cmd
+
+    def test_short_flags_without_value_match_cli_config(self):
+        """Keep _CLI_SHORT_FLAGS_WITHOUT_VALUE in sync with the short options of
+        CLIConfig that take no value (bool, optional bool or counting), otherwise
+        -<flag>H... clusters are missed."""
+        no_value_shorts = {
+            name[1]
+            for field in CLIConfig.model_fields.values()
+            for meta in field.metadata
+            if isinstance(getattr(meta, "name", None), tuple | list)
+            and (
+                field.annotation is bool
+                or bool in get_args(field.annotation)
+                or getattr(meta, "count", False)
+            )
+            for name in meta.name
+            if len(name) == 2 and name.startswith("-")
+        }
+        assert no_value_shorts == _CLI_SHORT_FLAGS_WITHOUT_VALUE
 
     def test_authorization_bearer_argv_redacted_in_cli_command(self):
         """Regression: argv with `--header Authorization:Bearer X` must be
@@ -1718,6 +1984,22 @@ class TestCliCommandRedaction:
         )
         assert secret not in cmd
         assert REDACTED_VALUE in cmd
+
+    @pytest.mark.parametrize("arg", ["-v", "-vv"])
+    def test_short_cluster_without_h_has_no_header_value(self, arg):
+        assert _attached_short_header_value(arg) is None
+
+    @pytest.mark.parametrize(
+        "value, expected",
+        [
+            param(None, None, id="not-a-string"),
+            param('{"X-Request-Id": "42"', REDACTED_VALUE, id="undecodable-json"),
+            param('{"X-Request-Id": "42"}', '{"X-Request-Id": "42"}', id="json-without-sensitive-name"),
+            param('[["X-Request-Id", "42"]]', '[["X-Request-Id", "42"]]', id="json-pairs-without-sensitive-name"),
+        ],
+    )  # fmt: skip
+    def test_header_value_edge_cases(self, value, expected):
+        assert _redact_cli_header_value(value) == expected
 
 
 # =============================================================================
@@ -1799,7 +2081,8 @@ class TestAioHttpTraceRedaction:
     @pytest.mark.asyncio
     async def test_request_headers_redacted_in_trace(self):
         trace_data = AioHttpTraceData()
-        trace_config = create_aiohttp_trace_config(trace_data)
+        trace_ctx = SimpleNamespace(trace_request_ctx=start_request_trace(trace_data))
+        trace_config = create_aiohttp_trace_config()
 
         callbacks = trace_config.on_request_headers_sent
         assert len(callbacks) == 1
@@ -1812,7 +2095,7 @@ class TestAioHttpTraceRedaction:
             "X-API-Key": "nvapi-my-key",
         }
 
-        await callbacks[0](session, MagicMock(), params)
+        await callbacks[0](session, trace_ctx, params)
 
         assert trace_data.request_headers is not None
         assert trace_data.request_headers["Authorization"] == REDACTED_VALUE
@@ -2021,6 +2304,32 @@ class TestRedactUrl:
 
 class TestRedactEndpointSpec:
     """Tests for credential-safe CR and Python benchmark configuration copies."""
+
+    @pytest.mark.parametrize("profiler_key", ["serverProfiler", "server_profiler"])
+    @pytest.mark.parametrize("body_key", ["startBody", "start_body"])
+    @pytest.mark.parametrize("wrapped", [False, True])
+    def test_profiler_urls_redacted_without_mutation(
+        self, profiler_key: str, body_key: str, wrapped: bool
+    ) -> None:
+        """Redact profiler queries in both CR and Python config views."""
+        urls = [
+            "http://worker:9090?token=profiler-secret&region=us",
+            "http://worker2:9090",
+        ]
+        body = {"num_steps": 2, "token": "body-secret"}
+        benchmark = {"endpoint": {profiler_key: {"urls": urls, body_key: body}}}
+        spec = {"benchmark": benchmark} if wrapped else benchmark
+
+        safe = redact_endpoint_spec(spec)
+        safe_benchmark = safe["benchmark"] if wrapped else safe
+
+        assert safe_benchmark["endpoint"][profiler_key] == {
+            "urls": [f"http://worker:9090?token={REDACTED_VALUE}&region=us", urls[1]],
+            body_key: REDACTED_VALUE,
+        }
+        assert benchmark["endpoint"][profiler_key]["urls"] == urls
+        assert urls[0] == "http://worker:9090?token=profiler-secret&region=us"
+        assert benchmark["endpoint"][profiler_key][body_key] == body
 
     def test_redacts_public_and_python_endpoint_shapes_without_mutation(self) -> None:
         spec = {

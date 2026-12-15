@@ -3,10 +3,13 @@
 """Centralized redaction utilities for sensitive data (API keys, auth tokens, etc.)."""
 
 import re
+import shlex
 from collections.abc import Sequence
 from copy import deepcopy
 from typing import Any
 from urllib.parse import unquote_plus
+
+import orjson
 
 REDACTED_VALUE = "<redacted>"
 
@@ -180,9 +183,12 @@ def redact_string(value: str) -> str:
 # Each pattern captures a prefix group (\1) and replaces the secret with REDACTED_VALUE.
 # Build header name alternation from _SENSITIVE_HEADER_NAMES so they stay in sync.
 _SENSITIVE_HEADER_ALT = "|".join(re.escape(h) for h in _SENSITIVE_HEADER_NAMES)
+_SHELL_WORD_PATTERN = r"""(?:[^\s'"\\]|\\.|'[^']*'|"(?:\\.|[^"\\])*")+"""
 _CLI_SECRET_PATTERNS: Sequence[re.Pattern[str]] = (
     # --api-key <value> or --api-key=<value>
     re.compile(r"(--api-key[\s=])'?[^'\s]+'?"),
+    # Match a complete shell word, including concatenated quoted/escaped parts.
+    re.compile(r"(--server-profiler-start-body(?:\s+|=))" + _SHELL_WORD_PATTERN),
     # Single-quoted: --header 'Authorization:Bearer token' / -H 'X-API-Key:val'
     re.compile(rf"((?:--header|-H)\s+)'(?i:{_SENSITIVE_HEADER_ALT})[:\s][^']+'"),
     # Double-quoted: --header "Authorization:Bearer token"
@@ -202,6 +208,7 @@ _URL_FLAG_ALT = "|".join(
     for f in (
         "--url",
         "-u",
+        "--server-profiler-url",
         "--otel-url",
         "--mlflow-tracking-uri",
         "--input-file",
@@ -222,16 +229,6 @@ _URL_FLAG_PATTERN = re.compile(
 # a path ``@`` like ``http://host/users@example.com`` never matches, and
 # non-URL args with ``@`` (e.g. ``--model foo@bar``) are untouched.
 _STRAY_URL_USERINFO_PATTERN = re.compile(r"([A-Za-z][A-Za-z0-9+.\-]*://)[^\s'\"@/?#]+@")
-
-# Safety net for stray scheme-less URLs carrying userinfo (``user:pass@host``).
-# ``EndpointConfig.urls`` auto-prefixes scheme-less values, so users can write
-# ``--url user1:pass1@host1 user2:pass2@host2`` and ``consume_multiple=True``
-# means only the first value is caught by ``_URL_FLAG_PATTERN``. Applied only
-# to tokens inside a ``--url``/``-u`` consumption window (see
-# ``_redact_stray_bare_userinfo_after_url_flags``); a global sweep would eat
-# legitimate ``key:value@...`` tokens on non-URL flags like ``--header
-# X-User-Email:alice@example.com`` or ``--mlflow-tag owner:alice@acme.com``.
-_STRAY_BARE_USERINFO_PATTERN = re.compile(r"(^|[\s'\"])([^\s:@'\"/?#]+:[^\s@'\"/?#]+)@")
 
 # Query parameters that conventionally carry credentials. The pattern matches a
 # complete parameter name (it is applied with ``fullmatch``) so ordinary values
@@ -256,7 +253,9 @@ _URL_QUERY_PARAMETER_PATTERN = re.compile(r"([?&])([^=&#]*)=([^&#]*)")
 # Flag tokens that open a ``consume_multiple=True`` URL-value window. Only
 # these flags have the multi-value leak — ``--otel-url`` / ``--mlflow-tracking-uri``
 # take a single value and are already covered by ``_URL_FLAG_PATTERN``.
-_MULTI_VALUE_URL_FLAGS: frozenset[str] = frozenset({"--url", "-u"})
+_MULTI_VALUE_URL_FLAGS: frozenset[str] = frozenset(
+    {"--url", "-u", "--server-profiler-url"}
+)
 
 
 def _redact_url_flag_match(match: re.Match[str]) -> str:
@@ -267,36 +266,38 @@ def _redact_url_flag_match(match: re.Match[str]) -> str:
     return f"{prefix}{open_quote}{redact_url(value)}{close_quote}"
 
 
-def _redact_stray_bare_userinfo_after_url_flags(cmd: str) -> str:
-    """Redact scheme-less ``user:pass@host`` tokens inside ``--url``/``-u`` windows.
+def _redact_cli_url_word(word: str) -> str:
+    """Redact a complete URL argument without reformatting unchanged words."""
+    try:
+        value = shlex.split(word)[0]
+    except (ValueError, IndexError):
+        return redact_url(word)
+    redacted = redact_url(value)
+    return word if redacted == value else shlex.quote(redacted)
 
-    A consume-multiple URL flag captures every subsequent positional token up
-    to the next ``--flag``/``-X`` or end of string. Only within that window do
-    we treat ``key:value@rest`` as a credential — outside it, such tokens are
-    legitimate (``--header X-User-Email:alice@example.com``,
-    ``--mlflow-tag owner:alice@acme.com``).
 
-    The first value of ``--url``/``-u`` is already redacted by
-    ``_URL_FLAG_PATTERN``; this pass handles 2nd+ values only.
+def _redact_urls_after_multi_value_flags(cmd: str) -> str:
+    """Redact every URL in a multi-value flag's window, preserving spacing.
+
+    Other flags end the window so non-URL values such as header emails and
+    MLflow tags are preserved.
     """
-    # Split on whitespace runs but keep them so we can rejoin losslessly.
-    tokens = re.split(r"(\s+)", cmd)
+    tokens = re.findall(rf"{_SHELL_WORD_PATTERN}|\s+|.", cmd)
     out: list[str] = []
     in_url_window = False
     for token in tokens:
-        if not token:
-            out.append(token)
-            continue
         if token.isspace():
             out.append(token)
             continue
-        if token in _MULTI_VALUE_URL_FLAGS:
+        flag, separator, value = token.partition("=")
+        if flag in _MULTI_VALUE_URL_FLAGS:
             in_url_window = True
+            if separator:
+                token = f"{flag}={_redact_cli_url_word(value)}"
             out.append(token)
             continue
-        # Any other flag closes the window (including ``--url=value`` which is
-        # a single-value form). Conservative: treat any ``-`` or ``--`` prefix
-        # as a new flag.
+        # Any other flag closes the window. Conservative: treat any ``-`` or
+        # ``--`` prefix as a new flag.
         if (
             token.startswith("-")
             and len(token) >= 2
@@ -306,7 +307,7 @@ def _redact_stray_bare_userinfo_after_url_flags(cmd: str) -> str:
             out.append(token)
             continue
         if in_url_window:
-            token = _STRAY_BARE_USERINFO_PATTERN.sub(rf"\1{REDACTED_VALUE}@", token)
+            token = _redact_cli_url_word(token)
         out.append(token)
     return "".join(out)
 
@@ -316,6 +317,7 @@ def redact_cli_command(cmd: str) -> str:
 
     Redacts:
     - ``--api-key`` values.
+    - The opaque JSON value of ``--server-profiler-start-body``.
     - Credentialed header values (``--header Authorization: Bearer …`` etc.).
     - Userinfo embedded in URL-typed flag values (``--url``, ``-u``,
       ``--otel-url``, ``--mlflow-tracking-uri``).
@@ -330,9 +332,9 @@ def redact_cli_command(cmd: str) -> str:
     """
     for pattern in _CLI_SECRET_PATTERNS:
         cmd = pattern.sub(rf"\1'{REDACTED_VALUE}'", cmd)
+    cmd = _redact_urls_after_multi_value_flags(cmd)
     cmd = _URL_FLAG_PATTERN.sub(_redact_url_flag_match, cmd)
     cmd = _STRAY_URL_USERINFO_PATTERN.sub(rf"\1{REDACTED_VALUE}@", cmd)
-    cmd = _redact_stray_bare_userinfo_after_url_flags(cmd)
     return cmd
 
 
@@ -352,25 +354,121 @@ _CLI_COMMAND_SENSITIVE_TOKENS = (
 )  # fmt: skip
 
 
+# ``--header``/``-H`` is ``consume_multiple=True`` (see ``cli_config.py``), so
+# every token up to the next flag is another header value.
+_CLI_HEADER_FLAGS: frozenset[str] = frozenset({"--header", "-H"})
+
+# Short options that take no value. Cyclopts keeps reading a short-option
+# cluster after these (-vH...), while any other short option takes the rest of
+# the token as its value (-uHost means --url Host).
+_CLI_SHORT_FLAGS_WITHOUT_VALUE: frozenset[str] = frozenset({"v"})
+
+
+def _attached_short_header_value(arg: str) -> str | None:
+    """Return what follows ``H`` in a short-option cluster such as ``-vHName:Value``.
+
+    None if the cluster has no ``-H`` or an earlier option takes the rest of
+    the token as its value.
+    """
+    for i, char in enumerate(arg[1:], start=1):
+        if char == "H":
+            return arg[i + 1 :]
+        if char not in _CLI_SHORT_FLAGS_WITHOUT_VALUE:
+            return None
+    return None
+
+
+def _redact_cli_header_value(value: Any) -> Any:
+    """Redact one ``--header`` value through :func:`is_sensitive_header_name`.
+
+    Accepts the same shapes the profile parser does: JSON (an object, or a
+    list of pairs or ``Name:Value`` strings) or comma-separated ``Name:Value``
+    pairs. Only the values of sensitive names are replaced, so benign headers
+    stay readable.
+    """
+    if not isinstance(value, str):
+        return value
+    stripped = value.strip()
+    if stripped[:1] in ("{", "["):
+        # Cyclopts JSON-decodes a token that starts with { or [ after
+        # whitespace before the header validator sees it, so classify the
+        # decoded names (escapes included) and hide anything undecodable.
+        from aiperf.config.loader.parsing import parse_str_or_dict_as_tuple_list
+
+        try:
+            parsed = orjson.loads(stripped)
+            pairs = parse_str_or_dict_as_tuple_list(parsed) or []
+        except (orjson.JSONDecodeError, ValueError):
+            return REDACTED_VALUE
+        if not any(is_sensitive_header_name(str(name)) for name, _ in pairs):
+            return value
+        if not isinstance(parsed, dict):
+            return REDACTED_VALUE
+        return orjson.dumps(
+            {
+                name: REDACTED_VALUE if is_sensitive_header_name(name) else v
+                for name, v in parsed.items()
+            }
+        ).decode()
+    items = []
+    for item in value.split(","):
+        name, sep, _ = item.partition(":")
+        if sep and is_sensitive_header_name(name.strip()):
+            item = f"{name}:{REDACTED_VALUE}"
+        items.append(item)
+    return ",".join(items)
+
+
 def _redact_cli_args(args: list) -> list:
-    """Token-wise redaction for --api-key-shaped flags. Helper for build_cli_command."""
+    """Token-wise redaction for secret flags, opaque profiler JSON and --header/-H values.
+
+    Helper for build_cli_command. Header values go through the same
+    ``is_sensitive_header_name`` gate as ``redact_headers``, so custom names
+    like ``X-Acme-Token`` and the 2nd+ value after ``-H`` are covered too.
+    """
     out: list = []
     redact_next = False
+    in_header_window = False
     for arg in args:
         if redact_next:
             out.append(REDACTED_VALUE)
             redact_next = False
             continue
-        if isinstance(arg, str) and arg.startswith("-"):
+        if (
+            isinstance(arg, str)
+            and arg.startswith("-")
+            and not arg.startswith(("--", "-H="))
+            and (attached := _attached_short_header_value(arg)) is not None
+        ):
+            # Cyclopts also accepts -H inside a short-option cluster with the
+            # value attached (-HName:Value, -vHName:Value) and keeps consuming
+            # the tokens that follow as more headers.
+            in_header_window = True
+            flags = arg[: len(arg) - len(attached)]
+            out.append(f"{flags}{_redact_cli_header_value(attached)}")
+            continue
+        # Cyclopts reads number- and slice-shaped tokens (-1, -1.5, -1:01) as
+        # values, so they do not end the header window.
+        if isinstance(arg, str) and arg.startswith("-") and not arg[1:2].isdigit():
+            flag, eq, inline = arg.partition("=")
+            in_header_window = flag in _CLI_HEADER_FLAGS
+            if in_header_window:
+                out.append(f"{flag}={_redact_cli_header_value(inline)}" if eq else arg)
+                continue
             name = arg.lstrip("-").lower()
             key, _, inline = name.partition("=")
-            if any(tok in key for tok in _CLI_COMMAND_SENSITIVE_TOKENS):
+            if key == "server-profiler-start-body" or any(
+                tok in key for tok in _CLI_COMMAND_SENSITIVE_TOKENS
+            ):
                 if inline:
                     out.append(f"{arg.split('=', 1)[0]}={REDACTED_VALUE}")
                 else:
                     out.append(arg)
                     redact_next = True
                 continue
+        elif in_header_window:
+            out.append(_redact_cli_header_value(arg))
+            continue
         out.append(arg)
     return out
 
@@ -381,10 +479,10 @@ def build_cli_command() -> str:
     Used as `default_factory` for `BenchmarkRun.cli_command` so that runs auto-
     capture the launching command (for reproducibility in
     `profile_export_aiperf.json`). `_redact_cli_args` handles --api-key-shaped
-    flags token-wise; `redact_cli_command` then catches sensitive
-    --header/-H values (Authorization, X-API-Key, etc.) at the assembled-string
-    level so the canonical cli_command stored in JSON exports is never the
-    source of a credential leak.
+    flags and every --header/-H value token-wise; `redact_cli_command` then
+    runs its string-level patterns over the assembled command so the
+    canonical cli_command stored in JSON exports is never the source of a
+    credential leak.
     """
     import sys
 
@@ -478,7 +576,7 @@ def redact_url(url: str) -> str:
     )
     if result == url and "://" not in url:
         # Bare userinfo: user:pass@host (no scheme prefix, must contain : before @)
-        result = re.sub(r"^([^@:]+:[^@]+)@", REDACTED_VALUE + "@", result)
+        result = re.sub(r"^([^@:/?#]+:[^@/?#]+)@", REDACTED_VALUE + "@", result)
     return _redact_sensitive_query_parameters(result)
 
 
@@ -499,7 +597,7 @@ def redact_text(text: str) -> str:
 
 
 def _redact_endpoint_fields(endpoint: Any) -> None:
-    """Redact one endpoint mapping in place (both ``apiKey`` and ``api_key`` shapes)."""
+    """Redact endpoint and profiler credentials in both public and Python shapes."""
     if not isinstance(endpoint, dict):
         return
     for key in ("apiKey", "api_key"):
@@ -518,6 +616,19 @@ def _redact_endpoint_fields(endpoint: Any) -> None:
             endpoint[key] = [
                 redact_url(url) if isinstance(url, str) else url for url in urls
             ]
+
+    for key in ("serverProfiler", "server_profiler"):
+        _redact_profiler_fields(endpoint.get(key))
+
+
+def _redact_profiler_fields(profiler: Any) -> None:
+    """Hide profiler URL credentials and opaque start bodies in public specs."""
+    if not isinstance(profiler, dict):
+        return
+    _redact_endpoint_fields(profiler)
+    for body_key in ("startBody", "start_body"):
+        if profiler.get(body_key) is not None:
+            profiler[body_key] = REDACTED_VALUE
 
 
 def _redact_dataset_path(dataset: Any) -> None:

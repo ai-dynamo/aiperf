@@ -442,6 +442,9 @@ class ServerMetricsAccumulator(BaseMetricsProcessor):
         error_summary: list[ErrorDetailsCount],
     ) -> list[ServerMetricsResults]:
         """Build an exact summary for every captured concrete named phase."""
+        # Per-phase artifacts are only exported for multi-phase runs.
+        if len(self.run.cfg.phases) <= 1:
+            return []
         results: list[ServerMetricsResults] = []
         captures = sorted(
             self._phase_captures.values(),

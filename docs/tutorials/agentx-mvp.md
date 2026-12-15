@@ -40,6 +40,17 @@ the profiling process and its child services:
 | `AIPERF_SERVICE_PROFILE_CONFIGURE_TIMEOUT` | `1800` seconds |
 | `AIPERF_UI_REALTIME_METRICS_ENABLED` | `true` |
 | `AIPERF_HTTP_TCP_USER_TIMEOUT` | `900000` milliseconds |
+| `AIPERF_RECORD_PROGRESS_STALL_TIMEOUT` | `0` (stall watchdog off) |
+
+At very high concurrency on Linux, also consider `AIPERF_HTTP_SO_RCVBUF=0` and
+`AIPERF_HTTP_SO_SNDBUF=0`; the preset does not set them. The 10 MB defaults are
+applied with `setsockopt`, which turns off kernel TCP buffer autotuning for each
+socket and is silently capped by `net.core.rmem_max` for the receive buffer and
+`net.core.wmem_max` for the send buffer (often ~416 KB effective). `0` skips the
+call and lets the kernel size buffers up to `net.ipv4.tcp_rmem` (receive) and
+`net.ipv4.tcp_wmem` (send).
+The 50,000-lane warmup and memory measurements behind the AgentX scaling work
+used both set to `0`.
 
 Explicit CLI flags and runtime environment settings override the preset defaults. For example, `--warmup-grace-period 3600` extends warmup, and
 `--agentic-cache-warmup-duration 60` selects duration-based cache warmup instead
@@ -60,6 +71,15 @@ The existing `inferencex-agentx-mvp` scenario retains its defaults. `agentx`
 shares its replay, streaming, EOS, corpus, cache-busting, and submission-validity
 checks; conflicting invariants still fail. The different duration and trajectory
 window mean results from the two default commands are not directly equivalent.
+
+> **Want to replay each trace once?** This guide describes steady-state AgentX
+> replay: lanes recycle roots until the benchmark limit is reached. Use
+> [finite agentic replay](weka-trace.md#finite-agentic-replay) for a run that
+> starts every eligible root at turn 0 once and ends after its descendants
+> finish. Start from that guide's plain Weka command or YAML; adding
+> `--agentic-replay-lifecycle finite` to an AgentX preset conflicts with its
+> duration, warmup, and idle-gap settings. Finite replay is a different workload
+> from the AgentX submission recipe.
 
 ## What Is AgentX MVP?
 
@@ -326,7 +346,8 @@ from killing a healthy run (a Ctrl+C stamps it `run_cancelled` / invalid):
    plus any active subagents): that stream's final request before the lane's
    starting instant `t*`, which primes the server's KV cache. Every warmup
    request, primers and optional cache-pressure traffic alike, is limited to
-   one output token. With deep histories in real coding traces this is a
+   10 output tokens, enough to run the decode path after the prefill. With
+   deep histories in real coding traces this is a
    meaningful chunk of wall time on its own. Every 30 s the log prints a
    `Phase warmup progress` line with `returned`, `sent`, `in_flight`,
    `errors`, and `elapsed` counts (interval:
@@ -356,8 +377,12 @@ When you pass the scenario flag, AIPerf checks (and in some cases sets) the
 following settings before the run starts. If any of them conflict with what you
 asked for, the run errors immediately with a clear message naming the offending
 flag, unless you pass [`--unsafe-override`](#--unsafe-override), which
-downgrades conflicts to warnings and stamps `submission_valid: false`. Omitting
-a Weka dataset entirely is an error even then.
+downgrades conflicts to warnings and stamps `submission_valid: false`. Three
+conflicts are errors even then: omitting a Weka dataset entirely, a non-finite
+`--benchmark-duration` (the run would never end), and an infinite
+`--benchmark-grace-period` while the progress stall watchdog is off (the
+`agentx` preset's default; set `AIPERF_RECORD_PROGRESS_STALL_TIMEOUT` > 0 to
+keep an infinite grace period).
 
 | Locked setting | What it means | Why it matters |
 |---|---|---|
@@ -371,7 +396,7 @@ a Weka dataset entirely is an error even then.
 | `--system-idle-gap-cap-seconds = 10` | When no request is active or ready, all pending replay timers shift uniformly so the next request arrives within 10 seconds | The benchmark avoids measuring long periods with no server work while preserving request order and relative spacing across every pending trajectory. |
 | `--cache-bust first_turn_prefix` | A unique per-trajectory-tree marker (shared by the root session and its subagents) is injected at the start of the first user turn of the request prefix for every play (each fresh dispatch of a trace, initial or recycled); a tree that continues from warmup into profiling keeps its marker | Without this, every time a trace is recycled the server's prefix cache would warm up further on identical content, and steady-state cache-hit rates would inflate the longer the run goes. The marker gives every recycled play a fresh prompt prefix. |
 | Loader is a pinned Weka with-subagents corpus | The dataset must be a with-subagents `--public-dataset` alias or `--hf-weka-dataset semianalysisai/cc-traces-weka-062126` (`weka_hf`). A local `weka_trace` directory is format-compatible but unpinned — the run refuses unless you pass `--unsafe-override` (which stamps `submission_valid: false`). A local `mooncake_trace` file (raw-content replay: messages + tools verbatim, no hash_ids) is likewise admitted format-compatible but unpinned, with the same `--unsafe-override` requirement. The [Troubleshooting](#troubleshooting) entry for this lock lists the exact flag forms. | Submission validity requires a known public corpus identity; arbitrary local files are not hash-verifiable. |
-| `--benchmark-duration >= 900` (defaults to 1800 when unset) | The run lasts at least 15 minutes; if omitted, it runs for 30 minutes | Steady-state needs time to stabilize; short runs are noise. |
+| `--benchmark-duration >= 900` and finite (defaults to 1800 when unset) | The run lasts at least 15 minutes; if omitted, it runs for 30 minutes. `inf` is rejected, even with `--unsafe-override` | Steady-state needs time to stabilize; short runs are noise. Steady-state replay recycles traces, so without a finite duration the run never ends. |
 | No client-side input truncation | `--synthesis-max-isl` (the synthesis ISL filter) is rejected for both `--public-dataset` / `--hf-weka-dataset` and file-based Weka inputs, because it drops traces whose input length exceeds the cap. `--synthesis-max-osl` is not checked (see [Quick Start](#quick-start)) | Truncating prompts on the client side would falsify the workload. |
 | `--random-seed` is set | If you didn't pass one, AIPerf picks a strong random one and logs it | Reproducibility — every replayed result can be regenerated. |
 
@@ -581,14 +606,14 @@ larger of the benchmark grace period and `min(duration, 300s)` unless
 still on the wire when that limit is reached, AIPerf cancels them and the run
 fails with `Accelerated warmup drain timed out before all wire requests
 returned`. Raise `--agentic-warmup-grace-period` (or pass `inf`) if your
-server is slow to drain deep one-token warmup requests.
+server is slow to drain deep short-output (10-token) warmup requests.
 
 #### Optional cache-pressure warmup
 
 Set `--agentic-cache-warmup-duration SECONDS` to add a sustained
 cache-pressure stage after the initial trajectory warmup described above.
 AIPerf continues the same live session trees for that duration with recorded
-idle delays removed and every request limited to one output token. Because
+idle delays removed and every request limited to 10 output tokens. Because
 the delays are removed outright, the system-idle guard is not applied during
 this stage; the per-trace idle cap applies to profiling only, and during
 warmup the system-idle cap only clamps the baseline primer leads. When the
@@ -627,16 +652,22 @@ filter them out when analyzing profiling records.
 After warmup, the profiling phase opens. Now you're measuring. Each trajectory
 keeps replaying its conversation from turn `k_i + 1` onward, honoring the
 original recorded inter-turn gaps as end-to-start delays counted from the
-moment the previous turn completes. At the phase boundary, AIPerf subtracts
-one global minimum from the pending first-request offsets: the earliest
-request starts immediately, while every other trajectory keeps the same
-relative spacing. With
+moment the previous turn completes. Without a trace idle-gap cap, AIPerf
+subtracts one global minimum from the pending first-request offsets at the
+phase boundary: the earliest request starts immediately, while every other
+trajectory keeps the same relative spacing. With
 `--trace-idle-gap-cap-seconds S`, a per-trajectory watchdog covers initial
 future work and restarts when the last in-flight request across the root and
 all descendant streams completes.
 If that tree remains idle for `S` seconds, AIPerf uniformly advances only its
 pending timers; dataset timestamps, relative timer spacing, request order, and
-spawn/join gates remain unchanged. If every request completes while future
+spawn/join gates remain unchanged.
+Because the watchdog would release every trajectory whose first request is
+more than `S` seconds away at the same moment, a finite cap also places each
+trajectory's first request evenly across the first `S` seconds, in recorded
+order. Timing within each trajectory is unchanged. An infinite cap never
+releases a trajectory, so it keeps the global-minimum spacing.
+If every request completes while future
 requests remain scheduled more than 10 seconds away, AIPerf
 shifts all pending request timers earlier by the same amount. This bounds true
 system-idle time without changing request order or the relative spacing among
@@ -645,6 +676,13 @@ replay barrier instead of reaching the wire; AIPerf re-evaluates the guard
 after that scheduler task drains so a nearby blocked turn cannot hide a much
 later dispatchable timer. The phase-end log reports how many global jumps
 occurred and how many seconds they skipped.
+The two guards interact at phase start. When the stagger step `S / N` is
+longer than the global idle cap, the system goes idle between staggered first
+requests and the global guard pulls the next one earlier, so first requests
+can land closer together than `S / N`. Request order is unchanged. With the
+`agentx` defaults (`S = 300`, global cap 10 seconds) this can happen with
+fewer than 30 trajectories; for example, 4 trajectories with `S = 80` started
+at about 0, 15, 29-35, and 49-55 seconds instead of 0, 20, 40, and 60.
 
 Concurrency here is **per session tree**: each lane holds one slot for a
 whole tree — the root conversation plus every subagent worker stream it
@@ -657,6 +695,11 @@ draining keeps its slot. The shared tree id (`root_correlation_id`) is
 written to every record in `profile_export.jsonl` (in the artifact
 directory), so `aiperf analyze swim-lane` groups each tree under one lane and
 renders exactly `--concurrency` slots as a per-lane timeline.
+
+This recycling behavior describes the steady-state scenario in this guide.
+Finite replay also holds a lane until the entire tree drains, but never recycles
+roots and lets the live tree count fall as the root pool empties. See
+[root admission and completion](weka-trace.md#root-admission-and-completion).
 
 When a tree drains, the lane recycles by drawing the next root from the **dataset
 sampler** (the same sampler that built the initial trajectories, honoring the
@@ -694,7 +737,9 @@ A few wrinkles worth knowing:
   finishes during a grace-period drain and is included in the metrics; nothing
   *new* starts after the duration ends. The drain is bounded by
   `--benchmark-grace-period` (default 30 s, also applied when the scenario
-  fills in the default duration; `inf` waits indefinitely). Requests still in
+  fills in the default duration; `inf` waits indefinitely, and under the
+  `agentx` preset is rejected unless `AIPERF_RECORD_PROGRESS_STALL_TIMEOUT` > 0,
+  even with `--unsafe-override`). Requests still in
   flight when it expires are cancelled (logged as `Phase profiling timed out,
   cancelling all credits`), so raise it if long responses are being cut off.
 - **A context-overflow error ends that trajectory.** If the server rejects a
