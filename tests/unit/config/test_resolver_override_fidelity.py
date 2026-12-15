@@ -13,10 +13,13 @@ Three distinct hazards live here:
    instead of replacing it, for both snake_case and camelCase spellings.
 3. ``--network-latency-automatic`` must clear a YAML-supplied ``meanMs`` so
    active probing actually runs.
+4. ``--api-key-env`` must resolve to the same endpoint key as ``--api-key``
+   on every entry point, and leave the variable in place.
 """
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 import pytest
@@ -24,7 +27,8 @@ from pydantic import ValidationError
 from pytest import param
 
 from aiperf.config.flags import CLIConfig
-from aiperf.config.flags.resolver import resolve_config
+from aiperf.config.flags.resolver import apply_cli_overrides, resolve_config
+from aiperf.config.loader.errors import ConfigurationError
 from aiperf.config.loader.plan import build_benchmark_plan
 from aiperf.plugin.enums import PhaseType, RampType
 
@@ -262,3 +266,136 @@ def test_empty_model_name_override_preserves_yaml_models(tmp_path: Path) -> None
     config = resolve_config(CLIConfig(model_names=[]), config_file)
 
     assert config.benchmark.get_model_names() == ["yaml-model"]
+
+
+_KEY_VAR = "AIPERF_TEST_KEY"
+
+_MINIMAL_PHASES = """\
+  phases:
+    - name: measured
+      kind: profiling
+      type: concurrency
+      concurrency: 1
+      requests: 10
+"""
+
+
+def _flags_only(**kwargs) -> CLIConfig:
+    return CLIConfig(model_names=["m"], urls=["http://localhost:8000"], **kwargs)
+
+
+def test_api_key_env_flags_only_resolves_and_keeps_variable(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv(_KEY_VAR, "dummy-key")
+
+    config = resolve_config(_flags_only(api_key_env=_KEY_VAR))
+
+    assert config.benchmark.endpoint.api_key == "dummy-key"
+    assert os.environ[_KEY_VAR] == "dummy-key"
+
+
+def test_api_key_env_with_config_file_resolves_and_keeps_variable(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv(_KEY_VAR, "dummy-key")
+    config_file = _write(tmp_path, _PREAMBLE + _MINIMAL_PHASES)
+
+    config = resolve_config(CLIConfig(api_key_env=_KEY_VAR), config_file)
+
+    assert config.benchmark.endpoint.api_key == "dummy-key"
+    assert os.environ[_KEY_VAR] == "dummy-key"
+
+
+def test_api_key_env_keeps_variable_for_config_file_expansion(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv(_KEY_VAR, "dummy-key")
+    config_file = _write(
+        tmp_path,
+        _PREAMBLE.replace(
+            "    urls: [http://localhost:8000]\n",
+            "    urls: [http://localhost:8000]\n    api_key: ${" + _KEY_VAR + "}\n",
+        )
+        + _MINIMAL_PHASES,
+    )
+
+    config = resolve_config(CLIConfig(api_key_env=_KEY_VAR), config_file)
+
+    assert config.benchmark.endpoint.api_key == "dummy-key"
+    assert os.environ[_KEY_VAR] == "dummy-key"
+
+
+def test_api_key_env_through_apply_cli_overrides(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    loaded = resolve_config(CLIConfig(), _write(tmp_path, _PREAMBLE + _MINIMAL_PHASES))
+    monkeypatch.setenv(_KEY_VAR, "dummy-key")
+
+    config = apply_cli_overrides(loaded, CLIConfig(api_key_env=_KEY_VAR))
+
+    assert config.benchmark.endpoint.api_key == "dummy-key"
+    assert os.environ[_KEY_VAR] == "dummy-key"
+
+
+@pytest.mark.parametrize("value", [param(None, id="unset"), param("", id="empty")])
+def test_api_key_env_missing_value_names_variable(
+    value: str | None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    if value is None:
+        monkeypatch.delenv(_KEY_VAR, raising=False)
+    else:
+        monkeypatch.setenv(_KEY_VAR, value)
+
+    with pytest.raises(ConfigurationError, match=f"names {_KEY_VAR}, which is unset"):
+        resolve_config(_flags_only(api_key_env=_KEY_VAR))
+
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        param({"api_key": "literal"}, id="with-api-key"),
+        param(
+            {"sweep_variants": ["a: api-key=k1", "b: api-key=k2"]},
+            id="with-variant-api-key",
+        ),
+    ],
+)
+def test_api_key_env_rejects_a_second_key_source(
+    kwargs: dict, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv(_KEY_VAR, "dummy-key")
+
+    with pytest.raises(ConfigurationError, match="--api-key"):
+        resolve_config(_flags_only(api_key_env=_KEY_VAR, **kwargs))
+
+
+def test_api_key_env_rejects_internal_transport_name(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("AIPERF_INJECTED_API_KEY", "dummy-key")
+
+    with pytest.raises(ConfigurationError, match="not a usable variable name"):
+        resolve_config(_flags_only(api_key_env="AIPERF_INJECTED_API_KEY"))
+
+
+def test_api_key_env_absent_ignores_ambient_variable(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv(_KEY_VAR, "dummy-key")
+
+    config = resolve_config(_flags_only())
+
+    assert config.benchmark.endpoint.api_key is None
+    assert os.environ[_KEY_VAR] == "dummy-key"
+
+
+def test_api_key_with_env_reference_stays_literal(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv(_KEY_VAR, "dummy-key")
+    literal = "${" + _KEY_VAR + "}"
+
+    config = resolve_config(_flags_only(api_key=literal))
+
+    assert config.benchmark.endpoint.api_key == literal

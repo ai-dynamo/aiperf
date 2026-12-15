@@ -773,6 +773,11 @@ def _build_variant_clis(cli: CLIConfig) -> list[tuple[str, CLIConfig]]:
                 f"keys (sample of {len(alias_table)}): {sample}, ... -- any "
                 f"CLI flag (without --) is accepted."
             )
+        if any(alias_table[k] == "api_key_env" for k in kvpairs):
+            raise TypeError(
+                f"--variant {raw!r}: api-key-env cannot vary per variant. "
+                "Pass --api-key-env outside --variant."
+            )
         variant_cli = cli.model_copy(deep=True)
         variant_cli.sweep_variants = []
         for alias, value in kvpairs.items():

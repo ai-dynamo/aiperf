@@ -574,6 +574,10 @@ Relative path for profiler stop (default /stop_profile).
 
 API authentication key for the endpoint. When provided, automatically included in request headers as `Authorization: Bearer <api_key>`.
 
+#### `--api-key-env` `<str>`
+
+Name of an environment variable holding the API key for the endpoint. Use instead of `--api-key` to keep the key out of the command line.
+
 #### `--transport`, `--transport-type` `<str>`
 
 Transport protocol to use for API requests. If not specified, auto-detected from the URL scheme (`http`/`https` -> `TransportType.HTTP`). `http` uses aiohttp with connection pooling, TCP optimization, and Server-Sent Events (SSE) for streaming. `sagemaker` invokes AWS SageMaker Runtime and is normally derived from `--sagemaker-endpoint-name` rather than set here. Explicit override rarely needed.
@@ -2259,6 +2263,10 @@ Relative path for profiler stop (default /stop_profile).
 
 API authentication key for the endpoint. When provided, automatically included in request headers as `Authorization: Bearer <api_key>`.
 
+#### `--api-key-env` `<str>`
+
+Name of an environment variable holding the API key for the endpoint. Use instead of `--api-key` to keep the key out of the command line.
+
 #### `--transport`, `--transport-type` `<str>`
 
 Transport protocol to use for API requests. If not specified, auto-detected from the URL scheme (`http`/`https` -> `TransportType.HTTP`). `http` uses aiohttp with connection pooling, TCP optimization, and Server-Sent Events (SSE) for streaming. `sagemaker` invokes AWS SageMaker Runtime and is normally derived from `--sagemaker-endpoint-name` rather than set here. Explicit override rarely needed.
@@ -3938,6 +3946,10 @@ Relative path for profiler stop (default /stop_profile).
 #### `--api-key` `<str>`
 
 API authentication key for the endpoint. When provided, automatically included in request headers as `Authorization: Bearer <api_key>`.
+
+#### `--api-key-env` `<str>`
+
+Name of an environment variable holding the API key for the endpoint. Use instead of `--api-key` to keep the key out of the command line.
 
 #### `--transport`, `--transport-type` `<str>`
 
@@ -6125,6 +6137,10 @@ Relative path for profiler stop (default /stop_profile).
 #### `--api-key` `<str>`
 
 API authentication key for the endpoint. When provided, automatically included in request headers as `Authorization: Bearer <api_key>`.
+
+#### `--api-key-env` `<str>`
+
+Name of an environment variable holding the API key for the endpoint. Use instead of `--api-key` to keep the key out of the command line.
 
 #### `--transport`, `--transport-type` `<str>`
 

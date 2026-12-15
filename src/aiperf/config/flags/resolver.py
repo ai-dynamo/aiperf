@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import copy
 import logging
+import os
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, get_args
 
@@ -84,6 +85,7 @@ def resolve_config(
     if config_file is None:
         config_file = cli_config.config_file
 
+    cli_config = _resolve_api_key_env(cli_config)
     if config_file is None:
         return convert_cli_to_aiperf(cli_config)
 
@@ -124,9 +126,48 @@ def apply_cli_overrides(
         context={"include_secrets": True},
     )
     raw = copy.deepcopy(config._raw_envelope or rendered)
+    cli_config = _resolve_api_key_env(cli_config)
     return _resolve_config_envelopes(
         cli_config, rendered, raw, deferred_fields=deferred_fields
     )
+
+
+def _resolve_api_key_env(cli_config: CLIConfig) -> CLIConfig:
+    """Return a copy with ``--api-key-env NAME`` replaced by ``--api-key`` set to ``$NAME``."""
+    if "api_key_env" not in cli_config.model_fields_set:
+        return cli_config
+
+    from aiperf.common.endpoint_credentials import AIPERF_INJECTED_API_KEY
+    from aiperf.config.flags.variant_parser import build_alias_table, parse_variant
+    from aiperf.config.loader.errors import ConfigurationError
+
+    name = cli_config.api_key_env
+    if "api_key" in cli_config.model_fields_set:
+        raise ConfigurationError(
+            "--api-key and --api-key-env both set the endpoint API key. Pass only one."
+        )
+    alias_table = build_alias_table()
+    for raw in cli_config.sweep_variants:
+        _, kvpairs = parse_variant(raw)
+        if any(alias_table.get(key) == "api_key" for key in kvpairs):
+            raise ConfigurationError(
+                f"--variant {raw!r} sets api-key, which conflicts with "
+                "--api-key-env. Pass the key one way only."
+            )
+    if not name or name == AIPERF_INJECTED_API_KEY:
+        raise ConfigurationError(
+            f"--api-key-env {name!r} is not a usable variable name."
+        )
+    value = os.environ.get(name)
+    if not value:
+        raise ConfigurationError(
+            f"--api-key-env names {name}, which is unset or empty. "
+            f"Set {name} to the endpoint API key."
+        )
+
+    resolved = cli_config.model_copy(update={"api_key": value, "api_key_env": None})
+    resolved.__pydantic_fields_set__.discard("api_key_env")
+    return resolved
 
 
 def apply_deferred_sweep_overrides(

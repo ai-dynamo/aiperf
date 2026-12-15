@@ -78,6 +78,8 @@ EXEMPT_FROM_CONFIG_ROUTING: frozenset[str] = frozenset(
         # onto AIPerfConfig; it populates its canonical sibling, which is
         # itself classified.
         "stream",
+        # Replaced by api_key before routing; see _resolve_api_key_env.
+        "api_key_env",
     }
 )
 

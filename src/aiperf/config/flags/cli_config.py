@@ -388,6 +388,18 @@ class CLIConfig(BaseConfig):
         ),
     ] = EndpointDefaults.API_KEY
 
+    api_key_env: Annotated[
+        str | None,
+        Field(
+            description="Name of an environment variable holding the API key for the endpoint. "
+            "Use instead of `--api-key` to keep the key out of the command line.",
+        ),
+        CLIParameter(
+            name=("--api-key-env",),
+            group=Groups.ENDPOINT,
+        ),
+    ] = None
+
     transport: Annotated[
         TransportType | None,
         Field(
