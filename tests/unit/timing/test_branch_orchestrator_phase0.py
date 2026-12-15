@@ -88,6 +88,7 @@ async def test_intercept_all_children_failed_with_gate_does_not_hang():
         agent_depth=0,
         parent_correlation_id=None,
         branch_mode=ConversationBranchMode.FORK,
+        finite_replay=False,
     )
 
     # No children landed; the gate is vacuously satisfied at zero outstanding

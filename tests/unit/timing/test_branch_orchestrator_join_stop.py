@@ -246,6 +246,7 @@ async def test_cutoff_does_not_recreate_gate_from_late_parent_return() -> None:
         parent_correlation_id=None,
         effective_root_correlation_id="corr-1",
         branch_mode=ConversationBranchMode.SPAWN,
+        finite_replay=False,
     )
     orch._cs.start_branch_child.return_value = MagicMock(x_correlation_id="child-1")
     orch._issuer.dispatch_first_turn = AsyncMock(return_value=True)
@@ -270,6 +271,7 @@ async def test_cutoff_keeps_terminal_request_free_bookkeeping() -> None:
         x_correlation_id="corr-1",
         conversation_id="r",
         agent_depth=0,
+        finite_replay=False,
     )
     orch._schedule_stopped.set()
     orch._issuer.can_dispatch_child_turn.return_value = False
