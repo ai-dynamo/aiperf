@@ -67,9 +67,15 @@ class BaseEndpoint(AIPerfLoggerMixin, ABC):
 
         Endpoints that build their payload from ``turn.texts`` / ``images`` /
         ``audios`` never read ``raw_messages``, so authored messages would be
-        dropped without any error.
+        dropped without any error. A turn that also carries text or media is
+        fine: loaders such as the accuracy loader fill both, so that each kind
+        of endpoint can use the form it reads.
         """
-        if not any(turn.raw_messages for turn in request_info.turns):
+        if not any(
+            turn.raw_messages
+            and not (turn.texts or turn.images or turn.audios or turn.videos)
+            for turn in request_info.turns
+        ):
             return
         endpoint_type = request_info.model_endpoint.endpoint.type
         raise ValueError(

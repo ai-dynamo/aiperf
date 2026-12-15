@@ -4,7 +4,7 @@
 import pytest
 from pytest import param
 
-from aiperf.common.models import Text, Turn
+from aiperf.common.models import Audio, Image, Text, Turn, Video
 from aiperf.endpoints.base_endpoint import BaseEndpoint
 from aiperf.endpoints.cohere_rankings import CohereRankingsEndpoint
 from aiperf.endpoints.hf_tei_rankings import HFTeiRankingsEndpoint
@@ -108,3 +108,41 @@ class TestTextOnlyEndpointsRejectRawMessages:
         payload = endpoint.format_payload(request_info)
 
         assert payload["prompt"] == "Once upon a time"
+
+    def test_format_payload_text_and_raw_messages_completions_row_sends_text(
+        self,
+    ) -> None:
+        """The accuracy loader fills both forms; completions must use the text."""
+        model_endpoint = create_model_endpoint(EndpointType.COMPLETIONS)
+        endpoint = create_endpoint_with_mock_transport(
+            CompletionsEndpoint, model_endpoint
+        )
+        turn = Turn(
+            texts=[Text(contents=["Once upon a time"])],
+            raw_messages=[{"role": "user", "content": "Once upon a time"}],
+        )
+        request_info = create_request_info(model_endpoint=model_endpoint, turns=[turn])
+
+        payload = endpoint.format_payload(request_info)
+
+        assert payload["prompt"] == "Once upon a time"
+
+    @pytest.mark.parametrize(
+        "media",
+        [
+            param({"images": [Image(contents=["data:image/png;base64,AA=="])]}, id="images"),
+            param({"audios": [Audio(contents=["wav,AA=="])]}, id="audios"),
+            param({"videos": [Video(contents=["data:video/mp4;base64,AA=="])]}, id="videos"),
+        ],
+    )  # fmt: skip
+    def test_format_payload_media_and_raw_messages_row_is_not_rejected(
+        self, media: dict[str, list[Image] | list[Audio] | list[Video]]
+    ) -> None:
+        model_endpoint = create_model_endpoint(
+            EndpointType.TEMPLATE, extra=_TEMPLATE_EXTRA
+        )
+        endpoint = create_endpoint_with_mock_transport(TemplateEndpoint, model_endpoint)
+        turn = Turn(raw_messages=[{"role": "user", "content": "hi"}], **media)
+        request_info = create_request_info(model_endpoint=model_endpoint, turns=[turn])
+
+        assert endpoint.format_payload(request_info) == {"text": []}
