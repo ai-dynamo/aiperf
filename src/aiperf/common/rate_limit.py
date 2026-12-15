@@ -4,6 +4,9 @@
 
 The transport reads the server's delay and decides whether a connection stays clean;
 the inference client decides whether and when to send the request again.
+
+Differs from the SDK in one case: a ``Retry-After`` of ``inf`` or ``nan`` is not
+retried (the 429 is recorded), where the SDK ignores the header and backs off.
 """
 
 from __future__ import annotations
@@ -46,6 +49,14 @@ def parse_retry_after(headers: Mapping[str, str]) -> float | None:
     except (ValueError, OverflowError):
         # Parses but is out of range (e.g. year 10000): treat as no usable delay.
         return None
+
+
+def server_refuses_retry(headers: Mapping[str, str]) -> bool:
+    """True when the server sends ``x-should-retry: false``, which the OpenAI SDK obeys.
+
+    ``x-should-retry: true`` changes nothing here: every 429 is already retryable.
+    """
+    return headers.get("x-should-retry") == "false"
 
 
 def is_rate_limited(record: RequestRecord) -> bool:

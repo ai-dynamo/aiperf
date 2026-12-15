@@ -11,12 +11,14 @@ from unittest.mock import patch
 
 import pytest
 from multidict import CIMultiDict, CIMultiDictProxy
+from pytest import param
 
 from aiperf.common.models import ErrorDetails, RequestRecord
 from aiperf.common.rate_limit import (
     RateLimitRetryPolicy,
     is_rate_limited,
     parse_retry_after,
+    server_refuses_retry,
 )
 
 _POLICY = RateLimitRetryPolicy(
@@ -33,17 +35,17 @@ def _headers(**values: str) -> CIMultiDictProxy[str]:
 @pytest.mark.parametrize(
     ("headers", "expected"),
     [
-        (_headers(retry_after_ms="1500"), 1.5),
-        (_headers(Retry_After="3"), 3.0),
-        (_headers(retry_after="2.5"), 2.5),
+        param(_headers(retry_after_ms="1500"), 1.5, id="ms"),
+        param(_headers(Retry_After="3"), 3.0, id="seconds-any-case"),
+        param(_headers(retry_after="2.5"), 2.5, id="fractional-seconds"),
         # milliseconds win over seconds, as in the OpenAI SDK
-        (_headers(retry_after_ms="250", retry_after="9"), 0.25),
+        param(_headers(retry_after_ms="250", retry_after="9"), 0.25, id="ms-wins"),
         # a malformed retry-after-ms falls through to Retry-After
-        (_headers(retry_after_ms="soon", retry_after="4"), 4.0),
-        (_headers(retry_after="soon"), None),
-        (_headers(), None),
+        param(_headers(retry_after_ms="soon", retry_after="4"), 4.0, id="bad-ms-falls-through"),
+        param(_headers(retry_after="soon"), None, id="unparseable"),
+        param(_headers(), None, id="absent"),
     ],
-)
+)  # fmt: skip
 def test_parse_retry_after(headers, expected):
     assert parse_retry_after(headers) == expected
 
@@ -56,21 +58,41 @@ def test_parse_retry_after_http_date():
     assert delay is not None and 28 <= delay <= 31
 
 
-def test_parse_retry_after_out_of_range_date_is_no_delay():
+@pytest.mark.parametrize(
+    "date",
+    [
+        param("Thu, 01 Jan 10000 00:00:00 GMT", id="value-error"),
+        param("Thu, 01 Jan 99999999999 00:00:00 GMT", id="overflow-error"),
+    ],
+)  # fmt: skip
+def test_parse_retry_after_out_of_range_date_is_no_delay(date):
     # Parses as a date but cannot be converted; must not replace the 429 with an exception.
-    assert (
-        parse_retry_after(_headers(retry_after="Thu, 01 Jan 10000 00:00:00 GMT"))
-        is None
-    )
+    assert parse_retry_after(_headers(retry_after=date)) is None
+
+
+@pytest.mark.parametrize(
+    ("headers", "expected"),
+    [
+        param(_headers(x_should_retry="false"), True, id="false-refuses"),
+        param(_headers(x_should_retry="true"), False, id="true"),
+        param(_headers(), False, id="absent"),
+        # The OpenAI SDK compares the exact string.
+        param(_headers(x_should_retry="False"), False, id="exact-match-only"),
+    ],
+)  # fmt: skip
+def test_server_refuses_retry(headers, expected):
+    assert server_refuses_retry(headers) is expected
 
 
 @pytest.mark.parametrize(
     ("status", "error_code", "expected"),
     [
-        (429, 429, True),  # complete 429 response
-        (None, 429, False),  # video job: a throttled poll or download, not this request
-        (429, None, False),  # 429 whose body read failed: connection state unknown
-        (503, 503, False),
+        param(429, 429, True, id="complete-429"),
+        # video job: a throttled poll or download, not this request
+        param(None, 429, False, id="video-poll-or-download"),
+        # 429 whose body read failed: connection state unknown
+        param(429, None, False, id="body-read-failed"),
+        param(503, 503, False, id="other-status"),
     ],
 )  # fmt: skip
 def test_is_rate_limited(status, error_code, expected):
@@ -82,13 +104,14 @@ def test_is_rate_limited(status, error_code, expected):
 @pytest.mark.parametrize(
     ("retry_after", "expected"),
     [
-        (3.0, 3.0),  # server-directed delay is honored
-        (120.0, 120.0),  # at the limit
-        (0.0, 0.5),  # not a positive delay: backoff
-        (-4.0, 0.5),  # HTTP date in the past: backoff
-        (120.5, None),  # past the limit: the 429 is recorded
-        (math.inf, None),
-        (math.nan, None),
+        param(3.0, 3.0, id="server-delay-honored"),
+        param(120.0, 120.0, id="at-the-limit"),
+        param(0.0, 0.5, id="zero-backs-off"),
+        param(-4.0, 0.5, id="past-date-backs-off"),
+        param(120.5, None, id="past-the-limit-recorded"),
+        # Unlike the OpenAI SDK, which ignores these and backs off.
+        param(math.inf, None, id="inf-recorded"),
+        param(math.nan, None, id="nan-recorded"),
     ],
 )  # fmt: skip
 def test_delay_follows_the_server_within_the_limit(retry_after, expected):

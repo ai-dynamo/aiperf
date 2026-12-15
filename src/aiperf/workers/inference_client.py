@@ -301,7 +301,8 @@ class InferenceClient(AIPerfLifecycleMixin):
         """Send a request that got HTTP 429 again, up to AIPERF_HTTP_RATE_LIMIT_MAX_RETRIES times.
 
         Only a complete 429 response to the request itself is retried (``is_rate_limited``),
-        which leaves video jobs out. The wait follows ``RateLimitRetryPolicy.delay``.
+        which leaves video jobs out, and not when the server sends ``x-should-retry: false``.
+        The wait follows ``RateLimitRetryPolicy.delay``.
 
         The transport start callback is not passed on: the credit was dispatched once, by
         the first attempt. ``cancel_after_ns`` applies to each attempt, as the OpenAI SDK's
@@ -313,6 +314,8 @@ class InferenceClient(AIPerfLifecycleMixin):
         )
         retries = 0
         while retries < self._rate_limit.max_retries and is_rate_limited(record):
+            if record._retry_refused:
+                break
             delay = self._rate_limit.delay(
                 retries=retries, retry_after=record._retry_after_s
             )

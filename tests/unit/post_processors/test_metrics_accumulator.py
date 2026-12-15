@@ -2150,6 +2150,35 @@ class TestDerivedLatencyMetrics:
         assert eff.count == 50
         assert eff.avg == pytest.approx(105.0, abs=1e-9)
 
+    @pytest.mark.asyncio
+    async def test_credit_to_start_takes_off_the_rate_limit_wait_of_a_request_record(
+        self, mock_metric_registry: Mock, mock_run, sample_request_record
+    ) -> None:
+        """From the worker's RequestRecord through RecordProcessor and the column store:
+        a request served after HTTP 429 retries starts at its answering attempt, so if
+        either hop drops rate_limit_wait_ns the 429 wait counts as credit queue wait."""
+        from unittest.mock import MagicMock
+
+        from aiperf.records.record_processor_service import RecordProcessor
+
+        lead_ns, wait_ns = 5_000_000, 30_000_000
+        sample_request_record.rate_limit_wait_ns = wait_ns
+        sample_request_record.request_info.credit_issued_ns = (
+            sample_request_record.controller_timestamp_ns - wait_ns - lead_ns
+        )
+        record_processor = MagicMock(spec=RecordProcessor)
+        record_processor.service_id = "rp1"
+        meta = RecordProcessor._create_metric_record_metadata(
+            record_processor, sample_request_record, "w1"
+        )
+        processor = MetricsAccumulator(mock_run)
+
+        await processor.process_record(create_metric_records_data(metadata=meta))
+        summary = await processor.summarize()
+
+        c2s = summary.results["credit_to_start_latency"]
+        assert c2s.max == pytest.approx(lead_ns / 1e6, abs=1e-3)
+
 
 class TestErrorAdjustedPercentiles:
     """Issue #688: per-record latency percentiles where errored requests are

@@ -8,7 +8,7 @@ AIPerf reports two complementary families of time-weighted metrics:
 
 - **Effective** metrics are time-weighted averages of a step function over the **full benchmark window**. An "average concurrency of 14.6" means that, integrating across every nanosecond from the first credit to the last response, the in-flight request count averaged 14.6.
 - **Active** metrics are the same time-weighted averages **restricted to segments where the relevant phase has at least one request in flight**. An "active prefill throughput of 28k tok/s" means: while *any* request was actually in prefill, tokens were being produced at that rate on average.
-- **`effective_latency`** is a separate per-record metric grouped under `EFFECTIVE`. It is `end_ns - credit_issued_ns` — the latency a saturating user actually perceives, including time waiting in the credit queue. It is the only AIPerf latency metric that is coordinated-omission-aware.
+- **`effective_latency`** is a separate per-record metric grouped under `EFFECTIVE`. It is `end_ns - credit_issued_ns` — the latency a saturating user actually perceives, including time waiting in the credit queue and, with HTTP 429 retry on, every 429 attempt and backoff before the attempt that answered. It is the only AIPerf latency metric that is coordinated-omission-aware.
 
 Rule of thumb: cite **Effective** when capacity-planning at the workload mix you measured; cite **Active** when characterizing peak phase intensity; cite **`effective_latency`** when reporting user-perceived latency under load that could be saturating.
 
@@ -20,7 +20,7 @@ LLM inference has three measurement traps that simple arithmetic means hide:
 
 2. **Whole-run averages dilute by idle gaps.** LLM inference has two distinct phases per request: prefill (compute-bound, brief, processes the input) and decode (memory-bound, long, generates one token at a time). At any instant most in-flight requests are in decode; prefill windows are brief and sparse. A whole-window average of "prefill throughput" reports a number diluted by all the decode-only time and is much smaller than the per-prefill-burst intensity the hardware actually delivers.
 
-3. **Coordinated omission.** Under a saturating load generator, requests pile up in the AIPerf credit queue before being dispatched. The server-side timing (`request_start_ns` to `end_ns`) excludes that queue wait, so a naive latency understates what an actual user — who issued the request at `credit_issued_ns` — would have observed. AIPerf addresses this with `effective_latency`, which charges the queue wait to the request.
+3. **Coordinated omission.** Under a saturating load generator, requests pile up in the AIPerf credit queue before being dispatched. The server-side timing (`request_start_ns` to `end_ns`) excludes that queue wait, so a naive latency understates what an actual user — who issued the request at `credit_issued_ns` — would have observed. AIPerf addresses this with `effective_latency`, which charges the queue wait to the request. The same holds for HTTP 429 retries (`AIPERF_HTTP_RATE_LIMIT_MAX_RETRIES` > 0): `request_start_ns` is the start of the attempt that answered, and the earlier attempts and backoff are charged to `effective_latency` as well.
 
 The Effective and Active metric groups, together with `effective_latency`, are AIPerf's responses to these three traps.
 
@@ -111,6 +111,8 @@ effective_latency = end_ns − credit_issued_ns
 ```
 
 Compare to the classical `request_latency = end_ns − start_ns`. The difference, `start_ns − credit_issued_ns`, is the time the request spent waiting in AIPerf's credit queue — invisible to the server but real to the user.
+
+With HTTP 429 retry on (`AIPERF_HTTP_RATE_LIMIT_MAX_RETRIES` > 0), `start_ns` is the start of the attempt that answered, so the difference also includes the request's 429 attempts and the backoff between them ([Rate Limit Wait](../metrics-reference.md#rate-limit-wait)); `effective_latency` spans the whole retry. `credit_to_start_latency` takes the Rate Limit Wait off and keeps measuring only the credit queue. See [Rate Limit Retry Metrics](../metrics-reference.md#rate-limit-retry-metrics).
 
 This metric is only emitted when at least one record carries a `credit_issued_ns` timestamp. Every AIPerf load mode dispatches requests through the credit issuer, which stamps each credit with `issued_at_ns` — the worker then records it as `credit_issued_ns` — so `effective_latency` is available for closed-loop (`--concurrency`) and open-loop (`--request-rate`, trace replay) runs alike. It is suppressed only when no record in the run carries a `credit_issued_ns` timestamp. Comparing `effective_latency` against `request_latency` tells you how much of perceived latency is queue-induced (load-generator backpressure) versus server-induced (the model itself):
 

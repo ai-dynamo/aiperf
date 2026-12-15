@@ -1074,7 +1074,8 @@ class _HTTPSettings(BaseSettings):
         "from the first attempt to that one. Each attempt gets the full cancel_after_ns, as the "
         "SDK's timeout applies per attempt. Applies to requests whose own HTTP response is 429 "
         "(aiohttp transport); video generation jobs are not retried, since resending would submit "
-        "another job.",
+        "another job. Like the SDK, a 429 with x-should-retry: false is not retried; unlike it, a "
+        "Retry-After of inf or nan is not retried either (the SDK backs off instead).",
     )
     RATE_LIMIT_INITIAL_BACKOFF: float = Field(
         default=0.5,

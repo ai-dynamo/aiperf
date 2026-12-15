@@ -1234,9 +1234,15 @@ class RequestRecord(AIPerfBaseModel):
     """Record of a request with its associated responses."""
 
     _redirect_locations: tuple[str, ...] = PrivateAttr(default=())
-    # Seconds from a 429's retry-after-ms / Retry-After, read by the 429 retry in InferenceClient.
-    _retry_after_s: float | None = PrivateAttr(default=None)
     """Download redirect metadata, local to the transport and never serialized."""
+
+    _retry_after_s: float | None = PrivateAttr(default=None)
+    """Seconds from a 429's retry-after-ms / Retry-After, read by the 429 retry in
+    InferenceClient. Local to the worker and never serialized."""
+
+    _retry_refused: bool = PrivateAttr(default=False)
+    """True when a 429 carries ``x-should-retry: false``: the 429 retry in
+    InferenceClient records it instead of retrying. Local to the worker and never serialized."""
 
     _parsed_responses_cache: list[ParsedResponse] | None = PrivateAttr(default=None)
     """Memoized endpoint-final parsed responses, local to this process and never

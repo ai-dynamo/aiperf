@@ -7,6 +7,7 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+from pytest import param
 
 from aiperf.common.enums import ConnectionReuseStrategy, CreditPhase
 from aiperf.common.models import ErrorDetails
@@ -1139,10 +1140,14 @@ class TestConnectionStrategies:
     @pytest.mark.parametrize(
         ("status", "error_code", "is_final_turn", "kept"),
         [
-            (429, 429, False, True),  # clean 429: the retry or next turn stays on this backend
-            (503, 503, False, False),  # other errors may leave the connection dirty
-            (429, None, False, False),  # 429 whose body read failed: state unknown
-            (429, 429, True, False),  # the conversation is over either way
+            # clean 429: the retry or next turn stays on this backend
+            param(429, 429, False, True, id="clean-429-kept"),
+            # other errors may leave the connection dirty
+            param(503, 503, False, False, id="other-error-released"),
+            # 429 whose body read failed: state unknown
+            param(429, None, False, False, id="body-read-failed-released"),
+            # the conversation is over either way
+            param(429, 429, True, False, id="final-turn-released"),
         ],
     )  # fmt: skip
     async def test_sticky_user_sessions_lease_after_an_error_response(

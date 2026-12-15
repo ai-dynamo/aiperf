@@ -4,8 +4,11 @@
 
 TTFT and latency describe the attempt that answered, so the cost of being rate limited
 shows here instead: how many 429s a request got before it was served, and how long they
-held it up. Absent when 429 retry is off. A request still rate limited after its
-last retry is an error record with code 429.
+held it up. Absent when 429 retry is off. The total and the wait are in the console.
+
+A request still rate limited after its last retry is an error record with code 429; its
+retries are counted apart, in ``total_error_rate_limit_retries``, since record metrics of
+served requests skip error records.
 """
 
 from aiperf.common.enums import (
@@ -64,7 +67,8 @@ class TotalRateLimitRetriesMetric(DerivedSumMetric[int, RateLimitRetriesMetric])
     header = "Total Rate Limit Retries"
     short_header = "Total 429 Retries"
     short_header_hide_unit = True
-    console_group = MetricConsoleGroup.NONE
+    display_order = 1090  # after Request Error Rate (1080), before Request Count (1100)
+    console_group = MetricConsoleGroup.DEFAULT
 
 
 class RateLimitWaitMetric(BaseRecordMetric[int]):
@@ -84,7 +88,8 @@ class RateLimitWaitMetric(BaseRecordMetric[int]):
     unit = MetricTimeUnit.NANOSECONDS
     display_unit = MetricTimeUnit.MILLISECONDS
     flags = MetricFlags.NONE
-    console_group = MetricConsoleGroup.NONE
+    display_order = 320  # after Request Latency (300) and its variants
+    console_group = MetricConsoleGroup.DEFAULT
     required_metrics = None
 
     def _parse_record(
@@ -95,3 +100,40 @@ class RateLimitWaitMetric(BaseRecordMetric[int]):
         if record.request.rate_limit_wait_ns is None:
             raise NoMetricValue("429 retry is off.")
         return record.request.rate_limit_wait_ns
+
+
+class ErrorRateLimitRetriesMetric(RateLimitRetriesMetric):
+    """
+    HTTP 429 responses a request got and retried before it failed: for a request still
+    rate limited after its last retry, the retries before the 429 that was recorded.
+
+    Formula:
+        ```
+        Error Rate Limit Retries = Number of 429 retries of the failed request
+        ```
+    """
+
+    tag = "error_rate_limit_retries"
+    header = "Error Rate Limit Retries"
+    short_header = "Error 429 Retries"
+    flags = MetricFlags.ERROR_ONLY
+    console_group = MetricConsoleGroup.NONE
+
+
+class TotalErrorRateLimitRetriesMetric(
+    DerivedSumMetric[int, ErrorRateLimitRetriesMetric]
+):
+    """
+    HTTP 429 responses retried across all requests that failed.
+
+    Formula:
+        ```
+        Total Error Rate Limit Retries = Sum(Error Rate Limit Retries)
+        ```
+    """
+
+    tag = "total_error_rate_limit_retries"
+    header = "Total Error Rate Limit Retries"
+    short_header = "Total Error 429 Retries"
+    short_header_hide_unit = True
+    console_group = MetricConsoleGroup.NONE

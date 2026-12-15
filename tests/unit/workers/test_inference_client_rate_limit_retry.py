@@ -13,6 +13,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import orjson
 import pytest
+from pytest import param
 
 from aiperf.common.constants import NANOS_PER_SECOND
 from aiperf.common.enums import (
@@ -105,7 +106,7 @@ def _request_info(
 
 
 def _rate_limited(
-    start_perf_ns: int, retry_after: float | None = None
+    start_perf_ns: int, retry_after: float | None = None, *, refused: bool = False
 ) -> RequestRecord:
     record = RequestRecord(
         start_perf_ns=start_perf_ns,
@@ -114,6 +115,7 @@ def _rate_limited(
         error=ErrorDetails(code=429, type="Too Many Requests", message="overloaded"),
     )
     record._retry_after_s = retry_after
+    record._retry_refused = refused
     return record
 
 
@@ -242,6 +244,23 @@ async def test_sleeps_the_policy_delay_and_stops_when_it_refuses(
 
 
 @pytest.mark.asyncio
+async def test_x_should_retry_false_is_not_retried(model_endpoint, monkeypatch):
+    # As in the OpenAI SDK: the server's x-should-retry: false wins over the retry budget.
+    client = _client(model_endpoint, monkeypatch, max_retries=3)
+
+    record, sleeps = await _send(
+        client,
+        _request_info(model_endpoint),
+        [_rate_limited(10), _rate_limited(20, refused=True), _served(30)],
+    )
+
+    assert client.transport.send_request.await_count == 2
+    assert sleeps == [0.5]
+    assert record.error.code == 429
+    assert record.rate_limit_retries == 1
+
+
+@pytest.mark.asyncio
 async def test_transport_start_callback_fires_for_the_first_attempt_only(
     model_endpoint, monkeypatch
 ):
@@ -311,27 +330,32 @@ async def test_video_job_throttled_after_submission_is_not_resubmitted(
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
     "content_type",
-    [RequestContentType.APPLICATION_JSON, RequestContentType.MULTIPART_FORM_DATA],
-)
-async def test_retry_sends_the_same_wire_payload_as_the_first_attempt(
+    [
+        param(RequestContentType.APPLICATION_JSON, id="json"),
+        param(RequestContentType.MULTIPART_FORM_DATA, id="multipart"),
+    ],
+)  # fmt: skip
+async def test_every_retry_sends_the_same_wire_payload_as_the_first_attempt(
     model_endpoint, monkeypatch, content_type
 ):
+    # Two retries: the first one writes the encoded body back into its RequestInfo,
+    # so a second retry from that same object would send multipart as JSON bytes.
     model_endpoint.endpoint.request_content_type = content_type
     formatted = {"model": "test-model", "prompt": "a cat"}
-    client = _client(model_endpoint, monkeypatch, max_retries=1, formatted=formatted)
+    client = _client(model_endpoint, monkeypatch, max_retries=2, formatted=formatted)
     info = _request_info(model_endpoint)
     info.payload_bytes = None
     info.turns = [Turn(texts=[Text(contents=["a cat"])])]
 
-    await _send(client, info, [_rate_limited(10), _served(20)])
+    await _send(client, info, [_rate_limited(10), _rate_limited(20), _served(30)])
 
-    first, retry = (
+    payloads = [
         call.kwargs["payload"] for call in client.transport.send_request.await_args_list
-    )
+    ]
     # Multipart must stay a dict so the transport builds FormData; JSON stays the same bytes.
     expected = (
         formatted
         if content_type == RequestContentType.MULTIPART_FORM_DATA
         else orjson.dumps(formatted)
     )
-    assert first == retry == expected
+    assert payloads == [expected] * 3
