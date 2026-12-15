@@ -4524,6 +4524,7 @@ class _WiredPhase:
         router.send_credit = AsyncMock(side_effect=self._record)
         concurrency = MagicMock()
         concurrency.acquire_session_slot = AsyncMock(return_value=True)
+        concurrency.acquire_request_slot = AsyncMock(return_value=True)
         concurrency.acquire_prefill_slot = AsyncMock(return_value=True)
         cancellation = MagicMock()
         cancellation.next_cancellation_delay_ns.return_value = None
