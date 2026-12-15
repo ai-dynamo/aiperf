@@ -20,6 +20,7 @@ For other use cases:
 - **Custom prompts without timing**: See [Custom Prompt Benchmarking](../tutorials/custom-prompt-benchmarking.md)
 - **Precise timestamp control for any dataset**: See [Fixed Schedule](../tutorials/fixed-schedule.md)
 - **Multi-turn conversations from files**: See [Multi-Turn Conversations](../tutorials/multi-turn.md)
+- **Agentic trees replayed once with transport dependencies**: See [Finite Agentic Replay](../tutorials/weka-trace.md#finite-agentic-replay). Each eligible root starts at turn 0 once; the run ends after all descendants finish.
 - **Alibaba Bailian traces**: See [Bailian Traces](../tutorials/bailian-trace.md). Unlike Mooncake sessions, each Bailian row already covers its full request context, so turns are replayed as self-contained prompts ([`message_array_with_responses`](../reference/conversation-context-mode.md)) rather than accumulating history
 
 ## Start a vLLM Server
@@ -103,6 +104,11 @@ For every fixed-schedule dataset, the default request total comes from the loade
 The exported `input_config` preserves the resolved input: `phases.profiling.requests` is `null` when the request limit was omitted, and contains the explicit limit when supplied. Observed successful and errored requests are reported by the export's `request_count` and `error_request_count` metrics; the loaded dataset determines the runtime total. Plot metadata uses observed successful plus errored requests when the input has no request bound.
 
 BurstGPT rows with invalid timestamps, invalid token counts, non-positive request tokens, or negative response tokens are skipped. Recorded failed requests with zero response tokens retain their arrival and replay with one output token. At most ten warnings identify their CSV lines and validation reasons, followed by one summary of all invalid rows and suppressed warnings. A file with no replayable rows fails before any benchmark request is sent.
+
+Selecting `--agentic-replay-lifecycle finite` uses a profiling concurrency phase
+with agentic replay timing instead of automatic fixed schedule. Do not combine
+it with `--fixed-schedule` or a request-count limit. See the Weka guide's
+[mode comparison](../tutorials/weka-trace.md#choosing-a-replay-mode).
 
 Several other formats also carry timing somewhere a first-record probe cannot see — `sagemaker_data_capture` nests it under `eventMetadata`, `burst_gpt_trace` enforces a `Timestamp` column, and `tracelab` derives a submission time per round from `timing_events[]`. Fixed-schedule **validation** accepts all of these by type, so `--fixed-schedule` works with them. Auto-promotion does not yet cover them, so for those formats pass `--fixed-schedule` explicitly.
 
