@@ -221,6 +221,41 @@ class TestSynthesizeHashIds:
         assert second[:4] == first
         assert second[4:] == [5, 6]
 
+    def test_equal_size_input_fully_reuses_the_previous_chain(self):
+        """A retried request carries the same input, so it reuses every block."""
+        rows = [
+            make_row(round_index=0, input_tokens=256, prefix_tokens=0),
+            make_row(round_index=1, input_tokens=256, prefix_tokens=0),
+        ]
+        first, second = synthesize_hash_ids(rows, 64, HashIdMinter())
+        assert second == first
+
+    def test_growth_after_compaction_reuses_the_compacted_chain(self):
+        """After a compaction, growth continues from the compacted input."""
+        rows = [
+            make_row(round_index=0, input_tokens=640, prefix_tokens=0),
+            make_row(round_index=1, input_tokens=256, prefix_tokens=128),
+            make_row(round_index=2, input_tokens=384, prefix_tokens=320),
+        ]
+        chains = synthesize_hash_ids(rows, 64, HashIdMinter())
+        assert chains[2][:4] == chains[1]
+        assert len(chains[2]) == 6
+        assert set(chains[2][4:]).isdisjoint(chains[0] + chains[1])
+
+    def test_larger_row_from_another_model_does_not_inherit_the_chain(self):
+        """An interleaved side call to another model is not a continuation."""
+        rows = [
+            make_row(round_index=0, input_tokens=256, prefix_tokens=0),
+            make_row(
+                round_index=1,
+                input_tokens=384,
+                prefix_tokens=0,
+                model="claude-haiku-4-5",
+            ),
+        ]
+        first, second = synthesize_hash_ids(rows, 64, HashIdMinter())
+        assert set(second).isdisjoint(first)
+
     def test_ids_are_unique_when_nothing_is_reused(self):
         rows = [
             make_row(round_index=0, input_tokens=256, prefix_tokens=0),

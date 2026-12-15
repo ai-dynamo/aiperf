@@ -138,7 +138,7 @@ class HashIdMinter:
 def synthesize_hash_ids(
     rows: list[dict[str, Any]], block_size: int, minter: HashIdMinter
 ) -> list[list[int]]:
-    """Rebuild a per-round KV-cache block chain from TraceLab's prefix split.
+    """Rebuild a per-round KV-cache block chain from input growth and prefix split.
 
     TraceLab records ``input_tokens_total = prefix_tokens + newly_append_tokens``,
     where ``prefix_tokens`` is how much of the input the recording provider's
@@ -146,9 +146,11 @@ def synthesize_hash_ids(
     ``claude_cache_read_input_tokens``). That is cache accounting, not content
     identity: it drops on a TTL lapse, an eviction or a cache-breakpoint
     placement while the conversation itself only grew. So a round whose input
-    did not shrink is treated as an append to the previous round's input, and
-    the reused span is the larger of ``prefix_tokens`` and the previous round's
-    ``input_tokens_total``. Block ids keep the first ``reused // block_size``
+    did not shrink, and that uses the same ``model`` as the previous round, is
+    treated as an append to the previous round's input, and the reused span is
+    the larger of ``prefix_tokens`` and the previous round's
+    ``input_tokens_total``. A session can interleave a side call to another
+    model; that round is not a continuation, so it keeps ``prefix_tokens``. Block ids keep the first ``reused // block_size``
     ids from the previous round and mint fresh ids for the rest of the input.
 
     ``hash_ids`` describes the request's ENTIRE input, not just its cached part,
@@ -169,13 +171,15 @@ def synthesize_hash_ids(
     """
     prev: list[int] = []
     prev_total: int | None = None
+    prev_model: Any = None
     out: list[list[int]] = []
     for row in rows:
         total = max(int(row.get("input_tokens_total") or 0), 0)
         prefix = max(int(row.get("prefix_tokens") or 0), 0)
-        if prev_total is not None and prev_total <= total:
+        model = row.get("model")
+        if prev_total is not None and prev_total <= total and model == prev_model:
             prefix = max(prefix, prev_total)
-        prev_total = total
+        prev_total, prev_model = total, model
         # Never claim more prefix than the input actually holds.
         prefix = min(prefix, total)
         n_blocks = total // block_size
