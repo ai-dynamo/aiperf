@@ -944,7 +944,7 @@ class TestFromConfig:
                 },
                 "server_metrics": {
                     "urls": [
-                        "http://server-a:8000/metrics",
+                        "http://server-a:8000/metrics/",
                         "http://server-b:8000/v1/chat/completions/metrics",
                     ]
                 },

@@ -4,20 +4,26 @@
 
 from shlex import quote
 from types import SimpleNamespace
+from typing import get_args
 from unittest.mock import MagicMock, patch
 
 import aiohttp
 import pytest
 from pytest import param
 
+from aiperf.cli_commands.profile import app
 from aiperf.common.models import AioHttpTraceData
 from aiperf.common.models.error_models import ErrorDetails
 from aiperf.common.models.model_endpoint_info import EndpointInfo
 from aiperf.common.redact import (
+    _CLI_SHORT_FLAGS_WITHOUT_VALUE,
     _SENSITIVE_HEADER_NAMES,
     REDACTED_VALUE,
+    _attached_short_header_value,
+    _redact_cli_header_value,
     extract_sensitive_headers,
     has_sensitive_query_parameters,
+    is_sensitive_header_name,
     redact_cli_command,
     redact_endpoint_spec,
     redact_headers,
@@ -286,6 +292,37 @@ class TestCustomAuthHeaderRedaction:
         )
 
         validate_kubernetes_credential_transport(config, pod_env=[], datasets=[])
+
+    def test_k8s_transport_requires_secret_for_server_metrics_headers(self) -> None:
+        from aiperf.common.endpoint_credentials import (
+            AIPERF_INJECTED_SERVER_METRICS_HEADERS,
+            validate_kubernetes_credential_transport,
+        )
+        from aiperf.config.server_metrics import ServerMetricsConfig
+
+        endpoint = EndpointConfig(urls=["http://localhost:8000"])
+        server_metrics = ServerMetricsConfig(
+            headers={"Authorization": "Bearer metrics-secret"}
+        )
+
+        with pytest.raises(ValueError, match="AIPERF_INJECTED_SERVER_METRICS_HEADERS"):
+            validate_kubernetes_credential_transport(
+                endpoint, pod_env=[], datasets=[], server_metrics=server_metrics
+            )
+
+        validate_kubernetes_credential_transport(
+            endpoint,
+            pod_env=[
+                {
+                    "name": AIPERF_INJECTED_SERVER_METRICS_HEADERS,
+                    "valueFrom": {
+                        "secretKeyRef": {"name": "metrics", "key": "headers"}
+                    },
+                }
+            ],
+            datasets=[],
+            server_metrics=server_metrics,
+        )
 
 
 # =============================================================================
@@ -600,6 +637,19 @@ class TestRedactString:
         result = redact_string("api_key=supersecret&other=value")
         assert "other=value" in result
 
+    @pytest.mark.parametrize(
+        "value",
+        [
+            "X-Acme-Token: supersecret",
+            "{'X-Acme-Token': 'supersecret'}",
+            '{"X-Acme-Token":"supersecret"}',
+        ],
+    )
+    def test_custom_sensitive_header_is_redacted(self, value: str) -> None:
+        result = redact_string(value)
+        assert "supersecret" not in result
+        assert REDACTED_VALUE in result
+
     def test_zmq_trace_preserves_non_sensitive_headers(self):
         s = (
             'b\'{"endpoint_headers":{"Authorization":"Bearer sk-zmq-leak-123",'
@@ -657,6 +707,21 @@ _MUST_REDACT_CASES = [
         "aiperf --header 'Authorization:Bearer sk-abc'",
         ["sk-abc"],
         id="header-bearer-colon",
+    ),
+    param(
+        "aiperf --server-metrics-header 'Authorization:Bearer metrics-secret'",
+        ["metrics-secret"],
+        id="server-metrics-header-bearer-colon",
+    ),
+    param(
+        "aiperf --server-metrics-header X-Acme-Token:metrics-secret",
+        ["metrics-secret"],
+        id="server-metrics-custom-token-header",
+    ),
+    param(
+        "aiperf --server-metrics-header=Auth-Token:metrics-secret",
+        ["metrics-secret"],
+        id="server-metrics-equals-custom-token-header",
     ),
     param(
         "aiperf --header 'Authorization: Bearer sk-abc'",
@@ -999,7 +1064,8 @@ _MUST_KEEP_CASES = [
         ["Cache-Control:no-cache"],
         id="header-cache-control",
     ),
-    # Headers that look similar but aren't in _SENSITIVE_HEADER_NAMES
+    # Keep existing inference-header string redaction compatibility. The new
+    # metrics-header option uses the broader structured sensitivity matcher.
     param(
         "aiperf --header 'X-Authorization:Bearer tok'",
         ["Bearer tok"],
@@ -1771,6 +1837,141 @@ class TestCliCommandRedaction:
         assert secret not in cmd
         assert REDACTED_VALUE in cmd
 
+    @pytest.mark.parametrize(
+        "header_args, secret",
+        [
+            param(
+                ["--header", "X-Acme-Token:sk-custom"],
+                "sk-custom",
+                id="custom-name-header",
+            ),
+            param(
+                ["-H", "X-Request-Id:42", "X-API-Key:sk-second"],
+                "sk-second",
+                id="second-value-after-H",
+            ),
+            param(
+                ["-H", "X-Request-Id:42", "X-Tenant-Secret:sk-second-custom"],
+                "sk-second-custom",
+                id="second-value-custom-name",
+            ),
+            param(
+                ["--header=X-API-Key:sk-inline"],
+                "sk-inline",
+                id="inline-equals-form",
+            ),
+            param(
+                ["-H", "X-Request-Id:42,X-Acme-Token:sk-comma"],
+                "sk-comma",
+                id="comma-separated-pairs",
+            ),
+            param(
+                ["-H", '{"X-Request-Id":"42","Authorization":"Bearer sk-json"}'],
+                "sk-json",
+                id="json-object",
+            ),
+            param(
+                ["-HX-Acme-Token:sk-attached"],
+                "sk-attached",
+                id="attached-short-form",
+            ),
+            param(
+                ["-HX-Request-Id:42", "Authorization:Bearer sk-after-attached"],
+                "sk-after-attached",
+                id="value-after-attached-short-form",
+            ),
+        ],
+    )
+    def test_header_values_gated_by_is_sensitive_header_name(self, header_args, secret):
+        """Regression: every --header/-H value must go through the same
+        is_sensitive_header_name gate as redact_headers, including custom
+        credential names and the 2nd+ values of the consume_multiple flag."""
+        cmd = self._build_cli_command(
+            ["aiperf", "profile", "--model", "gpt2", *header_args]
+        )
+        assert secret not in cmd
+        assert REDACTED_VALUE in cmd
+
+    def test_benign_header_values_preserved_in_cli_command(self):
+        cmd = self._build_cli_command(
+            [
+                "aiperf",
+                "profile",
+                "-H",
+                "X-Request-Id:42",
+                '{"X-Trace":"abc","X-Acme-Token":"sk-json"}',
+                "--model",
+                "gpt2",
+            ]
+        )
+        assert "X-Request-Id:42" in cmd
+        assert '"X-Trace":"abc"' in cmd
+        assert "sk-json" not in cmd
+        assert "'gpt2'" in cmd
+
+    @pytest.mark.parametrize(
+        "header_args",
+        [
+            param(["-HX-Acme-Token:sk-a"], id="attached"),
+            param(["-HX-Request-Id:42", "Authorization:Bearer sk-b"], id="attached-then-more"),
+            param(["-H=X-Acme-Token:sk-c"], id="equals"),
+            param(["-vHX-Acme-Token:sk-e"], id="clustered-attached"),
+            param(["-vH", "X-Acme-Token:sk-f"], id="clustered-separate"),
+            param(["-vH=X-Request-Id:42", "X-Acme-Token:sk-g"], id="clustered-equals-then-more"),
+            param(["-H", "X-Request-Id:ok", "-1:01", "X-Tenant-Secret:sk-h"], id="number-shaped-value"),
+            param(["-H", ' {"Ocp-Apim-Subscription-Key":"sk-i"}'], id="json-leading-space"),
+            param(["-H", ' {"\\u004fcp-Apim-Subscription-Key":"sk-j"}'], id="json-escaped-name"),
+            param(["-H", '["Ocp-Apim-Subscription-Key:sk-k"]'], id="json-list-of-strings"),
+            param(["-H", '[["Ocp-Apim-Subscription-Key", "sk-l"]]'], id="json-list-of-pairs"),
+            param(["--header", "X-Request-Id:42", "X-Tenant-Secret:sk-d"], id="long-multiple"),
+        ],
+    )  # fmt: skip
+    def test_parsed_sensitive_header_values_absent_from_cli_command(self, header_args):
+        """Every header the profile parser binds under a sensitive name must be
+        hidden in cli_command, whichever argv spelling produced it."""
+        argv = ["--model", "gpt2", "--url", "http://localhost:8000", *header_args]
+        _cmd, bound, _ignored = app.parse_args(argv, exit_on_error=False, verbose=False)
+        headers = bound.arguments["cli_config"].headers
+        sensitive = [v for name, v in headers if is_sensitive_header_name(name)]
+        assert sensitive
+
+        cmd = self._build_cli_command(["aiperf", "profile", *argv])
+        for value in sensitive:
+            assert value.split()[-1] not in cmd
+
+    @pytest.mark.parametrize(
+        "argv",
+        [
+            param(["-uHF-tokenizer:8000"], id="url-value-starting-with-H"),
+            param(["-mHermes", "--url", "http://localhost:8000"], id="model-value-starting-with-H"),
+        ],
+    )  # fmt: skip
+    def test_short_option_values_starting_with_h_preserved(self, argv):
+        """A value attached to a value-taking short option is not a -H cluster,
+        so it must come back unchanged."""
+        cmd = self._build_cli_command(["aiperf", "profile", "--model", "m", *argv])
+        assert argv[0] in cmd
+        assert REDACTED_VALUE not in cmd
+
+    def test_short_flags_without_value_match_cli_config(self):
+        """Keep _CLI_SHORT_FLAGS_WITHOUT_VALUE in sync with the short options of
+        CLIConfig that take no value (bool, optional bool or counting), otherwise
+        -<flag>H... clusters are missed."""
+        no_value_shorts = {
+            name[1]
+            for field in CLIConfig.model_fields.values()
+            for meta in field.metadata
+            if isinstance(getattr(meta, "name", None), tuple | list)
+            and (
+                field.annotation is bool
+                or bool in get_args(field.annotation)
+                or getattr(meta, "count", False)
+            )
+            for name in meta.name
+            if len(name) == 2 and name.startswith("-")
+        }
+        assert no_value_shorts == _CLI_SHORT_FLAGS_WITHOUT_VALUE
+
     def test_authorization_bearer_argv_redacted_in_cli_command(self):
         """Regression: argv with `--header Authorization:Bearer X` must be
         redacted by _build_cli_command alone, no second pass required."""
@@ -1793,6 +1994,82 @@ class TestCliCommandRedaction:
         )
         assert "http://localhost:8000" in cmd
         assert "gpt2" in cmd
+
+    def test_non_sensitive_server_metrics_header_preserved_in_cli_command(self):
+        cmd = self._build_cli_command(
+            [
+                "aiperf",
+                "profile",
+                "--server-metrics-header",
+                "X-Tenant:tenant-a",
+            ]
+        )
+        assert "X-Tenant:tenant-a" in cmd
+        assert REDACTED_VALUE not in cmd
+
+    def test_cli_redaction_switches_between_metrics_and_inference_headers(self) -> None:
+        cmd = self._build_cli_command(
+            [
+                "aiperf",
+                "profile",
+                "--server-metrics-header=X-Tenant:tenant-a",
+                "Token:metrics-secret,continuation",
+                "-HX-Tenant:tenant-b,Token:inference-secret",
+            ]
+        )
+        assert "metrics-secret" not in cmd
+        assert "continuation" not in cmd
+        assert "inference-secret" not in cmd
+        assert "tenant-a" in cmd and "tenant-b" in cmd
+
+    def test_server_metrics_header_json_redacts_only_sensitive_values(self):
+        cmd = self._build_cli_command(
+            [
+                "aiperf",
+                "profile",
+                "--server-metrics-header",
+                '{"Token":"metrics-secret","X-Tenant":"tenant-a"}',
+            ]
+        )
+        assert "metrics-secret" not in cmd
+        assert REDACTED_VALUE in cmd
+        assert "tenant-a" in cmd
+
+    @pytest.mark.parametrize(
+        "argv",
+        [
+            [
+                "--server-metrics-header",
+                "X-Tenant:tenant-a",
+                "Token:metrics-secret",
+            ],
+            [
+                "--server-metrics-header=X-Tenant:tenant-a",
+                "--server-metrics-header",
+                "Auth-Token:metrics-secret",
+            ],
+        ],
+        ids=["sensitive-last", "repeated-flag"],
+    )
+    def test_all_server_metrics_header_values_are_redacted(self, argv):
+        cmd = self._build_cli_command(["aiperf", "profile", *argv])
+        assert "metrics-secret" not in cmd
+        assert REDACTED_VALUE in cmd
+        assert "tenant-a" in cmd
+
+    @pytest.mark.parametrize(
+        "raw",
+        [
+            '{"Token":"metrics-secret",}',
+        ],
+    )
+    def test_malformed_server_metrics_header_json_redacts_sensitive_values(self, raw):
+        cmd = self._build_cli_command(
+            ["aiperf", "profile", "--server-metrics-header", raw]
+        )
+
+        assert "metrics-secret" not in cmd
+        assert REDACTED_VALUE in cmd
 
     @pytest.mark.parametrize(
         "flag, value",
@@ -1843,6 +2120,22 @@ class TestCliCommandRedaction:
         )
         assert secret not in cmd
         assert REDACTED_VALUE in cmd
+
+    @pytest.mark.parametrize("arg", ["-v", "-vv"])
+    def test_short_cluster_without_h_has_no_header_value(self, arg):
+        assert _attached_short_header_value(arg) is None
+
+    @pytest.mark.parametrize(
+        "value, expected",
+        [
+            param(None, None, id="not-a-string"),
+            param('{"X-Request-Id": "42"', REDACTED_VALUE, id="undecodable-json"),
+            param('{"X-Request-Id": "42"}', '{"X-Request-Id": "42"}', id="json-without-sensitive-name"),
+            param('[["X-Request-Id", "42"]]', '[["X-Request-Id", "42"]]', id="json-pairs-without-sensitive-name"),
+        ],
+    )  # fmt: skip
+    def test_header_value_edge_cases(self, value, expected):
+        assert _redact_cli_header_value(value) == expected
 
 
 # =============================================================================
@@ -2204,6 +2497,28 @@ class TestRedactEndpointSpec:
         assert spec["benchmark"]["endpoint"]["apiKey"] == "public-secret"
         assert spec["benchmark"]["endpoint"]["headers"]["Authorization"] == (
             "Bearer header-secret"
+        )
+
+    def test_redacts_server_metrics_headers_without_endpoint(self) -> None:
+        spec = {
+            "benchmark": {
+                "serverMetrics": {
+                    "headers": {
+                        "Authorization": "Bearer metrics-secret",
+                        "X-Tenant": "tenant-a",
+                    }
+                }
+            }
+        }
+
+        safe = redact_endpoint_spec(spec)
+
+        assert safe["benchmark"]["serverMetrics"]["headers"] == {
+            "Authorization": REDACTED_VALUE,
+            "X-Tenant": "tenant-a",
+        }
+        assert spec["benchmark"]["serverMetrics"]["headers"]["Authorization"] == (
+            "Bearer metrics-secret"
         )
 
     @pytest.mark.parametrize(
