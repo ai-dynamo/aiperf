@@ -288,6 +288,9 @@ class PhaseOrchestrator(AIPerfLifecycleMixin):
         self._credit_router.set_first_token_callback(
             self._callback_handler.on_first_token
         )
+        self._credit_router.set_streaming_content_callback(
+            self._callback_handler.on_streaming_content
+        )
         self._credit_router.set_transport_dispatched_callback(
             self._callback_handler.on_transport_dispatched
         )

@@ -1607,7 +1607,11 @@ Display HTTP trace timing metrics in the console at the end of the benchmark. Sh
 
 #### `--server-metrics` `<list>`
 
-Server metrics collection (ENABLED BY DEFAULT). Automatically collects from inference endpoint base_url + `/metrics`. Optionally specify additional custom Prometheus-compatible endpoint URLs (e.g., http://node1:8081/metrics, http://node2:9090/metrics). Use `--no-server-metrics` to disable collection. Example: `--server-metrics node1:8081 node2:9090/metrics` for additional endpoints.
+Server metrics collection (ENABLED BY DEFAULT). Automatically collects from inference endpoint base_url + `/metrics`. Optionally specify additional custom Prometheus-compatible endpoint URLs (e.g., http://node1:8081/metrics, https://node2/prometheus). Explicit URL paths are preserved; pathless URLs default to `/metrics`. Use `--no-server-metrics` to disable collection. Example: `--server-metrics node1:8081 node2:9090/metrics` for additional endpoints.
+
+#### `--server-metrics-header` `<list>`
+
+Custom HTTP headers for explicitly configured server-metrics URLs. Specify as `Header:Value` pairs (e.g., `--server-metrics-header "Authorization:Bearer <token>"`) or as a JSON string. Can be specified multiple times. These headers are independent of inference request headers from `--header` / `-H`.
 
 #### `--no-server-metrics`
 
@@ -3298,7 +3302,11 @@ Display HTTP trace timing metrics in the console at the end of the benchmark. Sh
 
 #### `--server-metrics` `<list>`
 
-Server metrics collection (ENABLED BY DEFAULT). Automatically collects from inference endpoint base_url + `/metrics`. Optionally specify additional custom Prometheus-compatible endpoint URLs (e.g., http://node1:8081/metrics, http://node2:9090/metrics). Use `--no-server-metrics` to disable collection. Example: `--server-metrics node1:8081 node2:9090/metrics` for additional endpoints.
+Server metrics collection (ENABLED BY DEFAULT). Automatically collects from inference endpoint base_url + `/metrics`. Optionally specify additional custom Prometheus-compatible endpoint URLs (e.g., http://node1:8081/metrics, https://node2/prometheus). Explicit URL paths are preserved; pathless URLs default to `/metrics`. Use `--no-server-metrics` to disable collection. Example: `--server-metrics node1:8081 node2:9090/metrics` for additional endpoints.
+
+#### `--server-metrics-header` `<list>`
+
+Custom HTTP headers for explicitly configured server-metrics URLs. Specify as `Header:Value` pairs (e.g., `--server-metrics-header "Authorization:Bearer <token>"`) or as a JSON string. Can be specified multiple times. These headers are independent of inference request headers from `--header` / `-H`.
 
 #### `--no-server-metrics`
 
@@ -4984,7 +4992,11 @@ Display HTTP trace timing metrics in the console at the end of the benchmark. Sh
 
 #### `--server-metrics` `<list>`
 
-Server metrics collection (ENABLED BY DEFAULT). Automatically collects from inference endpoint base_url + `/metrics`. Optionally specify additional custom Prometheus-compatible endpoint URLs (e.g., http://node1:8081/metrics, http://node2:9090/metrics). Use `--no-server-metrics` to disable collection. Example: `--server-metrics node1:8081 node2:9090/metrics` for additional endpoints.
+Server metrics collection (ENABLED BY DEFAULT). Automatically collects from inference endpoint base_url + `/metrics`. Optionally specify additional custom Prometheus-compatible endpoint URLs (e.g., http://node1:8081/metrics, https://node2/prometheus). Explicit URL paths are preserved; pathless URLs default to `/metrics`. Use `--no-server-metrics` to disable collection. Example: `--server-metrics node1:8081 node2:9090/metrics` for additional endpoints.
+
+#### `--server-metrics-header` `<list>`
+
+Custom HTTP headers for explicitly configured server-metrics URLs. Specify as `Header:Value` pairs (e.g., `--server-metrics-header "Authorization:Bearer <token>"`) or as a JSON string. Can be specified multiple times. These headers are independent of inference request headers from `--header` / `-H`.
 
 #### `--no-server-metrics`
 
@@ -7177,7 +7189,11 @@ Display HTTP trace timing metrics in the console at the end of the benchmark. Sh
 
 #### `--server-metrics` `<list>`
 
-Server metrics collection (ENABLED BY DEFAULT). Automatically collects from inference endpoint base_url + `/metrics`. Optionally specify additional custom Prometheus-compatible endpoint URLs (e.g., http://node1:8081/metrics, http://node2:9090/metrics). Use `--no-server-metrics` to disable collection. Example: `--server-metrics node1:8081 node2:9090/metrics` for additional endpoints.
+Server metrics collection (ENABLED BY DEFAULT). Automatically collects from inference endpoint base_url + `/metrics`. Optionally specify additional custom Prometheus-compatible endpoint URLs (e.g., http://node1:8081/metrics, https://node2/prometheus). Explicit URL paths are preserved; pathless URLs default to `/metrics`. Use `--no-server-metrics` to disable collection. Example: `--server-metrics node1:8081 node2:9090/metrics` for additional endpoints.
+
+#### `--server-metrics-header` `<list>`
+
+Custom HTTP headers for explicitly configured server-metrics URLs. Specify as `Header:Value` pairs (e.g., `--server-metrics-header "Authorization:Bearer <token>"`) or as a JSON string. Can be specified multiple times. These headers are independent of inference request headers from `--header` / `-H`.
 
 #### `--no-server-metrics`
 
