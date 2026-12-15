@@ -99,8 +99,7 @@ class SingleTurnDatasetLoader(BaseFileLoader, MediaConversionMixin):
         the same session_id (or generated UUID) are grouped together.
         """
         data: dict[str, list[SingleTurn]] = defaultdict(list)
-        for record_dict in self._iter_record_dicts():
-            single_turn_data = SingleTurn.model_validate(record_dict)
+        for single_turn_data in self._iter_authored_records(SingleTurn):
             session_id = single_turn_data.session_id or self.session_id_generator.next()
             data[session_id].append(single_turn_data)
         return data

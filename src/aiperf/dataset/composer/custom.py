@@ -284,6 +284,21 @@ class CustomDatasetComposer(BaseDatasetComposer):
         s = self._file_dataset.synthesis
         if (
             s is not None
+            and s.allow_dataset_wrap is False
+            and dataset_type
+            in (
+                CustomDatasetType.SINGLE_TURN,
+                CustomDatasetType.MULTI_TURN,
+                CustomDatasetType.RANDOM_POOL,
+            )
+        ):
+            raise ValueError(
+                f"--no-allow-dataset-wrap (synthesis.allow_dataset_wrap=false) is not supported "
+                f"with {dataset_type}: authored dataset conversations may be reused. "
+                "Remove the flag or use a trace replay format that supports disabling reuse."
+            )
+        if (
+            s is not None
             and (
                 self._should_synthesize()
                 or s.max_isl is not None
