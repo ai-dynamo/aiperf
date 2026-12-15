@@ -816,7 +816,7 @@ Conversations to issue outside fixed-schedule replay, including from ordinary fi
 
 #### `--num-dataset-entries`, `--num-prompts` `<int>`
 
-Size of synthetic datasets and generated random_pool conversations; ordinary file rows are not capped (except file-backed Weka traces). See https://github.com/ai-dynamo/aiperf/blob/main/docs/tutorials/custom-dataset.md#dataset-size-and-reuse for sizing defaults and count precedence.
+Size of synthetic datasets and generated random_pool conversations; ordinary file rows are not capped (except file-backed Weka and TraceLab traces). See https://github.com/ai-dynamo/aiperf/blob/main/docs/tutorials/custom-dataset.md#dataset-size-and-reuse for sizing defaults and count precedence.
 <br/>_Constraints: ≥ 1_
 <br/>_Default: `100`_
 
@@ -2501,7 +2501,7 @@ Conversations to issue outside fixed-schedule replay, including from ordinary fi
 
 #### `--num-dataset-entries`, `--num-prompts` `<int>`
 
-Size of synthetic datasets and generated random_pool conversations; ordinary file rows are not capped (except file-backed Weka traces). See https://github.com/ai-dynamo/aiperf/blob/main/docs/tutorials/custom-dataset.md#dataset-size-and-reuse for sizing defaults and count precedence.
+Size of synthetic datasets and generated random_pool conversations; ordinary file rows are not capped (except file-backed Weka and TraceLab traces). See https://github.com/ai-dynamo/aiperf/blob/main/docs/tutorials/custom-dataset.md#dataset-size-and-reuse for sizing defaults and count precedence.
 <br/>_Constraints: ≥ 1_
 <br/>_Default: `100`_
 
@@ -4181,7 +4181,7 @@ Conversations to issue outside fixed-schedule replay, including from ordinary fi
 
 #### `--num-dataset-entries`, `--num-prompts` `<int>`
 
-Size of synthetic datasets and generated random_pool conversations; ordinary file rows are not capped (except file-backed Weka traces). See https://github.com/ai-dynamo/aiperf/blob/main/docs/tutorials/custom-dataset.md#dataset-size-and-reuse for sizing defaults and count precedence.
+Size of synthetic datasets and generated random_pool conversations; ordinary file rows are not capped (except file-backed Weka and TraceLab traces). See https://github.com/ai-dynamo/aiperf/blob/main/docs/tutorials/custom-dataset.md#dataset-size-and-reuse for sizing defaults and count precedence.
 <br/>_Constraints: ≥ 1_
 <br/>_Default: `100`_
 
@@ -6368,7 +6368,7 @@ Conversations to issue outside fixed-schedule replay, including from ordinary fi
 
 #### `--num-dataset-entries`, `--num-prompts` `<int>`
 
-Size of synthetic datasets and generated random_pool conversations; ordinary file rows are not capped (except file-backed Weka traces). See https://github.com/ai-dynamo/aiperf/blob/main/docs/tutorials/custom-dataset.md#dataset-size-and-reuse for sizing defaults and count precedence.
+Size of synthetic datasets and generated random_pool conversations; ordinary file rows are not capped (except file-backed Weka and TraceLab traces). See https://github.com/ai-dynamo/aiperf/blob/main/docs/tutorials/custom-dataset.md#dataset-size-and-reuse for sizing defaults and count precedence.
 <br/>_Constraints: ≥ 1_
 <br/>_Default: `100`_
 

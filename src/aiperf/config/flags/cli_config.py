@@ -1147,7 +1147,7 @@ class CLIConfig(BaseConfig):
         Field(
             ge=1,
             description="Size of synthetic datasets and generated random_pool conversations; ordinary file rows "
-            "are not capped (except file-backed Weka traces).\n"
+            "are not capped (except file-backed Weka and TraceLab traces).\n"
             "See https://github.com/ai-dynamo/aiperf/blob/main/docs/tutorials/custom-dataset.md#dataset-size-and-reuse "
             "for sizing defaults and count precedence.",
         ),

@@ -14,6 +14,8 @@ Benchmark LLMs with your own data using single-turn requests, multi-turn convers
 `multi_turn`, `raw_payload`, or most trace files. For `weka_trace` files, it
 selects only the first eligible traces for reconstruction: a limit of 2 with
 five eligible traces loads two; the others cannot participate in replay.
+An explicit entry count also caps loaded `tracelab` traces after eligibility
+filtering.
 For `random_pool`, it controls the
 number of generated conversations sampled from the complete pool; it does not
 trim the pool. Outside fixed-schedule mode, use `--num-conversations N` to limit
