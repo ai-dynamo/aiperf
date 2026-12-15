@@ -1369,7 +1369,7 @@ Hard ceiling (seconds) for observed runtime idle time within each AgentX traject
 
 #### `--agentic-replay-lifecycle` `<str>`
 
-Agentic replay admission: recycle traces or replay each root once.
+Agentic replay admission: steady-state recycles traces; finite selects agentic replay timing and runs each eligible root from turn 0 once, ending after all descendants finish. Finite requires HTTP and a profiling concurrency phase without warmup, stop conditions, cancellation, or trace-delay compression.
 <br/>_Choices: [`steady-state`, `finite`]_
 <br/>_Default: `steady-state`_
 
@@ -1597,7 +1597,11 @@ Display HTTP trace timing metrics in the console at the end of the benchmark. Sh
 
 #### `--server-metrics` `<list>`
 
-Server metrics collection (ENABLED BY DEFAULT). Automatically collects from inference endpoint base_url + `/metrics`. Optionally specify additional custom Prometheus-compatible endpoint URLs (e.g., http://node1:8081/metrics, http://node2:9090/metrics). Use `--no-server-metrics` to disable collection. Example: `--server-metrics node1:8081 node2:9090/metrics` for additional endpoints.
+Server metrics collection (ENABLED BY DEFAULT). Automatically collects from inference endpoint base_url + `/metrics`. Optionally specify additional custom Prometheus-compatible endpoint URLs (e.g., http://node1:8081/metrics, https://node2/prometheus). Explicit URL paths are preserved; pathless URLs default to `/metrics`. Use `--no-server-metrics` to disable collection. Example: `--server-metrics node1:8081 node2:9090/metrics` for additional endpoints.
+
+#### `--server-metrics-header` `<list>`
+
+Custom HTTP headers for explicitly configured server-metrics URLs. Specify as `Header:Value` pairs (e.g., `--server-metrics-header "Authorization:Bearer <token>"`) or as a JSON string. Can be specified multiple times. These headers are independent of inference request headers from `--header` / `-H`.
 
 #### `--no-server-metrics`
 
@@ -3050,7 +3054,7 @@ Hard ceiling (seconds) for observed runtime idle time within each AgentX traject
 
 #### `--agentic-replay-lifecycle` `<str>`
 
-Agentic replay admission: recycle traces or replay each root once.
+Agentic replay admission: steady-state recycles traces; finite selects agentic replay timing and runs each eligible root from turn 0 once, ending after all descendants finish. Finite requires HTTP and a profiling concurrency phase without warmup, stop conditions, cancellation, or trace-delay compression.
 <br/>_Choices: [`steady-state`, `finite`]_
 <br/>_Default: `steady-state`_
 
@@ -3278,7 +3282,11 @@ Display HTTP trace timing metrics in the console at the end of the benchmark. Sh
 
 #### `--server-metrics` `<list>`
 
-Server metrics collection (ENABLED BY DEFAULT). Automatically collects from inference endpoint base_url + `/metrics`. Optionally specify additional custom Prometheus-compatible endpoint URLs (e.g., http://node1:8081/metrics, http://node2:9090/metrics). Use `--no-server-metrics` to disable collection. Example: `--server-metrics node1:8081 node2:9090/metrics` for additional endpoints.
+Server metrics collection (ENABLED BY DEFAULT). Automatically collects from inference endpoint base_url + `/metrics`. Optionally specify additional custom Prometheus-compatible endpoint URLs (e.g., http://node1:8081/metrics, https://node2/prometheus). Explicit URL paths are preserved; pathless URLs default to `/metrics`. Use `--no-server-metrics` to disable collection. Example: `--server-metrics node1:8081 node2:9090/metrics` for additional endpoints.
+
+#### `--server-metrics-header` `<list>`
+
+Custom HTTP headers for explicitly configured server-metrics URLs. Specify as `Header:Value` pairs (e.g., `--server-metrics-header "Authorization:Bearer <token>"`) or as a JSON string. Can be specified multiple times. These headers are independent of inference request headers from `--header` / `-H`.
 
 #### `--no-server-metrics`
 
@@ -4726,7 +4734,7 @@ Hard ceiling (seconds) for observed runtime idle time within each AgentX traject
 
 #### `--agentic-replay-lifecycle` `<str>`
 
-Agentic replay admission: recycle traces or replay each root once.
+Agentic replay admission: steady-state recycles traces; finite selects agentic replay timing and runs each eligible root from turn 0 once, ending after all descendants finish. Finite requires HTTP and a profiling concurrency phase without warmup, stop conditions, cancellation, or trace-delay compression.
 <br/>_Choices: [`steady-state`, `finite`]_
 <br/>_Default: `steady-state`_
 
@@ -4954,7 +4962,11 @@ Display HTTP trace timing metrics in the console at the end of the benchmark. Sh
 
 #### `--server-metrics` `<list>`
 
-Server metrics collection (ENABLED BY DEFAULT). Automatically collects from inference endpoint base_url + `/metrics`. Optionally specify additional custom Prometheus-compatible endpoint URLs (e.g., http://node1:8081/metrics, http://node2:9090/metrics). Use `--no-server-metrics` to disable collection. Example: `--server-metrics node1:8081 node2:9090/metrics` for additional endpoints.
+Server metrics collection (ENABLED BY DEFAULT). Automatically collects from inference endpoint base_url + `/metrics`. Optionally specify additional custom Prometheus-compatible endpoint URLs (e.g., http://node1:8081/metrics, https://node2/prometheus). Explicit URL paths are preserved; pathless URLs default to `/metrics`. Use `--no-server-metrics` to disable collection. Example: `--server-metrics node1:8081 node2:9090/metrics` for additional endpoints.
+
+#### `--server-metrics-header` `<list>`
+
+Custom HTTP headers for explicitly configured server-metrics URLs. Specify as `Header:Value` pairs (e.g., `--server-metrics-header "Authorization:Bearer <token>"`) or as a JSON string. Can be specified multiple times. These headers are independent of inference request headers from `--header` / `-H`.
 
 #### `--no-server-metrics`
 
@@ -6909,7 +6921,7 @@ Hard ceiling (seconds) for observed runtime idle time within each AgentX traject
 
 #### `--agentic-replay-lifecycle` `<str>`
 
-Agentic replay admission: recycle traces or replay each root once.
+Agentic replay admission: steady-state recycles traces; finite selects agentic replay timing and runs each eligible root from turn 0 once, ending after all descendants finish. Finite requires HTTP and a profiling concurrency phase without warmup, stop conditions, cancellation, or trace-delay compression.
 <br/>_Choices: [`steady-state`, `finite`]_
 <br/>_Default: `steady-state`_
 
@@ -7137,7 +7149,11 @@ Display HTTP trace timing metrics in the console at the end of the benchmark. Sh
 
 #### `--server-metrics` `<list>`
 
-Server metrics collection (ENABLED BY DEFAULT). Automatically collects from inference endpoint base_url + `/metrics`. Optionally specify additional custom Prometheus-compatible endpoint URLs (e.g., http://node1:8081/metrics, http://node2:9090/metrics). Use `--no-server-metrics` to disable collection. Example: `--server-metrics node1:8081 node2:9090/metrics` for additional endpoints.
+Server metrics collection (ENABLED BY DEFAULT). Automatically collects from inference endpoint base_url + `/metrics`. Optionally specify additional custom Prometheus-compatible endpoint URLs (e.g., http://node1:8081/metrics, https://node2/prometheus). Explicit URL paths are preserved; pathless URLs default to `/metrics`. Use `--no-server-metrics` to disable collection. Example: `--server-metrics node1:8081 node2:9090/metrics` for additional endpoints.
+
+#### `--server-metrics-header` `<list>`
+
+Custom HTTP headers for explicitly configured server-metrics URLs. Specify as `Header:Value` pairs (e.g., `--server-metrics-header "Authorization:Bearer <token>"`) or as a JSON string. Can be specified multiple times. These headers are independent of inference request headers from `--header` / `-H`.
 
 #### `--no-server-metrics`
 
