@@ -164,7 +164,7 @@ spec:
 `kind: int` declares an integer dimension — Optuna suggests integer
 parameters natively, no rounding step — while `kind: real` keeps
 floats. `nInitialPoints` (default 5) becomes the sampler's
-`n_startup_trials`: that many randomly-drawn startup points are
+`n_startup_trials`: that many scrambled Sobol points are
 evaluated before the surrogate model takes over. Bump it for
 higher-dimensional spaces (rule of thumb: `>= 2 * len(searchSpace)`).
 

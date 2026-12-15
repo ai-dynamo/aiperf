@@ -371,7 +371,7 @@ class AdaptiveSearchSweep(_SweepBase):
         Field(
             ge=1,
             default=5,
-            description="Sobol-random points before the GP fits. Must be < max_iterations for `bayesian`/`optuna` planners; ignored by 1-D SLA planners.",
+            description="Scrambled Sobol points before the GP fits. Must be < max_iterations for `bayesian`/`optuna` planners; ignored by 1-D SLA planners.",
         ),
     ]
     plateau_window: Annotated[
@@ -542,7 +542,7 @@ class AdaptiveSearchSweep(_SweepBase):
 
     @model_validator(mode="after")
     def _check_initial_points_below_max_iterations(self) -> Self:
-        # n_initial_points is a BO-specific knob (Sobol/random points before
+        # n_initial_points is a BO-specific knob (Sobol points before
         # the GP fits). Non-BO planners drive their own probe sequence and
         # ignore this field; enforcing the gate against them rejects valid
         # configs (e.g. monotonic_sla with max_iterations=3 + the schema

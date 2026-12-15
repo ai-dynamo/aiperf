@@ -35,6 +35,39 @@ def test_search_space_dimension_rejects_lo_gt_hi():
         SearchSpaceDimension(path="x", lo=10, hi=1, kind="int")
 
 
+@pytest.mark.parametrize(
+    "lo",
+    [
+        param(0.0, id="zero"),
+        param(-1.0, id="negative"),
+    ],
+)  # fmt: skip
+def test_search_space_dimension_log_uniform_rejects_nonpositive_lo(lo: float) -> None:
+    with pytest.raises(ValidationError, match="requires lo > 0"):
+        SearchSpaceDimension(
+            path="phases.profiling.rate", lo=lo, hi=10.0, prior="log-uniform"
+        )
+
+
+def test_search_space_dimension_log_uniform_int_rejects_lo_below_one() -> None:
+    """lo=0.5 is positive but an int dim truncates it to 0, where log is undefined."""
+    with pytest.raises(ValidationError, match=r"concurrency.*requires lo >= 1"):
+        SearchSpaceDimension(
+            path="phases.profiling.concurrency",
+            lo=0.5,
+            hi=100,
+            kind="int",
+            prior="log-uniform",
+        )
+
+
+def test_search_space_dimension_log_uniform_real_accepts_lo_below_one() -> None:
+    dim = SearchSpaceDimension(
+        path="phases.profiling.rate", lo=0.5, hi=100.0, prior="log-uniform"
+    )
+    assert dim.lo == 0.5
+
+
 def test_adaptive_search_sweep_minimal():
     cfg = AdaptiveSearchSweep(
         search_space=[

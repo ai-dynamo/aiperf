@@ -75,7 +75,7 @@ This runs 30 search iterations × 3 trials each = 90 benchmarks. `--search-plann
 | `--search-stat STAT` | no | Statistic on the metric: `avg` / `p50` / `p90` / `p95` / `p99`. Default `avg`. See [Objective semantics](#objective-semantics) for the mean-vs-pooled trade-off when STAT is a percentile. |
 | `--search-direction DIR` | yes | `maximize` (throughput, goodput) or `minimize` (latency, TTFT). |
 | `--search-max-iterations N` | yes | Maximum search iterations. 2–200. |
-| `--search-initial-points N` | no | Random Sobol points before GP fitting. Default 5. Must be < `--search-max-iterations`. |
+| `--search-initial-points N` | no | Scrambled Sobol points before GP fitting. Default 5. Must be < `--search-max-iterations`. |
 | `--search-random-seed N` | no | Reproducibility seed for the Optuna study. When unset, sampling is non-deterministic. |
 | `--search-percentile-pooling MODE` | no | `mean` (default) or `pooled`. When `--search-stat` is a percentile, switches the BO objective from mean-of-per-trial-percentiles to the percentile of the pooled per-request samples across all trials. `pooled` requires `--export-level records`. See [Objective semantics](#objective-semantics). |
 | `--search-planner NAME` | no | `bayesian` (default; curated Optuna preset with BoTorch-if-available fallback to TPE) / `optuna` (expert mode) / `monotonic_sla` / `smooth_isotonic`. |
@@ -155,6 +155,15 @@ Multi-dim:
 --search-space "phases.profiling.request_rate:0.1,100.0:real"
 ```
 
+### Initial points
+
+The first `--search-initial-points` iterations of the `bayesian` and `optuna` planners are a scrambled Sobol design over the search space, seeded by `--search-random-seed`. After them the sampler proposes each iteration until the search converges or reaches `--search-max-iterations`. [Convergence](#convergence-detection) can also stop the search before every initial point has run.
+
+- **Any count works.** The planner draws the next power-of-two block of Sobol points and keeps the first `N`, so `N` does not have to be a power of two.
+- **Scale follows the prior.** A `log-uniform` dimension gets log-spaced points; a `uniform` one gets linearly spaced points. A `log-uniform` integer dimension needs a lower bound of at least 1.
+- **Narrow integer ranges repeat values.** Integer dimensions are rounded, so a range with fewer integers than initial points proposes some values more than once (8 points on `1,4:int` give each value twice).
+- **Seeded runs changed.** Earlier releases drew these points uniformly at random. A given seed now proposes different initial points, so a `search_history.json` from an earlier release does not match a rerun point for point. A Kubernetes sweep upgraded in the middle of an adaptive search stops at restart with an error saying its checkpoint predates the Sobol initial points; rerun the sweep from the start, or finish it on the earlier release.
+
 ### Objective semantics
 
 `--search-metric` must match a key in `RunResult.summary_metrics` produced by the run — that is, the bare metric tag (`output_token_throughput`, `time_to_first_token`), not the flattened `_avg`/`_p99` aggregator-suffixed form.
@@ -181,7 +190,7 @@ The loop terminates when any of:
 
 Whichever signal fires first wins; the reason is logged and recorded under `convergence_reason` in `search_history.json` so post-run audit can tell which terminated. `"max_iterations"`, `"improvement_patience"`, `"plateau_cv"`, or — when `--optuna-terminator` is set under `--search-planner=optuna` — `"posterior_regret_bound"` (Makarova 2022) / `"emmr"` (Ishibashi 2023).
 
-Plateau detection is **scale-free** — works for throughput (~1000) and latency (~50) without tuning. Convergence can fire as early as iteration `plateau_window` if the first random-Sobol points happen to land in a flat region; this is correct behavior, not a bug.
+Plateau detection is **scale-free** — works for throughput (~1000) and latency (~50) without tuning. Convergence can fire as early as iteration `plateau_window` if the first Sobol points happen to land in a flat region; this is correct behavior, not a bug.
 
 ### Mutual exclusion
 
@@ -700,7 +709,7 @@ The current planner family is a noisy-objective BO with the conventional knobs p
 ## See also
 
 - [Search Recipes](search-recipes.md) — recipe catalog and authoring guide.
-- [Space-filling designs](space-filling.md) — Sobol / LHS designs for the initial-points phase.
+- [Space-filling designs](space-filling.md) — fixed-budget `sobol` / `latin_hypercube` sweep types, a separate path from the adaptive planners' initial points.
 - [Adaptive Search Tutorial](../tutorials/adaptive-search.md) — narrative walkthrough of a single-objective run.
 - [Search History API](../api/search-history.md) — full `search_history.json` schema, including the multi-objective `best_trials` shape and `boundary_summary` fields.
 - [Sweeps troubleshooting](../troubleshooting/sweeps.md) — common issues and fixes.

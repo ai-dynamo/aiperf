@@ -36,6 +36,7 @@ from aiperf.orchestrator.search_planner._optuna_helpers import (  # noqa: E402
     _UNMEASURABLE_VIOLATION,
     _attr_key,
     _signed_violation,
+    sobol_initial_points,
 )
 from aiperf.orchestrator.search_planner.optuna_planner import (  # noqa: E402
     OptunaSearchPlanner,
@@ -128,6 +129,18 @@ def _make_result(
     )
 
 
+def _ask_tell_initial_points(planner: OptunaSearchPlanner, n: int) -> list[dict]:
+    """Drive ``n`` ask()/tell() rounds and return each proposal's values."""
+    proposals: list[dict] = []
+    for _ in range(n):
+        _, variation = planner.ask()
+        proposals.append(dict(variation.values))
+        planner.tell(
+            variation, [_make_result(variation, throughput=10.0, ttft_p95=50.0)]
+        )
+    return proposals
+
+
 class _NumpyScalarSampler(optuna.samplers.RandomSampler):
     """Sampler that returns ``numpy.float64`` from float suggestions.
 
@@ -137,9 +150,12 @@ class _NumpyScalarSampler(optuna.samplers.RandomSampler):
     the sampler produces reaches the caller of ``suggest_float`` unchanged.
     """
 
+    numpy_draws = 0
+
     def sample_independent(self, study, trial, param_name, param_distribution):
         value = super().sample_independent(study, trial, param_name, param_distribution)
         if isinstance(param_distribution, optuna.distributions.FloatDistribution):
+            self.numpy_draws += 1
             return np.float64(value)
         return value
 
@@ -257,10 +273,15 @@ def test_ask_real_dim_returns_native_float_when_sampler_emits_numpy(
     ``isinstance(np.float64(1.0), float)`` is True, so only an exact type check
     catches this; orjson rejects the subclass even though isinstance passes.
     """
-    planner = OptunaSearchPlanner(_base_config(), _real_dim_cfg())
+    cfg = _real_dim_cfg()
+    planner = OptunaSearchPlanner(_base_config(), cfg)
+    # The Sobol initial points are native floats; drain them so the next
+    # proposal comes from the numpy-emitting sampler.
+    _ask_tell_initial_points(planner, cfg.n_initial_points)
     proposal = planner.ask()
     assert proposal is not None
     _, variation = proposal
+    assert planner._study.sampler.numpy_draws == 1
     assert type(variation.values["endpoint.timeout"]) is float
 
 
@@ -268,13 +289,18 @@ def test_history_variation_values_are_orjson_serializable_with_numpy_sampler(
     numpy_scalar_sampler,
 ) -> None:
     """History must serialize with orjson so write_search_history() can export it."""
-    planner = OptunaSearchPlanner(_base_config(), _real_dim_cfg())
+    cfg = _real_dim_cfg()
+    planner = OptunaSearchPlanner(_base_config(), cfg)
+    # Drain the native-float Sobol points so the last history entry holds a
+    # value the numpy-emitting sampler proposed.
+    _ask_tell_initial_points(planner, cfg.n_initial_points)
     _, variation = planner.ask()
     planner.tell(variation, [_make_result(variation, throughput=10.0, ttft_p95=50.0)])
 
     encoded = orjson.dumps([h.variation_values for h in planner.history()])
 
-    assert orjson.loads(encoded)[0]["endpoint.timeout"] == pytest.approx(
+    assert planner._study.sampler.numpy_draws == 1
+    assert orjson.loads(encoded)[-1]["endpoint.timeout"] == pytest.approx(
         variation.values["endpoint.timeout"]
     )
 
@@ -416,15 +442,7 @@ def test_boundary_summary_returns_none_for_multi_dim():
 # ----------------------------------------------------------------------------
 
 
-@pytest.mark.parametrize(
-    "sampler_name,expected_attr",
-    [
-        param("gp", "GPSampler", id="gp"),
-        param("tpe", "TPESampler", id="tpe"),
-        param("botorch", "BoTorchSampler", id="botorch"),
-    ],
-)  # fmt: skip
-def test_sampler_selection_constructs_expected_class(sampler_name, expected_attr):
+def _skip_unless_sampler_available(sampler_name: str) -> None:
     if sampler_name == "gp":
         # GPSampler eagerly imports torch in build_sampler; skip when absent.
         pytest.importorskip("torch")
@@ -440,6 +458,17 @@ def test_sampler_selection_constructs_expected_class(sampler_name, expected_attr
         except ImportError:
             pytest.skip("botorch not installed")
 
+
+@pytest.mark.parametrize(
+    "sampler_name,expected_attr",
+    [
+        param("gp", "GPSampler", id="gp"),
+        param("tpe", "TPESampler", id="tpe"),
+        param("botorch", "BoTorchSampler", id="botorch"),
+    ],
+)  # fmt: skip
+def test_sampler_selection_constructs_expected_class(sampler_name, expected_attr):
+    _skip_unless_sampler_available(sampler_name)
     planner = OptunaSearchPlanner(
         _base_config(), _cfg(max_iterations=3, optuna_sampler=sampler_name)
     )
@@ -619,6 +648,90 @@ def test_random_seed_reproducibility_first_5_proposals():
         planner_a.tell(va, [_make_result(va, throughput=10.0, ttft_p95=50.0)])
         planner_b.tell(vb, [_make_result(vb, throughput=10.0, ttft_p95=50.0)])
     assert proposals_a == proposals_b
+
+
+# ----------------------------------------------------------------------------
+# 14. Initial points come from a scrambled Sobol design.
+# ----------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "sampler_name",
+    [
+        param("tpe", id="tpe"),
+        param("gp", id="gp"),
+        param("botorch", id="botorch"),
+    ],
+)  # fmt: skip
+def test_initial_points_are_the_sobol_design(sampler_name: str) -> None:
+    """The first n_initial_points ask() calls return the enqueued Sobol points,
+    not the samplers' own RandomSampler startup draws."""
+    _skip_unless_sampler_available(sampler_name)
+    cfg = _cfg(
+        max_iterations=10,
+        n_initial_points=4,
+        optuna_sampler=sampler_name,
+        extra_dims=[
+            SearchSpaceDimension(
+                path="phases.profiling.requests", lo=10, hi=500, kind="int"
+            )
+        ],
+    )
+    planner = OptunaSearchPlanner(_base_config(), cfg)
+    assert _ask_tell_initial_points(planner, 4) == sobol_initial_points(cfg)
+
+
+def test_initial_points_differ_from_random_sampler_draws() -> None:
+    cfg = _cfg(max_iterations=10, n_initial_points=8, random_seed=0)
+    planner = OptunaSearchPlanner(_base_config(), cfg)
+    random_study = optuna.create_study(
+        direction="maximize", sampler=optuna.samplers.RandomSampler(seed=0)
+    )
+    random_draws = []
+    for _ in range(8):
+        trial = random_study.ask()
+        random_draws.append(trial.suggest_int("phases.profiling.concurrency", 1, 100))
+        random_study.tell(trial, 0.0)
+    planner_draws = [
+        values["phases.profiling.concurrency"]
+        for values in _ask_tell_initial_points(planner, 8)
+    ]
+    assert planner_draws != random_draws
+
+
+def test_initial_points_stratify_the_range() -> None:
+    """Eight Sobol points put one point in each eighth of [1, 80].
+
+    80 integers split into eight bins of ten, which line up with the eight
+    equal slices of the padded range [0.5, 80.5], so this holds for any seed.
+    """
+    cfg = _cfg(
+        max_iterations=10,
+        n_initial_points=8,
+        search_space=[
+            SearchSpaceDimension(
+                path="phases.profiling.concurrency", lo=1, hi=80, kind="int"
+            )
+        ],
+    )
+    planner = OptunaSearchPlanner(_base_config(), cfg)
+    draws = [
+        values["phases.profiling.concurrency"]
+        for values in _ask_tell_initial_points(planner, 8)
+    ]
+    assert sorted((c - 1) // 10 for c in draws) == list(range(8))
+
+
+def test_initial_phase_consumes_every_enqueued_point() -> None:
+    """After n_initial_points rounds no Sobol point is left queued, so the
+    sampler's model proposes from iteration n_initial_points + 1."""
+    cfg = _cfg(max_iterations=10, n_initial_points=4)
+    planner = OptunaSearchPlanner(_base_config(), cfg)
+    _ask_tell_initial_points(planner, 4)
+    waiting = planner._study.get_trials(
+        deepcopy=False, states=(optuna.trial.TrialState.WAITING,)
+    )
+    assert waiting == []
 
 
 # ---------------------------------------------------------------------------

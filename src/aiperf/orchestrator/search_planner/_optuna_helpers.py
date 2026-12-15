@@ -9,6 +9,7 @@ module-scope is the right home.
 
 from __future__ import annotations
 
+import math
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
@@ -19,7 +20,7 @@ if TYPE_CHECKING:
         Objective,
         OutcomeConstraint,
     )
-    from aiperf.config.sweep.adaptive import SLAFilter
+    from aiperf.config.sweep.adaptive import SearchSpaceDimension, SLAFilter
 
 
 __all__ = [
@@ -30,6 +31,7 @@ __all__ = [
     "build_sampler",
     "compute_hypervolume",
     "derive_reference_point",
+    "sobol_initial_points",
 ]
 
 
@@ -96,6 +98,50 @@ def build_constraints_func(
     return constraints_func
 
 
+def _map_unit_coord(u: float, dim: SearchSpaceDimension) -> int | float:
+    """Map a unit-interval coordinate onto ``dim`` the way Optuna maps its own
+    distributions, so the value is one ``suggest_int`` / ``suggest_float``
+    would accept: linear or log-spaced per ``dim.prior``, and ints padded by
+    half a step on each side then rounded so every integer in ``[lo, hi]``
+    gets an equal share.
+    """
+    is_int = dim.kind == "int"
+    lo, hi = (int(dim.lo), int(dim.hi)) if is_int else (float(dim.lo), float(dim.hi))
+    pad = 0.5 if is_int else 0.0
+    padded_lo, padded_hi = lo - pad, hi + pad
+    if dim.prior == "log-uniform":
+        log_lo, log_hi = math.log(padded_lo), math.log(padded_hi)
+        x = math.exp(log_lo + u * (log_hi - log_lo))
+    else:
+        x = padded_lo + u * (padded_hi - padded_lo)
+    return min(max(round(x) if is_int else x, lo), hi)
+
+
+def sobol_initial_points(cfg: AdaptiveSearchSweep) -> list[dict[str, int | float]]:
+    """Draw ``cfg.n_initial_points`` scrambled Sobol points over the search space.
+
+    Optuna samplers draw their startup trials from their independent
+    sampler, which is a seeded ``RandomSampler`` for GP, TPE and BoTorch.
+    The planner enqueues these points instead so the initial-points phase
+    is a low-discrepancy design, seeded by ``cfg.random_seed``.
+    """
+    from scipy.stats import qmc
+
+    dims = cfg.search_space
+    n = cfg.n_initial_points
+    sobol = qmc.Sobol(d=len(dims), scramble=True, seed=cfg.random_seed)
+    # Draw a power-of-two block (Sobol's balance properties hold there) and
+    # keep its first n points: still lower discrepancy than n random draws.
+    unit = sobol.random_base2(m=math.ceil(math.log2(n)))[:n]
+    return [
+        {
+            dim.path: _map_unit_coord(float(u), dim)
+            for dim, u in zip(dims, row, strict=True)
+        }
+        for row in unit
+    ]
+
+
 def build_sampler(cfg: AdaptiveSearchSweep) -> Any:
     """Build an Optuna sampler honoring ``AdaptiveSearchSweep.optuna_sampler``.
 
@@ -103,7 +149,7 @@ def build_sampler(cfg: AdaptiveSearchSweep) -> Any:
     - GPSampler: native inequality constraints since Optuna 4.2. Requires
       ``torch`` separately for the post-startup GP fit phase — eagerly
       validated here so the failure surfaces at planner construction
-      rather than mid-search after ``n_initial_points`` random trials.
+      rather than mid-search after the ``n_initial_points`` Sobol trials.
     - TPESampler: native via constraints_func since Optuna 3.0.
     - BoTorchSampler: native via constraints_func; requires
       ``optuna_integration`` + ``botorch`` separately — eagerly validated
