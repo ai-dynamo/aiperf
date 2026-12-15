@@ -274,6 +274,7 @@ class InferenceClient(AIPerfLifecycleMixin):
                 record=record,
                 request_info=request_info,
                 unsent_payload_bytes=unsent_payload_bytes,
+                first_start_perf_ns=first_start_perf_ns,
                 first_token_callback=first_token_callback,
                 transport_eof_callback=transport_eof_callback,
             )
@@ -295,6 +296,7 @@ class InferenceClient(AIPerfLifecycleMixin):
         record: RequestRecord,
         request_info: RequestInfo,
         unsent_payload_bytes: bytes | None,
+        first_start_perf_ns: int,
         first_token_callback: FirstTokenCallback | None,
         transport_eof_callback: TransportBoundaryCallback | None,
     ) -> RequestRecord:
@@ -308,7 +310,6 @@ class InferenceClient(AIPerfLifecycleMixin):
         the first attempt. ``cancel_after_ns`` applies to each attempt, as the OpenAI SDK's
         timeout does.
         """
-        first_start_perf_ns = record.start_perf_ns
         retry_info = request_info.model_copy(
             update={"payload_bytes": unsent_payload_bytes}
         )
@@ -359,7 +360,7 @@ class InferenceClient(AIPerfLifecycleMixin):
         *,
         record: RequestRecord,
         request_info: RequestInfo,
-        first_start_perf_ns: int | None = None,
+        first_start_perf_ns: int,
     ) -> RequestRecord:
         """Enrich a RequestRecord with the original request info, hoisting
         per-turn values (``max_tokens``, ``audio_duration_seconds``,
@@ -390,12 +391,7 @@ class InferenceClient(AIPerfLifecycleMixin):
 
         # If this is the first turn, calculate the credit drop latency
         if request_info.turn_index == 0 and request_info.drop_perf_ns is not None:
-            sent_perf_ns = (
-                record.start_perf_ns
-                if first_start_perf_ns is None
-                else first_start_perf_ns
-            )
-            record.credit_drop_latency = sent_perf_ns - request_info.drop_perf_ns
+            record.credit_drop_latency = first_start_perf_ns - request_info.drop_perf_ns
 
         # Always redact at this boundary to guarantee no raw headers leak downstream,
         # even if a transport pre-populates record.request_headers.

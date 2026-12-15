@@ -867,8 +867,8 @@ class MetricsAccumulator(BaseMetricsProcessor):
         windowed per timeslice via ``compute_time_weighted_stats`` — O(T log M)
         total.
 
-        Slice grid is sized to span [min(start_ns), max(end_ns)], the actual
-        wall-clock span of activity. The last slice's window_end is clipped
+        The grid starts at the earliest first attempt, which also sets each
+        record's slice. The grid ends at the last response. The last slice's window_end is clipped
         to max(end_ns) so the window covers only real activity (otherwise
         sweep metrics like throughput / concurrency get diluted by phantom
         idle padding past the run end). Partial slices are flagged via
@@ -894,7 +894,9 @@ class MetricsAccumulator(BaseMetricsProcessor):
         if len(filled_ts) == 0:
             return []
 
-        min_ts = float(np.nanmin(filled_ts))
+        retry_wait_ns = store.metadata_numeric("rate_limit_wait_ns")[filled]
+        first_attempt_ts = filled_ts - np.nan_to_num(retry_wait_ns)
+        min_ts = float(np.nanmin(first_attempt_ts))
         # Use the latest of any record's start or end to size the grid: the run
         # ends when the last record ends. Real data has end_ns >= start_ns, but
         # take the max of both so artificial fixtures with end < start still
@@ -912,7 +914,7 @@ class MetricsAccumulator(BaseMetricsProcessor):
         edges = min_ts + np.arange(n_slices + 1) * self._slice_duration_ns
 
         # Assign each record to a bin — O(n) total via digitize
-        bins = np.digitize(filled_ts, edges) - 1
+        bins = np.digitize(first_attempt_ts, edges) - 1
 
         timeslices: list[TimesliceResult] = []
         filled_indices = np.where(filled)[0]

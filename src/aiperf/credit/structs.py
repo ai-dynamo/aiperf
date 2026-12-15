@@ -131,6 +131,7 @@ class CreditContext(
             record would hang the RecordsManager completion barrier.
         request_latency_ns: Request latency in nanoseconds using records-pipeline
             semantics.
+        rate_limit_wait_ns: Elapsed time before the final attempt due to HTTP 429 retries.
         inter_token_latency_ns: Inter-token latency in nanoseconds using
             adaptive records-pipeline semantics.
         output_sequence_length: Output sequence length in tokens from usage
@@ -152,6 +153,7 @@ class CreditContext(
     transport_eof_clock_offset_spread_ns: int | None = None
     transport_start_sent: bool = False
     request_latency_ns: int | None = None
+    rate_limit_wait_ns: int | None = None
     inter_token_latency_ns: float | None = None
     output_sequence_length: int | None = None
     ended_on_truncation: bool = False

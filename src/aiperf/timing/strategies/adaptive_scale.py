@@ -332,13 +332,17 @@ class AdaptiveScaleStrategy(AdaptiveScaleRuntimeMixin, RequestRateStrategy):
                 else:
                     self._window_errors += 1
             else:
-                self._window_latency_ns.append(credit_return.request_latency_ns)
+                retry_wait_ns = credit_return.rate_limit_wait_ns or 0
+                request_latency_ns = credit_return.request_latency_ns + retry_wait_ns
+                self._window_latency_ns.append(request_latency_ns)
                 if credit_return.inter_token_latency_ns is not None:
                     self._window_itl_ns.append(credit_return.inter_token_latency_ns)
                 self._window_successful_requests.append(
                     WindowRequestSample(
-                        request_latency_ns=credit_return.request_latency_ns,
-                        ttft_ns=ttft_ns,
+                        request_latency_ns=request_latency_ns,
+                        ttft_ns=ttft_ns + retry_wait_ns
+                        if ttft_ns is not None
+                        else None,
                         inter_token_latency_ns=credit_return.inter_token_latency_ns,
                         output_sequence_length=credit_return.output_sequence_length,
                     )
