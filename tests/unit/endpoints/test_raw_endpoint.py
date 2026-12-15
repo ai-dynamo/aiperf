@@ -5,6 +5,7 @@ import pytest
 from pytest import param
 
 from aiperf.common.models import (
+    AwsEventStreamMessage,
     BaseResponseData,
     EmbeddingResponseData,
     RankingsResponseData,
@@ -94,6 +95,24 @@ class TestRawEndpointParseResponse:
         """The SSE ``data: [DONE]`` terminator is not generated text."""
         response = SSEMessage.parse("data: [DONE]", perf_ns=1)
         assert raw_endpoint.parse_response(response) is None
+
+    def test_parse_response_aws_eventstream_done_sentinel_returns_none(
+        self, raw_endpoint: RawEndpoint
+    ) -> None:
+        """SageMaker streaming carries the same terminator in an AWS eventstream line."""
+        response = AwsEventStreamMessage(
+            perf_ns=1, line="[DONE]", raw_line=b"data: [DONE]"
+        )
+        assert raw_endpoint.parse_response(response) is None
+
+    def test_parse_response_aws_eventstream_plain_text_falls_back_to_text(
+        self, raw_endpoint: RawEndpoint
+    ) -> None:
+        """Other non-JSON AWS eventstream lines are still returned as text."""
+        response = AwsEventStreamMessage(perf_ns=1, line="Hello", raw_line=b"Hello")
+        parsed = raw_endpoint.parse_response(response)
+        assert parsed is not None
+        assert parsed.data == TextResponseData(text="Hello")
 
     def test_parse_response_sse_plain_text_falls_back_to_text(
         self, raw_endpoint: RawEndpoint

@@ -6,7 +6,14 @@ from pathlib import Path
 import pytest
 
 from aiperf.common.exceptions import InvalidStateError
-from aiperf.common.models import Image, SSEMessage, Text, TextResponse, Turn
+from aiperf.common.models import (
+    AwsEventStreamMessage,
+    Image,
+    SSEMessage,
+    Text,
+    TextResponse,
+    Turn,
+)
 from aiperf.common.models.record_models import TextResponseData
 from aiperf.endpoints.template_endpoint import TemplateEndpoint
 from aiperf.plugin import plugins
@@ -452,6 +459,16 @@ class TestTemplateEndpointParseResponse:
     ) -> None:
         """The SSE ``data: [DONE]`` terminator is not generated text."""
         response = SSEMessage.parse("data: [DONE]", perf_ns=1)
+
+        assert endpoint.parse_response(response) is None
+
+    def test_parse_response_aws_eventstream_done_sentinel_returns_none(
+        self, endpoint: TemplateEndpoint
+    ) -> None:
+        """SageMaker streaming carries the same terminator in an AWS eventstream line."""
+        response = AwsEventStreamMessage(
+            perf_ns=1, line="[DONE]", raw_line=b"data: [DONE]"
+        )
 
         assert endpoint.parse_response(response) is None
 

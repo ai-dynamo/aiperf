@@ -5,18 +5,27 @@ from __future__ import annotations
 
 import jmespath
 
-from aiperf.common.models import InferenceServerResponse, ParsedResponse, SSEMessage
+from aiperf.common.models import (
+    AwsEventStreamMessage,
+    InferenceServerResponse,
+    ParsedResponse,
+    SSEMessage,
+)
 
 SSE_DONE_SENTINEL = "[DONE]"
 """OpenAI-style SSE stream terminator (``data: [DONE]``). It ends the stream and is not response content."""
 
 
 def is_sse_done_sentinel(response: InferenceServerResponse, text: str | None) -> bool:
-    """True when ``text`` is the ``[DONE]`` terminator of an SSE stream.
+    """True when ``text`` is the ``[DONE]`` terminator of a stream.
 
-    A non-streaming body that happens to be ``[DONE]`` is content, so only SSE messages count.
+    SageMaker forwards the container's SSE lines inside an AWS eventstream, so its messages can
+    carry the same terminator. A non-streaming body that happens to be ``[DONE]`` is content.
     """
-    return isinstance(response, SSEMessage) and text == SSE_DONE_SENTINEL
+    return (
+        isinstance(response, SSEMessage | AwsEventStreamMessage)
+        and text == SSE_DONE_SENTINEL
+    )
 
 
 class JMESPathResponseMixin:
