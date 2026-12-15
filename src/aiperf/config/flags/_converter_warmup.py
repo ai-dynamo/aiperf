@@ -175,13 +175,18 @@ def _warmup_concurrency_caps(
         w["prefill_concurrency"] = prefill
 
 
-def build_warmup(cli: CLIConfig, *, base_warmup: bool = False) -> dict[str, Any] | None:
+def build_warmup(
+    cli: CLIConfig, *, base_warmup: bool = False, sweep_type: str | None = None
+) -> dict[str, Any] | None:
     """Build a warmup phase dict from CLIConfig, or return None.
 
     The warmup phase is only emitted when the caller explicitly set one of the
     "trigger" fields (warmup_request_count / warmup_num_sessions /
     warmup_duration) on CLIConfig. Other warmup_* fields without a
     trigger are intentionally ignored.
+
+    ``sweep_type`` is the type of the sweep the config file declares, which the
+    CLI's list values join. None falls back to ``--sweep-type``.
 
     Example::
 
@@ -226,7 +231,11 @@ def build_warmup(cli: CLIConfig, *, base_warmup: bool = False) -> dict[str, Any]
     _warmup_ramps(w, cli, s)
     _apply_agentic_replay_fields(w, cli)
     _warmup_concurrency_caps(
-        w, cli, s, base_warmup=base_warmup, sweep_type=cli.sweep_type
+        w,
+        cli,
+        s,
+        base_warmup=base_warmup,
+        sweep_type=sweep_type or cli.sweep_type,
     )
     if cli.warmup_grace_period is not None:
         # grace_period is a duration-phase concept (a tail on top of ``duration``);

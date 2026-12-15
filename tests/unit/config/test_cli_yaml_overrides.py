@@ -834,3 +834,51 @@ def test_warmup_prefill_list_clamped_by_warmup_request_concurrency_override_on_y
         for c in build_benchmark_plan(config).configs
     )
     assert per_variation == [(2, 2), (2, 4), (3, 2), (3, 4)]
+
+
+_PROFILING_ONLY_PHASES = (
+    "  phases:\n"
+    + _YAML_WARMUP_CAPPED_PHASES[
+        _YAML_WARMUP_CAPPED_PHASES.index("    - name: profiling\n") :
+    ]
+)
+_ZIP_SWEEP_BLOCK = (
+    "sweep:\n"
+    "  type: zip\n"
+    "  parameters:\n"
+    "    phases.profiling.concurrency: [8, 16, 32]\n"
+)
+
+
+@pytest.mark.parametrize(
+    ("phases_yaml", "warmup_flags"),
+    [
+        param(_YAML_WARMUP_CAPPED_PHASES, {}, id="yaml-declared-warmup"),
+        param(_PROFILING_ONLY_PHASES, {"warmup_request_count": 5, "warmup_concurrency": 8}, id="cli-triggered-warmup"),
+    ],
+)  # fmt: skip
+def test_clamped_warmup_prefill_list_keeps_length_under_yaml_zip_sweep(
+    config_file: Path, phases_yaml: str, warmup_flags: dict[str, int]
+) -> None:
+    """The file's sweep.type decides whether the clamp may drop duplicates.
+
+    --sweep-type is rejected when the file declares a sweep, so it stays "grid"
+    here. Deduplicating [2, 4, 4] would leave the zip axes with unequal lengths.
+    """
+    from aiperf.config.loader.plan import build_benchmark_plan
+
+    content = _STREAMING_BASE_YAML.replace(_MEASURED_PHASE_BLOCK, phases_yaml)
+    config_file.write_text(content + _ZIP_SWEEP_BLOCK, encoding="utf-8")
+
+    config = resolve_config(
+        CLIConfig(
+            prefill_concurrency="2,4,8", warmup_request_concurrency=4, **warmup_flags
+        ),
+        config_file,
+    )
+
+    prefills = [
+        {p.name: p.prefill_concurrency for p in c.phases}
+        for c in build_benchmark_plan(config).configs
+    ]
+    assert [(p["warmup"], p["profiling"]) for p in prefills] == [(2, 2), (4, 4), (4, 8)]

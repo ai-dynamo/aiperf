@@ -2235,7 +2235,12 @@ def _apply_warmup_overrides(
         return
 
     existing = _find_warmup_phase(phases, phase_identity or _PhaseIdentityDecision())
-    built = build_warmup(cli, base_warmup=existing is not None)
+    yaml_sweep = merged.get("sweep")
+    built = build_warmup(
+        cli,
+        base_warmup=existing is not None,
+        sweep_type=yaml_sweep.get("type") if isinstance(yaml_sweep, dict) else None,
+    )
     if built is None:
         from aiperf.config.flags._converter_profiling import scenario_is_agentic
 
