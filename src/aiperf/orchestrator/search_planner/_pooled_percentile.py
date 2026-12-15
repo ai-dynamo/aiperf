@@ -77,13 +77,28 @@ def _profiling_samples(artifacts_path: Path, metric_tag: str) -> list[float]:
     caller's existence check) propagates so the caller can fall back instead
     of pooling a truncated prefix.
     """
+    from aiperf.common.enums import MetricValueType
+    from aiperf.common.finite import is_finite_value
+    from aiperf.metrics import MetricRegistry
+
+    metric_class = MetricRegistry.get_class_or_none(metric_tag)
+    is_list_metric = metric_class is not None and metric_class.value_type in (
+        MetricValueType.INT_LIST,
+        MetricValueType.FLOAT_LIST,
+    )
     out: list[float] = []
     for metrics in iter_profiling_records(artifacts_path, raise_on_read_error=True):
         metric = metrics.get(metric_tag)
         if not isinstance(metric, dict):
             continue
         value = metric.get("value")
-        if isinstance(value, int | float):
+        if is_list_metric and isinstance(value, list):
+            out.extend(
+                float(sample)
+                for sample in value
+                if isinstance(sample, int | float) and is_finite_value(sample)
+            )
+        elif isinstance(value, int | float):
             out.append(float(value))
     return out
 
@@ -98,8 +113,11 @@ def pooled_percentile_from_results(
     The JSONL row shape (per ``MetricRecordInfo``) is::
 
         {"metadata": {...},
-         "metrics": {"<metric_tag>": {"value": <num>, "unit": "<str>"}, ...},
+         "metrics": {"<metric_tag>": {"value": <num or list>, "unit": "<str>"}, ...},
          "trace_data": ..., "error": ...}
+
+    Each element of a list-valued metric contributes one sample, such as
+    each gap between consecutive chunks for ``inter_chunk_latency``.
 
     Only successful profiling-phase rows are pooled, matching the summary
     percentiles the ``mean`` path averages.
