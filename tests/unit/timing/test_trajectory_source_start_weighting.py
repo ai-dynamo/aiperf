@@ -403,6 +403,53 @@ def test_weighted_start_at_a_spawning_turn_leaves_its_branch_to_the_root():
         ]
 
 
+def test_no_weighting_leaves_a_branch_that_starts_before_its_spawning_turn_to_the_root():
+    branch_id = "trace:spawn:agent_0"
+    child_id = "trace::sa:agent_0"
+    md = DatasetMetadata(
+        conversations=[
+            ConversationMetadata(
+                conversation_id="trace",
+                turns=[
+                    TurnMetadata(timestamp_ms=5_000.0, branch_ids=[branch_id]),
+                    TurnMetadata(timestamp_ms=20_000.0),
+                ],
+                branches=[
+                    ConversationBranchInfo(
+                        branch_id=branch_id,
+                        child_conversation_ids=[child_id],
+                        mode=ConversationBranchMode.SPAWN,
+                        is_background=True,
+                        start_timestamp_ms=0.0,
+                    )
+                ],
+            ),
+            ConversationMetadata(
+                conversation_id=child_id,
+                turns=[
+                    TurnMetadata(timestamp_ms=0.0),
+                    TurnMetadata(timestamp_ms=6_000.0),
+                ],
+                is_root=False,
+                agent_depth=1,
+                parent_conversation_id="trace",
+            ),
+        ],
+        sampling_strategy=DatasetSamplingStrategy.SEQUENTIAL,
+    )
+    sampler = MagicMock()
+    sampler.next_conversation_id.return_value = "trace"
+    src = _source(md, TrajectoryStartWeighting.NONE, concurrency=200, sampler=sampler)
+    seeded = {True: set(), False: set()}
+    for trajectory in src.trajectories:
+        snapshot = trajectory.snapshot
+        seeded[snapshot.t_star_ms <= 5_000.0].add(
+            tuple((s.conversation_id, s.next_turn_index) for s in snapshot.states)
+        )
+    assert seeded[True] == {(("trace", 0),)}
+    assert (("trace", 1), (child_id, 1)) in seeded[False]
+
+
 def test_output_tokens_of_timestamped_traces_sums_the_output_of_the_requests_in_the_window():
     md = _timestamped_dataset(
         {

@@ -92,6 +92,8 @@ where the delays between turns dominate, `request-count` is the closer of the tw
   values when the dataset has few, very long traces.
 - With `output-tokens`, the first request of each starting lane is longer than the dataset's average, because more lanes start on the
   traces that generate more. It is one request per lane.
+- It applies to the whole run. In YAML, set it on the first profiling phase; a different value on any other phase is
+  rejected.
 - It does not apply to `--agentic-replay-lifecycle finite`, which starts every trace at its first turn.
 - A run that uses it cannot have a `sessions: all` phase (one full pass): a trace drawn for several starting lanes
   would leave another trace without a session.

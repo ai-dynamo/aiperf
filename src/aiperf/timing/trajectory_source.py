@@ -30,7 +30,7 @@ from aiperf.common.enums import (
     PrerequisiteKind,
     TrajectoryStartWeighting,
 )
-from aiperf.common.models import DatasetMetadata
+from aiperf.common.models import ConversationMetadata, DatasetMetadata, TurnMetadata
 from aiperf.common.scenario.base import EmptyTracePoolError
 from aiperf.dataset.protocols import DatasetSamplingStrategyProtocol
 from aiperf.plugin.enums import DatasetSamplingStrategy
@@ -638,7 +638,7 @@ class TrajectorySource(ConversationSource):
         k_i = int(rng.choice(candidates))
         return Trajectory(conversation_id=cid, start_turn_index=k_i)
 
-    def _legacy_start_candidates(self, meta) -> list[int]:
+    def _legacy_start_candidates(self, meta: ConversationMetadata) -> list[int]:
         """Warmup turns ``k`` a timestamp-less trace can start a lane at (profiling resumes at ``k + 1``)."""
         n = len(meta.turns)
         if n <= 1:
@@ -680,15 +680,17 @@ class TrajectorySource(ConversationSource):
                 self._random_seed, f"start-weighting:{self._start_weighting}"
             )
         )
-        trajectories: list[Trajectory] = []
-        attempts = 0
         max_attempts = self._target_size + 2 * max(self._pool_size, 1)
-        while len(trajectories) < self._target_size and attempts < max_attempts:
-            attempts += 1
-            cid = self._root_ids[
-                int(rng.choice(len(self._root_ids), p=weights / weights.sum()))
-            ]
-            trajectory = self._build_trajectory_for_lane(cid, len(trajectories))
+        draws = rng.choice(
+            len(self._root_ids), size=max_attempts, p=weights / weights.sum()
+        )
+        trajectories: list[Trajectory] = []
+        for draw in draws:
+            if len(trajectories) == self._target_size:
+                break
+            trajectory = self._build_trajectory_for_lane(
+                self._root_ids[draw], len(trajectories)
+            )
             if trajectory is not None:
                 trajectories.append(trajectory)
         return trajectories
@@ -727,7 +729,7 @@ class TrajectorySource(ConversationSource):
             self._recorded_output_tokens(root_id, turn)
         return float(sum(self._recorded_output_tokens(root_id, turn) for turn in turns))
 
-    def _recorded_output_tokens(self, root_id: str, turn) -> int:
+    def _recorded_output_tokens(self, root_id: str, turn: TurnMetadata) -> int:
         tokens = getattr(turn, "max_tokens", None)
         if tokens is None:
             raise ValueError(
@@ -859,9 +861,9 @@ class TrajectorySource(ConversationSource):
         """Recorded request timestamps of every stream of a trace (root and subagents)."""
         return [t_ms for _, t_ms in self._trace_requests(root_id)]
 
-    def _trace_requests(self, root_id: str) -> list[tuple[object, float]]:
+    def _trace_requests(self, root_id: str) -> list[tuple[TurnMetadata, float]]:
         """Timestamped turns of every stream of a trace (root and subagents), each with its timestamp."""
-        requests: list[tuple[object, float]] = []
+        requests: list[tuple[TurnMetadata, float]] = []
         for cid in self._collect_trace_conversation_ids(root_id):
             meta = self._metadata_lookup.get(cid)
             if meta is None:
