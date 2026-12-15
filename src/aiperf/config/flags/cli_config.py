@@ -34,7 +34,7 @@ from pathlib import Path
 from typing import Annotated, Any, Literal, TypeAlias
 
 from cyclopts import Parameter
-from pydantic import AfterValidator, BeforeValidator, Field
+from pydantic import AfterValidator, BeforeValidator, ConfigDict, Field
 
 from aiperf.common.constants import DEFAULT_BENCHMARK_GRACE_PERIOD_SECONDS
 from aiperf.common.enums import (
@@ -67,6 +67,7 @@ from aiperf.config.endpoint import EndpointDefaults
 from aiperf.config.loader.parsing import (
     normalize_http_urls,
     parse_float_or_float_list,
+    parse_http_headers,
     parse_input_file,
     parse_int_or_int_list,
     parse_str_as_numeric_dict,
@@ -109,6 +110,13 @@ class CLIConfig(BaseConfig):
     CLIConfig is a flat DTO; no nested-class forward refs remain. Validators
     are forbidden on this class - AIPerfConfig is the single validation gate.
     """
+
+    # CLI values can contain credentials. Keep Pydantic from echoing raw
+    # inputs when a converter or downstream validation step rejects them.
+    model_config = ConfigDict(
+        **BaseConfig.model_config,
+        hide_input_in_errors=True,
+    )
 
     ##############################################################################
     # Endpoint
@@ -2672,7 +2680,11 @@ class CLIConfig(BaseConfig):
         AgenticReplayLifecycle,
         Field(
             default=AgenticReplayLifecycle.STEADY_STATE,
-            description="Agentic replay admission: recycle traces or replay each root once.",
+            description="Agentic replay admission: steady-state recycles traces; finite "
+            "selects agentic replay timing and runs each eligible root from turn 0 once, "
+            "ending after all descendants finish. Finite requires HTTP and a profiling "
+            "concurrency phase without warmup, stop conditions, cancellation, or "
+            "trace-delay compression.",
         ),
         CLIParameter(name=("--agentic-replay-lifecycle",), group=Groups.LOAD_GENERATOR),
     ] = AgenticReplayLifecycle.STEADY_STATE
@@ -3304,7 +3316,8 @@ class CLIConfig(BaseConfig):
                 "Server metrics collection (ENABLED BY DEFAULT). "
                 "Automatically collects from inference endpoint base_url + `/metrics`. "
                 "Optionally specify additional custom Prometheus-compatible endpoint URLs "
-                "(e.g., http://node1:8081/metrics, http://node2:9090/metrics). "
+                "(e.g., http://node1:8081/metrics, https://node2/prometheus). "
+                "Explicit URL paths are preserved; pathless URLs default to `/metrics`. "
                 "Use `--no-server-metrics` to disable collection. "
                 "Example: `--server-metrics node1:8081 node2:9090/metrics` for additional endpoints"
             ),
@@ -3316,6 +3329,26 @@ class CLIConfig(BaseConfig):
             group=Groups.SERVER_METRICS,
         ),
     ] = None
+
+    server_metrics_headers: Annotated[
+        Any,
+        Field(
+            repr=False,
+            description=(
+                "Custom HTTP headers for explicitly configured server-metrics URLs. "
+                "Specify as `Header:Value` pairs (e.g., "
+                '`--server-metrics-header "Authorization:Bearer <token>"`) or as a '
+                "JSON string. Can be specified multiple times. These headers are "
+                "independent of inference request headers from `--header` / `-H`."
+            ),
+        ),
+        BeforeValidator(parse_http_headers),
+        CLIParameter(
+            name=("--server-metrics-header",),
+            consume_multiple=True,
+            group=Groups.SERVER_METRICS,
+        ),
+    ] = []
 
     no_server_metrics: Annotated[
         bool,
@@ -3920,13 +3953,16 @@ class CLIConfig(BaseConfig):
                 "percentile (p50/p90/p95/p99). ``mean`` (default) computes the "
                 "BO objective as the arithmetic mean of per-trial percentiles "
                 "across --num-profile-runs trials. ``pooled`` walks each trial's "
-                "per-request profile_export.jsonl, accumulates raw samples, and "
-                "computes ``np.percentile`` over the pooled bag -- exposing "
+                "per-request profile_export.jsonl, accumulates raw samples "
+                "from successful profiling-phase rows (warmup and error rows "
+                "are excluded), and computes ``np.percentile`` over the pooled "
+                "bag -- exposing "
                 "more tail mass than mean-of-percentiles (correct for SLO "
                 "claims; same argmax for ranking on monotone problems). "
-                "``pooled`` requires --export-level records; if the JSONL is "
-                "missing the planner falls back to mean with a one-time "
-                "warning. Rejected when --search-stat is ``avg``."
+                "``pooled`` requires --export-level records; if a trial's JSONL "
+                "is missing or unreadable the planner falls back to mean for "
+                "that iteration with a warning. Rejected when --search-stat is "
+                "``avg``."
             ),
         ),
         CLIParameter(

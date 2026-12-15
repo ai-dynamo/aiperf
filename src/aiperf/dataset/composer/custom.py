@@ -17,7 +17,7 @@ from aiperf.common.record_files import (
     require_parquet_reader,
 )
 from aiperf.common.tokenizer import Tokenizer
-from aiperf.common.utils import load_json_str, open_text_maybe_gzip
+from aiperf.common.utils import open_text_maybe_gzip
 from aiperf.config.dataset import FileDataset
 from aiperf.dataset.composer.base import BaseDatasetComposer
 from aiperf.dataset.loader.base_loader import BaseLoader
@@ -168,7 +168,7 @@ class CustomDatasetComposer(BaseDatasetComposer):
                         if not (line := line.strip()):
                             continue
                         try:
-                            data = load_json_str(line)
+                            data = orjson.loads(line)
                         except orjson.JSONDecodeError:
                             # Non-JSON file (e.g. CSV) — fall back to filename-based detection
                             return self._infer_type(data=None, filename=file_path)

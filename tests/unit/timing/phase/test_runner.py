@@ -7,7 +7,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from pytest import param
 
-from aiperf.common.enums import BaselineKind, CreditPhase
+from aiperf.common.enums import BaselineKind, ConversationBranchMode, CreditPhase
 from aiperf.common.environment import Environment
 from aiperf.common.models import (
     ConversationMetadata,
@@ -15,11 +15,12 @@ from aiperf.common.models import (
     DatasetMetadata,
     TurnMetadata,
 )
+from aiperf.common.models.branch import ConversationBranchInfo
 from aiperf.common.monotonic_clock import MonotonicClock
 from aiperf.config.flags.cli_config import CLIConfig
 from aiperf.config.rate_series import RateSeriesConfig
 from aiperf.credit.sticky_router import StickyCreditRouter
-from aiperf.credit.structs import Credit
+from aiperf.credit.structs import Credit, TurnToSend
 from aiperf.plugin.enums import (
     ArrivalPattern,
     DatasetSamplingStrategy,
@@ -1188,6 +1189,229 @@ class TestFixedScheduleConfigCorrection:
         # Config should be updated to reflect actual dataset size
         assert r._config.total_expected_requests == 5  # 3 + 2 turns
         assert r._config.expected_num_sessions == 2  # 2 conversations
+
+    @pytest.mark.parametrize(
+        "request_cap,expected_requests",
+        [
+            param(3, 3, id="request_cap"),
+            param(None, 5, id="whole_trace"),
+        ],
+    )  # fmt: skip
+    async def test_fixed_schedule_preserves_user_request_limit(
+        self,
+        request_cap: int | None,
+        expected_requests: int,
+        pub: MagicMock,
+        router: MagicMock,
+        conc: MagicMock,
+        cancel: MagicMock,
+        cb: MagicMock,
+    ) -> None:
+        config = cfg(mode=TimingMode.FIXED_SCHEDULE, reqs=request_cap)
+        conv_src = MagicMock()
+        conv_src.dataset_metadata = make_dataset_metadata([("c1", 3), ("c2", 2)])
+
+        runner = make_runner(config, conv_src, pub, router, conc, cancel, cb)
+
+        assert runner._config.total_expected_requests == expected_requests
+        assert runner._config.expected_num_sessions == 2
+
+    @pytest.mark.parametrize(
+        "request_cap,expected_requests", [(None, 3), (2, 2), (10, 3)]
+    )
+    async def test_fixed_schedule_excludes_virtual_turns_from_expected_requests(
+        self,
+        request_cap: int | None,
+        expected_requests: int,
+        pub: MagicMock,
+        router: MagicMock,
+        conc: MagicMock,
+        cancel: MagicMock,
+        cb: MagicMock,
+    ) -> None:
+        metadata = make_dataset_metadata([("root", 2), ("child", 2)])
+        metadata.conversations[0].turns[0].no_request = True
+        metadata.conversations[1].is_root = False
+        metadata.conversations[0].branches = [
+            ConversationBranchInfo(
+                branch_id="root:0",
+                child_conversation_ids=["child"],
+                mode=ConversationBranchMode.SPAWN,
+            )
+        ]
+        metadata.conversations[0].turns[0].branch_ids = ["root:0"]
+        conv_src = MagicMock()
+        conv_src.dataset_metadata = metadata
+
+        runner = make_runner(
+            cfg(mode=TimingMode.FIXED_SCHEDULE, reqs=request_cap),
+            conv_src,
+            pub,
+            router,
+            conc,
+            cancel,
+            cb,
+        )
+
+        assert metadata.total_turn_count == 4
+        assert metadata.total_request_count == 3
+        assert runner._config.total_expected_requests == expected_requests
+        assert runner._config.expected_num_sessions == 2
+
+    async def test_fixed_schedule_last_root_send_preserves_pending_child_turn(
+        self,
+        pub: MagicMock,
+        router: MagicMock,
+        conc: MagicMock,
+        cancel: MagicMock,
+        cb: MagicMock,
+    ) -> None:
+        metadata = make_dataset_metadata([("root", 2), ("child", 2)])
+        metadata.conversations[1].is_root = False
+        metadata.conversations[0].branches = [
+            ConversationBranchInfo(
+                branch_id="root:0",
+                child_conversation_ids=["child"],
+                mode=ConversationBranchMode.SPAWN,
+            )
+        ]
+        metadata.conversations[0].turns[0].branch_ids = ["root:0"]
+        conv_src = MagicMock()
+        conv_src.dataset_metadata = metadata
+        runner = make_runner(
+            cfg(mode=TimingMode.FIXED_SCHEDULE, reqs=None),
+            conv_src,
+            pub,
+            router,
+            conc,
+            cancel,
+            cb,
+        )
+        counter = runner._progress.counter
+
+        def turn(conv: str, index: int, depth: int = 0) -> TurnToSend:
+            return TurnToSend(
+                conversation_id=conv,
+                x_correlation_id=conv,
+                turn_index=index,
+                num_turns=2,
+                agent_depth=depth,
+            )
+
+        assert counter.increment_sent(turn("root", 0))[1] is False
+        assert counter.increment_sent(turn("child", 0, 1))[1] is False
+        assert counter.increment_sent(turn("root", 1))[1] is False
+        assert counter.increment_sent(turn("child", 1, 1))[1] is True
+
+    @pytest.mark.parametrize("cap,expected", [(None, 2), (1, 1), (10, 2)])
+    async def test_fixed_shared_spawn_keeps_both_request_instances(
+        self, cap: int | None, expected: int, pub, router, conc, cancel, cb
+    ) -> None:
+        metadata = make_dataset_metadata([("p1", 1), ("p2", 1), ("shared", 1)])
+        for parent in metadata.conversations[:2]:
+            parent.turns[0].no_request = True
+            parent.turns[0].timestamp_ms = 0
+            parent.turns[0].branch_ids = [f"{parent.conversation_id}:0"]
+            parent.branches = [
+                ConversationBranchInfo(
+                    branch_id=parent.turns[0].branch_ids[0],
+                    child_conversation_ids=["shared"],
+                    mode=ConversationBranchMode.SPAWN,
+                )
+            ]
+        metadata.conversations[2].is_root = False
+        source = MagicMock(dataset_metadata=metadata)
+        runner = make_runner(
+            cfg(mode=TimingMode.FIXED_SCHEDULE, reqs=cap),
+            source,
+            pub,
+            router,
+            conc,
+            cancel,
+            cb,
+        )
+        assert metadata.total_request_count == 2
+        assert runner._config.total_expected_requests == expected
+        counter = runner._progress.counter
+        first = TurnToSend(
+            conversation_id="shared",
+            x_correlation_id="first-instance",
+            turn_index=0,
+            num_turns=1,
+            agent_depth=1,
+        )
+        assert runner._credit_issuer.can_dispatch_child_turn()
+        assert counter.increment_sent(first)[1] is (expected == 1)
+        assert runner._credit_issuer.can_dispatch_child_turn() is (expected > 1)
+        if expected > 1:
+            second = TurnToSend(
+                conversation_id="shared",
+                x_correlation_id="second-instance",
+                turn_index=0,
+                num_turns=1,
+                agent_depth=1,
+            )
+            assert counter.increment_sent(second)[1] is True
+            assert not runner._credit_issuer.can_dispatch_child_turn()
+
+    async def test_fixed_reused_post_descriptor_admits_its_second_child(
+        self, pub, router, conc, cancel, cb
+    ) -> None:
+        metadata = make_dataset_metadata([("root", 2), ("child", 1)])
+        root, child = metadata.conversations
+        root.branches = [
+            ConversationBranchInfo(
+                branch_id="root:0",
+                child_conversation_ids=["child"],
+                mode=ConversationBranchMode.SPAWN,
+                is_background=True,
+            )
+        ]
+        for index, turn in enumerate(root.turns):
+            turn.branch_ids = ["root:0"]
+            turn.timestamp_ms = index
+        child.is_root = False
+        runner = make_runner(
+            cfg(mode=TimingMode.FIXED_SCHEDULE, reqs=None),
+            MagicMock(dataset_metadata=metadata),
+            pub,
+            router,
+            conc,
+            cancel,
+            cb,
+        )
+        assert runner._config.total_expected_requests == 4
+        counter = runner._progress.counter
+        for conv, corr, index, num_turns, depth in [
+            ("root", "parent", 0, 2, 0),
+            ("child", "first-child", 0, 1, 1),
+            ("root", "parent", 1, 2, 0),
+        ]:
+            assert (
+                counter.increment_sent(
+                    TurnToSend(
+                        conversation_id=conv,
+                        x_correlation_id=corr,
+                        turn_index=index,
+                        num_turns=num_turns,
+                        agent_depth=depth,
+                    )
+                )[1]
+                is False
+            )
+        assert runner._credit_issuer.can_dispatch_child_turn()
+        assert (
+            counter.increment_sent(
+                TurnToSend(
+                    conversation_id="child",
+                    x_correlation_id="second-child",
+                    turn_index=0,
+                    num_turns=1,
+                    agent_depth=1,
+                )
+            )[1]
+            is True
+        )
 
     async def test_fixed_schedule_without_metadata_uses_config(
         self,
