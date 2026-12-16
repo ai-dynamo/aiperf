@@ -10,6 +10,7 @@ Endpoint - Server connection and API configuration
 from __future__ import annotations
 
 import ipaddress
+from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Annotated, Any, Literal, Self
 from urllib.parse import urlparse
@@ -302,6 +303,23 @@ class PCMOutputConfig(BaseConfig):
     )
 
 
+def validate_speech_output_options(
+    options: Mapping[str, Any], *, pcm_output: PCMOutputConfig | None
+) -> None:
+    """Validate output settings for either endpoint defaults or a merged request."""
+    response_format = options.get("response_format", "wav")
+    if response_format not in ("pcm", "wav"):
+        raise ValueError("Speech endpoint supports only pcm and wav response_format")
+    if options.get("stream") or options.get("stream_format", "audio") != "audio":
+        raise ValueError(
+            "Speech endpoint currently supports complete audio responses only"
+        )
+    if response_format == "pcm" and pcm_output is None:
+        raise ValueError(
+            "PCM responses require benchmark.endpoint.pcmOutput in --config"
+        )
+
+
 class EndpointConfig(BaseConfig):
     """
     Endpoint configuration for connecting to inference servers.
@@ -312,12 +330,6 @@ class EndpointConfig(BaseConfig):
     """
 
     model_config = ConfigDict(extra="forbid", validate_default=True)
-
-    pcm_output: PCMOutputConfig | None = Field(
-        default=None,
-        description="Declared format for headerless speech output. Required for PCM; "
-        "WAV responses carry their own format. This metadata is not sent to the server.",
-    )
 
     urls: Annotated[
         list[str],
@@ -541,6 +553,12 @@ class EndpointConfig(BaseConfig):
             "Defines request body format and response parsing.",
         ),
     ]
+
+    pcm_output: PCMOutputConfig | None = Field(
+        default=None,
+        description="Declared format for headerless speech output. Required for PCM; "
+        "WAV responses carry their own format. This metadata is not sent to the server.",
+    )
 
     headers: Annotated[
         dict[str, str],
@@ -853,6 +871,17 @@ class EndpointConfig(BaseConfig):
     def _validate_template_required(self) -> Self:
         if self.type == EndpointType.TEMPLATE and self.template is None:
             raise ValueError("template is required when endpoint type is 'template'")
+        return self
+
+    @model_validator(mode="after")
+    def _validate_speech_options(self) -> Self:
+        """Reject static speech misconfiguration before the benchmark starts."""
+        if self.type == EndpointType.SPEECH:
+            validate_speech_output_options(self.extra, pcm_output=self.pcm_output)
+        elif self.pcm_output is not None:
+            raise ValueError(
+                "benchmark.endpoint.pcmOutput requires endpoint type 'speech'"
+            )
         return self
 
     @model_validator(mode="after")

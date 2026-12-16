@@ -13,6 +13,7 @@ from aiperf.common.models import (
     ParsedResponse,
     RequestInfo,
 )
+from aiperf.config.endpoint import validate_speech_output_options
 from aiperf.endpoints.base_endpoint import BaseEndpoint
 
 _WAV_TYPES = {"audio/wav", "audio/wave", "audio/x-wav", "audio/vnd.wave"}
@@ -41,21 +42,9 @@ class SpeechEndpoint(BaseEndpoint):
             raise ValueError(
                 "Speech endpoint requires voice via --extra-inputs or dataset extra"
             )
-        if payload["response_format"] not in {"pcm", "wav"}:
-            raise ValueError(
-                "Speech endpoint supports only pcm and wav response_format"
-            )
-        if payload.get("stream") or payload.get("stream_format", "audio") != "audio":
-            raise ValueError(
-                "Speech endpoint currently supports complete audio responses only"
-            )
-        if (
-            payload["response_format"] == "pcm"
-            and self.model_endpoint.endpoint.pcm_output is None
-        ):
-            raise ValueError(
-                "PCM responses require benchmark.endpoint.pcm_output in --config"
-            )
+        validate_speech_output_options(
+            payload, pcm_output=self.model_endpoint.endpoint.pcm_output
+        )
         return payload
 
     def parse_response(

@@ -94,7 +94,7 @@ def test_pcm_requires_explicit_metadata(endpoint: SpeechEndpoint) -> None:
             )
         ],
     )
-    with pytest.raises(ValueError, match="pcm_output"):
+    with pytest.raises(ValueError, match=r"benchmark\.endpoint\.pcmOutput"):
         endpoint.format_payload(request)
     assert (
         endpoint.parse_response(
@@ -192,6 +192,7 @@ def test_pcm_config_roundtrip() -> None:
             "url": "localhost:8000",
             "type": "speech",
             "pcmOutput": {"sampleRate": 48000, "channels": 2},
+            "extra": {"response_format": "pcm"},
         }
     )
     assert config.pcm_output == PCMOutputConfig(sample_rate=48000, channels=2)
@@ -203,3 +204,25 @@ def test_pcm_config_roundtrip() -> None:
         PCMOutputConfig(sample_rate=0, channels=1)
     with pytest.raises(ValidationError):
         PCMOutputConfig(sample_rate=24000, channels=1, sample_format="float32")
+
+
+@pytest.mark.parametrize(
+    "fields, message",
+    [
+        param({"extra": {"response_format": "pcm"}}, r"benchmark\.endpoint\.pcmOutput", id="pcm-without-metadata"),
+        param({"extra": {"response_format": "mp3"}}, "only pcm and wav", id="unsupported-format"),
+        param({"extra": {"stream": True}}, "complete audio", id="stream"),
+        param({"extra": {"stream_format": "sse"}}, "complete audio", id="sse"),
+        param(
+            {"type": "chat", "pcmOutput": {"sampleRate": 24000, "channels": 1}},
+            "requires endpoint type 'speech'",
+            id="pcm-metadata-on-chat",
+        ),
+    ],
+)  # fmt: skip
+def test_config_rejects_invalid_speech_defaults(fields: dict, message: str) -> None:
+    """Invalid endpoint-wide options fail at config load."""
+    with pytest.raises(ValidationError, match=message):
+        EndpointConfig.model_validate(
+            {"url": "localhost:8000", "type": "speech", **fields}
+        )
