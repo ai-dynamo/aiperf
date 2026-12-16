@@ -10,7 +10,10 @@ from __future__ import annotations
 import copy
 import itertools
 import warnings
+from collections.abc import Iterable
 from typing import TYPE_CHECKING, Any
+
+from aiperf.config.loader.normalizers import normalize_dataset_shorthand
 
 if TYPE_CHECKING:
     from aiperf.config.sweep.config import SweepVariation
@@ -238,6 +241,7 @@ def _expand_grid_sweep(
     from aiperf.config.sweep import SweepVariation
 
     body_paths, envelope_paths = _classify_sweep_parameters(parameters, mode="grid")
+    _validate_dataset_path_collisions(base_data.get("benchmark"), body_paths)
 
     # Sort field names alphabetically so variation order is stable across
     # writes / reads of the CR. The K8s apiserver alphabetizes object-typed
@@ -263,6 +267,9 @@ def _expand_grid_sweep(
                 _set_nested_value(variant, field_path, value)
             else:
                 _set_nested_value(body, field_path, value)
+            _validate_dataset_path_collisions(
+                body, field_names, changed_path=field_path
+            )
             values[field_path] = value
         variant = {k: v for k, v in variant.items() if k != "sweep"}
         label = ", ".join(f"{k}={v}" for k, v in values.items())
@@ -293,6 +300,7 @@ def _expand_zip_sweep(
     from aiperf.config.sweep import SweepVariation
 
     body_paths, envelope_paths = _classify_sweep_parameters(parameters, mode="zip")
+    _validate_dataset_path_collisions(base_data.get("benchmark"), body_paths)
 
     lengths = {k: len(v) for k, v in parameters.items()}
     if len(set(lengths.values())) > 1:
@@ -317,6 +325,9 @@ def _expand_zip_sweep(
                 _set_nested_value(variant, field_path, value)
             else:
                 _set_nested_value(body, field_path, value)
+            _validate_dataset_path_collisions(
+                body, field_names, changed_path=field_path
+            )
             values[field_path] = value
         variant = {k: v for k, v in variant.items() if k != "sweep"}
         label = ", ".join(f"{k}={v}" for k, v in values.items())
@@ -336,6 +347,8 @@ def _normalize_scenario_dataset_form(
     bench = scenario.get("benchmark")
     if not isinstance(bench, dict):
         return
+    if "datasets" in bench:
+        normalize_dataset_shorthand(base.get("benchmark", {}))
     if "dataset" not in bench:
         return
     if "datasets" in bench:
@@ -496,9 +509,13 @@ def _set_nested_value(data: dict, path: str, value: Any) -> None:
     ``profiling`` exists, fall back to the unique profiling-kind phase.
     Legacy pre-kind configs with exactly one non-warmup phase keep the
     old recipe-friendly fallback. See ``_find_phase_or_recipe_alias``.
+
+    Dataset paths promote the singular ``dataset:`` shorthand to the same
+    named list used by BenchmarkConfig before resolving the dataset name.
+    A singular ``dataset.<field>`` path targets the sole dataset when the
+    base already uses ``datasets:``; multiple datasets require a named path.
     """
-    keys = path.split(".")
-    current: Any = data
+    current, keys = _resolve_sweep_path_root(data, path)
     for i, key in enumerate(keys[:-1]):
         if isinstance(current, list) and _is_named_dict_list(current):
             match = _find_phase_or_recipe_alias(
@@ -524,11 +541,74 @@ def _set_nested_value(data: dict, path: str, value: Any) -> None:
             _raise_named_list_resolution_error(
                 path, last, current, parent_key=keys[-2] if len(keys) >= 2 else ""
             )
-        match[last] = value
+        match[last] = copy.deepcopy(value)
     elif isinstance(current, dict):
-        current[last] = value
+        current[last] = copy.deepcopy(value)
     else:
         _raise_traversal_type_error(path, keys, len(keys) - 1, current, descend=False)
+
+
+def _validate_dataset_path_collisions(
+    benchmark: Any, paths: Iterable[str], *, changed_path: str | None = None
+) -> None:
+    """Reject singular/named spellings that overwrite the same dataset field.
+
+    Recheck name and whole-dataset assignments because they can change
+    which canonical paths resolve to the singular shorthand.
+    """
+    if (
+        changed_path is not None
+        and changed_path not in {"dataset", "datasets"}
+        and not changed_path.endswith(".name")
+    ):
+        return
+    if not isinstance(benchmark, dict):
+        return
+    normalized = benchmark.copy()
+    normalize_dataset_shorthand(normalized)
+    datasets = normalized.get("datasets")
+    if not (
+        isinstance(datasets, list)
+        and len(datasets) == 1
+        and isinstance(datasets[0], dict)
+        and isinstance(datasets[0].get("name"), str)
+    ):
+        return
+    targets: dict[tuple[str, ...], str] = {}
+    for path in paths:
+        keys = tuple(path.split("."))
+        if keys[0] not in {"dataset", "datasets"}:
+            continue
+        if keys[0] == "dataset":
+            keys = ("datasets", datasets[0]["name"], *keys[1:])
+        if keys in targets:
+            raise ValueError(
+                f"sweep paths {targets[keys]!r} and {path!r} target the same "
+                "dataset field. Pick one spelling and remove the other."
+            )
+        targets[keys] = path
+
+
+def _resolve_sweep_path_root(data: dict[str, Any], path: str) -> tuple[Any, list[str]]:
+    """Resolve dataset shorthand without guessing among dataset entries."""
+    keys = path.split(".")
+    if keys[0] == "datasets":
+        normalize_dataset_shorthand(data)
+    elif keys[0] == "dataset" and "datasets" in data:
+        datasets = data["datasets"]
+        if (
+            len(keys) < 2
+            or not isinstance(datasets, list)
+            or len(datasets) != 1
+            or not isinstance(datasets[0], dict)
+        ):
+            raise ValueError(
+                f"sweep path {path!r}: singular dataset paths require a field "
+                "and exactly one dataset mapping. Use 'datasets.<name>.<field>' "
+                "to select a dataset explicitly."
+            )
+        return datasets[0], keys[1:]
+    return data, keys
 
 
 def _raise_traversal_type_error(

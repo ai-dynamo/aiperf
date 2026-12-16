@@ -9,6 +9,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 
 from aiperf.common.enums import CreditPhase
+from aiperf.common.monotonic_clock import MonotonicClock
 from aiperf.plugin.enums import ArrivalPattern, TimingMode
 from aiperf.timing.config import CreditPhaseConfig
 from aiperf.timing.phase.runner import PhaseRunner
@@ -43,6 +44,7 @@ def _make_runner(
     pub.publish_phase_complete = AsyncMock()
     pub.publish_progress = AsyncMock()
     router = MagicMock()
+    router.clock = MonotonicClock()
     router.send_credit = router.cancel_all_credits = AsyncMock()
     router.mark_credits_complete = MagicMock()
     router.set_return_callback = router.set_first_token_callback = MagicMock()
@@ -52,7 +54,7 @@ def _make_runner(
     conc.acquire_prefill_slot = AsyncMock(return_value=True)
     conc.release_session_slot = conc.release_prefill_slot = MagicMock()
     conc.set_session_limit = conc.set_prefill_limit = MagicMock()
-    conc.release_stuck_slots = MagicMock(return_value=(0, 0))
+    conc.release_stuck_slots = MagicMock(return_value=(0, 0, 0))
     cancel = MagicMock()
     cancel.next_cancellation_delay_ns = MagicMock(return_value=None)
     cb = MagicMock()

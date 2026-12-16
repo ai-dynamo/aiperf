@@ -6,6 +6,7 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, Mock
 
 import pytest
+from msgspec.structs import replace
 from pytest import param
 
 from aiperf.common.enums import ConversationContextMode, CreditPhase
@@ -22,15 +23,19 @@ from aiperf.common.models import (
     TextResponseData,
     Turn,
 )
-from aiperf.common.monotonic_clock import process_clock
+from aiperf.common.monotonic_clock import MonotonicClock, process_clock
+from aiperf.common.utils import yield_to_event_loop
 from aiperf.config.phases import ConcurrencyPhase
+from aiperf.credit.messages import CreditReturn, FirstToken, StreamingContent
 from aiperf.credit.structs import Credit, CreditContext
 from aiperf.dataset.memory_map_utils import PayloadTurnData
+from aiperf.endpoints.openai_chat import ChatEndpoint
 from aiperf.endpoints.openai_responses import ResponsesEndpoint
 from aiperf.plugin.enums import EndpointType
 from aiperf.workers.session_manager import UserSession
 from aiperf.workers.worker import (
     Worker,
+    _credit_task_key,
     _is_terminal_context_overflow,
     _phase_needs_first_token_callback,
 )
@@ -793,6 +798,29 @@ class TestRetrieveConversation:
         assert result == expected_conversation
         mock_fallback.assert_called_once_with("test-conv-123", sample_credit_context)
 
+    async def test_sessions_on_one_conversation_share_the_decoded_object(
+        self, mock_worker, sample_credit_context
+    ):
+        """The session path decodes a conversation once while a session holds it."""
+        mock_client = AsyncMock()
+        mock_client.get_conversation = AsyncMock(
+            side_effect=lambda conversation_id: Conversation(
+                session_id=conversation_id, turns=[]
+            )
+        )
+        mock_worker._dataset_client = mock_client
+        mock_worker._is_payload_bytes = False
+
+        first = await mock_worker._retrieve_conversation_for_session(
+            credit_context=sample_credit_context
+        )
+        second = await mock_worker._retrieve_conversation_for_session(
+            credit_context=sample_credit_context
+        )
+
+        assert second is first
+        mock_client.get_conversation.assert_called_once()
+
 
 @pytest.mark.asyncio
 class TestReleaseAndEvictForTerminal:
@@ -1027,37 +1055,74 @@ class TestPayloadBytesFastPath:
             "test-conv-123", 0
         )
 
+    @pytest.mark.parametrize("finite", [param(False, id="ordinary"), param(True, id="finite")])  # fmt: skip
+    @pytest.mark.parametrize("path", [param("payload", id="payload-bytes"), param("session", id="session")])  # fmt: skip
     async def test_request_error_is_recorded_on_credit_context(
-        self, mock_worker, sample_credit_context
-    ):
+        self,
+        mock_worker: Worker,
+        sample_credit_context: CreditContext,
+        finite: bool,
+        path: str,
+    ) -> None:
         mock_worker._is_payload_bytes = True
         mock_worker._dataset_client = AsyncMock()
         mock_worker._dataset_client.get_payload_turn.return_value = PayloadTurnData(
             payload_bytes=b'{"p": 1}'
         )
 
+        sample_credit_context.credit = replace(
+            sample_credit_context.credit, finite_replay=finite
+        )
+        sample_credit_context.transport_start_sent = True
+        sample_credit_context.transport_eof_wall_ns = 5
+        sample_credit_context.transport_eof_perf_ns = 5
+        sample_credit_context.transport_eof_correction_ns = 0
+        sample_credit_context.transport_eof_clock_offset_spread_ns = 0
         error_record = RequestRecord(
             timestamp_ns=1,
             start_perf_ns=1,
-            end_perf_ns=2,
+            end_perf_ns=6,
+            response_body_eof_perf_ns=5,
+            status=500,
             error=ErrorDetails(message="boom", type="TestError"),
         )
         mock_worker.inference_client.send_request = AsyncMock(return_value=error_record)
         mock_worker._send_inference_result_message = AsyncMock()
         mock_worker._process_credit_with_session = AsyncMock()
 
-        handled = await mock_worker._try_payload_bytes_fast_path(
-            sample_credit_context, "x-req-4", None
-        )
-
-        assert handled is True
+        if path == "payload":
+            handled = await mock_worker._try_payload_bytes_fast_path(
+                sample_credit_context, "x-req-4", None
+            )
+            assert handled is True
+        else:
+            request_info = mock_worker._create_request_info(
+                x_request_id="x-req-4", credit_context=sample_credit_context
+            )
+            assert (
+                await mock_worker._execute_request(
+                    sample_credit_context, request_info, None
+                )
+                is error_record
+            )
         assert sample_credit_context.error == error_record.error
         assert sample_credit_context.record_emitted is True
         mock_worker._send_inference_result_message.assert_awaited_once_with(
             error_record
         )
         sent_request_info = mock_worker.inference_client.send_request.call_args.args[0]
-        assert sent_request_info.payload_bytes == b'{"p": 1}'
+        if path == "payload":
+            assert sent_request_info.payload_bytes == b'{"p": 1}'
+        assert error_record.response_body_eof_perf_ns == 5
+        assert sample_credit_context.transport_eof_wall_ns is None
+        assert sample_credit_context.transport_eof_perf_ns is None
+
+        mock_worker.credit_return_push_client.send = AsyncMock()
+        await mock_worker._send_ordered_credit_return(sample_credit_context)
+        returned = mock_worker.credit_return_push_client.send.call_args.args[0]
+        assert returned.error is not None
+        assert returned.transport_eof_wall_ns is None
+        assert returned.transport_eof_perf_ns is None
         # The fast path handled the credit; the session path never ran.
         mock_worker._process_credit_with_session.assert_not_awaited()
 
@@ -1398,14 +1463,45 @@ class TestFinalizeSessionResponseChaining:
 
 
 @pytest.mark.asyncio
-class TestMakeFirstTokenCallback:
-    """Coverage for the REAL Worker._make_first_token_callback factory."""
+@pytest.mark.parametrize("last_content_ns", [None, 12_000_000_000])
+async def test_credit_task_fallback_preserves_last_content(
+    monkeypatch: pytest.MonkeyPatch,
+    mock_worker: Worker,
+    sample_credit_context: CreditContext,
+    last_content_ns: int | None,
+) -> None:
+    sample_credit_context.last_streaming_content_ns = last_content_ns
+    credit = sample_credit_context.credit
+    task = Mock(spec=asyncio.Task)
+    task.cancelled.return_value = True
+    mock_worker.credit_tasks[_credit_task_key(credit)] = task
+    mock_worker.credit_return_push_client = AsyncMock()
+    schedule = Mock()
+    monkeypatch.setattr(mock_worker, "execute_async", schedule)
+
+    mock_worker._on_credit_drop_message_task_done(task, sample_credit_context)
+
+    schedule.assert_called_once()
+    await schedule.call_args.args[0]
+    mock_worker.credit_return_push_client.send.assert_awaited_once()
+    returned = mock_worker.credit_return_push_client.send.await_args.args[0]
+    assert isinstance(returned, CreditReturn)
+    assert returned.credit is credit
+    assert returned.cancelled is True
+    assert returned.last_streaming_content_ns == last_content_ns
+    assert sample_credit_context.returned is True
+    assert _credit_task_key(credit) not in mock_worker.credit_tasks
+
+
+@pytest.mark.asyncio
+class TestMakeContentCallback:
+    """Coverage for the REAL Worker._make_content_callback factory."""
 
     async def test_returns_none_when_prefill_concurrency_disabled(
         self, mock_worker, sample_credit_context
     ):
         mock_worker._prefill_concurrency_enabled = False
-        assert mock_worker._make_first_token_callback(sample_credit_context) is None
+        assert mock_worker._make_content_callback(sample_credit_context) is None
 
     async def test_callback_skips_meaningless_content(
         self, monkeypatch, mock_worker, sample_credit_context
@@ -1414,7 +1510,7 @@ class TestMakeFirstTokenCallback:
         mock_worker.credit_return_push_client = AsyncMock()
         setup_mock_endpoint(mock_worker, monkeypatch, None)
 
-        callback = mock_worker._make_first_token_callback(sample_credit_context)
+        callback = mock_worker._make_content_callback(sample_credit_context)
         assert callback is not None
 
         result = await callback(50_000_000, SSEMessage(perf_ns=100_000_000))
@@ -1434,7 +1530,7 @@ class TestMakeFirstTokenCallback:
             ParsedResponse(perf_ns=100_000_000, data=TextResponseData(text="hi")),
         )
 
-        callback = mock_worker._make_first_token_callback(sample_credit_context)
+        callback = mock_worker._make_content_callback(sample_credit_context)
         assert callback is not None
 
         result = await callback(50_000_000, SSEMessage(perf_ns=100_000_000))
@@ -1445,6 +1541,238 @@ class TestMakeFirstTokenCallback:
         assert sent.credit_id == sample_credit_context.credit.id
         assert sent.phase_index == sample_credit_context.credit.phase_index
         assert sent.ttft_ns == 50_000_000
+
+    @pytest.mark.parametrize("prefill_enabled", [False, True])
+    async def test_callback_tracks_content_until_cancellation(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+        mock_worker: Worker,
+        sample_credit_context: CreditContext,
+        prefill_enabled: bool,
+    ) -> None:
+        mock_worker._prefill_concurrency_enabled = prefill_enabled
+        mock_worker._streaming_coverage_enabled = True
+        mock_worker._tracks_clock_offset = False
+        mock_worker.credit_return_push_client = AsyncMock()
+        mock_worker._send_inference_result_message = AsyncMock()
+        monkeypatch.setattr(
+            "aiperf.workers.worker.process_clock",
+            lambda: MonotonicClock(
+                perf_anchor_ns=1_000_000_000, wall_anchor_ns=10_000_000_000
+            ),
+        )
+        setup_mock_endpoint(
+            mock_worker,
+            monkeypatch,
+            [
+                None,
+                ParsedResponse(
+                    perf_ns=2_000_000_000, data=TextResponseData(text="first")
+                ),
+                ParsedResponse(
+                    perf_ns=2_500_000_000, data=TextResponseData(text="middle")
+                ),
+                ParsedResponse(
+                    perf_ns=3_000_000_000, data=TextResponseData(text="last")
+                ),
+                ParsedResponse(perf_ns=4_000_000_000, data=None),
+            ],
+        )
+        callback = mock_worker._make_content_callback(sample_credit_context)
+        assert callback is not None
+        for timestamp in (
+            1_000_000_000,
+            2_000_000_000,
+            2_500_000_000,
+            3_000_000_000,
+            4_000_000_000,
+        ):
+            assert await callback(1, SSEMessage(perf_ns=timestamp)) is False
+        assert sample_credit_context.last_streaming_content_ns == 12_000_000_000
+        mock_worker._process_credit = AsyncMock(side_effect=asyncio.CancelledError)
+
+        await mock_worker._on_credit_drop_message_task(sample_credit_context)
+
+        messages = [
+            call.args[0]
+            for call in mock_worker.credit_return_push_client.send.await_args_list
+        ]
+        assert sum(isinstance(message, FirstToken) for message in messages) == int(
+            prefill_enabled
+        )
+        content_reports = [
+            message for message in messages if isinstance(message, StreamingContent)
+        ]
+        assert [message.timestamp_ns for message in content_reports] == [
+            11_000_000_000,
+            12_000_000_000,
+        ]
+        returned = messages[-1]
+        assert isinstance(returned, CreditReturn)
+        assert returned.cancelled is True
+        assert returned.last_streaming_content_ns == 12_000_000_000
+        mock_worker._send_inference_result_message.assert_not_called()
+
+    async def test_callback_maps_content_to_controller_clock_on_kubernetes(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+        mock_worker: Worker,
+        sample_credit_context: CreditContext,
+    ) -> None:
+        """Phase start is controller time, so worker content must be corrected too."""
+        mock_worker._prefill_concurrency_enabled = False
+        mock_worker._streaming_coverage_enabled = True
+        mock_worker._tracks_clock_offset = True
+        mock_worker.credit_return_push_client = AsyncMock()
+        monkeypatch.setattr(
+            "aiperf.workers.worker.process_clock",
+            lambda: MonotonicClock(perf_anchor_ns=0, wall_anchor_ns=10_000_000_000),
+        )
+        monkeypatch.setattr(
+            type(mock_worker.clock_offset_tracker),
+            "correction_ns",
+            property(lambda _self: 3_000_000_000),
+        )
+        setup_mock_endpoint(
+            mock_worker,
+            monkeypatch,
+            ParsedResponse(perf_ns=2_000_000_000, data=TextResponseData(text="hi")),
+        )
+        callback = mock_worker._make_content_callback(sample_credit_context)
+        assert callback is not None
+
+        await callback(1, SSEMessage(perf_ns=2_000_000_000))
+
+        assert sample_credit_context.last_streaming_content_ns == 9_000_000_000
+        sent = mock_worker.credit_return_push_client.send.await_args.args[0]
+        assert isinstance(sent, StreamingContent)
+        assert sent.timestamp_ns == 9_000_000_000
+
+    async def test_callback_warmup_does_not_track_profile_coverage(
+        self,
+        mock_worker: Worker,
+    ) -> None:
+        mock_worker._prefill_concurrency_enabled = False
+        mock_worker._streaming_coverage_enabled = True
+        credit_context = TestCreateRequestInfo._warmup_override_credit()
+        assert mock_worker._make_content_callback(credit_context) is None
+
+    @pytest.mark.parametrize(
+        "payload,has_content",
+        [
+            param('data: {"object":"chat.completion.chunk","choices":[{"delta":{"content":"hello"}}]}', True, id="text"),
+            param('data: {"object":"chat.completion.chunk","choices":[{"delta":{"reasoning_content":"thinking"}}]}', True, id="reasoning"),
+            param('data: {"object":"chat.completion.chunk","choices":[{"delta":{"tool_calls":[{"index":0,"id":"call_1","type":"function","function":{"name":"search","arguments":"{}"}}]}}]}', True, id="tool-call"),
+            param('data: {"object":"chat.completion.chunk","choices":[{"delta":{"role":"assistant"}}]}', False, id="role"),
+            param('data: {"object":"chat.completion.chunk","choices":[],"usage":{"completion_tokens":10}}', False, id="usage"),
+            param('data: {"object":"chat.completion.chunk","choices":[{"delta":{},"finish_reason":"stop"}]}', False, id="finish"),
+            param(': keepalive', False, id="keepalive"),
+            param('data: [DONE]', False, id="done"),
+        ],
+    )  # fmt: skip
+    async def test_callback_counts_only_parsed_content(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+        mock_worker: Worker,
+        sample_credit_context: CreditContext,
+        payload: str,
+        has_content: bool,
+    ) -> None:
+        mock_worker._streaming_coverage_enabled = True
+        mock_worker._prefill_concurrency_enabled = False
+        mock_worker.credit_return_push_client = AsyncMock()
+        monkeypatch.setattr(
+            mock_worker.inference_client,
+            "endpoint",
+            ChatEndpoint(mock_worker.model_endpoint),
+        )
+        callback = mock_worker._make_content_callback(sample_credit_context)
+        assert callback is not None
+
+        assert await callback(1, SSEMessage.parse(payload, perf_ns=1)) is False
+
+        assert (
+            sample_credit_context.last_streaming_content_ns is not None
+        ) is has_content
+
+    def _arm_pending_transport_start(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+        mock_worker: Worker,
+        credit_context: CreditContext,
+    ) -> asyncio.Future[None]:
+        """Coverage and prefill on, with the finite transport-start send still in flight."""
+        mock_worker._prefill_concurrency_enabled = True
+        mock_worker._streaming_coverage_enabled = True
+        mock_worker._tracks_clock_offset = False
+        mock_worker.credit_return_push_client = AsyncMock()
+        setup_mock_endpoint(
+            mock_worker,
+            monkeypatch,
+            ParsedResponse(perf_ns=2_000_000_000, data=TextResponseData(text="hi")),
+        )
+        start = asyncio.get_running_loop().create_future()
+        mock_worker._transport_start_tasks[_credit_task_key(credit_context.credit)] = (
+            start
+        )
+        return start
+
+    def _sent(self, mock_worker: Worker) -> list[object]:
+        return [
+            call.args[0]
+            for call in mock_worker.credit_return_push_client.send.await_args_list
+        ]
+
+    async def test_callback_first_token_waits_for_transport_start(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+        mock_worker: Worker,
+        sample_credit_context: CreditContext,
+    ) -> None:
+        """FirstToken keeps main's ordering behind the finite transport-start notice."""
+        start = self._arm_pending_transport_start(
+            monkeypatch, mock_worker, sample_credit_context
+        )
+        callback = mock_worker._make_content_callback(sample_credit_context)
+        assert callback is not None
+
+        pending = asyncio.create_task(callback(1, SSEMessage(perf_ns=2_000_000_000)))
+        for _ in range(5):
+            await yield_to_event_loop()
+        assert not pending.done()
+        assert not any(isinstance(m, FirstToken) for m in self._sent(mock_worker))
+        assert sample_credit_context.first_token_sent is False
+
+        start.set_result(None)
+        assert await pending is False
+
+        assert [type(m) for m in self._sent(mock_worker)] == [
+            StreamingContent,
+            FirstToken,
+        ]
+        assert sample_credit_context.first_token_sent is True
+
+    async def test_callback_streaming_content_not_blocked_by_transport_start(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+        mock_worker: Worker,
+        sample_credit_context: CreditContext,
+    ) -> None:
+        """Coverage evidence does not depend on dispatch state, so it is not held."""
+        start = self._arm_pending_transport_start(
+            monkeypatch, mock_worker, sample_credit_context
+        )
+        callback = mock_worker._make_content_callback(sample_credit_context)
+        assert callback is not None
+
+        pending = asyncio.create_task(callback(1, SSEMessage(perf_ns=2_000_000_000)))
+        for _ in range(5):
+            await yield_to_event_loop()
+
+        assert sample_credit_context.last_streaming_content_ns is not None
+        assert [type(m) for m in self._sent(mock_worker)] == [StreamingContent]
+        start.set_result(None)
+        await pending
 
 
 # --- no_request (orchestrator) Credit Tests ---

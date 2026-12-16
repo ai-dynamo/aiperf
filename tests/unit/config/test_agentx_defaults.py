@@ -56,6 +56,7 @@ def test_agentx_environment_defaults_apply_when_unset(
         assert settings.SERVICE.PROFILE_CONFIGURE_TIMEOUT == 1800
         assert settings.UI.REALTIME_METRICS_ENABLED is True
         assert settings.HTTP.TCP_USER_TIMEOUT == 900000
+        assert settings.RECORD.PROGRESS_STALL_TIMEOUT == 0
         assert os.environ["AIPERF_HTTP_TCP_USER_TIMEOUT"] == "900000"
 
 

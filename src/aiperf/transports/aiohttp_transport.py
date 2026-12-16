@@ -51,6 +51,7 @@ from aiperf.transports.aiohttp_client import (
 from aiperf.transports.base_transports import (
     BaseTransport,
     FirstTokenCallback,
+    TransportBoundaryCallback,
     TransportMetadata,
 )
 
@@ -391,6 +392,8 @@ class AioHttpTransport(BaseTransport):
         payload: dict[str, Any] | bytes,
         *,
         first_token_callback: FirstTokenCallback | None = None,
+        transport_start_callback: TransportBoundaryCallback | None = None,
+        transport_eof_callback: TransportBoundaryCallback | None = None,
     ) -> RequestRecord:
         """Send HTTP POST request with JSON payload.
 
@@ -402,7 +405,7 @@ class AioHttpTransport(BaseTransport):
         Args:
             request_info: Request context and metadata (includes cancel_after_ns)
             payload: JSON-serializable request payload
-            first_token_callback: Optional callback fired on first SSE message with ttft_ns
+            first_token_callback: Optional per-message callback; see FirstTokenCallback
 
         Returns:
             Request record with responses, timing, and any errors
@@ -501,6 +504,8 @@ class AioHttpTransport(BaseTransport):
                 headers,
                 cancel_after_ns=request_info.cancel_after_ns,
                 first_token_callback=first_token_callback,
+                transport_start_callback=transport_start_callback,
+                transport_eof_callback=transport_eof_callback,
                 connector=connector,
                 connector_owner=connector_owner,
                 **redirect_kwargs,

@@ -24,7 +24,12 @@ from aiperf.common.control_hooks import (
     stop_server_profiler,
 )
 from aiperf.common.control_plane_http import ControlPlaneHttpError
-from aiperf.common.enums import CacheBustTarget, CreditPhase, ProfileCancelReason
+from aiperf.common.enums import (
+    CacheBustTarget,
+    CreditPhase,
+    ProfileCancelReason,
+    TrajectoryStartWeighting,
+)
 from aiperf.common.hooks import on_init, on_start, on_stop
 from aiperf.common.mixins import AIPerfLifecycleMixin
 from aiperf.credit.callback_handler import CreditCallbackHandler
@@ -221,6 +226,7 @@ class PhaseOrchestrator(AIPerfLifecycleMixin):
                     "AGENTIC_REPLAY timing mode requires concurrency to be set on "
                     "TimingConfig (sourced from the profiling phase concurrency)."
                 )
+            self._reject_full_pass_with_start_weighting()
             profiling = next(
                 (
                     pc
@@ -236,6 +242,7 @@ class PhaseOrchestrator(AIPerfLifecycleMixin):
                 random_seed=config.random_seed if config.random_seed is not None else 0,
                 start_min_ratio=config.trajectory_start_min_ratio,
                 start_max_ratio=config.trajectory_start_max_ratio,
+                start_weighting=config.trajectory_start_weighting,
                 allow_dataset_wrap=config.allow_dataset_wrap,
                 cache_bust_enabled=config.cache_bust_enabled,
                 expected_num_sessions=(
@@ -246,6 +253,9 @@ class PhaseOrchestrator(AIPerfLifecycleMixin):
                 ),
                 expected_duration_sec=(
                     profiling.expected_duration_sec if profiling is not None else None
+                ),
+                finite_replay=(
+                    profiling.finite_replay if profiling is not None else False
                 ),
             )
         else:
@@ -285,6 +295,12 @@ class PhaseOrchestrator(AIPerfLifecycleMixin):
         self._credit_router.set_first_token_callback(
             self._callback_handler.on_first_token
         )
+        self._credit_router.set_streaming_content_callback(
+            self._callback_handler.on_streaming_content
+        )
+        self._credit_router.set_transport_dispatched_callback(
+            self._callback_handler.on_transport_dispatched
+        )
         self._credit_router.set_fatal_error_callback(self._record_control_fatal_error)
 
         # Phase configuration
@@ -319,6 +335,26 @@ class PhaseOrchestrator(AIPerfLifecycleMixin):
                     "sampling, which can repeat some conversations and skip others. "
                     "Use --dataset-sampling-strategy sequential or shuffle, or bound "
                     "the run with --num-conversations (sessions: N in YAML)."
+                )
+
+    def _reject_full_pass_with_start_weighting(self) -> None:
+        """Refuse ``sessions: all`` in a run with weighted starting lanes, which draw with replacement.
+
+        Every phase of the run shares the starting lanes. A trace drawn for two
+        of them takes two sessions of a full pass and leaves another trace
+        without one, while the run still reports a full pass.
+        """
+        if self._config.trajectory_start_weighting == TrajectoryStartWeighting.NONE:
+            return
+        for pc in self._config.phase_configs:
+            if pc.sessions_from_dataset:
+                raise ValueError(
+                    f"Phase '{pc.phase_name or pc.phase}' sets sessions: all (one "
+                    "full pass over every conversation), but the run uses "
+                    "trajectory_start_weighting, which can start one trace on "
+                    "several lanes and leave another without a session. Set "
+                    "sessions to a number, or keep trajectory_start_weighting at "
+                    "none for a full pass."
                 )
 
     def _record_control_fatal_error(self, error: BaseException) -> None:
@@ -491,13 +527,13 @@ class PhaseOrchestrator(AIPerfLifecycleMixin):
 
         # Barrier: a seamless phase's return-wait runs detached and
         # ``runner.run()`` never awaited it, so await any still outstanding here.
-        # This guarantees a late fatal control-node failure has been surfaced
+        # This guarantees a late fatal phase failure has been surfaced
         # before the run is allowed to report success.
         await self._await_outstanding_seamless_waits()
         await self._drain_deferred_profiler_stops()
         if self._seamless_phase_error is not None:
             error = self._seamless_phase_error
-            self.error(f"Fatal control-node failure in a seamless phase: {error!r}")
+            self.error(f"Fatal phase failure in a seamless phase: {error!r}")
             # cancel() runs _stop_server_profiler_warn_only, so any profiler
             # ownership still outstanding here is released before we raise.
             await self.cancel()
@@ -505,7 +541,7 @@ class PhaseOrchestrator(AIPerfLifecycleMixin):
 
     async def _await_outstanding_seamless_waits(self) -> None:
         """Await any detached seamless return-wait tasks still running after the
-        phase loop and capture a fatal control-node failure from each.
+        phase loop and capture a fatal phase error from each.
 
         Reads each runner's recorded fatal error directly rather than relying on
         the task's done-callback having fired, so the check is deterministic.
@@ -518,7 +554,7 @@ class PhaseOrchestrator(AIPerfLifecycleMixin):
                 except Exception as exc:  # noqa: BLE001 - propagated below
                     if self._seamless_phase_error is None:
                         self._seamless_phase_error = exc
-            fatal = runner.control_fatal_error
+            fatal = runner.fatal_phase_error
             if fatal is not None and self._seamless_phase_error is None:
                 self._seamless_phase_error = fatal
 

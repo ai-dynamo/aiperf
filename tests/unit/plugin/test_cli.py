@@ -12,7 +12,7 @@ import pytest
 from pytest import param
 from rich.console import Console
 
-from aiperf.cli_commands.plugins import plugins
+from aiperf.cli_commands.plugins import app, plugins
 from aiperf.plugin.cli import (
     _hint,
     _title,
@@ -437,7 +437,10 @@ class TestShowTypeDetails:
             make_plugin_entry(name="completions"),
         ]
 
-        show_type_details("endpoint", "nonexistent")
+        with pytest.raises(SystemExit) as exc_info:
+            show_type_details("endpoint", "nonexistent")
+
+        assert exc_info.value.code == 1
 
         call_args = str(mock_console.print.call_args_list[0])
         assert "Not found: endpoint:nonexistent" in call_args
@@ -483,7 +486,10 @@ class TestShowTypeDetails:
         mock_plugins.get_entry.side_effect = KeyError("Not found")
         mock_plugins.list_entries.return_value = []
 
-        show_type_details("endpoint", "nonexistent")
+        with pytest.raises(SystemExit) as exc_info:
+            show_type_details("endpoint", "nonexistent")
+
+        assert exc_info.value.code == 1
 
         assert_console_contains(mock_console, "Not found")
         assert_console_not_contains(mock_console, "Available:")
@@ -532,6 +538,26 @@ class TestRunValidate:
 
 class TestPluginsCliCommand:
     """Tests for plugins_cli_command() routing."""
+
+    def test_unknown_plugin_exits_one_with_available_types(
+        self, capture_console: tuple[Console, StringIO]
+    ) -> None:
+        """A missing plugin must fail for scripts while retaining the lookup hint."""
+        with pytest.raises(SystemExit) as exc_info:
+            app(["endpoint", "aip3817_missing_plugin"], result_action="return_value")
+
+        assert exc_info.value.code == 1
+        output = get_console_output(capture_console)
+        assert "Not found: endpoint:aip3817_missing_plugin" in output
+        assert "Available:" in output
+        assert "chat" in output
+
+    def test_registered_plugin_succeeds(
+        self, capture_console: tuple[Console, StringIO]
+    ) -> None:
+        app(["endpoint", "chat"], result_action="return_value")
+
+        assert "endpoint:chat" in get_console_output(capture_console)
 
     @pytest.mark.parametrize(
         ("category", "name", "all_plugins", "validate", "expected_call"),

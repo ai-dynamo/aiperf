@@ -41,6 +41,7 @@ from aiperf.common.environment import Environment
 from aiperf.common.exceptions import SSEResponseError
 from aiperf.common.models.record_models import ParsedResponse
 from aiperf.config.loader.parsing import normalize_http_url
+from aiperf.transports.aiohttp_client import create_tcp_connector
 from aiperf.transports.sse_utils import AsyncSSEStreamReader
 
 app = App(name="chat")
@@ -262,7 +263,11 @@ async def _chat_loop(
         [{"role": "system", "content": system_prompt}] if system_prompt else []
     )
 
-    async with aiohttp.ClientSession(timeout=_REQUEST_TIMEOUT) as session:
+    # The connector profiling uses: it does not reuse a pooled connection the
+    # server closed while the chat sat idle.
+    async with aiohttp.ClientSession(
+        timeout=_REQUEST_TIMEOUT, connector=create_tcp_connector()
+    ) as session:
         if quick is not None:
             await _run_turn(
                 session,
