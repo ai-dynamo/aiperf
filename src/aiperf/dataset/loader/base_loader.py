@@ -86,6 +86,7 @@ class BaseLoader(AIPerfLoggerMixin, ABC):
         dataset = self.run.cfg.get_default_dataset()
         seed = getattr(dataset, "random_seed", None) or self.run.random_seed
         self.session_id_generator = SessionIDGenerator(seed=seed)
+        self._start_offset, self._end_offset = self._fixed_schedule_window()
 
     def _fixed_schedule_window(self) -> tuple[int | None, int | None]:
         """Return the fixed-schedule (start, end) offsets in ms, or (None, None).
@@ -99,6 +100,12 @@ class BaseLoader(AIPerfLoggerMixin, ABC):
             if start is not None or end is not None:
                 return start, end
         return None, None
+
+    def _timestamp_within_offsets(self, timestamp: int | float) -> bool:
+        """Check if a timestamp falls within configured offsets."""
+        return (self._start_offset is None or timestamp >= self._start_offset) and (
+            self._end_offset is None or timestamp <= self._end_offset
+        )
 
     @classmethod
     def get_default_context_mode(cls) -> ConversationContextMode | None:

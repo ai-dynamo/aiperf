@@ -1316,8 +1316,6 @@ def timestamped_records_file(create_jsonl_file: Callable[[list[str]], str]) -> s
 
 
 class TestSingleTurnFixedScheduleOffsets:
-    """The fixed-schedule offset window applies to single_turn records."""
-
     @pytest.mark.parametrize(
         "start,end,expected",
         [

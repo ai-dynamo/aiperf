@@ -119,9 +119,6 @@ class BaseTraceDatasetLoader(
         )
         self._trace_id: str = ""
 
-        # Fixed-schedule timestamp window lives on FixedSchedulePhase entries.
-        self._start_offset, self._end_offset = self._fixed_schedule_window()
-
         # Synthesis lives on FileDataset.synthesis; max_isl filters traces and
         # max_osl caps final traces after optional synthesis.
         dataset = self.run.cfg.get_default_dataset()
@@ -195,12 +192,6 @@ class BaseTraceDatasetLoader(
     # ------------------------------------------------------------------
     # Timestamp / filtering helpers
     # ------------------------------------------------------------------
-
-    def _timestamp_within_offsets(self, timestamp: int | float) -> bool:
-        """Check if a timestamp falls within configured offsets."""
-        return (self._start_offset is None or timestamp >= self._start_offset) and (
-            self._end_offset is None or timestamp <= self._end_offset
-        )
 
     def _filter_and_cap_trace(self, trace: TraceT) -> bool:
         """Apply timestamp-window and max_isl filters.
