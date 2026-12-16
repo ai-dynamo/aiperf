@@ -35,6 +35,7 @@ from aiperf.timing.branch_orchestrator import (
     PendingBranchJoin,
     PrereqState,
 )
+from aiperf.timing.trajectory_source import ConversationState
 from tests.unit.timing._shared_helpers import _mk_conv, _mk_issuer, _mk_source
 
 
@@ -581,8 +582,6 @@ async def test_seed_snapshot_re_registers_all_multi_gate_memberships():
     """seed_snapshot must restore every join_gate_memberships entry so a
     multi-consumer child gates both parent turns after phase handoff.
     """
-    from aiperf.timing.trajectory_source import ConversationState
-
     branch = ConversationBranchInfo(
         branch_id="root:0",
         child_conversation_ids=["c1"],
@@ -656,10 +655,8 @@ async def test_seed_snapshot_re_registers_all_multi_gate_memberships():
 
 
 @pytest.mark.asyncio
-async def test_future_join_after_warmup_with_no_live_children():
+async def test_future_join_after_warmup_with_no_live_children() -> None:
     """A finished in warmup. Only B's children can report back in profiling."""
-    from aiperf.timing.trajectory_source import ConversationState
-
     cs = _mk_source(_fan_in_metadata())
     _mk_start(cs)
     issuer = _mk_issuer()
