@@ -107,16 +107,7 @@ class Synthesizer(AIPerfLoggerMixin):
             ):
                 synthetic_trace["input_length"] = isl
 
-            # Apply timestamp scaling if present
-            timestamp = trace.get("timestamp")
-            if timestamp is not None and self.params.speedup_ratio > 0:
-                synthetic_trace["timestamp"] = int(
-                    timestamp / self.params.speedup_ratio
-                )
-
-            delay = trace.get("delay")
-            if delay is not None and self.params.speedup_ratio not in (0, 1):
-                synthetic_trace["delay"] = delay / self.params.speedup_ratio
+            self._scale_timing(synthetic_trace)
 
             output_length = synthetic_trace.get("output_length")
             if output_length is not None:
@@ -133,6 +124,16 @@ class Synthesizer(AIPerfLoggerMixin):
 
         self.info(f"Generated {len(synthetic_traces)} synthetic traces")
         return synthetic_traces
+
+    def _scale_timing(self, trace: dict) -> None:
+        ratio = self.params.speedup_ratio
+        timestamp = trace.get("timestamp")
+        if timestamp is not None and ratio > 0:
+            trace["timestamp"] = int(timestamp / ratio)
+
+        delay = trace.get("delay")
+        if delay is not None and ratio not in (0, 1):
+            trace["delay"] = delay / ratio
 
     def synthesize_grouped_traces(
         self, data: dict[str, list[dict]]
