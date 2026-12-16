@@ -446,7 +446,9 @@ class TestInferenceClient:
         )
 
         result = inference_client._finalize_request_record(
-            record=record, request_info=request_info
+            record=record,
+            request_info=request_info,
+            first_start_perf_ns=record.start_perf_ns,
         )
 
         assert result.model_name == "standalone-model"
@@ -481,7 +483,9 @@ class TestInferenceClient:
         )
 
         result = inference_client._finalize_request_record(
-            record=record, request_info=request_info
+            record=record,
+            request_info=request_info,
+            first_start_perf_ns=record.start_perf_ns,
         )
 
         assert result.request_info.max_tokens == 128
@@ -521,7 +525,9 @@ class TestInferenceClient:
         )
 
         result = inference_client._finalize_request_record(
-            record=record, request_info=request_info
+            record=record,
+            request_info=request_info,
+            first_start_perf_ns=record.start_perf_ns,
         )
 
         assert result.request_info.audio_duration_seconds == 25.0
@@ -562,7 +568,9 @@ class TestInferenceClient:
         )
 
         result = inference_client._finalize_request_record(
-            record=record, request_info=request_info
+            record=record,
+            request_info=request_info,
+            first_start_perf_ns=record.start_perf_ns,
         )
 
         assert result.request_info.payload_bytes == expected_payload_bytes
@@ -581,7 +589,9 @@ class TestInferenceClient:
             side_effect=AssertionError("decoded"),
         ):
             result = inference_client._finalize_request_record(
-                record=record, request_info=sample_request_info
+                record=record,
+                request_info=sample_request_info,
+                first_start_perf_ns=record.start_perf_ns,
             )
 
         assert result.request_info.payload_bytes is None
