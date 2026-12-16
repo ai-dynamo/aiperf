@@ -3,7 +3,7 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, ClassVar
 
 from aiperf.common.aiperf_logger import AIPerfLogger
 from aiperf.common.models import SpecDecodeAcceptanceRecord
@@ -17,14 +17,13 @@ _logger = AIPerfLogger(__name__)
 
 ENGINE = "llamacpp"
 
-# llama.cpp publishes only these two aggregate draft counters per request, and
-# only when the request drafted at least one token. They are absent from every
-# other engine's payload, so they discriminate on their own.
-_LLAMACPP_SIGNATURE_KEYS = ("draft_n", "draft_n_accepted")
+# The token counts llama.cpp puts in every ``timings`` object. The draft counters
+# are not part of the signature: llama.cpp adds them only once the request has
+# drafted a token, so the first chunks of a cumulative stream arrive without them.
+_LLAMACPP_SIGNATURE_KEYS = ("prompt_n", "predicted_n")
 
 
-def is_llamacpp_payload(payload: Any) -> bool:
-    """Return True when ``payload`` is llama.cpp's draft-counter ``timings`` shape."""
+def _is_llamacpp_payload(payload: Any) -> bool:
     return isinstance(payload, dict) and all(
         key in payload for key in _LLAMACPP_SIGNATURE_KEYS
     )
@@ -33,9 +32,9 @@ def is_llamacpp_payload(payload: Any) -> bool:
 class LlamaCppSpecDecodeAdapter:
     """Fills the aggregate-only acceptance record from llama.cpp's ``timings``.
 
-    Reads the top-level ``timings`` object on a completion response, which
-    llama.cpp attaches when the server runs with a draft model. Only the draft
-    counters ``draft_n`` and ``draft_n_accepted`` are used. llama.cpp does not
+    Reads the top-level ``timings`` object on a completion response. Only the
+    draft counters ``draft_n`` and ``draft_n_accepted`` are used; a request that
+    drafted nothing has neither and yields no record. llama.cpp does not
     publish a per-request verification-step count, so the step-derived fields
     (``num_spec_steps``, ``mean_acceptance_length``, ``acceptance_histogram``)
     stay None. Deriving steps from ``predicted_n`` would be wrong: accepted
@@ -43,16 +42,19 @@ class LlamaCppSpecDecodeAdapter:
     misstates the acceptance length.
     """
 
+    # ``timings_per_token`` repeats the totals so far on every chunk.
+    collapses_cumulative_stream: ClassVar[bool] = True
+
     @classmethod
     def can_adapt(cls, responses: list[ParsedResponse]) -> bool:
-        return is_llamacpp_payload(find_spec_decode_payload(responses))
+        return _is_llamacpp_payload(find_spec_decode_payload(responses))
 
     @classmethod
     def adapt(
         cls, responses: list[ParsedResponse]
     ) -> SpecDecodeAcceptanceRecord | None:
         payload = find_spec_decode_payload(responses)
-        if payload is None:
+        if payload is None or "draft_n" not in payload:
             return None
 
         try:

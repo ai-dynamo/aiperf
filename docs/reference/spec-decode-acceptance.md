@@ -38,6 +38,11 @@ drafting such as DSpark-style adaptive verification.
 | `completion_tokens` | Output tokens for the request, copied from the response `usage` so a consumer holding only this record can normalize acceptance against output length. `None` when the response carried no usage. |
 | `per_step_accepted` / `per_step_drafted` | Ordered arrays, one entry per verify step (a temporal axis — not positions in a draft tree). Present only when the engine reports per-step data; `None` otherwise. |
 
+`num_spec_steps`, `mean_acceptance_length`, and `acceptance_histogram` are all set
+or all `None`, and the per-step arrays require `num_spec_steps`. The record rejects
+anything in between, so a null in one of these fields of a vLLM payload drops the
+record with a warning instead of passing as aggregate-only.
+
 Descriptions here are engine-neutral; how a specific engine populates them (field
 names, which level emits the per-step arrays, counting caveats) lives in that
 engine's section below.
@@ -64,7 +69,7 @@ The current signatures are:
 | vLLM | `acceptance_histogram`, `num_spec_steps`, `mean_acceptance_length` |
 | TensorRT-LLM | `total_accepted_draft_tokens`, `total_draft_tokens` |
 | SGLang | `spec_num_correct_drafts`, `spec_num_proposed_drafts`, `spec_verify_ct` |
-| llama.cpp | `draft_n`, `draft_n_accepted` (inside top-level `timings`) |
+| llama.cpp | `prompt_n`, `predicted_n` (inside top-level `timings`) |
 
 `mean_acceptance_length` is load-bearing: the other two vLLM keys are also
 emitted by TensorRT-LLM, so a signature without it lets the vLLM adapter claim
@@ -81,11 +86,20 @@ signatures, and dropping it is better than attributing it arbitrarily.
 ```python
 @runtime_checkable
 class SpecDecodeAdapterProtocol(Protocol):
+    collapses_cumulative_stream: ClassVar[bool] = False
+
     @classmethod
     def can_adapt(cls, responses: list[ParsedResponse]) -> bool: ...
     @classmethod
     def adapt(cls, responses: list[ParsedResponse]) -> SpecDecodeAcceptanceRecord | None: ...
 ```
+
+Several payloads on one request normally mean several sequences, so the parser
+produces no record. An engine that instead repeats running totals on every chunk
+sets `collapses_cumulative_stream = True` on its adapter, and the last payload is
+used. This applies only when the request is known to generate one sequence and
+`can_adapt` recognizes every payload on its own. The attribute is optional and
+defaults to `False`.
 
 ```mermaid
 flowchart LR
@@ -264,10 +278,10 @@ Prometheus endpoint.
 ## The llama.cpp adapter
 
 `LlamaCppSpecDecodeAdapter` reads the top-level `timings` object that llama.cpp
-attaches to a completion response when the server runs with a draft model. Only
-two draft counters are used: `draft_n` (proposed draft tokens) and
-`draft_n_accepted` (accepted draft tokens). llama.cpp sends them only for a
-request that drafted at least one token.
+attaches to a completion response. Only two draft counters are used: `draft_n`
+(proposed draft tokens) and `draft_n_accepted` (accepted draft tokens). llama.cpp
+adds them only once a request has drafted at least one token, so the adapter
+recognizes `timings` by the token counts that are always present.
 
 This record is **aggregate-only**. llama.cpp does not publish a per-request
 verification-step count; it keeps one internally and exposes it only as the
@@ -297,7 +311,8 @@ above match them.
 Enable it by starting `llama-server` with a draft model, for example
 `llama-server -m <target>.gguf -md <draft>.gguf`. Streaming works with or without
 `timings_per_token`. Without it, llama.cpp sends `timings` on the final chunk only.
-With it, every chunk carries cumulative values, and AIPerf keeps the last one.
+With it, every chunk carries cumulative values, and AIPerf keeps the last one
+(the adapter sets `collapses_cumulative_stream`).
 
 **`n > 1`**: llama.cpp merges all choices of a multi-choice response into the
 first result and keeps only that result's `timings`. AIPerf suppresses the record

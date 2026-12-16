@@ -66,10 +66,21 @@ def test_zero_drafted_returns_no_record() -> None:
     assert LlamaCppSpecDecodeAdapter.adapt(_responses(payload)) is None
 
 
-def test_missing_draft_counters_are_not_claimed() -> None:
-    payload = {"predicted_n": 20, "predicted_ms": 40.0}
-    assert not LlamaCppSpecDecodeAdapter.can_adapt(_responses(payload))
+def test_timings_without_draft_counters_are_claimed_without_record_or_warning(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """llama.cpp omits both counters for a request that drafted nothing."""
+    warnings: list[Any] = []
+    monkeypatch.setattr(llamacpp_adapter._logger, "warning", warnings.append)
+    payload = {k: v for k, v in TIMINGS_PAYLOAD.items() if not k.startswith("draft_n")}
+    assert LlamaCppSpecDecodeAdapter.can_adapt(_responses(payload))
     assert LlamaCppSpecDecodeAdapter.adapt(_responses(payload)) is None
+    assert warnings == []
+
+
+def test_timings_of_another_shape_are_not_claimed() -> None:
+    payload = {"total_ms": 40.0}
+    assert not LlamaCppSpecDecodeAdapter.can_adapt(_responses(payload))
 
 
 @pytest.mark.parametrize(
@@ -84,6 +95,19 @@ def test_missing_draft_counters_are_not_claimed() -> None:
 def test_malformed_counters_degrade_to_none(override: dict[str, Any]) -> None:
     payload = {**TIMINGS_PAYLOAD, **override}
     assert LlamaCppSpecDecodeAdapter.adapt(_responses(payload)) is None
+
+
+def test_missing_accepted_counter_logs_malformed_warning(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    messages: list[str] = []
+    monkeypatch.setattr(
+        llamacpp_adapter._logger, "warning", lambda msg: messages.append(msg())
+    )
+    payload = {k: v for k, v in TIMINGS_PAYLOAD.items() if k != "draft_n_accepted"}
+    assert LlamaCppSpecDecodeAdapter.adapt(_responses(payload)) is None
+    assert len(messages) == 1
+    assert "draft_n_accepted" in messages[0]
 
 
 def test_negative_drafted_logs_malformed_warning(

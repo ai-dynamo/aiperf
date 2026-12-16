@@ -57,6 +57,12 @@ def test_other_engine_placements_win_over_timings(
     assert BaseEndpoint.extract_spec_decode_stats(body) == payload
 
 
+def test_timings_contents_are_left_to_the_adapter() -> None:
+    """Deciding what a ``timings`` object means is the adapter's job."""
+    body = {"choices": [{"text": "hi"}], "timings": {"anything": 1}}
+    assert BaseEndpoint.extract_spec_decode_stats(body) == {"anything": 1}
+
+
 def test_two_choice_response_with_timings_is_suppressed() -> None:
     body = {
         "object": "text_completion",
@@ -69,13 +75,12 @@ def test_two_choice_response_with_timings_is_suppressed() -> None:
 @pytest.mark.parametrize(
     "timings",
     [
-        param({"predicted_n": 20}, id="no_draft_counters"),
-        param({"draft_n": 4}, id="missing_accepted"),
         param(None, id="null"),
         param("bad", id="string"),
+        param([1], id="list"),
     ],
 )  # fmt: skip
-def test_malformed_timings_are_ignored(timings: Any) -> None:
+def test_non_object_timings_are_ignored(timings: Any) -> None:
     body = {
         "object": "text_completion",
         "choices": [{"text": "hi"}],

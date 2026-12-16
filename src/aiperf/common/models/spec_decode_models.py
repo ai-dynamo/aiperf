@@ -31,6 +31,10 @@ class SpecDecodeAcceptanceRecord(AIPerfBaseModel):
     sequences -- a temporal axis, still tree-agnostic. They are populated only
     when the source engine reports per-step data and stay ``None`` otherwise, so
     downstream metrics must treat them as best-effort.
+
+    ``num_spec_steps``, ``mean_acceptance_length``, and ``acceptance_histogram``
+    are all set, or all ``None`` for an aggregate-only engine that reports draft
+    totals but no step count.
     """
 
     engine: str = Field(
@@ -122,6 +126,7 @@ class SpecDecodeAcceptanceRecord(AIPerfBaseModel):
         The vLLM adapter catches the resulting ValidationError and degrades to
         None.
         """
+        self._check_step_fields_present_together()
         if self.acceptance_histogram is not None:
             step_count = sum(self.acceptance_histogram.values())
             if step_count != self.num_spec_steps:
@@ -148,14 +153,39 @@ class SpecDecodeAcceptanceRecord(AIPerfBaseModel):
         self._check_per_step_invariants()
         return self
 
+    def _check_step_fields_present_together(self) -> None:
+        """Reject a partial set of step fields.
+
+        Without this, a null in one field of a step-reporting engine's payload
+        would pass as an aggregate-only record and reach some acceptance-length
+        metrics but not others.
+        """
+        missing = [
+            name
+            for name in (
+                "num_spec_steps",
+                "mean_acceptance_length",
+                "acceptance_histogram",
+            )
+            if getattr(self, name) is None
+        ]
+        if missing and len(missing) < 3:
+            raise ValueError(
+                "num_spec_steps, mean_acceptance_length, and acceptance_histogram "
+                f"must be all set or all None, but {', '.join(missing)} is None"
+            )
+        if self.num_spec_steps is None and (
+            self.per_step_accepted is not None or self.per_step_drafted is not None
+        ):
+            raise ValueError(
+                "per_step_accepted and per_step_drafted require num_spec_steps"
+            )
+
     def _check_per_step_invariants(self) -> None:
         """Detailed level: the ordered per-step arrays (each optional) must
         reconcile with the aggregates the same way the histogram does."""
         if self.per_step_accepted is not None:
-            if (
-                self.num_spec_steps is not None
-                and len(self.per_step_accepted) != self.num_spec_steps
-            ):
+            if len(self.per_step_accepted) != self.num_spec_steps:
                 raise ValueError(
                     f"per_step_accepted has {len(self.per_step_accepted)} entries, "
                     f"but num_spec_steps is {self.num_spec_steps}"
@@ -166,10 +196,7 @@ class SpecDecodeAcceptanceRecord(AIPerfBaseModel):
                     f"num_accepted_draft_tokens is {self.num_accepted_draft_tokens}"
                 )
         if self.per_step_drafted is not None:
-            if (
-                self.num_spec_steps is not None
-                and len(self.per_step_drafted) != self.num_spec_steps
-            ):
+            if len(self.per_step_drafted) != self.num_spec_steps:
                 raise ValueError(
                     f"per_step_drafted has {len(self.per_step_drafted)} entries, "
                     f"but num_spec_steps is {self.num_spec_steps}"

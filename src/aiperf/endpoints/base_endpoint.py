@@ -29,7 +29,6 @@ from aiperf.common.models import (
     Turn,
 )
 from aiperf.common.types import RequestOutputT
-from aiperf.spec_decode.llamacpp_adapter import is_llamacpp_payload
 
 
 class BaseEndpoint(AIPerfLoggerMixin, ABC):
@@ -152,7 +151,7 @@ class BaseEndpoint(AIPerfLoggerMixin, ABC):
     def extract_spec_decode_stats(json_obj: dict[str, Any]) -> dict[str, Any] | None:
         """Capture the raw speculative-decoding payload, wherever the engine put it.
 
-        Three placements are recognized:
+        Four placements are recognized:
 
         - **Response root** ``metrics.speculative_decoding`` (vLLM), on the body
           non-streaming or on the trailing usage chunk (empty ``choices``)
@@ -166,27 +165,27 @@ class BaseEndpoint(AIPerfLoggerMixin, ABC):
           on the body or a separate streaming chunk with empty ``choices``,
           when the request sets ``return_spec_tokens_details: true``.
           Multi-sequence responses use a list, which is excluded.
-        - **Top-level** ``timings`` (llama.cpp), when it carries both
-          ``draft_n`` and ``draft_n_accepted``, which llama.cpp sends only for
-          requests that drafted. Streaming chunks repeat cumulative values, so
-          the parser keeps only the last one.
+        - **Response root** ``timings`` (llama.cpp), on the body non-streaming
+          or on the last chunk streaming, or on every chunk when the request
+          sets ``timings_per_token``. Present whether or not the request
+          drafted.
 
-        Root wins when multiple placements appear, and llama.cpp ``timings``
-        is the lowest-precedence placement. Captured verbatim and
+        ``metrics.speculative_decoding`` wins when multiple placements appear,
+        and ``timings`` has the lowest precedence. Captured verbatim and
         uninterpreted so a ``SpecDecodeAdapterProtocol`` owns the engine-specific
         interpretation downstream; None when absent.
 
         A response with more than one choice is an ``n > 1`` or multi-prompt
-        non-streaming request; its per-choice, SGLang, and llama.cpp ``timings``
-        payloads are suppressed (SGLang reports only the first prompt's details as an
-        object when ``n == 1``) because a single
-        per-request record cannot attribute request-level usage to one sequence
-        -- reporting one choice's acceptance alongside all choices' token count
-        would be a mixed, misleading record. (``n > 1`` streaming is suppressed
+        non-streaming request; its per-choice, SGLang, and ``timings`` payloads
+        are suppressed (SGLang reports only the first prompt's details as an
+        object when ``n == 1``, and llama.cpp keeps only the first sequence's
+        ``timings``) because a single per-request record cannot attribute
+        request-level usage to one sequence -- reporting one choice's acceptance
+        alongside all choices' token count would be a mixed, misleading record. (``n > 1`` streaming is suppressed
         in the parser from the request's own ``n``, since each sequence's stats
         arrive on separate chunks and a sequence that never drafted sends none.)
-        The root placement needs no such guard: vLLM populates it only for
-        single-sequence requests, leaving it ``null`` otherwise.
+        ``metrics.speculative_decoding`` needs no such guard: vLLM populates it
+        only for single-sequence requests, leaving it ``null`` otherwise.
         """
         metrics = json_obj.get("metrics")
         if isinstance(metrics, dict):
@@ -210,9 +209,7 @@ class BaseEndpoint(AIPerfLoggerMixin, ABC):
                 return stats
 
         timings = json_obj.get("timings")
-        if is_llamacpp_payload(timings):
-            return timings
-        return None
+        return timings if isinstance(timings, dict) else None
 
     def build_assistant_turn(self, record: RequestRecord) -> Turn | None:
         """Build a Turn representing the assistant response for context replay.

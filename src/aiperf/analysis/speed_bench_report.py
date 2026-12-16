@@ -231,7 +231,8 @@ def extract_accept_length(server_metrics: dict) -> float | None:
 
     Handles multiple engine types:
     - SGLang: directly exposes ``spec_accept_length`` gauge
-    - vLLM: exposes counters for accepted tokens and drafts, compute ratio
+    - vLLM and llama.cpp: expose counters for accepted tokens and drafts,
+      compute ratio
     """
     metrics = server_metrics.get("metrics", {})
 
