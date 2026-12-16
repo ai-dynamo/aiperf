@@ -9,15 +9,19 @@ N*requests-per-trial sample. For SLO claims the pooled value is the
 correct statistic; mean-of-percentiles is a heuristic.
 
 This helper walks each ``RunResult.artifacts_path / "profile_export.jsonl"``
-file -- written by :mod:`aiperf.post_processors.record_export_results_processor`
+file -- written by :mod:`aiperf.post_processors.record_export_jsonl_writer`
 when ``--export-level records`` (or ``raw``) is set -- accumulates raw
-metric samples into a single bag, and returns ``np.percentile(bag, pct)``.
+metric samples from successful profiling records into a single bag, and
+returns ``np.percentile(bag, pct)``.
 
 Falls back to ``None`` when:
 - No successful results.
 - The JSONL file is missing on disk (caller should warn and degrade to
   mean-of-percentiles -- the user did not opt into ``--export-level
   records`` for the search iterations).
+- Reading a JSONL file fails (missing between the check and the read, or an
+  I/O error partway through); a pool from the remaining trials would look
+  like a full observation, so this degrades the same way as a missing file.
 - The file exists but contains no samples for the requested metric.
 
 Caveats called out in ``docs/sweeping/bayesian-optimization.md``:
@@ -35,9 +39,12 @@ import logging
 from typing import TYPE_CHECKING
 
 import numpy as np
-import orjson
+
+from aiperf.orchestrator.jsonl_loader import iter_profiling_records
 
 if TYPE_CHECKING:
+    from pathlib import Path
+
     from aiperf.orchestrator.models import RunResult
 
 logger = logging.getLogger(__name__)
@@ -61,17 +68,18 @@ def percentile_from_stat(stat: str) -> float | None:
     return _STAT_TO_PERCENTILE.get(stat)
 
 
-def _samples_from_jsonl(raw: bytes, metric_tag: str) -> list[float]:
-    """Extract numeric per-request samples for ``metric_tag`` from JSONL bytes."""
+def _profiling_samples(artifacts_path: Path, metric_tag: str) -> list[float]:
+    """Extract numeric samples for ``metric_tag`` from successful profiling records.
+
+    Warmup and error rows share the JSONL with profiling rows; the summary
+    percentiles that the ``mean`` pooling path reads exclude them, so the
+    pooled bag must too. A read error (including the file vanishing after the
+    caller's existence check) propagates so the caller can fall back instead
+    of pooling a truncated prefix.
+    """
     out: list[float] = []
-    for line in raw.splitlines():
-        if not line.strip():
-            continue
-        try:
-            row = orjson.loads(line)
-        except orjson.JSONDecodeError:
-            continue
-        metric = row.get("metrics", {}).get(metric_tag)
+    for metrics in iter_profiling_records(artifacts_path, raise_on_read_error=True):
+        metric = metrics.get(metric_tag)
         if not isinstance(metric, dict):
             continue
         value = metric.get("value")
@@ -93,10 +101,13 @@ def pooled_percentile_from_results(
          "metrics": {"<metric_tag>": {"value": <num>, "unit": "<str>"}, ...},
          "trace_data": ..., "error": ...}
 
+    Only successful profiling-phase rows are pooled, matching the summary
+    percentiles the ``mean`` path averages.
+
     ``percentile`` is a float in [0, 100] matching numpy's convention.
-    Returns ``None`` if any successful trial is missing its JSONL (caller
-    should warn and degrade to mean-of-percentiles), or if no samples were
-    found.
+    Returns ``None`` if any successful trial is missing its JSONL or fails to
+    read it (caller should degrade to mean-of-percentiles), or if no samples
+    were found.
     """
     samples: list[float] = []
     for r in results:
@@ -113,15 +124,18 @@ def pooled_percentile_from_results(
             )
             return None
         try:
-            raw = jsonl.read_bytes()
+            trial_samples = _profiling_samples(r.artifacts_path, metric_tag)
         except OSError as e:
+            # Same degradation as a missing file: a pool built from the other
+            # trials would reach the planner as if it were a full observation.
             logger.warning(
-                "Failed to read %s for pooled percentile (%r); skipping this trial.",
+                "Failed to read %s for pooled percentile (%r). Falling back to "
+                "mean-of-per-trial-percentiles for this iteration.",
                 jsonl,
                 e,
             )
-            continue
-        samples.extend(_samples_from_jsonl(raw, metric_tag))
+            return None
+        samples.extend(trial_samples)
     if not samples:
         return None
     return float(np.percentile(samples, percentile))
