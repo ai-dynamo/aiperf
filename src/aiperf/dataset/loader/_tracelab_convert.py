@@ -151,6 +151,8 @@ def synthesize_hash_ids(
     the same model. A round whose input did not shrink, submitted at or after
     that round ended, is treated as an append to its input, and the reused span
     is the larger of ``prefix_tokens`` and that round's ``input_tokens_total``.
+    This append-on-growth rule is an assumption: TraceLab records sizes, not
+    content, so a prompt rewritten while it grew is replayed as an append.
     A round ends at its last output event, or at its submission when it emitted
     none (interrupted before any output). A request submitted before that end
     overlaps the previous round and keeps ``prefix_tokens``. Block ids keep the
