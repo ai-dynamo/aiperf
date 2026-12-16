@@ -145,15 +145,17 @@ def synthesize_hash_ids(
     prompt cache served (for Claude rows it equals
     ``claude_cache_read_input_tokens``). That is cache accounting, not content
     identity: it drops on a TTL lapse, an eviction or a cache-breakpoint
-    placement while the conversation itself only grew. So a round whose input
-    did not shrink, and that uses the same ``model`` as the previous round, is
-    treated as an append to the previous round's input, and the reused span is
-    the larger of ``prefix_tokens`` and the previous round's
-    ``input_tokens_total``. A session can interleave a side call to another
-    model, or a request submitted before the previous round's last output; such
-    a round is not a continuation of the previous one, so it keeps
-    ``prefix_tokens``. Block ids keep the first ``reused // block_size`` ids
-    from the previous round and mint fresh ids for the rest of the input.
+    placement while the conversation itself only grew. A session can interleave
+    side calls to other models, so the chain is kept per ``model`` (as the
+    provider's cache is), and each round is compared with the previous round of
+    the same model. A round whose input did not shrink, submitted at or after
+    that round ended, is treated as an append to its input, and the reused span
+    is the larger of ``prefix_tokens`` and that round's ``input_tokens_total``.
+    A round ends at its last output event, or at its submission when it emitted
+    none (interrupted before any output). A request submitted before that end
+    overlaps the previous round and keeps ``prefix_tokens``. Block ids keep the
+    first ``reused // block_size`` ids from the same model's previous round and
+    mint fresh ids for the rest of the input.
 
     ``hash_ids`` describes the request's ENTIRE input, not just its cached part,
     so the list is FLOOR(``input_tokens_total`` / ``block_size``) long: only
@@ -171,38 +173,29 @@ def synthesize_hash_ids(
     The minter is passed in rather than created here so that a parent and its
     nested subagents share one id namespace (see :class:`HashIdMinter`).
     """
-    prev: list[int] = []
-    prev_total: int | None = None
-    prev_model: Any = None
-    prev_responded: float | None = None
+    # model -> (block ids, input_tokens_total, end time) of its latest round
+    last: dict[Any, tuple[list[int], int, float | None]] = {}
     out: list[list[int]] = []
     for row in rows:
         total = max(int(row.get("input_tokens_total") or 0), 0)
         prefix = max(int(row.get("prefix_tokens") or 0), 0)
         model = row.get("model")
         submitted, api_time = round_timing(row)
-        # Only a request sent after the previous round's last output can carry that output.
+        prev, prev_total, prev_ended = last.get(model, ([], None, None))
+        # Only a request sent after the previous round ended can carry all of it.
         follows = (
-            prev_responded is not None
-            and submitted is not None
-            and submitted >= prev_responded
+            prev_ended is not None and submitted is not None and submitted >= prev_ended
         )
-        if (
-            prev_total is not None
-            and prev_total <= total
-            and model == prev_model
-            and follows
-        ):
+        if prev_total is not None and prev_total <= total and follows:
             prefix = max(prefix, prev_total)
-        prev_total, prev_model = total, model
-        prev_responded = None if api_time is None else submitted + api_time
         # Never claim more prefix than the input actually holds.
         prefix = min(prefix, total)
         n_blocks = total // block_size
         n_reuse = min(prefix // block_size, len(prev), n_blocks)
         ids = prev[:n_reuse] + minter.take(n_blocks - n_reuse)
         out.append(ids)
-        prev = ids
+        ended = None if submitted is None else submitted + (api_time or 0.0)
+        last[model] = (ids, total, ended)
     return out
 
 

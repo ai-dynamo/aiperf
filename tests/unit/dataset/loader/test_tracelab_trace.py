@@ -308,6 +308,54 @@ class TestSynthesizeHashIds:
         first, second = synthesize_hash_ids(rows, 64, HashIdMinter())
         assert set(second).isdisjoint(first)
 
+    @pytest.mark.parametrize(
+        "recorded_prefix",
+        [
+            param(0, id="provider_cache_miss"),
+            param(256, id="provider_cache_hit"),
+        ],
+    )  # fmt: skip
+    def test_side_call_to_another_model_does_not_break_the_main_chain(
+        self, recorded_prefix: int
+    ) -> None:
+        """main -> side -> main: the second main round reuses the main chain, not the side call's."""
+        rows = [
+            make_row(round_index=0, submitted=0.0, responded=1.0, input_tokens=256),
+            make_row(
+                round_index=1,
+                submitted=2.0,
+                responded=3.0,
+                input_tokens=384,
+                model="claude-haiku-4-5",
+            ),
+            make_row(
+                round_index=2,
+                submitted=4.0,
+                responded=5.0,
+                input_tokens=512,
+                prefix_tokens=recorded_prefix,
+            ),
+        ]
+        main, side, main_again = synthesize_hash_ids(rows, 64, HashIdMinter())
+        assert main_again[:4] == main
+        assert len(main_again) == 8
+        assert set(side).isdisjoint(main + main_again)
+
+    def test_round_after_one_with_no_output_continues_its_chain(self) -> None:
+        """A round interrupted before any output still ends at its submission."""
+        rows = [
+            make_row(round_index=0, submitted=0.0, responded=None, input_tokens=256),
+            make_row(
+                round_index=1,
+                submitted=2.0,
+                responded=3.0,
+                input_tokens=384,
+                prefix_tokens=0,
+            ),
+        ]
+        first, second = synthesize_hash_ids(rows, 64, HashIdMinter())
+        assert second[:4] == first
+
     def test_ids_are_unique_when_nothing_is_reused(self):
         rows = [
             make_row(round_index=0, input_tokens=256, prefix_tokens=0),
