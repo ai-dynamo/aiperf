@@ -100,6 +100,27 @@ class TestMaxTraceScreenshots:
             iter(RECORDS)
         )
 
+    def test_screenshots_without_uuid_are_told_apart_by_the_whole_data_url(
+        self,
+    ) -> None:
+        # Same last 64 characters, different earlier bytes: a tail key would merge them.
+        def bare(head: str) -> dict[str, Any]:
+            return {
+                "type": "image_url",
+                "image_url": {"url": f"data:image/png;base64,{head}" + "A" * 100},
+            }
+
+        def request(*heads: str) -> dict[str, Any]:
+            return {
+                "session_id": "traj",
+                "messages": [
+                    {"role": "user", "content": [bare(head) for head in heads]}
+                ],
+            }
+
+        records = [request("one"), request("one", "two"), request("one", "two")]
+        assert count_trace_screenshots(iter(records)) == {"traj": [1, 2, 2]}
+
     def test_drops_trajectories_over_the_limit(self) -> None:
         screenshots = count_trace_screenshots(iter(RECORDS))
         plan = select_trace_lengths(

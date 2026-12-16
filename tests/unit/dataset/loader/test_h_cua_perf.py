@@ -151,3 +151,29 @@ class TestLoader:
         )
         with pytest.raises(DatasetLoaderError, match="does not match the manifest"):
             await _loader().load_dataset()
+
+    async def test_max_trace_screenshots_keeps_only_trajectories_within_the_limit(
+        self, hub: MagicMock
+    ) -> None:
+        # Fixture screenshot counts are traj-a 3, traj-b 1, traj-c 2; the CLI value is a string.
+        data = await _loader({"max_trace_screenshots": "2"}).load_dataset()
+        assert {sid: len(t) for sid, t in data.items()} == {"traj-b": 1, "traj-c": 2}
+
+    async def test_hash_mismatch_is_rejected_before_screenshots_are_counted(
+        self, hub: MagicMock, tmp_path: Path
+    ) -> None:
+        (tmp_path / "h_cua.meta.json").write_bytes(
+            orjson.dumps(
+                {
+                    "session_turns": SESSION_TURNS,
+                    "sha256": {"h_cua.jsonl.zst": "0" * 64},
+                }
+            )
+        )
+        loader = _loader({"max_trace_screenshots": "2"})
+        with (
+            patch.object(loader, "_count_screenshots") as count,
+            pytest.raises(DatasetLoaderError, match="does not match the manifest"),
+        ):
+            await loader.load_dataset()
+        count.assert_not_called()

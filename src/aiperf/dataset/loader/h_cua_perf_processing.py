@@ -172,7 +172,7 @@ def count_trace_screenshots(
 ) -> dict[str, list[int]]:
     """Per trajectory, the running count of distinct screenshots after each request.
 
-    Screenshots are told apart by ``uuid``, falling back to the tail of the data
+    Screenshots are told apart by ``uuid``, falling back to a digest of the data
     URL; the placeholder left by context cleaning is not a screenshot.
     """
     counts: dict[str, list[int]] = {}
@@ -180,15 +180,21 @@ def count_trace_screenshots(
         seen: set[str] = set()
         running = counts.setdefault(session_id, [])
         for record in session:
-            for message in record["messages"]:
-                content = message.get("content")
-                if not isinstance(content, list):
-                    continue
-                for part in content:
-                    if _is_image(part):
-                        seen.add(part.get("uuid") or part["image_url"]["url"][-64:])
+            for parts, idx in screenshot_slots(record["messages"]):
+                if _is_image(parts[idx]):
+                    seen.add(_screenshot_key(parts[idx]))
             running.append(len(seen))
     return counts
+
+
+def _screenshot_key(part: dict[str, Any]) -> str:
+    """The ``uuid``, else a short digest of the whole data URL (bounded memory, no tail collisions)."""
+    return (
+        part.get("uuid")
+        or hashlib.blake2b(
+            part["image_url"]["url"].encode(), digest_size=16
+        ).hexdigest()
+    )
 
 
 def fit_lengths(lengths: list[int], avg: float, floor: int) -> list[int]:
