@@ -858,14 +858,14 @@ class StickyCreditRouter(CommunicationMixin):
             load.active_session_ids.discard(root_key)
 
     def _release_sticky_for_early_end(self, credit: Credit) -> None:
-        """Release a root's sticky entry when its conversation ends early.
+        """Release a root's or SPAWN child's sticky entry when it ends early.
 
         A conversation ended after a truncated turn or a context-overflow
         rejection never sends the final turn whose dispatch normally drops the
         entry, so without this the owning worker keeps counting the session in
         ``active_sessions`` for the rest of the run and loses load-balancing
         ties it should win. Mirrors the final-turn arm of ``send_credit`` for a
-        root that declares no forks: an early-ended turn never forks, since
+        session that declares no forks: an early-ended turn never forks, since
         truncation ending is rejected for DAG datasets and an overflowed turn
         skips the fork intercept.
         """
@@ -952,13 +952,21 @@ class StickyCreditRouter(CommunicationMixin):
             message.cancelled,
             message.error is not None,
         )
+        credit = message.credit
+        # A FORK child's id aliases its parent's entry, which the orchestrator
+        # releases through release_child_routing; roots and SPAWN children own
+        # the entry keyed by their id.
+        owns_entry = (
+            credit.parent_correlation_id is None
+            or credit.branch_mode is ConversationBranchMode.SPAWN
+        )
         if (message.ended_on_truncation and not message.cancelled) or (
-            message.credit.agent_depth == 0
+            owns_entry
             and is_terminal_context_overflow(
-                message.credit, cancelled=message.cancelled, error=message.error
+                credit, cancelled=message.cancelled, error=message.error
             )
         ):
-            self._release_sticky_for_early_end(message.credit)
+            self._release_sticky_for_early_end(credit)
         if self._on_return_callback:
             # Credit returns release concurrency slots, so callback delays
             # directly impact throughput.

@@ -2012,3 +2012,65 @@ class TestStickyCreditRouterEndedOnTruncation:
         router._release_sticky_for_early_end(credit)
 
         assert "corr-t" not in router._sticky_sessions
+
+
+_OVERFLOW_ERROR = "This model's maximum context length is 160 tokens."
+
+
+def _child_credit(
+    x_corr: str, *, credit_id: int, mode: ConversationBranchMode
+) -> Credit:
+    return Credit(
+        id=credit_id,
+        phase=CreditPhase.PROFILING,
+        conversation_id=f"conv-{x_corr}",
+        x_correlation_id=x_corr,
+        turn_index=0,
+        num_turns=4,
+        issued_at_ns=0,
+        agent_depth=1,
+        parent_correlation_id="root",
+        root_correlation_id="root",
+        branch_mode=mode,
+    )
+
+
+class TestStickyCreditRouterChildContextOverflow:
+    """A DAG child stopped by a context overflow never sends its final turn."""
+
+    async def test_handle_router_message_spawn_child_overflow_releases_own_entry(
+        self, two_worker_router: StickyCreditRouter, send: SendFn
+    ) -> None:
+        router = two_worker_router
+        await send("root", 0, 3)
+        kid = _child_credit("kid", credit_id=100, mode=ConversationBranchMode.SPAWN)
+        await router.send_credit(kid)
+        kid_worker = router._router_client.send_to.call_args.args[0]
+        assert "kid" in router._sticky_sessions
+
+        await router._handle_router_message(
+            kid_worker, CreditReturn(credit=kid, error=_OVERFLOW_ERROR)
+        )
+
+        assert "kid" not in router._sticky_sessions
+        assert "root" in router._sticky_sessions
+        assert _total_active(router) == 1
+
+    async def test_handle_router_message_fork_child_overflow_keeps_parent_entry(
+        self, two_worker_router: StickyCreditRouter, send: SendFn
+    ) -> None:
+        router = two_worker_router
+        await send("root", 0, 3)
+        entry = router._sticky_sessions["root"]
+        router.register_child_routing("root", "fk")
+        fk = _child_credit("fk", credit_id=100, mode=ConversationBranchMode.FORK)
+        await router.send_credit(fk)
+        fk_worker = router._router_client.send_to.call_args.args[0]
+
+        await router._handle_router_message(
+            fk_worker, CreditReturn(credit=fk, error=_OVERFLOW_ERROR)
+        )
+
+        assert router._sticky_sessions["root"] is entry
+        assert entry.ref_count == 2
+        assert not entry.parent_final_seen

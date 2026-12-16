@@ -362,14 +362,20 @@ def _build_chat_response_data(ctx: RequestCtx) -> dict[str, Any]:
 
 
 def _context_overflow_response(
-    req: ChatCompletionRequest, endpoint: str
+    ctx: RequestCtx, req: ChatCompletionRequest, endpoint: str
 ) -> ORJSONResponse | None:
-    """vLLM's 400 when prompt + requested output exceeds ``--max-context-tokens``."""
+    """vLLM's 400 when prompt + requested output exceeds ``--max-context-tokens``.
+
+    Without a ``max_tokens`` cap the output the mock is about to generate is
+    reserved, so an accepted response never reports more tokens than the limit.
+    """
     limit = server_config.max_context_tokens
     if limit is None:
         return None
     prompt_tokens = count_context_tokens(req.messages)
-    completion_tokens = req.max_output_tokens or 0
+    completion_tokens = req.max_output_tokens
+    if completion_tokens is None:
+        completion_tokens = ctx.usage["completion_tokens"]
     requested = prompt_tokens + completion_tokens
     if requested <= limit:
         return None
@@ -402,9 +408,9 @@ async def chat_completions(
     control_state.record("inference")
     endpoint = "/v1/chat/completions"
     init_model_config(req.model)
-    if (overflow := _context_overflow_response(req, endpoint)) is not None:
-        return overflow
     ctx = make_ctx(req, endpoint, request.state.start_time)
+    if (overflow := _context_overflow_response(ctx, req, endpoint)) is not None:
+        return overflow
 
     if req.stream:
         STREAMING_REQUESTS_TOTAL.labels(endpoint=endpoint, model=req.model).inc()

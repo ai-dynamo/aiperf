@@ -47,7 +47,6 @@ from aiperf.common.pod_lifecycle_structs import (
     _send_group_peer_hello_with_retry,
 )
 from aiperf.common.protocols import PushClientProtocol, StreamingDealerClientProtocol
-from aiperf.common.scenario import get_scenario
 from aiperf.common.tokenizer import Tokenizer
 from aiperf.common.utils import compute_time_ns
 from aiperf.plugin import plugins
@@ -59,8 +58,10 @@ from aiperf.post_processors.protocols import (
 from aiperf.post_processors.record_observer_context import RecordObserverContext
 from aiperf.records.dataset_gate import DatasetConfigCatchUp, await_dataset_configured
 from aiperf.records.inference_result_parser import InferenceResultParser
+from aiperf.timing.config import _is_agentic_replay
 
 if TYPE_CHECKING:
+    from aiperf.config.config import AIPerfConfig
     from aiperf.config.resolution.plan import BenchmarkRun
 
 
@@ -80,6 +81,16 @@ def is_context_overflow_skip(record: RequestRecord, *, agentic_replay: bool) -> 
         return True
     request_info = record.request_info
     return request_info is not None and request_info.turn_index > 0
+
+
+def runs_agentic_replay(cfg: "AIPerfConfig") -> bool:
+    """Whether the profiling phases run the agentic replay timing strategy.
+
+    Reads the resolved phase timing mode, the same source the timing manager
+    picks its strategy from, so a scenario lock and an explicit phase
+    ``timing_mode`` both count.
+    """
+    return _is_agentic_replay(cfg.get_profiling_phases())
 
 
 class RecordProcessor(PullClientMixin, BaseComponentService):
@@ -143,24 +154,14 @@ class RecordProcessor(PullClientMixin, BaseComponentService):
         self.inference_result_parser = InferenceResultParser(
             run=self.run,
         )
-        # Cache: flag context-overflow records for the records-side "skip" path
-        # (not dropped -- they still count toward total_records) when the active
-        # scenario uses AGENTIC_REPLAY timing. The trajectory is already
-        # terminated by the timing strategy via the separate CreditReturn path,
-        # so the overflow event is intentionally tolerated and kept out of every
-        # user-facing metric while the run still terminates cleanly.
-        self._drop_agentic_overflow_records: bool = False
-        scenario_name = self.run.cfg.scenario
-        if scenario_name is not None:
-            try:
-                spec = get_scenario(scenario_name)
-                self._drop_agentic_overflow_records = (
-                    str(spec.timing_mode) == "agentic_replay"
-                )
-            except Exception:
-                # Unknown scenario names are validated elsewhere; record
-                # processing degrades to default error-emission behavior here.
-                self._drop_agentic_overflow_records = False
+        # Cache: flag every context-overflow record, first turns included, for
+        # the records-side "skip" path (not dropped -- they still count toward
+        # total_records) when the run uses AGENTIC_REPLAY timing. The trajectory
+        # is already terminated by the timing strategy via the separate
+        # CreditReturn path, so the overflow event is intentionally tolerated
+        # and kept out of every user-facing metric while the run still
+        # terminates cleanly.
+        self._drop_agentic_overflow_records: bool = runs_agentic_replay(self.run.cfg)
 
         # DatasetConfiguredNotification (SUB) and inference results (PULL) arrive on
         # independent channels with no ordering guarantee. Gate record processing on

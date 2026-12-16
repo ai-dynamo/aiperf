@@ -644,3 +644,44 @@ async def test_wiring_is_a_no_op_without_a_branch_orchestrator() -> None:
     runner._config = MagicMock(timing_mode=TimingMode.FIXED_SCHEDULE)
 
     PhaseRunner._wire_join_schedule_target(runner, MagicMock(spec=[]))
+
+
+def _unregistered_fan_in(pending: PendingBranchJoin) -> None:
+    """A second prereq whose spawning turn the ended conversation never sends."""
+    pending.outstanding["SPAWN_JOIN:r:1"] = PrereqState()
+
+
+@pytest.mark.asyncio
+async def test_ended_conversation_drops_its_dispatchable_future_join() -> None:
+    orch = _orchestrator()
+    pending = PendingBranchJoin(
+        parent_x_correlation_id="corr-1",
+        parent_conversation_id="r",
+        parent_num_turns=8,
+        gated_turn_index=7,
+        parent_agent_depth=1,
+    )
+    _unregistered_fan_in(pending)
+    orch._future_joins["corr-1"] = {7: pending}
+    orch._issuer.can_dispatch_join.return_value = True
+
+    orch.on_conversation_ended_early("corr-1")
+
+    assert not orch.has_pending_branch_work()
+
+
+@pytest.mark.asyncio
+async def test_ended_conversation_drops_future_join_once_live_child_finishes() -> None:
+    orch = _orchestrator()
+    pending = _future_join_waiting_on_child(orch)
+    _unregistered_fan_in(pending)
+    orch._issuer.can_dispatch_join.return_value = True
+
+    orch.on_conversation_ended_early("corr-1")
+
+    assert orch._future_joins["corr-1"][7] is pending
+
+    await orch._satisfy_prerequisite("corr-1", 7, "SPAWN_JOIN:r:0", "child-1")
+
+    assert not orch.has_pending_branch_work()
+    orch._issuer.dispatch_join_turn.assert_not_awaited()

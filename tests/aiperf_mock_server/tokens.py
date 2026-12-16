@@ -431,7 +431,6 @@ def _extract_osl_fingerprint(request: RequestT) -> dict[str, object]:
 
 
 def _message_texts(msg: Any) -> list[str]:
-    """Text parts of one chat message."""
     content = msg.content
     if isinstance(content, str):
         return [content]

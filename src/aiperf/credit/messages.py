@@ -193,6 +193,20 @@ def is_terminal_context_overflow(
     )
 
 
+def is_later_turn_context_overflow(credit_return: CreditReturn) -> bool:
+    """Whether the server rejected a turn after the conversation's first for context length.
+
+    Such a return ends its conversation and is reported as a skipped request,
+    not an error, matching the records path's ``is_context_overflow_skip``.
+    """
+    return (
+        credit_return.credit.turn_index > 0
+        and not credit_return.cancelled
+        and credit_return.error is not None
+        and is_context_overflow_response(body=credit_return.error)
+    )
+
+
 class TransportDispatched(Struct, frozen=True, kw_only=True, tag_field="t", tag="td"):
     """Request invocation boundary on the existing credit return channel.
 

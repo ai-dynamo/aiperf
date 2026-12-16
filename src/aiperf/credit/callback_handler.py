@@ -564,7 +564,8 @@ class CreditCallbackHandler:
         # suspension: a gated next turn must not early-return past
         # ``on_root_terminal`` / strategy overflow recycle /
         # ``_handle_warmup_failure``. Skip intercept entirely on overflow
-        # terminal -- spawning or suspending a dead parent is wrong.
+        # terminal -- spawning or suspending a dead parent is wrong -- and drop
+        # its gated turns instead, or their joins would wait out the run.
         root_terminal = credit.is_final_turn or overflow_terminal
 
         # The orchestrator intercept runs FIRST (when not overflow-terminal)
@@ -582,7 +583,9 @@ class CreditCallbackHandler:
         # dispatch, but WARMUP failure accounting must still run: accelerated
         # cache-pressure warmup enables DAG intercept, and a non-overflow
         # error on a gated root would otherwise skip ``record_warmup_failure``.
-        if orchestrator is not None and not overflow_terminal:
+        if orchestrator is not None and overflow_terminal:
+            orchestrator.on_conversation_ended_early(credit.x_correlation_id)
+        elif orchestrator is not None:
             intercepted = await orchestrator.intercept(credit)
             if intercepted:
                 await self._handle_warmup_failure(credit, credit_return, handler, phase)

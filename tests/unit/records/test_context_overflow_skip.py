@@ -4,10 +4,18 @@
 
 from unittest.mock import MagicMock
 
+import pydantic
 import pytest
 from pytest import param
 
-from aiperf.records.record_processor_service import is_context_overflow_skip
+from aiperf.config.phases import PhaseConfig
+from aiperf.plugin.enums import TimingMode
+from aiperf.records.record_processor_service import (
+    is_context_overflow_skip,
+    runs_agentic_replay,
+)
+
+_PHASE_ADAPTER = pydantic.TypeAdapter(PhaseConfig)
 
 
 def _record(*, context_overflow: bool, turn_index: int) -> MagicMock:
@@ -33,3 +41,31 @@ def test_is_context_overflow_skip(
     record = _record(context_overflow=context_overflow, turn_index=turn_index)
 
     assert is_context_overflow_skip(record, agentic_replay=agentic_replay) is expected
+
+
+def _cfg(**phase_fields: object) -> MagicMock:
+    phase = _PHASE_ADAPTER.validate_python(
+        {
+            "name": "profiling",
+            "type": "concurrency",
+            "concurrency": 4,
+            "duration": 60,
+            **phase_fields,
+        }
+    )
+    return MagicMock(
+        scenario=None, get_profiling_phases=MagicMock(return_value=[phase])
+    )
+
+
+@pytest.mark.parametrize(
+    "phase_fields,expected",
+    [
+        param({"timing_mode": TimingMode.AGENTIC_REPLAY}, True, id="explicit_agentic_replay_without_scenario"),
+        param({}, False, id="concurrency_phase"),
+    ],
+)  # fmt: skip
+def test_runs_agentic_replay_follows_the_profiling_timing_mode(
+    phase_fields: dict[str, object], expected: bool
+) -> None:
+    assert runs_agentic_replay(_cfg(**phase_fields)) is expected

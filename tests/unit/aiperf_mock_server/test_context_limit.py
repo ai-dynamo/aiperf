@@ -2,6 +2,8 @@
 # SPDX-License-Identifier: Apache-2.0
 """``--max-context-tokens``: reject chat requests that do not fit the context window."""
 
+from unittest.mock import MagicMock
+
 import httpx
 import pytest
 from aiperf_mock_server import app as mock_app
@@ -27,12 +29,12 @@ def client_with_limit(monkeypatch: pytest.MonkeyPatch) -> TestClient:
 
 
 def _chat(
-    client: TestClient, messages: list[dict[str, str]], max_tokens: int
+    client: TestClient, messages: list[dict[str, str]], max_tokens: int | None
 ) -> httpx.Response:
-    return client.post(
-        ENDPOINT,
-        json={"model": "test-model", "messages": messages, "max_tokens": max_tokens},
-    )
+    body = {"model": "test-model", "messages": messages}
+    if max_tokens is not None:
+        body["max_tokens"] = max_tokens
+    return client.post(ENDPOINT, json=body)
 
 
 def _user(prompt: str) -> list[dict[str, str]]:
@@ -94,3 +96,34 @@ def test_rejection_is_recorded_in_request_and_error_metrics(
 
     assert _count("aiperf_mock_requests_total", **requests_400) == requests_before + 1
     assert _count("aiperf_mock_errors_total", **errors) == errors_before + 1
+
+
+def test_omitted_max_tokens_reserves_the_generated_output(
+    client_with_limit: TestClient,
+) -> None:
+    # The prompt fits, but without a cap the mock generates more output than
+    # the window has left, so it must reject rather than overrun the limit.
+    response = _chat(client_with_limit, _user("word " * 60), max_tokens=None)
+
+    assert response.status_code == 400
+
+
+def test_omitted_max_tokens_within_limit_stays_under_limit(
+    client_with_limit: TestClient,
+) -> None:
+    response = _chat(client_with_limit, _user("hello there"), max_tokens=None)
+
+    assert response.status_code == 200
+    assert response.json()["usage"]["total_tokens"] <= LIMIT
+
+
+def test_rejected_request_is_still_recorded(
+    client_with_limit: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    recorder = MagicMock()
+    monkeypatch.setattr(mock_utils, "get_global_recorder", lambda: recorder)
+
+    response = _chat(client_with_limit, _user("word " * 120), max_tokens=10)
+
+    assert response.status_code == 400
+    recorder.record_request.assert_called_once()

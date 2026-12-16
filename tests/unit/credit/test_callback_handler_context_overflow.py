@@ -194,6 +194,7 @@ def orchestrator() -> MagicMock:
         on_child_stopped=AsyncMock(),
         on_child_errored=AsyncMock(),
         on_child_leaf_reached=AsyncMock(),
+        on_conversation_ended_early=MagicMock(),
         has_pending_branch_work=MagicMock(return_value=False),
         get_branch_ids=MagicMock(return_value=[]),
     )
@@ -213,10 +214,28 @@ class TestContextOverflowStopsDagChild:
             "w1", CreditReturn(credit=_child_credit(), error=OVERFLOW_ERROR)
         )
 
+        orchestrator.on_conversation_ended_early.assert_called_once_with("child")
         orchestrator.on_child_stopped.assert_awaited_once_with("child")
         orchestrator.on_child_errored.assert_not_awaited()
         orchestrator.intercept.assert_not_awaited()
         strategy.handle_credit_return.assert_not_awaited()
+
+    async def test_on_credit_return_overflow_nonfinal_root_drops_its_gated_turns(
+        self,
+        handler: CreditCallbackHandler,
+        progress: PhaseProgressTracker,
+        orchestrator: MagicMock,
+    ) -> None:
+        handler.set_branch_orchestrator(orchestrator)
+        credit = _credit(turn_index=1, num_turns=4)
+        _send(progress, credit)
+
+        await handler.on_credit_return(
+            "w1", CreditReturn(credit=credit, error=OVERFLOW_ERROR)
+        )
+
+        orchestrator.on_conversation_ended_early.assert_called_once_with("a")
+        orchestrator.intercept.assert_not_awaited()
 
     async def test_on_credit_return_other_error_child_continues(
         self,
@@ -232,6 +251,7 @@ class TestContextOverflowStopsDagChild:
         )
 
         orchestrator.on_child_stopped.assert_not_awaited()
+        orchestrator.on_conversation_ended_early.assert_not_called()
         strategy.handle_credit_return.assert_awaited_once_with(
             credit, error="Internal Server Error"
         )
