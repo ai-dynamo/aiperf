@@ -787,6 +787,8 @@ Available metrics: ['inter_token_latency', 'request_latency', 'request_throughpu
 
 When adaptive convergence is enabled and `--export-level` is `records` or `raw`, AIPerf produces an additional `profile_export_aiperf_collated.json` in the aggregate directory. This reads per-request JSONL from all runs, combines them into a single population per metric, and computes true combined percentiles (p50, p90, p95, p99).
 
+For list-valued metrics such as `inter_chunk_latency`, both distribution convergence and detailed aggregation count each gap as a separate sample. A request with four content chunks contributes three gaps.
+
 This complements the standard confidence aggregation — confidence aggregation operates on run-level summary stats, while detailed aggregation gives a combined distribution view over all requests.
 
 ### Output Structure with Adaptive Convergence
