@@ -15,7 +15,7 @@ from aiperf.accuracy.models import (
 )
 from aiperf.common.exceptions import ConsoleExporterDisabled
 from aiperf.common.mixins import AIPerfLoggerMixin
-from aiperf.exporters.console_table_fit import build_tables_to_fit
+from aiperf.exporters.console_table_fit import build_tables_to_fit, min_table_width
 from aiperf.exporters.exporter_config import ExporterConfig
 
 if TYPE_CHECKING:
@@ -115,6 +115,11 @@ class AccuracyConsoleExporter(AIPerfLoggerMixin):
 
         console.print()
         for table in build_tables_to_fit(console, tuple(columns), build_table):
+            # Restore the original Task spacing only when it leaves room for every value.
+            task_column = table.columns[0]
+            task_column.min_width = 30
+            if min_table_width(console, table) > console.width:
+                task_column.min_width = None
             console.print(table)
 
         self._maybe_warn_all_unparsed(console, overall, unparsed_overall)

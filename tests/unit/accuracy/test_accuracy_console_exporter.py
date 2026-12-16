@@ -13,6 +13,7 @@ from aiperf.common.models import MetricResult
 from aiperf.common.models.record_models import ProfileResults
 from aiperf.exporters.exporter_config import ExporterConfig
 from aiperf.plugin.enums import AccuracyBenchmarkType, EndpointType
+from tests.harness import fixed_console
 from tests.unit.conftest import make_benchmark_run
 
 
@@ -93,7 +94,7 @@ class TestAccuracyConsoleExporterExport:
             ]
         )
         buf = io.StringIO()
-        await exporter.export(Console(file=buf, width=width, highlight=False))
+        await exporter.export(fixed_console(width, file=buf, highlight=False))
 
         output = buf.getvalue()
         assert output.count("Accuracy Benchmark Results") == 1
@@ -102,6 +103,8 @@ class TestAccuracyConsoleExporterExport:
             assert output.count("algebra") > 1
         else:
             assert output.count("algebra") == 1
+            header = next(line for line in output.splitlines() if "Task" in line)
+            assert header.split("┃")[1] == f" {'Task':<30} "
         for label, numbers in (
             ("algebra", ("123456", "200000", "22222", "61.73%")),
             ("OVERALL", ("654321", "1000000", "33333", "65.43%")),

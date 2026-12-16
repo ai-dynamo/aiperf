@@ -18,15 +18,20 @@ from tests.harness import fixed_console
 
 
 @pytest.mark.parametrize(
-    "terminal_width",
+    ("is_terminal", "width", "expected_width"),
     [
-        param(60, id="narrow_60"),
-        param(80, id="default_80"),
-        param(140, id="wide_140"),
+        param(True, 60, 60, id="narrow_tty"),
+        param(True, 80, 80, id="default_tty"),
+        param(True, 140, 140, id="wide_tty"),
+        param(False, 80, 100, id="redirected_default"),
+        param(False, 140, 140, id="redirected_wide"),
     ],
 )  # fmt: skip
-async def test_print_post_benchmark_info_narrow_terminal_keeps_terminal_width(
-    system_controller: SystemController, terminal_width: int
+async def test_print_post_benchmark_info_respects_output_width(
+    system_controller: SystemController,
+    is_terminal: bool,
+    width: int,
+    expected_width: int,
 ) -> None:
     system_controller._profile_results = ProcessRecordsResult(
         results=ProfileResults(
@@ -56,7 +61,7 @@ async def test_print_post_benchmark_info_narrow_terminal_keeps_terminal_width(
     with (
         patch(
             "aiperf.controller.system_controller.Console",
-            return_value=fixed_console(terminal_width),
+            return_value=fixed_console(width, force_terminal=is_terminal),
         ),
         patch(
             "aiperf.controller.system_controller.ExporterManager",
@@ -67,4 +72,4 @@ async def test_print_post_benchmark_info_narrow_terminal_keeps_terminal_width(
 
     exporter_manager.export_console.assert_awaited_once()
     console = exporter_manager.export_console.await_args.kwargs["console"]
-    assert console.width == terminal_width
+    assert console.width == expected_width
