@@ -142,10 +142,10 @@ JSON Export: artifacts/Qwen_Qwen3-0.6B-chat-concurrency1/profile_export_aiperf.j
 ### Understanding Synthesis Parameters
 
 #### `--synthesis-speedup-ratio` (default: 1.0)
-Scale timestamps to simulate faster or slower request rates:
+Scale arrival timestamps and recorded inter-turn delays to simulate faster or slower replay:
 - `1.0`: No change, request times identical
-- `2.0`: 2x faster (timestamps halved)
-- `0.5`: 2x slower (timestamps doubled)
+- `2.0`: 2x faster (timestamps and delays halved)
+- `0.5`: 2x slower (timestamps and delays doubled)
 
 Example: Simulate 2x more concurrent load:
 ```bash

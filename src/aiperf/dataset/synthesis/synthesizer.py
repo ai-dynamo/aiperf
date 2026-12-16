@@ -114,6 +114,10 @@ class Synthesizer(AIPerfLoggerMixin):
                     timestamp / self.params.speedup_ratio
                 )
 
+            delay = trace.get("delay")
+            if delay is not None and self.params.speedup_ratio not in (0, 1):
+                synthetic_trace["delay"] = delay / self.params.speedup_ratio
+
             output_length = synthetic_trace.get("output_length")
             if output_length is not None:
                 scaled_output_length = int(
