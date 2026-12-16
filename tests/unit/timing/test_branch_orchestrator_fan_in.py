@@ -653,3 +653,34 @@ async def test_seed_snapshot_re_registers_all_multi_gate_memberships():
         orch._future_joins["corr-root"][2].outstanding["SPAWN_JOIN:root:0"].expected
         == 1
     )
+
+
+@pytest.mark.asyncio
+async def test_future_join_after_warmup_with_no_live_children():
+    """A finished in warmup. Only B's children can report back in profiling."""
+    from aiperf.timing.trajectory_source import ConversationState
+
+    cs = _mk_source(_fan_in_metadata())
+    _mk_start(cs)
+    issuer = _mk_issuer()
+    orch = BranchOrchestrator(conversation_source=cs, credit_issuer=issuer)
+    orch.seed_snapshot(
+        (
+            ConversationState(
+                conversation_id="root",
+                x_correlation_id="corr-root",
+                next_turn_index=1,
+                root_correlation_id="corr-root",
+            ),
+        )
+    )
+
+    for turn in (1, 2, 3):
+        assert not await orch.intercept(_mk_credit("root", "corr-root", turn))
+    assert await orch.intercept(_mk_credit("root", "corr-root", 4))
+    await orch.on_child_leaf_reached("corr-b1")
+    await orch.on_child_leaf_reached("corr-b2")
+    issuer.dispatch_join_turn.assert_not_called()
+    await orch.on_child_leaf_reached("corr-b3")
+    issuer.dispatch_join_turn.assert_awaited_once()
+    assert "corr-root" not in orch._active_joins
