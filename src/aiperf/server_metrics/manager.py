@@ -32,7 +32,10 @@ from aiperf.common.messages import (
     ServerMetricsStatusMessage,
     ServerMetricsWarmupBoundaryReadyMessage,
 )
-from aiperf.common.metric_utils import normalize_metrics_endpoint_url
+from aiperf.common.metric_utils import (
+    metrics_endpoint_key,
+    resolve_server_metrics_endpoints,
+)
 from aiperf.common.mixins import BaselineCollectorMixin
 from aiperf.common.models import (
     ErrorDetails,
@@ -204,24 +207,13 @@ class ServerMetricsManager(BaselineCollectorMixin, BaseComponentService):
         self._scrape_timeout = Environment.SERVER_METRICS.SCRAPE_TIMEOUT
         self._load_server_metrics_processors()
 
-        # Collect metrics from all endpoint URLs (for multi-URL load balancing)
-        self._server_metrics_endpoints: list[str] = []
-        for url in self.run.cfg.endpoint.urls:
-            normalized_url = normalize_metrics_endpoint_url(url)
-            if normalized_url not in self._server_metrics_endpoints:
-                self._server_metrics_endpoints.append(normalized_url)
+        self._server_metrics_endpoints = resolve_server_metrics_endpoints(
+            self.run.cfg.endpoint.urls, self.run.cfg.server_metrics.urls
+        )
         self.info(
-            f"Server Metrics: Discovered {len(self._server_metrics_endpoints)} "
+            f"Server Metrics: Configured {len(self._server_metrics_endpoints)} "
             f"endpoints: {[redact_url(u) for u in self._server_metrics_endpoints]}"
         )
-
-        # Add user-specified URLs if provided
-        user_urls = self.run.cfg.server_metrics.urls
-        if user_urls:
-            for url in user_urls:
-                normalized_url = normalize_metrics_endpoint_url(url)
-                if normalized_url not in self._server_metrics_endpoints:
-                    self._server_metrics_endpoints.append(normalized_url)
 
         # Use server metrics collection interval
         self._collection_interval = Environment.SERVER_METRICS.COLLECTION_INTERVAL
@@ -307,7 +299,7 @@ class ServerMetricsManager(BaselineCollectorMixin, BaseComponentService):
         await self._merge_discovered_endpoints()
         self._collectors.clear()
 
-        for endpoint_url in self._server_metrics_endpoints:
+        for endpoint_url, explicit in self._server_metrics_endpoints.items():
             self.debug(
                 lambda url=endpoint_url: (
                     f"Server Metrics: Testing reachability of {url}"
@@ -315,6 +307,7 @@ class ServerMetricsManager(BaselineCollectorMixin, BaseComponentService):
             )
             collector = ServerMetricsDataCollector(
                 endpoint_url=endpoint_url,
+                headers=self.run.cfg.server_metrics.headers if explicit else None,
                 collection_interval=self._collection_interval,
                 record_callback=self._on_server_metrics_records,
                 error_callback=self._on_server_metrics_error,
@@ -382,10 +375,15 @@ class ServerMetricsManager(BaselineCollectorMixin, BaseComponentService):
     async def _merge_discovered_endpoints(self) -> None:
         """Merge fully resolved Kubernetes-discovered URLs without duplicates."""
         discovered_urls = await self._run_metrics_discovery()
+        known_keys = {
+            metrics_endpoint_key(url) for url in self._server_metrics_endpoints
+        }
         added = 0
         for url in discovered_urls:
-            if url not in self._server_metrics_endpoints:
-                self._server_metrics_endpoints.append(url)
+            key = metrics_endpoint_key(url)
+            if key not in known_keys:
+                self._server_metrics_endpoints[url] = False
+                known_keys.add(key)
                 added += 1
         if added:
             self.info(f"Server Metrics: Auto-discovery added {added} endpoint(s)")
