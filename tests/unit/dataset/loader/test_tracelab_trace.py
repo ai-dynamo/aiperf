@@ -215,7 +215,13 @@ class TestSynthesizeHashIds:
         """
         rows = [
             make_row(round_index=0, input_tokens=256, prefix_tokens=0),
-            make_row(round_index=1, input_tokens=384, prefix_tokens=recorded_prefix),
+            make_row(
+                round_index=1,
+                submitted=2.0,
+                responded=3.0,
+                input_tokens=384,
+                prefix_tokens=recorded_prefix,
+            ),
         ]
         first, second = synthesize_hash_ids(rows, 64, HashIdMinter())
         assert second[:4] == first
@@ -225,7 +231,13 @@ class TestSynthesizeHashIds:
         """A retried request carries the same input, so it reuses every block."""
         rows = [
             make_row(round_index=0, input_tokens=256, prefix_tokens=0),
-            make_row(round_index=1, input_tokens=256, prefix_tokens=0),
+            make_row(
+                round_index=1,
+                submitted=2.0,
+                responded=3.0,
+                input_tokens=256,
+                prefix_tokens=0,
+            ),
         ]
         first, second = synthesize_hash_ids(rows, 64, HashIdMinter())
         assert second == first
@@ -248,9 +260,28 @@ class TestSynthesizeHashIds:
             make_row(round_index=0, input_tokens=256, prefix_tokens=0),
             make_row(
                 round_index=1,
+                submitted=2.0,
+                responded=3.0,
                 input_tokens=384,
                 prefix_tokens=0,
                 model="claude-haiku-4-5",
+            ),
+        ]
+        first, second = synthesize_hash_ids(rows, 64, HashIdMinter())
+        assert set(second).isdisjoint(first)
+
+    def test_larger_row_sent_before_the_previous_output_does_not_inherit_the_chain(
+        self,
+    ) -> None:
+        """An overlapping request to the same model cannot carry the previous output."""
+        rows = [
+            make_row(round_index=0, submitted=0.0, responded=5.0, input_tokens=256),
+            make_row(
+                round_index=1,
+                submitted=2.0,
+                responded=6.0,
+                input_tokens=384,
+                prefix_tokens=0,
             ),
         ]
         first, second = synthesize_hash_ids(rows, 64, HashIdMinter())

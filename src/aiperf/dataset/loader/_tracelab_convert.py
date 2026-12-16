@@ -150,8 +150,10 @@ def synthesize_hash_ids(
     treated as an append to the previous round's input, and the reused span is
     the larger of ``prefix_tokens`` and the previous round's
     ``input_tokens_total``. A session can interleave a side call to another
-    model; that round is not a continuation, so it keeps ``prefix_tokens``. Block ids keep the first ``reused // block_size``
-    ids from the previous round and mint fresh ids for the rest of the input.
+    model, or a request submitted before the previous round's last output; such
+    a round is not a continuation of the previous one, so it keeps
+    ``prefix_tokens``. Block ids keep the first ``reused // block_size`` ids
+    from the previous round and mint fresh ids for the rest of the input.
 
     ``hash_ids`` describes the request's ENTIRE input, not just its cached part,
     so the list is FLOOR(``input_tokens_total`` / ``block_size``) long: only
@@ -172,14 +174,28 @@ def synthesize_hash_ids(
     prev: list[int] = []
     prev_total: int | None = None
     prev_model: Any = None
+    prev_responded: float | None = None
     out: list[list[int]] = []
     for row in rows:
         total = max(int(row.get("input_tokens_total") or 0), 0)
         prefix = max(int(row.get("prefix_tokens") or 0), 0)
         model = row.get("model")
-        if prev_total is not None and prev_total <= total and model == prev_model:
+        submitted, api_time = round_timing(row)
+        # Only a request sent after the previous round's last output can carry that output.
+        follows = (
+            prev_responded is not None
+            and submitted is not None
+            and submitted >= prev_responded
+        )
+        if (
+            prev_total is not None
+            and prev_total <= total
+            and model == prev_model
+            and follows
+        ):
             prefix = max(prefix, prev_total)
         prev_total, prev_model = total, model
+        prev_responded = None if api_time is None else submitted + api_time
         # Never claim more prefix than the input actually holds.
         prefix = min(prefix, total)
         n_blocks = total // block_size
