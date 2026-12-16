@@ -143,7 +143,9 @@ class PhaseRunner(TaskManagerMixin):
         # Filtered trace size bounds the replay, while an explicit request
         # limit may stop it sooner. An omitted limit means the whole trace.
         metadata = conversation_source.dataset_metadata
+        scheduled_root_sessions = None
         if config.timing_mode == TimingMode.FIXED_SCHEDULE and metadata:
+            scheduled_root_sessions = len(metadata.scheduled_root_conversations)
             self._config = config.model_copy(
                 update={
                     "total_expected_requests": min(
@@ -223,7 +225,9 @@ class PhaseRunner(TaskManagerMixin):
             exception_handler=self._on_scheduled_task_failed
         )
         self._lifecycle = PhaseLifecycle(self._config, clock=self._credit_router.clock)
-        self._progress = PhaseProgressTracker(self._config)
+        self._progress = PhaseProgressTracker(
+            self._config, scheduled_root_sessions=scheduled_root_sessions
+        )
         self._stop_checker = StopConditionChecker(
             config=self._config,
             lifecycle=self._lifecycle,

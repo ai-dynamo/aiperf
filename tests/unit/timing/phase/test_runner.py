@@ -1257,6 +1257,9 @@ class TestFixedScheduleConfigCorrection:
         assert metadata.total_request_count == 3
         assert runner._config.total_expected_requests == expected_requests
         assert runner._config.expected_num_sessions == 2
+        stats = runner._progress.create_stats(runner._lifecycle)
+        assert stats.scheduled_root_sessions == 1
+        assert stats.sent_sessions == 0
 
     async def test_fixed_schedule_last_root_send_preserves_pending_child_turn(
         self,
@@ -1332,6 +1335,10 @@ class TestFixedScheduleConfigCorrection:
         )
         assert metadata.total_request_count == 2
         assert runner._config.total_expected_requests == expected
+        assert (
+            runner._progress.create_stats(runner._lifecycle).scheduled_root_sessions
+            == 2
+        )
         counter = runner._progress.counter
         first = TurnToSend(
             conversation_id="shared",

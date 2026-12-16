@@ -732,6 +732,11 @@ class DatasetMetadata(AIPerfBaseModel):
         return self.total_turn_count / len(self.conversations)
 
     @cached_property
+    def scheduled_root_conversations(self) -> list[ConversationMetadata]:
+        """Root conversations with a first turn for fixed-schedule replay."""
+        return [c for c in self.conversations if c.is_root and c.turns]
+
+    @cached_property
     def sampleable_conversation_ids(self) -> list[str]:
         """Conversations the dataset sampler draws sessions from.
 
