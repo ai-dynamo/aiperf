@@ -73,6 +73,30 @@ def test_arbitrary_extra_body_fields_remain_supported(loader):
     assert len(loader(inline_records=[record]).load_dataset()) == 1
 
 
+@pytest.mark.parametrize("loader", [SingleTurnDatasetLoader, MultiTurnDatasetLoader])
+@pytest.mark.parametrize("unknown_field", [None, "messages", "typo"])
+def test_authored_raw_chat_fields_preserve_payload_and_validate_siblings(
+    tmp_path: Path, loader: type[BaseFileLoader], unknown_field: str | None
+) -> None:
+    messages = [{"role": "user", "content": "hello", "vendor": {"arbitrary": 1}}]
+    tools = [{"type": "function", "function": {"name": "lookup", "vendor": True}}]
+    turn = {"raw_messages": messages, "raw_tools": tools}
+    if unknown_field is not None:
+        turn[unknown_field] = messages
+    record = {"turns": [turn]} if loader is MultiTurnDatasetLoader else turn
+    path = tmp_path / "raw-chat.jsonl"
+    path.write_bytes(b"\n" + orjson.dumps(record) + b"\n")
+    reader = loader(filename=path)
+    if unknown_field is not None:
+        with pytest.raises(ValueError, match=f"line 2.*{unknown_field}"):
+            reader.load_dataset()
+        return
+    conversations = reader.convert_to_conversations(reader.load_dataset())
+    assert len(conversations) == 1
+    assert conversations[0].turns[0].raw_messages == messages
+    assert conversations[0].turns[0].raw_tools == tools
+
+
 @pytest.mark.parametrize(
     "format",
     [
