@@ -18,8 +18,14 @@ from aiperf.common.models import Conversation, Turn
 from aiperf.dataset.dataset_manager import DatasetManager
 from aiperf.dataset.loader import accuracy_dataset_loader
 from aiperf.dataset.loader.accuracy_dataset_loader import AccuracyDatasetLoader
+from aiperf.endpoints.openai_completions import CompletionsEndpoint
 from aiperf.plugin.enums import AccuracyBenchmarkType, EndpointType
 from tests.unit.conftest import make_benchmark_run
+from tests.unit.endpoints.conftest import (
+    create_endpoint_with_mock_transport,
+    create_model_endpoint,
+    create_request_info,
+)
 
 
 def _make_run(system_prompt: str | None = None):
@@ -273,6 +279,25 @@ class TestAccuracyDatasetLoaderSystemPrompt:
 
         turn = conversations[0].turns[0]
         assert turn.texts[0].contents[0] == "Answer concisely.\n\nWhat is 2+2?"
+
+    def test_loaded_turn_formats_on_completions_endpoint(self) -> None:
+        """The turn also carries raw_messages, which completions must not reject."""
+        loader = AccuracyDatasetLoader(run=_make_run(system_prompt="Answer concisely."))
+        conversations = loader._convert_to_conversations(
+            [_make_problem(prompt="What is 2+2?")]
+        )
+        model_endpoint = create_model_endpoint(EndpointType.COMPLETIONS)
+        endpoint = create_endpoint_with_mock_transport(
+            CompletionsEndpoint, model_endpoint
+        )
+
+        payload = endpoint.format_payload(
+            create_request_info(
+                model_endpoint=model_endpoint, turns=conversations[0].turns
+            )
+        )
+
+        assert payload["prompt"] == "Answer concisely.\n\nWhat is 2+2?"
 
     def test_system_prompt_also_in_raw_messages_for_chat(self) -> None:
         """system_prompt is the first raw_message so the chat endpoint also receives it."""
