@@ -32,8 +32,9 @@ class AccuracyRecordProcessor(AIPerfLifecycleMixin):
     Receives ground-truth answers via on_dataset_configured (called by
     RecordProcessorService when DatasetConfiguredNotification arrives) and
     grades each response against the corresponding ground truth. Maps each
-    response to its problem via session_num % len(_ground_truths), supporting
-    both single-pass and multi-pass runs.
+    response to its problem via ``conversation_id``, the conversation whose
+    prompt was sent. ``session_num`` cannot be used for this: it restarts at 0
+    in every phase while the dataset sampler carries on across phases.
     """
 
     def __init__(
@@ -63,8 +64,8 @@ class AccuracyRecordProcessor(AIPerfLifecycleMixin):
 
         self._grader_name = grader_name
         self._verbose = acc_cfg.verbose
-        self._ground_truths: list[str] | None = None
-        self._tasks: list[str] | None = None
+        # conversation_id -> (ground_truth, task)
+        self._problems: dict[str, tuple[str, str | None]] | None = None
 
     @on_stop
     async def _close_grader(self) -> None:
@@ -78,51 +79,46 @@ class AccuracyRecordProcessor(AIPerfLifecycleMixin):
         """Receive ground-truth answers from the DatasetConfiguredNotification.
 
         Called by RecordProcessorService before any records are processed.
-        Builds the ordered list of ground-truth answers from ConversationMetadata
-        so that process_record can grade without re-loading the benchmark.
+        Indexes the ground-truth answer and task of each graded conversation by
+        conversation_id so that process_record can grade without re-loading the
+        benchmark.
         """
-        # Build ground-truth and task lists from the SAME graded conversations so
-        # they stay index-aligned. Filtering tasks independently (dropping the
-        # label-less ones) would shift the modulo and mismap records to the wrong
-        # task whenever only some conversations carry an accuracy_task label. A
-        # graded conversation with no task label keeps a None entry here.
-        graded = [
-            c for c in metadata.conversations if c.accuracy_ground_truth is not None
-        ]
-        self._ground_truths = [c.accuracy_ground_truth for c in graded]
-        self._tasks = [c.accuracy_task for c in graded]
+        self._problems = {
+            c.conversation_id: (c.accuracy_ground_truth, c.accuracy_task)
+            for c in metadata.conversations
+            if c.accuracy_ground_truth is not None
+        }
 
     async def process_record(
         self, record: ParsedResponseRecord, metadata: MetricRecordMetadata
     ) -> AccuracyRecordsData:
         """Grade a single response against its corresponding benchmark problem.
 
-        Maps ``metadata.session_num % len(_ground_truths)`` to the ground-truth
-        answer, runs the configured grader, and returns a typed
-        ``AccuracyRecordsData`` that flows on the dedicated ``accuracy`` channel.
+        Looks up the ground-truth answer by ``metadata.conversation_id``, runs
+        the configured grader, and returns a typed ``AccuracyRecordsData`` that
+        flows on the dedicated ``accuracy`` channel.
 
         Raises:
-            RuntimeError: if on_dataset_configured was not called before processing.
+            RuntimeError: if on_dataset_configured was not called before
+                processing, or the conversation has no ground truth.
         """
-        if not self._ground_truths:
+        if not self._problems:
             raise RuntimeError(
                 "AccuracyRecordProcessor: dataset not configured; "
                 "on_dataset_configured must be called before process_record"
             )
 
-        ground_truth = self._ground_truths[
-            metadata.session_num % len(self._ground_truths)
-        ]
+        problem = self._problems.get(metadata.conversation_id)
+        if problem is None:
+            raise RuntimeError(
+                "AccuracyRecordProcessor: no ground truth for conversation_id "
+                f"{metadata.conversation_id!r} (session_num={metadata.session_num})"
+            )
+        ground_truth, task = problem
         model_output, model_thinking = self._extract_output_and_thinking(record)
         response_text = model_output
 
         result: GradingResult = await self.grader.grade(response_text, ground_truth)
-
-        task = (
-            self._tasks[metadata.session_num % len(self._tasks)]
-            if self._tasks
-            else None
-        )
 
         self._log_grading_detail(metadata.session_num, response_text, result)
 
