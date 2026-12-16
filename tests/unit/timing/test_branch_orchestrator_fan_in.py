@@ -655,22 +655,42 @@ async def test_seed_snapshot_re_registers_all_multi_gate_memberships():
 
 
 @pytest.mark.asyncio
-async def test_future_join_after_warmup_with_no_live_children() -> None:
-    """A finished in warmup. Only B's children can report back in profiling."""
+@pytest.mark.parametrize("live_child", [False, True])
+async def test_future_join_after_warmup(live_child: bool) -> None:
+    """A finishes on either side of the handoff, before B spawns."""
     cs = _mk_source(_fan_in_metadata())
     _mk_start(cs)
     issuer = _mk_issuer()
     orch = BranchOrchestrator(conversation_source=cs, credit_issuer=issuer)
-    orch.seed_snapshot(
-        (
+    states = [
+        ConversationState(
+            conversation_id="root",
+            x_correlation_id="corr-root",
+            next_turn_index=1,
+            root_correlation_id="corr-root",
+        ),
+    ]
+    if live_child:
+        states.append(
             ConversationState(
-                conversation_id="root",
-                x_correlation_id="corr-root",
-                next_turn_index=1,
+                conversation_id="a1",
+                x_correlation_id="corr-a1",
+                next_turn_index=0,
+                agent_depth=1,
+                parent_correlation_id="corr-root",
                 root_correlation_id="corr-root",
-            ),
+                branch_id="root:0:A",
+                join_target_turn_index=5,
+                branch_mode=ConversationBranchMode.SPAWN,
+            )
         )
-    )
+    orch.seed_snapshot(states)
+    if live_child:
+        await orch.on_child_leaf_reached("corr-a1")
+        pending = orch._future_joins["corr-root"][5]
+        assert pending.outstanding["SPAWN_JOIN:root:0:A"].is_done
+        assert not pending.outstanding["SPAWN_JOIN:root:2:B"].registered
+        assert not pending.is_satisfied
 
     for turn in (1, 2, 3):
         assert not await orch.intercept(_mk_credit("root", "corr-root", turn))
