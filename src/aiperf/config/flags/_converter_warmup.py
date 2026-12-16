@@ -130,13 +130,63 @@ def _warmup_ramps(w: dict[str, Any], cli: CLIConfig, s: set[str]) -> None:
         w["rate_ramp"] = {"duration": rr}
 
 
-def build_warmup(cli: CLIConfig, *, base_warmup: bool = False) -> dict[str, Any] | None:
+def clamp_prefill_to_request_cap(prefill: Any, cap: int, sweep_type: str) -> Any:
+    """Clamp a prefill concurrency (int, sweep list, or None) to a request cap.
+
+    A zip sweep pairs list values by position, so its length is kept. A grid
+    sweep drops values that the clamp made equal, and a single survivor becomes
+    a plain int so it is not left as a sweep axis.
+    """
+    if prefill is None:
+        return None
+    if isinstance(prefill, int):
+        return min(prefill, cap)
+    clamped = [min(value, cap) for value in prefill]
+    if sweep_type == "zip":
+        return clamped
+    unique = list(dict.fromkeys(clamped))
+    return unique[0] if len(unique) == 1 else unique
+
+
+def _warmup_concurrency_caps(
+    w: dict[str, Any],
+    cli: CLIConfig,
+    s: set[str],
+    *,
+    base_warmup: bool,
+    sweep_type: str,
+) -> None:
+    if "warmup_request_concurrency" in s:
+        w["request_concurrency"] = cli.warmup_request_concurrency
+    elif not base_warmup and "request_concurrency" in s:
+        # --request-concurrency targets profiling. Under a YAML-declared warmup
+        # the phase's own cap must survive the override.
+        w["request_concurrency"] = cli.request_concurrency
+    if "warmup_prefill_concurrency" in s:
+        w["prefill_concurrency"] = cli.warmup_prefill_concurrency
+    elif "prefill_concurrency" in s:
+        # The mirrored profiling prefill cap must not exceed the warmup's own
+        # request cap, or the synthesized phase fails validation for flags the
+        # user never paired.
+        prefill = cli.prefill_concurrency
+        request_cap = w.get("request_concurrency")
+        if request_cap is not None:
+            prefill = clamp_prefill_to_request_cap(prefill, request_cap, sweep_type)
+        w["prefill_concurrency"] = prefill
+
+
+def build_warmup(
+    cli: CLIConfig, *, base_warmup: bool = False, sweep_type: str | None = None
+) -> dict[str, Any] | None:
     """Build a warmup phase dict from CLIConfig, or return None.
 
     The warmup phase is only emitted when the caller explicitly set one of the
     "trigger" fields (warmup_request_count / warmup_num_sessions /
     warmup_duration) on CLIConfig. Other warmup_* fields without a
     trigger are intentionally ignored.
+
+    ``sweep_type`` is the type of the sweep the config file declares, which the
+    CLI's list values join. None falls back to ``--sweep-type``.
 
     Example::
 
@@ -180,10 +230,13 @@ def build_warmup(cli: CLIConfig, *, base_warmup: bool = False) -> dict[str, Any]
         _warmup_pattern_type(w, cli, s)
     _warmup_ramps(w, cli, s)
     _apply_agentic_replay_fields(w, cli)
-    if "warmup_prefill_concurrency" in s:
-        w["prefill_concurrency"] = cli.warmup_prefill_concurrency
-    elif "prefill_concurrency" in s:
-        w["prefill_concurrency"] = cli.prefill_concurrency
+    _warmup_concurrency_caps(
+        w,
+        cli,
+        s,
+        base_warmup=base_warmup,
+        sweep_type=sweep_type or cli.sweep_type,
+    )
     if cli.warmup_grace_period is not None:
         # grace_period is a duration-phase concept (a tail on top of ``duration``);
         # PhaseConfig rejects it without ``duration`` set. Raise a targeted error
