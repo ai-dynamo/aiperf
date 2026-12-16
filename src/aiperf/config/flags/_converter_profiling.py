@@ -5,9 +5,7 @@
 
 from __future__ import annotations
 
-import gzip
 import math
-import zlib
 from typing import TYPE_CHECKING, Any
 
 from aiperf.common.aiperf_logger import AIPerfLogger
@@ -57,6 +55,7 @@ _PROF_FIELD_ROUTES: tuple[tuple[str, str], ...] = (
     ("grace_period", "benchmark_grace_period"),
     ("concurrency", "concurrency"),
     ("prefill_concurrency", "prefill_concurrency"),
+    ("request_concurrency", "request_concurrency"),
     ("requests", "request_count"),
     ("sessions", "conversation_num"),
     ("users", "num_users"),
@@ -91,6 +90,7 @@ _AGENTIC_REPLAY_ROUTES: tuple[str, ...] = (
     "failed_request_threshold",
     "trajectory_start_min_ratio",
     "trajectory_start_max_ratio",
+    "trajectory_start_weighting",
     "burst_phase_starts",
     "system_idle_gap_cap_seconds",
     "agentic_cache_warmup_duration",
@@ -119,6 +119,31 @@ def _apply_agentic_replay_fields(phase: dict[str, Any], cli: CLIConfig) -> None:
         and cli.warmup_grace_period is not None
     ):
         phase["agentic_warmup_grace_period"] = cli.warmup_grace_period
+
+
+def scenario_is_agentic(scenario: str | None) -> bool:
+    """Whether ``scenario`` locks AGENTIC_REPLAY, the only mode that synthesizes the agentic warmup."""
+    if scenario is None:
+        return False
+    from aiperf.common.scenario.registry import get_scenario
+    from aiperf.plugin.enums import TimingMode
+
+    return get_scenario(scenario).timing_mode == TimingMode.AGENTIC_REPLAY
+
+
+def _apply_agentic_warmup_request_concurrency(
+    phase: dict[str, Any], cli: CLIConfig, scenario: str | None
+) -> None:
+    """Route --warmup-request-concurrency onto the profiling phase under agentic replay.
+
+    The auto-synthesized agentic warmup is not a user-declared warmup phase, so
+    the flag would otherwise only reach _converter_warmup's skipped phase. The
+    profiling phase carries it into _build_agentic_warmup_config.
+    """
+    if "warmup_request_concurrency" in cli.model_fields_set and scenario_is_agentic(
+        scenario
+    ):
+        phase["agentic_warmup_request_concurrency"] = cli.warmup_request_concurrency
 
 
 _RATE_SHAPE_SEARCH_FIELDS: frozenset[str] = frozenset(
@@ -745,7 +770,6 @@ def _apply_dataset_aware_autodefaults(prof: dict[str, Any], cli: CLIConfig) -> N
     """Apply dataset-sensitive CLI defaults for trace/fixed/dag datasets."""
 
     from aiperf.config.dataset.remote_ref import RemoteRef
-    from aiperf.config.phases import PhaseType
 
     if (
         prof.get("agentic_replay_lifecycle", cli.agentic_replay_lifecycle)
@@ -763,40 +787,10 @@ def _apply_dataset_aware_autodefaults(prof: dict[str, Any], cli: CLIConfig) -> N
 
     _maybe_auto_promote_trace(prof, cli, file_path)
 
-    # fixed_schedule autodefault: dataset entry count -> requests.
-    #
-    # Skipped for formats whose record count is not a line count.
-    # ``_count_dataset_records`` counts non-blank lines for a non-JSONL file, so
-    # a weka trace -- one JSON object per ``.json`` file, holding N requests --
-    # yields the file's line count: the same 3-request trace resolves to 1
-    # minified, 59 pretty-printed, and None as a directory. That number is not
-    # merely cosmetic; the resolved config is exported into
-    # ``profile_export_aiperf.json``, so the artifact would claim a bound the
-    # run never had. ``PhaseRunner`` overrides the real total from
-    # ``metadata.total_turn_count`` for fixed schedule anyway, so leaving it
-    # unset is both honest and sufficient.
-    if (
-        prof["type"] == PhaseType.FIXED_SCHEDULE
-        and "requests" not in prof
-        and file_path is not None
-        and not _line_count_misreports_records(cli.custom_dataset_type)
-    ):
-        records = _count_dataset_records(file_path)
-        if records > 0:
-            prof["requests"] = records
-
+    # Fixed-schedule replay resolves its size from loaded metadata. File line
+    # counts are not request limits: a record can contain multiple turns, and
+    # CSV headers, malformed rows and timestamp windows change the loaded size.
     _maybe_set_dag_root_sessions(prof, cli, file_path)
-
-
-def _line_count_misreports_records(dataset_type: object) -> bool:
-    """Whether counting lines would misreport this format's record count.
-
-    A weka trace nests its requests inside a single JSON object per file, so a
-    line count measures formatting, not workload.
-    """
-    from aiperf.plugin.enums import CustomDatasetType
-
-    return str(dataset_type) == str(CustomDatasetType.WEKA_TRACE)
 
 
 def _reject_remote_dag_without_stop_condition(
@@ -864,43 +858,6 @@ def _trace_carries_timing(dataset_type: object, file_path: object) -> bool:
     return first_record_has_timestamp(file_path)
 
 
-def _count_dataset_records(file_path: object) -> int:
-    """Count records across JSONL, Parquet, or Arrow IPC input."""
-    from pathlib import Path
-
-    from aiperf.common.record_files import count_parquet_rows, is_parquet_input
-    from aiperf.common.utils import open_text_maybe_gzip
-
-    path = Path(file_path)
-    try:
-        if is_parquet_input(path):
-            try:
-                return count_parquet_rows(path)
-            except ValueError:
-                return 0
-        if path.is_dir():
-            total = 0
-            for jsonl in path.rglob("*.jsonl"):
-                with open(jsonl, encoding="utf-8") as f:
-                    total += sum(1 for line in f if line.strip())
-            return total
-        if path.suffix.lower() in {".arrow", ".ipc"} and path.is_file():
-            from aiperf.dataset.loader.baseten_trace import (
-                count_baseten_records,
-            )
-
-            return count_baseten_records(str(path))
-        if path.is_file():
-            with open_text_maybe_gzip(path) as f:
-                return sum(1 for line in f if line.strip())
-    except (EOFError, gzip.BadGzipFile, zlib.error) as e:
-        _logger.warning(f"Truncated or corrupt gzip in '{file_path}': {e}")
-        return 0
-    except (OSError, UnicodeDecodeError):
-        return 0
-    return 0
-
-
 def build_profiling(cli: CLIConfig) -> dict[str, Any]:
     """Produce the canonical profiling-phase dict from ``cli``."""
     from aiperf.config.phases import PhaseType
@@ -918,6 +875,7 @@ def build_profiling(cli: CLIConfig) -> dict[str, Any]:
 
     _apply_profiling_ramps(prof, cli)
     _apply_agentic_replay_fields(prof, cli)
+    _apply_agentic_warmup_request_concurrency(prof, cli, cli.scenario)
     _apply_profiling_rate_series(prof, cli)
 
     search_dims = _search_space_dimensions(cli)

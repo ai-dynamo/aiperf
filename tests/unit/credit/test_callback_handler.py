@@ -10,11 +10,17 @@ import time
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
+from msgspec.structs import replace as struct_replace
 from pytest import param
 
 from aiperf.common.enums import CreditPhase
 from aiperf.credit.callback_handler import CreditCallbackHandler
-from aiperf.credit.messages import CreditReturn, FirstToken, TransportDispatched
+from aiperf.credit.messages import (
+    CreditReturn,
+    FirstToken,
+    StreamingContent,
+    TransportDispatched,
+)
 from aiperf.credit.structs import Credit
 
 # =============================================================================
@@ -28,6 +34,7 @@ def mock_concurrency():
     mock = MagicMock()
     mock.release_session_slot = MagicMock()
     mock.release_prefill_slot = MagicMock()
+    mock.release_request_slot = MagicMock()
     return mock
 
 
@@ -737,6 +744,43 @@ class TestPhaseRegistration:
 class TestCreditReturnBasicFlow:
     """Tests for basic credit return handling."""
 
+    @pytest.mark.parametrize("complete", [False, True])
+    async def test_streaming_content_only_updates_active_matching_phase(
+        self,
+        registered_handler: CreditCallbackHandler,
+        mock_progress: MagicMock,
+        mock_lifecycle: MagicMock,
+        mock_concurrency: MagicMock,
+        complete: bool,
+    ) -> None:
+        mock_lifecycle.is_complete = complete
+        for phase, index in ((CreditPhase.WARMUP, None), (CreditPhase.PROFILING, 99)):
+            await registered_handler.on_streaming_content(
+                StreamingContent(
+                    phase=phase,
+                    phase_index=index,
+                    timestamp_ns=123,
+                )
+            )
+        mock_progress.observe_streaming_content.assert_not_called()
+
+        await registered_handler.on_streaming_content(
+            StreamingContent(
+                phase=CreditPhase.PROFILING,
+                phase_index=None,
+                timestamp_ns=123,
+            )
+        )
+
+        if complete:
+            mock_progress.observe_streaming_content.assert_not_called()
+        else:
+            mock_progress.observe_streaming_content.assert_called_once_with(123)
+        mock_progress.increment_returned.assert_not_called()
+        mock_progress.increment_prefill_released.assert_not_called()
+        mock_concurrency.release_session_slot.assert_not_called()
+        mock_concurrency.release_prefill_slot.assert_not_called()
+
     async def test_on_credit_return_increments_returned_count(
         self, registered_handler, mock_progress
     ):
@@ -886,6 +930,32 @@ class TestCreditReturnTTFTHandling:
 
         mock_progress.increment_prefill_released.assert_not_called()
         mock_concurrency.release_prefill_slot.assert_not_called()
+
+
+class TestCreditReturnRequestSlot:
+    """The request slot is released once per wire request, never for no_request."""
+
+    async def test_on_credit_return_releases_request_slot_once(
+        self, registered_handler, mock_concurrency
+    ):
+        await registered_handler.on_credit_return(
+            "worker-1", make_credit_return(make_credit())
+        )
+
+        mock_concurrency.release_request_slot.assert_called_once_with(
+            CreditPhase.PROFILING
+        )
+
+    async def test_on_credit_return_no_request_credit_releases_no_request_slot(
+        self, registered_handler, mock_concurrency
+    ):
+        credit = struct_replace(make_credit(), no_request=True)
+
+        await registered_handler.on_credit_return(
+            "worker-1", make_credit_return(credit)
+        )
+
+        mock_concurrency.release_request_slot.assert_not_called()
 
 
 # =============================================================================

@@ -5,6 +5,7 @@ from pathlib import Path
 from unittest.mock import MagicMock
 
 import pytest
+from pytest import param
 
 from aiperf.common.hash_id_random_generator import HashIdRandomGenerator
 from aiperf.dataset.loader.weka_trace import WekaTraceLoader
@@ -38,6 +39,37 @@ def _stub_prompt_generator_for_reconstructor(loader) -> None:
 
 def test_can_load_single_weka_file():
     assert WekaTraceLoader.can_load(filename=FIXTURES / "simple.json") is True
+
+
+@pytest.mark.parametrize(
+    ("cpus", "workers", "single_trace"),
+    [
+        param(1, 0, False, id="auto-one-cpu"),
+        param(2, 0, False, id="auto-two-cpus"),
+        param(8, 1, False, id="explicit-serial"),
+        param(8, 8, True, id="one-trace"),
+    ],
+)  # fmt: skip
+def test_one_effective_worker_reconstructs_without_a_process_pool(
+    monkeypatch: pytest.MonkeyPatch, cpus: int, workers: int, single_trace: bool
+) -> None:
+    from aiperf.common.environment import Environment
+
+    monkeypatch.setattr(Environment.DATASET, "WEKA_PARALLEL_WORKERS", workers)
+    monkeypatch.setattr(Environment.DATASET, "WEKA_PARALLEL_THRESHOLD", 1)
+    monkeypatch.setattr("aiperf.dataset.loader.weka_trace.os.cpu_count", lambda: cpus)
+    filename = FIXTURES / "simple.json" if single_trace else FIXTURES
+    loader = WekaTraceLoader(filename=str(filename), run=_mk_user_config())
+    _stub_prompt_generator_for_reconstructor(loader)
+    parallel = MagicMock(side_effect=AssertionError("unnecessary worker pool"))
+    monkeypatch.setattr(loader, "_reconstruct_parallel", parallel)
+
+    data = loader.load_dataset()
+    conversations = loader.convert_to_conversations(data)
+
+    parallel.assert_not_called()
+    assert set(data).issubset({conv.session_id for conv in conversations})
+    assert any(conv.turns for conv in conversations)
 
 
 def test_can_load_detects_directory():
