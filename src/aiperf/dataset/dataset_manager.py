@@ -7,6 +7,7 @@ import contextlib
 import gc
 import tempfile
 import time
+from collections.abc import Sequence
 from io import BytesIO
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -45,12 +46,16 @@ from aiperf.common.messages import (
 from aiperf.common.mixins import ReplyClientMixin
 from aiperf.common.models import (
     Conversation,
+    ConversationMetadata,
     DatasetClientMetadata,
     DatasetMetadata,
     InputsFile,
     ModelEndpointInfo,
     SessionPayloads,
     Turn,
+)
+from aiperf.common.models.dataset_models import (
+    validate_fixed_schedule_conversation_timing,
 )
 from aiperf.common.tokenizer import Tokenizer
 from aiperf.config.artifacts import OutputDefaults
@@ -857,6 +862,24 @@ class DatasetManager(ReplyClientMixin, BaseComponentService):
             "multi_turn / dag_jsonl)."
         )
 
+    def _validate_loaded_fixed_schedule_timing(
+        self,
+        conversations: Sequence[Conversation | ConversationMetadata],
+    ) -> None:
+        """Reject untimed turns on root conversations under fixed-schedule phases.
+
+        Complements config-time ``TimingResolver._validate_fixed_schedule_timing``
+        (which only probes the first record): once all conversations are loaded or
+        restored from cache, this validates every non-virtual turn of every root
+        conversation so untimed later turns cannot fall through to immediate
+        dispatch.
+        """
+        if not any(p.type == PhaseType.FIXED_SCHEDULE for p in self.run.cfg.phases):
+            return
+
+        for conv in conversations:
+            validate_fixed_schedule_conversation_timing(conv)
+
     def _select_mmap_format(self, conversations: list[Conversation]) -> MemoryMapFormat:
         """Pick the dataset mmap format and refuse PAYLOAD_BYTES for body-mutators.
 
@@ -970,7 +993,7 @@ class DatasetManager(ReplyClientMixin, BaseComponentService):
 
         manifest = hit.manifest
         try:
-            self.dataset_metadata = DatasetMetadata.model_validate_json(
+            dataset_metadata = DatasetMetadata.model_validate_json(
                 manifest.dataset_metadata_json
             )
         except Exception as e:
@@ -987,6 +1010,16 @@ class DatasetManager(ReplyClientMixin, BaseComponentService):
                 with contextlib.suppress(Exception):
                     mmap_cache.invalidate(self._cache_key_for_run)
             return
+
+        try:
+            self._validate_loaded_fixed_schedule_timing(dataset_metadata.conversations)
+        except Exception:
+            with contextlib.suppress(OSError):
+                run_data_path.unlink(missing_ok=True)
+                run_index_path.unlink(missing_ok=True)
+            raise
+
+        self.dataset_metadata = dataset_metadata
 
         self._default_context_mode = self.dataset_metadata.default_context_mode
         self._all_turns_source_loaded_payloads = (
@@ -1155,6 +1188,8 @@ class DatasetManager(ReplyClientMixin, BaseComponentService):
                 for turn in conv.turns
             )
         )
+
+        self._validate_loaded_fixed_schedule_timing(conversations)
 
         await self._prepare_conversation_payloads(conversations)
 
