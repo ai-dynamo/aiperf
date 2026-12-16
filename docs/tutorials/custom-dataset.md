@@ -293,7 +293,7 @@ The `random_pool` dataset type rejects `audio_duration_seconds` as an unknown ro
 
 ### Multiple Messages and Tool Calling in One Request
 
-To send several messages of different roles in one request (for example a system prompt plus a user message), author them as a `raw_messages` array in OpenAI chat format. AIPerf sends the array verbatim as the request's `messages`. On that row, the `text`, `image`, `audio`, and `video` fields are not used. Tool definitions go in a `raw_tools` array on the same row and are sent as the request's `tools`:
+To send several messages of different roles in one request (for example a system prompt plus a user message), author them as a `raw_messages` array in OpenAI chat format. AIPerf sends the array verbatim as the request's `messages`. On that row, the `text`, `image`, `audio`, and `video` fields must not be set. Tool definitions go in a `raw_tools` array on the same row and are sent as the request's `tools`:
 
 <!-- aiperf-run-vllm-default-openai-endpoint-server -->
 ```bash
