@@ -211,6 +211,8 @@ navigation:
         path: ../pages-dev/tutorials/baseten-trace.md
       - page: Conversation DAG Benchmarks
         path: ../pages-dev/benchmark-modes/dag.md
+      - page: Trajectory Start Weighting
+        path: ../pages-dev/benchmark-modes/trajectory-start-weighting.md
   - section: Kubernetes
     collapsed: true
     contents:
