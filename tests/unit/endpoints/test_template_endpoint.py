@@ -454,33 +454,41 @@ class TestTemplateEndpointParseResponse:
 
         assert parsed is None
 
-    def test_parse_response_sse_done_sentinel_returns_none(
-        self, endpoint: TemplateEndpoint
+    @pytest.mark.parametrize(
+        "response",
+        [
+            pytest.param(SSEMessage.parse("data: [DONE]", perf_ns=1), id="sse"),
+            pytest.param(
+                AwsEventStreamMessage(
+                    perf_ns=1, line="[DONE]", raw_line=b"data: [DONE]"
+                ),
+                id="aws_eventstream",
+            ),
+        ],
+    )  # fmt: skip
+    def test_parse_response_stream_done_terminator_returns_none(
+        self, endpoint: TemplateEndpoint, response: SSEMessage | AwsEventStreamMessage
     ) -> None:
-        """The SSE ``data: [DONE]`` terminator is not generated text."""
-        response = SSEMessage.parse("data: [DONE]", perf_ns=1)
-
+        """The ``[DONE]`` terminator of a stream is not generated text."""
         assert endpoint.parse_response(response) is None
 
-    def test_parse_response_aws_eventstream_done_sentinel_returns_none(
-        self, endpoint: TemplateEndpoint
+    @pytest.mark.parametrize(
+        "response",
+        [
+            pytest.param(SSEMessage.parse("data: Hello", perf_ns=1), id="sse"),
+            pytest.param(
+                AwsEventStreamMessage(perf_ns=1, line="Hello", raw_line=b"Hello"),
+                id="aws_eventstream",
+            ),
+        ],
+    )  # fmt: skip
+    def test_parse_response_stream_plain_text_falls_back_to_text(
+        self, endpoint: TemplateEndpoint, response: SSEMessage | AwsEventStreamMessage
     ) -> None:
-        """SageMaker streaming carries the same terminator in an AWS eventstream line."""
-        response = AwsEventStreamMessage(
-            perf_ns=1, line="[DONE]", raw_line=b"data: [DONE]"
-        )
-
-        assert endpoint.parse_response(response) is None
-
-    def test_parse_response_sse_plain_text_falls_back_to_text(
-        self, endpoint: TemplateEndpoint
-    ) -> None:
-        """Non-JSON SSE data other than the terminator is still returned as text."""
-        response = SSEMessage.parse("data: Hello", perf_ns=1)
+        """Other non-JSON stream data is still returned as text."""
         parsed = endpoint.parse_response(response)
-
         assert parsed is not None
-        assert parsed.data.text == "Hello"
+        assert parsed.data == TextResponseData(text="Hello")
 
     def test_parse_response_non_sse_done_text_is_kept(
         self, endpoint: TemplateEndpoint
