@@ -242,12 +242,33 @@ class TestSynthesizeHashIds:
         first, second = synthesize_hash_ids(rows, 64, HashIdMinter())
         assert second == first
 
-    def test_growth_after_compaction_reuses_the_compacted_chain(self) -> None:
+    @pytest.mark.parametrize(
+        "recorded_prefix",
+        [
+            param(0, id="provider_cache_miss"),
+            param(320, id="recorded_above_compacted_size"),
+        ],
+    )  # fmt: skip
+    def test_growth_after_compaction_reuses_the_compacted_chain(
+        self, recorded_prefix: int
+    ) -> None:
         """After a compaction, growth continues from the compacted input."""
         rows = [
             make_row(round_index=0, input_tokens=640, prefix_tokens=0),
-            make_row(round_index=1, input_tokens=256, prefix_tokens=128),
-            make_row(round_index=2, input_tokens=384, prefix_tokens=320),
+            make_row(
+                round_index=1,
+                submitted=2.0,
+                responded=3.0,
+                input_tokens=256,
+                prefix_tokens=128,
+            ),
+            make_row(
+                round_index=2,
+                submitted=4.0,
+                responded=5.0,
+                input_tokens=384,
+                prefix_tokens=recorded_prefix,
+            ),
         ]
         chains = synthesize_hash_ids(rows, 64, HashIdMinter())
         assert chains[2][:4] == chains[1]
