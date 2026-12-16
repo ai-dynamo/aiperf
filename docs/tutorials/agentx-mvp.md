@@ -1039,6 +1039,9 @@ the percentiles more data to stabilize on.
   the other AIPerf timing modes (request-rate, concurrency, fixed-schedule);
   it does not cover `agentic_replay`, which is described in this tutorial and
   in [Weka Agentic Coding Traces](weka-trace.md).
+- [Trajectory Start Weighting](../benchmark-modes/trajectory-start-weighting.md) —
+  how the lanes an `agentic_replay` run starts with draw their traces, and the
+  `--trajectory-start-weighting` option that changes it.
 - [Warmup Phase tutorial](warmup.md) — the generic AIPerf warmup mechanism
   (the agentic-replay warmup is a specialization of this).
 - [Input Sequence Length (ISL) Tokenization](../reference/isl-tokenization.md) —
