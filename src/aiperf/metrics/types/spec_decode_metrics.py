@@ -135,9 +135,8 @@ class SpecDecodeDraftAcceptanceRateMetric(BaseSpecDecodeRecordMetric[float]):
 
 class SpecDecodeAcceptedPerVerifiedMetric(BaseSpecDecodeRecordMetric[float]):
     """Per-request accepted-per-verified ratio: emitted tokens (accepted drafts
-    plus one bonus per step) over verified tokens (proposed drafts plus one
-    bonus per step) = ``(num_accepted + num_steps) / (num_draft + num_steps)``
-    = ``(j + 1) / (l + 1)``.
+    plus one bonus per step) over verified drafts plus one bonus per step.
+    Estimate verified drafts from proposals when the engine omits the count.
     """
 
     tag = "spec_decode_accepted_per_verified"
@@ -156,7 +155,10 @@ class SpecDecodeAcceptedPerVerifiedMetric(BaseSpecDecodeRecordMetric[float]):
         record_metrics: MetricRecordDict,
     ) -> float:
         spec = self._record(record)
-        denominator = spec.num_draft_tokens + spec.num_spec_steps
+        verified = spec.num_verified_draft_tokens
+        if verified is None:
+            verified = spec.num_draft_tokens
+        denominator = verified + spec.num_spec_steps
         if denominator == 0:
             raise NoMetricValue(
                 "Accepted-per-verified is undefined with no drafts and no verify steps."

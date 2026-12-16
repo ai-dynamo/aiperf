@@ -132,6 +132,27 @@ class TestValueExtraction:
         value = metric_cls().parse_record(record, MetricRecordDict())
         assert value == pytest.approx(expected)
 
+    @pytest.mark.parametrize(
+        "accepted, verified, expected",
+        [
+            param([1], 4, 2 / 5, id="all_verified"),
+            param([1], 2, 2 / 3, id="some_skipped"),
+            param([0], 0, 1.0, id="bonus_only"),
+            param([1, 2], 5, 5 / 7, id="variable_verification"),
+        ],
+    )  # fmt: skip
+    def test_accepted_per_verified_uses_verified_count(
+        self, accepted: list[int], verified: int, expected: float
+    ) -> None:
+        spec = make_spec(accepted).model_copy(
+            update={"num_verified_draft_tokens": verified}
+        )
+        record = spec_record(spec)
+        value = SpecDecodeAcceptedPerVerifiedMetric().parse_record(
+            record, MetricRecordDict()
+        )
+        assert value == pytest.approx(expected)
+
     def test_accepted_per_verified_undefined_raises(self):
         # No drafts and no verify steps -> the ratio denominator is zero.
         record = spec_record(make_spec([], k=0))

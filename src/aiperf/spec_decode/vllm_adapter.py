@@ -92,11 +92,13 @@ class VLLMSpecDecodeAdapter:
                 acceptance_histogram=histogram,
                 num_accepted_draft_tokens=payload["num_accepted_draft_tokens"],
                 num_draft_tokens=payload["num_draft_tokens"],
+                num_verified_draft_tokens=payload.get("num_verified_draft_tokens"),
                 num_spec_steps=payload["num_spec_steps"],
                 num_spec_tokens=num_spec_tokens,
                 completion_tokens=usage.completion_tokens if usage else None,
                 per_step_accepted=payload.get("per_step_accepted"),
                 per_step_drafted=payload.get("per_step_drafted"),
+                per_step_verified=payload.get("per_step_verified"),
             )
         except (KeyError, TypeError, ValueError, AttributeError, ValidationError) as e:
             # Degrade to None on an unexpected shape: a single malformed

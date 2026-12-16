@@ -33,10 +33,11 @@ drafting such as DSpark-style adaptive verification.
 | `acceptance_histogram` | Sparse `{accepted_draft_count: num_steps}` map with **integer** keys. Zero-count buckets omitted. Excludes the bonus token. |
 | `num_accepted_draft_tokens` | Total accepted draft tokens (excludes bonus). |
 | `num_draft_tokens` | Total proposed draft tokens counted toward acceptance (the denominator of `draft_acceptance_rate`). Engines that discard some proposals before counting report the post-adjustment total; see the engine section. |
+| `num_verified_draft_tokens` | Draft tokens verified by the target model, excluding bonus tokens. `None` when the engine omits this count. |
 | `num_spec_steps` | Number of verify steps. Equals the sum of the histogram counts. |
 | `num_spec_tokens` | Maximum draft length per step (`k`) when the engine has a fixed per-step bound. `None` (the field is optional) when the engine reports no fixed bound, e.g. fully variable-length drafting. |
 | `completion_tokens` | Output tokens for the request, copied from the response `usage` so a consumer holding only this record can normalize acceptance against output length. `None` when the response carried no usage. |
-| `per_step_accepted` / `per_step_drafted` | Ordered arrays, one entry per verify step (a temporal axis — not positions in a draft tree). Present only when the engine reports per-step data; `None` otherwise. |
+| `per_step_accepted` / `per_step_drafted` / `per_step_verified` | Ordered arrays, one entry per verify step (a temporal axis — not positions in a draft tree). Present only when the engine reports per-step data; `None` otherwise. |
 
 Descriptions here are engine-neutral; how a specific engine populates them (field
 names, which level emits the per-step arrays, counting caveats) lives in that
@@ -124,12 +125,17 @@ The wire object maps to the record one-to-one, except:
 - **`completion_tokens`** is copied from the response `usage` (not the payload)
   so the record trace carries it next to acceptance; no metric consumes it yet.
   `None` when the server omits usage.
-- **`num_draft_tokens`** is vLLM's post-adjustment count: drafts invalidated by
-  structured-output/grammar constraints are already subtracted server-side.
+- **`num_verified_draft_tokens`** can be smaller than `num_draft_tokens` when
+  adaptive verification skips drafts or synchronous decoding filters invalid
+  drafts before the target forward pass. Older servers omit this count, so
+  [Accepted per Verified](../metrics-reference.md#accepted-per-verified)
+  uses the proposed count as an estimate. An explicit zero is valid.
 - **`num_spec_tokens`** is always present (the configured `num_speculative_tokens`);
   vLLM's DSpark/DFlash drafters are fixed-block, so `k` stays defined even there.
-- The `detailed` level adds `per_step_accepted` / `per_step_drafted`; `summary`
-  omits them (they stay `None`).
+- The `detailed` level adds `per_step_accepted`, `per_step_drafted` and, on
+  servers that report verification counts, `per_step_verified`. The `summary`
+  level omits these arrays. Counts must satisfy `accepted <= verified <= drafted`
+  at each step and in total.
 - `mean_acceptance_length` / `draft_acceptance_rate` are taken verbatim
   (the server already computes them safely).
 

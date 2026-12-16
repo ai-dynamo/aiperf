@@ -101,6 +101,26 @@ def _streaming(payload: dict[str, Any]) -> list[ParsedResponse]:
 
 class TestVLLMSpecDecodeAdapter:
     @pytest.mark.parametrize(
+        "payload, verified, per_step",
+        [
+            param(SUMMARY_PAYLOAD, 97, None, id="summary"),
+            param(DETAILED_PAYLOAD, 7, [1, 2, 3, 1], id="detailed"),
+        ],
+    )  # fmt: skip
+    def test_adapt_preserves_verified_counts(
+        self, payload: dict[str, Any], verified: int, per_step: list[int] | None
+    ) -> None:
+        stats = {**payload, "num_verified_draft_tokens": verified}
+        if per_step is not None:
+            stats["per_step_verified"] = per_step
+        record = VLLMSpecDecodeAdapter.adapt(_streaming(stats))
+        assert record is not None
+        assert record.num_verified_draft_tokens == verified
+        assert record.per_step_verified == per_step
+        assert record.num_draft_tokens == payload["num_draft_tokens"]
+        assert record.draft_acceptance_rate == payload["draft_acceptance_rate"]
+
+    @pytest.mark.parametrize(
         "make_responses",
         [
             param(_non_streaming, id="non_streaming"),
@@ -366,6 +386,8 @@ class TestVLLMSpecDecodeAdapter:
             param({**SUMMARY_PAYLOAD, "num_spec_steps": 99}, id="histogram_sum_mismatch"),
             param({**SUMMARY_PAYLOAD, "num_accepted_draft_tokens": 11}, id="weighted_sum_mismatch"),
             param({**SUMMARY_PAYLOAD, "num_draft_tokens": 5}, id="accepted_exceeds_drafted"),
+            param({**SUMMARY_PAYLOAD, "num_verified_draft_tokens": 9}, id="accepted_exceeds_verified"),
+            param({**SUMMARY_PAYLOAD, "num_verified_draft_tokens": 130}, id="verified_exceeds_drafted"),
         ],
     )  # fmt: skip
     def test_adapt_inconsistent_aggregate_payload_degrades_to_none(
@@ -458,6 +480,10 @@ class TestRecordConstraints:
             param({"per_step_accepted": [0, 1, 3]}, id="per_step_accepted_wrong_length"),
             param({"per_step_drafted": [3, 3, 3, 4]}, id="per_step_drafted_wrong_sum"),
             param({"per_step_drafted": [3, 3, 2, 4]}, id="step_accepted_exceeds_drafted"),
+            param({"per_step_verified": [1, 2, 3], "num_verified_draft_tokens": 6}, id="verified_wrong_length"),
+            param({"per_step_verified": [1, 2, 3, 1], "num_verified_draft_tokens": 8}, id="verified_wrong_sum"),
+            param({"per_step_verified": [1, 2, 2, 2], "num_verified_draft_tokens": 7}, id="step_accepted_exceeds_verified"),
+            param({"per_step_verified": [0, 4, 3, 0], "num_verified_draft_tokens": 7}, id="step_verified_exceeds_drafted"),
         ],
     )  # fmt: skip
     def test_record_rejects_inconsistent_per_step_arrays(
