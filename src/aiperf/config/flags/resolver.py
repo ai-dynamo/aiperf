@@ -147,11 +147,11 @@ def _resolve_api_key_env(cli_config: CLIConfig) -> CLIConfig:
             "--api-key and --api-key-env both set the endpoint API key. Pass only one."
         )
     alias_table = build_alias_table()
-    for raw in cli_config.sweep_variants:
+    for position, raw in enumerate(cli_config.sweep_variants, start=1):
         _, kvpairs = parse_variant(raw)
         if any(alias_table.get(key) == "api_key" for key in kvpairs):
             raise ConfigurationError(
-                f"--variant {raw!r} sets api-key, which conflicts with "
+                f"--variant number {position} sets api-key, which conflicts with "
                 "--api-key-env. Pass the key one way only."
             )
     if not name or name == AIPERF_INJECTED_API_KEY:

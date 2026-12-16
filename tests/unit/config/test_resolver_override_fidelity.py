@@ -370,6 +370,23 @@ def test_api_key_env_rejects_a_second_key_source(
         resolve_config(_flags_only(api_key_env=_KEY_VAR, **kwargs))
 
 
+def test_api_key_env_variant_conflict_omits_variant_key(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv(_KEY_VAR, "dummy-key")
+    variant_key = "dummy-variant-key"
+
+    with pytest.raises(ConfigurationError, match="--variant number 2") as excinfo:
+        resolve_config(
+            _flags_only(
+                api_key_env=_KEY_VAR,
+                sweep_variants=["a: concurrency=1", f"b: api-key={variant_key}"],
+            )
+        )
+
+    assert variant_key not in str(excinfo.value)
+
+
 def test_api_key_env_rejects_internal_transport_name(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
