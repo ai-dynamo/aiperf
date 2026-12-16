@@ -832,6 +832,10 @@ class CreditCallbackHandler:
         if not credit_return.first_token_sent:
             concurrency.release_prefill_slot(phase)
 
+        # no_request credits never acquired a request slot.
+        if not credit.no_request:
+            concurrency.release_request_slot(phase)
+
     async def on_streaming_content(self, message: StreamingContent) -> None:
         """Retain in-flight liveness before a missing return can force completion."""
         handler = self._phase_handlers.get(

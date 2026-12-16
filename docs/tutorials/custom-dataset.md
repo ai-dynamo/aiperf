@@ -11,11 +11,12 @@ Benchmark LLMs with your own data using single-turn requests, multi-turn convers
 ### Dataset size and reuse
 
 `--num-dataset-entries` does not limit source records in `single_turn`,
-`multi_turn`, `raw_payload`, or most trace files. For `weka_trace` files, it
-selects only the first eligible traces for reconstruction: a limit of 2 with
+`multi_turn`, `raw_payload`, or most trace files. For `weka_trace` and `tracelab`
+files, the effective entry count selects only the first eligible traces for
+reconstruction: a limit of 2 with
 five eligible traces loads two; the others cannot participate in replay.
-An explicit entry count also caps loaded `tracelab` traces after eligibility
-filtering.
+For CLI-created trace datasets, that count can also come from
+`--num-conversations` or `--request-count`, following the precedence below.
 For `random_pool`, it controls the
 number of generated conversations sampled from the complete pool; it does not
 trim the pool. Outside fixed-schedule mode, use `--num-conversations N` to limit
@@ -25,11 +26,11 @@ turn limit. Fixed-schedule replay derives its default request total from loaded,
 filtered request metadata; an explicit `--request-count` caps wire requests.
 See [trace replay](../benchmark-modes/trace-replay.md#automatic-fixed-schedule-promotion).
 
-Pool sizing and file-backed Weka trace selection use these count rules:
+Pool sizing and file-backed Weka and TraceLab trace selection use these count rules:
 
-| Invocation | Dataset size or Weka source limit |
+| Invocation | Dataset size or Weka/TraceLab source limit |
 |---|---|
-| CLI-created dataset | Explicit `--num-dataset-entries`, then `--num-conversations`, then `--request-count`. With none set, synthetic and `random_pool` datasets generate 100 entries; file-backed Weka sources have no entry-count cap. |
+| CLI-created dataset | Explicit `--num-dataset-entries`, then `--num-conversations`, then `--request-count`. With none set, synthetic and `random_pool` datasets generate 100 entries; file-backed Weka and TraceLab sources have no entry-count cap. |
 | With `--config` | Explicit `--num-dataset-entries`, then `--num-conversations`, then the configured entries or the format's default. `--request-count` does not override dataset entries. |
 
 These sizing rules do not trim ordinary authored-file rows. Generated pools may
