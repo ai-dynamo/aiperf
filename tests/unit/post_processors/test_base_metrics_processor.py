@@ -4,6 +4,7 @@
 from unittest.mock import Mock
 
 import pytest
+from pytest import param
 
 from aiperf.common.constants import GOOD_REQUEST_COUNT_TAG
 from aiperf.common.enums import MetricFlags, MetricType
@@ -463,8 +464,12 @@ class TestFixedScheduleOnlyGating:
 
 @pytest.mark.parametrize(
     "endpoint_type",
-    [EndpointType.SPEECH, EndpointType.CHAT, EndpointType.AUDIO_TRANSCRIPTION],
-)
+    [
+        param(EndpointType.SPEECH, id="speech"),
+        param(EndpointType.CHAT, id="chat"),
+        param(EndpointType.AUDIO_TRANSCRIPTION, id="audio-transcription"),
+    ],
+)  # fmt: skip
 def test_output_audio_capability_is_independent_of_input_audio(
     mock_run: Mock, endpoint_type: EndpointType
 ) -> None:

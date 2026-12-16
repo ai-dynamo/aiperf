@@ -101,6 +101,10 @@ format. Only finite-length uncompressed PCM WAV is supported; unknown-length
 streaming WAV headers, compressed WAV, MP3, Opus, SSE audio deltas and other
 codecs are not supported by this initial endpoint.
 
+PCM WAV files with a `WAVE_FORMAT_EXTENSIBLE` header require Python 3.12
+or later. With Python 3.11, configure the server to return standard PCM WAV
+or use raw PCM with `pcmOutput`. See the [Python wave documentation](https://docs.python.org/3/library/wave.html).
+
 ## Interpret the results
 
 | Metric | Meaning |

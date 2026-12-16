@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 
 import pytest
+from pytest import param
 
 from aiperf.common.accumulator_protocols import ExportContext
 from aiperf.common.enums import CreditPhase
@@ -20,8 +21,13 @@ T0 = 1_780_000_000 * NS_PER_S
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
-    "endpoint_type", [EndpointType.SPEECH, EndpointType.EMBEDDINGS, EndpointType.CHAT]
-)
+    "endpoint_type",
+    [
+        param(EndpointType.SPEECH, id="speech"),
+        param(EndpointType.EMBEDDINGS, id="embeddings"),
+        param(EndpointType.CHAT, id="chat"),
+    ],
+)  # fmt: skip
 async def test_sweep_metrics_respect_endpoint_capabilities(
     endpoint_type: EndpointType,
 ) -> None:
