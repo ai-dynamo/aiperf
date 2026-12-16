@@ -20,7 +20,6 @@ class TestInputTokenThroughputMetric:
         """Test basic throughput calculation: tokens / duration"""
         metric = InputTokenThroughputMetric()
 
-        # 1000 tokens in 2 seconds = 500 tokens/second
         metric_results = MetricResultsDict()
         metric_results[TotalInputSequenceLengthMetric.tag] = 1000
         metric_results[BenchmarkDurationMetric.tag] = (
@@ -34,7 +33,6 @@ class TestInputTokenThroughputMetric:
         """Test throughput with fractional duration"""
         metric = InputTokenThroughputMetric()
 
-        # 750 tokens in 1.5 seconds = 500 tokens/second
         metric_results = MetricResultsDict()
         metric_results[TotalInputSequenceLengthMetric.tag] = 750
         metric_results[BenchmarkDurationMetric.tag] = (
