@@ -701,3 +701,142 @@ async def test_future_join_after_warmup(live_child: bool) -> None:
     await orch.on_child_leaf_reached("corr-b3")
     issuer.dispatch_join_turn.assert_awaited_once()
     assert "corr-root" not in orch._active_joins
+    assert not orch.has_pending_branch_work()
+
+
+def _three_branch_fan_in_metadata() -> list[ConversationMetadata]:
+    """Turn 0 spawns A, turn 2 spawns B, turn 3 spawns C; turn 5 joins all three."""
+    branches = [
+        ConversationBranchInfo(
+            branch_id=branch_id,
+            child_conversation_ids=[child],
+            mode=ConversationBranchMode.SPAWN,
+        )
+        for branch_id, child in (
+            ("root:0:A", "a1"),
+            ("root:2:B", "b1"),
+            ("root:3:C", "c1"),
+        )
+    ]
+    root = _mk_conv(
+        "root",
+        [
+            TurnMetadata(branch_ids=["root:0:A"]),
+            TurnMetadata(),
+            TurnMetadata(branch_ids=["root:2:B"]),
+            TurnMetadata(branch_ids=["root:3:C"]),
+            TurnMetadata(),
+            TurnMetadata(
+                prerequisites=[
+                    TurnPrerequisite(
+                        kind=PrerequisiteKind.SPAWN_JOIN, branch_id=b.branch_id
+                    )
+                    for b in branches
+                ]
+            ),
+        ],
+        branches,
+    )
+    children = [_mk_conv(cid, [TurnMetadata()], []) for cid in ("a1", "b1", "c1")]
+    return [root, *children]
+
+
+def _root_after_handoff(next_turn_index: int) -> ConversationState:
+    return ConversationState(
+        conversation_id="root",
+        x_correlation_id="corr-root",
+        next_turn_index=next_turn_index,
+        root_correlation_id="corr-root",
+    )
+
+
+@pytest.mark.asyncio
+async def test_future_join_after_warmup_unspawned_branch_blocks_until_it_completes() -> (
+    None
+):
+    """A finished before the handoff; B spawns and finishes in profiling while C
+    has not spawned yet. The join must stay closed until C's child completes."""
+    cs = _mk_source(_three_branch_fan_in_metadata())
+    _mk_start(cs)
+    issuer = _mk_issuer()
+    orch = BranchOrchestrator(conversation_source=cs, credit_issuer=issuer)
+    orch.seed_snapshot([_root_after_handoff(1)])
+
+    for turn in (1, 2):
+        assert not await orch.intercept(_mk_credit("root", "corr-root", turn))
+    await orch.on_child_leaf_reached("corr-b1")
+    pending = orch._future_joins["corr-root"][5]
+    assert pending.outstanding["SPAWN_JOIN:root:0:A"].is_done
+    assert pending.outstanding["SPAWN_JOIN:root:2:B"].is_done
+    assert not pending.outstanding["SPAWN_JOIN:root:3:C"].registered
+    assert not pending.is_satisfied
+    issuer.dispatch_join_turn.assert_not_called()
+
+    assert not await orch.intercept(_mk_credit("root", "corr-root", 3))
+    assert await orch.intercept(_mk_credit("root", "corr-root", 4))
+    issuer.dispatch_join_turn.assert_not_called()
+    await orch.on_child_leaf_reached("corr-c1")
+    issuer.dispatch_join_turn.assert_awaited_once()
+    assert not orch.has_pending_branch_work()
+
+
+@pytest.mark.asyncio
+async def test_future_join_after_warmup_live_earlier_child_outlasts_later_branch_keeps_join_closed() -> (
+    None
+):
+    """A still has a live child at the handoff (its sibling finished in warmup).
+    B spawns and finishes first; the join must wait for A's live child."""
+    cs = _mk_source(_fan_in_metadata())
+    _mk_start(cs)
+    issuer = _mk_issuer()
+    orch = BranchOrchestrator(conversation_source=cs, credit_issuer=issuer)
+    orch.seed_snapshot(
+        [
+            _root_after_handoff(1),
+            ConversationState(
+                conversation_id="a1",
+                x_correlation_id="corr-a1",
+                next_turn_index=0,
+                agent_depth=1,
+                parent_correlation_id="corr-root",
+                root_correlation_id="corr-root",
+                branch_id="root:0:A",
+                join_target_turn_index=5,
+                branch_mode=ConversationBranchMode.SPAWN,
+            ),
+        ]
+    )
+
+    for turn in (1, 2, 3):
+        assert not await orch.intercept(_mk_credit("root", "corr-root", turn))
+    for corr in ("corr-b1", "corr-b2", "corr-b3"):
+        await orch.on_child_leaf_reached(corr)
+    assert await orch.intercept(_mk_credit("root", "corr-root", 4))
+    pending = orch._active_joins["corr-root"]
+    assert not pending.outstanding["SPAWN_JOIN:root:0:A"].is_done
+    assert pending.outstanding["SPAWN_JOIN:root:2:B"].is_done
+    issuer.dispatch_join_turn.assert_not_called()
+
+    await orch.on_child_leaf_reached("corr-a1")
+    issuer.dispatch_join_turn.assert_awaited_once()
+    assert not orch.has_pending_branch_work()
+
+
+@pytest.mark.asyncio
+async def test_seed_snapshot_join_turn_next_with_no_live_children_creates_no_join() -> (
+    None
+):
+    """Both branches finished before the handoff and the parent's next turn is
+    the join turn: nothing is left to wait for, so no join state is created."""
+    cs = _mk_source(_fan_in_metadata())
+    _mk_start(cs)
+    issuer = _mk_issuer()
+    orch = BranchOrchestrator(conversation_source=cs, credit_issuer=issuer)
+    orch.seed_snapshot([_root_after_handoff(5)])
+
+    assert not orch._active_joins
+    assert not orch._future_joins.get("corr-root")
+    assert not orch.has_pending_branch_work()
+    assert not await orch.intercept(_mk_credit("root", "corr-root", 5))
+    issuer.dispatch_join_turn.assert_not_called()
+    assert not orch.has_pending_branch_work()
