@@ -270,8 +270,8 @@ class TestPromptGeneratorComprehensive:
             tokenizer, prompts=prompts, prefix_prompts=prefix_prompts
         )
 
-        assert len(generator._prefix_prompts) == 5
-        assert all(isinstance(prompt, str) for prompt in generator._prefix_prompts)
+        assert len(generator._prefix_prompt_tokens) == 5
+        assert generator._prefix_prompts == [None] * 5
 
     def test_init_corpus_initialization(self, basic_config):
         """Test that corpus is properly initialized during __init__."""
@@ -682,7 +682,9 @@ class TestPromptGeneratorComprehensive:
         assert isinstance(result, str)
         assert len(result) > 0
         # Verify it's from the prefix prompts pool
-        assert result in generator._prefix_prompts
+        assert result in [
+            tokenizer.decode(ids) for ids in generator._prefix_prompt_tokens
+        ]
 
     def test_get_random_prefix_prompt_multiple_calls(self, prefix_config):
         """Test get_random_prefix_prompt returns different prompts across calls."""
@@ -698,8 +700,9 @@ class TestPromptGeneratorComprehensive:
         assert isinstance(prompt1, str)
         assert isinstance(prompt2, str)
         # Both should be from the pool
-        assert prompt1 in generator._prefix_prompts
-        assert prompt2 in generator._prefix_prompts
+        pool = [tokenizer.decode(ids) for ids in generator._prefix_prompt_tokens]
+        assert prompt1 in pool
+        assert prompt2 in pool
 
     def test_get_random_prefix_prompt_empty_pool(self, basic_config):
         """Test get_random_prefix_prompt with empty pool."""
@@ -739,8 +742,8 @@ class TestPromptGeneratorComprehensive:
             tokenizer, prompts=prompts, prefix_prompts=prefix_prompts
         )
 
-        assert len(generator._prefix_prompts) == 5
-        assert all(isinstance(prompt, str) for prompt in generator._prefix_prompts)
+        assert len(generator._prefix_prompt_tokens) == 5
+        assert generator._prefix_prompts == [None] * 5
 
     def test_initialize_prefix_pool_no_corpus(self, prefix_config):
         """Test initialize_prefix_pool when corpus is not initialized."""
@@ -1093,8 +1096,8 @@ class TestPromptGeneratorRandomCorpus:
             corpus=PromptCorpus.RANDOM,
         )
         generator.initialize_prefix_pool()
-        assert len(generator._prefix_prompts) == 3
-        assert all(isinstance(p, str) for p in generator._prefix_prompts)
+        assert len(generator._prefix_prompt_tokens) == 3
+        assert isinstance(generator.get_random_prefix_prompt(), str)
 
     def test_random_corpus_shared_system_prompt_does_not_raise(self, random_tokenizer):
         """RANDOM corpus can generate a shared system prompt without a text corpus."""
@@ -1383,6 +1386,32 @@ class TestPromptGeneratorPrefixVLLMParity:
             len(gen.tokenizer.encode(content, add_special_tokens=False))
             == self.PREFIX_LEN + self.BODY_LEN
         )
+
+    def test_prefix_pool_reuses_verified_ids_and_decodes_text_on_demand(self) -> None:
+        gen = self._make(pool_size=1, length=self.PREFIX_LEN)
+        tokenizer = gen.tokenizer
+        with (
+            patch.object(tokenizer, "encode", wraps=tokenizer.encode) as encode,
+            patch.object(tokenizer, "decode", wraps=tokenizer.decode) as decode,
+        ):
+            gen.initialize_prefix_pool()
+            tokens = gen.get_random_prefix_prompt_tokens()
+            assert encode.call_count == decode.call_count == 1
+            text = gen.get_random_prefix_prompt()
+            assert gen.get_random_prefix_prompt() == text
+            assert decode.call_count == 2
+        assert text == tokenizer.decode(tokens)
+
+        gen.initialize_prefix_pool()
+        assert gen.get_random_prefix_prompt() == tokenizer.decode(
+            gen.get_random_prefix_prompt_tokens()
+        )
+
+    def test_prefix_pool_encodes_final_text_after_retry_limit(self) -> None:
+        gen = self._make(pool_size=1, length=2)
+        with patch.object(gen.tokenizer, "encode", return_value=[1, 2, 3]):
+            gen.initialize_prefix_pool()
+        assert gen.get_random_prefix_prompt_tokens() == [1, 2, 3]
 
     def test_prefix_pool_build_does_not_advance_request_index(self):
         """Pool construction must not consume per-request token indices.
