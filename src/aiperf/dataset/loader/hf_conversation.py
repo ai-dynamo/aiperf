@@ -206,9 +206,7 @@ class HFConversationDatasetLoader(BaseHFDatasetLoader):
     ) -> list[Conversation]:
         """Convert each dataset row into one Conversation (single- or multi-turn)."""
         dataset = data["dataset"]
-        conversations = []
         skipped = 0
-        max_conversations = self._max_conversations()
         if self.multi_turn and self.tokenizer is None:
             self.warning(
                 "multi_turn=True but no tokenizer is configured; sequence-length "
@@ -217,13 +215,8 @@ class HFConversationDatasetLoader(BaseHFDatasetLoader):
                 "filtering and max_tokens propagation."
             )
 
-        for row in dataset:
-            if (
-                max_conversations is not None
-                and len(conversations) >= max_conversations
-            ):
-                break
-
+        def convert_row(row: dict[str, Any]) -> Conversation | None:
+            nonlocal skipped
             messages = row.get(self.conversation_column) or []
 
             images = (
@@ -236,11 +229,11 @@ class HFConversationDatasetLoader(BaseHFDatasetLoader):
                 pairs = self._prompt_completion_pairs(messages)
                 if not pairs:
                     skipped += 1
-                    continue
+                    return None
                 completion_lengths = self._pairs_pass_validation(pairs)
                 if completion_lengths is None:
                     skipped += 1
-                    continue
+                    return None
                 turns = [
                     Turn(
                         texts=[Text(contents=[prompt])],
@@ -251,30 +244,27 @@ class HFConversationDatasetLoader(BaseHFDatasetLoader):
                     )
                     for idx, (prompt, _) in enumerate(pairs)
                 ]
-                conversations.append(
-                    Conversation(
-                        session_id=self.session_id_generator.next(),
-                        turns=turns,
-                    )
+                return Conversation(
+                    session_id=self.session_id_generator.next(),
+                    turns=turns,
                 )
-                continue
 
             prompt = self._extract_first_message(messages)
             if not prompt:
                 skipped += 1
-                continue
+                return None
 
-            conversations.append(
-                Conversation(
-                    session_id=self.session_id_generator.next(),
-                    turns=[
-                        Turn(
-                            texts=[Text(contents=[prompt])],
-                            images=images,
-                        )
-                    ],
-                )
+            return Conversation(
+                session_id=self.session_id_generator.next(),
+                turns=[
+                    Turn(
+                        texts=[Text(contents=[prompt])],
+                        images=images,
+                    )
+                ],
             )
+
+        conversations = await self._convert_dataset_rows(dataset, convert_row)
 
         self.debug(
             lambda: f"Converted {len(conversations)} rows (skipped {skipped} empty)"

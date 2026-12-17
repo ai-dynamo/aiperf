@@ -93,6 +93,37 @@ The Dataset Manager handles all aspects of input data management during benchmar
 - Supporting custom dataset types, such as MoonCake traces, for advanced benchmarking scenarios
 - Managing the lifecycle of datasets, including initialization, iteration, and cleanup
 
+Custom and synthetic dataset composition, including composer construction and
+tokenization, runs in a background thread so the Dataset Manager can keep sending
+heartbeats during large loads. Public dataset composer construction and trace
+prompt-generator setup also run in background threads. Accuracy benchmark
+problem-to-conversation conversion runs in a background thread as well, retaining
+problem order and discarding results on cancellation. The HF conversation,
+instruction, ASR, MMVU, and MT-Bench converters read and convert batches of up to
+32 rows in a background thread, stopping at the accepted-conversation cap before
+fetching another row. Media codecs, tokenization, cache reads/writes, synchronous
+conversion, and public composer finalization also run off-loop. Whole-document
+JSON decoding uses orjson in those composition threads, or an explicit thread
+call for asynchronous public loaders. Native decoder calls can still hold
+Python's GIL; this does not guarantee a bound on event-loop delays for arbitrarily
+large documents. No parser subprocess or additional temporary document is used.
+HTTP operations retain their asynchronous interface on the event loop. Opt-in
+payload preformatting also runs in a background thread after media rewriting.
+The conversations and composer format metadata stay local through media rewriting,
+preformatting and backing-store finalization. A stop check precedes their adoption
+and readiness publication, so cancellation cannot let a worker mutate an adopted
+dataset or publish a late configuration. An interrupted backing store is stopped
+without adoption.
+Cancelling a batched converter prevents further reads or conversions after its
+current operation; an in-flight read or codec may finish, and its batch result is
+discarded. Trace
+adapters that already compose in a whole worker may finish that worker after
+cancellation. Cancelling configuration while composition or
+preformatting is pending discards its result; synchronous work may finish in its
+thread, but cannot publish dataset readiness or initialize a backing store
+afterwards. Cancellation during later steps, such as `inputs.json`
+generation, does not undo dataset adoption or notifications already published.
+
 **Remote `--input-file` references.** A `--input-file` of the form `hf://...`, `s3://...`, or `https://...` is parsed into a `RemoteRef` and resolved by the `dataset_source_resolver` plugin registered for its scheme. Resolution runs in two dataset preflight stages: the access stage probes the source, pins one exact version, applies the publisher's `aiperf.json` manifest, and settles fixed-schedule auto-promotion from the first record; the materialize stage, after the endpoint probe, downloads the pinned version into a version-keyed local cache. `DatasetManager` and the composers only ever see a cached local path, so a remote dataset replays exactly like the same file on disk. See [Run a Published Trace](tutorials/remote-datasets.md).
 
 ### Timing Manager
@@ -173,6 +204,17 @@ The Records Manager handles the collection, organization, and storage of benchma
 (successful plus failed), independently of how many metric summaries accumulators
 or analyzers produce. Profiling counts exclude warmup requests, and cancelled
 summaries count the requests processed so far.
+
+Phase completion and warmup progress logs report `worker_errors`: errors known
+when workers return request credits. Response processing can detect additional
+failures afterward, such as a successful HTTP response with no usable completion.
+The Records Manager's processed-record summary and exported `error_request_count`
+include these failures. Once profiling records reconcile with worker completions
+and every participating profiling phase has a known worker-error count, an
+`Error accounting` log explains any additional `response_processing_errors`
+alongside `worker_errors` and `total_errors`. This breakdown excludes intentional
+context-overflow skips from `worker_errors` because they are not record errors.
+This does not return another request credit or change exported counts.
 
 #### Record-Type Channels
 
@@ -280,7 +322,9 @@ The Timing Manager uses a **credit-based flow control system** to control when r
 - Router selects workers based on sticky sessions (multi-turn conversations) or least-loaded worker selection
 - If a registered worker that owns in-flight credits or sticky sessions is lost during an active benchmark, the Timing Manager cancels the phase and records a terminal failure rather than migrating or truncating worker-local state.
 - Credit returns travel back on a dedicated PUSH/PULL fan-in channel: each worker PUSHes its `CreditReturn`/`FirstToken` to the Timing Manager's single PULL, separating the high-volume return path from credit dispatch. Finite replay also sends `TransportDispatched` on this channel to record HTTP request start and release dispatch-dependent turns. `CreditReturn` carries the successful response-body EOF timestamp for completion dependencies.
+- For scenarios requiring profile metric coverage, workers parse streaming content throughout each profiling request and retain `last_streaming_content_ns` (controller clock; corrected by the worker's clock offset on Kubernetes) in its credit context. A `StreamingContent` message reports it at most once per second per request on the same return channel, and `CreditReturn` carries the exact final timestamp, including on cancellation. The Timing Manager keeps the maximum per concrete phase, so activity already delivered survives a credit that never returns before forced phase completion. Phase stats carry it to the Records Manager, which exports a separate `streaming_content_ratio` for the coverage gate. This path adds no completed request or latency sample, and first-token prefill release still happens once. Other scenarios keep the first-token-only fast path.
 - Finite replay sends transport start and response EOF timestamps on the return channel. Local workers send same-host performance timestamps directly; Kubernetes workers send wall timestamps with clock correction so the controller can place events on its performance clock.
+- Finite replay admits each eligible root once from turn 0. A concurrency lane remains occupied until the root and all its descendants drain; it then admits the next unplayed root. The phase ends when the root pool, active trees, and pending replay work are empty. A dependent turn waits for both its recorded root-relative timestamp floor and its predecessor HTTP-start or successful body-EOF events. Failed requests fail the finite run instead of releasing completion dependencies. See [Finite Agentic Replay](tutorials/weka-trace.md#finite-agentic-replay) for the admission flow and timing examples.
 - Phase lifecycles require the credit router's shared monotonic clock, keeping phase boundaries and credit timestamps in the same frame across wall-clock adjustments. HTTP body EOF is checked before recording its timestamp and invoking the completion callback; an incomplete body reports `ResponseBodyIncompleteError` for streaming, binary, and text responses.
 - The return channel carries no ZMQ envelope identity, so the returning worker id travels inside the message
 - No coordination required between workers
@@ -382,6 +426,12 @@ a result, an error, or an explicit "no handler" response. See
 Registration is deliberately the *second* readiness proof a service gives: it
 runs after the event-bus connection probe succeeds, so a registered service has
 demonstrated both planes are live.
+
+In local-process runs, Worker Manager registers before its start hook requests
+workers and record processors. The controller waits for that spawn request to
+finish before the initial `PROFILE_CONFIGURE` fan-out, then waits for the new
+processes to register. Any that missed the first fan-out are configured before
+`PROFILE_START`.
 
 The registration's `instance_id` remains stable across reconnects and changes
 when the service process restarts. The controller uses it to detect optional

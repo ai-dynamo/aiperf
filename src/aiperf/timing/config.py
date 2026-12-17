@@ -9,7 +9,12 @@ from typing import TYPE_CHECKING, Any, Literal, Self
 
 from pydantic import ConfigDict, Field, model_validator
 
-from aiperf.common.enums import AgenticReplayLifecycle, CacheBustTarget, CreditPhase
+from aiperf.common.enums import (
+    AgenticReplayLifecycle,
+    CacheBustTarget,
+    CreditPhase,
+    TrajectoryStartWeighting,
+)
 from aiperf.common.models.base_models import AIPerfBaseModel
 from aiperf.common.types import PhaseKind
 from aiperf.config.dataset.defaults import InputDefaults
@@ -146,6 +151,11 @@ class TimingConfig(AIPerfBaseModel):
         "per-trajectory start position, as a fraction of the trace's total "
         "turn count. Effective per-trace ceiling is min(int(max_ratio * n), n - 2).",
     )
+    trajectory_start_weighting: TrajectoryStartWeighting = Field(
+        default=TrajectoryStartWeighting.NONE,
+        description="AGENTIC_REPLAY: how the lanes the run starts with weight the "
+        "traces they draw (none, request-count or output-tokens).",
+    )
     allow_dataset_wrap: bool = Field(
         default=False,
         description="Allow AGENTIC_REPLAY to reuse distinct eligible traces "
@@ -219,6 +229,11 @@ class TimingConfig(AIPerfBaseModel):
         concurrency = getattr(first_profiling, "concurrency", None)
         trajectory_min = getattr(first_profiling, "trajectory_start_min_ratio", 0.25)
         trajectory_max = getattr(first_profiling, "trajectory_start_max_ratio", 0.75)
+        trajectory_weighting = getattr(
+            first_profiling,
+            "trajectory_start_weighting",
+            TrajectoryStartWeighting.NONE,
+        )
         synthesis = getattr(cfg.get_default_dataset(), "synthesis", None)
         allow_dataset_wrap = bool(
             getattr(synthesis, "allow_dataset_wrap", False) if synthesis else False
@@ -236,6 +251,7 @@ class TimingConfig(AIPerfBaseModel):
             random_seed=run.random_seed,
             trajectory_start_min_ratio=trajectory_min,
             trajectory_start_max_ratio=trajectory_max,
+            trajectory_start_weighting=trajectory_weighting,
             allow_dataset_wrap=allow_dataset_wrap,
             cache_bust_enabled=cache_bust_enabled,
         )
@@ -389,6 +405,14 @@ class CreditPhaseConfig(AIPerfBaseModel):
         description="The max concurrency of the prefill phase. "
         "This is the max number of requests that can be waiting for the first token at once. "
         "If None, the prefill concurrency is unlimited.",
+    )
+    request_concurrency: int | None = Field(
+        default=None,
+        gt=0,
+        description="The max total in-flight requests for the credit phase. "
+        "Unlike 'concurrency' (session trees) this caps every wire request, "
+        "roots and sub-agent forks alike, from dispatch until the response "
+        "returns. If None, total in-flight requests are unlimited.",
     )
     request_rate: float | None = Field(
         default=None, gt=0, description="The request rate of the credit phase."
@@ -699,6 +723,7 @@ def _build_warmup_config(
         **_phase_session_fields(phase),
         concurrency=phase.concurrency,
         prefill_concurrency=phase.prefill_concurrency,
+        request_concurrency=phase.request_concurrency,
         request_rate=_phase_request_rate(phase),
         continuation_dispatch=getattr(phase, "continuation_dispatch", "rate_slot"),
         arrival_pattern=_phase_arrival_pattern(phase),
@@ -722,7 +747,7 @@ def _agentic_warmup_grace_period(phase: PhaseConfig) -> float | None:
     cache-pressure warmup drain is bounded by the larger of the benchmark grace
     period (resolved onto the profiling phase's ``grace_period``) and a relaxed
     default of ``min(cache_warmup_duration, 300s)`` — long accelerated warmups
-    hold many in-flight one-token requests, so a 30s benchmark grace drains too
+    hold many in-flight short-output requests, so a 30s benchmark grace drains too
     aggressively. A plain snapshot warmup keeps the infinite barrier.
     """
     grace_period = getattr(phase, "agentic_warmup_grace_period", None)
@@ -778,6 +803,15 @@ def _build_agentic_warmup_config(phase: PhaseConfig) -> CreditPhaseConfig | None
         total_expected_requests = None
     else:
         total_expected_requests = concurrency
+    request_concurrency = getattr(
+        phase, "agentic_warmup_request_concurrency", None
+    ) or getattr(phase, "request_concurrency", None)
+    # The warmup may cap total in-flight tighter than profiling does. Clamp the
+    # copied prefill cap so the synthesized phase keeps the prefill <=
+    # request_concurrency invariant that PhaseConfig enforces for user phases.
+    prefill_concurrency = getattr(phase, "prefill_concurrency", None)
+    if prefill_concurrency is not None and request_concurrency is not None:
+        prefill_concurrency = min(prefill_concurrency, request_concurrency)
     return CreditPhaseConfig(
         phase=CreditPhase.WARMUP,
         # Identity is stamped explicitly rather than copied from a PhaseConfig:
@@ -797,7 +831,8 @@ def _build_agentic_warmup_config(phase: PhaseConfig) -> CreditPhaseConfig | None
         expected_duration_sec=None,
         expected_num_sessions=None,
         concurrency=concurrency,
-        prefill_concurrency=getattr(phase, "prefill_concurrency", None),
+        prefill_concurrency=prefill_concurrency,
+        request_concurrency=request_concurrency,
         request_rate=None,
         arrival_pattern=ArrivalPattern.CONCURRENCY_BURST,
         arrival_smoothness=getattr(phase, "smoothness", None),
@@ -841,6 +876,7 @@ def _build_profiling_config(
         **_phase_session_fields(phase),
         concurrency=phase.concurrency,
         prefill_concurrency=phase.prefill_concurrency,
+        request_concurrency=phase.request_concurrency,
         request_rate=_phase_request_rate(phase),
         continuation_dispatch=getattr(phase, "continuation_dispatch", "rate_slot"),
         arrival_pattern=_phase_arrival_pattern(phase),

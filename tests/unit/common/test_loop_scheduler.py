@@ -465,6 +465,156 @@ class TestScheduleLater:
         assert observed == []
 
 
+def assert_group_index_mirrors_handles(scheduler: LoopScheduler) -> None:
+    """The per-group index lists each group's pending timers in registration order."""
+    expected: dict[str, list[HandleId]] = {}
+    for handle_id in scheduler._handles:
+        group_id = scheduler._handle_groups.get(handle_id)
+        if group_id is not None:
+            expected.setdefault(group_id, []).append(handle_id)
+    actual = {group: list(ids) for group, ids in scheduler._group_handles.items()}
+    # Exact equality: no stale ids, no empty groups, registration order kept.
+    assert actual == expected
+
+
+class TestGroupTimerIndex:
+    """The per-group pending-timer index stays in step with the handle maps."""
+
+    async def test_index_follows_schedule_cancel_reschedule_and_fire(
+        self, scheduler: LoopScheduler
+    ):
+        async def noop():
+            pass
+
+        a1 = scheduler.schedule_later(5.0, noop(), group_id="root-a")
+        scheduler.schedule_later(6.0, noop(), group_id="root-b")
+        a2 = scheduler.schedule_later(7.0, noop(), group_id="root-a")
+        scheduler.schedule_later(8.0, noop())
+        a3 = scheduler.schedule_later(9.0, noop(), group_id="root-a")
+        assert list(scheduler._group_handles["root-a"]) == [a1, a2, a3]
+        assert_group_index_mirrors_handles(scheduler)
+
+        assert scheduler.cancel_handle_id(a2) is True
+        assert list(scheduler._group_handles["root-a"]) == [a1, a3]
+        assert_group_index_mirrors_handles(scheduler)
+
+        # A cap re-registers the group's timers; a later cap must find them.
+        assert scheduler.cap_pending_delay_for_group("root-a", 1.0) == pytest.approx(
+            4.0, abs=0.02
+        )
+        assert scheduler.pending_count_for_group("root-a") == 2
+        assert_group_index_mirrors_handles(scheduler)
+        assert scheduler.cap_pending_delay(0.5) == pytest.approx(0.5, abs=0.02)
+        assert_group_index_mirrors_handles(scheduler)
+
+        # Firing the last timer of a group prunes the group.
+        scheduler.cap_pending_delay_for_group("root-b", 0.0)
+        await yield_to_scheduler()
+        assert "root-b" not in scheduler._group_handles
+        assert_group_index_mirrors_handles(scheduler)
+
+        scheduler.cancel_all_pending()
+        assert scheduler._group_handles == {}
+
+    async def test_cancelled_group_timer_is_not_seen_by_a_later_cap(
+        self, scheduler: LoopScheduler
+    ):
+        async def noop():
+            pass
+
+        first = scheduler.schedule_later(5.0, noop(), group_id="root-a")
+        scheduler.schedule_later(8.0, noop(), group_id="root-a")
+        only = scheduler.schedule_later(5.0, noop(), group_id="root-b")
+
+        scheduler.cancel_handle_id(first)
+        scheduler.cancel_handle_id(only)
+
+        assert scheduler.cap_pending_delay_for_group("root-a", 1.0) == pytest.approx(
+            7.0, abs=0.02
+        )
+        assert scheduler.cap_pending_delay_for_group("root-b", 1.0) == 0.0
+        assert "root-b" not in scheduler._group_handles
+        assert_group_index_mirrors_handles(scheduler)
+        scheduler.cancel_all_pending()
+
+    async def test_group_cap_fires_due_timers_in_registration_order(
+        self, scheduler: LoopScheduler
+    ):
+        fired: list[int] = []
+
+        async def record(index: int):
+            fired.append(index)
+
+        due = asyncio.get_running_loop().time() + 5.0
+        for index in range(4):
+            scheduler.schedule_at(due, record(index), group_id="root-a")
+
+        assert scheduler.cap_pending_delay_for_group("root-a", 0.0) == pytest.approx(
+            5.0, abs=0.02
+        )
+        await yield_to_scheduler()
+
+        assert fired == [0, 1, 2, 3]
+
+    async def test_second_group_cap_before_ready_callbacks_run(
+        self, scheduler: LoopScheduler
+    ):
+        fired: list[str] = []
+
+        async def record(name: str):
+            fired.append(name)
+
+        scheduler.schedule_later(5.0, record("first"), group_id="root-a")
+        scheduler.schedule_later(8.0, record("second"), group_id="root-a")
+
+        assert scheduler.cap_pending_delay_for_group("root-a", 0.0) == pytest.approx(
+            5.0, abs=0.02
+        )
+        # "first" is now ready work with no when(); the second cap skips it
+        # and advances only "second".
+        assert scheduler.cap_pending_delay_for_group("root-a", 0.0) == pytest.approx(
+            3.0, abs=0.02
+        )
+        assert scheduler.cap_pending_delay_for_group("root-a", 0.0) == 0.0
+        assert scheduler.pending_count_for_group("root-a") == 2
+        assert_group_index_mirrors_handles(scheduler)
+
+        await yield_to_scheduler()
+
+        assert fired == ["first", "second"]
+        assert scheduler._group_handles == {}
+
+    @pytest.mark.parametrize("finish", ["complete", "cancel"])
+    async def test_group_timer_moves_from_pending_to_running_to_done(
+        self, scheduler: LoopScheduler, finish: str
+    ):
+        started = asyncio.Event()
+        release = asyncio.Event()
+
+        async def hold():
+            started.set()
+            await release.wait()
+
+        scheduler.schedule_later(5.0, hold(), group_id="root-a")
+        assert scheduler.pending_count_for_group("root-a") == 1
+        assert scheduler.running_count_for_group("root-a") == 0
+
+        scheduler.cap_pending_delay_for_group("root-a", 0.0)
+        await asyncio.wait_for(started.wait(), timeout=1.0)
+        assert scheduler.pending_count_for_group("root-a") == 0
+        assert scheduler.running_count_for_group("root-a") == 1
+        assert scheduler._group_handles == {}
+
+        if finish == "complete":
+            release.set()
+            await yield_to_scheduler(n=3)
+        else:
+            tasks = scheduler.cancel_all_running()
+            await asyncio.gather(*tasks, return_exceptions=True)
+        assert scheduler.running_count_for_group("root-a") == 0
+        assert scheduler.pending_count_for_group("root-a") == 0
+
+
 class TestExecuteAsync:
     """Tests for execute_async (immediate task execution)."""
 

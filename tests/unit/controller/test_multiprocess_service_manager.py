@@ -338,6 +338,39 @@ class TestMultiProcessServiceManager:
             )
 
     @pytest.mark.asyncio
+    async def test_reaped_worker_registration_does_not_count_for_live_worker(
+        self,
+        service_manager: MultiProcessServiceManager,
+        mock_alive_process: MagicMock,
+        mock_dead_process: MagicMock,
+    ) -> None:
+        from aiperf.common.enums import ServiceRegistrationStatus
+        from aiperf.common.models.service_models import ServiceRunInfo
+
+        service_manager.multi_process_info = [
+            MultiProcessRunInfo.model_construct(
+                process=mock_dead_process,
+                service_type=ServiceType.WORKER,
+                service_id="dead_worker",
+            ),
+            MultiProcessRunInfo.model_construct(
+                process=mock_alive_process,
+                service_type=ServiceType.WORKER,
+                service_id="live_worker",
+            ),
+        ]
+        service_manager.service_id_map["dead_worker"] = ServiceRunInfo(
+            service_type=ServiceType.WORKER,
+            registration_status=ServiceRegistrationStatus.REGISTERED,
+            service_id="dead_worker",
+        )
+
+        with pytest.raises(AIPerfError, match="failed to register within timeout"):
+            await service_manager.wait_for_all_services_registration(
+                stop_event=asyncio.Event(), timeout_seconds=1.0
+            )
+
+    @pytest.mark.asyncio
     async def test_stop_event_cancels_registration_wait(
         self, service_manager: MultiProcessServiceManager, mock_alive_process: MagicMock
     ):
@@ -759,6 +792,57 @@ class TestShutdownAllServicesWaitsForExit:
         await service_manager.shutdown_all_services()
 
         api.kill.assert_called_once()
+
+    @pytest.mark.asyncio
+    async def test_shutdown_all_services_cancelled_during_join_kills_survivors(
+        self,
+        service_manager: MultiProcessServiceManager,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """A cancel inside the join window must not skip the force-kill phase.
+
+        ``_fail`` cancels the controller's ``stop()`` when its failure-shutdown
+        bound expires; that can land while survivors are still being waited on.
+        """
+        joining = asyncio.Event()
+
+        async def _blocked_to_thread(
+            func: Callable[..., Any], *args: Any, **kwargs: Any
+        ) -> Any:
+            joining.set()
+            await asyncio.Event().wait()
+
+        monkeypatch.setattr(
+            "aiperf.controller.multiprocess_service_manager.asyncio.to_thread",
+            _blocked_to_thread,
+        )
+        survivor = MagicMock(spec=Process)
+        survivor.is_alive.return_value = True
+        exited = MagicMock(spec=Process)
+        exited.is_alive.return_value = False
+        api = MagicMock(spec=Process)
+        api.is_alive.return_value = True
+        api_info = MultiProcessRunInfo.model_construct(
+            process=api, service_type=ServiceType.API, service_id="api"
+        )
+        service_manager.multi_process_info = [
+            self._info(survivor),
+            self._info(exited),
+            api_info,
+        ]
+
+        task = asyncio.create_task(
+            service_manager.shutdown_all_services(exclude=(ServiceType.API,))
+        )
+        await joining.wait()
+        task.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await task
+
+        survivor.kill.assert_called_once()
+        exited.kill.assert_not_called()
+        api.kill.assert_not_called()
+        assert api_info in service_manager.multi_process_info
 
 
 class TestGetServiceLiveness:

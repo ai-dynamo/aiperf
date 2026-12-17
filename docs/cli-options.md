@@ -1297,6 +1297,11 @@ Number of concurrent requests to maintain. AIPerf issues a new request immediate
 
 Max concurrent requests waiting for first token (prefill phase). Limits how many requests can be in the prefill/prompt-processing stage simultaneously. Pass a comma-separated list (e.g. `--prefill-concurrency 1,2,4`) to sweep over multiple values; the converter promotes the list to a sweep before AIPerfConfig validation.
 
+#### `--request-concurrency` `<int>`
+
+Max total in-flight requests (must be >= 1). Caps every wire request -- roots AND sub-agent forks -- from dispatch until the response returns, unlike --concurrency (which caps session trees and lets forks oversubscribe) and --prefill-concurrency (which releases at first token). Use it to bound the total in-flight requests an engine can see. If unset, total in-flight is unbounded.
+<br/>_Constraints: ≥ 1_
+
 #### `--request-rate` `<str>`
 
 Target request rate in requests per second. AIPerf generates request timing according to `--request-rate-mode` to achieve this average rate. Can be combined with `--concurrency` to control the number of concurrent requests. Supports fractional rates (e.g., `0.5` = 1 request every 2 seconds). Pass a comma-separated list (e.g. `--request-rate 10,20,50`) to sweep over multiple rates; the converter promotes the list to a sweep before AIPerfConfig validation.
@@ -1357,6 +1362,18 @@ AGENTIC_REPLAY only: upper bound (inclusive) on the random start position within
 <br/>_Constraints: ≥ 0.0, ≤ 1.0_
 <br/>_Default: `0.75`_
 
+#### `--trajectory-start-weighting` `<str>`
+
+AGENTIC_REPLAY only: how the lanes the run starts with weight the traces they draw. 'none' (default) takes the next trace from the dataset sampler, whatever its length. 'request-count' draws each trace in proportion to its eligible start turns. 'output-tokens' draws each trace in proportion to the recorded output tokens of those turns, an estimate of the time lanes spend on it, so traces that take longer to replay hold more of the starting lanes, as in a long run. Both draw with replacement and need a cache-bust target or --allow-dataset-wrap. The start turn inside the trace stays uniform. Lanes started later always take the next trace from the sampler, from its first turn.
+
+**Choices:**
+
+| | | |
+|-------|:-------:|-------------|
+| `none` | _default_ | No weighting: each starting lane takes the next trace from the dataset sampler, whatever its length. |
+| `request-count` |  | Each starting lane draws a trace with probability proportional to its eligible start turns (about its request count), with replacement: every eligible start turn of the dataset is equally likely. Exact when every turn takes as long. Needs no recorded output length. |
+| `output-tokens` |  | Each starting lane draws a trace with probability proportional to the recorded output tokens of its eligible start turns, with replacement. Output length stands for the time a turn holds its lane, so traces whose turns generate more hold more of the starting lanes, as in a long run. Needs a recorded output length on every turn. |
+
 #### `--burst-phase-starts`
 
 AGENTIC_REPLAY only: collapse the WARMUP-start and PROFILING-start dispatches into synchronized bursts instead of preserving recorded spacing. By default (False), WARMUP requests are aligned globally so every trajectory reaches t* together. PROFILING subtracts one phase-wide minimum from every first request offset: the earliest request starts immediately and all other trajectories retain their recorded spacing. Pass --burst-phase-starts to subtract a separate minimum per lane, making every lane start immediately. Subsequent inter-turn delays are timing-faithful in either mode.
@@ -1369,7 +1386,7 @@ Hard ceiling (seconds) for observed runtime idle time within each AgentX traject
 
 #### `--agentic-replay-lifecycle` `<str>`
 
-Agentic replay admission: recycle traces or replay each root once.
+Agentic replay admission: steady-state recycles traces; finite selects agentic replay timing and runs each eligible root from turn 0 once, ending after all descendants finish. Finite requires HTTP and a profiling concurrency phase without warmup, stop conditions, cancellation, or trace-delay compression.
 <br/>_Choices: [`steady-state`, `finite`]_
 <br/>_Default: `steady-state`_
 
@@ -1403,7 +1420,7 @@ The maximum duration in seconds for the warmup phase. If not set, it will use th
 
 #### `--agentic-cache-warmup-duration` `<float>`
 
-Additional agentic replay warmup duration in seconds. After the normal snapshot warmup drains, AIPerf continues the live trajectories without recorded idle delays and with one-token outputs, then drains and resumes profiling from the resulting trajectory state using each live stream's full next-turn delay. Mutually exclusive with --warmup-requests-per-lane.
+Additional agentic replay warmup duration in seconds. After the normal snapshot warmup drains, AIPerf continues the live trajectories without recorded idle delays and with outputs capped at 10 tokens, then drains and resumes profiling from the resulting trajectory state using each live stream's full next-turn delay. Mutually exclusive with --warmup-requests-per-lane.
 <br/>_Constraints: > 0_
 
 #### `--warmup-requests-per-lane` `<int>`
@@ -1429,6 +1446,11 @@ The concurrency value to use for the warmup phase. If not set, it will use the `
 #### `--warmup-prefill-concurrency` `<int>`
 
 The prefill concurrency value to use for the warmup phase. If not set, it will use the `--prefill-concurrency` value.
+<br/>_Constraints: ≥ 1_
+
+#### `--warmup-request-concurrency` `<int>`
+
+The total in-flight request cap to use for the warmup phase. Falls back to `--request-concurrency` only when that flag is given on the command line. A phase declared in a config file keeps its own `request_concurrency` (unset means uncapped).
 <br/>_Constraints: ≥ 1_
 
 #### `--warmup-request-rate` `<float>`
@@ -1597,7 +1619,11 @@ Display HTTP trace timing metrics in the console at the end of the benchmark. Sh
 
 #### `--server-metrics` `<list>`
 
-Server metrics collection (ENABLED BY DEFAULT). Automatically collects from inference endpoint base_url + `/metrics`. Optionally specify additional custom Prometheus-compatible endpoint URLs (e.g., http://node1:8081/metrics, http://node2:9090/metrics). Use `--no-server-metrics` to disable collection. Example: `--server-metrics node1:8081 node2:9090/metrics` for additional endpoints.
+Server metrics collection (ENABLED BY DEFAULT). Automatically collects from inference endpoint base_url + `/metrics`. Optionally specify additional custom Prometheus-compatible endpoint URLs (e.g., http://node1:8081/metrics, https://node2/prometheus). Explicit URL paths are preserved; pathless URLs default to `/metrics`. Use `--no-server-metrics` to disable collection. Example: `--server-metrics node1:8081 node2:9090/metrics` for additional endpoints.
+
+#### `--server-metrics-header` `<list>`
+
+Custom HTTP headers for explicitly configured server-metrics URLs. Specify as `Header:Value` pairs (e.g., `--server-metrics-header "Authorization:Bearer <token>"`) or as a JSON string. Can be specified multiple times. These headers are independent of inference request headers from `--header` / `-H`.
 
 #### `--no-server-metrics`
 
@@ -1781,7 +1807,7 @@ Optional posterior-regret stopping rule layered on top of the three-signal conve
 
 #### `--search-percentile-pooling` `<str>`
 
-Percentile aggregation strategy when --search-stat is a percentile (p50/p90/p95/p99). ``mean`` (default) computes the BO objective as the arithmetic mean of per-trial percentiles across --num-profile-runs trials. ``pooled`` walks each trial's per-request profile_export.jsonl, accumulates raw samples, and computes ``np.percentile`` over the pooled bag -- exposing more tail mass than mean-of-percentiles (correct for SLO claims; same argmax for ranking on monotone problems). ``pooled`` requires --export-level records; if the JSONL is missing the planner falls back to mean with a one-time warning. Rejected when --search-stat is ``avg``.
+Percentile aggregation strategy when --search-stat is a percentile (p50/p90/p95/p99). ``mean`` (default) computes the BO objective as the arithmetic mean of per-trial percentiles across --num-profile-runs trials. ``pooled`` walks each trial's per-request profile_export.jsonl, accumulates raw samples from successful profiling-phase rows (warmup and error rows are excluded), and computes ``np.percentile`` over the pooled bag -- exposing more tail mass than mean-of-percentiles (correct for SLO claims; same argmax for ranking on monotone problems). ``pooled`` requires --export-level records; if a trial's JSONL is missing or unreadable the planner falls back to mean for that iteration with a warning. Rejected when --search-stat is ``avg``.
 
 #### `--bo-constraint-mode` `<str>`
 
@@ -2978,6 +3004,11 @@ Number of concurrent requests to maintain. AIPerf issues a new request immediate
 
 Max concurrent requests waiting for first token (prefill phase). Limits how many requests can be in the prefill/prompt-processing stage simultaneously. Pass a comma-separated list (e.g. `--prefill-concurrency 1,2,4`) to sweep over multiple values; the converter promotes the list to a sweep before AIPerfConfig validation.
 
+#### `--request-concurrency` `<int>`
+
+Max total in-flight requests (must be >= 1). Caps every wire request -- roots AND sub-agent forks -- from dispatch until the response returns, unlike --concurrency (which caps session trees and lets forks oversubscribe) and --prefill-concurrency (which releases at first token). Use it to bound the total in-flight requests an engine can see. If unset, total in-flight is unbounded.
+<br/>_Constraints: ≥ 1_
+
 #### `--request-rate` `<str>`
 
 Target request rate in requests per second. AIPerf generates request timing according to `--request-rate-mode` to achieve this average rate. Can be combined with `--concurrency` to control the number of concurrent requests. Supports fractional rates (e.g., `0.5` = 1 request every 2 seconds). Pass a comma-separated list (e.g. `--request-rate 10,20,50`) to sweep over multiple rates; the converter promotes the list to a sweep before AIPerfConfig validation.
@@ -3038,6 +3069,18 @@ AGENTIC_REPLAY only: upper bound (inclusive) on the random start position within
 <br/>_Constraints: ≥ 0.0, ≤ 1.0_
 <br/>_Default: `0.75`_
 
+#### `--trajectory-start-weighting` `<str>`
+
+AGENTIC_REPLAY only: how the lanes the run starts with weight the traces they draw. 'none' (default) takes the next trace from the dataset sampler, whatever its length. 'request-count' draws each trace in proportion to its eligible start turns. 'output-tokens' draws each trace in proportion to the recorded output tokens of those turns, an estimate of the time lanes spend on it, so traces that take longer to replay hold more of the starting lanes, as in a long run. Both draw with replacement and need a cache-bust target or --allow-dataset-wrap. The start turn inside the trace stays uniform. Lanes started later always take the next trace from the sampler, from its first turn.
+
+**Choices:**
+
+| | | |
+|-------|:-------:|-------------|
+| `none` | _default_ | No weighting: each starting lane takes the next trace from the dataset sampler, whatever its length. |
+| `request-count` |  | Each starting lane draws a trace with probability proportional to its eligible start turns (about its request count), with replacement: every eligible start turn of the dataset is equally likely. Exact when every turn takes as long. Needs no recorded output length. |
+| `output-tokens` |  | Each starting lane draws a trace with probability proportional to the recorded output tokens of its eligible start turns, with replacement. Output length stands for the time a turn holds its lane, so traces whose turns generate more hold more of the starting lanes, as in a long run. Needs a recorded output length on every turn. |
+
 #### `--burst-phase-starts`
 
 AGENTIC_REPLAY only: collapse the WARMUP-start and PROFILING-start dispatches into synchronized bursts instead of preserving recorded spacing. By default (False), WARMUP requests are aligned globally so every trajectory reaches t* together. PROFILING subtracts one phase-wide minimum from every first request offset: the earliest request starts immediately and all other trajectories retain their recorded spacing. Pass --burst-phase-starts to subtract a separate minimum per lane, making every lane start immediately. Subsequent inter-turn delays are timing-faithful in either mode.
@@ -3050,7 +3093,7 @@ Hard ceiling (seconds) for observed runtime idle time within each AgentX traject
 
 #### `--agentic-replay-lifecycle` `<str>`
 
-Agentic replay admission: recycle traces or replay each root once.
+Agentic replay admission: steady-state recycles traces; finite selects agentic replay timing and runs each eligible root from turn 0 once, ending after all descendants finish. Finite requires HTTP and a profiling concurrency phase without warmup, stop conditions, cancellation, or trace-delay compression.
 <br/>_Choices: [`steady-state`, `finite`]_
 <br/>_Default: `steady-state`_
 
@@ -3084,7 +3127,7 @@ The maximum duration in seconds for the warmup phase. If not set, it will use th
 
 #### `--agentic-cache-warmup-duration` `<float>`
 
-Additional agentic replay warmup duration in seconds. After the normal snapshot warmup drains, AIPerf continues the live trajectories without recorded idle delays and with one-token outputs, then drains and resumes profiling from the resulting trajectory state using each live stream's full next-turn delay. Mutually exclusive with --warmup-requests-per-lane.
+Additional agentic replay warmup duration in seconds. After the normal snapshot warmup drains, AIPerf continues the live trajectories without recorded idle delays and with outputs capped at 10 tokens, then drains and resumes profiling from the resulting trajectory state using each live stream's full next-turn delay. Mutually exclusive with --warmup-requests-per-lane.
 <br/>_Constraints: > 0_
 
 #### `--warmup-requests-per-lane` `<int>`
@@ -3110,6 +3153,11 @@ The concurrency value to use for the warmup phase. If not set, it will use the `
 #### `--warmup-prefill-concurrency` `<int>`
 
 The prefill concurrency value to use for the warmup phase. If not set, it will use the `--prefill-concurrency` value.
+<br/>_Constraints: ≥ 1_
+
+#### `--warmup-request-concurrency` `<int>`
+
+The total in-flight request cap to use for the warmup phase. Falls back to `--request-concurrency` only when that flag is given on the command line. A phase declared in a config file keeps its own `request_concurrency` (unset means uncapped).
 <br/>_Constraints: ≥ 1_
 
 #### `--warmup-request-rate` `<float>`
@@ -3278,7 +3326,11 @@ Display HTTP trace timing metrics in the console at the end of the benchmark. Sh
 
 #### `--server-metrics` `<list>`
 
-Server metrics collection (ENABLED BY DEFAULT). Automatically collects from inference endpoint base_url + `/metrics`. Optionally specify additional custom Prometheus-compatible endpoint URLs (e.g., http://node1:8081/metrics, http://node2:9090/metrics). Use `--no-server-metrics` to disable collection. Example: `--server-metrics node1:8081 node2:9090/metrics` for additional endpoints.
+Server metrics collection (ENABLED BY DEFAULT). Automatically collects from inference endpoint base_url + `/metrics`. Optionally specify additional custom Prometheus-compatible endpoint URLs (e.g., http://node1:8081/metrics, https://node2/prometheus). Explicit URL paths are preserved; pathless URLs default to `/metrics`. Use `--no-server-metrics` to disable collection. Example: `--server-metrics node1:8081 node2:9090/metrics` for additional endpoints.
+
+#### `--server-metrics-header` `<list>`
+
+Custom HTTP headers for explicitly configured server-metrics URLs. Specify as `Header:Value` pairs (e.g., `--server-metrics-header "Authorization:Bearer <token>"`) or as a JSON string. Can be specified multiple times. These headers are independent of inference request headers from `--header` / `-H`.
 
 #### `--no-server-metrics`
 
@@ -3462,7 +3514,7 @@ Optional posterior-regret stopping rule layered on top of the three-signal conve
 
 #### `--search-percentile-pooling` `<str>`
 
-Percentile aggregation strategy when --search-stat is a percentile (p50/p90/p95/p99). ``mean`` (default) computes the BO objective as the arithmetic mean of per-trial percentiles across --num-profile-runs trials. ``pooled`` walks each trial's per-request profile_export.jsonl, accumulates raw samples, and computes ``np.percentile`` over the pooled bag -- exposing more tail mass than mean-of-percentiles (correct for SLO claims; same argmax for ranking on monotone problems). ``pooled`` requires --export-level records; if the JSONL is missing the planner falls back to mean with a one-time warning. Rejected when --search-stat is ``avg``.
+Percentile aggregation strategy when --search-stat is a percentile (p50/p90/p95/p99). ``mean`` (default) computes the BO objective as the arithmetic mean of per-trial percentiles across --num-profile-runs trials. ``pooled`` walks each trial's per-request profile_export.jsonl, accumulates raw samples from successful profiling-phase rows (warmup and error rows are excluded), and computes ``np.percentile`` over the pooled bag -- exposing more tail mass than mean-of-percentiles (correct for SLO claims; same argmax for ranking on monotone problems). ``pooled`` requires --export-level records; if a trial's JSONL is missing or unreadable the planner falls back to mean for that iteration with a warning. Rejected when --search-stat is ``avg``.
 
 #### `--bo-constraint-mode` `<str>`
 
@@ -4654,6 +4706,11 @@ Number of concurrent requests to maintain. AIPerf issues a new request immediate
 
 Max concurrent requests waiting for first token (prefill phase). Limits how many requests can be in the prefill/prompt-processing stage simultaneously. Pass a comma-separated list (e.g. `--prefill-concurrency 1,2,4`) to sweep over multiple values; the converter promotes the list to a sweep before AIPerfConfig validation.
 
+#### `--request-concurrency` `<int>`
+
+Max total in-flight requests (must be >= 1). Caps every wire request -- roots AND sub-agent forks -- from dispatch until the response returns, unlike --concurrency (which caps session trees and lets forks oversubscribe) and --prefill-concurrency (which releases at first token). Use it to bound the total in-flight requests an engine can see. If unset, total in-flight is unbounded.
+<br/>_Constraints: ≥ 1_
+
 #### `--request-rate` `<str>`
 
 Target request rate in requests per second. AIPerf generates request timing according to `--request-rate-mode` to achieve this average rate. Can be combined with `--concurrency` to control the number of concurrent requests. Supports fractional rates (e.g., `0.5` = 1 request every 2 seconds). Pass a comma-separated list (e.g. `--request-rate 10,20,50`) to sweep over multiple rates; the converter promotes the list to a sweep before AIPerfConfig validation.
@@ -4714,6 +4771,18 @@ AGENTIC_REPLAY only: upper bound (inclusive) on the random start position within
 <br/>_Constraints: ≥ 0.0, ≤ 1.0_
 <br/>_Default: `0.75`_
 
+#### `--trajectory-start-weighting` `<str>`
+
+AGENTIC_REPLAY only: how the lanes the run starts with weight the traces they draw. 'none' (default) takes the next trace from the dataset sampler, whatever its length. 'request-count' draws each trace in proportion to its eligible start turns. 'output-tokens' draws each trace in proportion to the recorded output tokens of those turns, an estimate of the time lanes spend on it, so traces that take longer to replay hold more of the starting lanes, as in a long run. Both draw with replacement and need a cache-bust target or --allow-dataset-wrap. The start turn inside the trace stays uniform. Lanes started later always take the next trace from the sampler, from its first turn.
+
+**Choices:**
+
+| | | |
+|-------|:-------:|-------------|
+| `none` | _default_ | No weighting: each starting lane takes the next trace from the dataset sampler, whatever its length. |
+| `request-count` |  | Each starting lane draws a trace with probability proportional to its eligible start turns (about its request count), with replacement: every eligible start turn of the dataset is equally likely. Exact when every turn takes as long. Needs no recorded output length. |
+| `output-tokens` |  | Each starting lane draws a trace with probability proportional to the recorded output tokens of its eligible start turns, with replacement. Output length stands for the time a turn holds its lane, so traces whose turns generate more hold more of the starting lanes, as in a long run. Needs a recorded output length on every turn. |
+
 #### `--burst-phase-starts`
 
 AGENTIC_REPLAY only: collapse the WARMUP-start and PROFILING-start dispatches into synchronized bursts instead of preserving recorded spacing. By default (False), WARMUP requests are aligned globally so every trajectory reaches t* together. PROFILING subtracts one phase-wide minimum from every first request offset: the earliest request starts immediately and all other trajectories retain their recorded spacing. Pass --burst-phase-starts to subtract a separate minimum per lane, making every lane start immediately. Subsequent inter-turn delays are timing-faithful in either mode.
@@ -4726,7 +4795,7 @@ Hard ceiling (seconds) for observed runtime idle time within each AgentX traject
 
 #### `--agentic-replay-lifecycle` `<str>`
 
-Agentic replay admission: recycle traces or replay each root once.
+Agentic replay admission: steady-state recycles traces; finite selects agentic replay timing and runs each eligible root from turn 0 once, ending after all descendants finish. Finite requires HTTP and a profiling concurrency phase without warmup, stop conditions, cancellation, or trace-delay compression.
 <br/>_Choices: [`steady-state`, `finite`]_
 <br/>_Default: `steady-state`_
 
@@ -4760,7 +4829,7 @@ The maximum duration in seconds for the warmup phase. If not set, it will use th
 
 #### `--agentic-cache-warmup-duration` `<float>`
 
-Additional agentic replay warmup duration in seconds. After the normal snapshot warmup drains, AIPerf continues the live trajectories without recorded idle delays and with one-token outputs, then drains and resumes profiling from the resulting trajectory state using each live stream's full next-turn delay. Mutually exclusive with --warmup-requests-per-lane.
+Additional agentic replay warmup duration in seconds. After the normal snapshot warmup drains, AIPerf continues the live trajectories without recorded idle delays and with outputs capped at 10 tokens, then drains and resumes profiling from the resulting trajectory state using each live stream's full next-turn delay. Mutually exclusive with --warmup-requests-per-lane.
 <br/>_Constraints: > 0_
 
 #### `--warmup-requests-per-lane` `<int>`
@@ -4786,6 +4855,11 @@ The concurrency value to use for the warmup phase. If not set, it will use the `
 #### `--warmup-prefill-concurrency` `<int>`
 
 The prefill concurrency value to use for the warmup phase. If not set, it will use the `--prefill-concurrency` value.
+<br/>_Constraints: ≥ 1_
+
+#### `--warmup-request-concurrency` `<int>`
+
+The total in-flight request cap to use for the warmup phase. Falls back to `--request-concurrency` only when that flag is given on the command line. A phase declared in a config file keeps its own `request_concurrency` (unset means uncapped).
 <br/>_Constraints: ≥ 1_
 
 #### `--warmup-request-rate` `<float>`
@@ -4954,7 +5028,11 @@ Display HTTP trace timing metrics in the console at the end of the benchmark. Sh
 
 #### `--server-metrics` `<list>`
 
-Server metrics collection (ENABLED BY DEFAULT). Automatically collects from inference endpoint base_url + `/metrics`. Optionally specify additional custom Prometheus-compatible endpoint URLs (e.g., http://node1:8081/metrics, http://node2:9090/metrics). Use `--no-server-metrics` to disable collection. Example: `--server-metrics node1:8081 node2:9090/metrics` for additional endpoints.
+Server metrics collection (ENABLED BY DEFAULT). Automatically collects from inference endpoint base_url + `/metrics`. Optionally specify additional custom Prometheus-compatible endpoint URLs (e.g., http://node1:8081/metrics, https://node2/prometheus). Explicit URL paths are preserved; pathless URLs default to `/metrics`. Use `--no-server-metrics` to disable collection. Example: `--server-metrics node1:8081 node2:9090/metrics` for additional endpoints.
+
+#### `--server-metrics-header` `<list>`
+
+Custom HTTP headers for explicitly configured server-metrics URLs. Specify as `Header:Value` pairs (e.g., `--server-metrics-header "Authorization:Bearer <token>"`) or as a JSON string. Can be specified multiple times. These headers are independent of inference request headers from `--header` / `-H`.
 
 #### `--no-server-metrics`
 
@@ -5138,7 +5216,7 @@ Optional posterior-regret stopping rule layered on top of the three-signal conve
 
 #### `--search-percentile-pooling` `<str>`
 
-Percentile aggregation strategy when --search-stat is a percentile (p50/p90/p95/p99). ``mean`` (default) computes the BO objective as the arithmetic mean of per-trial percentiles across --num-profile-runs trials. ``pooled`` walks each trial's per-request profile_export.jsonl, accumulates raw samples, and computes ``np.percentile`` over the pooled bag -- exposing more tail mass than mean-of-percentiles (correct for SLO claims; same argmax for ranking on monotone problems). ``pooled`` requires --export-level records; if the JSONL is missing the planner falls back to mean with a one-time warning. Rejected when --search-stat is ``avg``.
+Percentile aggregation strategy when --search-stat is a percentile (p50/p90/p95/p99). ``mean`` (default) computes the BO objective as the arithmetic mean of per-trial percentiles across --num-profile-runs trials. ``pooled`` walks each trial's per-request profile_export.jsonl, accumulates raw samples from successful profiling-phase rows (warmup and error rows are excluded), and computes ``np.percentile`` over the pooled bag -- exposing more tail mass than mean-of-percentiles (correct for SLO claims; same argmax for ranking on monotone problems). ``pooled`` requires --export-level records; if a trial's JSONL is missing or unreadable the planner falls back to mean for that iteration with a warning. Rejected when --search-stat is ``avg``.
 
 #### `--bo-constraint-mode` `<str>`
 
@@ -6837,6 +6915,11 @@ Number of concurrent requests to maintain. AIPerf issues a new request immediate
 
 Max concurrent requests waiting for first token (prefill phase). Limits how many requests can be in the prefill/prompt-processing stage simultaneously. Pass a comma-separated list (e.g. `--prefill-concurrency 1,2,4`) to sweep over multiple values; the converter promotes the list to a sweep before AIPerfConfig validation.
 
+#### `--request-concurrency` `<int>`
+
+Max total in-flight requests (must be >= 1). Caps every wire request -- roots AND sub-agent forks -- from dispatch until the response returns, unlike --concurrency (which caps session trees and lets forks oversubscribe) and --prefill-concurrency (which releases at first token). Use it to bound the total in-flight requests an engine can see. If unset, total in-flight is unbounded.
+<br/>_Constraints: ≥ 1_
+
 #### `--request-rate` `<str>`
 
 Target request rate in requests per second. AIPerf generates request timing according to `--request-rate-mode` to achieve this average rate. Can be combined with `--concurrency` to control the number of concurrent requests. Supports fractional rates (e.g., `0.5` = 1 request every 2 seconds). Pass a comma-separated list (e.g. `--request-rate 10,20,50`) to sweep over multiple rates; the converter promotes the list to a sweep before AIPerfConfig validation.
@@ -6897,6 +6980,18 @@ AGENTIC_REPLAY only: upper bound (inclusive) on the random start position within
 <br/>_Constraints: ≥ 0.0, ≤ 1.0_
 <br/>_Default: `0.75`_
 
+#### `--trajectory-start-weighting` `<str>`
+
+AGENTIC_REPLAY only: how the lanes the run starts with weight the traces they draw. 'none' (default) takes the next trace from the dataset sampler, whatever its length. 'request-count' draws each trace in proportion to its eligible start turns. 'output-tokens' draws each trace in proportion to the recorded output tokens of those turns, an estimate of the time lanes spend on it, so traces that take longer to replay hold more of the starting lanes, as in a long run. Both draw with replacement and need a cache-bust target or --allow-dataset-wrap. The start turn inside the trace stays uniform. Lanes started later always take the next trace from the sampler, from its first turn.
+
+**Choices:**
+
+| | | |
+|-------|:-------:|-------------|
+| `none` | _default_ | No weighting: each starting lane takes the next trace from the dataset sampler, whatever its length. |
+| `request-count` |  | Each starting lane draws a trace with probability proportional to its eligible start turns (about its request count), with replacement: every eligible start turn of the dataset is equally likely. Exact when every turn takes as long. Needs no recorded output length. |
+| `output-tokens` |  | Each starting lane draws a trace with probability proportional to the recorded output tokens of its eligible start turns, with replacement. Output length stands for the time a turn holds its lane, so traces whose turns generate more hold more of the starting lanes, as in a long run. Needs a recorded output length on every turn. |
+
 #### `--burst-phase-starts`
 
 AGENTIC_REPLAY only: collapse the WARMUP-start and PROFILING-start dispatches into synchronized bursts instead of preserving recorded spacing. By default (False), WARMUP requests are aligned globally so every trajectory reaches t* together. PROFILING subtracts one phase-wide minimum from every first request offset: the earliest request starts immediately and all other trajectories retain their recorded spacing. Pass --burst-phase-starts to subtract a separate minimum per lane, making every lane start immediately. Subsequent inter-turn delays are timing-faithful in either mode.
@@ -6909,7 +7004,7 @@ Hard ceiling (seconds) for observed runtime idle time within each AgentX traject
 
 #### `--agentic-replay-lifecycle` `<str>`
 
-Agentic replay admission: recycle traces or replay each root once.
+Agentic replay admission: steady-state recycles traces; finite selects agentic replay timing and runs each eligible root from turn 0 once, ending after all descendants finish. Finite requires HTTP and a profiling concurrency phase without warmup, stop conditions, cancellation, or trace-delay compression.
 <br/>_Choices: [`steady-state`, `finite`]_
 <br/>_Default: `steady-state`_
 
@@ -6943,7 +7038,7 @@ The maximum duration in seconds for the warmup phase. If not set, it will use th
 
 #### `--agentic-cache-warmup-duration` `<float>`
 
-Additional agentic replay warmup duration in seconds. After the normal snapshot warmup drains, AIPerf continues the live trajectories without recorded idle delays and with one-token outputs, then drains and resumes profiling from the resulting trajectory state using each live stream's full next-turn delay. Mutually exclusive with --warmup-requests-per-lane.
+Additional agentic replay warmup duration in seconds. After the normal snapshot warmup drains, AIPerf continues the live trajectories without recorded idle delays and with outputs capped at 10 tokens, then drains and resumes profiling from the resulting trajectory state using each live stream's full next-turn delay. Mutually exclusive with --warmup-requests-per-lane.
 <br/>_Constraints: > 0_
 
 #### `--warmup-requests-per-lane` `<int>`
@@ -6969,6 +7064,11 @@ The concurrency value to use for the warmup phase. If not set, it will use the `
 #### `--warmup-prefill-concurrency` `<int>`
 
 The prefill concurrency value to use for the warmup phase. If not set, it will use the `--prefill-concurrency` value.
+<br/>_Constraints: ≥ 1_
+
+#### `--warmup-request-concurrency` `<int>`
+
+The total in-flight request cap to use for the warmup phase. Falls back to `--request-concurrency` only when that flag is given on the command line. A phase declared in a config file keeps its own `request_concurrency` (unset means uncapped).
 <br/>_Constraints: ≥ 1_
 
 #### `--warmup-request-rate` `<float>`
@@ -7137,7 +7237,11 @@ Display HTTP trace timing metrics in the console at the end of the benchmark. Sh
 
 #### `--server-metrics` `<list>`
 
-Server metrics collection (ENABLED BY DEFAULT). Automatically collects from inference endpoint base_url + `/metrics`. Optionally specify additional custom Prometheus-compatible endpoint URLs (e.g., http://node1:8081/metrics, http://node2:9090/metrics). Use `--no-server-metrics` to disable collection. Example: `--server-metrics node1:8081 node2:9090/metrics` for additional endpoints.
+Server metrics collection (ENABLED BY DEFAULT). Automatically collects from inference endpoint base_url + `/metrics`. Optionally specify additional custom Prometheus-compatible endpoint URLs (e.g., http://node1:8081/metrics, https://node2/prometheus). Explicit URL paths are preserved; pathless URLs default to `/metrics`. Use `--no-server-metrics` to disable collection. Example: `--server-metrics node1:8081 node2:9090/metrics` for additional endpoints.
+
+#### `--server-metrics-header` `<list>`
+
+Custom HTTP headers for explicitly configured server-metrics URLs. Specify as `Header:Value` pairs (e.g., `--server-metrics-header "Authorization:Bearer <token>"`) or as a JSON string. Can be specified multiple times. These headers are independent of inference request headers from `--header` / `-H`.
 
 #### `--no-server-metrics`
 
@@ -7321,7 +7425,7 @@ Optional posterior-regret stopping rule layered on top of the three-signal conve
 
 #### `--search-percentile-pooling` `<str>`
 
-Percentile aggregation strategy when --search-stat is a percentile (p50/p90/p95/p99). ``mean`` (default) computes the BO objective as the arithmetic mean of per-trial percentiles across --num-profile-runs trials. ``pooled`` walks each trial's per-request profile_export.jsonl, accumulates raw samples, and computes ``np.percentile`` over the pooled bag -- exposing more tail mass than mean-of-percentiles (correct for SLO claims; same argmax for ranking on monotone problems). ``pooled`` requires --export-level records; if the JSONL is missing the planner falls back to mean with a one-time warning. Rejected when --search-stat is ``avg``.
+Percentile aggregation strategy when --search-stat is a percentile (p50/p90/p95/p99). ``mean`` (default) computes the BO objective as the arithmetic mean of per-trial percentiles across --num-profile-runs trials. ``pooled`` walks each trial's per-request profile_export.jsonl, accumulates raw samples from successful profiling-phase rows (warmup and error rows are excluded), and computes ``np.percentile`` over the pooled bag -- exposing more tail mass than mean-of-percentiles (correct for SLO claims; same argmax for ranking on monotone problems). ``pooled`` requires --export-level records; if a trial's JSONL is missing or unreadable the planner falls back to mean for that iteration with a warning. Rejected when --search-stat is ``avg``.
 
 #### `--bo-constraint-mode` `<str>`
 

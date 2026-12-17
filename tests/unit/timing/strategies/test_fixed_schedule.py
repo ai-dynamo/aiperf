@@ -1,13 +1,15 @@
 # SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
-from unittest.mock import MagicMock
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from pydantic import ValidationError
+from pytest import param
 
 from aiperf.common.constants import MILLIS_PER_SECOND
 from aiperf.common.enums import CreditPhase
 from aiperf.common.models import ConversationMetadata, DatasetMetadata, TurnMetadata
+from aiperf.credit.dispatch import ChildDispatchResult
 from aiperf.credit.structs import Credit
 from aiperf.plugin.enums import DatasetSamplingStrategy, TimingMode
 from aiperf.timing.config import CreditPhaseConfig
@@ -357,3 +359,47 @@ class TestFixedScheduleEdgeCases:
         await strategy.setup_phase()
         assert len(strategy._absolute_schedule) == 1
         assert strategy._absolute_schedule[0][0] == 0
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "claimed,disposition,expected_dispatch,expected_stop",
+    [
+        param(True, ChildDispatchResult.ISSUED, True, False, id="issued-final-cap-credit-retains-child"),
+        param(True, ChildDispatchResult.DEFERRED, True, False, id="barrier-retains-child"),
+        param(True, ChildDispatchResult.REJECTED, True, True, id="refused-child-drains"),
+        param(False, ChildDispatchResult.REJECTED, False, False, id="cutoff-retired-child-does-not-dispatch"),
+    ],
+)  # fmt: skip
+async def test_child_continuation_dispatch_preserves_explicit_lifecycle(
+    claimed: bool,
+    disposition: ChildDispatchResult,
+    expected_dispatch: bool,
+    expected_stop: bool,
+) -> None:
+    strategy, scheduler, _ = make_strategy([(0, "c1"), (100, "c1")])
+    orchestrator = MagicMock()
+    orchestrator.try_claim_parked_child_turn.return_value = claimed
+    orchestrator.on_child_stopped = AsyncMock()
+    strategy._branch_orchestrator = orchestrator
+    strategy._credit_issuer.dispatch_child_turn = AsyncMock(return_value=disposition)
+    credit = Credit(
+        id=1,
+        phase=CreditPhase.PROFILING,
+        conversation_id="c1",
+        x_correlation_id="child",
+        turn_index=0,
+        num_turns=2,
+        issued_at_ns=0,
+        agent_depth=1,
+        parent_correlation_id="parent",
+    )
+
+    await strategy.handle_credit_return(credit)
+    _, continuation = scheduler.schedule_at_perf_sec.call_args.args
+    await continuation
+
+    assert strategy._credit_issuer.dispatch_child_turn.await_count == int(
+        expected_dispatch
+    )
+    assert orchestrator.on_child_stopped.await_count == int(expected_stop)

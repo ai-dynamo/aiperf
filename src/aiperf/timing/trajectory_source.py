@@ -28,8 +28,9 @@ from aiperf.common.enums import (
     ConversationBranchMode,
     ConversationContextMode,
     PrerequisiteKind,
+    TrajectoryStartWeighting,
 )
-from aiperf.common.models import DatasetMetadata
+from aiperf.common.models import ConversationMetadata, DatasetMetadata, TurnMetadata
 from aiperf.common.scenario.base import EmptyTracePoolError
 from aiperf.dataset.protocols import DatasetSamplingStrategyProtocol
 from aiperf.plugin.enums import DatasetSamplingStrategy
@@ -230,6 +231,22 @@ class TrajectorySource(ConversationSource):
     state survives the WARMUP -> PROFILING boundary.
     """
 
+    _warmup_counts: tuple[tuple[int, ...], int] | None = None
+    """``(warmup_credit_counts_by_lane, warmup_credit_count)`` for the current
+    ``trajectories`` list; reset whenever the list is assigned."""
+
+    @property
+    def trajectories(self) -> list[Trajectory]:
+        return self._trajectories
+
+    @trajectories.setter
+    def trajectories(self, trajectories: list[Trajectory]) -> None:
+        # The list is only ever replaced wholesale (construction, the warmup
+        # handoff), so assignment is the one invalidation point. Resetting
+        # here also drops the reference to the previous list.
+        self._trajectories = trajectories
+        self._warmup_counts = None
+
     def __init__(
         self,
         *,
@@ -239,6 +256,7 @@ class TrajectorySource(ConversationSource):
         random_seed: int,
         start_min_ratio: float = 0.25,
         start_max_ratio: float = 0.75,
+        start_weighting: TrajectoryStartWeighting = TrajectoryStartWeighting.NONE,
         allow_dataset_wrap: bool = False,
         expected_num_sessions: int | None = None,
         total_expected_requests: int | None = None,
@@ -264,6 +282,21 @@ class TrajectorySource(ConversationSource):
         self._random_seed = random_seed
         self._start_min_ratio = start_min_ratio
         self._start_max_ratio = start_max_ratio
+        self._start_weighting = TrajectoryStartWeighting(start_weighting)
+        if finite_replay and self._start_weighting != TrajectoryStartWeighting.NONE:
+            raise ValueError(
+                f"trajectory_start_weighting={self._start_weighting} does not apply "
+                "to finite replay, which starts every trace at its first turn"
+            )
+        if self._start_weighting != TrajectoryStartWeighting.NONE and not (
+            allow_dataset_wrap or cache_bust_enabled
+        ):
+            raise ValueError(
+                f"trajectory_start_weighting={self._start_weighting} draws the "
+                "starting traces with replacement, so one trace can start on "
+                "several lanes; enable a cache-bust target or "
+                "dataset.synthesis.allow_dataset_wrap=true / --allow-dataset-wrap"
+            )
         pool_size = sum(
             1
             for conv in dataset_metadata.conversations
@@ -284,6 +317,11 @@ class TrajectorySource(ConversationSource):
         self._allow_dataset_wrap = allow_dataset_wrap
         self.finite_root_ids: tuple[str, ...] = ()
         self._children_by_parent: dict[str, set[str]] = self._build_child_index()
+        self._root_ids: list[str] = [
+            conv.conversation_id
+            for conv in dataset_metadata.conversations
+            if getattr(conv, "is_root", True) is not False
+        ]
         self._warned_live_delta_snapshot = False
 
         if finite_replay:
@@ -304,7 +342,7 @@ class TrajectorySource(ConversationSource):
         # or a one-pass / in-corpus session budget; see
         # ``validate_dataset_wrap_policy``.
         self._target_size = concurrency
-        self.trajectories: list[Trajectory] = self._build_trajectories()
+        self.trajectories = self._build_trajectories()
 
         if not self.trajectories:
             raise EmptyTracePoolError(
@@ -473,9 +511,10 @@ class TrajectorySource(ConversationSource):
             )
 
         _logger.info(
-            "TrajectorySource: built %d trajectories from %d traces",
+            "TrajectorySource: built %d trajectories from %d traces (start weighting: %s)",
             len(self.trajectories),
             self._pool_size,
+            self._start_weighting,
         )
         _logger.info(obs_line)
         for row in rows:
@@ -491,6 +530,19 @@ class TrajectorySource(ConversationSource):
         send the join turn n, so n-1 is still its warmup turn). Streams whose
         first request is at/after t* contribute nothing to warm.
         """
+        return self._warmup_counts_for_list()[0]
+
+    @property
+    def warmup_credit_count(self) -> int:
+        """Total mandatory snapshot primers across all trajectory lanes."""
+        return self._warmup_counts_for_list()[1]
+
+    def _warmup_counts_for_list(self) -> tuple[tuple[int, ...], int]:
+        # Trajectories and their snapshots are frozen, so the counts are a
+        # pure function of the current list. Every warmup credit return reads
+        # the total, so cache it with the per-lane counts.
+        if self._warmup_counts is not None:
+            return self._warmup_counts
         counts: list[int] = []
         for trajectory in self.trajectories:
             if trajectory.snapshot is None:
@@ -503,12 +555,9 @@ class TrajectorySource(ConversationSource):
                         if state.warmup_turn_index is not None
                     )
                 )
-        return tuple(counts)
-
-    @property
-    def warmup_credit_count(self) -> int:
-        """Total mandatory snapshot primers across all trajectory lanes."""
-        return sum(self.warmup_credit_counts_by_lane)
+        by_lane = tuple(counts)
+        self._warmup_counts = (by_lane, sum(by_lane))
+        return self._warmup_counts
 
     def _build_trajectories(self) -> list[Trajectory]:
         """Sample one trajectory per concurrency lane straight from the sampler.
@@ -525,6 +574,8 @@ class TrajectorySource(ConversationSource):
         spin; it yields fewer than ``concurrency`` lanes only when the pool has
         too few spawnable traces.
         """
+        if self._start_weighting != TrajectoryStartWeighting.NONE:
+            return self._build_weighted_trajectories()
         trajectories: list[Trajectory] = []
         attempts = 0
         max_attempts = self._target_size + 2 * max(self._pool_size, 1)
@@ -576,20 +627,7 @@ class TrajectorySource(ConversationSource):
             )
             return None
         rng = np.random.default_rng(_seed_for_trace_lane(self._random_seed, cid, lane))
-        if n == 2:
-            candidates = [0]
-        else:
-            k_min = min(int(self._start_min_ratio * n), n - 2)
-            k_max = min(int(self._start_max_ratio * n), n - 2)
-            if k_min > k_max:
-                k_min = k_max
-            candidates = list(range(k_min, k_max + 1))
-        candidates = [
-            k
-            for k in candidates
-            if self._trajectory_start_is_sendable(meta, k)
-            and self._trajectory_start_is_sendable(meta, k + 1)
-        ]
+        candidates = self._legacy_start_candidates(meta)
         if not candidates:
             _logger.warning(
                 "Skipping trace %r at trajectory selection: no valid "
@@ -599,6 +637,107 @@ class TrajectorySource(ConversationSource):
             return None
         k_i = int(rng.choice(candidates))
         return Trajectory(conversation_id=cid, start_turn_index=k_i)
+
+    def _legacy_start_candidates(self, meta: ConversationMetadata) -> list[int]:
+        """Warmup turns ``k`` a timestamp-less trace can start a lane at (profiling resumes at ``k + 1``)."""
+        n = len(meta.turns)
+        if n <= 1:
+            return []
+        if n == 2:
+            candidates = [0]
+        else:
+            k_min = min(int(self._start_min_ratio * n), n - 2)
+            k_max = min(int(self._start_max_ratio * n), n - 2)
+            if k_min > k_max:
+                k_min = k_max
+            candidates = list(range(k_min, k_max + 1))
+        return [
+            k
+            for k in candidates
+            if self._trajectory_start_is_sendable(meta, k)
+            and self._trajectory_start_is_sendable(meta, k + 1)
+        ]
+
+    def _build_weighted_trajectories(self) -> list[Trajectory]:
+        """Draw each lane's trace in proportion to its start weight, with replacement.
+
+        A long run sends every request of the dataset equally often, and a lane sends the requests of a slow trace
+        more slowly, so a trace holds lanes in proportion to its replay time. The start weight estimates that time
+        (``_start_weight``); the start turn inside the drawn trace stays uniform, so the requests each lane then
+        sends are an unbiased sample of its trace. The draws do not touch the dataset sampler, so lanes recycled
+        later still take its traces in order, from their first turn, as without weighting.
+        """
+        weights = np.array(
+            [self._start_weight(cid) for cid in self._root_ids], dtype=float
+        )
+        if not np.isfinite(weights).all() or weights.sum() <= 0:
+            raise EmptyTracePoolError(
+                f"trajectory_start_weighting={self._start_weighting}: no trace has an "
+                "eligible start turn in the configured start range."
+            )
+        rng = np.random.default_rng(
+            _seed_for_trace(
+                self._random_seed, f"start-weighting:{self._start_weighting}"
+            )
+        )
+        max_attempts = self._target_size + 2 * max(self._pool_size, 1)
+        draws = rng.choice(
+            len(self._root_ids), size=max_attempts, p=weights / weights.sum()
+        )
+        trajectories: list[Trajectory] = []
+        for draw in draws:
+            if len(trajectories) == self._target_size:
+                break
+            trajectory = self._build_trajectory_for_lane(
+                self._root_ids[draw], len(trajectories)
+            )
+            if trajectory is not None:
+                trajectories.append(trajectory)
+        return trajectories
+
+    def _start_weight(self, root_id: str) -> float:
+        """Estimate of the time lanes spend on a trace, over the requests a starting lane can profile first.
+
+        Those requests are the recorded ones inside the start window of a timestamped trace, and turn ``k + 1`` for
+        every eligible start turn ``k`` of a timestamp-less one. ``request-count`` counts them (every request takes
+        as long). ``output-tokens`` sums their recorded output lengths: output length stands for the time a request
+        holds its lane. Every turn of every stream of the trace must then record one, including the turns outside
+        that sum.
+        """
+        meta = self._metadata_lookup.get(root_id)
+        if meta is None or not meta.turns:
+            return 0.0
+        bounds = self._trace_time_bounds(root_id)
+        if bounds is not None:
+            start_ms, end_ms = bounds
+            lo = start_ms + self._start_min_ratio * (end_ms - start_ms)
+            hi = start_ms + self._start_max_ratio * (end_ms - start_ms)
+            turns = [
+                turn for turn, t_ms in self._trace_requests(root_id) if lo <= t_ms <= hi
+            ]
+        else:
+            turns = [meta.turns[k + 1] for k in self._legacy_start_candidates(meta)]
+        if self._start_weighting == TrajectoryStartWeighting.REQUEST_COUNT:
+            return float(len(turns))
+        every_turn = [
+            turn
+            for cid in self._collect_trace_conversation_ids(root_id)
+            if (stream := self._metadata_lookup.get(cid)) is not None
+            for turn in stream.turns
+        ]
+        for turn in every_turn:
+            self._recorded_output_tokens(root_id, turn)
+        return float(sum(self._recorded_output_tokens(root_id, turn) for turn in turns))
+
+    def _recorded_output_tokens(self, root_id: str, turn: TurnMetadata) -> int:
+        tokens = getattr(turn, "max_tokens", None)
+        if tokens is None:
+            raise ValueError(
+                f"trajectory_start_weighting={self._start_weighting} needs a recorded "
+                f"output length (max_tokens) on every turn; trace {root_id!r} has a "
+                "turn without one"
+            )
+        return tokens
 
     def _trajectory_snapshot_pct(self, trajectory: Trajectory) -> float:
         if trajectory.snapshot is None:
@@ -685,7 +824,16 @@ class TrajectorySource(ConversationSource):
         hi = start_ms + self._start_max_ratio * duration_ms
         if hi < lo:
             hi = lo
-        t_star_ms = float(lo if hi == lo else rng.uniform(lo, hi))
+        starts = (
+            sorted(t for t in self._trace_timestamps(root_id) if lo <= t <= hi)
+            if self._start_weighting != TrajectoryStartWeighting.NONE
+            else []
+        )
+        if starts:
+            # Start at a uniformly drawn request of the window: it is the first one profiled.
+            t_star_ms = float(rng.choice(starts))
+        else:
+            t_star_ms = float(lo if hi == lo else rng.uniform(lo, hi))
 
         snapshot = self._snapshot_for(root_id, t_star_ms)
         if snapshot is None:
@@ -704,7 +852,18 @@ class TrajectorySource(ConversationSource):
         )
 
     def _trace_time_bounds(self, root_id: str) -> tuple[float, float] | None:
-        timestamps: list[float] = []
+        timestamps = self._trace_timestamps(root_id)
+        if not timestamps:
+            return None
+        return min(timestamps), max(timestamps)
+
+    def _trace_timestamps(self, root_id: str) -> list[float]:
+        """Recorded request timestamps of every stream of a trace (root and subagents)."""
+        return [t_ms for _, t_ms in self._trace_requests(root_id)]
+
+    def _trace_requests(self, root_id: str) -> list[tuple[TurnMetadata, float]]:
+        """Timestamped turns of every stream of a trace (root and subagents), each with its timestamp."""
+        requests: list[tuple[TurnMetadata, float]] = []
         for cid in self._collect_trace_conversation_ids(root_id):
             meta = self._metadata_lookup.get(cid)
             if meta is None:
@@ -712,10 +871,8 @@ class TrajectorySource(ConversationSource):
             for turn in meta.turns:
                 t_ms = _as_timestamp_ms(getattr(turn, "timestamp_ms", None))
                 if t_ms is not None:
-                    timestamps.append(t_ms)
-        if not timestamps:
-            return None
-        return min(timestamps), max(timestamps)
+                    requests.append((turn, t_ms))
+        return requests
 
     def _replay_resume_boundaries(
         self, root_id: str, t_star_ms: float
@@ -773,6 +930,16 @@ class TrajectorySource(ConversationSource):
 
         for runtime in branch_runtimes:
             start_ts = runtime.start_timestamp_ms
+            # A root that still has to send the spawning turn starts the branch
+            # itself; seeding the children too would run them twice. This also
+            # covers a snapshot taken at the timestamp the spawning turn and the
+            # branch start share.
+            if (
+                runtime.spawning_turn_index is not None
+                and root_next_idx is not None
+                and root_next_idx <= runtime.spawning_turn_index
+            ):
+                continue
             if start_ts is not None and t_star_ms < start_ts:
                 spawn_ts = (
                     _turn_timestamp_ms(root_meta, runtime.spawning_turn_index)
@@ -783,10 +950,6 @@ class TrajectorySource(ConversationSource):
                     runtime.spawning_turn_index is None
                     or spawn_ts is None
                     or t_star_ms < spawn_ts
-                    or (
-                        root_next_idx is not None
-                        and root_next_idx <= runtime.spawning_turn_index
-                    )
                 )
                 if spawn_turn_not_completed:
                     continue
