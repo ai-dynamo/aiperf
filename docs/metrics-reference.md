@@ -926,12 +926,18 @@ spec_decode_overall_draft_acceptance_rate = 100 * sum(num_accepted_draft_tokens)
 
 **Type:** [Record Metric](#record-metrics) · **Unit:** ratio · larger is better
 
-Per-request emitted tokens over verified tokens: accepted drafts plus one bonus per step, over proposed drafts plus one bonus per step.
+Per-request emitted tokens divided by the tokens the target model verified.
+Both counts include one bonus token per step. If the server omits the verified
+draft count, AIPerf estimates it using all proposed drafts.
 
 **Formula:**
 ```python
-spec_decode_accepted_per_verified = (num_accepted_draft_tokens + num_spec_steps) / (num_draft_tokens + num_spec_steps)  # = (j + 1) / (l + 1)
+verified = num_verified_draft_tokens if num_verified_draft_tokens is not None else num_draft_tokens
+spec_decode_accepted_per_verified = (num_accepted_draft_tokens + num_spec_steps) / (verified + num_spec_steps)
 ```
+
+For a step with four drafts, two verified and one accepted, this ratio is
+`2 / 3`. Draft Acceptance Rate still uses all four proposals and reports 25%.
 
 ---
 
