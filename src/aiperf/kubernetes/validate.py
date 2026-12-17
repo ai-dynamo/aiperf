@@ -289,7 +289,17 @@ def validate_unknown_spec_fields(
 # Only the value is dropped: the field path, the reason, and the offending input
 # type all survive, since that is what makes the error actionable.
 _CREDENTIAL_LOC_SEGMENTS: frozenset[str] = frozenset(
-    {"apikey", "api_key", "headers", "extraheaders", "extra_headers", "url", "urls"}
+    {
+        "apikey",
+        "api_key",
+        "headers",
+        "extraheaders",
+        "extra_headers",
+        "urlheaders",
+        "url_headers",
+        "url",
+        "urls",
+    }
 )
 
 
@@ -310,6 +320,7 @@ _CREDENTIAL_INPUT_KEYS: frozenset[str] = frozenset(
         "apikey",
         "headers",
         "extraheaders",
+        "urlheaders",
         "url",
         "urls",
         "authorization",
