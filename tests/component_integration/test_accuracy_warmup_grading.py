@@ -10,8 +10,11 @@ every profiling response with another problem's answer.
 import pytest
 
 from aiperf.accuracy.accuracy_record_processor import AccuracyRecordProcessor
-from aiperf.accuracy.models import BenchmarkProblem
+from aiperf.accuracy.models import AccuracyRecordsData, BenchmarkProblem
 from aiperf.common.enums import CreditPhase
+from aiperf.common.models import MetricRecordMetadata, ParsedResponseRecord
+from aiperf.common.models.dataset_models import DatasetMetadata
+from aiperf.config import BenchmarkRun
 from tests.component_integration.timing.conftest import defaults
 from tests.harness.utils import AIPerfCLI
 
@@ -23,7 +26,7 @@ from tests.harness.utils import AIPerfCLI
 def test_each_response_is_graded_against_its_own_problem(
     cli: AIPerfCLI, monkeypatch: pytest.MonkeyPatch, warmup_flag: str
 ) -> None:
-    async def load_problems(run):
+    async def load_problems(run: BenchmarkRun) -> list[BenchmarkProblem]:
         return [
             BenchmarkProblem(
                 prompt=f"question {i}", ground_truth=f"gold-{i}", task="task"
@@ -37,17 +40,21 @@ def test_each_response_is_graded_against_its_own_problem(
     )
 
     own_answer: dict[str, str] = {}
-    graded = []
+    graded: list[AccuracyRecordsData] = []
     configure = AccuracyRecordProcessor.on_dataset_configured
     process = AccuracyRecordProcessor.process_record
 
-    def spy_configure(self, metadata):
+    def spy_configure(self: AccuracyRecordProcessor, metadata: DatasetMetadata) -> None:
         own_answer.update(
             {c.conversation_id: c.accuracy_ground_truth for c in metadata.conversations}
         )
         configure(self, metadata)
 
-    async def spy_process(self, record, metadata):
+    async def spy_process(
+        self: AccuracyRecordProcessor,
+        record: ParsedResponseRecord,
+        metadata: MetricRecordMetadata,
+    ) -> AccuracyRecordsData:
         result = await process(self, record, metadata)
         graded.append(result)
         return result

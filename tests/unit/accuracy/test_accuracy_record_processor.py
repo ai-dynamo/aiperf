@@ -46,7 +46,7 @@ def _make_processor(monkeypatch) -> AccuracyRecordProcessor:
 
 
 def _make_dataset_metadata(
-    ground_truths: list[str], tasks: list[str]
+    ground_truths: list[str], tasks: list[str | None]
 ) -> DatasetMetadata:
     assert len(ground_truths) == len(tasks)
     conversations = [
@@ -132,12 +132,12 @@ class TestAccuracyRecordProcessorProblemLookup:
     )  # fmt: skip
     async def test_process_record_grades_against_the_conversation_that_was_sent(
         self,
-        monkeypatch,
-        sample_parsed_record,
-        session_num,
-        conversation_id,
-        expected,
-        task,
+        monkeypatch: pytest.MonkeyPatch,
+        sample_parsed_record: ParsedResponseRecord,
+        session_num: int,
+        conversation_id: str,
+        expected: str,
+        task: str | None,
     ) -> None:
         """session_num is per phase, so it must not choose the ground truth."""
         processor = _make_processor(monkeypatch)
