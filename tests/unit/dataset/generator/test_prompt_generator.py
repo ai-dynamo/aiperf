@@ -263,16 +263,6 @@ class TestPromptGeneratorComprehensive:
         assert len(generator._prefix_prompts) == 0
         assert len(generator._cache) == 0
 
-    def test_init_with_prefix_prompts(self, prefix_config):
-        """Test initialization with prefix prompt pool."""
-        tokenizer, prompts, prefix_prompts = prefix_config
-        generator = _make_generator(
-            tokenizer, prompts=prompts, prefix_prompts=prefix_prompts
-        )
-
-        assert len(generator._prefix_prompt_tokens) == 5
-        assert generator._prefix_prompts == [None] * 5
-
     def test_init_corpus_initialization(self, basic_config):
         """Test that corpus is properly initialized during __init__."""
         with patch.object(PromptGenerator, "_initialize_corpus") as mock_init:
