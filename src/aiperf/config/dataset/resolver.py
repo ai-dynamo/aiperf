@@ -276,10 +276,9 @@ class DatasetResolver:
         else:
             acc.session_counts[name] = total
 
-        # Timing: detect from the first record's timestamp/delay fields.
-        acc.has_timing[name] = bool(
-            first is not None
-            and (first.get("timestamp") is not None or first.get("delay") is not None)
+        # Timing: same first-record rule as the file probe.
+        acc.has_timing[name] = first is not None and (
+            DatasetResolver._record_has_timing(first, dataset_type)
         )
 
     @staticmethod
@@ -449,7 +448,30 @@ class DatasetResolver:
 
         if record is None:
             return False
-        return record.get("timestamp") is not None or record.get("delay") is not None
+        return DatasetResolver._record_has_timing(record, dataset_type)
+
+    @staticmethod
+    def _record_has_timing(record: dict, dataset_type: object | None) -> bool:
+        """Whether one record carries timing the fixed schedule can start from.
+
+        Shared by the file probe and inline ``records:`` so both sources apply
+        the same rule.
+        """
+        if record.get("timestamp") is not None or record.get("delay") is not None:
+            return True
+        from aiperf.plugin.enums import CustomDatasetType
+
+        if dataset_type != CustomDatasetType.MULTI_TURN:
+            return False
+        # multi_turn keeps timing on each turn; the fixed schedule starts each
+        # session at its first turn's timestamp, so a delay alone is not enough.
+        turns = record.get("turns")
+        return (
+            isinstance(turns, list)
+            and bool(turns)
+            and isinstance(turns[0], dict)
+            and turns[0].get("timestamp") is not None
+        )
 
     @staticmethod
     def _probe_first_record(file_path: str) -> dict | None:
