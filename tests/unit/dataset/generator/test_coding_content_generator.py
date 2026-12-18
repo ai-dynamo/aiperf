@@ -3,6 +3,8 @@
 
 """Unit tests for CodingContentGenerator."""
 
+from unittest.mock import patch
+
 import pytest
 
 from aiperf.common import random_generator as rng
@@ -391,7 +393,23 @@ class TestCodingContentGeneratorPrefixApis:
         assert len(gen._prefix_prompts) == 3
         sample = gen.get_random_prefix_prompt()
         assert isinstance(sample, str)
-        assert sample in gen._prefix_prompts
+        assert sample in [tokenizer.decode(ids) for ids in gen._prefix_prompt_tokens]
+
+    def test_prefix_text_decoded_once_on_first_use(self, tokenizer) -> None:
+        from aiperf.config.dataset.content import PrefixPromptConfig
+
+        with patch.object(tokenizer, "decode", wraps=tokenizer.decode) as decode:
+            gen = CodingContentGenerator(
+                PromptConfig(),
+                tokenizer,
+                prefix_prompts=PrefixPromptConfig(pool_size=1, length=8),
+            )
+            tokens = gen.get_random_prefix_prompt_tokens()
+            decode.assert_not_called()
+            text = gen.get_random_prefix_prompt()
+            assert gen.get_random_prefix_prompt() == text
+            decode.assert_called_once_with(tokens)
+        assert text == tokenizer.decode(tokens)
 
     def test_shared_system_prompt(self, tokenizer):
         from aiperf.config.dataset.content import PrefixPromptConfig
