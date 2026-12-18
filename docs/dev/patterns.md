@@ -501,6 +501,35 @@ self.debug(lambda: f"Processing {len(self._items())} items")
 self.info("Starting service")
 ```
 
+## Non-Exiting Console Pattern
+
+Use `aiperf.common.console.NonExitingConsole` instead of a bare
+`rich.console.Console` wherever a closed output stream (`| head`, or a `| tee`
+killed by the same Ctrl+C) must not exit the process. Rich's default
+`on_broken_pipe` raises `SystemExit`, which escapes `except Exception`,
+`logging.Handler.handleError` and asyncio task error handling, so one closed
+pipe can skip readiness or shutdown cleanup.
+
+`NonExitingConsole` redirects the null device onto its own stream's file
+descriptor only, so a healthy stdout or stderr is untouched and the
+interpreter's final flush cannot fail on the stuck buffer. It then goes quiet
+and raises `BrokenPipeError`, which callers handle like any other `OSError`.
+Back a log handler with `ClosedStreamRichHandler` so records written after the
+reader went away are dropped instead of each printing a `--- Logging error ---`
+traceback; other write failures still reach `handleError`.
+
+```python
+from aiperf.common.console import ClosedStreamRichHandler, NonExitingConsole
+
+handler = ClosedStreamRichHandler(console=NonExitingConsole())
+
+console = NonExitingConsole(file=sys.stderr)
+try:
+    console.print(summary)
+except OSError as e:  # includes BrokenPipeError
+    self.warning(f"Summary not printed: {e!r}")
+```
+
 ## Machine-Readable Kube CLI Output Pattern
 
 Any `aiperf kube` command with a JSON or YAML output mode writes the payload

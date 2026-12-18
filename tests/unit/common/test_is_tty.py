@@ -11,6 +11,7 @@ import pytest
 from rich.console import Console
 
 from aiperf.common.console import NonExitingConsole
+from aiperf.common.constants import IS_WINDOWS
 from aiperf.common.logging import (
     _BASIC_DATE_FORMAT,
     _BASIC_LOG_FORMAT,
@@ -201,11 +202,21 @@ class TestCustomRichHandlerStreamFailures:
         assert "ascii" in output
         assert "snowman" not in output
 
+    @pytest.mark.skipif(
+        IS_WINDOWS,
+        reason="Windows reports a write to a closed pipe as EINVAL, not EPIPE",
+    )
     def test_log_handler_console_raises_broken_pipe_without_touching_stdout(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        dup2_calls = []
-        monkeypatch.setattr(os, "dup2", lambda *args: dup2_calls.append(args))
+        dup2_targets = []
+        real_dup2 = os.dup2
+
+        def spy_dup2(fd: int, fd2: int, inheritable: bool = True) -> int:
+            dup2_targets.append(fd2)
+            return real_dup2(fd, fd2, inheritable)
+
+        monkeypatch.setattr(os, "dup2", spy_dup2)
         read_fd, write_fd = os.pipe()
         os.close(read_fd)
         stream = os.fdopen(write_fd, "w")
@@ -223,4 +234,5 @@ class TestCustomRichHandlerStreamFailures:
         finally:
             with contextlib.suppress(OSError):
                 stream.close()
-        assert dup2_calls == []
+        # Only the broken stream's own fd is nulled; stdout/stderr never are.
+        assert dup2_targets == [write_fd]

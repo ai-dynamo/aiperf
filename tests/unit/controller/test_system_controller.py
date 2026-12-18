@@ -682,7 +682,7 @@ class TestSignalHandling:
             # Rich converts BrokenPipeError into SystemExit(1) (Console.on_broken_pipe).
             param(SystemExit(1), id="rich-system-exit"),
         ],
-    )
+    )  # fmt: skip
     async def test_first_signal_cancels_even_if_stderr_is_broken(
         self, system_controller: SystemController, print_error: BaseException
     ) -> None:
@@ -705,7 +705,7 @@ class TestSignalHandling:
             param(BrokenPipeError(32, "Broken pipe"), id="broken-pipe"),
             param(SystemExit(1), id="rich-system-exit"),
         ],
-    )
+    )  # fmt: skip
     async def test_second_signal_kills_even_if_stderr_is_broken(
         self, system_controller: SystemController, print_error: BaseException
     ) -> None:

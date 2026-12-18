@@ -20,7 +20,7 @@ from rich.table import Table
 from rich.text import Text
 
 from aiperf.common.aiperf_logger import AIPerfLogger
-from aiperf.common.console import NonExitingConsole
+from aiperf.common.console import ClosedStreamRichHandler, NonExitingConsole
 from aiperf.common.redact import redact_url
 from aiperf.kubernetes.cr_refs import AIPerfWorkloadKind
 
@@ -33,7 +33,7 @@ if TYPE_CHECKING:
 logger = AIPerfLogger("aiperf.kube")
 
 if not logger.handlers:
-    _handler = RichHandler(
+    _handler = ClosedStreamRichHandler(
         console=NonExitingConsole(),
         show_time=True,
         show_level=True,
@@ -55,7 +55,7 @@ stderr_console = NonExitingConsole(stderr=True)
 # Separate logger for stderr output (deployment summary when piped)
 _stderr_logger = AIPerfLogger("aiperf.kube.stderr")
 if not _stderr_logger.handlers:
-    _stderr_handler = RichHandler(
+    _stderr_handler = ClosedStreamRichHandler(
         show_time=False,
         show_level=False,
         show_path=False,

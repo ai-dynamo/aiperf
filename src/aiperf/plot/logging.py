@@ -12,10 +12,8 @@ the output directory alongside generated visualizations.
 import logging
 from pathlib import Path
 
-from rich.logging import RichHandler
-
 from aiperf.common.aiperf_logger import AIPerfLogger
-from aiperf.common.console import NonExitingConsole
+from aiperf.common.console import ClosedStreamRichHandler, NonExitingConsole
 from aiperf.plot.constants import PLOT_LOG_FILE
 
 _logger = AIPerfLogger(__name__)
@@ -40,7 +38,7 @@ def setup_console_only_logging(log_level: str = "INFO") -> None:
         existing_handler.close()
         root_logger.removeHandler(existing_handler)
 
-    rich_handler = RichHandler(
+    rich_handler = ClosedStreamRichHandler(
         rich_tracebacks=True,
         show_path=True,
         console=NonExitingConsole(),
@@ -80,7 +78,7 @@ def setup_plot_logging(output_dir: Path, log_level: str = "INFO") -> None:
 
     # Console handler: WARNING+ by default, DEBUG+ when log_level is DEBUG
     console_level = level if level == "DEBUG" else "WARNING"
-    rich_handler = RichHandler(
+    rich_handler = ClosedStreamRichHandler(
         rich_tracebacks=True,
         show_path=True,
         console=NonExitingConsole(),

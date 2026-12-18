@@ -11,6 +11,7 @@ import asyncio
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+from pytest import param
 
 from aiperf.common.enums import MessageType
 from aiperf.controller.system_controller import SystemController
@@ -430,17 +431,28 @@ async def test_multiprocessing_does_not_run_controller_auto_plot(
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("failing_step", ["export_console", "console_print"])
+@pytest.mark.parametrize(
+    "failing_step",
+    [
+        param("export_console", id="export_console"),
+        param("console_print", id="console_print"),
+    ],
+)  # fmt: skip
 @pytest.mark.parametrize(
     "error",
     [
-        SystemExit(1),
-        BrokenPipeError(32, "Broken pipe"),
-        UnicodeEncodeError("ascii", "\u2713", 0, 1, "ordinal not in range"),
+        param(SystemExit(1), id="system_exit"),
+        param(BrokenPipeError(32, "Broken pipe"), id="broken_pipe"),
+        param(UnicodeEncodeError("ascii", "\u2713", 0, 1, "ordinal not in range"), id="unicode_encode"),
     ],
-    ids=["system_exit", "broken_pipe", "unicode_encode"],
-)
-@pytest.mark.parametrize("warning_fails", [False, True], ids=["", "warning_fails"])
+)  # fmt: skip
+@pytest.mark.parametrize(
+    "warning_fails",
+    [
+        param(False, id="warning_ok"),
+        param(True, id="warning_fails"),
+    ],
+)  # fmt: skip
 async def test_console_summary_failure_still_announces_results(
     benchmark_run,
     tmp_path,
