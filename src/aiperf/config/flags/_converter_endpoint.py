@@ -28,6 +28,14 @@ def _url(item: str) -> str:
 def _endpoint_template_from_extra(
     endpoint: dict[str, Any], extra: dict[str, Any]
 ) -> None:
+    from aiperf.plugin.enums import EndpointType
+
+    ep_type = endpoint.get("type")
+    if ep_type is not None and not (
+        ep_type == EndpointType.TEMPLATE
+        or (isinstance(ep_type, str) and ep_type.lower() == EndpointType.TEMPLATE)
+    ):
+        return
     payload_template = extra.pop("payload_template", None)
     if payload_template is None:
         return
