@@ -251,7 +251,7 @@ class BaseTraceDatasetLoader(
         return data
 
     def _everything_filtered_message(self) -> str:
-        """Why the offset window left no trace entry, naming each filter that fired.
+        """Why the filters left no trace entry, naming each filter that fired.
 
         Raised rather than passed on: an empty dataset fails later with an
         unrelated error (the empty mmap, then the sampler), and a benchmark of
@@ -266,7 +266,10 @@ class BaseTraceDatasetLoader(
                 "against the trace's timestamps"
             )
         if self._skipped_max_isl:
-            reasons.append(f"{self._skipped_max_isl:,} over max_isl of {self._max_isl}")
+            reasons.append(
+                f"{self._skipped_max_isl:,} over max_isl of {self._max_isl}; check "
+                "--synthesis-max-isl against the trace's input lengths"
+            )
         source = self.filename or "<inline records>"
         return (
             f"No trace entries remain in {source} after filtering: "

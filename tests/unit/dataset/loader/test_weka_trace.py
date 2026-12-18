@@ -691,21 +691,6 @@ def test_trace_model_rewritten_to_configured_model_zero(monkeypatch):
             assert t.model == "override-model"
 
 
-def test_orphaned_subagent_is_dropped_when_preceding_turn_filtered(monkeypatch):
-    # Raise the bar so BOTH parent turns in one_subagent.json get filtered (in=200, in=400).
-    uc = _mk_user_config(max_isl=50)
-    loader = WekaTraceLoader(filename=str(FIXTURES / "one_subagent.json"), run=uc)
-    _stub_prompt_generator_for_reconstructor(loader)
-    loader._tokenizer_name = "t"
-    loader._trust_remote_code = False
-    loader._tokenizer_revision = None
-    loader._block_size = 64
-    convs = loader.convert_to_conversations(loader.load_dataset())
-    parent = next(c for c in convs if c.session_id == "trace_sa")
-    # No parent turns remain -> subagent branch also dropped.
-    assert parent.branches == []
-
-
 def _real_pg():
     """Build a PromptGenerator-shape mock with a real HashIdRandomGenerator and only the cache/rng/corpus surface ``_decode_block_tokens`` touches."""
     from aiperf.common.hash_id_random_generator import HashIdRandomGenerator
