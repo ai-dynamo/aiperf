@@ -13,6 +13,9 @@ from typing import TYPE_CHECKING, NamedTuple
 
 from aiperf.common.constants import MILLIS_PER_SECOND
 from aiperf.common.mixins import AIPerfLoggerMixin
+from aiperf.common.models.dataset_models import (
+    validate_fixed_schedule_conversation_timing,
+)
 from aiperf.credit.structs import Credit, TurnToSend
 from aiperf.timing.strategies.child_continuation import (
     issue_parked_child_continuation,
@@ -91,42 +94,23 @@ class FixedScheduleStrategy(AIPerfLoggerMixin):
         """
         self._absolute_schedule = []  # Fresh schedule for each phase
 
-        # Validate and build schedule
+        # Validate every conversation before minting sessions or mutating the
+        # schedule so a validation failure leaves zero partial state or retained
+        # cache-bust markers. DAG children (``is_root=False``) are skipped by
+        # ``validate_fixed_schedule_conversation_timing`` because
+        # ``BranchOrchestrator`` dispatches them when the parent's SPAWN branch
+        # fires; scheduling them here would double-dispatch children and exhaust
+        # the phase's credit budget before the parent's join turn. Mirrors
+        # ``PhaseOrchestrator`` by keying on ``is_root`` rather than
+        # ``agent_depth`` (SPAWN children keep ``agent_depth == 0``).
+        validated: list[tuple[str, int | float]] = []
         for conv in self._conversation_source.dataset_metadata.conversations:
-            if not conv.turns:
+            first_ts = validate_fixed_schedule_conversation_timing(conv)
+            if first_ts is None:
                 continue
+            validated.append((conv.conversation_id, first_ts))
 
-            # DAG children belong to their root's session and are dispatched by
-            # the BranchOrchestrator when the parent's SPAWN branch fires.
-            # Scheduling them here too dispatches every child request twice,
-            # and the duplicates consume the phase's credit budget, so the
-            # parent's join turn is later refused by the stop check and every
-            # parent turn after the spawn is silently dropped. Mirrors the same
-            # filter in ``PhaseOrchestrator`` -- on ``is_root`` rather than
-            # ``agent_depth``, since SPAWN children keep ``agent_depth == 0``.
-            if not getattr(conv, "is_root", True):
-                continue
-
-            # Validate first turn has timestamp (required for fixed schedule mode)
-            if conv.turns[0].timestamp_ms is None:
-                raise ValueError(
-                    f"First turn of {conv.conversation_id} missing timestamp_ms"
-                )
-
-            # Route through the source rather than building TurnToSend inline so
-            # the session carries the cache-bust marker minted for it.
-            sampled = self._conversation_source.session_for_conversation(
-                conv.conversation_id,
-                x_correlation_id=f"fixed-schedule-{conv.conversation_id}",
-            )
-            self._absolute_schedule.append(
-                ScheduleEntry(
-                    timestamp_ms=conv.turns[0].timestamp_ms,
-                    turn=sampled.build_first_turn(),
-                )
-            )
-
-        if not self._absolute_schedule:
+        if not validated:
             # Distinguish the two causes: a dataset of only DAG children would
             # otherwise be reported as a timestamp problem, sending whoever
             # hits it looking in the wrong place entirely.
@@ -142,7 +126,22 @@ class FixedScheduleStrategy(AIPerfLoggerMixin):
                 )
             raise ValueError("No conversations with valid first-turn timestamps found")
 
-        self._absolute_schedule.sort(key=lambda x: x.timestamp_ms)
+        # Route through the source rather than building TurnToSend inline so
+        # the session carries the cache-bust marker minted for it.
+        schedule: list[ScheduleEntry] = []
+        for conversation_id, first_ts in validated:
+            sampled = self._conversation_source.session_for_conversation(
+                conversation_id,
+                x_correlation_id=f"fixed-schedule-{conversation_id}",
+            )
+            schedule.append(
+                ScheduleEntry(
+                    timestamp_ms=first_ts,
+                    turn=sampled.build_first_turn(),
+                )
+            )
+        schedule.sort(key=lambda x: x.timestamp_ms)
+        self._absolute_schedule = schedule
         # Calculate schedule zero (dataset already filtered by loader)
         if self._config.auto_offset_timestamps:
             self._schedule_zero_ms = self._absolute_schedule[0].timestamp_ms

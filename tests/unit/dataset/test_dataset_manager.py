@@ -20,13 +20,22 @@ from aiperf.common.messages import (
     DatasetConfigStatusRequest,
     DatasetConfiguredNotification,
 )
-from aiperf.common.models import Conversation, Image, Text, Turn
+from aiperf.common.models import (
+    Conversation,
+    ConversationMetadata,
+    DatasetMetadata,
+    Image,
+    Text,
+    Turn,
+    TurnMetadata,
+)
 from aiperf.config.flags.cli_config import CLIConfig
 from aiperf.dataset import mmap_cache
 from aiperf.dataset.dataset_manager import DatasetManager
 from aiperf.plugin.enums import (
     CustomDatasetType,
     DatasetSamplingStrategy,
+    PhaseType,
     PublicDatasetType,
     ServiceRunType,
 )
@@ -1246,3 +1255,207 @@ class TestDatasetConfigStatusRequest:
         assert response.notification is not None
         assert response.notification.metadata == published[0].metadata
         assert response.notification.client_metadata == published[0].client_metadata
+
+
+class TestDatasetManagerFixedScheduleTimingValidation:
+    """Load-time validation of per-turn timing under fixed_schedule phases."""
+
+    @staticmethod
+    def _make_dm(fixed_schedule: bool) -> DatasetManager:
+        dm = object.__new__(DatasetManager)
+        phase_type = (
+            PhaseType.FIXED_SCHEDULE if fixed_schedule else PhaseType.CONCURRENCY
+        )
+        dm.run = MagicMock()
+        dm.run.cfg.phases = [MagicMock(type=phase_type)]
+        return dm
+
+    def test_fixed_schedule_rejects_untimed_later_turn(self) -> None:
+        """Missing both timestamp and delay on a later root turn fails fast."""
+        dm = self._make_dm(fixed_schedule=True)
+        conversations = [
+            Conversation(
+                session_id="A",
+                turns=[
+                    Turn(timestamp=0, texts=[]),
+                    Turn(timestamp=1000, texts=[]),
+                ],
+            ),
+            Conversation(
+                session_id="B",
+                turns=[
+                    Turn(timestamp=500, texts=[]),
+                    Turn(texts=[]),
+                    Turn(texts=[]),
+                ],
+            ),
+        ]
+        with pytest.raises(ValueError, match=r"Conversation 'B' turn 1.*neither"):
+            dm._validate_loaded_fixed_schedule_timing(conversations)
+
+    def test_fixed_schedule_names_first_offending_conversation_and_turn(self) -> None:
+        """When multiple conversations have untimed turns, report the first one."""
+        dm = self._make_dm(fixed_schedule=True)
+        conversations = [
+            Conversation(
+                session_id="A",
+                turns=[
+                    Turn(timestamp=0, texts=[]),
+                    Turn(delay=100, texts=[]),
+                    Turn(texts=[]),
+                ],
+            ),
+            Conversation(
+                session_id="B",
+                turns=[
+                    Turn(timestamp=500, texts=[]),
+                    Turn(texts=[]),
+                ],
+            ),
+        ]
+        with pytest.raises(ValueError, match=r"Conversation 'A' turn 2.*neither"):
+            dm._validate_loaded_fixed_schedule_timing(conversations)
+
+    def test_fixed_schedule_rejects_untimed_first_turn(self) -> None:
+        """Missing timestamp on a root conversation's first turn fails fast."""
+        dm = self._make_dm(fixed_schedule=True)
+        conversations = [
+            Conversation(
+                session_id="A",
+                turns=[Turn(timestamp=0, texts=[])],
+            ),
+            Conversation(
+                session_id="B",
+                turns=[Turn(delay=100, texts=[])],
+            ),
+        ]
+        with pytest.raises(
+            ValueError, match=r"First turn of conversation 'B' is missing timestamp_ms"
+        ):
+            dm._validate_loaded_fixed_schedule_timing(conversations)
+
+    def test_fixed_schedule_accepts_timestamp_and_delay_mix(self) -> None:
+        """Mixed timestamp and delay (including 0) on later turns pass."""
+        dm = self._make_dm(fixed_schedule=True)
+        conversations = [
+            Conversation(
+                session_id="A",
+                turns=[
+                    Turn(timestamp=0, texts=[]),
+                    Turn(delay=0, texts=[]),
+                    Turn(timestamp=1000, texts=[]),
+                    Turn(delay=250, texts=[]),
+                ],
+            ),
+        ]
+        dm._validate_loaded_fixed_schedule_timing(conversations)
+
+    def test_fixed_schedule_skips_dag_child_and_no_request_turns(self) -> None:
+        """DAG children (is_root=False) and virtual no_request turns are skipped."""
+        dm = self._make_dm(fixed_schedule=True)
+        conversations = [
+            Conversation(
+                session_id="root",
+                is_root=True,
+                turns=[
+                    Turn(timestamp=0, texts=[]),
+                    Turn(no_request=True, texts=[]),
+                    Turn(delay=100, texts=[]),
+                ],
+            ),
+            Conversation(
+                session_id="root::child",
+                is_root=False,
+                turns=[
+                    Turn(texts=[]),
+                    Turn(texts=[]),
+                ],
+            ),
+        ]
+        dm._validate_loaded_fixed_schedule_timing(conversations)
+
+    def test_fixed_schedule_rejects_untimed_later_turn_in_metadata(self) -> None:
+        """Cache-hit restoration validates ConversationMetadata identically."""
+        dm = self._make_dm(fixed_schedule=True)
+        metadata_convs = [
+            ConversationMetadata(
+                conversation_id="B",
+                turns=[
+                    TurnMetadata(timestamp_ms=500),
+                    TurnMetadata(timestamp_ms=None, delay_ms=None),
+                ],
+            ),
+        ]
+        with pytest.raises(ValueError, match=r"Conversation 'B' turn 1.*neither"):
+            dm._validate_loaded_fixed_schedule_timing(metadata_convs)
+
+    def test_non_fixed_schedule_allows_untimed_turns(self) -> None:
+        """Non-fixed-schedule phases do not require per-turn timing."""
+        dm = self._make_dm(fixed_schedule=False)
+        conversations = [
+            Conversation(
+                session_id="B",
+                turns=[
+                    Turn(timestamp=500, texts=[]),
+                    Turn(texts=[]),
+                ],
+            ),
+        ]
+        dm._validate_loaded_fixed_schedule_timing(conversations)
+
+    @pytest.mark.asyncio
+    async def test_cache_hit_validation_failure_cleans_up_restored_files(
+        self, tmp_path: Path
+    ) -> None:
+        """Cache-hit timing rejection unlinks restored mmap files and keeps metadata unset."""
+        cache_dir = tmp_path / "cache"
+        cache_dir.mkdir()
+        cache_data = cache_dir / "dataset.dat"
+        cache_index = cache_dir / "index.dat"
+        cache_data.write_bytes(b"data")
+        cache_index.write_bytes(b"index")
+
+        run_dir = tmp_path / "run"
+        run_dir.mkdir()
+        run_data = run_dir / "dataset.dat"
+        run_index = run_dir / "index.dat"
+
+        metadata = DatasetMetadata(
+            conversations=[
+                ConversationMetadata(
+                    conversation_id="B",
+                    turns=[
+                        TurnMetadata(timestamp_ms=500),
+                        TurnMetadata(timestamp_ms=None, delay_ms=None),
+                    ],
+                ),
+            ],
+            sampling_strategy=DatasetSamplingStrategy.SEQUENTIAL,
+        )
+        manifest = mmap_cache.CacheManifest(
+            cache_key="test-key",
+            created_at=0.0,
+            num_conversations=1,
+            total_size_bytes=4,
+            mmap_format=str(MemoryMapFormat.CONVERSATION),
+            dataset_metadata_json=metadata.model_dump_json(),
+        )
+        hit = mmap_cache.CacheHit(
+            entry_dir=cache_dir,
+            data_path=cache_data,
+            index_path=cache_index,
+            manifest=manifest,
+        )
+
+        dm = self._make_dm(fixed_schedule=True)
+        dm.dataset_metadata = None
+        dm.run.cfg.get_cache_bust_target.return_value = CacheBustTarget.NONE
+        dm.run.cfg.get_system_prompt.return_value = None
+        dm._run_mmap_paths = MagicMock(return_value=(run_data, run_index))
+
+        with pytest.raises(ValueError, match=r"Conversation 'B' turn 1.*neither"):
+            await dm._configure_from_cache_hit(hit)
+
+        assert not run_data.exists()
+        assert not run_index.exists()
+        assert dm.dataset_metadata is None
