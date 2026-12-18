@@ -45,6 +45,24 @@ from aiperf.config.sweep import ScenarioSweep
             id="quoted-and-bare-strings",
         ),
         param(
+            "preview: model='org/model,preview', concurrency=2",
+            "preview",
+            {"model": "org/model,preview", "concurrency": 2},
+            id="single-quoted-comma",
+        ),
+        param(
+            'model = "org/model,preview=2", enabled=false',
+            None,
+            {"model": "org/model,preview=2", "enabled": False},
+            id="double-quoted-comma-and-equals",
+        ),
+        param(
+            "model=org/reader's-model, concurrency=2",
+            None,
+            {"model": "org/reader's-model", "concurrency": 2},
+            id="apostrophe-in-bare-value",
+        ),
+        param(
             "name : a=1 ,  b = 2",
             "name",
             {"a": 1, "b": 2},
@@ -68,6 +86,7 @@ def test_parse_variant_happy_paths(
         param("nokeys", id="no-equals"),
         param("isl=128, broken", id="malformed-token"),
         param("isl=1, isl=2", id="duplicate-key"),
+        param("model='org/model,preview", id="unterminated-quoted-value"),
         param(":only-name", id="empty-body-after-colon"),
         param(": isl=1", id="empty-name-prefix"),
     ],
@@ -135,6 +154,20 @@ def test_two_variants_emit_scenario_sweep() -> None:
     main = next(d for d in bench["datasets"] if d["name"] == "main")
     assert main["prompts"]["isl"]["mean"] == 128
     assert main["prompts"]["osl"]["mean"] == 64
+
+
+def test_quoted_system_prompt_reaches_benchmark_plan() -> None:
+    user = _user(
+        variants=[
+            "helpful: system-prompt='Be concise, clear, and helpful', concurrency=2",
+            'direct: system-prompt="Answer directly, in one sentence", concurrency=3',
+        ]
+    )
+    plan = build_benchmark_plan(convert_cli_to_aiperf(user))
+    assert [cfg.datasets[0].system_prompt for cfg in plan.configs] == [
+        "Be concise, clear, and helpful",
+        "Answer directly, in one sentence",
+    ]
 
 
 def test_named_variant_carries_label_through() -> None:
