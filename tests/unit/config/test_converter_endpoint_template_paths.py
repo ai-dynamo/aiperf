@@ -47,7 +47,10 @@ def _try_symlink_or_skip(link: Path, target: Path) -> None:
     try:
         link.symlink_to(target)
     except OSError as e:
-        if e.errno in (errno.EPERM, errno.EACCES, errno.ENOSYS):
+        if (
+            e.errno in (errno.EPERM, errno.EACCES, errno.ENOSYS)
+            or getattr(e, "winerror", None) == 1314
+        ):
             pytest.skip(f"symlink creation not permitted on this platform: {e}")
         raise
 
