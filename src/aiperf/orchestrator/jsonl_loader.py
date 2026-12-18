@@ -90,6 +90,25 @@ def iter_profiling_records(
             )
 
 
+def list_metric_samples(metric_name: str, values: list[object]) -> list[float]:
+    """Return one finite sample per element of a registered list metric."""
+    from aiperf.common.enums import MetricValueType
+    from aiperf.common.finite import is_finite_value
+    from aiperf.metrics import MetricRegistry
+
+    metric_class = MetricRegistry.get_class_or_none(metric_name)
+    if metric_class is None or metric_class.value_type not in (
+        MetricValueType.INT_LIST,
+        MetricValueType.FLOAT_LIST,
+    ):
+        return []
+    return [
+        float(sample)
+        for sample in values
+        if isinstance(sample, int | float) and is_finite_value(sample)
+    ]
+
+
 def load_single_metric(
     artifacts_path: Path,
     metric_name: str,
@@ -113,6 +132,9 @@ def load_single_metric(
             continue
         value = metric_entry.get("value")
         if value is None:
+            continue
+        if isinstance(value, list):
+            values.extend(list_metric_samples(metric_name, value))
             continue
         try:
             values.append(float(value))
@@ -147,6 +169,10 @@ def load_all_metrics(
                 metric_entry.get("value") if isinstance(metric_entry, dict) else None
             )
             if value is None:
+                continue
+            if isinstance(value, list):
+                if samples := list_metric_samples(metric_name, value):
+                    result.setdefault(metric_name, []).extend(samples)
                 continue
             try:
                 float_value = float(value)

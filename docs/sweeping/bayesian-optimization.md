@@ -161,6 +161,8 @@ Multi-dim:
 
 **Aggregation across `--num-profile-runs`.** Per iteration, the planner records a single Optuna trial whose scalar objective is the arithmetic mean of finite per-trial values across the N successful benchmark trials (or the pooled-percentile point estimate when `--search-percentile-pooling=pooled` and `--search-stat` is a percentile). The GP therefore sees one observation per search point, not N, and fits a single homoscedastic noise term over the whole study. The within-point spread is not currently exposed to the GP; heteroscedastic-noise modelling via `HeteroskedasticSingleTaskGP` is listed as a deferred upgrade under [What this implementation isn't](#what-this-implementation-isnt).
 
+For a list-valued metric such as `inter_chunk_latency`, pooled mode gives every gap equal weight. A streaming request with four content chunks contributes three samples to the percentile.
+
 The same scalar is what `search_history.json` records as the first entry of the per-iteration `objective_values` list (length-1 for single-objective).
 
 **Failed trials.** Skipped when extracting the objective. An iteration with zero successful trials is reported to Optuna via a per-direction failure sentinel passed to `study.tell()` (large value when minimizing, small when maximizing), and the loop continues. A warning is logged.
