@@ -145,7 +145,19 @@ jobs:
       shell: bash
       run: |
         uv venv .venv --python ${{ matrix.python-version }}
-        uv sync --locked --extra test --no-dev
+        # pandas 2.3.3 publishes no win_arm64 wheel, so on a uv cache miss
+        # (any uv.lock change) this sync builds it from source. That build
+        # sometimes dies when a Cython/meson subprocess exits 120 (CPython
+        # could not flush stdout), and the same build passes on a second try.
+        # Retry the sync a few times before failing the step.
+        for attempt in 1 2 3; do
+          uv sync --locked --extra test --no-dev && break
+          if [ "$attempt" -eq 3 ]; then
+            echo "::error::uv sync failed after $attempt attempts"
+            exit 1
+          fi
+          echo "::warning::uv sync failed (attempt $attempt of 3), retrying"
+        done
         uv pip install -e "tests/aiperf_mock_server[dev]"
         uv run python -c "import aiperf_mock_server"
         uv run python tools/generate_plugin_artifacts.py --enums
