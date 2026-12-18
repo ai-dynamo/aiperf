@@ -521,3 +521,273 @@ class TestDatasetUrlRehydration:
         assert message.startswith("[dataset-manager pod] Cannot use ")
         assert "topsecret" not in message
         mock_bootstrap.assert_not_called()
+
+
+def _render_operator_agentx_run(tmp_path: Path) -> Path:
+    """Render an AgentX AIPerfJob through the operator's ConfigMap serialization."""
+    from aiperf.kubernetes.resources import ConfigMapSpec
+    from aiperf.kubernetes.spec_converter import (
+        AIPerfJobSpecConverter,
+        build_benchmark_run,
+    )
+
+    spec = {
+        "benchmark": {
+            "scenario": "agentx",
+            "models": ["test-model"],
+            "endpoint": {
+                "urls": ["http://frontend:8000"],
+                "type": "chat",
+                "streaming": True,
+            },
+            "datasets": [
+                {
+                    "name": "main",
+                    "type": "file",
+                    "path": "/data/traces.jsonl",
+                    "format": "mooncake_trace",
+                }
+            ],
+            "phases": [
+                {
+                    "name": "profiling",
+                    "type": "concurrency",
+                    "duration": 1800,
+                    "concurrency": 4,
+                }
+            ],
+        }
+    }
+    converter = AIPerfJobSpecConverter(
+        spec, "agentx-job", "bench-ns", job_id="agentx-job"
+    )
+    config = converter.to_aiperf_config()
+    run = build_benchmark_run(
+        run_config=config.model_dump(
+            mode="python",
+            exclude_unset=True,
+            exclude_none=True,
+            context={"include_secrets": True},
+        ),
+        run_id="agentx-job",
+        namespace="bench-ns",
+    )
+    configmap = ConfigMapSpec.from_benchmark_run(
+        name="aiperf-agentx-job-config",
+        namespace="bench-ns",
+        run=run,
+        job_id="agentx-job",
+    )
+    run_file = tmp_path / "run_config.json"
+    run_file.write_text(configmap.data["run_config.json"], encoding="utf-8")
+    return run_file
+
+
+class TestScenarioEnvironmentDefaults:
+    """Scenario environment_defaults apply on the Kubernetes `aiperf service` path."""
+
+    @staticmethod
+    def _clear_aiperf_env(monkeypatch: pytest.MonkeyPatch) -> None:
+        for key in tuple(os.environ):
+            if key.startswith("AIPERF_"):
+                monkeypatch.delenv(key, raising=False)
+
+    def test_operator_rendered_agentx_service_applies_preset_defaults(
+        self,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        mock_bootstrap: MagicMock,
+    ) -> None:
+        from aiperf.common import environment as env_mod
+        from aiperf.common.environment import _Environment
+        from aiperf.common.scenario import get_scenario
+
+        self._clear_aiperf_env(monkeypatch)
+        fresh_env = _Environment()
+        monkeypatch.setattr(env_mod, "Environment", fresh_env)
+
+        run_file = _render_operator_agentx_run(tmp_path)
+        preset = get_scenario("agentx").environment_defaults
+        assert preset, "agentx scenario must define environment_defaults"
+
+        observed_env: dict[tuple[str, str], object] = {}
+        observed_os_env: dict[str, str | None] = {}
+
+        def _capture_env(**_kwargs: object) -> None:
+            for group, fields in preset.items():
+                settings = getattr(fresh_env, group)
+                prefix = settings.model_config["env_prefix"]
+                for key in fields:
+                    observed_env[(group, key)] = getattr(settings, key)
+                    observed_os_env[f"{prefix}{key}"] = os.environ.get(f"{prefix}{key}")
+
+        mock_bootstrap.side_effect = _capture_env
+
+        service(service_type=ServiceType.WORKER, benchmark_run_file=run_file)
+
+        mock_bootstrap.assert_called_once()
+        for group, fields in preset.items():
+            prefix = getattr(fresh_env, group).model_config["env_prefix"]
+            for key, expected in fields.items():
+                assert observed_env[(group, key)] == expected
+                assert observed_os_env[f"{prefix}{key}"] == str(
+                    observed_env[(group, key)]
+                )
+                assert f"{prefix}{key}" not in os.environ
+
+    def test_explicit_pod_template_env_overrides_scenario_defaults(
+        self,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        mock_bootstrap: MagicMock,
+    ) -> None:
+        from aiperf.common import environment as env_mod
+        from aiperf.common.environment import _Environment
+        from aiperf.config.deployment import PodTemplateConfig
+        from aiperf.kubernetes.jobset_helpers import build_env_vars
+
+        self._clear_aiperf_env(monkeypatch)
+        pod_template = PodTemplateConfig(
+            env=[{"name": "AIPERF_HTTP_TCP_USER_TIMEOUT", "value": "450000"}]
+        )
+        container_env = build_env_vars(
+            job_id="agentx-job",
+            namespace="bench-ns",
+            pod_template=pod_template,
+        )
+        for item in container_env:
+            if "value" in item:
+                monkeypatch.setenv(item["name"], item["value"])
+
+        # Instantiate Environment after pod_template.env is in os.environ,
+        # mirroring real container startup.
+        fresh_env = _Environment()
+        monkeypatch.setattr(env_mod, "Environment", fresh_env)
+
+        run_file = _render_operator_agentx_run(tmp_path)
+        observed: dict[str, object] = {}
+
+        def _capture(**_kwargs: object) -> None:
+            observed["tcp_user_timeout"] = fresh_env.HTTP.TCP_USER_TIMEOUT
+            observed["tcp_user_timeout_env"] = os.environ.get(
+                "AIPERF_HTTP_TCP_USER_TIMEOUT"
+            )
+            observed["dataset_timeout"] = fresh_env.DATASET.CONFIGURATION_TIMEOUT
+            observed["profile_timeout"] = fresh_env.SERVICE.PROFILE_CONFIGURE_TIMEOUT
+            observed["realtime_metrics"] = fresh_env.UI.REALTIME_METRICS_ENABLED
+
+        mock_bootstrap.side_effect = _capture
+
+        service(service_type=ServiceType.WORKER, benchmark_run_file=run_file)
+
+        assert observed["tcp_user_timeout"] == 450000
+        assert observed["tcp_user_timeout_env"] == "450000"
+        assert observed["dataset_timeout"] == 1800
+        assert observed["profile_timeout"] == 1800
+        assert observed["realtime_metrics"] is True
+        assert os.environ.get("AIPERF_HTTP_TCP_USER_TIMEOUT") == "450000"
+
+    def test_dataset_manager_preflight_sees_scenario_defaults(
+        self,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        mock_bootstrap: MagicMock,
+    ) -> None:
+        from aiperf.common import environment as env_mod
+        from aiperf.common.environment import _Environment
+
+        self._clear_aiperf_env(monkeypatch)
+        fresh_env = _Environment()
+        monkeypatch.setattr(env_mod, "Environment", fresh_env)
+
+        run_file = _render_operator_agentx_run(tmp_path)
+        seen_in_preflight: dict[str, object] = {}
+
+        def _capture_preflight(_run: BenchmarkRun) -> None:
+            seen_in_preflight["dataset_timeout"] = (
+                fresh_env.DATASET.CONFIGURATION_TIMEOUT
+            )
+            seen_in_preflight["tcp_user_timeout"] = fresh_env.HTTP.TCP_USER_TIMEOUT
+
+        with patch(
+            "aiperf.cli_runner._preflight.preflight_datasets_for_run",
+            side_effect=_capture_preflight,
+        ):
+            service(
+                service_type=ServiceType.DATASET_MANAGER,
+                benchmark_run_file=run_file,
+            )
+
+        assert seen_in_preflight == {
+            "dataset_timeout": 1800,
+            "tcp_user_timeout": 900000,
+        }
+        mock_bootstrap.assert_called_once()
+
+    def test_health_cli_args_preserved_alongside_scenario_service_defaults(
+        self,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        mock_bootstrap: MagicMock,
+    ) -> None:
+        from aiperf.common import environment as env_mod
+        from aiperf.common.environment import _Environment
+
+        self._clear_aiperf_env(monkeypatch)
+        fresh_env = _Environment()
+        monkeypatch.setattr(env_mod, "Environment", fresh_env)
+
+        run_file = _render_operator_agentx_run(tmp_path)
+        observed: dict[str, object] = {}
+
+        def _capture(**_kwargs: object) -> None:
+            observed["health_enabled"] = fresh_env.SERVICE.HEALTH_ENABLED
+            observed["health_host"] = fresh_env.SERVICE.HEALTH_HOST
+            observed["health_port"] = fresh_env.SERVICE.HEALTH_PORT
+            observed["profile_timeout"] = fresh_env.SERVICE.PROFILE_CONFIGURE_TIMEOUT
+
+        mock_bootstrap.side_effect = _capture
+
+        service(
+            service_type=ServiceType.WORKER,
+            benchmark_run_file=run_file,
+            health_host="0.0.0.0",
+            health_port=8081,
+        )
+
+        assert observed == {
+            "health_enabled": True,
+            "health_host": "0.0.0.0",
+            "health_port": 8081,
+            "profile_timeout": 1800,
+        }
+
+    def test_run_without_scenario_keeps_stock_defaults(
+        self,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        mock_bootstrap: MagicMock,
+    ) -> None:
+        from aiperf.common import environment as env_mod
+        from aiperf.common.environment import _Environment
+
+        self._clear_aiperf_env(monkeypatch)
+        fresh_env = _Environment()
+        stock_tcp_timeout = fresh_env.HTTP.TCP_USER_TIMEOUT
+        monkeypatch.setattr(env_mod, "Environment", fresh_env)
+
+        run_file = _write_benchmark_run(tmp_path / "run.json")
+        observed: dict[str, object] = {}
+
+        def _capture(**_kwargs: object) -> None:
+            observed["tcp_user_timeout"] = fresh_env.HTTP.TCP_USER_TIMEOUT
+            observed["env_present"] = "AIPERF_HTTP_TCP_USER_TIMEOUT" in os.environ
+
+        mock_bootstrap.side_effect = _capture
+
+        service(service_type=ServiceType.WORKER, benchmark_run_file=run_file)
+
+        assert observed == {
+            "tcp_user_timeout": stock_tcp_timeout,
+            "env_present": False,
+        }
