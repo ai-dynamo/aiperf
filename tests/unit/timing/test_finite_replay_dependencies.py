@@ -8,6 +8,7 @@ from typing import Any
 from unittest.mock import AsyncMock, Mock, patch
 
 import pytest
+from pytest import param
 
 from aiperf.common.enums import CreditPhase, ReplayDependencyEvent
 from aiperf.common.models import DatasetMetadata
@@ -16,6 +17,7 @@ from aiperf.common.models.dataset_models import (
     ReplayTurnReference,
     TurnMetadata,
 )
+from aiperf.credit.dispatch import ChildDispatchResult
 from aiperf.credit.structs import Credit, TurnToSend
 from aiperf.plugin.enums import DatasetSamplingStrategy
 from aiperf.timing.replay_dependencies import (
@@ -400,10 +402,17 @@ def test_completion_rejects_missing_or_reversed_transport_boundary(
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("issue_result", ["refused", "failed"])
+@pytest.mark.parametrize(
+    "issue_result",
+    [
+        param(False, id="refused"),
+        param(ChildDispatchResult.REJECTED, id="rejected"),
+        param(None, id="failed"),
+    ],
+)  # fmt: skip
 @pytest.mark.parametrize("cleanup_fails", [False, True])
 async def test_scheduled_dispatch_failure_runs_refusal_cleanup(
-    issue_result: str,
+    issue_result: bool | ChildDispatchResult | None,
     cleanup_fails: bool,
 ) -> None:
     scheduler = ManualScheduler()
@@ -414,8 +423,8 @@ async def test_scheduled_dispatch_failure_runs_refusal_cleanup(
     coordinator.activate()
     issue_error = RuntimeError("worker send failed")
     cleanup_error = RuntimeError("child cleanup failed")
-    issue = AsyncMock(return_value=False)
-    if issue_result == "failed":
+    issue = AsyncMock(return_value=issue_result)
+    if issue_result is None:
         issue.side_effect = issue_error
     cleanup = AsyncMock(side_effect=cleanup_error if cleanup_fails else None)
     turn = TurnToSend(
@@ -436,7 +445,7 @@ async def test_scheduled_dispatch_failure_runs_refusal_cleanup(
             await scheduler.fire(1_050_000_000)
         issue.assert_awaited_once()
         cleanup.assert_awaited_once()
-        expected = ([issue_error] if issue_result == "failed" else []) + (
+        expected = ([issue_error] if issue_result is None else []) + (
             [cleanup_error] if cleanup_fails else []
         )
         assert [call.args[0] for call in fatal.call_args_list] == expected
