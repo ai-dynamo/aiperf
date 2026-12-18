@@ -912,3 +912,90 @@ async def test_interrupted_configuration_preserves_metadata_and_cleans_store(
         assert not store._index_path.exists()
         assert not store._compressed_data_path.exists()
         assert not store._compressed_index_path.exists()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("composer_type", [ComposerType.CUSTOM])
+@pytest.mark.parametrize(
+    "failure",
+    ["configuration", "configuration-cancel", "shutdown", "cleanup-cancel"],
+)
+async def test_backing_store_cleanup_does_not_mask_configuration_failure(
+    manager: DatasetManager,
+    failure: str,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Report the original failure while allowing cleanup cancellation to escape."""
+    primary = (
+        asyncio.CancelledError("configuration cancelled")
+        if failure == "configuration-cancel"
+        else ValueError("invalid configuration")
+    )
+    cleanup_error = (
+        asyncio.CancelledError("cleanup cancelled")
+        if failure == "cleanup-cancel"
+        else RuntimeError("cleanup failed")
+    )
+    manager._configure_tokenizer = AsyncMock()
+    manager._load_composed_dataset = AsyncMock(
+        return_value=([Conversation(session_id="new", turns=[Turn()])], None, None)
+    )
+    manager.exception = Mock()
+    stores = []
+    original_finalize = MemoryMapDatasetBackingStore.finalize
+    original_stop = MemoryMapDatasetBackingStore.stop
+
+    async def finalize(store: MemoryMapDatasetBackingStore) -> None:
+        stores.append(store)
+        await original_finalize(store)
+        if failure == "shutdown":
+            await manager.stop()
+        raise primary
+
+    async def stop(store: MemoryMapDatasetBackingStore) -> None:
+        await original_stop(store)
+        raise cleanup_error
+
+    monkeypatch.setattr(MemoryMapDatasetBackingStore, "finalize", finalize)
+    monkeypatch.setattr(MemoryMapDatasetBackingStore, "stop", stop)
+    try:
+        expected = ValueError if failure == "configuration" else asyncio.CancelledError
+        with pytest.raises(expected) as caught:
+            await manager._profile_configure_command(
+                Command(cid="configure", cmd=CommandType.PROFILE_CONFIGURE)
+            )
+        if failure == "cleanup-cancel":
+            assert caught.value is cleanup_error
+        elif failure == "shutdown":
+            assert caught.value.__cause__ is primary
+        else:
+            assert caught.value is primary
+    finally:
+        for store in stores:
+            await original_stop(store)
+        await manager.stop()
+
+    assert len(stores) == 1
+    assert stores[0]._data_file.closed
+    assert not stores[0]._data_path.exists()
+    assert not stores[0]._index_path.exists()
+    assert manager.dataset == {}
+    assert manager._backing_store is None
+    assert manager.dataset_metadata is None
+    assert manager._last_dataset_configured_notification is None
+    assert not manager.dataset_configured.is_set()
+    if failure == "cleanup-cancel":
+        manager.exception.assert_not_called()
+    else:
+        assert any(
+            "Backing store cleanup failed" in call.args[0]
+            and "cleanup failed" in call.args[0]
+            for call in manager.exception.call_args_list
+        )
+    if failure == "configuration":
+        manager.publish.assert_awaited_once()
+        notification = manager.publish.await_args.args[0]
+        assert isinstance(notification, DatasetConfigurationFailedNotification)
+        assert notification.error == "ValueError: invalid configuration"
+    else:
+        manager.publish.assert_not_awaited()
