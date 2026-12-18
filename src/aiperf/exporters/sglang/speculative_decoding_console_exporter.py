@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from typing import TYPE_CHECKING, Any, NamedTuple
 
 from rich.markup import escape
@@ -15,6 +16,7 @@ from aiperf.common.models.server_metrics_models import (
     GaugeMetricData,
     GaugeSeries,
 )
+from aiperf.exporters.console_table_fit import build_tables_to_fit
 from aiperf.exporters.exporter_config import ExporterConfig
 from aiperf.exporters.utils import normalize_endpoint_display
 
@@ -90,26 +92,32 @@ class SGLangSpeculativeDecodingConsoleExporter(AIPerfLoggerMixin):
 
     async def export(self, console: Console) -> None:
         """Render SGLang speculative decoding server metrics."""
+        console.print()
+        for table in build_tables_to_fit(console, self._COLUMNS, self._build_table):
+            console.print(table)
+
+    def _build_table(self, columns: Sequence[str]) -> Table:
         table = Table(
             title="NVIDIA AIPerf | Server Metrics: Speculative Decoding",
             show_header=True,
         )
         table.add_column("Metric", style="cyan")
-        for column in self._COLUMNS:
-            table.add_column(column, justify="right", style="green")
+        for column in columns:
+            table.add_column(column, justify="right", style="green", no_wrap=True)
 
         for row in self._rows:
+            values = {
+                "mean": row.mean,
+                "min": row.min_value,
+                "max": row.max_value,
+                "p50": row.p50,
+                "p90": row.p90,
+            }
             table.add_row(
                 row.metric,
-                self._format(row.mean, row.precision),
-                self._format(row.min_value, row.precision),
-                self._format(row.max_value, row.precision),
-                self._format(row.p50, row.precision),
-                self._format(row.p90, row.precision),
+                *(self._format(values[column], row.precision) for column in columns),
             )
-
-        console.print()
-        console.print(table)
+        return table
 
     def _build_rows(self) -> list[SpeculativeDecodingRow]:
         if (

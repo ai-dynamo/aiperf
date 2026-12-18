@@ -29,6 +29,8 @@ TEST_CONSOLE_HEIGHT = 100
 
 def fixed_console(width: int = TEST_CONSOLE_WIDTH, **kwargs: object) -> Console:
     """A `Console` that renders at exactly `width`, independent of environment."""
+    # Rich's legacy Windows mode reserves one column and substitutes table borders.
+    kwargs.setdefault("legacy_windows", False)
     return Console(width=width, height=TEST_CONSOLE_HEIGHT, **kwargs)  # type: ignore[arg-type]
 
 
