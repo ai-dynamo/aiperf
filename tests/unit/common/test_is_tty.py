@@ -1,12 +1,16 @@
 # SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
+import contextlib
 import io
 import logging
+import os
 import re
 import time
 
 import pytest
+from rich.console import Console
 
+from aiperf.common.console import NonExitingConsole
 from aiperf.common.logging import (
     _BASIC_DATE_FORMAT,
     _BASIC_LOG_FORMAT,
@@ -143,3 +147,80 @@ class TestFileHandlerFormat:
         output = handler.format(record)
         # Expect YYYY-MM-DD HH:MM:SS.mmm format in the output
         assert re.search(r"\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d{3}", output)
+
+
+class _FailingStream(io.StringIO):
+    def write(self, s: str) -> int:
+        raise OSError(5, "Input/output error")
+
+
+def _record(msg: str = "hello") -> logging.LogRecord:
+    return logging.LogRecord("aiperf.test", logging.ERROR, __file__, 1, msg, None, None)
+
+
+class TestCustomRichHandlerStreamFailures:
+    """A failing console stream must never raise into the code that logged."""
+
+    def test_emit_routes_write_failure_to_handle_error(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        handler = CustomRichHandler(
+            console=Console(file=_FailingStream(), force_terminal=True),
+            show_time=False,
+            show_level=False,
+            show_path=False,
+        )
+        handle_error = []
+        monkeypatch.setattr(handler, "handleError", handle_error.append)
+
+        handler.emit(_record())
+
+        assert len(handle_error) == 1
+
+    def test_unencodable_record_does_not_block_later_records(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        stream = io.TextIOWrapper(io.BytesIO(), encoding="ascii")
+        handler = CustomRichHandler(
+            console=NonExitingConsole(file=stream, force_terminal=False, width=80),
+            show_time=False,
+            show_level=False,
+            show_path=False,
+        )
+        handle_error = []
+        monkeypatch.setattr(handler, "handleError", handle_error.append)
+
+        handler.emit(_record("snowman \u2603"))
+        handler.emit(_record("plain"))
+        handler.emit(_record("ascii"))
+
+        assert len(handle_error) == 1
+        stream.flush()
+        output = stream.buffer.getvalue().decode("ascii")
+        assert "plain" in output
+        assert "ascii" in output
+        assert "snowman" not in output
+
+    def test_log_handler_console_raises_broken_pipe_without_touching_stdout(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        dup2_calls = []
+        monkeypatch.setattr(os, "dup2", lambda *args: dup2_calls.append(args))
+        read_fd, write_fd = os.pipe()
+        os.close(read_fd)
+        stream = os.fdopen(write_fd, "w")
+        try:
+            handler = CustomRichHandler(
+                console=NonExitingConsole(file=stream, force_terminal=True),
+                show_time=False,
+                show_level=False,
+                show_path=False,
+            )
+            handle_error = []
+            monkeypatch.setattr(handler, "handleError", handle_error.append)
+            handler.emit(_record("results summary"))
+            assert len(handle_error) == 1
+        finally:
+            with contextlib.suppress(OSError):
+                stream.close()
+        assert dup2_calls == []

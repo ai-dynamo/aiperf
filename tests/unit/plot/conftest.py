@@ -38,16 +38,21 @@ warnings.filterwarnings(
 
 @pytest.fixture(autouse=True)
 def cleanup_logging_handlers():
-    """Clean up logging handlers after each test to prevent ResourceWarnings.
+    """Close the root handlers a test leaves behind, to prevent ResourceWarnings.
 
-    This fixture runs after each test and closes all handlers on the root logger,
-    ensuring file handles are properly released.
+    Handlers attached before the test and pytest's own handlers stay open:
+    closing pytest's log-file handler under ``--log-file-mode=w`` would drop the
+    logs of every later test.
     """
-    yield
     root_logger = logging.getLogger()
+    preexisting = root_logger.handlers[:]
+    yield
     for handler in root_logger.handlers[:]:
-        handler.close()
+        owned_by_pytest = type(handler).__module__.startswith("_pytest.")
+        if owned_by_pytest or any(handler is h for h in preexisting):
+            continue
         root_logger.removeHandler(handler)
+        handler.close()
 
 
 # Path constants for static fixture data (shared across tests for speed)

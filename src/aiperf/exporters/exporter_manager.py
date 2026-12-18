@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING, Any
 import orjson
 from rich.console import Console
 
+from aiperf.common.console import NonExitingConsole
 from aiperf.common.environment import Environment
 from aiperf.common.exceptions import (
     ConsoleExporterDisabled,
@@ -587,7 +588,7 @@ class ExporterManager(AIPerfLoggerMixin):
         record: bool = False,
         force_terminal: bool | None = None,
     ) -> Console:
-        return Console(
+        return NonExitingConsole(
             record=record,
             file=file,
             force_terminal=force_terminal,
