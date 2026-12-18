@@ -5146,7 +5146,7 @@ fn relink_cached_content(
     if let Err(error) = cache_repo.create_ref(commit) {
         // The pointer alone serves this run; the ref only matters to the
         // next one.
-        tracing::warn!("linked the cached snapshot but could not update the ref: {error}");
+        tracing::warn!(%error, "linked the cached snapshot but could not update the ref");
     }
     Some(pointer)
 }

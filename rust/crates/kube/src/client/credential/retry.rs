@@ -337,6 +337,22 @@ fn unauthorized() -> Response<ReadResponseBody> {
     response_with_deadline(response, None)
 }
 
+/// The cached credential client. The lock only guards a clone or a
+/// replacement and is never held across an await.
+fn cached_client(current: &std::sync::RwLock<Option<Prepared>>) -> Option<Prepared> {
+    current
+        .read()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .clone()
+}
+
+/// Replace the cached credential client.
+fn store_client(current: &std::sync::RwLock<Option<Prepared>>, prepared: Prepared) {
+    *current
+        .write()
+        .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(prepared);
+}
+
 #[derive(Clone)]
 struct Prepared {
     client: Client,
@@ -510,7 +526,10 @@ fn client_with_prepared(
             generation: Arc::new(()),
         }),
     };
-    let current = Arc::new(tokio::sync::RwLock::new(plain));
+    // A synchronous lock: every access only clones or replaces the cached
+    // client and never spans an await. Preparation itself is serialized by
+    // the separate `preparation` semaphore below.
+    let current = Arc::new(std::sync::RwLock::new(plain));
     let preparation = Arc::new(tokio::sync::Semaphore::new(1));
     let recovery = Arc::new(tokio::sync::Semaphore::new(1));
     let service = tower::service_fn(move |request: Request<kube::client::Body>| {
@@ -536,7 +555,7 @@ fn client_with_prepared(
                 *request.extensions_mut() = extensions.clone();
                 request
             };
-            let cached = current.read().await.clone();
+            let cached = cached_client(&current);
             let inner = if let Some(cached) = cached.filter(Prepared::is_current) {
                 cached
             } else {
@@ -544,7 +563,7 @@ fn client_with_prepared(
                     .acquire_owned()
                     .await
                     .map_err(|_| failure("credential preparation owner is unavailable"))?;
-                let cached = current.read().await.clone();
+                let cached = cached_client(&current);
                 let prepared = match cached.filter(Prepared::is_current) {
                     Some(cached) => cached,
                     None => match policy.as_deref() {
@@ -554,7 +573,7 @@ fn client_with_prepared(
                         None => prepare(&loaded, loaded.config.clone()).await?,
                     },
                 };
-                *current.write().await = Some(prepared.clone());
+                store_client(&current, prepared.clone());
                 drop(permit);
                 prepared
             };
@@ -573,7 +592,7 @@ fn client_with_prepared(
                 signal = tokio::signal::ctrl_c() => { signal.map_err(|_| failure("credential cancellation could not be observed"))?; return Err(failure("credential recovery cancelled; benchmark resources were not changed")); }
                 permit = recovery.acquire_owned() => permit.map_err(|_| failure("credential recovery owner is unavailable"))?,
             };
-            let updated = current.read().await.clone();
+            let updated = cached_client(&current);
             if let Some(updated) =
                 updated.filter(|updated| !Arc::ptr_eq(&updated.generation, &inner.generation))
             {
@@ -640,7 +659,7 @@ fn client_with_prepared(
                     response = send_prepared(&fresh.client, request, attempt_timeout) => response?,
                 };
                 if response.status() != http::StatusCode::UNAUTHORIZED {
-                    *current.write().await = Some(fresh);
+                    store_client(&current, fresh);
                     drop(permit);
                     aiperf_core::terminal::output::emit_err(&credentials_restored_notice(
                         loaded.notice_context.as_deref(),

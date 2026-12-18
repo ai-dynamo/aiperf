@@ -181,7 +181,7 @@ async fn serve_balancer(
                 let (inbound, _peer) = match accepted {
                     Ok(v) => v,
                     Err(e) => {
-                        tracing::warn!("accept error: {e}");
+                        tracing::warn!(error = %e, "accept error");
                         continue;
                     }
                 };

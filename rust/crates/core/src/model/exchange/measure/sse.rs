@@ -156,7 +156,65 @@ fn structured_data_error(data: &str) -> Option<SseError> {
         let payload: serde_json::Value = serde_json::from_str(data).ok()?;
         return classify_envelope(&payload);
     }
+    // Deep padding around an absent or falsy `error` is ordinary content and
+    // can repeat on every frame, so it must not reach the large-stack decode.
+    if !deep_envelope_has_truthy_error(data) {
+        return None;
+    }
     decode_deep_envelope(data)
+}
+
+/// The top-level `error` member of an envelope, located without building the
+/// rest of the document.
+struct TopLevelError<'a>(Option<&'a serde_json::value::RawValue>);
+
+impl<'de> serde::Deserialize<'de> for TopLevelError<'de> {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        struct Members;
+        impl<'de> serde::de::Visitor<'de> for Members {
+            type Value = TopLevelError<'de>;
+
+            fn expecting(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                formatter.write_str("a JSON object")
+            }
+
+            fn visit_map<A: serde::de::MapAccess<'de>>(
+                self,
+                mut map: A,
+            ) -> Result<Self::Value, A::Error> {
+                // Like `serde_json::Map`, the last duplicate key wins.
+                let mut error = None;
+                while let Some(key) = map.next_key::<Cow<'de, str>>()? {
+                    if key == "error" {
+                        error = Some(map.next_value::<&'de serde_json::value::RawValue>()?);
+                    } else {
+                        map.next_value::<serde::de::IgnoredAny>()?;
+                    }
+                }
+                Ok(TopLevelError(error))
+            }
+        }
+        deserializer.deserialize_map(Members)
+    }
+}
+
+/// Whether a deep envelope can classify as an error at all.
+///
+/// serde_json skips `IgnoredAny` and `RawValue` members with an iterative
+/// scanner that is no stricter than its `Value` parser, so a document this
+/// pass rejects also fails the full decode, and an absent or falsy `error`
+/// classifies as content either way. Only a truthy `error` needs the full
+/// decode, and that frame fails its request.
+fn deep_envelope_has_truthy_error(data: &str) -> bool {
+    let Ok(TopLevelError(Some(error))) = serde_json::from_str::<TopLevelError<'_>>(data) else {
+        return false;
+    };
+    let text = error.get();
+    // A container this deep is non-empty, hence truthy; a shallower value
+    // parses safely with the default recursion limit.
+    json_envelope_depth(text) > 127
+        || serde_json::from_str::<serde_json::Value>(text)
+            .is_ok_and(|value| !value_is_falsy(&value))
 }
 
 /// Decode and classify a deep envelope on a dedicated large-stack thread.
@@ -166,10 +224,16 @@ fn structured_data_error(data: &str) -> Option<SseError> {
 /// levels, and the parsed value is consumed AND dropped inside the thread,
 /// so no input-driven recursion ever touches a caller's stack. The blocking `join` parks the caller for the parse — the
 /// same O(bytes) work the inline parser would do on the shallow path; the
-/// thread exists for stack headroom, not latency, and runs only for
-/// marker-bearing frames the pre-scan measured at 128..=1024 levels, so
-/// this stays cold and bounded.
+/// thread exists for stack headroom, not latency, and runs only for frames
+/// the pre-scan measured at 128..=1024 levels whose top-level `error` is
+/// truthy ([`deep_envelope_has_truthy_error`]). Such a frame fails its
+/// request, so repeated content frames never reach it. The one residual:
+/// a value the iterative pass accepts but the full parse rejects (an
+/// out-of-range number or a lone surrogate escape beside a truthy error)
+/// decodes as content and does not end the request.
 fn decode_deep_envelope(data: &str) -> Option<SseError> {
+    #[cfg(test)]
+    DEEP_DECODES.with(|count| count.set(count.get() + 1));
     let data = data.to_owned();
     let spawned = std::thread::Builder::new()
         .stack_size(16 * 1024 * 1024)
@@ -190,6 +254,12 @@ fn decode_deep_envelope(data: &str) -> Option<SseError> {
         .ok()
         .and_then(|handle| handle.join().ok())
         .unwrap_or_default()
+}
+
+#[cfg(test)]
+thread_local! {
+    /// Large-stack decodes started from this thread.
+    static DEEP_DECODES: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
 
 /// Classify the decoded envelope: the top-level truthy `error` key's message
@@ -1253,5 +1323,78 @@ mod tests {
         let error = m.error().expect("the dumps path escapes");
         assert_eq!(error.code, None);
         assert_eq!(error.message, "Recursion limit reached");
+    }
+
+    /// `{"error":<error>,"pad":<depth-deep list>}` as one SSE data line.
+    fn padded_envelope(error: &str, depth: usize) -> String {
+        format!(
+            "data: {{\"error\":{error},\"pad\":{}1{}}}",
+            "[".repeat(depth),
+            "]".repeat(depth)
+        )
+    }
+
+    fn deep_decodes() -> usize {
+        super::DEEP_DECODES.with(std::cell::Cell::get)
+    }
+
+    #[test]
+    fn deep_padding_around_a_falsy_error_never_starts_the_deep_decode() {
+        // Such frames are content and may repeat on every chunk; each one
+        // used to spawn and join a 16 MiB-stack thread on the request worker.
+        let before = deep_decodes();
+        for error in ["null", "false", "0", "0.0", "\"\"", "[]", "{}"] {
+            for depth in [128, 500, 1023] {
+                let m = SseMessage::parse(&padded_envelope(error, depth), 1);
+                assert!(m.error().is_none(), "{error} at padding depth {depth}");
+            }
+        }
+        // The marker appears only on a nested object, so no top-level error.
+        let absent = format!(
+            "data: {{\"pad\":{}{{\"error\":\"x\"}}{}}}",
+            "[".repeat(500),
+            "]".repeat(500)
+        );
+        assert!(SseMessage::parse(&absent, 1).error().is_none());
+        let not_an_object = format!("data: [\"error\",{}1{}]", "[".repeat(500), "]".repeat(500));
+        assert!(SseMessage::parse(&not_an_object, 1).error().is_none());
+        assert_eq!(deep_decodes(), before, "no large-stack decode for content");
+    }
+
+    #[test]
+    fn deep_padding_around_a_truthy_error_still_classifies() {
+        let before = deep_decodes();
+        let m = SseMessage::parse(&padded_envelope("\"boom\"", 500), 1);
+        let error = m.error().expect("a truthy error classifies");
+        assert_eq!(error.message, "boom");
+        assert_eq!(error.code, Some(502));
+        assert_eq!(deep_decodes(), before + 1);
+    }
+
+    #[test]
+    fn deep_envelope_prepass_keeps_the_last_duplicate_error() {
+        // serde_json's map (and the oracle's dict) keep the last value.
+        let pad = format!("{}1{}", "[".repeat(300), "]".repeat(300));
+        let falsy_last = format!("data: {{\"error\":\"boom\",\"pad\":{pad},\"error\":null}}");
+        assert!(SseMessage::parse(&falsy_last, 1).error().is_none());
+        let truthy_last = format!("data: {{\"error\":null,\"pad\":{pad},\"error\":\"boom\"}}");
+        let error = SseMessage::parse(&truthy_last, 1)
+            .error()
+            .expect("the last duplicate is truthy");
+        assert_eq!(error.message, "boom");
+        // The literal marker appears only on a nested key, so the escaped
+        // top-level key must be found after unescaping, as the full decode does.
+        let escaped_key = format!(
+            "data: {{\"\\u0065rror\":\"boom\",\"pad\":{}{{\"error\":0}}{}}}",
+            "[".repeat(300),
+            "]".repeat(300)
+        );
+        assert_eq!(
+            SseMessage::parse(&escaped_key, 1)
+                .error()
+                .map(|e| e.message),
+            Some("boom".to_owned()),
+            "keys compare after unescaping, as the full decode does"
+        );
     }
 }

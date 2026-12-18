@@ -265,8 +265,8 @@ pub async fn post_dashboard_refresh(config: &OperatorConfig, clock: &EngineClock
     let result = aiperf_core::clock::timeout(&clock.inner(), 2_000_000_000, exchange).await;
     match result {
         Ok(Ok(())) => {}
-        Ok(Err(error)) => debug!("dashboard refresh skipped: {error}"),
-        Err(_) => debug!("dashboard refresh skipped: request timed out"),
+        Ok(Err(error)) => debug!(%error, "dashboard refresh skipped"),
+        Err(_) => debug!(reason = "request timed out", "dashboard refresh skipped"),
     }
 }
 

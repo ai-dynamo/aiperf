@@ -191,7 +191,7 @@ explicit = true
 # Base settings for ruff
 line-length = 88
 indent-width = 4
-exclude = ["__pycache__", "build", "dist", ".venv", "venv", "notebooks/TCO_calculator.ipynb"]
+exclude = ["__pycache__", "build", "dist", ".venv", "venv"]
 
 [tool.ruff.lint]
 select = [
@@ -225,20 +225,13 @@ ignore = ["E501"]
 [tool.ruff.lint.mccabe]
 max-complexity = 10
 
-[tool.ruff.lint.per-file-ignores]
-# dev/kube.py inserts the project root into sys.path before importing
-# `dev.versions`, so that it runs identically under `uv run`, `./dev/kube.py`,
-# and `python dev/kube.py`. Every import below that block is necessarily
-# module-level-but-not-at-top.
-"dev/kube.py" = ["E402"]
-
 [tool.ruff.lint.flake8-tidy-imports.banned-api]
 # Enforced ONLY via the wrapper (``tools/ruff_baselined.py`` passes
 # ``--select TID251`` explicitly) — plain ``ruff check`` / ``make
 # python-lint`` does NOT fire these because TID251 is intentionally absent
-# from ``select`` above. The wrapper runs as the ``check-ruff-baselined``
-# pre-commit hook (and therefore in CI via ``.pre-commit-config.yaml``);
-# run it directly with ``make check-ruff-baselined``.
+# from ``select`` above. Neither ``make python-lint`` nor the Rust CI
+# workflow runs the wrapper, and the repository's pre-commit hooks exclude
+# ``rust/``; run it directly with ``make -C rust check-ruff-baselined``.
 # Enforce orjson over stdlib json (repository standard).
 "json.dumps".msg = "Use orjson.dumps(obj).decode() instead. Add option=orjson.OPT_INDENT_2 only when pretty-printed output is required (configs, manifests, debug exports) — the default must stay compact to preserve byte-for-byte equivalence for tests, JSONL, and cache keys."
 "json.loads".msg = "Use orjson.loads instead."

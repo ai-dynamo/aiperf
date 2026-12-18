@@ -157,7 +157,7 @@ pub async fn serve_http(
         let (stream, peer) = match listener.accept().await {
             Ok(v) => v,
             Err(e) => {
-                tracing::warn!("accept error: {e}");
+                tracing::warn!(error = %e, "accept error");
                 continue;
             }
         };
@@ -167,7 +167,7 @@ pub async fn serve_http(
         let tower_service = match make_service.clone().call(peer).await {
             Ok(svc) => svc,
             Err(e) => {
-                tracing::warn!("make_service error: {e}");
+                tracing::warn!(error = %e, "make_service error");
                 continue;
             }
         };

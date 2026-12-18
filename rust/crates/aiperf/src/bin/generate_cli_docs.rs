@@ -1,9 +1,10 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-//! Prints `docs/cli-options.md` on stdout, rendered from the live command
+//! Prints `docs/rust/cli-options.md` on stdout, rendered from the live command
 //! surface, or with `config-v2` the `docs/rust/config-v2-options.md` key
-//! reference. The docs tooling writes or checks both tracked files.
+//! reference. `make -C rust generate-cli-docs` writes and
+//! `make -C rust check-cli-docs` checks both tracked files.
 
 fn main() {
     if std::env::args().nth(1).as_deref() == Some("config-v2") {

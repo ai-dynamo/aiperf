@@ -21,7 +21,7 @@ path = "src/lib.rs"
 name = "aiperf"
 path = "src/main.rs"
 
-# Generates docs/cli-options.md from the live command surface (the dispatch
+# Generates docs/rust/cli-options.md from the live command surface (the dispatch
 # command table plus the decorated profile clap command).
 [[bin]]
 name = "generate_cli_docs"

@@ -913,19 +913,32 @@ where
     let mut parsed = match parsed_result {
         Ok(parsed) => parsed,
         Err(error) => {
-            if data_policy.allow_content_diagnostics() {
-                tracing::warn!(
+            // One warning per request: a server that repeats a malformed
+            // chunk would otherwise log once per frame on the request worker.
+            // Later failures on the same request stay visible at trace level.
+            match (*parse_failed, data_policy.allow_content_diagnostics()) {
+                (false, true) => tracing::warn!(
                     uuid = %uuid,
                     endpoint = endpoint.descriptor().id,
                     error = %secrets.redact_text(&error.to_string()),
                     "endpoint response parsing failed"
-                );
-            } else {
-                tracing::warn!(
+                ),
+                (false, false) => tracing::warn!(
                     uuid = %uuid,
                     endpoint = endpoint.descriptor().id,
                     "restricted endpoint response parsing failed"
-                );
+                ),
+                (true, true) => tracing::trace!(
+                    uuid = %uuid,
+                    endpoint = endpoint.descriptor().id,
+                    error = %secrets.redact_text(&error.to_string()),
+                    "endpoint response parsing failed again"
+                ),
+                (true, false) => tracing::trace!(
+                    uuid = %uuid,
+                    endpoint = endpoint.descriptor().id,
+                    "restricted endpoint response parsing failed again"
+                ),
             }
             // The reference stops at its first parser failure. Do not
             // infer an observation from text, later failures, or the

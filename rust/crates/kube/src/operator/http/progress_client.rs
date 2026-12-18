@@ -990,7 +990,7 @@ impl ProgressClient {
         match self.request_with_retry(&url).await {
             Ok(metrics) => {
                 if metrics.as_ref().is_some_and(value_is_truthy) {
-                    debug!("Fetched metrics from {controller_host}");
+                    debug!(controller_host, "Fetched metrics");
                 }
                 // aiohttp's json() returns None for an empty body.
                 Ok(metrics.filter(|value| !value.is_null()))
@@ -1212,7 +1212,7 @@ impl ProgressClient {
                 .await
                 .map_err(|error| DownloadFailure::Transport(error.to_string()))?;
             if response.status().as_u16() == 404 {
-                debug!("Result file not found: {filename}");
+                debug!(filename, "Result file not found");
                 return Ok(false);
             }
             // `raise_for_status()` raises only for >= 400: a 3xx response
@@ -1393,11 +1393,11 @@ impl ProgressClient {
             || filename.starts_with('/')
             || parts.iter().any(|part| *part == "." || *part == "..")
         {
-            warn!("Skipping unsafe result filename: {filename:?}");
+            warn!(?filename, "Skipping unsafe result filename");
             return Ok(None);
         }
         let Some(dest_path) = resolve_within(dest_dir, &parts) else {
-            warn!("Skipping result filename that escapes dest dir: {filename:?}");
+            warn!(?filename, "Skipping result filename that escapes dest dir");
             return Ok(None);
         };
         let completed_path = self.completed_result_path(&dest_path);

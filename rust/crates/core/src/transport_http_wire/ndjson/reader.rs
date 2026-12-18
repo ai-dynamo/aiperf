@@ -68,6 +68,10 @@ where
 
     let mut buffer: Vec<u8> = Vec::new();
     let mut consumed: usize = 0;
+    // Bytes before this offset hold no newline past `consumed`, so a line
+    // split across many chunks is scanned once rather than from its start
+    // after every chunk (the SSE reader keeps the same offset).
+    let mut searched: usize = 0;
 
     while let Some(item) = stream.next().await {
         let chunk = item?;
@@ -80,8 +84,8 @@ where
         let arrival_ns = clock.now_ns();
         buffer.extend_from_slice(&chunk);
 
-        while let Some(newline_at) = find_byte(&buffer[consumed..], b'\n') {
-            let line_end = consumed + newline_at;
+        while let Some(newline_at) = find_byte(&buffer[searched..], b'\n') {
+            let line_end = searched + newline_at;
             emit_line(
                 &buffer[consumed..line_end],
                 arrival_ns,
@@ -90,7 +94,9 @@ where
             )
             .await?;
             consumed = line_end + 1;
+            searched = consumed;
         }
+        searched = buffer.len();
         // Drain fully-consumed bytes after every chunk, exactly like
         // `read_sse_with_handler`'s own `buffer.drain(..consumed)` call after
         // its inner scan loop. Without this the buffer grows for the life of
@@ -99,6 +105,7 @@ where
         // multi-thousand-token history in memory for no reason.
         if consumed > 0 {
             buffer.drain(..consumed);
+            searched -= consumed;
             consumed = 0;
         }
     }
@@ -147,7 +154,18 @@ where
 }
 
 fn find_byte(haystack: &[u8], needle: u8) -> Option<usize> {
-    haystack.iter().position(|&b| b == needle)
+    let found = haystack.iter().position(|&b| b == needle);
+    #[cfg(test)]
+    SCANNED_BYTES.with(|scanned| {
+        scanned.set(scanned.get() + found.map_or(haystack.len(), |at| at + 1));
+    });
+    found
+}
+
+#[cfg(test)]
+thread_local! {
+    /// Bytes handed to the newline search on this thread.
+    static SCANNED_BYTES: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
 
 struct SynchronousNdjsonMessageHandler<F>(F);
@@ -353,5 +371,36 @@ mod tests {
         .await
         .unwrap();
         assert_eq!(seen.len(), 1);
+    }
+
+    #[tokio::test]
+    async fn a_line_split_across_many_chunks_is_scanned_linearly() {
+        // Each chunk used to rescan the incomplete line from its first byte,
+        // so a line split into N chunks cost O(N^2) newline searches.
+        const LINE_BYTES: usize = 4096;
+        let mut line = b"{\"a\":\"".to_vec();
+        line.resize(LINE_BYTES - 3, b'x');
+        line.extend_from_slice(b"\"}\n");
+        let mut chunks: Vec<Result<Bytes, crate::model::exchange::measure::ErrorDetails>> = line
+            .chunks(1)
+            .map(|byte| Ok(Bytes::copy_from_slice(byte)))
+            .collect();
+        chunks.push(Ok(Bytes::from_static(b"{\"b\":1}\n")));
+        let before = super::SCANNED_BYTES.with(std::cell::Cell::get);
+        let mut seen = Vec::new();
+        read_ndjson_as_sse(
+            stream::iter(chunks),
+            clock(),
+            SseErrorPolicy::StructuredEnvelopes,
+            |m: SseMessage| seen.push(m.data().map(|c| c.len())),
+        )
+        .await
+        .unwrap();
+        let scanned = super::SCANNED_BYTES.with(std::cell::Cell::get) - before;
+        assert_eq!(seen, vec![Some(LINE_BYTES - 1), Some(7)]);
+        assert!(
+            scanned <= LINE_BYTES + 8,
+            "each byte is searched once: scanned {scanned} bytes for {LINE_BYTES}"
+        );
     }
 }

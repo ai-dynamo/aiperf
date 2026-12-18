@@ -175,7 +175,7 @@ pub async fn serve_router_uds(router: axum::Router, path: &str) -> anyhow::Resul
         let (stream, _peer) = match listener.accept().await {
             Ok(v) => v,
             Err(e) => {
-                tracing::warn!("UDS accept error: {e}");
+                tracing::warn!(error = %e, "UDS accept error");
                 continue;
             }
         };
@@ -183,7 +183,7 @@ pub async fn serve_router_uds(router: axum::Router, path: &str) -> anyhow::Resul
         let tower_service = match make_service.clone().call(()).await {
             Ok(svc) => svc,
             Err(e) => {
-                tracing::warn!("UDS make_service error: {e}");
+                tracing::warn!(error = %e, "UDS make_service error");
                 continue;
             }
         };
@@ -199,7 +199,7 @@ pub async fn serve_router_uds(router: axum::Router, path: &str) -> anyhow::Resul
                 .with_upgrades()
                 .await
             {
-                tracing::warn!("UDS connection error: {e}");
+                tracing::warn!(error = %e, "UDS connection error");
             }
         });
     }

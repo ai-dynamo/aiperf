@@ -14307,7 +14307,23 @@ fn confirm_native_pipe_write(
     }
 }
 
+/// Write the newline-framed initial request to the native child.
+///
+/// The child refuses a frame over [`MAX_EXECUTE_REQUEST_BYTES`] (newline
+/// included) with an `invalid_request` terminal and closes stdin, which would
+/// surface here as a bare broken pipe. Refuse it before writing so the
+/// operator sees the bound instead.
+///
+/// [`MAX_EXECUTE_REQUEST_BYTES`]: aiperf_core::protocol::execute::MAX_EXECUTE_REQUEST_BYTES
 fn write_native_request_frame(stdin: &mut impl Write, request: &[u8]) -> Result<()> {
+    use aiperf_core::protocol::execute::MAX_EXECUTE_REQUEST_BYTES;
+    if request.len() >= MAX_EXECUTE_REQUEST_BYTES {
+        anyhow::bail!(
+            "native run request is {} bytes; the framed request must not exceed the {} MiB limit",
+            request.len() + 1,
+            MAX_EXECUTE_REQUEST_BYTES / (1024 * 1024)
+        );
+    }
     stdin
         .write_all(request)
         .context("write native run request")?;
@@ -25972,6 +25988,27 @@ runtime: {{workers: 1, worker_groups: 1, ui: none}}
                 std::os::fd::OwnedFd::from_raw_fd(fds[1]),
             )
         }
+    }
+
+    #[test]
+    fn oversized_initial_request_is_refused_before_any_byte_is_written() {
+        use aiperf_core::protocol::execute::MAX_EXECUTE_REQUEST_BYTES;
+        // The child's cap includes the framing newline, so the largest
+        // accepted payload is one byte under the limit.
+        let mut written = Vec::new();
+        write_native_request_frame(&mut written, &vec![b' '; MAX_EXECUTE_REQUEST_BYTES - 1])
+            .expect("a frame exactly at the limit is written");
+        assert_eq!(written.len(), MAX_EXECUTE_REQUEST_BYTES);
+        drop(written);
+
+        let mut written = Vec::new();
+        let error =
+            write_native_request_frame(&mut written, &vec![b' '; MAX_EXECUTE_REQUEST_BYTES])
+                .expect_err("a frame one byte past the limit is refused");
+        assert!(written.is_empty(), "nothing reaches the child");
+        let message = format!("{error:#}");
+        assert!(message.contains("64 MiB limit"), "{message}");
+        assert!(!message.contains("Broken pipe"), "{message}");
     }
 
     #[cfg(unix)]

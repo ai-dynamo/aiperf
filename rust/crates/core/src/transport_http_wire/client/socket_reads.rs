@@ -55,8 +55,12 @@ struct ReadState {
     /// The connection reached an IO refill boundary, either with no ready data
     /// or while a body consumer needs its current buffered batch delivered.
     is_waiting: AtomicBool,
-    /// The body reader waiting for the connection's current buffer to drain.
-    drained: AtomicWaker,
+    /// Every body reader waiting for the connection's current buffer to
+    /// drain. HTTP/2 streams share one connection's read state, so each
+    /// simultaneous waiter keeps its own registration: a single slot would
+    /// let a later stream evict an earlier one, leaving that stream's batch
+    /// parked until its own next frame (a delayed, merged token).
+    drained: DrainWaiters,
     /// A read-idle waiter watching for the next completed socket read or write.
     progress: AtomicWaker,
     /// Only HTTP/1 has one body owner for the connection's read state.
@@ -66,6 +70,38 @@ struct ReadState {
     malformed_arrival: AtomicU64,
     /// Bounded evidence for the same-read malformed chunk-size line.
     invalid_chunk_size: Mutex<Option<InvalidChunkSizeLine>>,
+}
+
+/// Wakers of the body readers waiting for one drain of the connection's
+/// protocol buffer, woken together when the connection returns to the socket.
+#[derive(Default)]
+struct DrainWaiters(Mutex<Vec<std::task::Waker>>);
+
+impl DrainWaiters {
+    /// Register `waker` until the next drain. A task already registered is
+    /// not added twice, so repeated polls do not grow the list.
+    fn register(&self, waker: &std::task::Waker) {
+        let mut waiters = self
+            .0
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        if !waiters.iter().any(|waiting| waiting.will_wake(waker)) {
+            waiters.push(waker.clone());
+        }
+    }
+
+    /// Wake and clear every registered waiter.
+    fn wake_all(&self) {
+        let waiters = std::mem::take(
+            &mut *self
+                .0
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner),
+        );
+        for waker in waiters {
+            waker.wake();
+        }
+    }
 }
 
 /// Longest peer chunk-size line retained for diagnostics.
@@ -279,7 +315,7 @@ impl SocketReads {
 
     fn record_waiting(&self) {
         self.0.is_waiting.store(true, Ordering::Relaxed);
-        self.0.drained.wake();
+        self.0.drained.wake_all();
     }
 
     fn reads(&self) -> u64 {
@@ -844,6 +880,9 @@ mod tests {
         Read,
         Waiting,
         Pending,
+        /// Pending without a self-wake, as a real stream whose next frame has
+        /// not arrived: only an external wake polls it again.
+        Park,
     }
 
     /// A body stream driven by a script against shared [`SocketReads`].
@@ -871,6 +910,7 @@ mod tests {
                         context.waker().wake_by_ref();
                         return Poll::Pending;
                     }
+                    Some(Step::Park) => return Poll::Pending,
                 }
             }
         }
@@ -1193,5 +1233,69 @@ mod tests {
         let collected: Vec<Vec<u8>> =
             futures::executor::block_on(stream.map(|batch| batch.unwrap().to_vec()).collect());
         assert_eq!(collected, [b"a".to_vec(), b"b".to_vec()]);
+    }
+
+    /// Two HTTP/2 streams share one connection's read state. When both hold
+    /// a batch while the connection is mid-read, the drain that follows must
+    /// wake both: a single shared slot kept only the later registration, so
+    /// the first stream stayed parked with its batch until its own next frame
+    /// arrived, delivering the token late and merged with a later read.
+    #[test]
+    fn multiplexed_streams_waiting_on_one_drain_are_all_woken() {
+        let reads = SocketReads::default();
+        // HTTP/2 never calls begin_response; the connection is mid-read.
+        reads.record_read();
+        let stream = |frame: &'static [u8]| {
+            SocketReadBatches::new(
+                Scripted {
+                    steps: [Step::Frame(frame), Step::Park, Step::Park, Step::Park].into(),
+                    reads: reads.clone(),
+                },
+                Some(reads.clone()),
+            )
+        };
+        let mut first = stream(b"first");
+        let mut second = stream(b"second");
+        let first_wakes = Arc::new(WakeCount(std::sync::atomic::AtomicUsize::new(0)));
+        let second_wakes = Arc::new(WakeCount(std::sync::atomic::AtomicUsize::new(0)));
+        let first_waker = std::task::Waker::from(first_wakes.clone());
+        let second_waker = std::task::Waker::from(second_wakes.clone());
+        let mut first_context = Context::from_waker(&first_waker);
+        let mut second_context = Context::from_waker(&second_waker);
+        assert!(
+            Pin::new(&mut first)
+                .poll_next(&mut first_context)
+                .is_pending()
+        );
+        assert!(
+            Pin::new(&mut second)
+                .poll_next(&mut second_context)
+                .is_pending()
+        );
+        // Re-polling a stream must not register it twice.
+        assert!(
+            Pin::new(&mut first)
+                .poll_next(&mut first_context)
+                .is_pending()
+        );
+        assert_eq!(first_wakes.0.load(Ordering::Relaxed), 0);
+        assert_eq!(second_wakes.0.load(Ordering::Relaxed), 0);
+
+        // The connection finished the read and went back to the socket.
+        reads.record_waiting();
+        assert_eq!(
+            first_wakes.0.load(Ordering::Relaxed),
+            1,
+            "the earlier stream must not be left parked with its batch"
+        );
+        assert_eq!(second_wakes.0.load(Ordering::Relaxed), 1);
+        assert!(
+            matches!(Pin::new(&mut first).poll_next(&mut first_context), Poll::Ready(Some(Ok(bytes))) if bytes == b"first"[..])
+        );
+        assert!(
+            matches!(Pin::new(&mut second).poll_next(&mut second_context), Poll::Ready(Some(Ok(bytes))) if bytes == b"second"[..])
+        );
+        // Both were delivered within the read that carried them.
+        assert_eq!(reads.reads(), 1);
     }
 }

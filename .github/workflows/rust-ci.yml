@@ -12,8 +12,9 @@
 # `ci:full` label.
 #
 # Two aggregates report the result. `Rust Fast Gate` covers formatting, Clippy,
-# licenses, unused dependencies, the five-platform compile check and the smoke
-# suites. `Rust CI Gate` covers the complete set. Both pass when nothing
+# licenses, unused dependencies, the five-platform compile check, the smoke
+# suites and the freshness of the generated CLI, config and environment
+# references and Config v2 schema. `Rust CI Gate` covers the complete set. Both pass when nothing
 # Rust-relevant changed, and both fail closed when the detector fails.
 
 name: Rust CI
@@ -1354,6 +1355,10 @@ jobs:
         shell: bash
         run: |
           python3 tools/cargo_test_suites.py --suite cli_surface_goldens -- cargo test --locked -p aiperf --test integration
+      - name: Check the generated Config v2 schema
+        if: matrix.suite == 'native-cli'
+        shell: bash
+        run: make check-config-schema
       - name: Test concrete offline-value seams
         if: matrix.suite == 'workloads'
         shell: bash
@@ -1381,10 +1386,59 @@ jobs:
             --test-threads 1 -- \
             cargo test --locked -p aiperf --test dry_run
 
+  generated-docs:
+    name: generated reference docs (env vars, CLI options, dataset catalogs)
+    runs-on: ${{ github.repository == 'ai-dynamo/aiperf' && 'prod-aiperf-builder-amd-v1' || 'ubuntu-latest' }}
+    needs: detect-changes
+    if: needs.detect-changes.outputs.run_rust == 'true'
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: rust
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Install Linux linker toolchain
+        shell: bash
+        run: sudo apt-get update && sudo apt-get install --yes clang mold
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.100.0
+      - name: Compose RUSTFLAGS
+        shell: bash
+        run: |
+          flags="-D warnings --cfg tokio_unstable"
+          if [[ "$(uname -m)" == "x86_64" ]]; then
+            flags="$flags -C link-arg=-fuse-ld=mold"
+          fi
+          echo "RUSTFLAGS=$flags" >> "$GITHUB_ENV"
+      - uses: swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+        with:
+          workspaces: rust -> target
+          shared-key: ci-linux-amd64
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Pre-build the public dataset catalog generator
+        shell: bash
+        run: |
+          cargo build --locked --all-features -p aiperf \
+            --bin generate_public_dataset_catalogs
+      - name: Check generated Rust environment documentation
+        shell: bash
+        run: make check-env-vars-docs-rust
+      - name: Check generated CLI options documentation
+        shell: bash
+        run: make check-cli-docs
+      - name: Check public dataset catalogs
+        shell: bash
+        env:
+          PUBLIC_DATASET_CATALOGS_BIN: target/debug/generate_public_dataset_catalogs
+        run: make check-public-dataset-catalogs
+
   # Fast aggregate: lint, license, format, compile checks and smoke suites.
   rust-fast-gate:
     name: Rust Fast Gate
-    needs: [detect-changes, unused-deps, licenses, fmt, clippy, macos-eval-host, quick-platform-check, quick-platform-check-macos, quick-smoke-tests]
+    needs: [detect-changes, unused-deps, licenses, fmt, clippy, macos-eval-host, quick-platform-check, quick-platform-check-macos, quick-smoke-tests, generated-docs]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -1402,6 +1456,7 @@ jobs:
           QUICK_PLATFORM_CHECK: ${{ needs.quick-platform-check.result }}
           QUICK_PLATFORM_CHECK_MACOS: ${{ needs.quick-platform-check-macos.result }}
           QUICK_SMOKE_TESTS: ${{ needs.quick-smoke-tests.result }}
+          GENERATED_DOCS: ${{ needs.generated-docs.result }}
         run: |
           set -euo pipefail
           echo "detect-changes: ${DETECT} (run_rust=${RUN_RUST} run_full=${RUN_FULL})"
@@ -1428,7 +1483,8 @@ jobs:
             "macos-eval-host:${MACOS_EVAL_HOST}:${RUN_RUST}" \
             "quick-platform-check:${QUICK_PLATFORM_CHECK}:${RUN_RUST}" \
             "quick-platform-check-macos:${QUICK_PLATFORM_CHECK_MACOS}:${RUN_RUST}" \
-            "quick-smoke-tests:${QUICK_SMOKE_TESTS}:${RUN_RUST}"
+            "quick-smoke-tests:${QUICK_SMOKE_TESTS}:${RUN_RUST}" \
+            "generated-docs:${GENERATED_DOCS}:${RUN_RUST}"
           do
             IFS=':' read -r name result selected <<< "${member}"
             case "${result}" in
@@ -1449,7 +1505,7 @@ jobs:
   # Complete aggregate: the fast members plus platform builds and workspace suites.
   rust-ci-gate:
     name: Rust CI Gate
-    needs: [detect-changes, unused-deps, licenses, fmt, clippy, build, build-macos, test-workspace, test-cli-lib, macos-eval-host, windows-target-check, windows-inputs-proof, quick-platform-check, quick-platform-check-macos, quick-smoke-tests]
+    needs: [detect-changes, unused-deps, licenses, fmt, clippy, build, build-macos, test-workspace, test-cli-lib, macos-eval-host, windows-target-check, windows-inputs-proof, quick-platform-check, quick-platform-check-macos, quick-smoke-tests, generated-docs]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -1473,6 +1529,7 @@ jobs:
           QUICK_PLATFORM_CHECK: ${{ needs.quick-platform-check.result }}
           QUICK_PLATFORM_CHECK_MACOS: ${{ needs.quick-platform-check-macos.result }}
           QUICK_SMOKE_TESTS: ${{ needs.quick-smoke-tests.result }}
+          GENERATED_DOCS: ${{ needs.generated-docs.result }}
         run: |
           set -euo pipefail
           echo "detect-changes: ${DETECT} (run_rust=${RUN_RUST} run_full=${RUN_FULL})"
@@ -1505,7 +1562,8 @@ jobs:
             "windows-inputs-proof:${WINDOWS_INPUTS_PROOF}:${RUN_FULL}" \
             "quick-platform-check:${QUICK_PLATFORM_CHECK}:${RUN_RUST}" \
             "quick-platform-check-macos:${QUICK_PLATFORM_CHECK_MACOS}:${RUN_RUST}" \
-            "quick-smoke-tests:${QUICK_SMOKE_TESTS}:${RUN_RUST}"
+            "quick-smoke-tests:${QUICK_SMOKE_TESTS}:${RUN_RUST}" \
+            "generated-docs:${GENERATED_DOCS}:${RUN_RUST}"
           do
             IFS=':' read -r name result selected <<< "${member}"
             case "${result}" in

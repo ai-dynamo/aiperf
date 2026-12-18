@@ -6231,6 +6231,38 @@ fn chat_capture_malformed_decode_is_sticky_before_retained_overflow() {
     assert!(capture.message.is_none());
 }
 
+/// A server that repeats a semantically invalid chunk (`choices:[7]`) warns
+/// once per request, not once per frame; the repeats stay at trace level.
+#[test]
+fn repeated_malformed_chunks_warn_once_per_request() {
+    const BAD_FRAMES: usize = 25;
+    let mut frames = capture_frames(BAD_FRAMES, false, "m");
+    for frame in &mut frames[1..=BAD_FRAMES] {
+        frame["choices"] = serde_json::json!([7]);
+    }
+    let config = aiperf_core::endpoints::RawEndpointConfig {
+        streaming: true,
+        ..Default::default()
+    };
+    let mut request = collect_request(None, None);
+    request.max_output_tokens = BAD_FRAMES;
+    let (result, logs) =
+        aiperf_test_support::tracing_capture::capture_logs_at_level(tracing::Level::TRACE, || {
+            capture_fixture(frames, request, "chat", config).0
+        });
+    result.expect("the request still produces a report");
+    let warnings = logs
+        .lines()
+        .filter(|line| line.contains(" WARN ") && line.contains("response parsing failed"))
+        .count();
+    let repeats = logs
+        .lines()
+        .filter(|line| line.contains("TRACE") && line.contains("response parsing failed again"))
+        .count();
+    assert_eq!(warnings, 1, "one warning per request:\n{logs}");
+    assert_eq!(repeats, BAD_FRAMES - 1, "repeats stay at trace:\n{logs}");
+}
+
 /// The live stream tail from inference-api.example.com for nvidia/moonshotai/kimi-k3 that
 /// The tolerated shape, shared with the endpoints crate's assembler tests: two tool-call
 /// chunks with empty content, the empty-delta finish, then the zero-index usage trailer.

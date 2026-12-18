@@ -1,14 +1,14 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
-//! Renders `docs/cli-options.md` from the live command surface: the dispatch
-//! command table for the top-level commands, and the decorated profile clap
-//! command for the full option reference.
+//! Renders `docs/rust/cli-options.md` from the live command surface: the
+//! dispatch command table for the top-level commands, and the decorated
+//! profile clap command for the full option reference.
 //!
 //! It also renders `docs/rust/config-v2-options.md`, the Config v2 key reference,
 //! from the canonical option declarations.
 //!
-//! Regenerate with `make generate-cli-docs` after changing help text; check
-//! freshness with `make check-cli-docs`.
+//! From the repository root, regenerate with `make -C rust generate-cli-docs`
+//! after changing help text; check freshness with `make -C rust check-cli-docs`.
 
 use anyhow::Result;
 
