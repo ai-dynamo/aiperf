@@ -4,6 +4,7 @@
 from pathlib import Path
 
 import pytest
+from pytest import param
 
 from aiperf.common.exceptions import InvalidStateError
 from aiperf.common.models import (
@@ -457,8 +458,8 @@ class TestTemplateEndpointParseResponse:
     @pytest.mark.parametrize(
         "response",
         [
-            pytest.param(SSEMessage.parse("data: [DONE]", perf_ns=1), id="sse"),
-            pytest.param(
+            param(SSEMessage.parse("data: [DONE]", perf_ns=1), id="sse"),
+            param(
                 AwsEventStreamMessage(
                     perf_ns=1, line="[DONE]", raw_line=b"data: [DONE]"
                 ),
@@ -475,8 +476,8 @@ class TestTemplateEndpointParseResponse:
     @pytest.mark.parametrize(
         "response",
         [
-            pytest.param(SSEMessage.parse("data: Hello", perf_ns=1), id="sse"),
-            pytest.param(
+            param(SSEMessage.parse("data: Hello", perf_ns=1), id="sse"),
+            param(
                 AwsEventStreamMessage(perf_ns=1, line="Hello", raw_line=b"Hello"),
                 id="aws_eventstream",
             ),
