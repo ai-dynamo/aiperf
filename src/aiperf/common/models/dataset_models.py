@@ -733,7 +733,13 @@ class DatasetMetadata(AIPerfBaseModel):
 
     @cached_property
     def scheduled_root_conversations(self) -> list[ConversationMetadata]:
-        """Root conversations with a first turn for fixed-schedule replay."""
+        """Root conversations with a first turn for fixed-schedule replay.
+
+        DAG children are dispatched by the BranchOrchestrator when their
+        parent's SPAWN branch fires, so scheduling them here would send each
+        child request twice. The filter is on ``is_root`` rather than
+        ``agent_depth`` because SPAWN children keep ``agent_depth == 0``.
+        """
         return [c for c in self.conversations if c.is_root and c.turns]
 
     @cached_property

@@ -117,9 +117,7 @@ class FixedScheduleStrategy(AIPerfLoggerMixin):
             # Distinguish the two causes: a dataset of only DAG children would
             # otherwise be reported as a timestamp problem, sending whoever
             # hits it looking in the wrong place entirely.
-            if any(
-                not getattr(conv, "is_root", True) for conv in metadata.conversations
-            ):
+            if any(not conv.is_root for conv in metadata.conversations):
                 raise ValueError(
                     "No root conversations to schedule: every conversation in "
                     "this dataset is a DAG child, which the BranchOrchestrator "

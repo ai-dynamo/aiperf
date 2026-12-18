@@ -2630,6 +2630,7 @@ The `TimingResultsStrategy` emits phase-level timing snapshots as OTel counters 
 - All timing metrics carry the three GenAI spec Required attributes (`gen_ai.operation.name`, `gen_ai.provider.name`, `gen_ai.request.model`) so they can be joined with spec-named request metrics in dashboards.
 - Counter metrics emit deltas (current - previous snapshot) and skip zero-delta updates.
 - Up-down-counter metrics emit the signed difference from the previous snapshot and skip near-zero (< 1e-9) deltas.
+- In fixed-schedule phases, timing metrics also carry `aiperf.scheduled_root_sessions` (`CreditPhaseStats.scheduled_root_sessions`): the number of root sessions in the filtered schedule, including any not dispatched before a request or duration limit. Use it as the denominator for `aiperf.timing.sessions.sent`. DAG children are excluded because they run inside their parent's session.
 
 ---
 
