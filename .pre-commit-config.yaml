@@ -91,7 +91,7 @@ repos:
         entry: make generate-cli-docs
         language: python
         files: (\.py$|^tools/generate_cli_docs\.py$)
-        exclude: ^rust/
+        exclude: ^(rust|docs/rust)/
         pass_filenames: false
         args: []
       - id: generate-env-vars-docs
@@ -106,7 +106,7 @@ repos:
         entry: make generate-all-plugin-files
         language: python
         files: (\.py$|^src/aiperf/plugin/(categories|plugins)\.yaml|src/aiperf/plugin/schema/schemas\.py|tools/generate_plugin_artifacts\.py)$
-        exclude: ^rust/
+        exclude: ^(rust|docs/rust)/
         pass_filenames: false
         args: []
       - id: validate-plugin-schemas
@@ -114,7 +114,7 @@ repos:
         entry: make validate-plugin-schemas
         language: python
         files: (\.py$|^src/aiperf/plugin/(categories|plugins)\.yaml|tools/generate_plugin_artifacts\.py)$
-        exclude: ^rust/
+        exclude: ^(rust|docs/rust)/
         pass_filenames: false
         args: []
       - id: generate-config-schema
@@ -170,7 +170,7 @@ repos:
         entry: make check-ergonomics
         language: python
         files: (\.py$|^tools/(check_ergonomics\.py|ergonomics_baseline\.json)$)
-        exclude: ^rust/
+        exclude: ^(rust|docs/rust)/
         pass_filenames: false
         args: []
       - id: check-ruff-baselined
@@ -178,7 +178,7 @@ repos:
         entry: make check-ruff-baselined
         language: python
         files: (\.py$|^tools/(ruff_baselined\.py|ruff_baseline\.json)$|^pyproject\.toml$)
-        exclude: ^rust/
+        exclude: ^(rust|docs/rust)/
         pass_filenames: false
         args: []
   - repo: https://github.com/astral-sh/ruff-pre-commit

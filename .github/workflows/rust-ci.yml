@@ -14,8 +14,14 @@
 # Two aggregates report the result. `Rust Fast Gate` covers formatting, Clippy,
 # licenses, unused dependencies, the five-platform compile check, the smoke
 # suites and the freshness of the generated CLI, config and environment
-# references and Config v2 schema. `Rust CI Gate` covers the complete set. Both pass when nothing
+# references and Config v2 schema. `Rust CI Gate` requires every fast member
+# plus the platform builds, the workspace and CLI test suites, the Windows
+# target check and the Windows inputs proof. Both pass when nothing
 # Rust-relevant changed, and both fail closed when the detector fails.
+#
+# Two jobs sit outside both gates. `test-timing-serial` runs the real-clock
+# timing tier with continue-on-error, so its failure is reported but never
+# fails the run. `windows-artifacts-proof` runs only on manual dispatch.
 
 name: Rust CI
 
@@ -166,12 +172,43 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - uses: dtolnay/rust-toolchain@master
-        with:
-          toolchain: 1.100.0
+      - name: Install the Rust toolchain pinned in rust-toolchain.toml
+        shell: bash
+        env:
+          RUST_COMPONENTS: ''
+          RUST_TARGETS: ''
+        run: |
+          set -euo pipefail
+          cargo_bin="${CARGO_HOME:-${HOME}/.cargo}/bin"
+          if ! command -v rustup >/dev/null 2>&1; then
+            if [[ "${RUNNER_OS}" == Windows ]]; then
+              echo "::error::rustup is missing on this Windows runner"
+              exit 1
+            fi
+            if [[ ! -x "${cargo_bin}/rustup" ]]; then
+              curl --proto '=https' --tlsv1.2 --retry 10 --retry-connrefused -sSf https://sh.rustup.rs \
+                | sh -s -- -y --default-toolchain none --no-modify-path
+            fi
+            echo "${cargo_bin}" >> "$GITHUB_PATH"
+            export PATH="${cargo_bin}:${PATH}"
+          fi
+          channel="$(sed -n 's/^channel *= *"\([^"]*\)" *$/\1/p' rust-toolchain.toml)"
+          pinned="$(sed -n 's/^components *= *\[\(.*\)\] *$/\1/p' rust-toolchain.toml | tr -d '" ')"
+          if [[ -z "${channel}" ]]; then
+            echo "::error::rust-toolchain.toml does not pin a channel"
+            exit 1
+          fi
+          flags=(--profile minimal --no-self-update)
+          for c in ${pinned//,/ } ${RUST_COMPONENTS//,/ }; do flags+=(--component "${c}"); done
+          for t in ${RUST_TARGETS//,/ }; do flags+=(--target "${t}"); done
+          rustup toolchain install "${channel}" "${flags[@]}"
+          rustup default "${channel}"
+          echo "CARGO_TERM_COLOR=always" >> "$GITHUB_ENV"
+          rustc --version
       - uses: swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
         with:
           workspaces: rust -> target
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Install cargo-machete
         run: cargo install cargo-machete --locked --version 0.9.2
       - name: Check for declared-but-unused workspace dependencies
@@ -190,9 +227,39 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - uses: dtolnay/rust-toolchain@master
-        with:
-          toolchain: 1.100.0
+      - name: Install the Rust toolchain pinned in rust-toolchain.toml
+        shell: bash
+        env:
+          RUST_COMPONENTS: ''
+          RUST_TARGETS: ''
+        run: |
+          set -euo pipefail
+          cargo_bin="${CARGO_HOME:-${HOME}/.cargo}/bin"
+          if ! command -v rustup >/dev/null 2>&1; then
+            if [[ "${RUNNER_OS}" == Windows ]]; then
+              echo "::error::rustup is missing on this Windows runner"
+              exit 1
+            fi
+            if [[ ! -x "${cargo_bin}/rustup" ]]; then
+              curl --proto '=https' --tlsv1.2 --retry 10 --retry-connrefused -sSf https://sh.rustup.rs \
+                | sh -s -- -y --default-toolchain none --no-modify-path
+            fi
+            echo "${cargo_bin}" >> "$GITHUB_PATH"
+            export PATH="${cargo_bin}:${PATH}"
+          fi
+          channel="$(sed -n 's/^channel *= *"\([^"]*\)" *$/\1/p' rust-toolchain.toml)"
+          pinned="$(sed -n 's/^components *= *\[\(.*\)\] *$/\1/p' rust-toolchain.toml | tr -d '" ')"
+          if [[ -z "${channel}" ]]; then
+            echo "::error::rust-toolchain.toml does not pin a channel"
+            exit 1
+          fi
+          flags=(--profile minimal --no-self-update)
+          for c in ${pinned//,/ } ${RUST_COMPONENTS//,/ }; do flags+=(--component "${c}"); done
+          for t in ${RUST_TARGETS//,/ }; do flags+=(--target "${t}"); done
+          rustup toolchain install "${channel}" "${flags[@]}"
+          rustup default "${channel}"
+          echo "CARGO_TERM_COLOR=always" >> "$GITHUB_ENV"
+          rustc --version
       - uses: swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
         with:
           workspaces: rust -> target
@@ -220,10 +287,39 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - uses: dtolnay/rust-toolchain@master
-        with:
-          toolchain: 1.100.0
-          components: rustfmt
+      - name: Install the Rust toolchain pinned in rust-toolchain.toml
+        shell: bash
+        env:
+          RUST_COMPONENTS: 'rustfmt'
+          RUST_TARGETS: ''
+        run: |
+          set -euo pipefail
+          cargo_bin="${CARGO_HOME:-${HOME}/.cargo}/bin"
+          if ! command -v rustup >/dev/null 2>&1; then
+            if [[ "${RUNNER_OS}" == Windows ]]; then
+              echo "::error::rustup is missing on this Windows runner"
+              exit 1
+            fi
+            if [[ ! -x "${cargo_bin}/rustup" ]]; then
+              curl --proto '=https' --tlsv1.2 --retry 10 --retry-connrefused -sSf https://sh.rustup.rs \
+                | sh -s -- -y --default-toolchain none --no-modify-path
+            fi
+            echo "${cargo_bin}" >> "$GITHUB_PATH"
+            export PATH="${cargo_bin}:${PATH}"
+          fi
+          channel="$(sed -n 's/^channel *= *"\([^"]*\)" *$/\1/p' rust-toolchain.toml)"
+          pinned="$(sed -n 's/^components *= *\[\(.*\)\] *$/\1/p' rust-toolchain.toml | tr -d '" ')"
+          if [[ -z "${channel}" ]]; then
+            echo "::error::rust-toolchain.toml does not pin a channel"
+            exit 1
+          fi
+          flags=(--profile minimal --no-self-update)
+          for c in ${pinned//,/ } ${RUST_COMPONENTS//,/ }; do flags+=(--component "${c}"); done
+          for t in ${RUST_TARGETS//,/ }; do flags+=(--target "${t}"); done
+          rustup toolchain install "${channel}" "${flags[@]}"
+          rustup default "${channel}"
+          echo "CARGO_TERM_COLOR=always" >> "$GITHUB_ENV"
+          rustc --version
       - name: Show toolchain
         run: |
           cargo --version
@@ -280,9 +376,39 @@ jobs:
             /opt/microsoft /opt/az /usr/lib/jvm
           sudo docker image prune --all --force || true
           df -h /
-      - uses: dtolnay/rust-toolchain@master
-        with:
-          toolchain: 1.100.0
+      - name: Install the Rust toolchain pinned in rust-toolchain.toml
+        shell: bash
+        env:
+          RUST_COMPONENTS: ''
+          RUST_TARGETS: ''
+        run: |
+          set -euo pipefail
+          cargo_bin="${CARGO_HOME:-${HOME}/.cargo}/bin"
+          if ! command -v rustup >/dev/null 2>&1; then
+            if [[ "${RUNNER_OS}" == Windows ]]; then
+              echo "::error::rustup is missing on this Windows runner"
+              exit 1
+            fi
+            if [[ ! -x "${cargo_bin}/rustup" ]]; then
+              curl --proto '=https' --tlsv1.2 --retry 10 --retry-connrefused -sSf https://sh.rustup.rs \
+                | sh -s -- -y --default-toolchain none --no-modify-path
+            fi
+            echo "${cargo_bin}" >> "$GITHUB_PATH"
+            export PATH="${cargo_bin}:${PATH}"
+          fi
+          channel="$(sed -n 's/^channel *= *"\([^"]*\)" *$/\1/p' rust-toolchain.toml)"
+          pinned="$(sed -n 's/^components *= *\[\(.*\)\] *$/\1/p' rust-toolchain.toml | tr -d '" ')"
+          if [[ -z "${channel}" ]]; then
+            echo "::error::rust-toolchain.toml does not pin a channel"
+            exit 1
+          fi
+          flags=(--profile minimal --no-self-update)
+          for c in ${pinned//,/ } ${RUST_COMPONENTS//,/ }; do flags+=(--component "${c}"); done
+          for t in ${RUST_TARGETS//,/ }; do flags+=(--target "${t}"); done
+          rustup toolchain install "${channel}" "${flags[@]}"
+          rustup default "${channel}"
+          echo "CARGO_TERM_COLOR=always" >> "$GITHUB_ENV"
+          rustc --version
       - name: Compose RUSTFLAGS
         shell: bash
         run: |
@@ -359,9 +485,39 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - uses: dtolnay/rust-toolchain@master
-        with:
-          toolchain: 1.100.0
+      - name: Install the Rust toolchain pinned in rust-toolchain.toml
+        shell: bash
+        env:
+          RUST_COMPONENTS: ''
+          RUST_TARGETS: ''
+        run: |
+          set -euo pipefail
+          cargo_bin="${CARGO_HOME:-${HOME}/.cargo}/bin"
+          if ! command -v rustup >/dev/null 2>&1; then
+            if [[ "${RUNNER_OS}" == Windows ]]; then
+              echo "::error::rustup is missing on this Windows runner"
+              exit 1
+            fi
+            if [[ ! -x "${cargo_bin}/rustup" ]]; then
+              curl --proto '=https' --tlsv1.2 --retry 10 --retry-connrefused -sSf https://sh.rustup.rs \
+                | sh -s -- -y --default-toolchain none --no-modify-path
+            fi
+            echo "${cargo_bin}" >> "$GITHUB_PATH"
+            export PATH="${cargo_bin}:${PATH}"
+          fi
+          channel="$(sed -n 's/^channel *= *"\([^"]*\)" *$/\1/p' rust-toolchain.toml)"
+          pinned="$(sed -n 's/^components *= *\[\(.*\)\] *$/\1/p' rust-toolchain.toml | tr -d '" ')"
+          if [[ -z "${channel}" ]]; then
+            echo "::error::rust-toolchain.toml does not pin a channel"
+            exit 1
+          fi
+          flags=(--profile minimal --no-self-update)
+          for c in ${pinned//,/ } ${RUST_COMPONENTS//,/ }; do flags+=(--component "${c}"); done
+          for t in ${RUST_TARGETS//,/ }; do flags+=(--target "${t}"); done
+          rustup toolchain install "${channel}" "${flags[@]}"
+          rustup default "${channel}"
+          echo "CARGO_TERM_COLOR=always" >> "$GITHUB_ENV"
+          rustc --version
       - name: Install the macOS command-authority target
         run: rustup target add aarch64-unknown-linux-musl
       - name: Compose RUSTFLAGS
@@ -420,9 +576,39 @@ jobs:
         uses: actions/setup-python@v6
         with:
           python-version: '3.13'
-      - uses: dtolnay/rust-toolchain@master
-        with:
-          toolchain: 1.100.0
+      - name: Install the Rust toolchain pinned in rust-toolchain.toml
+        shell: bash
+        env:
+          RUST_COMPONENTS: ''
+          RUST_TARGETS: ''
+        run: |
+          set -euo pipefail
+          cargo_bin="${CARGO_HOME:-${HOME}/.cargo}/bin"
+          if ! command -v rustup >/dev/null 2>&1; then
+            if [[ "${RUNNER_OS}" == Windows ]]; then
+              echo "::error::rustup is missing on this Windows runner"
+              exit 1
+            fi
+            if [[ ! -x "${cargo_bin}/rustup" ]]; then
+              curl --proto '=https' --tlsv1.2 --retry 10 --retry-connrefused -sSf https://sh.rustup.rs \
+                | sh -s -- -y --default-toolchain none --no-modify-path
+            fi
+            echo "${cargo_bin}" >> "$GITHUB_PATH"
+            export PATH="${cargo_bin}:${PATH}"
+          fi
+          channel="$(sed -n 's/^channel *= *"\([^"]*\)" *$/\1/p' rust-toolchain.toml)"
+          pinned="$(sed -n 's/^components *= *\[\(.*\)\] *$/\1/p' rust-toolchain.toml | tr -d '" ')"
+          if [[ -z "${channel}" ]]; then
+            echo "::error::rust-toolchain.toml does not pin a channel"
+            exit 1
+          fi
+          flags=(--profile minimal --no-self-update)
+          for c in ${pinned//,/ } ${RUST_COMPONENTS//,/ }; do flags+=(--component "${c}"); done
+          for t in ${RUST_TARGETS//,/ }; do flags+=(--target "${t}"); done
+          rustup toolchain install "${channel}" "${flags[@]}"
+          rustup default "${channel}"
+          echo "CARGO_TERM_COLOR=always" >> "$GITHUB_ENV"
+          rustc --version
       - name: Compose proof RUSTFLAGS
         shell: bash
         run: echo "RUSTFLAGS=-D warnings --cfg tokio_unstable" >> "$GITHUB_ENV"
@@ -629,10 +815,39 @@ jobs:
         uses: actions/setup-python@v6
         with:
           python-version: '3.13'
-      - uses: dtolnay/rust-toolchain@master
-        with:
-          toolchain: 1.100.0
-          components: clippy
+      - name: Install the Rust toolchain pinned in rust-toolchain.toml
+        shell: bash
+        env:
+          RUST_COMPONENTS: 'clippy'
+          RUST_TARGETS: ''
+        run: |
+          set -euo pipefail
+          cargo_bin="${CARGO_HOME:-${HOME}/.cargo}/bin"
+          if ! command -v rustup >/dev/null 2>&1; then
+            if [[ "${RUNNER_OS}" == Windows ]]; then
+              echo "::error::rustup is missing on this Windows runner"
+              exit 1
+            fi
+            if [[ ! -x "${cargo_bin}/rustup" ]]; then
+              curl --proto '=https' --tlsv1.2 --retry 10 --retry-connrefused -sSf https://sh.rustup.rs \
+                | sh -s -- -y --default-toolchain none --no-modify-path
+            fi
+            echo "${cargo_bin}" >> "$GITHUB_PATH"
+            export PATH="${cargo_bin}:${PATH}"
+          fi
+          channel="$(sed -n 's/^channel *= *"\([^"]*\)" *$/\1/p' rust-toolchain.toml)"
+          pinned="$(sed -n 's/^components *= *\[\(.*\)\] *$/\1/p' rust-toolchain.toml | tr -d '" ')"
+          if [[ -z "${channel}" ]]; then
+            echo "::error::rust-toolchain.toml does not pin a channel"
+            exit 1
+          fi
+          flags=(--profile minimal --no-self-update)
+          for c in ${pinned//,/ } ${RUST_COMPONENTS//,/ }; do flags+=(--component "${c}"); done
+          for t in ${RUST_TARGETS//,/ }; do flags+=(--target "${t}"); done
+          rustup toolchain install "${channel}" "${flags[@]}"
+          rustup default "${channel}"
+          echo "CARGO_TERM_COLOR=always" >> "$GITHUB_ENV"
+          rustc --version
       - name: Compose proof RUSTFLAGS
         shell: bash
         run: echo "RUSTFLAGS=-D warnings --cfg tokio_unstable" >> "$GITHUB_ENV"
@@ -676,10 +891,39 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install --yes clang mold
-      - uses: dtolnay/rust-toolchain@master
-        with:
-          toolchain: 1.100.0
-          components: clippy
+      - name: Install the Rust toolchain pinned in rust-toolchain.toml
+        shell: bash
+        env:
+          RUST_COMPONENTS: 'clippy'
+          RUST_TARGETS: ''
+        run: |
+          set -euo pipefail
+          cargo_bin="${CARGO_HOME:-${HOME}/.cargo}/bin"
+          if ! command -v rustup >/dev/null 2>&1; then
+            if [[ "${RUNNER_OS}" == Windows ]]; then
+              echo "::error::rustup is missing on this Windows runner"
+              exit 1
+            fi
+            if [[ ! -x "${cargo_bin}/rustup" ]]; then
+              curl --proto '=https' --tlsv1.2 --retry 10 --retry-connrefused -sSf https://sh.rustup.rs \
+                | sh -s -- -y --default-toolchain none --no-modify-path
+            fi
+            echo "${cargo_bin}" >> "$GITHUB_PATH"
+            export PATH="${cargo_bin}:${PATH}"
+          fi
+          channel="$(sed -n 's/^channel *= *"\([^"]*\)" *$/\1/p' rust-toolchain.toml)"
+          pinned="$(sed -n 's/^components *= *\[\(.*\)\] *$/\1/p' rust-toolchain.toml | tr -d '" ')"
+          if [[ -z "${channel}" ]]; then
+            echo "::error::rust-toolchain.toml does not pin a channel"
+            exit 1
+          fi
+          flags=(--profile minimal --no-self-update)
+          for c in ${pinned//,/ } ${RUST_COMPONENTS//,/ }; do flags+=(--component "${c}"); done
+          for t in ${RUST_TARGETS//,/ }; do flags+=(--target "${t}"); done
+          rustup toolchain install "${channel}" "${flags[@]}"
+          rustup default "${channel}"
+          echo "CARGO_TERM_COLOR=always" >> "$GITHUB_ENV"
+          rustc --version
       - uses: swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
         with:
           workspaces: rust -> target
@@ -736,9 +980,39 @@ jobs:
           sudo apt-get -y clean
           sudo docker system prune -af || true
           df -h /
-      - uses: dtolnay/rust-toolchain@master
-        with:
-          toolchain: 1.100.0
+      - name: Install the Rust toolchain pinned in rust-toolchain.toml
+        shell: bash
+        env:
+          RUST_COMPONENTS: ''
+          RUST_TARGETS: ''
+        run: |
+          set -euo pipefail
+          cargo_bin="${CARGO_HOME:-${HOME}/.cargo}/bin"
+          if ! command -v rustup >/dev/null 2>&1; then
+            if [[ "${RUNNER_OS}" == Windows ]]; then
+              echo "::error::rustup is missing on this Windows runner"
+              exit 1
+            fi
+            if [[ ! -x "${cargo_bin}/rustup" ]]; then
+              curl --proto '=https' --tlsv1.2 --retry 10 --retry-connrefused -sSf https://sh.rustup.rs \
+                | sh -s -- -y --default-toolchain none --no-modify-path
+            fi
+            echo "${cargo_bin}" >> "$GITHUB_PATH"
+            export PATH="${cargo_bin}:${PATH}"
+          fi
+          channel="$(sed -n 's/^channel *= *"\([^"]*\)" *$/\1/p' rust-toolchain.toml)"
+          pinned="$(sed -n 's/^components *= *\[\(.*\)\] *$/\1/p' rust-toolchain.toml | tr -d '" ')"
+          if [[ -z "${channel}" ]]; then
+            echo "::error::rust-toolchain.toml does not pin a channel"
+            exit 1
+          fi
+          flags=(--profile minimal --no-self-update)
+          for c in ${pinned//,/ } ${RUST_COMPONENTS//,/ }; do flags+=(--component "${c}"); done
+          for t in ${RUST_TARGETS//,/ }; do flags+=(--target "${t}"); done
+          rustup toolchain install "${channel}" "${flags[@]}"
+          rustup default "${channel}"
+          echo "CARGO_TERM_COLOR=always" >> "$GITHUB_ENV"
+          rustc --version
       - name: Compose RUSTFLAGS
         shell: bash
         run: |
@@ -854,9 +1128,39 @@ jobs:
           sudo apt-get -y clean
           sudo docker system prune -af || true
           df -h /
-      - uses: dtolnay/rust-toolchain@master
-        with:
-          toolchain: 1.100.0
+      - name: Install the Rust toolchain pinned in rust-toolchain.toml
+        shell: bash
+        env:
+          RUST_COMPONENTS: ''
+          RUST_TARGETS: ''
+        run: |
+          set -euo pipefail
+          cargo_bin="${CARGO_HOME:-${HOME}/.cargo}/bin"
+          if ! command -v rustup >/dev/null 2>&1; then
+            if [[ "${RUNNER_OS}" == Windows ]]; then
+              echo "::error::rustup is missing on this Windows runner"
+              exit 1
+            fi
+            if [[ ! -x "${cargo_bin}/rustup" ]]; then
+              curl --proto '=https' --tlsv1.2 --retry 10 --retry-connrefused -sSf https://sh.rustup.rs \
+                | sh -s -- -y --default-toolchain none --no-modify-path
+            fi
+            echo "${cargo_bin}" >> "$GITHUB_PATH"
+            export PATH="${cargo_bin}:${PATH}"
+          fi
+          channel="$(sed -n 's/^channel *= *"\([^"]*\)" *$/\1/p' rust-toolchain.toml)"
+          pinned="$(sed -n 's/^components *= *\[\(.*\)\] *$/\1/p' rust-toolchain.toml | tr -d '" ')"
+          if [[ -z "${channel}" ]]; then
+            echo "::error::rust-toolchain.toml does not pin a channel"
+            exit 1
+          fi
+          flags=(--profile minimal --no-self-update)
+          for c in ${pinned//,/ } ${RUST_COMPONENTS//,/ }; do flags+=(--component "${c}"); done
+          for t in ${RUST_TARGETS//,/ }; do flags+=(--target "${t}"); done
+          rustup toolchain install "${channel}" "${flags[@]}"
+          rustup default "${channel}"
+          echo "CARGO_TERM_COLOR=always" >> "$GITHUB_ENV"
+          rustc --version
       - name: Compose RUSTFLAGS
         shell: bash
         run: |
@@ -947,9 +1251,39 @@ jobs:
           sudo apt-get -y clean
           sudo docker system prune -af || true
           df -h /
-      - uses: dtolnay/rust-toolchain@master
-        with:
-          toolchain: 1.100.0
+      - name: Install the Rust toolchain pinned in rust-toolchain.toml
+        shell: bash
+        env:
+          RUST_COMPONENTS: ''
+          RUST_TARGETS: ''
+        run: |
+          set -euo pipefail
+          cargo_bin="${CARGO_HOME:-${HOME}/.cargo}/bin"
+          if ! command -v rustup >/dev/null 2>&1; then
+            if [[ "${RUNNER_OS}" == Windows ]]; then
+              echo "::error::rustup is missing on this Windows runner"
+              exit 1
+            fi
+            if [[ ! -x "${cargo_bin}/rustup" ]]; then
+              curl --proto '=https' --tlsv1.2 --retry 10 --retry-connrefused -sSf https://sh.rustup.rs \
+                | sh -s -- -y --default-toolchain none --no-modify-path
+            fi
+            echo "${cargo_bin}" >> "$GITHUB_PATH"
+            export PATH="${cargo_bin}:${PATH}"
+          fi
+          channel="$(sed -n 's/^channel *= *"\([^"]*\)" *$/\1/p' rust-toolchain.toml)"
+          pinned="$(sed -n 's/^components *= *\[\(.*\)\] *$/\1/p' rust-toolchain.toml | tr -d '" ')"
+          if [[ -z "${channel}" ]]; then
+            echo "::error::rust-toolchain.toml does not pin a channel"
+            exit 1
+          fi
+          flags=(--profile minimal --no-self-update)
+          for c in ${pinned//,/ } ${RUST_COMPONENTS//,/ }; do flags+=(--component "${c}"); done
+          for t in ${RUST_TARGETS//,/ }; do flags+=(--target "${t}"); done
+          rustup toolchain install "${channel}" "${flags[@]}"
+          rustup default "${channel}"
+          echo "CARGO_TERM_COLOR=always" >> "$GITHUB_ENV"
+          rustc --version
       - name: Compose RUSTFLAGS
         shell: bash
         run: |
@@ -985,10 +1319,39 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - uses: dtolnay/rust-toolchain@master
-        with:
-          toolchain: 1.100.0
-          targets: aarch64-unknown-linux-musl,x86_64-unknown-linux-musl
+      - name: Install the Rust toolchain pinned in rust-toolchain.toml
+        shell: bash
+        env:
+          RUST_COMPONENTS: ''
+          RUST_TARGETS: 'aarch64-unknown-linux-musl,x86_64-unknown-linux-musl'
+        run: |
+          set -euo pipefail
+          cargo_bin="${CARGO_HOME:-${HOME}/.cargo}/bin"
+          if ! command -v rustup >/dev/null 2>&1; then
+            if [[ "${RUNNER_OS}" == Windows ]]; then
+              echo "::error::rustup is missing on this Windows runner"
+              exit 1
+            fi
+            if [[ ! -x "${cargo_bin}/rustup" ]]; then
+              curl --proto '=https' --tlsv1.2 --retry 10 --retry-connrefused -sSf https://sh.rustup.rs \
+                | sh -s -- -y --default-toolchain none --no-modify-path
+            fi
+            echo "${cargo_bin}" >> "$GITHUB_PATH"
+            export PATH="${cargo_bin}:${PATH}"
+          fi
+          channel="$(sed -n 's/^channel *= *"\([^"]*\)" *$/\1/p' rust-toolchain.toml)"
+          pinned="$(sed -n 's/^components *= *\[\(.*\)\] *$/\1/p' rust-toolchain.toml | tr -d '" ')"
+          if [[ -z "${channel}" ]]; then
+            echo "::error::rust-toolchain.toml does not pin a channel"
+            exit 1
+          fi
+          flags=(--profile minimal --no-self-update)
+          for c in ${pinned//,/ } ${RUST_COMPONENTS//,/ }; do flags+=(--component "${c}"); done
+          for t in ${RUST_TARGETS//,/ }; do flags+=(--target "${t}"); done
+          rustup toolchain install "${channel}" "${flags[@]}"
+          rustup default "${channel}"
+          echo "CARGO_TERM_COLOR=always" >> "$GITHUB_ENV"
+          rustc --version
       - name: Compose RUSTFLAGS
         shell: bash
         run: |
@@ -1075,11 +1438,39 @@ jobs:
           sudo apt-get -y clean
           sudo docker system prune -af || true
           df -h /
-      - uses: dtolnay/rust-toolchain@master
-        with:
-          toolchain: 1.100.0
-          components: clippy
-          targets: x86_64-pc-windows-gnu
+      - name: Install the Rust toolchain pinned in rust-toolchain.toml
+        shell: bash
+        env:
+          RUST_COMPONENTS: 'clippy'
+          RUST_TARGETS: 'x86_64-pc-windows-gnu'
+        run: |
+          set -euo pipefail
+          cargo_bin="${CARGO_HOME:-${HOME}/.cargo}/bin"
+          if ! command -v rustup >/dev/null 2>&1; then
+            if [[ "${RUNNER_OS}" == Windows ]]; then
+              echo "::error::rustup is missing on this Windows runner"
+              exit 1
+            fi
+            if [[ ! -x "${cargo_bin}/rustup" ]]; then
+              curl --proto '=https' --tlsv1.2 --retry 10 --retry-connrefused -sSf https://sh.rustup.rs \
+                | sh -s -- -y --default-toolchain none --no-modify-path
+            fi
+            echo "${cargo_bin}" >> "$GITHUB_PATH"
+            export PATH="${cargo_bin}:${PATH}"
+          fi
+          channel="$(sed -n 's/^channel *= *"\([^"]*\)" *$/\1/p' rust-toolchain.toml)"
+          pinned="$(sed -n 's/^components *= *\[\(.*\)\] *$/\1/p' rust-toolchain.toml | tr -d '" ')"
+          if [[ -z "${channel}" ]]; then
+            echo "::error::rust-toolchain.toml does not pin a channel"
+            exit 1
+          fi
+          flags=(--profile minimal --no-self-update)
+          for c in ${pinned//,/ } ${RUST_COMPONENTS//,/ }; do flags+=(--component "${c}"); done
+          for t in ${RUST_TARGETS//,/ }; do flags+=(--target "${t}"); done
+          rustup toolchain install "${channel}" "${flags[@]}"
+          rustup default "${channel}"
+          echo "CARGO_TERM_COLOR=always" >> "$GITHUB_ENV"
+          rustc --version
       - name: Compose RUSTFLAGS
         shell: bash
         run: |
@@ -1185,9 +1576,39 @@ jobs:
             /opt/microsoft /opt/az /usr/lib/jvm
           sudo docker image prune --all --force || true
           df -h /
-      - uses: dtolnay/rust-toolchain@master
-        with:
-          toolchain: 1.100.0
+      - name: Install the Rust toolchain pinned in rust-toolchain.toml
+        shell: bash
+        env:
+          RUST_COMPONENTS: ''
+          RUST_TARGETS: ''
+        run: |
+          set -euo pipefail
+          cargo_bin="${CARGO_HOME:-${HOME}/.cargo}/bin"
+          if ! command -v rustup >/dev/null 2>&1; then
+            if [[ "${RUNNER_OS}" == Windows ]]; then
+              echo "::error::rustup is missing on this Windows runner"
+              exit 1
+            fi
+            if [[ ! -x "${cargo_bin}/rustup" ]]; then
+              curl --proto '=https' --tlsv1.2 --retry 10 --retry-connrefused -sSf https://sh.rustup.rs \
+                | sh -s -- -y --default-toolchain none --no-modify-path
+            fi
+            echo "${cargo_bin}" >> "$GITHUB_PATH"
+            export PATH="${cargo_bin}:${PATH}"
+          fi
+          channel="$(sed -n 's/^channel *= *"\([^"]*\)" *$/\1/p' rust-toolchain.toml)"
+          pinned="$(sed -n 's/^components *= *\[\(.*\)\] *$/\1/p' rust-toolchain.toml | tr -d '" ')"
+          if [[ -z "${channel}" ]]; then
+            echo "::error::rust-toolchain.toml does not pin a channel"
+            exit 1
+          fi
+          flags=(--profile minimal --no-self-update)
+          for c in ${pinned//,/ } ${RUST_COMPONENTS//,/ }; do flags+=(--component "${c}"); done
+          for t in ${RUST_TARGETS//,/ }; do flags+=(--target "${t}"); done
+          rustup toolchain install "${channel}" "${flags[@]}"
+          rustup default "${channel}"
+          echo "CARGO_TERM_COLOR=always" >> "$GITHUB_ENV"
+          rustc --version
       - name: Compose RUSTFLAGS
         shell: bash
         run: |
@@ -1258,9 +1679,39 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - uses: dtolnay/rust-toolchain@master
-        with:
-          toolchain: 1.100.0
+      - name: Install the Rust toolchain pinned in rust-toolchain.toml
+        shell: bash
+        env:
+          RUST_COMPONENTS: ''
+          RUST_TARGETS: ''
+        run: |
+          set -euo pipefail
+          cargo_bin="${CARGO_HOME:-${HOME}/.cargo}/bin"
+          if ! command -v rustup >/dev/null 2>&1; then
+            if [[ "${RUNNER_OS}" == Windows ]]; then
+              echo "::error::rustup is missing on this Windows runner"
+              exit 1
+            fi
+            if [[ ! -x "${cargo_bin}/rustup" ]]; then
+              curl --proto '=https' --tlsv1.2 --retry 10 --retry-connrefused -sSf https://sh.rustup.rs \
+                | sh -s -- -y --default-toolchain none --no-modify-path
+            fi
+            echo "${cargo_bin}" >> "$GITHUB_PATH"
+            export PATH="${cargo_bin}:${PATH}"
+          fi
+          channel="$(sed -n 's/^channel *= *"\([^"]*\)" *$/\1/p' rust-toolchain.toml)"
+          pinned="$(sed -n 's/^components *= *\[\(.*\)\] *$/\1/p' rust-toolchain.toml | tr -d '" ')"
+          if [[ -z "${channel}" ]]; then
+            echo "::error::rust-toolchain.toml does not pin a channel"
+            exit 1
+          fi
+          flags=(--profile minimal --no-self-update)
+          for c in ${pinned//,/ } ${RUST_COMPONENTS//,/ }; do flags+=(--component "${c}"); done
+          for t in ${RUST_TARGETS//,/ }; do flags+=(--target "${t}"); done
+          rustup toolchain install "${channel}" "${flags[@]}"
+          rustup default "${channel}"
+          echo "CARGO_TERM_COLOR=always" >> "$GITHUB_ENV"
+          rustc --version
       - name: Install the macOS command-authority target
         run: rustup target add aarch64-unknown-linux-musl
       - name: Compose RUSTFLAGS
@@ -1316,9 +1767,39 @@ jobs:
             /opt/microsoft /opt/az /usr/lib/jvm
           sudo docker image prune --all --force || true
           df -h /
-      - uses: dtolnay/rust-toolchain@master
-        with:
-          toolchain: 1.100.0
+      - name: Install the Rust toolchain pinned in rust-toolchain.toml
+        shell: bash
+        env:
+          RUST_COMPONENTS: ''
+          RUST_TARGETS: ''
+        run: |
+          set -euo pipefail
+          cargo_bin="${CARGO_HOME:-${HOME}/.cargo}/bin"
+          if ! command -v rustup >/dev/null 2>&1; then
+            if [[ "${RUNNER_OS}" == Windows ]]; then
+              echo "::error::rustup is missing on this Windows runner"
+              exit 1
+            fi
+            if [[ ! -x "${cargo_bin}/rustup" ]]; then
+              curl --proto '=https' --tlsv1.2 --retry 10 --retry-connrefused -sSf https://sh.rustup.rs \
+                | sh -s -- -y --default-toolchain none --no-modify-path
+            fi
+            echo "${cargo_bin}" >> "$GITHUB_PATH"
+            export PATH="${cargo_bin}:${PATH}"
+          fi
+          channel="$(sed -n 's/^channel *= *"\([^"]*\)" *$/\1/p' rust-toolchain.toml)"
+          pinned="$(sed -n 's/^components *= *\[\(.*\)\] *$/\1/p' rust-toolchain.toml | tr -d '" ')"
+          if [[ -z "${channel}" ]]; then
+            echo "::error::rust-toolchain.toml does not pin a channel"
+            exit 1
+          fi
+          flags=(--profile minimal --no-self-update)
+          for c in ${pinned//,/ } ${RUST_COMPONENTS//,/ }; do flags+=(--component "${c}"); done
+          for t in ${RUST_TARGETS//,/ }; do flags+=(--target "${t}"); done
+          rustup toolchain install "${channel}" "${flags[@]}"
+          rustup default "${channel}"
+          echo "CARGO_TERM_COLOR=always" >> "$GITHUB_ENV"
+          rustc --version
       - name: Compose RUSTFLAGS
         shell: bash
         run: |
@@ -1402,9 +1883,39 @@ jobs:
       - name: Install Linux linker toolchain
         shell: bash
         run: sudo apt-get update && sudo apt-get install --yes clang mold
-      - uses: dtolnay/rust-toolchain@master
-        with:
-          toolchain: 1.100.0
+      - name: Install the Rust toolchain pinned in rust-toolchain.toml
+        shell: bash
+        env:
+          RUST_COMPONENTS: ''
+          RUST_TARGETS: ''
+        run: |
+          set -euo pipefail
+          cargo_bin="${CARGO_HOME:-${HOME}/.cargo}/bin"
+          if ! command -v rustup >/dev/null 2>&1; then
+            if [[ "${RUNNER_OS}" == Windows ]]; then
+              echo "::error::rustup is missing on this Windows runner"
+              exit 1
+            fi
+            if [[ ! -x "${cargo_bin}/rustup" ]]; then
+              curl --proto '=https' --tlsv1.2 --retry 10 --retry-connrefused -sSf https://sh.rustup.rs \
+                | sh -s -- -y --default-toolchain none --no-modify-path
+            fi
+            echo "${cargo_bin}" >> "$GITHUB_PATH"
+            export PATH="${cargo_bin}:${PATH}"
+          fi
+          channel="$(sed -n 's/^channel *= *"\([^"]*\)" *$/\1/p' rust-toolchain.toml)"
+          pinned="$(sed -n 's/^components *= *\[\(.*\)\] *$/\1/p' rust-toolchain.toml | tr -d '" ')"
+          if [[ -z "${channel}" ]]; then
+            echo "::error::rust-toolchain.toml does not pin a channel"
+            exit 1
+          fi
+          flags=(--profile minimal --no-self-update)
+          for c in ${pinned//,/ } ${RUST_COMPONENTS//,/ }; do flags+=(--component "${c}"); done
+          for t in ${RUST_TARGETS//,/ }; do flags+=(--target "${t}"); done
+          rustup toolchain install "${channel}" "${flags[@]}"
+          rustup default "${channel}"
+          echo "CARGO_TERM_COLOR=always" >> "$GITHUB_ENV"
+          rustc --version
       - name: Compose RUSTFLAGS
         shell: bash
         run: |
