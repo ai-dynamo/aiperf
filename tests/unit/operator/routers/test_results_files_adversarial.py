@@ -14,6 +14,7 @@ Out of scope: analytics SQL behavior, covered by sibling operator results tests.
 
 from __future__ import annotations
 
+import asyncio
 import io
 import zipfile
 from collections.abc import AsyncIterator
@@ -327,7 +328,7 @@ class TestResultsFilesPathTraversal:
         run = _seed_run(tmp_path, files={"profile_export_aiperf.json": b"{}"})
         outside_secret = tmp_path / "external-token.txt"
         outside_secret.write_text("cluster-admin-token")
-        symlink_or_skip(run / "token-link.txt", outside_secret)
+        await asyncio.to_thread(symlink_or_skip, run / "token-link.txt", outside_secret)
 
         response = await client.get(
             f"/api/v1/results/bench-prod/llama-3-8b-load/runs/{_EPOCH_NEW}"
@@ -679,7 +680,7 @@ class TestResultsFilesIndexAndMalformedTrees:
         )
         external = tmp_path / "outside-metrics.json"
         external.write_bytes(b'{"leaked": true}')
-        symlink_or_skip(run / "outside-metrics.json", external)
+        await asyncio.to_thread(symlink_or_skip, run / "outside-metrics.json", external)
 
         response = await client.get(
             f"/api/v1/results/bench-prod/llama-3-8b-load/runs/{_EPOCH_NEW}"

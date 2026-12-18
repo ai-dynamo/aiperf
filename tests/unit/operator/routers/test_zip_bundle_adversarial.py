@@ -16,6 +16,7 @@ Out of scope: per-file content negotiation and run-index fallback, covered by si
 
 from __future__ import annotations
 
+import asyncio
 import zipfile
 from collections.abc import AsyncIterator
 from io import BytesIO
@@ -160,7 +161,7 @@ class TestZipBundleArchiveTrustBoundary:
         )
         outside_secret = tmp_path / "operator-service-account-token.txt"
         outside_secret.write_bytes(b"cluster-admin-token")
-        symlink_or_skip(run / "token-link.txt", outside_secret)
+        await asyncio.to_thread(symlink_or_skip, run / "token-link.txt", outside_secret)
 
         response = await client.get(
             _bundle_url(), headers={"Accept-Encoding": "identity"}

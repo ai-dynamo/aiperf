@@ -14,6 +14,7 @@ Out of scope: download header/media-type behavior, covered by sibling artifact-h
 
 from __future__ import annotations
 
+import asyncio
 import os
 from collections.abc import AsyncIterator
 from pathlib import Path, PureWindowsPath
@@ -274,9 +275,13 @@ class TestArtifactListingFilesystemEdges:
         external_dir = tmp_path / "external-checkpoints"
         external_dir.mkdir()
         (external_dir / "records-manager-0002.parquet").write_bytes(b"PAR1external")
-        symlink_or_skip(run / "external-summary.json", external_file)
+        await asyncio.to_thread(
+            symlink_or_skip, run / "external-summary.json", external_file
+        )
         (run / "checkpoints").mkdir()
-        symlink_or_skip(run / "checkpoints" / "external-dir", external_dir)
+        await asyncio.to_thread(
+            symlink_or_skip, run / "checkpoints" / "external-dir", external_dir
+        )
 
         response = await client.get(_artifact_list_url())
 
