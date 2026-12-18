@@ -11,7 +11,11 @@ from contextlib import suppress
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from aiperf.credit.messages import CreditReturn, FirstToken
+from aiperf.credit.messages import (
+    CreditReturn,
+    FirstToken,
+    is_later_turn_context_overflow,
+)
 from aiperf.credit.structs import Credit
 from aiperf.timing.strategies.adaptive_scale_artifacts import (
     AdaptiveScaleArtifactWriter,
@@ -322,6 +326,10 @@ class AdaptiveScaleStrategy(AdaptiveScaleRuntimeMixin, RequestRateStrategy):
         async with self._lock:
             ttft_ns = self._window_ttft_by_credit_id.pop(credit_return.credit.id, None)
             if self._is_pre_sustain_credit(credit_return.credit):
+                return
+            # The records path skips these too, so they must not count toward
+            # the error-rate SLA while the profile reports no error.
+            if is_later_turn_context_overflow(credit_return):
                 return
             if (
                 credit_return.error is not None

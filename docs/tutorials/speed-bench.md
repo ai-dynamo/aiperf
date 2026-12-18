@@ -288,6 +288,8 @@ The qualitative split includes multi-turn rows whose follow-up prompts assume a 
 
 This is one more reason not to set `ignore_eos`: every turn would run to the cap, so every conversation would end after its first turn. See [Ending Conversations on Truncated Turns](multi-turn.md#ending-conversations-on-truncated-turns).
 
+A conversation also ends when the server rejects a turn for exceeding the model's context length. Later turns would only be rejected too, so they are skipped. A rejected later turn is reported in `skipped_context_overflow_count` rather than as an error. A rejected first turn still counts as an error, because the prompt never fit the model. See [Ending Conversations at the Model's Context Length](multi-turn.md#ending-conversations-at-the-models-context-length).
+
 ---
 
 ## Per-Category Matrix in One Run

@@ -411,6 +411,16 @@ class TestEndSessionEarly:
         assert c.turns_skipped_on_truncation == 2
         assert c.total_session_turns == 1
 
+    def test_end_session_early_not_on_truncation_removes_turns_without_attribution(
+        self,
+    ) -> None:
+        c = CreditCounter(cfg(sessions=2))
+        c.increment_sent(turn(idx=0, num=3, corr="a"))
+        assert c.end_session_early(skipped_turns=2, on_truncation=False) is False
+        assert c.sessions_ended_on_truncation == 0
+        assert c.turns_skipped_on_truncation == 0
+        assert c.total_session_turns == 1
+
     def test_end_session_early_last_pending_session_completes_sending(self) -> None:
         c = CreditCounter(cfg(sessions=2))
         c.increment_sent(turn(idx=0, num=2, corr="a"))

@@ -273,6 +273,42 @@ async def test_handle_credit_result_counts_missing_request_latency_as_error(
     assert stats.errors == 1
 
 
+_OVERFLOW_ERROR = (
+    "This model's maximum context length is 160 tokens. However, you requested "
+    "210 tokens (200 in the messages, 10 in the completion)."
+)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "turn_index,error,expected_errors",
+    [
+        param(1, _OVERFLOW_ERROR, 0, id="later_turn_overflow_skipped"),
+        param(0, _OVERFLOW_ERROR, 1, id="first_turn_overflow_is_error"),
+        param(1, "Internal Server Error", 1, id="later_turn_other_error"),
+    ],
+)  # fmt: skip
+async def test_handle_credit_result_skips_later_turn_context_overflow(
+    tmp_path, turn_index: int, error: str, expected_errors: int
+) -> None:
+    strategy = _strategy(tmp_path)
+    credit = Credit(
+        id=1,
+        phase=CreditPhase.PROFILING,
+        conversation_id="c",
+        x_correlation_id="x",
+        turn_index=turn_index,
+        num_turns=4,
+        issued_at_ns=time.time_ns() - 5_000_000,
+    )
+
+    await strategy.handle_credit_result(CreditReturn(credit=credit, error=error))
+    stats = await strategy._take_window()
+
+    assert stats.samples == []
+    assert stats.errors == expected_errors
+
+
 @pytest.mark.asyncio
 async def test_inherited_handle_credit_return_does_not_record_success_sample(
     tmp_path,
