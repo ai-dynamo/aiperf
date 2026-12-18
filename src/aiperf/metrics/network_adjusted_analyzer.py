@@ -25,6 +25,7 @@ from typing import TYPE_CHECKING
 import numpy as np
 from numpy.typing import NDArray
 
+from aiperf.common.aiperf_logger import AIPerfLogger
 from aiperf.common.enums import MetricConsoleGroup
 from aiperf.common.models import MetricResult
 from aiperf.metrics.types.network_adjusted_metrics import (
@@ -39,6 +40,7 @@ if TYPE_CHECKING:
     from aiperf.metrics.column_store import ColumnStore
 
 _NS_PER_MS = 1_000_000.0
+_logger = AIPerfLogger(__name__)
 
 # Header metadata for each injected tag, sourced from the registered metric
 # classes so console/export headers match the rest of the pipeline.
@@ -118,10 +120,26 @@ def compute_network_adjusted_arrays(
     :func:`inject_network_adjusted_from_arrays` -- no redundant per-window
     subtraction. ``rtt_ns`` is the run-level mean RTT (nanoseconds); caller
     guarantees it is truthy.
+
+    A source column the run never recorded (TTFT and TTFOT on a non-streaming
+    or non-token endpoint) is skipped, as the aggregation would skip its all-NaN
+    array anyway.
     """
+    recorded = set(store.numeric_tags())
+    skipped = [
+        source_tag
+        for source_tag in NETWORK_ADJUSTED_SOURCES.values()
+        if source_tag not in recorded
+    ]
+    if skipped:
+        _logger.debug(
+            f"Network-adjusted metrics: source columns {skipped} were not recorded; "
+            "skipping their adjusted rows"
+        )
     return {
         adjusted_tag: np.maximum(store.numeric(source_tag) - rtt_ns, 0.0) / _NS_PER_MS
         for adjusted_tag, source_tag in NETWORK_ADJUSTED_SOURCES.items()
+        if source_tag in recorded
     }
 
 
