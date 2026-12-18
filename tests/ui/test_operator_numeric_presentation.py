@@ -97,7 +97,7 @@ def test_cells_chart_sets_the_same_locale_the_dom_formatters_use() -> None:
     same locale explicitly -- leaving it unset is not equivalent, it is what
     put "1.234,5" on the y-axis beside "1,234.5" in the table below it.
 
-    The harness pins LC_ALL, so `navigator.language` resolves to en-US here."""
+    Compare with the Node process's locale because Windows can ignore LC_ALL."""
     out = _run_component(
         "cells-chart.js",
         ["CellsChart"],
@@ -114,11 +114,11 @@ def test_cells_chart_sets_the_same_locale_the_dom_formatters_use() -> None:
           stat: 'avg',
         });
         const options = rendered.values.find(v => v?.scales);
-        console.log(JSON.stringify({ locale: options.locale ?? null }));
+        console.log(JSON.stringify({ locale: options.locale ?? null, viewerLocale: navigator.language }));
         """,
     )
 
-    assert out["locale"] == "en-US"  # == navigator.language under the pinned LC_ALL
+    assert out["locale"] == out["viewerLocale"]
 
 
 def test_cells_chart_tooltip_orders_faithfully_and_carries_the_unit() -> None:
@@ -545,7 +545,8 @@ def test_success_rate_states_the_population_it_was_measured_over() -> None:
         }
     )
 
-    assert "5 of 5,000,000" in text
+    formatted_total = run_node("console.log(new Intl.NumberFormat().format(5000000));")
+    assert f"5 of {formatted_total.strip()}" in text
 
 
 def _kpi_tile_text(tag: str, metric: dict, slos: dict) -> str:

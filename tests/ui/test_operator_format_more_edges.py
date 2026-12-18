@@ -42,6 +42,9 @@ def _format_cases() -> dict[str, str | None]:
           numberVerySmallNegative: fmtNumber(-0.0001234, 2),
           numberSubOne: fmtNumber(0.12345, 2),
           numberLarge: fmtNumber(1234567890.125, 2),
+          expectedNumberLarge: new Intl.NumberFormat(undefined, {{
+            minimumFractionDigits: 2, maximumFractionDigits: 2
+          }}).format(1234567890.125),
           numberNegative: fmtNumber(-1234.56, 1),
 
           intNullDefault: fmtInt(null),
@@ -58,6 +61,9 @@ def _format_cases() -> dict[str, str | None]:
           throughputInfinity: fmtThroughput(Number.POSITIVE_INFINITY),
           throughputSmall: fmtThroughput(0.004),
           throughputLarge: fmtThroughput(1234567.89),
+          expectedThroughputLarge: new Intl.NumberFormat(undefined, {{
+            minimumFractionDigits: 2, maximumFractionDigits: 2
+          }}).format(1234567.89),
           throughputNegative: fmtThroughput(-12.34),
 
           bytesNull: fmtBytes(null),
@@ -123,7 +129,7 @@ def test_number_formatting_keeps_tiny_values_visible_and_large_values_grouped() 
     assert cases["numberVerySmallPositive"] == "0.00012"
     assert cases["numberVerySmallNegative"] == "-0.00012"
     assert cases["numberSubOne"] == "0.1235"
-    assert cases["numberLarge"] == "1,234,567,890.13"
+    assert cases["numberLarge"] == cases["expectedNumberLarge"]
     assert cases["numberNegative"] == "-1,234.6"
 
 
@@ -142,7 +148,7 @@ def test_throughput_formatting_handles_small_large_and_negative_values() -> None
     # -- the widening exists to keep a tiny value visible, not to invent
     # precision, and trailing zeros after a decimal point read as significant.
     assert cases["throughputSmall"] == "0.004"
-    assert cases["throughputLarge"] == "1,234,567.89"
+    assert cases["throughputLarge"] == cases["expectedThroughputLarge"]
     assert cases["throughputNegative"] == "-12.34"
 
 
