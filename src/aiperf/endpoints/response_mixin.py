@@ -5,7 +5,27 @@ from __future__ import annotations
 
 import jmespath
 
-from aiperf.common.models import InferenceServerResponse, ParsedResponse
+from aiperf.common.constants import STREAM_DONE_TERMINATOR
+from aiperf.common.models import (
+    AwsEventStreamMessage,
+    InferenceServerResponse,
+    ParsedResponse,
+    SSEMessage,
+)
+
+
+def is_stream_done_terminator(
+    response: InferenceServerResponse, text: str | None
+) -> bool:
+    """True when ``text`` is the ``[DONE]`` terminator of a stream.
+
+    SageMaker forwards the container's SSE lines inside an AWS eventstream, so its messages can
+    carry the same terminator. A non-streaming body that happens to be ``[DONE]`` is content.
+    """
+    return (
+        isinstance(response, SSEMessage | AwsEventStreamMessage)
+        and text == STREAM_DONE_TERMINATOR
+    )
 
 
 class JMESPathResponseMixin:
@@ -69,7 +89,8 @@ class JMESPathResponseMixin:
         Resolution order:
 
         1. If the response has no JSON body, fall back to the raw text body
-           wrapped in ``TextResponseData`` (or ``None`` if both are empty).
+           wrapped in ``TextResponseData`` (or ``None`` if both are empty or
+           the response is the ``[DONE]`` stream terminator).
         2. If a ``response_field`` JMESPath query was compiled at init,
            run it against the JSON; on a non-empty match, hand the value to
            ``convert_to_response_data`` for type detection.
@@ -89,7 +110,8 @@ class JMESPathResponseMixin:
         """
         json_obj = response.get_json()
         if not json_obj:
-            if text := response.get_text():
+            text = response.get_text()
+            if text and not is_stream_done_terminator(response, text):
                 return ParsedResponse(
                     perf_ns=response.perf_ns, data=self.make_text_response_data(text)
                 )

@@ -17,6 +17,7 @@ from aiperf.common.models import (
 )
 from aiperf.common.path_safety import safe_read_template_path
 from aiperf.endpoints.base_endpoint import BaseEndpoint
+from aiperf.endpoints.response_mixin import is_stream_done_terminator
 
 NAMED_TEMPLATES: dict[str, str] = {
     "nv-embedqa": '{"text": {{ texts|tojson }}}',
@@ -165,7 +166,8 @@ class TemplateEndpoint(BaseEndpoint):
         """
         json_obj = response.get_json()
         if not json_obj:
-            if text := response.get_text():
+            text = response.get_text()
+            if text and not is_stream_done_terminator(response, text):
                 return ParsedResponse(
                     perf_ns=response.perf_ns, data=self.make_text_response_data(text)
                 )

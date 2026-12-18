@@ -5,10 +5,13 @@ import pytest
 from pytest import param
 
 from aiperf.common.models import (
+    AwsEventStreamMessage,
     BaseResponseData,
     EmbeddingResponseData,
     RankingsResponseData,
+    SSEMessage,
     TextResponse,
+    TextResponseData,
     Turn,
 )
 from aiperf.endpoints.raw_endpoint import RawEndpoint
@@ -85,3 +88,48 @@ class TestRawEndpointParseResponse:
         parsed = raw_endpoint.parse_response(response)
         assert parsed is not None
         assert parsed.data == expected
+
+    @pytest.mark.parametrize(
+        "response",
+        [
+            param(SSEMessage.parse("data: [DONE]", perf_ns=1), id="sse"),
+            param(
+                AwsEventStreamMessage(
+                    perf_ns=1, line="[DONE]", raw_line=b"data: [DONE]"
+                ),
+                id="aws_eventstream",
+            ),
+        ],
+    )  # fmt: skip
+    def test_parse_response_stream_done_terminator_returns_none(
+        self, raw_endpoint: RawEndpoint, response: SSEMessage | AwsEventStreamMessage
+    ) -> None:
+        """The ``[DONE]`` terminator of a stream is not generated text."""
+        assert raw_endpoint.parse_response(response) is None
+
+    @pytest.mark.parametrize(
+        "response",
+        [
+            param(SSEMessage.parse("data: Hello", perf_ns=1), id="sse"),
+            param(
+                AwsEventStreamMessage(perf_ns=1, line="Hello", raw_line=b"Hello"),
+                id="aws_eventstream",
+            ),
+        ],
+    )  # fmt: skip
+    def test_parse_response_stream_plain_text_falls_back_to_text(
+        self, raw_endpoint: RawEndpoint, response: SSEMessage | AwsEventStreamMessage
+    ) -> None:
+        """Other non-JSON stream data is still returned as text."""
+        parsed = raw_endpoint.parse_response(response)
+        assert parsed is not None
+        assert parsed.data == TextResponseData(text="Hello")
+
+    def test_parse_response_non_sse_done_text_is_kept(
+        self, raw_endpoint: RawEndpoint
+    ) -> None:
+        """A non-streaming body that reads ``[DONE]`` is content, not a terminator."""
+        response = TextResponse(perf_ns=1, text="[DONE]")
+        parsed = raw_endpoint.parse_response(response)
+        assert parsed is not None
+        assert parsed.data == TextResponseData(text="[DONE]")

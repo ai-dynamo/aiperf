@@ -41,6 +41,12 @@ DEFAULT_BENCHMARK_GRACE_PERIOD_SECONDS: float = 30.0
 GOOD_REQUEST_COUNT_TAG = "good_request_count"
 """GoodRequestCount metric tag"""
 
+STREAM_DONE_TERMINATOR = "[DONE]"
+"""Payload of the line that ends an OpenAI-style stream (``data: [DONE]``).
+
+The response models treat it as not JSON and the endpoints treat it as not text.
+"""
+
 SYSTEM_PROMPT_JOIN_SEP = "\n\n"
 """Separator joining a verbatim ``--system-prompt`` to a dataset's own system message.
 

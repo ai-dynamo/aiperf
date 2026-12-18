@@ -26,7 +26,7 @@ from pydantic.dataclasses import dataclass as pydantic_dataclass
 from pydantic.functional_validators import AfterValidator
 
 from aiperf.common.aiperf_logger import AIPerfLogger
-from aiperf.common.constants import STAT_KEYS
+from aiperf.common.constants import STAT_KEYS, STREAM_DONE_TERMINATOR
 from aiperf.common.enums import (
     CacheBustTarget,
     CreditPhase,
@@ -882,7 +882,7 @@ class SSEMessage:
                 data_content = self.packets[0].value
             else:
                 data_content = self.get_text()
-            if data_content in ("", None, "[DONE]"):
+            if data_content in ("", None, STREAM_DONE_TERMINATOR):
                 return None
             return load_json_str(data_content)
         except orjson.JSONDecodeError:
@@ -938,7 +938,7 @@ class AwsEventStreamMessage:
 
     def get_json(self) -> JsonObject | None:
         """Get the JSON representation of the chunk."""
-        if not self.line or self.line == "[DONE]":
+        if not self.line or self.line == STREAM_DONE_TERMINATOR:
             return None
         try:
             return load_json_str(self.line)
