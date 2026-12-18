@@ -13,8 +13,16 @@ from aiperf.accuracy.graders._codegen_worker_client import (
     CodegenGradingWorker,
     CodegenWorkerError,
 )
+from aiperf.common.constants import IS_WINDOWS
 
-pytestmark = [pytest.mark.integration, pytest.mark.asyncio]
+# The fake worker needs subprocess pipes, which Windows selector loops lack.
+# The production LiveCodeBench worker still depends on POSIX fork semantics.
+pytestmark = [
+    pytest.mark.integration,
+    pytest.mark.asyncio(loop_factories=["proactor"])
+    if IS_WINDOWS
+    else pytest.mark.asyncio,
+]
 
 
 def _write_worker(tmp_path: Path, body: str) -> list[str]:

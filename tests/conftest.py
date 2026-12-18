@@ -256,6 +256,9 @@ if IS_WINDOWS:
         clock. Defined only on Windows: elsewhere aiperf keeps the platform
         default, and so do the tests.
         """
+        marker = item.get_closest_marker("asyncio")
+        if marker is not None and "proactor" in marker.kwargs.get("loop_factories", ()):
+            return {"proactor": asyncio.ProactorEventLoop}
         policy = aiperf_event_loop_policy()
         assert policy is not None
         return {"aiperf": policy.new_event_loop}
