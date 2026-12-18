@@ -70,19 +70,41 @@ def _expand_envelope_variations(
     validates the rendered benchmark subtree as a BenchmarkConfig.
     """
     from aiperf.config.config import BenchmarkConfig
+    from aiperf.config.flags.resolver import (
+        _apply_endpoint_template_overrides,
+        _carried_endpoint_extras,
+        _endpoint_has_extra,
+        _prepare_variation_endpoint_overrides,
+    )
     from aiperf.config.sweep import SweepVariation, expand_sweep
 
+    had_base_extra = _endpoint_has_extra(config_dict)
+    carried_extra = _carried_endpoint_extras(config_dict, sweep_dict)
     config_dict = dict(config_dict)
     config_dict["sweep"] = sweep_dict
     expanded = expand_sweep(config_dict)
 
     configs: list[BenchmarkConfig] = []
     variations: list[SweepVariation] = []
-    for variation_dict, variation_meta in expanded:
+    for idx, (variation_dict, variation_meta) in enumerate(expanded):
         variation_dict.pop("sweep", None)
         variation_dict.pop("multi_run", None)
         context = build_template_context(variation_dict)
         variation_dict = render_jinja2_templates(variation_dict, context)
+        variation_overrides = _prepare_variation_endpoint_overrides(
+            variation_dict, sweep_dict, idx
+        )
+        rendered_carried = (
+            render_jinja2_templates(dict(carried_extra), context)
+            if carried_extra
+            else None
+        )
+        _apply_endpoint_template_overrides(
+            variation_dict,
+            variation_overrides,
+            had_base_extra=had_base_extra,
+            carried_extra=rendered_carried,
+        )
         bench_dict = variation_dict.get("benchmark", {})
         configs.append(BenchmarkConfig.model_validate(bench_dict))
         variations.append(variation_meta)

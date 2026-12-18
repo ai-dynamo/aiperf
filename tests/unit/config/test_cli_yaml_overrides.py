@@ -14,10 +14,13 @@ import pytest
 from pydantic import ValidationError
 from pytest import param
 
+from aiperf.config import AIPerfConfig
 from aiperf.config.flags import CLIConfig
+from aiperf.config.flags.converter import convert_cli_to_aiperf
 from aiperf.config.flags.resolver import resolve_config
 from aiperf.config.loader.errors import ConfigurationError
-from aiperf.plugin.enums import PhaseType
+from aiperf.config.loader.plan import build_benchmark_plan
+from aiperf.plugin.enums import EndpointType, PhaseType
 
 _BASE_YAML = textwrap.dedent("""\
 randomSeed: 91
@@ -882,3 +885,943 @@ def test_clamped_warmup_prefill_list_keeps_length_under_yaml_zip_sweep(
         for c in build_benchmark_plan(config).configs
     ]
     assert [(p["warmup"], p["profiling"]) for p in prefills] == [(2, 2), (4, 4), (4, 8)]
+
+
+def test_template_endpoint_cli_extra_inputs_builds_template_and_preserves_yaml_extra(
+    config_file: Path, tmp_path: Path
+) -> None:
+    template_file = tmp_path / "payload.j2"
+    template_file.write_text('{"prompt": {{ text|tojson }}}', encoding="utf-8")
+
+    config = resolve_config(
+        CLIConfig(
+            endpoint_type="template",
+            extra_inputs=[
+                f"payload_template:{template_file}",
+                "response_field:output.text",
+            ],
+        ),
+        config_file,
+    )
+
+    endpoint = config.benchmark.endpoint
+    assert endpoint.template is not None
+    assert endpoint.template.body == '{"prompt": {{ text|tojson }}}'
+    assert endpoint.template.response_field == "output.text"
+    assert endpoint.extra == {"temperature": 0.2}
+
+
+def test_template_endpoint_cli_overrides_existing_yaml_template_fields(
+    config_file: Path,
+) -> None:
+    content = _BASE_YAML.replace(
+        "    urls: [http://localhost:8000]",
+        "    urls: [http://localhost:8000]\n    type: template\n"
+        "    template: {body: '{\"old\": 1}', responseField: predictions.0.text}",
+    )
+    config_file.write_text(content, encoding="utf-8")
+
+    body_only = resolve_config(
+        CLIConfig(extra_inputs=['payload_template:{"new": 2}']),
+        config_file,
+    )
+    assert body_only.benchmark.endpoint.template is not None
+    assert body_only.benchmark.endpoint.template.body == '{"new": 2}'
+    assert body_only.benchmark.endpoint.template.response_field == "predictions.0.text"
+    assert body_only.benchmark.endpoint.extra == {"temperature": 0.2}
+
+    field_only = resolve_config(
+        CLIConfig(extra_inputs=["response_field:data.answer"]),
+        config_file,
+    )
+    assert field_only.benchmark.endpoint.template is not None
+    assert field_only.benchmark.endpoint.template.body == '{"old": 1}'
+    assert field_only.benchmark.endpoint.template.response_field == "data.answer"
+    assert field_only.benchmark.endpoint.extra == {"temperature": 0.2}
+
+
+def test_raw_endpoint_cli_extra_inputs_stays_in_extra(config_file: Path) -> None:
+    config = resolve_config(
+        CLIConfig(
+            endpoint_type="raw",
+            extra_inputs=["payload_template:example", "response_field:result.text"],
+        ),
+        config_file,
+    )
+
+    assert config.benchmark.endpoint.template is None
+    assert config.benchmark.endpoint.extra == {
+        "temperature": 0.2,
+        "payload_template": "example",
+        "response_field": "result.text",
+    }
+
+
+def test_template_endpoint_body_only_override_preserves_inherited_or_explicit_selector(
+    config_file: Path,
+) -> None:
+    yaml_from_extra = _BASE_YAML.replace(
+        "    urls: [http://localhost:8000]",
+        "    urls: [http://localhost:8000]\n    type: template",
+    ).replace(
+        "    extra: {temperature: 0.2}",
+        "    extra: {temperature: 0.2, payload_template: '{\"old\": 1}', "
+        "response_field: predictions.0.text}",
+    )
+    config_file.write_text(yaml_from_extra, encoding="utf-8")
+
+    inherited = resolve_config(
+        CLIConfig(extra_inputs=['payload_template:{"new": 2}']),
+        config_file,
+    )
+    assert inherited.benchmark.endpoint.template is not None
+    assert inherited.benchmark.endpoint.template.body == '{"new": 2}'
+    assert inherited.benchmark.endpoint.template.response_field == "predictions.0.text"
+    assert inherited.benchmark.endpoint.extra == {"temperature": 0.2}
+
+    yaml_with_explicit_template = _BASE_YAML.replace(
+        "    urls: [http://localhost:8000]",
+        "    urls: [http://localhost:8000]\n    type: template\n"
+        "    template: {body: '{\"old\": 1}', responseField: explicit.selector}",
+    ).replace(
+        "    extra: {temperature: 0.2}",
+        "    extra: {temperature: 0.2, response_field: ignored.extra.selector}",
+    )
+    config_file.write_text(yaml_with_explicit_template, encoding="utf-8")
+
+    explicit = resolve_config(
+        CLIConfig(extra_inputs=['payload_template:{"new": 2}']),
+        config_file,
+    )
+    assert explicit.benchmark.endpoint.template is not None
+    assert explicit.benchmark.endpoint.template.body == '{"new": 2}'
+    assert explicit.benchmark.endpoint.template.response_field == "explicit.selector"
+
+
+def test_jinja_typed_endpoint_sweep_applies_cli_response_field_per_variation(
+    tmp_path: Path,
+) -> None:
+    sweep_yaml = tmp_path / "sweep.yaml"
+    sweep_yaml.write_text(
+        textwrap.dedent("""\
+        variables:
+          endpoint_kind: raw
+        sweep:
+          type: grid
+          parameters:
+            variables.endpoint_kind: [raw, template]
+        benchmark:
+          models:
+            items:
+              - name: yaml-model
+          endpoint:
+            urls: [http://localhost:8000]
+            type: "{{ endpoint_kind }}"
+            template:
+              body: '{"prompt": {{ text|tojson }}}'
+              responseField: old.selector
+            extra: {temperature: 0.2}
+          datasets:
+            - name: workload
+              type: synthetic
+          phases:
+            - name: measured
+              kind: profiling
+              type: concurrency
+              concurrency: 2
+              requests: 4
+        """),
+        encoding="utf-8",
+    )
+
+    config = resolve_config(
+        CLIConfig(extra_inputs=["response_field:new.selector"]),
+        sweep_yaml,
+    )
+    plan = build_benchmark_plan(config)
+
+    by_type = {cfg.endpoint.type: cfg.endpoint for cfg in plan.configs}
+    assert by_type[EndpointType.RAW].extra == {
+        "temperature": 0.2,
+        "response_field": "new.selector",
+    }
+    assert by_type[EndpointType.TEMPLATE].template is not None
+    assert by_type[EndpointType.TEMPLATE].template.response_field == "new.selector"
+    assert by_type[EndpointType.TEMPLATE].extra == {"temperature": 0.2}
+
+
+def test_scenario_and_variant_sweeps_preserve_cli_response_field_on_raw_runs(
+    tmp_path: Path,
+) -> None:
+    scenario_yaml = tmp_path / "scenarios.yaml"
+    scenario_yaml.write_text(
+        textwrap.dedent("""\
+        sweep:
+          type: scenarios
+          runs:
+            - name: raw_run
+              benchmark:
+                endpoint:
+                  type: raw
+            - name: tpl_run
+              benchmark:
+                phases:
+                  - name: measured
+                    concurrency: 4
+        benchmark:
+          models:
+            items:
+              - name: yaml-model
+          endpoint:
+            urls: [http://localhost:8000]
+            type: template
+            template:
+              body: '{"prompt": {{ text|tojson }}}'
+              responseField: old.selector
+            extra: {temperature: 0.2}
+          datasets:
+            - name: workload
+              type: synthetic
+          phases:
+            - name: measured
+              kind: profiling
+              type: concurrency
+              concurrency: 2
+              requests: 4
+        """),
+        encoding="utf-8",
+    )
+
+    base_yaml = tmp_path / "base_template.yaml"
+    base_yaml.write_text(
+        textwrap.dedent("""\
+        benchmark:
+          models:
+            items:
+              - name: yaml-model
+          endpoint:
+            urls: [http://localhost:8000]
+            type: template
+            template:
+              body: '{"prompt": {{ text|tojson }}}'
+              responseField: old.selector
+            extra: {temperature: 0.2}
+          datasets:
+            - name: workload
+              type: synthetic
+          phases:
+            - name: measured
+              kind: profiling
+              type: concurrency
+              concurrency: 2
+              requests: 4
+        """),
+        encoding="utf-8",
+    )
+
+    scenario_cfg = resolve_config(
+        CLIConfig(extra_inputs=["response_field:cli.selector"]),
+        scenario_yaml,
+    )
+    variant_cfg = resolve_config(
+        CLIConfig(
+            extra_inputs=["response_field:cli.selector"],
+            sweep_variants=["raw_run: endpoint-type=raw", "tpl_run: concurrency=4"],
+        ),
+        base_yaml,
+    )
+
+    for cfg in (
+        scenario_cfg,
+        variant_cfg,
+        AIPerfConfig.model_validate(
+            scenario_cfg.model_dump(
+                mode="json", by_alias=True, exclude_unset=True, exclude_none=True
+            )
+        ),
+        AIPerfConfig.model_validate(
+            variant_cfg.model_dump(
+                mode="json", by_alias=True, exclude_unset=True, exclude_none=True
+            )
+        ),
+    ):
+        plan = build_benchmark_plan(cfg)
+        by_type = {item.endpoint.type: item.endpoint for item in plan.configs}
+        assert by_type[EndpointType.RAW].extra == {
+            "temperature": 0.2,
+            "response_field": "cli.selector",
+        }
+        assert by_type[EndpointType.TEMPLATE].template is not None
+        assert by_type[EndpointType.TEMPLATE].template.response_field == "cli.selector"
+        assert by_type[EndpointType.TEMPLATE].extra == {"temperature": 0.2}
+
+
+def test_variant_response_field_overrides_outer_cli_response_field(
+    tmp_path: Path,
+) -> None:
+    base_yaml = tmp_path / "base_template.yaml"
+    base_yaml.write_text(
+        textwrap.dedent("""\
+        benchmark:
+          models:
+            items:
+              - name: yaml-model
+          endpoint:
+            urls: [http://localhost:8000]
+            type: template
+            template:
+              body: '{"prompt": {{ text|tojson }}}'
+              responseField: old.selector
+            extra: {temperature: 0.2}
+          datasets:
+            - name: workload
+              type: synthetic
+          phases:
+            - name: measured
+              kind: profiling
+              type: concurrency
+              concurrency: 2
+              requests: 4
+        """),
+        encoding="utf-8",
+    )
+
+    jinja_yaml = tmp_path / "jinja_template.yaml"
+    jinja_yaml.write_text(
+        textwrap.dedent("""\
+        variables:
+          endpoint_kind: template
+        benchmark:
+          models:
+            items:
+              - name: yaml-model
+          endpoint:
+            urls: [http://localhost:8000]
+            type: "{{ endpoint_kind }}"
+            template:
+              body: '{"prompt": {{ text|tojson }}}'
+              responseField: old.selector
+            extra: {temperature: 0.2}
+          datasets:
+            - name: workload
+              type: synthetic
+          phases:
+            - name: measured
+              kind: profiling
+              type: concurrency
+              concurrency: 2
+              requests: 4
+        """),
+        encoding="utf-8",
+    )
+
+    cli = CLIConfig(
+        extra_inputs=["response_field:outer.selector"],
+        sweep_variants=[
+            "custom_sel: extra-inputs=response_field:variant.selector",
+            "inherit_sel: concurrency=4",
+        ],
+    )
+
+    for yaml_path in (base_yaml, jinja_yaml):
+        resolved = resolve_config(cli, yaml_path)
+        for cfg in (
+            resolved,
+            AIPerfConfig.model_validate(
+                resolved.model_dump(
+                    mode="json", by_alias=True, exclude_unset=True, exclude_none=True
+                )
+            ),
+        ):
+            plan = build_benchmark_plan(cfg)
+            by_label = {
+                var.label: item.endpoint
+                for item, var in zip(plan.configs, plan.variations, strict=True)
+            }
+            assert by_label["custom_sel"].template is not None
+            assert by_label["custom_sel"].template.response_field == "variant.selector"
+            assert by_label["custom_sel"].extra == {"temperature": 0.2}
+            assert by_label["inherit_sel"].template is not None
+            assert by_label["inherit_sel"].template.response_field == "outer.selector"
+            assert by_label["inherit_sel"].extra == {"temperature": 0.2}
+
+
+def test_serialized_grid_and_zip_sweeps_over_endpoint_type_preserve_cli_response_field(
+    tmp_path: Path,
+) -> None:
+    grid_yaml = tmp_path / "grid_endpoint_type.yaml"
+    grid_yaml.write_text(
+        textwrap.dedent("""\
+        sweep:
+          type: grid
+          parameters:
+            endpoint.type: [template, raw]
+        benchmark:
+          models:
+            items:
+              - name: yaml-model
+          endpoint:
+            urls: [http://localhost:8000]
+            type: template
+            template:
+              body: '{"prompt": {{ text|tojson }}}'
+              responseField: old.selector
+            extra: {temperature: 0.2}
+          datasets:
+            - name: workload
+              type: synthetic
+          phases:
+            - name: measured
+              kind: profiling
+              type: concurrency
+              concurrency: 2
+              requests: 4
+        """),
+        encoding="utf-8",
+    )
+
+    zip_yaml = tmp_path / "zip_endpoint_type.yaml"
+    zip_yaml.write_text(
+        textwrap.dedent("""\
+        sweep:
+          type: zip
+          parameters:
+            endpoint.type: [raw, template]
+            phases.measured.concurrency: [2, 4]
+        benchmark:
+          models:
+            items:
+              - name: yaml-model
+          endpoint:
+            urls: [http://localhost:8000]
+            type: raw
+            template:
+              body: '{"prompt": {{ text|tojson }}}'
+              responseField: old.selector
+            extra: {temperature: 0.2}
+          datasets:
+            - name: workload
+              type: synthetic
+          phases:
+            - name: measured
+              kind: profiling
+              type: concurrency
+              concurrency: 2
+              requests: 4
+        """),
+        encoding="utf-8",
+    )
+
+    for yaml_path in (grid_yaml, zip_yaml):
+        resolved = resolve_config(
+            CLIConfig(extra_inputs=["response_field:new.selector"]),
+            yaml_path,
+        )
+        restored = AIPerfConfig.model_validate(
+            resolved.model_dump(
+                mode="json", by_alias=True, exclude_unset=True, exclude_none=True
+            )
+        )
+        for cfg in (resolved, restored):
+            plan = build_benchmark_plan(cfg)
+            by_type = {item.endpoint.type: item.endpoint for item in plan.configs}
+            assert by_type[EndpointType.RAW].extra == {
+                "temperature": 0.2,
+                "response_field": "new.selector",
+            }
+            assert by_type[EndpointType.TEMPLATE].template is not None
+            assert (
+                by_type[EndpointType.TEMPLATE].template.response_field == "new.selector"
+            )
+            assert by_type[EndpointType.TEMPLATE].extra == {"temperature": 0.2}
+
+
+def test_scenario_jinja_response_field_retains_rendered_value_under_outer_cli_extra_inputs(
+    tmp_path: Path,
+) -> None:
+    scenario_yaml = tmp_path / "scenario_jinja_selector.yaml"
+    scenario_yaml.write_text(
+        textwrap.dedent("""\
+        variables:
+          endpoint_kind: template
+          selector: default.selector
+        sweep:
+          type: scenarios
+          runs:
+            - name: jinja_tpl_run
+              variables:
+                selector: rendered.scenario.selector
+              benchmark:
+                endpoint:
+                  extra:
+                    response_field: "{{ selector }}"
+            - name: inherit_cli_run
+              benchmark:
+                phases:
+                  - name: measured
+                    concurrency: 4
+            - name: raw_run
+              variables:
+                endpoint_kind: raw
+        benchmark:
+          models:
+            items:
+              - name: yaml-model
+          endpoint:
+            urls: [http://localhost:8000]
+            type: "{{ endpoint_kind }}"
+            template:
+              body: '{"prompt": {{ text|tojson }}}'
+              responseField: old.selector
+            extra: {temperature: 0.2}
+          datasets:
+            - name: workload
+              type: synthetic
+          phases:
+            - name: measured
+              kind: profiling
+              type: concurrency
+              concurrency: 2
+              requests: 4
+        """),
+        encoding="utf-8",
+    )
+
+    resolved = resolve_config(
+        CLIConfig(extra_inputs=["response_field:outer.selector"]),
+        scenario_yaml,
+    )
+    plan = build_benchmark_plan(resolved)
+    by_label = {
+        var.label: item.endpoint
+        for item, var in zip(plan.configs, plan.variations, strict=True)
+    }
+
+    assert by_label["jinja_tpl_run"].type == EndpointType.TEMPLATE
+    assert by_label["jinja_tpl_run"].template is not None
+    assert (
+        by_label["jinja_tpl_run"].template.response_field
+        == "rendered.scenario.selector"
+    )
+    assert by_label["jinja_tpl_run"].extra == {"temperature": 0.2}
+
+    assert by_label["inherit_cli_run"].type == EndpointType.TEMPLATE
+    assert by_label["inherit_cli_run"].template is not None
+    assert by_label["inherit_cli_run"].template.response_field == "outer.selector"
+    assert by_label["inherit_cli_run"].extra == {"temperature": 0.2}
+
+    assert by_label["raw_run"].type == EndpointType.RAW
+    assert by_label["raw_run"].extra == {
+        "temperature": 0.2,
+        "response_field": "outer.selector",
+    }
+
+
+def test_scenario_extra_overrides_apply_when_endpoint_type_does_not_vary(
+    tmp_path: Path,
+) -> None:
+    scenario_yaml = tmp_path / "scenario_fixed_template_type.yaml"
+    scenario_yaml.write_text(
+        textwrap.dedent("""\
+        sweep:
+          type: scenarios
+          runs:
+            - name: custom_scenario
+              benchmark:
+                endpoint:
+                  extra:
+                    payload_template: '{"scenario_prompt": {{ text|tojson }}}'
+                    response_field: scenario.selector
+            - name: inherit_scenario
+              benchmark:
+                phases:
+                  - name: measured
+                    concurrency: 4
+        benchmark:
+          models:
+            items:
+              - name: yaml-model
+          endpoint:
+            urls: [http://localhost:8000]
+            type: template
+            template:
+              body: '{"base_prompt": {{ text|tojson }}}'
+              responseField: base.selector
+            extra: {temperature: 0.2}
+          datasets:
+            - name: workload
+              type: synthetic
+          phases:
+            - name: measured
+              kind: profiling
+              type: concurrency
+              concurrency: 2
+              requests: 4
+        """),
+        encoding="utf-8",
+    )
+
+    resolved = resolve_config(
+        CLIConfig(
+            extra_inputs=[
+                'payload_template:{"cli_prompt": {{ text|tojson }}}',
+                "response_field:cli.selector",
+            ]
+        ),
+        scenario_yaml,
+    )
+    restored = AIPerfConfig.model_validate(
+        resolved.model_dump(
+            mode="json", by_alias=True, exclude_unset=True, exclude_none=True
+        )
+    )
+
+    for cfg in (resolved, restored):
+        plan = build_benchmark_plan(cfg)
+        by_label = {
+            var.label: item.endpoint
+            for item, var in zip(plan.configs, plan.variations, strict=True)
+        }
+        assert by_label["custom_scenario"].template is not None
+        assert (
+            by_label["custom_scenario"].template.body
+            == '{"scenario_prompt": {{ text|tojson }}}'
+        )
+        assert (
+            by_label["custom_scenario"].template.response_field == "scenario.selector"
+        )
+        assert by_label["custom_scenario"].extra == {"temperature": 0.2}
+
+        assert by_label["inherit_scenario"].template is not None
+        assert (
+            by_label["inherit_scenario"].template.body
+            == '{"cli_prompt": {{ text|tojson }}}'
+        )
+        assert by_label["inherit_scenario"].template.response_field == "cli.selector"
+        assert by_label["inherit_scenario"].extra == {"temperature": 0.2}
+
+
+def test_jinja_endpoint_type_without_sweep_does_not_leak_carried_response_field(
+    tmp_path: Path,
+) -> None:
+    config_path = tmp_path / "jinja_no_sweep.yaml"
+    config_path.write_text(
+        textwrap.dedent("""\
+        variables:
+          endpoint_kind: template
+        benchmark:
+          models:
+            items:
+              - name: yaml-model
+          endpoint:
+            type: "{{ endpoint_kind }}"
+            urls: [http://localhost:8000]
+          datasets:
+            - name: workload
+              type: synthetic
+          phases:
+            - name: measured
+              kind: profiling
+              type: concurrency
+              concurrency: 2
+              requests: 4
+        """),
+        encoding="utf-8",
+    )
+    resolved = resolve_config(
+        CLIConfig(
+            extra_inputs=[
+                'payload_template:{"prompt": {{ text|tojson }}}',
+                "response_field:data.reply",
+            ]
+        ),
+        config_path,
+    )
+    assert resolved.benchmark.endpoint.template is not None
+    assert resolved.benchmark.endpoint.template.response_field == "data.reply"
+    assert resolved.benchmark.endpoint.extra == {}
+
+    plan = build_benchmark_plan(resolved)
+    assert len(plan.configs) == 1
+    assert plan.configs[0].endpoint.template is not None
+    assert plan.configs[0].endpoint.template.response_field == "data.reply"
+    assert plan.configs[0].endpoint.extra == {}
+
+    restored = AIPerfConfig.model_validate(
+        resolved.model_dump(
+            mode="json", by_alias=True, exclude_unset=True, exclude_none=True
+        )
+    )
+    assert restored.benchmark.endpoint.extra == {}
+
+
+def test_raw_sweep_variations_keep_yaml_authored_extra_response_field_under_body_only_cli_override(
+    tmp_path: Path,
+) -> None:
+    for idx, sweep_block in enumerate(
+        (
+            """\
+sweep:
+  type: grid
+  parameters:
+    endpoint.type: [template, raw]
+""",
+            """\
+sweep:
+  type: scenarios
+  runs:
+    - name: tpl_run
+    - name: raw_run
+      benchmark:
+        endpoint:
+          type: raw
+""",
+        )
+    ):
+        config_path = tmp_path / f"yaml_extra_rf_sweep_{idx}.yaml"
+        base_yaml = textwrap.dedent("""\
+        benchmark:
+          models:
+            items:
+              - name: yaml-model
+          endpoint:
+            type: template
+            urls: [http://localhost:8000]
+            extra:
+              payload_template: '{"prompt": "old"}'
+              response_field: result.text
+          datasets:
+            - name: workload
+              type: synthetic
+          phases:
+            - name: measured
+              kind: profiling
+              type: concurrency
+              concurrency: 2
+              requests: 4
+        """)
+        config_path.write_text(base_yaml + "\n" + sweep_block, encoding="utf-8")
+        resolved = resolve_config(
+            CLIConfig(extra_inputs=['payload_template:{"prompt": {{ text|tojson }}}']),
+            config_path,
+        )
+        restored = AIPerfConfig.model_validate(
+            resolved.model_dump(
+                mode="json", by_alias=True, exclude_unset=True, exclude_none=True
+            )
+        )
+        for candidate in (resolved, restored):
+            plan = build_benchmark_plan(candidate)
+            assert len(plan.configs) == 2
+            tpl_ep, raw_ep = plan.configs[0].endpoint, plan.configs[1].endpoint
+            assert tpl_ep.template is not None
+            assert tpl_ep.template.body == '{"prompt": {{ text|tojson }}}'
+            assert tpl_ep.template.response_field == "result.text"
+            assert "response_field" not in tpl_ep.extra
+            assert raw_ep.extra.get("response_field") == "result.text"
+
+
+def test_whole_map_endpoint_extra_sweep_axis_overrides_outer_cli_response_field(
+    tmp_path: Path,
+) -> None:
+    for idx, ep_type_header in enumerate(
+        (
+            "type: template",
+            'type: "{{ endpoint_kind }}"',
+        )
+    ):
+        config_path = tmp_path / f"whole_extra_axis_{idx}.yaml"
+        yaml_text = textwrap.dedent("""\
+        variables:
+          endpoint_kind: template
+        benchmark:
+          models:
+            items:
+              - name: yaml-model
+          endpoint:
+            __EP_TYPE__
+            urls: [http://localhost:8000]
+          datasets:
+            - name: workload
+              type: synthetic
+          phases:
+            - name: measured
+              kind: profiling
+              type: concurrency
+              concurrency: 2
+              requests: 4
+        sweep:
+          type: grid
+          parameters:
+            endpoint.extra:
+              - response_field: swept.first
+                temperature: 0.1
+              - response_field: swept.second
+                temperature: 0.9
+        """).replace("__EP_TYPE__", ep_type_header)
+        config_path.write_text(yaml_text, encoding="utf-8")
+        resolved = resolve_config(
+            CLIConfig(
+                extra_inputs=[
+                    'payload_template:{"prompt": {{ text|tojson }}}',
+                    "response_field:outer.cli",
+                ]
+            ),
+            config_path,
+        )
+        plan = build_benchmark_plan(resolved)
+        assert len(plan.configs) == 2
+        assert plan.configs[0].endpoint.template is not None
+        assert plan.configs[0].endpoint.template.body == '{"prompt": {{ text|tojson }}}'
+        assert plan.configs[0].endpoint.template.response_field == "swept.first"
+        assert plan.configs[0].endpoint.extra == {"temperature": 0.1}
+        assert plan.configs[1].endpoint.template is not None
+        assert plan.configs[1].endpoint.template.body == '{"prompt": {{ text|tojson }}}'
+        assert plan.configs[1].endpoint.template.response_field == "swept.second"
+        assert plan.configs[1].endpoint.extra == {"temperature": 0.9}
+
+
+@pytest.mark.parametrize("sweep_type", ["grid", "zip"])
+def test_grid_and_zip_sweeps_preserve_swept_template_response_field_across_case_spellings(
+    tmp_path: Path, sweep_type: str
+) -> None:
+    snake_over_camel = tmp_path / f"{sweep_type}_snake.yaml"
+    snake_over_camel.write_text(
+        textwrap.dedent(f"""\
+        sweep:
+          type: {sweep_type}
+          parameters:
+            endpoint.template.response_field: [first.selector, second.selector]
+        benchmark:
+          models:
+            items:
+              - name: yaml-model
+          endpoint:
+            urls: [http://localhost:8000]
+            type: template
+            template:
+              body: '{{"prompt": {{{{ text|tojson }}}}}}'
+              responseField: base.selector
+          datasets:
+            - name: workload
+              type: synthetic
+          phases:
+            - name: measured
+              kind: profiling
+              type: concurrency
+              concurrency: 2
+              requests: 4
+        """),
+        encoding="utf-8",
+    )
+    resolved_snake = resolve_config(CLIConfig(), snake_over_camel)
+    restored_snake = AIPerfConfig.model_validate(
+        resolved_snake.model_dump(
+            mode="json", by_alias=True, exclude_unset=True, exclude_none=True
+        )
+    )
+    for cfg in (resolved_snake, restored_snake):
+        plan = build_benchmark_plan(cfg)
+        assert [
+            c.endpoint.template.response_field
+            for c in plan.configs
+            if c.endpoint.template is not None
+        ] == ["first.selector", "second.selector"]
+
+    camel_over_snake = tmp_path / f"{sweep_type}_camel.yaml"
+    camel_over_snake.write_text(
+        textwrap.dedent(f"""\
+        sweep:
+          type: {sweep_type}
+          parameters:
+            endpoint.template.responseField: [alpha.selector, beta.selector]
+        benchmark:
+          models:
+            items:
+              - name: yaml-model
+          endpoint:
+            urls: [http://localhost:8000]
+            type: template
+            template:
+              body: '{{"prompt": {{{{ text|tojson }}}}}}'
+              response_field: base.selector
+          datasets:
+            - name: workload
+              type: synthetic
+          phases:
+            - name: measured
+              kind: profiling
+              type: concurrency
+              concurrency: 2
+              requests: 4
+        """),
+        encoding="utf-8",
+    )
+    resolved_camel = resolve_config(CLIConfig(), camel_over_snake)
+    restored_camel = AIPerfConfig.model_validate(
+        resolved_camel.model_dump(
+            mode="json", by_alias=True, exclude_unset=True, exclude_none=True
+        )
+    )
+    for cfg_camel in (resolved_camel, restored_camel):
+        plan_camel = build_benchmark_plan(cfg_camel)
+        assert [
+            c.endpoint.template.response_field
+            for c in plan_camel.configs
+            if c.endpoint.template is not None
+        ] == ["alpha.selector", "beta.selector"]
+
+
+def test_cli_only_non_template_endpoint_preserves_extra_inputs_while_template_and_omitted_promote() -> (
+    None
+):
+    raw_cfg = convert_cli_to_aiperf(
+        CLIConfig(
+            model_names=["cli-model"],
+            endpoint_type=EndpointType.RAW,
+            extra_inputs=[
+                'payload_template:{"prompt": "raw"}',
+                "response_field:raw.selector",
+                "temperature:0.4",
+            ],
+        )
+    )
+    assert raw_cfg.benchmark.endpoint.type == EndpointType.RAW
+    assert raw_cfg.benchmark.endpoint.template is None
+    assert raw_cfg.benchmark.endpoint.extra == {
+        "payload_template": '{"prompt": "raw"}',
+        "response_field": "raw.selector",
+        "temperature": 0.4,
+    }
+
+    omitted_cfg = convert_cli_to_aiperf(
+        CLIConfig(
+            model_names=["cli-model"],
+            extra_inputs=[
+                'payload_template:{"prompt": {{ text|tojson }}}',
+                "response_field:inferred.selector",
+            ],
+        )
+    )
+    assert omitted_cfg.benchmark.endpoint.type == EndpointType.TEMPLATE
+    assert omitted_cfg.benchmark.endpoint.template is not None
+    assert omitted_cfg.benchmark.endpoint.template.response_field == "inferred.selector"
+    assert omitted_cfg.benchmark.endpoint.extra == {}
+
+    explicit_tpl_cfg = convert_cli_to_aiperf(
+        CLIConfig(
+            model_names=["cli-model"],
+            endpoint_type=EndpointType.TEMPLATE,
+            extra_inputs=[
+                'payload_template:{"prompt": {{ text|tojson }}}',
+                "response_field:explicit.selector",
+            ],
+        )
+    )
+    assert explicit_tpl_cfg.benchmark.endpoint.type == EndpointType.TEMPLATE
+    assert explicit_tpl_cfg.benchmark.endpoint.template is not None
+    assert (
+        explicit_tpl_cfg.benchmark.endpoint.template.response_field
+        == "explicit.selector"
+    )
+    assert explicit_tpl_cfg.benchmark.endpoint.extra == {}
