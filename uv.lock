@@ -466,7 +466,7 @@ requires-dist = [
     { name = "sympy", marker = "extra == 'accuracy'", specifier = ">=1.14.0" },
     { name = "textual", specifier = "~=6.2.0" },
     { name = "tiktoken", specifier = ">=0.7.0,<1" },
-    { name = "torch", marker = "extra == 'botorch'", specifier = ">=2.0", index = "https://download.pytorch.org/whl/cpu" },
+    { name = "torch", marker = "extra == 'botorch'", specifier = ">=2.0,<2.16", index = "https://download.pytorch.org/whl/cpu" },
     { name = "tqdm", specifier = ">=4.67.1" },
     { name = "transformers", specifier = ">=4.56.0" },
     { name = "trustme", marker = "(platform_machine != 'ARM64' and extra == 'test') or (sys_platform != 'win32' and extra == 'test')", specifier = ">=1.0.0" },
