@@ -96,7 +96,6 @@ where
             consumed = line_end + 1;
             searched = consumed;
         }
-        searched = buffer.len();
         // Drain fully-consumed bytes after every chunk, exactly like
         // `read_sse_with_handler`'s own `buffer.drain(..consumed)` call after
         // its inner scan loop. Without this the buffer grows for the life of
@@ -105,9 +104,10 @@ where
         // multi-thousand-token history in memory for no reason.
         if consumed > 0 {
             buffer.drain(..consumed);
-            searched -= consumed;
             consumed = 0;
         }
+        // Every byte still buffered has been searched for a newline.
+        searched = buffer.len();
     }
 
     if !buffer.is_empty() {
