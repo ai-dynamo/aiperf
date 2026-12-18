@@ -1464,6 +1464,7 @@ async def test_pre_session_child_runs_its_own_second_level_dag():
         agent_depth=1,
         parent_correlation_id=None,
         branch_mode=ConversationBranchMode.SPAWN,
+        finite_replay=False,
     )
     await orch.intercept(pre_credit)
     leaf_calls = [
