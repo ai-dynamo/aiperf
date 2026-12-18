@@ -16,10 +16,10 @@ read by AccuracyRecordProcessor, which stamps the per-conversation task label
 onto each graded record so AccuracyAccumulator can bucket by task. Processors
 receive these values from the notification instead of independently re-loading
 the benchmark.
-The session_num % len(conversations) mapping handles both single-pass and
-multi-pass (num_requests > dataset size) runs and is only valid when the
-dataset is sampled sequentially; DatasetManager enforces that invariant and
-rejects non-sequential strategies in accuracy mode.
+AccuracyRecordProcessor pairs each response with its problem by
+conversation_id. DatasetManager still requires sequential sampling in accuracy
+mode and rejects other strategies, so that problems are sent once each, in
+order, before any repeats.
 """
 
 from __future__ import annotations

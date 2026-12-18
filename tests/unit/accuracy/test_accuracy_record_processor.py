@@ -46,7 +46,7 @@ def _make_processor(monkeypatch) -> AccuracyRecordProcessor:
 
 
 def _make_dataset_metadata(
-    ground_truths: list[str], tasks: list[str]
+    ground_truths: list[str], tasks: list[str | None]
 ) -> DatasetMetadata:
     assert len(ground_truths) == len(tasks)
     conversations = [
@@ -93,8 +93,11 @@ class TestAccuracyRecordProcessorOnDatasetConfigured:
 
         processor.on_dataset_configured(metadata)
 
-        assert processor._ground_truths == ["A", "B", "C"]
-        assert processor._tasks == ["t1", "t2", "t3"]
+        assert processor._problems == {
+            "conv-0": ("A", "t1"),
+            "conv-1": ("B", "t2"),
+            "conv-2": ("C", "t3"),
+        }
 
     def test_skips_conversations_without_accuracy_fields(self, monkeypatch) -> None:
         processor = _make_processor(monkeypatch)
@@ -113,72 +116,69 @@ class TestAccuracyRecordProcessorOnDatasetConfigured:
 
         processor.on_dataset_configured(metadata)
 
-        assert processor._ground_truths == ["B"]
-
-    def test_tasks_stay_aligned_with_ground_truths_when_labels_are_sparse(
-        self, monkeypatch
-    ) -> None:
-        """Graded conversations missing a task label keep a None slot so the
-        session_num modulo maps to the correct task instead of being shifted."""
-        processor = _make_processor(monkeypatch)
-        conversations = [
-            ConversationMetadata(
-                conversation_id="c0", accuracy_ground_truth="A", accuracy_task="t0"
-            ),
-            ConversationMetadata(
-                conversation_id="c1", accuracy_ground_truth="B"
-            ),  # graded, no task label
-            ConversationMetadata(
-                conversation_id="c2", accuracy_ground_truth="C", accuracy_task="t2"
-            ),
-        ]
-        metadata = DatasetMetadata(
-            conversations=conversations,
-            sampling_strategy=DatasetSamplingStrategy.SEQUENTIAL,
-        )
-
-        processor.on_dataset_configured(metadata)
-
-        assert processor._ground_truths == ["A", "B", "C"]
-        # Index-aligned with ground truths; the label-less conversation is None,
-        # not dropped (which would have mismapped c1 -> "t2").
-        assert processor._tasks == ["t0", None, "t2"]
+        assert processor._problems == {"accurate": ("B", "math")}
 
 
 @pytest.mark.asyncio
-class TestAccuracyRecordProcessorSessionBounds:
-    async def test_process_record_wraps_when_session_num_exceeds_dataset(
-        self, monkeypatch, sample_parsed_record
+class TestAccuracyRecordProcessorProblemLookup:
+    @pytest.mark.parametrize(
+        "session_num, conversation_id, expected, task",
+        [
+            # profiling credit 0 after a 2-request warmup sends the third problem
+            pytest.param(0, "conv-2", "C", "t2", id="after-warmup"),
+            # a later pass over the dataset reuses the same conversation
+            pytest.param(4, "conv-1", "B", None, id="later-pass"),
+        ],
+    )  # fmt: skip
+    async def test_process_record_grades_against_the_conversation_that_was_sent(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+        sample_parsed_record: ParsedResponseRecord,
+        session_num: int,
+        conversation_id: str,
+        expected: str,
+        task: str | None,
     ) -> None:
-        """session_num >= dataset size wraps via modulo so the correct problem is graded."""
+        """session_num is per phase, so it must not choose the ground truth."""
         processor = _make_processor(monkeypatch)
-        processor._ground_truths = ["A"]
-
-        grading_result = GradingResult(
-            correct=True,
-            confidence=1.0,
-            reasoning="Correct",
-            extracted_answer="A",
-            ground_truth="A",
+        processor.on_dataset_configured(
+            _make_dataset_metadata(["A", "B", "C"], ["t0", None, "t2"])
         )
-        processor.grader.grade = AsyncMock(return_value=grading_result)
+        processor.grader.grade = AsyncMock(
+            return_value=GradingResult(
+                correct=True,
+                confidence=1.0,
+                reasoning="Correct",
+                extracted_answer=expected,
+                ground_truth=expected,
+            )
+        )
 
-        # session_num=1 wraps to index 0 (the only ground truth)
-        metadata = create_metric_metadata(session_num=1)
+        metadata = create_metric_metadata(
+            session_num=session_num, conversation_id=conversation_id
+        )
         result = await processor.process_record(sample_parsed_record, metadata)
 
-        assert isinstance(result, AccuracyRecordsData)
-        assert result.passed is True
-        assert result.unparsed is False
-        processor.grader.grade.assert_awaited_once_with("Hello world", "A")
+        assert result.task == task
+        processor.grader.grade.assert_awaited_once_with("Hello world", expected)
+
+    async def test_process_record_raises_for_unknown_conversation(
+        self, monkeypatch, sample_parsed_record
+    ) -> None:
+        """An unmatched conversation must fail rather than be graded by position."""
+        processor = _make_processor(monkeypatch)
+        processor.on_dataset_configured(_make_dataset_metadata(["A"], ["t0"]))
+
+        metadata = create_metric_metadata(session_num=0, conversation_id="other")
+        with pytest.raises(RuntimeError, match="no ground truth"):
+            await processor.process_record(sample_parsed_record, metadata)
 
     async def test_process_record_maps_all_grading_and_metadata_fields(
         self, monkeypatch, sample_parsed_record
     ) -> None:
         """Every AccuracyRecordsData field maps from the grader result / metadata."""
         processor = _make_processor(monkeypatch)
-        processor._ground_truths = ["A", "B", "C"]
-        processor._tasks = ["t0", "t1", "t2"]
+        processor._problems = {"session_000004": ("B", "t1")}
 
         grading_result = GradingResult(
             correct=False,
@@ -190,7 +190,6 @@ class TestAccuracyRecordProcessorSessionBounds:
         )
         processor.grader.grade = AsyncMock(return_value=grading_result)
 
-        # session_num=4 % 3 = index 1 -> ground_truth="B", task="t1"
         metadata = create_metric_metadata(
             session_num=4,
             worker_id="worker-9",
@@ -226,8 +225,7 @@ class TestAccuracyRecordProcessorSessionBounds:
     ) -> None:
         """task is None when the dataset carried no task labels."""
         processor = _make_processor(monkeypatch)
-        processor._ground_truths = ["A", "B"]
-        processor._tasks = []
+        processor._problems = {"test-conversation": ("B", None)}
 
         grading_result = GradingResult(
             correct=True,
@@ -238,7 +236,9 @@ class TestAccuracyRecordProcessorSessionBounds:
         )
         processor.grader.grade = AsyncMock(return_value=grading_result)
 
-        metadata = create_metric_metadata(session_num=1)
+        metadata = create_metric_metadata(
+            session_num=1, conversation_id="test-conversation"
+        )
         result = await processor.process_record(sample_parsed_record, metadata)
 
         assert isinstance(result, AccuracyRecordsData)
@@ -257,7 +257,7 @@ class TestAccuracyRecordProcessorSessionBounds:
         from aiperf.common.models.record_models import ReasoningResponseData
 
         processor = _make_processor(monkeypatch)
-        processor._ground_truths = ["True"]
+        processor._problems = {"test-conversation": ("True", None)}
 
         grading_result = GradingResult(
             correct=True,
@@ -279,7 +279,9 @@ class TestAccuracyRecordProcessorSessionBounds:
             ),
         ]
 
-        metadata = create_metric_metadata(session_num=0)
+        metadata = create_metric_metadata(
+            session_num=0, conversation_id="test-conversation"
+        )
         result = await processor.process_record(reasoning_record, metadata)
 
         assert result.passed is True
