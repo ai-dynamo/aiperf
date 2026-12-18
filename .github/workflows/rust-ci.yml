@@ -165,7 +165,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master as of 2026-12-18
+      - uses: dtolnay/rust-toolchain@master
         with:
           toolchain: 1.100.0
       - uses: swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
@@ -189,7 +189,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master as of 2026-12-18
+      - uses: dtolnay/rust-toolchain@master
         with:
           toolchain: 1.100.0
       - uses: swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
@@ -219,7 +219,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master as of 2026-12-18
+      - uses: dtolnay/rust-toolchain@master
         with:
           toolchain: 1.100.0
           components: rustfmt
@@ -279,7 +279,7 @@ jobs:
             /opt/microsoft /opt/az /usr/lib/jvm
           sudo docker image prune --all --force || true
           df -h /
-      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master as of 2026-12-18
+      - uses: dtolnay/rust-toolchain@master
         with:
           toolchain: 1.100.0
       - name: Compose RUSTFLAGS
@@ -358,7 +358,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master as of 2026-12-18
+      - uses: dtolnay/rust-toolchain@master
         with:
           toolchain: 1.100.0
       - name: Install the macOS command-authority target
@@ -419,7 +419,7 @@ jobs:
         uses: actions/setup-python@v6
         with:
           python-version: '3.13'
-      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master as of 2026-12-18
+      - uses: dtolnay/rust-toolchain@master
         with:
           toolchain: 1.100.0
       - name: Compose proof RUSTFLAGS
@@ -628,7 +628,7 @@ jobs:
         uses: actions/setup-python@v6
         with:
           python-version: '3.13'
-      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master as of 2026-12-18
+      - uses: dtolnay/rust-toolchain@master
         with:
           toolchain: 1.100.0
           components: clippy
@@ -675,7 +675,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install --yes clang mold
-      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master as of 2026-12-18
+      - uses: dtolnay/rust-toolchain@master
         with:
           toolchain: 1.100.0
           components: clippy
@@ -735,7 +735,7 @@ jobs:
           sudo apt-get -y clean
           sudo docker system prune -af || true
           df -h /
-      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master as of 2026-12-18
+      - uses: dtolnay/rust-toolchain@master
         with:
           toolchain: 1.100.0
       - name: Compose RUSTFLAGS
@@ -853,7 +853,7 @@ jobs:
           sudo apt-get -y clean
           sudo docker system prune -af || true
           df -h /
-      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master as of 2026-12-18
+      - uses: dtolnay/rust-toolchain@master
         with:
           toolchain: 1.100.0
       - name: Compose RUSTFLAGS
@@ -946,7 +946,7 @@ jobs:
           sudo apt-get -y clean
           sudo docker system prune -af || true
           df -h /
-      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master as of 2026-12-18
+      - uses: dtolnay/rust-toolchain@master
         with:
           toolchain: 1.100.0
       - name: Compose RUSTFLAGS
@@ -984,7 +984,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master as of 2026-12-18
+      - uses: dtolnay/rust-toolchain@master
         with:
           toolchain: 1.100.0
           targets: aarch64-unknown-linux-musl,x86_64-unknown-linux-musl
@@ -1074,7 +1074,7 @@ jobs:
           sudo apt-get -y clean
           sudo docker system prune -af || true
           df -h /
-      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master as of 2026-12-18
+      - uses: dtolnay/rust-toolchain@master
         with:
           toolchain: 1.100.0
           components: clippy
@@ -1184,7 +1184,7 @@ jobs:
             /opt/microsoft /opt/az /usr/lib/jvm
           sudo docker image prune --all --force || true
           df -h /
-      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master as of 2026-12-18
+      - uses: dtolnay/rust-toolchain@master
         with:
           toolchain: 1.100.0
       - name: Compose RUSTFLAGS
@@ -1257,7 +1257,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master as of 2026-12-18
+      - uses: dtolnay/rust-toolchain@master
         with:
           toolchain: 1.100.0
       - name: Install the macOS command-authority target
@@ -1315,7 +1315,7 @@ jobs:
             /opt/microsoft /opt/az /usr/lib/jvm
           sudo docker image prune --all --force || true
           df -h /
-      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master as of 2026-12-18
+      - uses: dtolnay/rust-toolchain@master
         with:
           toolchain: 1.100.0
       - name: Compose RUSTFLAGS
