@@ -309,6 +309,7 @@ class TestOTelMetricsResultsProcessor:
             requests_cancelled=1,
             request_errors=2,
             sent_sessions=4,
+            scheduled_root_sessions=6,
             completed_sessions=2,
             cancelled_sessions=1,
             total_session_turns=9,
@@ -335,6 +336,15 @@ class TestOTelMetricsResultsProcessor:
         assert counter_by_name["aiperf.timing.requests.cancelled"] == 1
         assert counter_by_name["aiperf.timing.requests.errors"] == 2
         assert counter_by_name["aiperf.timing.sessions.sent"] == 4
+        session_event = next(
+            e
+            for e in counter_events
+            if e["payload"]["metric_name"] == "aiperf.timing.sessions.sent"
+        )
+        assert (
+            session_event["payload"]["attributes"]["aiperf.scheduled_root_sessions"]
+            == 6
+        )
         assert counter_by_name["aiperf.timing.sessions.completed"] == 2
         assert counter_by_name["aiperf.timing.sessions.cancelled"] == 1
         assert counter_by_name["aiperf.timing.sessions.turns_total"] == 9

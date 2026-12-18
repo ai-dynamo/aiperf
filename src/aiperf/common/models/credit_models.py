@@ -212,6 +212,11 @@ class CreditPhaseStats(BasePhaseStats):
         ge=0,
         description="The number of unique user sessions that have been sent so far.",
     )
+    scheduled_root_sessions: int | None = Field(
+        default=None,
+        ge=0,
+        description="Root sessions in the filtered fixed schedule, including those not dispatched.",
+    )
     completed_sessions: int = Field(
         default=0,
         ge=0,

@@ -15,32 +15,36 @@ because SPAWN children keep ``agent_depth == 0`` for fresh-context semantics.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
 from types import SimpleNamespace
 
 import pytest
 
 from aiperf.common.mixins import AIPerfLoggerMixin
+from aiperf.common.models import ConversationMetadata, DatasetMetadata, TurnMetadata
+from aiperf.plugin.enums import DatasetSamplingStrategy
 from aiperf.timing.strategies.fixed_schedule import FixedScheduleStrategy
 
 
-@dataclass
-class _Turn:
-    timestamp_ms: float
+def _turn(timestamp_ms: float) -> TurnMetadata:
+    return TurnMetadata(timestamp_ms=timestamp_ms)
 
 
-@dataclass
-class _Conv:
-    conversation_id: str
-    turns: list[_Turn]
-    is_root: bool = True
-    agent_depth: int = 0
-    branch_ids: list = field(default_factory=list)
+def _conv(
+    conversation_id: str, timestamp_ms: float, *, is_root: bool = True
+) -> ConversationMetadata:
+    return ConversationMetadata(
+        conversation_id=conversation_id,
+        turns=[_turn(timestamp_ms)],
+        is_root=is_root,
+    )
 
 
 class _Source:
     def __init__(self, conversations):
-        self.dataset_metadata = SimpleNamespace(conversations=conversations)
+        self.dataset_metadata = DatasetMetadata(
+            conversations=conversations,
+            sampling_strategy=DatasetSamplingStrategy.SEQUENTIAL,
+        )
 
     def session_for_conversation(self, conversation_id, *, x_correlation_id):
         return SimpleNamespace(
@@ -74,35 +78,29 @@ def _scheduled_ids(conversations) -> list[str]:
 def test_dag_children_are_not_scheduled() -> None:
     """The child is spawned by the BranchOrchestrator, not scheduled here.
 
-    `_Conv.agent_depth` defaults to 0, so this is also the SPAWN case: those
-    children keep `agent_depth == 0` for fresh-context semantics, which is why
-    the filter is on `is_root`.
+    `ConversationMetadata.agent_depth` defaults to 0, so this is also the SPAWN
+    case: those children keep `agent_depth == 0` for fresh-context semantics,
+    which is why the filter is on `is_root`.
     """
     convs = [
-        _Conv("root", [_Turn(0.0)]),
-        _Conv("root::sa:agent_001", [_Turn(1500.0)], is_root=False),
+        _conv("root", 0.0),
+        _conv("root::sa:agent_001", 1500.0, is_root=False),
     ]
     assert _scheduled_ids(convs) == ["root"]
 
 
 def test_multiple_roots_are_all_scheduled() -> None:
     convs = [
-        _Conv("root_a", [_Turn(0.0)]),
-        _Conv("root_b", [_Turn(10.0)]),
-        _Conv("root_a::sa:a", [_Turn(5.0)], is_root=False),
+        _conv("root_a", 0.0),
+        _conv("root_b", 10.0),
+        _conv("root_a::sa:a", 5.0, is_root=False),
     ]
     assert sorted(_scheduled_ids(convs)) == ["root_a", "root_b"]
 
 
-def test_a_conversation_without_is_root_still_schedules() -> None:
-    """Datasets with no DAG concept at all must be unaffected."""
-    plain = SimpleNamespace(conversation_id="plain", turns=[_Turn(0.0)])
-    assert _scheduled_ids([plain]) == ["plain"]
-
-
 def test_all_children_raises_naming_the_real_cause() -> None:
     """Failing loudly is right; blaming timestamps would misdirect the reader."""
-    convs = [_Conv("root::sa:a", [_Turn(0.0)], is_root=False)]
+    convs = [_conv("root::sa:a", 0.0, is_root=False)]
     with pytest.raises(
         ValueError, match="every conversation in this dataset is a DAG child"
     ):

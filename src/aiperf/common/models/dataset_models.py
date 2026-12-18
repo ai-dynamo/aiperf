@@ -732,6 +732,17 @@ class DatasetMetadata(AIPerfBaseModel):
         return self.total_turn_count / len(self.conversations)
 
     @cached_property
+    def scheduled_root_conversations(self) -> list[ConversationMetadata]:
+        """Root conversations with a first turn for fixed-schedule replay.
+
+        DAG children are dispatched by the BranchOrchestrator when their
+        parent's SPAWN branch fires, so scheduling them here would send each
+        child request twice. The filter is on ``is_root`` rather than
+        ``agent_depth`` because SPAWN children keep ``agent_depth == 0``.
+        """
+        return [c for c in self.conversations if c.is_root and c.turns]
+
+    @cached_property
     def sampleable_conversation_ids(self) -> list[str]:
         """Conversations the dataset sampler draws sessions from.
 

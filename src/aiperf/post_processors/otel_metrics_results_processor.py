@@ -480,6 +480,8 @@ class OTelMetricsResultsProcessor(BaseMetricsProcessor):
             attributes["aiperf.expected_duration_sec"] = stats.expected_duration_sec
         if stats.expected_num_sessions is not None:
             attributes["aiperf.expected_num_sessions"] = stats.expected_num_sessions
+        if stats.scheduled_root_sessions is not None:
+            attributes["aiperf.scheduled_root_sessions"] = stats.scheduled_root_sessions
         return attributes
 
     def calculate_timing_counter_delta(

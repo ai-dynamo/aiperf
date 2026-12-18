@@ -19,6 +19,13 @@ Fixed schedule mode enables:
 - **Performance Analysis**: Identify how response times vary with request timing
 - **Load Testing**: Test system behavior under controlled temporal stress patterns
 
+With OpenTelemetry timing metrics enabled, compare `aiperf.timing.sessions.sent`
+with its `aiperf.scheduled_root_sessions` attribute to see how much of the filtered
+trace was dispatched.
+The scheduled count includes root sessions not dispatched before a request or duration
+limit and excludes DAG children, which belong to their parent's session. It is not a
+completion, deadline-goodput, or throughput metric.
+
 ## Fixed Schedule File Format
 
 Fixed schedule files use JSONL format with timestamp-based entries:
