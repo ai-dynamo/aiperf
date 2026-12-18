@@ -1217,7 +1217,12 @@ class DatasetManager(ReplyClientMixin, BaseComponentService):
             if self.stop_requested:
                 raise asyncio.CancelledError
         except (Exception, asyncio.CancelledError) as error:
-            await backing_store.stop()
+            try:
+                await backing_store.stop()
+            except Exception as cleanup_error:
+                self.exception(
+                    f"Backing store cleanup failed after configuration error: {cleanup_error!r}"
+                )
             if self.stop_requested and not isinstance(error, asyncio.CancelledError):
                 raise asyncio.CancelledError from error
             raise

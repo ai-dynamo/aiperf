@@ -372,12 +372,8 @@ class BranchOrchestrator:
         # declared branch back to the turn on which it was authored so
         # spawn-time code can register the future join directly.
         self._prereq_index: dict[tuple[str, int], list[tuple[str, int, str]]] = {}
-        # Phase 3 fan-in seed: (conv_id, gated_turn_idx) -> set of all
-        # prereq_keys that the gated turn needs. When a pending join is
-        # created we pre-seed ``outstanding`` with an unregistered
-        # PrereqState for every expected prereq so fan-in doesn't fire
-        # early when one branch completes before another branch's spawning
-        # turn has been reached.
+        # Include even the branches that have yet to spawn so an early
+        # completion cannot release a gate before all branches have run.
         self._gated_turn_prereq_keys: dict[tuple[str, int], set[str]] = {}
         # (conv_id, gated_turn_idx, prereq_key) -> spawning turn index.
         # Snapshot seeding consults this to tell prereqs whose spawning turn
@@ -849,6 +845,26 @@ class BranchOrchestrator:
             self._register_tree_descendants(tree_root, count)
         self.stats.children_spawned += tracked_children
 
+    def _seed_join_prerequisites(
+        self,
+        pending: PendingBranchJoin,
+        conversation_id: str,
+        gated_idx: int,
+        next_turn_index: int,
+    ) -> None:
+        # With no live children at handoff, a join may first be built when
+        # a later branch spawns. Earlier turns won't replay. Any children
+        # still alive at handoff are counted separately by _seeded_join_entries.
+        for key in self._gated_turn_prereq_keys.get(
+            (conversation_id, gated_idx), set()
+        ):
+            spawning_idx = self._prereq_spawning_turn.get(
+                (conversation_id, gated_idx, key)
+            )
+            pending.outstanding[key] = PrereqState(
+                registered=spawning_idx is not None and spawning_idx < next_turn_index
+            )
+
     def _ensure_seeded_join(
         self,
         *,
@@ -896,22 +912,12 @@ class BranchOrchestrator:
             parent_no_request_on_gated_turn=no_request,
             parent_delay_ms_on_gated_turn=delay_ms,
         )
-        for prereq_key in self._gated_turn_prereq_keys.get(
-            (parent_state.conversation_id, gated_idx), set()
-        ):
-            state = PrereqState()
-            spawning_idx = self._prereq_spawning_turn.get(
-                (parent_state.conversation_id, gated_idx, prereq_key)
-            )
-            if spawning_idx is not None and spawning_idx < parent_state.next_turn_index:
-                # The spawning turn fired before t* and will never replay.
-                # Children still alive at t* re-register with expected
-                # counts during this same seeding pass; a branch with no
-                # live children completed entirely pre-t* and must seed as
-                # satisfied, or the gate is permanently unsatisfiable and
-                # the parent lane silently wedges for the whole phase.
-                state.registered = True
-            pending.outstanding[prereq_key] = state
+        self._seed_join_prerequisites(
+            pending,
+            parent_state.conversation_id,
+            gated_idx,
+            parent_state.next_turn_index,
+        )
 
         if (
             parent_state.waiting_on_children
@@ -1549,16 +1555,9 @@ class BranchOrchestrator:
                 parent_no_request_on_gated_turn=no_request,
                 parent_delay_ms_on_gated_turn=delay_ms,
             )
-            # Phase 3 fan-in seed: pre-populate every prereq_key declared
-            # by the gated turn with an unregistered PrereqState so the
-            # gate cannot be is_satisfied until every contributing branch
-            # has actually fired (registered=True) and reported all its
-            # children.
-            expected_keys = self._gated_turn_prereq_keys.get(
-                (credit.conversation_id, gated_idx), set()
+            self._seed_join_prerequisites(
+                pending, credit.conversation_id, gated_idx, credit.turn_index
             )
-            for prereq_key in expected_keys:
-                pending.outstanding[prereq_key] = PrereqState()
             gates_for_parent[gated_idx] = pending
         return pending
 
