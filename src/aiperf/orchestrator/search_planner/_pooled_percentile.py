@@ -8,8 +8,10 @@ distribution) is biased relative to the percentile of the pooled
 N*requests-per-trial sample. For SLO claims the pooled value is the
 correct statistic; mean-of-percentiles is a heuristic.
 
-This helper walks each ``RunResult.artifacts_path / "profile_export.jsonl"``
-file -- written by :mod:`aiperf.post_processors.record_export_jsonl_writer`
+This helper walks each ``RunResult.artifacts_path / jsonl_filename``
+file (``profile_export.jsonl`` by default, or ``<prefix>.jsonl`` when
+``--profile-export-prefix`` is set) -- written by
+:mod:`aiperf.post_processors.record_export_jsonl_writer`
 when ``--export-level records`` (or ``raw``) is set -- accumulates raw
 metric samples from successful profiling records into a single bag, and
 returns ``np.percentile(bag, pct)``.
@@ -40,7 +42,10 @@ from typing import TYPE_CHECKING
 
 import numpy as np
 
-from aiperf.orchestrator.jsonl_loader import iter_profiling_records
+from aiperf.orchestrator.jsonl_loader import (
+    DEFAULT_JSONL_FILENAME,
+    iter_profiling_records,
+)
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -68,7 +73,11 @@ def percentile_from_stat(stat: str) -> float | None:
     return _STAT_TO_PERCENTILE.get(stat)
 
 
-def _profiling_samples(artifacts_path: Path, metric_tag: str) -> list[float]:
+def _profiling_samples(
+    artifacts_path: Path,
+    metric_tag: str,
+    jsonl_filename: str = DEFAULT_JSONL_FILENAME,
+) -> list[float]:
     """Extract numeric samples for ``metric_tag`` from successful profiling records.
 
     Warmup and error rows share the JSONL with profiling rows; the summary
@@ -78,7 +87,9 @@ def _profiling_samples(artifacts_path: Path, metric_tag: str) -> list[float]:
     of pooling a truncated prefix.
     """
     out: list[float] = []
-    for metrics in iter_profiling_records(artifacts_path, raise_on_read_error=True):
+    for metrics in iter_profiling_records(
+        artifacts_path, jsonl_filename, raise_on_read_error=True
+    ):
         metric = metrics.get(metric_tag)
         if not isinstance(metric, dict):
             continue
@@ -92,6 +103,7 @@ def pooled_percentile_from_results(
     results: list[RunResult],
     metric_tag: str,
     percentile: float,
+    jsonl_filename: str = DEFAULT_JSONL_FILENAME,
 ) -> float | None:
     """Return ``np.percentile`` over per-request samples pooled across trials.
 
@@ -105,6 +117,9 @@ def pooled_percentile_from_results(
     percentiles the ``mean`` path averages.
 
     ``percentile`` is a float in [0, 100] matching numpy's convention.
+    ``jsonl_filename`` is the per-request JSONL name inside each trial's
+    artifacts directory, as written by the run's artifacts config
+    (``ArtifactsConfig.profile_export_jsonl_file``).
     Returns ``None`` if any successful trial is missing its JSONL or fails to
     read it (caller should degrade to mean-of-percentiles), or if no samples
     were found.
@@ -113,7 +128,7 @@ def pooled_percentile_from_results(
     for r in results:
         if not r.success or r.artifacts_path is None:
             continue
-        jsonl = r.artifacts_path / "profile_export.jsonl"
+        jsonl = r.artifacts_path / jsonl_filename
         if not jsonl.exists():
             logger.warning(
                 "Pooled percentile requested for metric %r but %s is missing. "
@@ -124,7 +139,9 @@ def pooled_percentile_from_results(
             )
             return None
         try:
-            trial_samples = _profiling_samples(r.artifacts_path, metric_tag)
+            trial_samples = _profiling_samples(
+                r.artifacts_path, metric_tag, jsonl_filename
+            )
         except OSError as e:
             # Same degradation as a missing file: a pool built from the other
             # trials would reach the planner as if it were a full observation.
