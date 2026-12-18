@@ -200,16 +200,172 @@ class TestSynthesizeHashIds:
         assert len(second) == 6
         assert second[4:] == [5, 6]
 
+    @pytest.mark.parametrize(
+        "recorded_prefix",
+        [
+            param(0, id="provider_cache_miss"),
+            param(128, id="partial_provider_cache_hit"),
+        ],
+    )  # fmt: skip
+    def test_growing_input_reuses_the_whole_previous_input(self, recorded_prefix):
+        """``prefix_tokens`` counts provider cache reads, not shared content.
+
+        A provider cache miss (TTL lapse, eviction, breakpoint placement) on a
+        round whose input only grew must not replay as brand-new content.
+        """
+        rows = [
+            make_row(round_index=0, input_tokens=256, prefix_tokens=0),
+            make_row(
+                round_index=1,
+                submitted=2.0,
+                responded=3.0,
+                input_tokens=384,
+                prefix_tokens=recorded_prefix,
+            ),
+        ]
+        first, second = synthesize_hash_ids(rows, 64, HashIdMinter())
+        assert second[:4] == first
+        assert second[4:] == [5, 6]
+
+    def test_equal_size_input_fully_reuses_the_previous_chain(self) -> None:
+        """A retried request carries the same input, so it reuses every block."""
+        rows = [
+            make_row(round_index=0, input_tokens=256, prefix_tokens=0),
+            make_row(
+                round_index=1,
+                submitted=2.0,
+                responded=3.0,
+                input_tokens=256,
+                prefix_tokens=0,
+            ),
+        ]
+        first, second = synthesize_hash_ids(rows, 64, HashIdMinter())
+        assert second == first
+
+    @pytest.mark.parametrize(
+        "recorded_prefix",
+        [
+            param(0, id="provider_cache_miss"),
+            param(320, id="recorded_above_compacted_size"),
+        ],
+    )  # fmt: skip
+    def test_growth_after_compaction_reuses_the_compacted_chain(
+        self, recorded_prefix: int
+    ) -> None:
+        """After a compaction, growth continues from the compacted input."""
+        rows = [
+            make_row(round_index=0, input_tokens=640, prefix_tokens=0),
+            make_row(
+                round_index=1,
+                submitted=2.0,
+                responded=3.0,
+                input_tokens=256,
+                prefix_tokens=128,
+            ),
+            make_row(
+                round_index=2,
+                submitted=4.0,
+                responded=5.0,
+                input_tokens=384,
+                prefix_tokens=recorded_prefix,
+            ),
+        ]
+        chains = synthesize_hash_ids(rows, 64, HashIdMinter())
+        assert chains[2][:4] == chains[1]
+        assert len(chains[2]) == 6
+        assert set(chains[2][4:]).isdisjoint(chains[0] + chains[1])
+
+    def test_larger_row_from_another_model_does_not_inherit_the_chain(self) -> None:
+        """An interleaved side call to another model is not a continuation."""
+        rows = [
+            make_row(round_index=0, input_tokens=256, prefix_tokens=0),
+            make_row(
+                round_index=1,
+                submitted=2.0,
+                responded=3.0,
+                input_tokens=384,
+                prefix_tokens=0,
+                model="claude-haiku-4-5",
+            ),
+        ]
+        first, second = synthesize_hash_ids(rows, 64, HashIdMinter())
+        assert set(second).isdisjoint(first)
+
+    def test_larger_row_sent_before_the_previous_output_does_not_inherit_the_chain(
+        self,
+    ) -> None:
+        """An overlapping request to the same model cannot carry the previous output."""
+        rows = [
+            make_row(round_index=0, submitted=0.0, responded=5.0, input_tokens=256),
+            make_row(
+                round_index=1,
+                submitted=2.0,
+                responded=6.0,
+                input_tokens=384,
+                prefix_tokens=0,
+            ),
+        ]
+        first, second = synthesize_hash_ids(rows, 64, HashIdMinter())
+        assert set(second).isdisjoint(first)
+
+    @pytest.mark.parametrize(
+        "recorded_prefix",
+        [
+            param(0, id="provider_cache_miss"),
+            param(256, id="provider_cache_hit"),
+        ],
+    )  # fmt: skip
+    def test_side_call_to_another_model_does_not_break_the_main_chain(
+        self, recorded_prefix: int
+    ) -> None:
+        """main -> side -> main: the second main round reuses the main chain, not the side call's."""
+        rows = [
+            make_row(round_index=0, submitted=0.0, responded=1.0, input_tokens=256),
+            make_row(
+                round_index=1,
+                submitted=2.0,
+                responded=3.0,
+                input_tokens=384,
+                model="claude-haiku-4-5",
+            ),
+            make_row(
+                round_index=2,
+                submitted=4.0,
+                responded=5.0,
+                input_tokens=512,
+                prefix_tokens=recorded_prefix,
+            ),
+        ]
+        main, side, main_again = synthesize_hash_ids(rows, 64, HashIdMinter())
+        assert main_again[:4] == main
+        assert len(main_again) == 8
+        assert set(side).isdisjoint(main + main_again)
+
+    def test_round_after_one_with_no_output_continues_its_chain(self) -> None:
+        """A round interrupted before any output still ends at its submission."""
+        rows = [
+            make_row(round_index=0, submitted=0.0, responded=None, input_tokens=256),
+            make_row(
+                round_index=1,
+                submitted=2.0,
+                responded=3.0,
+                input_tokens=384,
+                prefix_tokens=0,
+            ),
+        ]
+        first, second = synthesize_hash_ids(rows, 64, HashIdMinter())
+        assert second[:4] == first
+
     def test_ids_are_unique_when_nothing_is_reused(self):
         rows = [
-            make_row(round_index=0, input_tokens=128, prefix_tokens=0),
+            make_row(round_index=0, input_tokens=256, prefix_tokens=0),
             make_row(round_index=1, input_tokens=128, prefix_tokens=0),
         ]
         first, second = synthesize_hash_ids(rows, 64, HashIdMinter())
         assert set(first).isdisjoint(second)
 
     def test_compaction_shrinks_the_reused_span(self):
-        """A smaller reported prefix means the agent compacted its context."""
+        """A shrinking input means the agent compacted its context."""
         rows = [
             make_row(round_index=0, input_tokens=640, prefix_tokens=0),
             make_row(round_index=1, input_tokens=704, prefix_tokens=640),

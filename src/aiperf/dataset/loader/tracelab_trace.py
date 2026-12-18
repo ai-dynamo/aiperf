@@ -11,10 +11,10 @@ replay, model mapping, branch / spawn-join linkage and delay capping.
 Two things this loader does that a plain format adapter does not, both because
 the corpus does not record them:
 
-* **Block ids.** TraceLab has no content hashes of any kind. It does record an
-  engine-reported ``prefix_tokens`` / ``newly_append_tokens`` split of every
-  round's input, which is enough to mint per-session virtual block ids that
-  reproduce the recorded prefix-reuse to block granularity. See
+* **Block ids.** TraceLab has no content hashes of any kind. It does record
+  every round's input size and the provider-cache ``prefix_tokens`` /
+  ``newly_append_tokens`` split, which is enough to mint per-session virtual
+  block ids that reproduce in-session prefix reuse to block granularity. See
   :func:`~aiperf.dataset.loader._tracelab_convert.synthesize_hash_ids`.
 * **Subagent nesting.** A subagent round appears in the corpus as its own
   top-level ``session_id`` with no parent link of any kind. The link is
