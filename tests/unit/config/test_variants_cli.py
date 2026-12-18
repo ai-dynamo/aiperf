@@ -240,3 +240,14 @@ def test_unknown_variant_key_rejected() -> None:
     user = _user(variants=["bogus_key=42, isl=128", "isl=2048, osl=256"])
     with pytest.raises(TypeError, match="unknown key"):
         convert_cli_to_aiperf(user)
+
+
+@pytest.mark.parametrize("key", ["api-key-env", "api_key_env"])
+def test_variant_rejects_api_key_env(key: str) -> None:
+    cli = CLIConfig(
+        model_names=["m"],
+        urls=["http://localhost:8000"],
+        sweep_variants=[f"a: {key}=K1", f"b: {key}=K2"],
+    )
+    with pytest.raises(TypeError, match="api-key-env cannot vary per variant"):
+        convert_cli_to_aiperf(cli)
