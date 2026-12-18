@@ -1,0 +1,1 @@
+{"$ref":"#/$defs/GpuTelemetryConfig","description":"GPU telemetry configuration for DCGM metrics collection. Collects GPU metrics (power, utilization, temperature) from DCGM endpoints. Enabled by default. Set enabled: false to disable."}

@@ -1,0 +1,947 @@
+{
+ "schema": "aiperf.console-golden/1",
+ "oracle": "62510dc2b2d86a2d7a07be1a4eacdefb03369f89",
+ "rich": "14.1.0",
+ "scenario": "http_trace",
+ "description": "HttpTraceConsoleExporter.export (aiperf/exporters/http_trace_console_exporter.py), enabled by artifacts.show_trace_timing=true: single 'NVIDIA AIPerf | HTTP Trace Timing' table of HTTP_TRACE_ONLY metrics in display_order.",
+ "document": {
+  "schema": "aiperf.console-document/1",
+  "prints": [
+   {
+    "objects": [
+     {
+      "type": "str",
+      "markup": "\n"
+     }
+    ],
+    "sep": " ",
+    "end": "\n",
+    "style": null,
+    "justify": null,
+    "overflow": null,
+    "no_wrap": null,
+    "emoji": null,
+    "markup": null,
+    "highlight": null,
+    "width": null,
+    "height": null,
+    "crop": true,
+    "soft_wrap": null,
+    "new_line_start": false
+   },
+   {
+    "objects": [
+     {
+      "type": "table",
+      "title": {
+       "type": "str",
+       "markup": "NVIDIA AIPerf | HTTP Trace Timing"
+      },
+      "caption": null,
+      "title_style": null,
+      "caption_style": null,
+      "title_justify": "center",
+      "caption_justify": "center",
+      "box": "HEAVY_HEAD",
+      "safe_box": null,
+      "show_header": true,
+      "show_footer": false,
+      "show_edge": true,
+      "show_lines": false,
+      "leading": 0,
+      "header_style": "table.header",
+      "footer_style": "table.footer",
+      "border_style": null,
+      "style": "none",
+      "row_styles": [],
+      "pad_edge": true,
+      "expand": false,
+      "width": null,
+      "min_width": null,
+      "padding": [
+       0,
+       1,
+       0,
+       1
+      ],
+      "collapse_padding": false,
+      "highlight": false,
+      "columns": [
+       {
+        "header": {
+         "type": "str",
+         "markup": "Metric"
+        },
+        "footer": {
+         "type": "str",
+         "markup": ""
+        },
+        "justify": "right",
+        "vertical": "top",
+        "overflow": "ellipsis",
+        "width": null,
+        "min_width": null,
+        "max_width": null,
+        "ratio": null,
+        "no_wrap": false,
+        "style": "cyan",
+        "header_style": "",
+        "footer_style": "",
+        "highlight": false
+       },
+       {
+        "header": {
+         "type": "str",
+         "markup": "avg"
+        },
+        "footer": {
+         "type": "str",
+         "markup": ""
+        },
+        "justify": "right",
+        "vertical": "top",
+        "overflow": "ellipsis",
+        "width": null,
+        "min_width": null,
+        "max_width": null,
+        "ratio": null,
+        "no_wrap": false,
+        "style": "green",
+        "header_style": "",
+        "footer_style": "",
+        "highlight": false
+       },
+       {
+        "header": {
+         "type": "str",
+         "markup": "min"
+        },
+        "footer": {
+         "type": "str",
+         "markup": ""
+        },
+        "justify": "right",
+        "vertical": "top",
+        "overflow": "ellipsis",
+        "width": null,
+        "min_width": null,
+        "max_width": null,
+        "ratio": null,
+        "no_wrap": false,
+        "style": "green",
+        "header_style": "",
+        "footer_style": "",
+        "highlight": false
+       },
+       {
+        "header": {
+         "type": "str",
+         "markup": "max"
+        },
+        "footer": {
+         "type": "str",
+         "markup": ""
+        },
+        "justify": "right",
+        "vertical": "top",
+        "overflow": "ellipsis",
+        "width": null,
+        "min_width": null,
+        "max_width": null,
+        "ratio": null,
+        "no_wrap": false,
+        "style": "green",
+        "header_style": "",
+        "footer_style": "",
+        "highlight": false
+       },
+       {
+        "header": {
+         "type": "str",
+         "markup": "p99"
+        },
+        "footer": {
+         "type": "str",
+         "markup": ""
+        },
+        "justify": "right",
+        "vertical": "top",
+        "overflow": "ellipsis",
+        "width": null,
+        "min_width": null,
+        "max_width": null,
+        "ratio": null,
+        "no_wrap": false,
+        "style": "green",
+        "header_style": "",
+        "footer_style": "",
+        "highlight": false
+       },
+       {
+        "header": {
+         "type": "str",
+         "markup": "p90"
+        },
+        "footer": {
+         "type": "str",
+         "markup": ""
+        },
+        "justify": "right",
+        "vertical": "top",
+        "overflow": "ellipsis",
+        "width": null,
+        "min_width": null,
+        "max_width": null,
+        "ratio": null,
+        "no_wrap": false,
+        "style": "green",
+        "header_style": "",
+        "footer_style": "",
+        "highlight": false
+       },
+       {
+        "header": {
+         "type": "str",
+         "markup": "p50"
+        },
+        "footer": {
+         "type": "str",
+         "markup": ""
+        },
+        "justify": "right",
+        "vertical": "top",
+        "overflow": "ellipsis",
+        "width": null,
+        "min_width": null,
+        "max_width": null,
+        "ratio": null,
+        "no_wrap": false,
+        "style": "green",
+        "header_style": "",
+        "footer_style": "",
+        "highlight": false
+       },
+       {
+        "header": {
+         "type": "str",
+         "markup": "std"
+        },
+        "footer": {
+         "type": "str",
+         "markup": ""
+        },
+        "justify": "right",
+        "vertical": "top",
+        "overflow": "ellipsis",
+        "width": null,
+        "min_width": null,
+        "max_width": null,
+        "ratio": null,
+        "no_wrap": false,
+        "style": "green",
+        "header_style": "",
+        "footer_style": "",
+        "highlight": false
+       }
+      ],
+      "rows": [
+       {
+        "cells": [
+         {
+          "type": "str",
+          "markup": "HTTP Blocked (ms)"
+         },
+         {
+          "type": "str",
+          "markup": "0.12"
+         },
+         {
+          "type": "str",
+          "markup": "0.06"
+         },
+         {
+          "type": "str",
+          "markup": "0.36"
+         },
+         {
+          "type": "str",
+          "markup": "0.35"
+         },
+         {
+          "type": "str",
+          "markup": "0.24"
+         },
+         {
+          "type": "str",
+          "markup": "0.12"
+         },
+         {
+          "type": "str",
+          "markup": "0.03"
+         }
+        ],
+        "style": null,
+        "end_section": false
+       },
+       {
+        "cells": [
+         {
+          "type": "str",
+          "markup": "HTTP DNS Lookup (ms)"
+         },
+         {
+          "type": "str",
+          "markup": "0.05"
+         },
+         {
+          "type": "str",
+          "markup": "0.03"
+         },
+         {
+          "type": "str",
+          "markup": "0.15"
+         },
+         {
+          "type": "str",
+          "markup": "0.14"
+         },
+         {
+          "type": "str",
+          "markup": "0.10"
+         },
+         {
+          "type": "str",
+          "markup": "0.05"
+         },
+         {
+          "type": "str",
+          "markup": "0.01"
+         }
+        ],
+        "style": null,
+        "end_section": false
+       },
+       {
+        "cells": [
+         {
+          "type": "str",
+          "markup": "HTTP Connecting (ms)"
+         },
+         {
+          "type": "str",
+          "markup": "0.31"
+         },
+         {
+          "type": "str",
+          "markup": "0.15"
+         },
+         {
+          "type": "str",
+          "markup": "0.93"
+         },
+         {
+          "type": "str",
+          "markup": "0.90"
+         },
+         {
+          "type": "str",
+          "markup": "0.62"
+         },
+         {
+          "type": "str",
+          "markup": "0.31"
+         },
+         {
+          "type": "str",
+          "markup": "0.08"
+         }
+        ],
+        "style": null,
+        "end_section": false
+       },
+       {
+        "cells": [
+         {
+          "type": "str",
+          "markup": "HTTP Sending (ms)"
+         },
+         {
+          "type": "str",
+          "markup": "0.02"
+         },
+         {
+          "type": "str",
+          "markup": "0.01"
+         },
+         {
+          "type": "str",
+          "markup": "0.06"
+         },
+         {
+          "type": "str",
+          "markup": "0.06"
+         },
+         {
+          "type": "str",
+          "markup": "0.04"
+         },
+         {
+          "type": "str",
+          "markup": "0.02"
+         },
+         {
+          "type": "str",
+          "markup": "0.01"
+         }
+        ],
+        "style": null,
+        "end_section": false
+       },
+       {
+        "cells": [
+         {
+          "type": "str",
+          "markup": "HTTP Waiting (TTFB) (ms)"
+         },
+         {
+          "type": "str",
+          "markup": "41.50"
+         },
+         {
+          "type": "str",
+          "markup": "20.75"
+         },
+         {
+          "type": "str",
+          "markup": "124.50"
+         },
+         {
+          "type": "str",
+          "markup": "120.35"
+         },
+         {
+          "type": "str",
+          "markup": "83.00"
+         },
+         {
+          "type": "str",
+          "markup": "41.50"
+         },
+         {
+          "type": "str",
+          "markup": "10.38"
+         }
+        ],
+        "style": null,
+        "end_section": false
+       },
+       {
+        "cells": [
+         {
+          "type": "str",
+          "markup": "HTTP Receiving (ms)"
+         },
+         {
+          "type": "str",
+          "markup": "2,301.00"
+         },
+         {
+          "type": "str",
+          "markup": "1,150.50"
+         },
+         {
+          "type": "str",
+          "markup": "6,903.00"
+         },
+         {
+          "type": "str",
+          "markup": "6,672.90"
+         },
+         {
+          "type": "str",
+          "markup": "4,602.00"
+         },
+         {
+          "type": "str",
+          "markup": "2,301.00"
+         },
+         {
+          "type": "str",
+          "markup": "575.25"
+         }
+        ],
+        "style": null,
+        "end_section": false
+       },
+       {
+        "cells": [
+         {
+          "type": "str",
+          "markup": "HTTP Connection Reused (ratio)"
+         },
+         {
+          "type": "str",
+          "markup": "0.98"
+         },
+         {
+          "type": "str",
+          "markup": "0.49"
+         },
+         {
+          "type": "str",
+          "markup": "2.94"
+         },
+         {
+          "type": "str",
+          "markup": "2.84"
+         },
+         {
+          "type": "str",
+          "markup": "1.96"
+         },
+         {
+          "type": "str",
+          "markup": "0.98"
+         },
+         {
+          "type": "str",
+          "markup": "0.24"
+         }
+        ],
+        "style": null,
+        "end_section": false
+       },
+       {
+        "cells": [
+         {
+          "type": "str",
+          "markup": "HTTP Data Sent (KB)"
+         },
+         {
+          "type": "str",
+          "markup": "2.25"
+         },
+         {
+          "type": "str",
+          "markup": "1.12"
+         },
+         {
+          "type": "str",
+          "markup": "6.75"
+         },
+         {
+          "type": "str",
+          "markup": "6.52"
+         },
+         {
+          "type": "str",
+          "markup": "4.50"
+         },
+         {
+          "type": "str",
+          "markup": "2.25"
+         },
+         {
+          "type": "str",
+          "markup": "0.56"
+         }
+        ],
+        "style": null,
+        "end_section": false
+       },
+       {
+        "cells": [
+         {
+          "type": "str",
+          "markup": "HTTP Chunks Sent (count)"
+         },
+         {
+          "type": "str",
+          "markup": "1.00"
+         },
+         {
+          "type": "str",
+          "markup": "0.50"
+         },
+         {
+          "type": "str",
+          "markup": "3.00"
+         },
+         {
+          "type": "str",
+          "markup": "2.90"
+         },
+         {
+          "type": "str",
+          "markup": "2.00"
+         },
+         {
+          "type": "str",
+          "markup": "1.00"
+         },
+         {
+          "type": "str",
+          "markup": "0.25"
+         }
+        ],
+        "style": null,
+        "end_section": false
+       },
+       {
+        "cells": [
+         {
+          "type": "str",
+          "markup": "HTTP Data Received (KB)"
+         },
+         {
+          "type": "str",
+          "markup": "37.50"
+         },
+         {
+          "type": "str",
+          "markup": "18.75"
+         },
+         {
+          "type": "str",
+          "markup": "112.50"
+         },
+         {
+          "type": "str",
+          "markup": "108.75"
+         },
+         {
+          "type": "str",
+          "markup": "75.00"
+         },
+         {
+          "type": "str",
+          "markup": "37.50"
+         },
+         {
+          "type": "str",
+          "markup": "9.38"
+         }
+        ],
+        "style": null,
+        "end_section": false
+       },
+       {
+        "cells": [
+         {
+          "type": "str",
+          "markup": "HTTP Chunks Received (count)"
+         },
+         {
+          "type": "str",
+          "markup": "257.00"
+         },
+         {
+          "type": "str",
+          "markup": "128.50"
+         },
+         {
+          "type": "str",
+          "markup": "771.00"
+         },
+         {
+          "type": "str",
+          "markup": "745.30"
+         },
+         {
+          "type": "str",
+          "markup": "514.00"
+         },
+         {
+          "type": "str",
+          "markup": "257.00"
+         },
+         {
+          "type": "str",
+          "markup": "64.25"
+         }
+        ],
+        "style": null,
+        "end_section": false
+       },
+       {
+        "cells": [
+         {
+          "type": "str",
+          "markup": "HTTP Connection Overhead (ms)"
+         },
+         {
+          "type": "str",
+          "markup": "0.48"
+         },
+         {
+          "type": "str",
+          "markup": "0.24"
+         },
+         {
+          "type": "str",
+          "markup": "1.44"
+         },
+         {
+          "type": "str",
+          "markup": "1.39"
+         },
+         {
+          "type": "str",
+          "markup": "0.96"
+         },
+         {
+          "type": "str",
+          "markup": "0.48"
+         },
+         {
+          "type": "str",
+          "markup": "0.12"
+         }
+        ],
+        "style": null,
+        "end_section": false
+       },
+       {
+        "cells": [
+         {
+          "type": "str",
+          "markup": "HTTP Duration (excl. conn) (ms)"
+         },
+         {
+          "type": "str",
+          "markup": "2,342.50"
+         },
+         {
+          "type": "str",
+          "markup": "1,171.25"
+         },
+         {
+          "type": "str",
+          "markup": "7,027.50"
+         },
+         {
+          "type": "str",
+          "markup": "6,793.25"
+         },
+         {
+          "type": "str",
+          "markup": "4,685.00"
+         },
+         {
+          "type": "str",
+          "markup": "2,342.50"
+         },
+         {
+          "type": "str",
+          "markup": "585.62"
+         }
+        ],
+        "style": null,
+        "end_section": false
+       },
+       {
+        "cells": [
+         {
+          "type": "str",
+          "markup": "HTTP Total Time (ms)"
+         },
+         {
+          "type": "str",
+          "markup": "2,343.00"
+         },
+         {
+          "type": "str",
+          "markup": "1,171.50"
+         },
+         {
+          "type": "str",
+          "markup": "7,029.00"
+         },
+         {
+          "type": "str",
+          "markup": "6,794.70"
+         },
+         {
+          "type": "str",
+          "markup": "4,686.00"
+         },
+         {
+          "type": "str",
+          "markup": "2,343.00"
+         },
+         {
+          "type": "str",
+          "markup": "585.75"
+         }
+        ],
+        "style": null,
+        "end_section": false
+       }
+      ]
+     }
+    ],
+    "sep": " ",
+    "end": "\n",
+    "style": null,
+    "justify": null,
+    "overflow": null,
+    "no_wrap": null,
+    "emoji": null,
+    "markup": null,
+    "highlight": null,
+    "width": null,
+    "height": null,
+    "crop": true,
+    "soft_wrap": null,
+    "new_line_start": false
+   }
+  ]
+ },
+ "renders": [
+  {
+   "width": 100,
+   "mode": "ansi",
+   "console": {
+    "force_terminal": true,
+    "width": 100,
+    "_environ": {
+     "TERM": "xterm",
+     "COLUMNS": "100"
+    }
+   },
+   "color_system": "standard",
+   "output": "\n\n\u001b[3m                                 NVIDIA AIPerf | HTTP Trace Timing                                  \u001b[0m\n┏━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━┓\n┃\u001b[1m \u001b[0m\u001b[1m               Metric\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m     avg\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m     min\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m     max\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m     p99\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m     p90\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m     p50\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m   std\u001b[0m\u001b[1m \u001b[0m┃\n┡━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━┩\n│\u001b[36m \u001b[0m\u001b[36m    HTTP Blocked (ms)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.12\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.06\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.36\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.35\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.24\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.12\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  0.03\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m HTTP DNS Lookup (ms)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.05\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.03\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.15\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.14\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.10\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.05\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  0.01\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m HTTP Connecting (ms)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.31\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.15\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.93\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.90\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.62\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.31\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  0.08\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m    HTTP Sending (ms)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.02\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.01\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.06\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.06\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.04\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.02\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  0.01\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m  HTTP Waiting (TTFB)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   41.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   20.75\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  124.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  120.35\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   83.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   41.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m 10.38\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m                 (ms)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m        \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m  HTTP Receiving (ms)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m2,301.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m1,150.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m6,903.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m6,672.90\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m4,602.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m2,301.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m575.25\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m      HTTP Connection\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.98\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.49\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    2.94\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    2.84\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    1.96\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.98\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  0.24\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m       Reused (ratio)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m        \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m  HTTP Data Sent (KB)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    2.25\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    1.12\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    6.75\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    6.52\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    4.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    2.25\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  0.56\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m     HTTP Chunks Sent\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    1.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    3.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    2.90\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    2.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    1.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  0.25\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m              (count)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m        \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m   HTTP Data Received\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   37.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   18.75\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  112.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  108.75\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   75.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   37.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  9.38\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m                 (KB)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m        \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m HTTP Chunks Received\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  257.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  128.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  771.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  745.30\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  514.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  257.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m 64.25\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m              (count)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m        \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m      HTTP Connection\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.48\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.24\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    1.44\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    1.39\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.96\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.48\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  0.12\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m        Overhead (ms)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m        \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m HTTP Duration (excl.\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m2,342.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m1,171.25\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m7,027.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m6,793.25\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m4,685.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m2,342.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m585.62\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m           conn) (ms)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m        \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m HTTP Total Time (ms)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m2,343.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m1,171.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m7,029.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m6,794.70\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m4,686.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m2,343.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m585.75\u001b[0m\u001b[32m \u001b[0m│\n└───────────────────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴────────┘\n"
+  },
+  {
+   "width": 120,
+   "mode": "ansi",
+   "console": {
+    "force_terminal": true,
+    "width": 120,
+    "_environ": {
+     "TERM": "xterm",
+     "COLUMNS": "120"
+    }
+   },
+   "color_system": "standard",
+   "output": "\n\n\u001b[3m                                      NVIDIA AIPerf | HTTP Trace Timing                                       \u001b[0m\n┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━┓\n┃\u001b[1m \u001b[0m\u001b[1m                         Metric\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m     avg\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m     min\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m     max\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m     p99\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m     p90\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m     p50\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m   std\u001b[0m\u001b[1m \u001b[0m┃\n┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━┩\n│\u001b[36m \u001b[0m\u001b[36m              HTTP Blocked (ms)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.12\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.06\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.36\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.35\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.24\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.12\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  0.03\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m           HTTP DNS Lookup (ms)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.05\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.03\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.15\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.14\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.10\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.05\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  0.01\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m           HTTP Connecting (ms)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.31\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.15\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.93\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.90\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.62\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.31\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  0.08\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m              HTTP Sending (ms)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.02\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.01\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.06\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.06\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.04\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.02\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  0.01\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m       HTTP Waiting (TTFB) (ms)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   41.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   20.75\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  124.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  120.35\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   83.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   41.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m 10.38\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m            HTTP Receiving (ms)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m2,301.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m1,150.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m6,903.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m6,672.90\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m4,602.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m2,301.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m575.25\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m HTTP Connection Reused (ratio)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.98\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.49\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    2.94\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    2.84\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    1.96\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.98\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  0.24\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m            HTTP Data Sent (KB)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    2.25\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    1.12\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    6.75\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    6.52\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    4.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    2.25\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  0.56\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m       HTTP Chunks Sent (count)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    1.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    3.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    2.90\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    2.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    1.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  0.25\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m        HTTP Data Received (KB)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   37.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   18.75\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  112.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  108.75\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   75.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   37.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  9.38\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m   HTTP Chunks Received (count)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  257.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  128.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  771.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  745.30\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  514.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  257.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m 64.25\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m  HTTP Connection Overhead (ms)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.48\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.24\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    1.44\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    1.39\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.96\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.48\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  0.12\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36mHTTP Duration (excl. conn) (ms)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m2,342.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m1,171.25\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m7,027.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m6,793.25\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m4,685.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m2,342.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m585.62\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m           HTTP Total Time (ms)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m2,343.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m1,171.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m7,029.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m6,794.70\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m4,686.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m2,343.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m585.75\u001b[0m\u001b[32m \u001b[0m│\n└─────────────────────────────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴────────┘\n"
+  },
+  {
+   "width": 160,
+   "mode": "ansi",
+   "console": {
+    "force_terminal": true,
+    "width": 160,
+    "_environ": {
+     "TERM": "xterm",
+     "COLUMNS": "160"
+    }
+   },
+   "color_system": "standard",
+   "output": "\n\n\u001b[3m                                      NVIDIA AIPerf | HTTP Trace Timing                                       \u001b[0m\n┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━┓\n┃\u001b[1m \u001b[0m\u001b[1m                         Metric\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m     avg\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m     min\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m     max\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m     p99\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m     p90\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m     p50\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m   std\u001b[0m\u001b[1m \u001b[0m┃\n┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━┩\n│\u001b[36m \u001b[0m\u001b[36m              HTTP Blocked (ms)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.12\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.06\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.36\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.35\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.24\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.12\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  0.03\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m           HTTP DNS Lookup (ms)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.05\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.03\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.15\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.14\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.10\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.05\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  0.01\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m           HTTP Connecting (ms)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.31\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.15\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.93\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.90\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.62\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.31\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  0.08\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m              HTTP Sending (ms)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.02\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.01\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.06\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.06\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.04\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.02\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  0.01\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m       HTTP Waiting (TTFB) (ms)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   41.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   20.75\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  124.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  120.35\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   83.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   41.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m 10.38\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m            HTTP Receiving (ms)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m2,301.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m1,150.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m6,903.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m6,672.90\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m4,602.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m2,301.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m575.25\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m HTTP Connection Reused (ratio)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.98\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.49\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    2.94\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    2.84\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    1.96\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.98\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  0.24\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m            HTTP Data Sent (KB)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    2.25\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    1.12\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    6.75\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    6.52\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    4.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    2.25\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  0.56\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m       HTTP Chunks Sent (count)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    1.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    3.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    2.90\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    2.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    1.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  0.25\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m        HTTP Data Received (KB)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   37.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   18.75\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  112.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  108.75\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   75.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   37.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  9.38\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m   HTTP Chunks Received (count)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  257.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  128.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  771.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  745.30\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  514.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  257.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m 64.25\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m  HTTP Connection Overhead (ms)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.48\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.24\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    1.44\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    1.39\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.96\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.48\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  0.12\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36mHTTP Duration (excl. conn) (ms)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m2,342.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m1,171.25\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m7,027.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m6,793.25\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m4,685.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m2,342.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m585.62\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m           HTTP Total Time (ms)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m2,343.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m1,171.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m7,029.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m6,794.70\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m4,686.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m2,343.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m585.75\u001b[0m\u001b[32m \u001b[0m│\n└─────────────────────────────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴────────┘\n"
+  },
+  {
+   "width": 200,
+   "mode": "ansi",
+   "console": {
+    "force_terminal": true,
+    "width": 200,
+    "_environ": {
+     "TERM": "xterm",
+     "COLUMNS": "200"
+    }
+   },
+   "color_system": "standard",
+   "output": "\n\n\u001b[3m                                      NVIDIA AIPerf | HTTP Trace Timing                                       \u001b[0m\n┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━┓\n┃\u001b[1m \u001b[0m\u001b[1m                         Metric\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m     avg\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m     min\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m     max\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m     p99\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m     p90\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m     p50\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m   std\u001b[0m\u001b[1m \u001b[0m┃\n┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━┩\n│\u001b[36m \u001b[0m\u001b[36m              HTTP Blocked (ms)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.12\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.06\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.36\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.35\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.24\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.12\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  0.03\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m           HTTP DNS Lookup (ms)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.05\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.03\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.15\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.14\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.10\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.05\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  0.01\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m           HTTP Connecting (ms)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.31\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.15\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.93\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.90\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.62\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.31\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  0.08\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m              HTTP Sending (ms)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.02\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.01\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.06\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.06\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.04\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.02\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  0.01\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m       HTTP Waiting (TTFB) (ms)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   41.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   20.75\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  124.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  120.35\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   83.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   41.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m 10.38\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m            HTTP Receiving (ms)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m2,301.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m1,150.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m6,903.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m6,672.90\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m4,602.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m2,301.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m575.25\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m HTTP Connection Reused (ratio)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.98\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.49\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    2.94\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    2.84\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    1.96\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.98\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  0.24\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m            HTTP Data Sent (KB)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    2.25\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    1.12\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    6.75\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    6.52\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    4.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    2.25\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  0.56\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m       HTTP Chunks Sent (count)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    1.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    3.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    2.90\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    2.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    1.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  0.25\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m        HTTP Data Received (KB)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   37.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   18.75\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  112.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  108.75\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   75.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   37.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  9.38\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m   HTTP Chunks Received (count)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  257.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  128.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  771.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  745.30\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  514.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  257.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m 64.25\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m  HTTP Connection Overhead (ms)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.48\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.24\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    1.44\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    1.39\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.96\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.48\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  0.12\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36mHTTP Duration (excl. conn) (ms)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m2,342.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m1,171.25\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m7,027.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m6,793.25\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m4,685.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m2,342.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m585.62\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m           HTTP Total Time (ms)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m2,343.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m1,171.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m7,029.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m6,794.70\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m4,686.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m2,343.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m585.75\u001b[0m\u001b[32m \u001b[0m│\n└─────────────────────────────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴────────┘\n"
+  },
+  {
+   "width": 240,
+   "mode": "ansi",
+   "console": {
+    "force_terminal": true,
+    "width": 240,
+    "_environ": {
+     "TERM": "xterm",
+     "COLUMNS": "240"
+    }
+   },
+   "color_system": "standard",
+   "output": "\n\n\u001b[3m                                      NVIDIA AIPerf | HTTP Trace Timing                                       \u001b[0m\n┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━┓\n┃\u001b[1m \u001b[0m\u001b[1m                         Metric\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m     avg\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m     min\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m     max\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m     p99\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m     p90\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m     p50\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m   std\u001b[0m\u001b[1m \u001b[0m┃\n┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━┩\n│\u001b[36m \u001b[0m\u001b[36m              HTTP Blocked (ms)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.12\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.06\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.36\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.35\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.24\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.12\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  0.03\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m           HTTP DNS Lookup (ms)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.05\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.03\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.15\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.14\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.10\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.05\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  0.01\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m           HTTP Connecting (ms)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.31\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.15\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.93\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.90\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.62\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.31\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  0.08\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m              HTTP Sending (ms)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.02\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.01\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.06\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.06\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.04\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.02\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  0.01\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m       HTTP Waiting (TTFB) (ms)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   41.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   20.75\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  124.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  120.35\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   83.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   41.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m 10.38\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m            HTTP Receiving (ms)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m2,301.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m1,150.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m6,903.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m6,672.90\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m4,602.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m2,301.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m575.25\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m HTTP Connection Reused (ratio)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.98\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.49\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    2.94\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    2.84\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    1.96\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.98\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  0.24\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m            HTTP Data Sent (KB)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    2.25\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    1.12\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    6.75\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    6.52\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    4.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    2.25\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  0.56\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m       HTTP Chunks Sent (count)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    1.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    3.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    2.90\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    2.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    1.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  0.25\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m        HTTP Data Received (KB)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   37.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   18.75\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  112.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  108.75\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   75.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   37.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  9.38\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m   HTTP Chunks Received (count)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  257.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  128.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  771.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  745.30\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  514.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  257.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m 64.25\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m  HTTP Connection Overhead (ms)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.48\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.24\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    1.44\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    1.39\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.96\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.48\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  0.12\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36mHTTP Duration (excl. conn) (ms)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m2,342.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m1,171.25\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m7,027.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m6,793.25\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m4,685.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m2,342.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m585.62\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m           HTTP Total Time (ms)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m2,343.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m1,171.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m7,029.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m6,794.70\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m4,686.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m2,343.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m585.75\u001b[0m\u001b[32m \u001b[0m│\n└─────────────────────────────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴────────┘\n"
+  },
+  {
+   "width": 100,
+   "mode": "plain",
+   "console": {
+    "record": true,
+    "force_terminal": true,
+    "width": 100,
+    "_environ": {
+     "TERM": "xterm",
+     "COLUMNS": "100"
+    }
+   },
+   "color_system": "standard",
+   "output": "\n\n                                 NVIDIA AIPerf | HTTP Trace Timing                                  \n┏━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━┓\n┃                Metric ┃      avg ┃      min ┃      max ┃      p99 ┃      p90 ┃      p50 ┃    std ┃\n┡━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━┩\n│     HTTP Blocked (ms) │     0.12 │     0.06 │     0.36 │     0.35 │     0.24 │     0.12 │   0.03 │\n│  HTTP DNS Lookup (ms) │     0.05 │     0.03 │     0.15 │     0.14 │     0.10 │     0.05 │   0.01 │\n│  HTTP Connecting (ms) │     0.31 │     0.15 │     0.93 │     0.90 │     0.62 │     0.31 │   0.08 │\n│     HTTP Sending (ms) │     0.02 │     0.01 │     0.06 │     0.06 │     0.04 │     0.02 │   0.01 │\n│   HTTP Waiting (TTFB) │    41.50 │    20.75 │   124.50 │   120.35 │    83.00 │    41.50 │  10.38 │\n│                  (ms) │          │          │          │          │          │          │        │\n│   HTTP Receiving (ms) │ 2,301.00 │ 1,150.50 │ 6,903.00 │ 6,672.90 │ 4,602.00 │ 2,301.00 │ 575.25 │\n│       HTTP Connection │     0.98 │     0.49 │     2.94 │     2.84 │     1.96 │     0.98 │   0.24 │\n│        Reused (ratio) │          │          │          │          │          │          │        │\n│   HTTP Data Sent (KB) │     2.25 │     1.12 │     6.75 │     6.52 │     4.50 │     2.25 │   0.56 │\n│      HTTP Chunks Sent │     1.00 │     0.50 │     3.00 │     2.90 │     2.00 │     1.00 │   0.25 │\n│               (count) │          │          │          │          │          │          │        │\n│    HTTP Data Received │    37.50 │    18.75 │   112.50 │   108.75 │    75.00 │    37.50 │   9.38 │\n│                  (KB) │          │          │          │          │          │          │        │\n│  HTTP Chunks Received │   257.00 │   128.50 │   771.00 │   745.30 │   514.00 │   257.00 │  64.25 │\n│               (count) │          │          │          │          │          │          │        │\n│       HTTP Connection │     0.48 │     0.24 │     1.44 │     1.39 │     0.96 │     0.48 │   0.12 │\n│         Overhead (ms) │          │          │          │          │          │          │        │\n│  HTTP Duration (excl. │ 2,342.50 │ 1,171.25 │ 7,027.50 │ 6,793.25 │ 4,685.00 │ 2,342.50 │ 585.62 │\n│            conn) (ms) │          │          │          │          │          │          │        │\n│  HTTP Total Time (ms) │ 2,343.00 │ 1,171.50 │ 7,029.00 │ 6,794.70 │ 4,686.00 │ 2,343.00 │ 585.75 │\n└───────────────────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴────────┘\n"
+  },
+  {
+   "width": 120,
+   "mode": "plain",
+   "console": {
+    "record": true,
+    "force_terminal": true,
+    "width": 120,
+    "_environ": {
+     "TERM": "xterm",
+     "COLUMNS": "120"
+    }
+   },
+   "color_system": "standard",
+   "output": "\n\n                                      NVIDIA AIPerf | HTTP Trace Timing                                       \n┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━┓\n┃                          Metric ┃      avg ┃      min ┃      max ┃      p99 ┃      p90 ┃      p50 ┃    std ┃\n┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━┩\n│               HTTP Blocked (ms) │     0.12 │     0.06 │     0.36 │     0.35 │     0.24 │     0.12 │   0.03 │\n│            HTTP DNS Lookup (ms) │     0.05 │     0.03 │     0.15 │     0.14 │     0.10 │     0.05 │   0.01 │\n│            HTTP Connecting (ms) │     0.31 │     0.15 │     0.93 │     0.90 │     0.62 │     0.31 │   0.08 │\n│               HTTP Sending (ms) │     0.02 │     0.01 │     0.06 │     0.06 │     0.04 │     0.02 │   0.01 │\n│        HTTP Waiting (TTFB) (ms) │    41.50 │    20.75 │   124.50 │   120.35 │    83.00 │    41.50 │  10.38 │\n│             HTTP Receiving (ms) │ 2,301.00 │ 1,150.50 │ 6,903.00 │ 6,672.90 │ 4,602.00 │ 2,301.00 │ 575.25 │\n│  HTTP Connection Reused (ratio) │     0.98 │     0.49 │     2.94 │     2.84 │     1.96 │     0.98 │   0.24 │\n│             HTTP Data Sent (KB) │     2.25 │     1.12 │     6.75 │     6.52 │     4.50 │     2.25 │   0.56 │\n│        HTTP Chunks Sent (count) │     1.00 │     0.50 │     3.00 │     2.90 │     2.00 │     1.00 │   0.25 │\n│         HTTP Data Received (KB) │    37.50 │    18.75 │   112.50 │   108.75 │    75.00 │    37.50 │   9.38 │\n│    HTTP Chunks Received (count) │   257.00 │   128.50 │   771.00 │   745.30 │   514.00 │   257.00 │  64.25 │\n│   HTTP Connection Overhead (ms) │     0.48 │     0.24 │     1.44 │     1.39 │     0.96 │     0.48 │   0.12 │\n│ HTTP Duration (excl. conn) (ms) │ 2,342.50 │ 1,171.25 │ 7,027.50 │ 6,793.25 │ 4,685.00 │ 2,342.50 │ 585.62 │\n│            HTTP Total Time (ms) │ 2,343.00 │ 1,171.50 │ 7,029.00 │ 6,794.70 │ 4,686.00 │ 2,343.00 │ 585.75 │\n└─────────────────────────────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴────────┘\n"
+  },
+  {
+   "width": 160,
+   "mode": "plain",
+   "console": {
+    "record": true,
+    "force_terminal": true,
+    "width": 160,
+    "_environ": {
+     "TERM": "xterm",
+     "COLUMNS": "160"
+    }
+   },
+   "color_system": "standard",
+   "output": "\n\n                                      NVIDIA AIPerf | HTTP Trace Timing                                       \n┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━┓\n┃                          Metric ┃      avg ┃      min ┃      max ┃      p99 ┃      p90 ┃      p50 ┃    std ┃\n┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━┩\n│               HTTP Blocked (ms) │     0.12 │     0.06 │     0.36 │     0.35 │     0.24 │     0.12 │   0.03 │\n│            HTTP DNS Lookup (ms) │     0.05 │     0.03 │     0.15 │     0.14 │     0.10 │     0.05 │   0.01 │\n│            HTTP Connecting (ms) │     0.31 │     0.15 │     0.93 │     0.90 │     0.62 │     0.31 │   0.08 │\n│               HTTP Sending (ms) │     0.02 │     0.01 │     0.06 │     0.06 │     0.04 │     0.02 │   0.01 │\n│        HTTP Waiting (TTFB) (ms) │    41.50 │    20.75 │   124.50 │   120.35 │    83.00 │    41.50 │  10.38 │\n│             HTTP Receiving (ms) │ 2,301.00 │ 1,150.50 │ 6,903.00 │ 6,672.90 │ 4,602.00 │ 2,301.00 │ 575.25 │\n│  HTTP Connection Reused (ratio) │     0.98 │     0.49 │     2.94 │     2.84 │     1.96 │     0.98 │   0.24 │\n│             HTTP Data Sent (KB) │     2.25 │     1.12 │     6.75 │     6.52 │     4.50 │     2.25 │   0.56 │\n│        HTTP Chunks Sent (count) │     1.00 │     0.50 │     3.00 │     2.90 │     2.00 │     1.00 │   0.25 │\n│         HTTP Data Received (KB) │    37.50 │    18.75 │   112.50 │   108.75 │    75.00 │    37.50 │   9.38 │\n│    HTTP Chunks Received (count) │   257.00 │   128.50 │   771.00 │   745.30 │   514.00 │   257.00 │  64.25 │\n│   HTTP Connection Overhead (ms) │     0.48 │     0.24 │     1.44 │     1.39 │     0.96 │     0.48 │   0.12 │\n│ HTTP Duration (excl. conn) (ms) │ 2,342.50 │ 1,171.25 │ 7,027.50 │ 6,793.25 │ 4,685.00 │ 2,342.50 │ 585.62 │\n│            HTTP Total Time (ms) │ 2,343.00 │ 1,171.50 │ 7,029.00 │ 6,794.70 │ 4,686.00 │ 2,343.00 │ 585.75 │\n└─────────────────────────────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴────────┘\n"
+  },
+  {
+   "width": 200,
+   "mode": "plain",
+   "console": {
+    "record": true,
+    "force_terminal": true,
+    "width": 200,
+    "_environ": {
+     "TERM": "xterm",
+     "COLUMNS": "200"
+    }
+   },
+   "color_system": "standard",
+   "output": "\n\n                                      NVIDIA AIPerf | HTTP Trace Timing                                       \n┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━┓\n┃                          Metric ┃      avg ┃      min ┃      max ┃      p99 ┃      p90 ┃      p50 ┃    std ┃\n┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━┩\n│               HTTP Blocked (ms) │     0.12 │     0.06 │     0.36 │     0.35 │     0.24 │     0.12 │   0.03 │\n│            HTTP DNS Lookup (ms) │     0.05 │     0.03 │     0.15 │     0.14 │     0.10 │     0.05 │   0.01 │\n│            HTTP Connecting (ms) │     0.31 │     0.15 │     0.93 │     0.90 │     0.62 │     0.31 │   0.08 │\n│               HTTP Sending (ms) │     0.02 │     0.01 │     0.06 │     0.06 │     0.04 │     0.02 │   0.01 │\n│        HTTP Waiting (TTFB) (ms) │    41.50 │    20.75 │   124.50 │   120.35 │    83.00 │    41.50 │  10.38 │\n│             HTTP Receiving (ms) │ 2,301.00 │ 1,150.50 │ 6,903.00 │ 6,672.90 │ 4,602.00 │ 2,301.00 │ 575.25 │\n│  HTTP Connection Reused (ratio) │     0.98 │     0.49 │     2.94 │     2.84 │     1.96 │     0.98 │   0.24 │\n│             HTTP Data Sent (KB) │     2.25 │     1.12 │     6.75 │     6.52 │     4.50 │     2.25 │   0.56 │\n│        HTTP Chunks Sent (count) │     1.00 │     0.50 │     3.00 │     2.90 │     2.00 │     1.00 │   0.25 │\n│         HTTP Data Received (KB) │    37.50 │    18.75 │   112.50 │   108.75 │    75.00 │    37.50 │   9.38 │\n│    HTTP Chunks Received (count) │   257.00 │   128.50 │   771.00 │   745.30 │   514.00 │   257.00 │  64.25 │\n│   HTTP Connection Overhead (ms) │     0.48 │     0.24 │     1.44 │     1.39 │     0.96 │     0.48 │   0.12 │\n│ HTTP Duration (excl. conn) (ms) │ 2,342.50 │ 1,171.25 │ 7,027.50 │ 6,793.25 │ 4,685.00 │ 2,342.50 │ 585.62 │\n│            HTTP Total Time (ms) │ 2,343.00 │ 1,171.50 │ 7,029.00 │ 6,794.70 │ 4,686.00 │ 2,343.00 │ 585.75 │\n└─────────────────────────────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴────────┘\n"
+  },
+  {
+   "width": 240,
+   "mode": "plain",
+   "console": {
+    "record": true,
+    "force_terminal": true,
+    "width": 240,
+    "_environ": {
+     "TERM": "xterm",
+     "COLUMNS": "240"
+    }
+   },
+   "color_system": "standard",
+   "output": "\n\n                                      NVIDIA AIPerf | HTTP Trace Timing                                       \n┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━┓\n┃                          Metric ┃      avg ┃      min ┃      max ┃      p99 ┃      p90 ┃      p50 ┃    std ┃\n┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━┩\n│               HTTP Blocked (ms) │     0.12 │     0.06 │     0.36 │     0.35 │     0.24 │     0.12 │   0.03 │\n│            HTTP DNS Lookup (ms) │     0.05 │     0.03 │     0.15 │     0.14 │     0.10 │     0.05 │   0.01 │\n│            HTTP Connecting (ms) │     0.31 │     0.15 │     0.93 │     0.90 │     0.62 │     0.31 │   0.08 │\n│               HTTP Sending (ms) │     0.02 │     0.01 │     0.06 │     0.06 │     0.04 │     0.02 │   0.01 │\n│        HTTP Waiting (TTFB) (ms) │    41.50 │    20.75 │   124.50 │   120.35 │    83.00 │    41.50 │  10.38 │\n│             HTTP Receiving (ms) │ 2,301.00 │ 1,150.50 │ 6,903.00 │ 6,672.90 │ 4,602.00 │ 2,301.00 │ 575.25 │\n│  HTTP Connection Reused (ratio) │     0.98 │     0.49 │     2.94 │     2.84 │     1.96 │     0.98 │   0.24 │\n│             HTTP Data Sent (KB) │     2.25 │     1.12 │     6.75 │     6.52 │     4.50 │     2.25 │   0.56 │\n│        HTTP Chunks Sent (count) │     1.00 │     0.50 │     3.00 │     2.90 │     2.00 │     1.00 │   0.25 │\n│         HTTP Data Received (KB) │    37.50 │    18.75 │   112.50 │   108.75 │    75.00 │    37.50 │   9.38 │\n│    HTTP Chunks Received (count) │   257.00 │   128.50 │   771.00 │   745.30 │   514.00 │   257.00 │  64.25 │\n│   HTTP Connection Overhead (ms) │     0.48 │     0.24 │     1.44 │     1.39 │     0.96 │     0.48 │   0.12 │\n│ HTTP Duration (excl. conn) (ms) │ 2,342.50 │ 1,171.25 │ 7,027.50 │ 6,793.25 │ 4,685.00 │ 2,342.50 │ 585.62 │\n│            HTTP Total Time (ms) │ 2,343.00 │ 1,171.50 │ 7,029.00 │ 6,794.70 │ 4,686.00 │ 2,343.00 │ 585.75 │\n└─────────────────────────────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴────────┘\n"
+  }
+ ]
+}

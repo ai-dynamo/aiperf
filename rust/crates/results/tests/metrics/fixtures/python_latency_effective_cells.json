@@ -1,0 +1,1052 @@
+{
+  "provenance": {
+    "oracle_revision": "62510dc2b2d86a2d7a07be1a4eacdefb03369f89",
+    "source_golden_sha256": "ec41c94e995fbe8a391c8bf763b8cec0732e6e1d1b04f02355ac1c59dd43b1a6"
+  },
+  "disposition": {
+    "matched_cells": "7 strict matched cells (an observed cancellation is not terminal Canceled)",
+    "cancelled_no_error": "cancellation observation (oracle was_cancelled) on a completed record: the terminal facts (no error, content, valid timestamps) justify Completed, so the observation does not gate success"
+  },
+  "cells": [
+    {
+      "name": "empty",
+      "run": "streaming_chat",
+      "records": [],
+      "oracle": {
+        "error_count": 0,
+        "derived": {
+          "effective_latency": null,
+          "adj_effective_latency": null
+        },
+        "adjusted": {
+          "adj_effective_latency": null
+        }
+      }
+    },
+    {
+      "name": "single",
+      "run": "streaming_chat",
+      "records": [
+        {
+          "name": "p0",
+          "run": "streaming_chat",
+          "start_ns": 1000000000,
+          "timestamp_ns": 1000000000,
+          "end_ns": null,
+          "frames": [
+            {
+              "at_ns": 1005000000,
+              "content": true
+            },
+            {
+              "at_ns": 1052000000,
+              "content": true
+            },
+            {
+              "at_ns": 1100000000,
+              "content": true
+            }
+          ],
+          "output_tokens": 3,
+          "reasoning_tokens": null,
+          "input_tokens": 8,
+          "first_content_chunk_tokens": null,
+          "error": false,
+          "cancelled": false,
+          "admit_offset_ns": 3000000
+        }
+      ],
+      "oracle": {
+        "error_count": 0,
+        "derived": {
+          "effective_latency": {
+            "unit": "ms",
+            "avg": 103.0,
+            "p1": 103.0,
+            "p5": 103.0,
+            "p10": 103.0,
+            "p25": 103.0,
+            "p50": 103.0,
+            "p75": 103.0,
+            "p90": 103.0,
+            "p95": 103.0,
+            "p99": 103.0,
+            "min": 103.0,
+            "max": 103.0,
+            "std": 0.0,
+            "count": 1,
+            "sum": 103.0,
+            "tag": "effective_latency",
+            "header": "Effective Latency (CO-aware)",
+            "nonfinite_fields": []
+          },
+          "adj_effective_latency": null
+        },
+        "adjusted": {
+          "adj_effective_latency": null
+        }
+      }
+    },
+    {
+      "name": "three_point",
+      "run": "streaming_chat",
+      "records": [
+        {
+          "name": "p0",
+          "run": "streaming_chat",
+          "start_ns": 1000000000,
+          "timestamp_ns": 1000000000,
+          "end_ns": null,
+          "frames": [
+            {
+              "at_ns": 1005000000,
+              "content": true
+            },
+            {
+              "at_ns": 1052000000,
+              "content": true
+            },
+            {
+              "at_ns": 1100000000,
+              "content": true
+            }
+          ],
+          "output_tokens": 3,
+          "reasoning_tokens": null,
+          "input_tokens": 8,
+          "first_content_chunk_tokens": null,
+          "error": false,
+          "cancelled": false,
+          "admit_offset_ns": 3000000
+        },
+        {
+          "name": "p1",
+          "run": "streaming_chat",
+          "start_ns": 2000000000,
+          "timestamp_ns": 2000000000,
+          "end_ns": null,
+          "frames": [
+            {
+              "at_ns": 2010000000,
+              "content": true
+            },
+            {
+              "at_ns": 2080000000,
+              "content": true
+            },
+            {
+              "at_ns": 2150000000,
+              "content": true
+            }
+          ],
+          "output_tokens": 3,
+          "reasoning_tokens": null,
+          "input_tokens": 8,
+          "first_content_chunk_tokens": null,
+          "error": false,
+          "cancelled": false,
+          "admit_offset_ns": 2000000
+        },
+        {
+          "name": "p2",
+          "run": "streaming_chat",
+          "start_ns": 3000000000,
+          "timestamp_ns": 3000000000,
+          "end_ns": null,
+          "frames": [
+            {
+              "at_ns": 3015000000,
+              "content": true
+            },
+            {
+              "at_ns": 3157000000,
+              "content": true
+            },
+            {
+              "at_ns": 3300000000,
+              "content": true
+            }
+          ],
+          "output_tokens": 3,
+          "reasoning_tokens": null,
+          "input_tokens": 8,
+          "first_content_chunk_tokens": null,
+          "error": false,
+          "cancelled": false,
+          "admit_offset_ns": 1000000
+        }
+      ],
+      "oracle": {
+        "error_count": 0,
+        "derived": {
+          "effective_latency": {
+            "unit": "ms",
+            "avg": 185.33333333333334,
+            "p1": 103.98,
+            "p5": 107.9,
+            "p10": 112.8,
+            "p25": 127.5,
+            "p50": 152.0,
+            "p75": 226.5,
+            "p90": 271.2,
+            "p95": 286.09999999999997,
+            "p99": 298.02,
+            "min": 103.0,
+            "max": 301.0,
+            "std": 84.19949854693645,
+            "count": 3,
+            "sum": 556.0,
+            "tag": "effective_latency",
+            "header": "Effective Latency (CO-aware)",
+            "nonfinite_fields": []
+          },
+          "adj_effective_latency": null
+        },
+        "adjusted": {
+          "adj_effective_latency": null
+        }
+      }
+    },
+    {
+      "name": "constant_seventeen",
+      "run": "streaming_chat",
+      "records": [
+        {
+          "name": "c0",
+          "run": "streaming_chat",
+          "start_ns": 1000000000,
+          "timestamp_ns": 1000000000,
+          "end_ns": null,
+          "frames": [
+            {
+              "at_ns": 1005000000,
+              "content": true
+            },
+            {
+              "at_ns": 1007000000,
+              "content": true
+            },
+            {
+              "at_ns": 1010000000,
+              "content": true
+            }
+          ],
+          "output_tokens": 3,
+          "reasoning_tokens": null,
+          "input_tokens": 8,
+          "first_content_chunk_tokens": null,
+          "error": false,
+          "cancelled": false,
+          "admit_offset_ns": null
+        },
+        {
+          "name": "c1",
+          "run": "streaming_chat",
+          "start_ns": 2000000000,
+          "timestamp_ns": 2000000000,
+          "end_ns": null,
+          "frames": [
+            {
+              "at_ns": 2005000000,
+              "content": true
+            },
+            {
+              "at_ns": 2007000000,
+              "content": true
+            },
+            {
+              "at_ns": 2010000000,
+              "content": true
+            }
+          ],
+          "output_tokens": 3,
+          "reasoning_tokens": null,
+          "input_tokens": 8,
+          "first_content_chunk_tokens": null,
+          "error": false,
+          "cancelled": false,
+          "admit_offset_ns": null
+        },
+        {
+          "name": "c2",
+          "run": "streaming_chat",
+          "start_ns": 3000000000,
+          "timestamp_ns": 3000000000,
+          "end_ns": null,
+          "frames": [
+            {
+              "at_ns": 3005000000,
+              "content": true
+            },
+            {
+              "at_ns": 3007000000,
+              "content": true
+            },
+            {
+              "at_ns": 3010000000,
+              "content": true
+            }
+          ],
+          "output_tokens": 3,
+          "reasoning_tokens": null,
+          "input_tokens": 8,
+          "first_content_chunk_tokens": null,
+          "error": false,
+          "cancelled": false,
+          "admit_offset_ns": null
+        },
+        {
+          "name": "c3",
+          "run": "streaming_chat",
+          "start_ns": 4000000000,
+          "timestamp_ns": 4000000000,
+          "end_ns": null,
+          "frames": [
+            {
+              "at_ns": 4005000000,
+              "content": true
+            },
+            {
+              "at_ns": 4007000000,
+              "content": true
+            },
+            {
+              "at_ns": 4010000000,
+              "content": true
+            }
+          ],
+          "output_tokens": 3,
+          "reasoning_tokens": null,
+          "input_tokens": 8,
+          "first_content_chunk_tokens": null,
+          "error": false,
+          "cancelled": false,
+          "admit_offset_ns": null
+        },
+        {
+          "name": "c4",
+          "run": "streaming_chat",
+          "start_ns": 5000000000,
+          "timestamp_ns": 5000000000,
+          "end_ns": null,
+          "frames": [
+            {
+              "at_ns": 5005000000,
+              "content": true
+            },
+            {
+              "at_ns": 5007000000,
+              "content": true
+            },
+            {
+              "at_ns": 5010000000,
+              "content": true
+            }
+          ],
+          "output_tokens": 3,
+          "reasoning_tokens": null,
+          "input_tokens": 8,
+          "first_content_chunk_tokens": null,
+          "error": false,
+          "cancelled": false,
+          "admit_offset_ns": null
+        },
+        {
+          "name": "c5",
+          "run": "streaming_chat",
+          "start_ns": 6000000000,
+          "timestamp_ns": 6000000000,
+          "end_ns": null,
+          "frames": [
+            {
+              "at_ns": 6005000000,
+              "content": true
+            },
+            {
+              "at_ns": 6007000000,
+              "content": true
+            },
+            {
+              "at_ns": 6010000000,
+              "content": true
+            }
+          ],
+          "output_tokens": 3,
+          "reasoning_tokens": null,
+          "input_tokens": 8,
+          "first_content_chunk_tokens": null,
+          "error": false,
+          "cancelled": false,
+          "admit_offset_ns": null
+        },
+        {
+          "name": "c6",
+          "run": "streaming_chat",
+          "start_ns": 7000000000,
+          "timestamp_ns": 7000000000,
+          "end_ns": null,
+          "frames": [
+            {
+              "at_ns": 7005000000,
+              "content": true
+            },
+            {
+              "at_ns": 7007000000,
+              "content": true
+            },
+            {
+              "at_ns": 7010000000,
+              "content": true
+            }
+          ],
+          "output_tokens": 3,
+          "reasoning_tokens": null,
+          "input_tokens": 8,
+          "first_content_chunk_tokens": null,
+          "error": false,
+          "cancelled": false,
+          "admit_offset_ns": null
+        },
+        {
+          "name": "c7",
+          "run": "streaming_chat",
+          "start_ns": 8000000000,
+          "timestamp_ns": 8000000000,
+          "end_ns": null,
+          "frames": [
+            {
+              "at_ns": 8005000000,
+              "content": true
+            },
+            {
+              "at_ns": 8007000000,
+              "content": true
+            },
+            {
+              "at_ns": 8010000000,
+              "content": true
+            }
+          ],
+          "output_tokens": 3,
+          "reasoning_tokens": null,
+          "input_tokens": 8,
+          "first_content_chunk_tokens": null,
+          "error": false,
+          "cancelled": false,
+          "admit_offset_ns": null
+        },
+        {
+          "name": "c8",
+          "run": "streaming_chat",
+          "start_ns": 9000000000,
+          "timestamp_ns": 9000000000,
+          "end_ns": null,
+          "frames": [
+            {
+              "at_ns": 9005000000,
+              "content": true
+            },
+            {
+              "at_ns": 9007000000,
+              "content": true
+            },
+            {
+              "at_ns": 9010000000,
+              "content": true
+            }
+          ],
+          "output_tokens": 3,
+          "reasoning_tokens": null,
+          "input_tokens": 8,
+          "first_content_chunk_tokens": null,
+          "error": false,
+          "cancelled": false,
+          "admit_offset_ns": null
+        },
+        {
+          "name": "c9",
+          "run": "streaming_chat",
+          "start_ns": 10000000000,
+          "timestamp_ns": 10000000000,
+          "end_ns": null,
+          "frames": [
+            {
+              "at_ns": 10005000000,
+              "content": true
+            },
+            {
+              "at_ns": 10007000000,
+              "content": true
+            },
+            {
+              "at_ns": 10010000000,
+              "content": true
+            }
+          ],
+          "output_tokens": 3,
+          "reasoning_tokens": null,
+          "input_tokens": 8,
+          "first_content_chunk_tokens": null,
+          "error": false,
+          "cancelled": false,
+          "admit_offset_ns": null
+        },
+        {
+          "name": "c10",
+          "run": "streaming_chat",
+          "start_ns": 11000000000,
+          "timestamp_ns": 11000000000,
+          "end_ns": null,
+          "frames": [
+            {
+              "at_ns": 11005000000,
+              "content": true
+            },
+            {
+              "at_ns": 11007000000,
+              "content": true
+            },
+            {
+              "at_ns": 11010000000,
+              "content": true
+            }
+          ],
+          "output_tokens": 3,
+          "reasoning_tokens": null,
+          "input_tokens": 8,
+          "first_content_chunk_tokens": null,
+          "error": false,
+          "cancelled": false,
+          "admit_offset_ns": null
+        },
+        {
+          "name": "c11",
+          "run": "streaming_chat",
+          "start_ns": 12000000000,
+          "timestamp_ns": 12000000000,
+          "end_ns": null,
+          "frames": [
+            {
+              "at_ns": 12005000000,
+              "content": true
+            },
+            {
+              "at_ns": 12007000000,
+              "content": true
+            },
+            {
+              "at_ns": 12010000000,
+              "content": true
+            }
+          ],
+          "output_tokens": 3,
+          "reasoning_tokens": null,
+          "input_tokens": 8,
+          "first_content_chunk_tokens": null,
+          "error": false,
+          "cancelled": false,
+          "admit_offset_ns": null
+        },
+        {
+          "name": "c12",
+          "run": "streaming_chat",
+          "start_ns": 13000000000,
+          "timestamp_ns": 13000000000,
+          "end_ns": null,
+          "frames": [
+            {
+              "at_ns": 13005000000,
+              "content": true
+            },
+            {
+              "at_ns": 13007000000,
+              "content": true
+            },
+            {
+              "at_ns": 13010000000,
+              "content": true
+            }
+          ],
+          "output_tokens": 3,
+          "reasoning_tokens": null,
+          "input_tokens": 8,
+          "first_content_chunk_tokens": null,
+          "error": false,
+          "cancelled": false,
+          "admit_offset_ns": null
+        },
+        {
+          "name": "c13",
+          "run": "streaming_chat",
+          "start_ns": 14000000000,
+          "timestamp_ns": 14000000000,
+          "end_ns": null,
+          "frames": [
+            {
+              "at_ns": 14005000000,
+              "content": true
+            },
+            {
+              "at_ns": 14007000000,
+              "content": true
+            },
+            {
+              "at_ns": 14010000000,
+              "content": true
+            }
+          ],
+          "output_tokens": 3,
+          "reasoning_tokens": null,
+          "input_tokens": 8,
+          "first_content_chunk_tokens": null,
+          "error": false,
+          "cancelled": false,
+          "admit_offset_ns": null
+        },
+        {
+          "name": "c14",
+          "run": "streaming_chat",
+          "start_ns": 15000000000,
+          "timestamp_ns": 15000000000,
+          "end_ns": null,
+          "frames": [
+            {
+              "at_ns": 15005000000,
+              "content": true
+            },
+            {
+              "at_ns": 15007000000,
+              "content": true
+            },
+            {
+              "at_ns": 15010000000,
+              "content": true
+            }
+          ],
+          "output_tokens": 3,
+          "reasoning_tokens": null,
+          "input_tokens": 8,
+          "first_content_chunk_tokens": null,
+          "error": false,
+          "cancelled": false,
+          "admit_offset_ns": null
+        },
+        {
+          "name": "c15",
+          "run": "streaming_chat",
+          "start_ns": 16000000000,
+          "timestamp_ns": 16000000000,
+          "end_ns": null,
+          "frames": [
+            {
+              "at_ns": 16005000000,
+              "content": true
+            },
+            {
+              "at_ns": 16007000000,
+              "content": true
+            },
+            {
+              "at_ns": 16010000000,
+              "content": true
+            }
+          ],
+          "output_tokens": 3,
+          "reasoning_tokens": null,
+          "input_tokens": 8,
+          "first_content_chunk_tokens": null,
+          "error": false,
+          "cancelled": false,
+          "admit_offset_ns": null
+        },
+        {
+          "name": "c16",
+          "run": "streaming_chat",
+          "start_ns": 17000000000,
+          "timestamp_ns": 17000000000,
+          "end_ns": null,
+          "frames": [
+            {
+              "at_ns": 17005000000,
+              "content": true
+            },
+            {
+              "at_ns": 17007000000,
+              "content": true
+            },
+            {
+              "at_ns": 17010000000,
+              "content": true
+            }
+          ],
+          "output_tokens": 3,
+          "reasoning_tokens": null,
+          "input_tokens": 8,
+          "first_content_chunk_tokens": null,
+          "error": false,
+          "cancelled": false,
+          "admit_offset_ns": null
+        }
+      ],
+      "oracle": {
+        "error_count": 0,
+        "derived": {
+          "effective_latency": null,
+          "adj_effective_latency": null
+        },
+        "adjusted": {
+          "adj_effective_latency": null
+        }
+      }
+    },
+    {
+      "name": "with_error",
+      "run": "streaming_chat",
+      "records": [
+        {
+          "name": "p0",
+          "run": "streaming_chat",
+          "start_ns": 1000000000,
+          "timestamp_ns": 1000000000,
+          "end_ns": null,
+          "frames": [
+            {
+              "at_ns": 1005000000,
+              "content": true
+            },
+            {
+              "at_ns": 1052000000,
+              "content": true
+            },
+            {
+              "at_ns": 1100000000,
+              "content": true
+            }
+          ],
+          "output_tokens": 3,
+          "reasoning_tokens": null,
+          "input_tokens": 8,
+          "first_content_chunk_tokens": null,
+          "error": false,
+          "cancelled": false,
+          "admit_offset_ns": 3000000
+        },
+        {
+          "name": "p1",
+          "run": "streaming_chat",
+          "start_ns": 2000000000,
+          "timestamp_ns": 2000000000,
+          "end_ns": null,
+          "frames": [
+            {
+              "at_ns": 2010000000,
+              "content": true
+            },
+            {
+              "at_ns": 2080000000,
+              "content": true
+            },
+            {
+              "at_ns": 2150000000,
+              "content": true
+            }
+          ],
+          "output_tokens": 3,
+          "reasoning_tokens": null,
+          "input_tokens": 8,
+          "first_content_chunk_tokens": null,
+          "error": false,
+          "cancelled": false,
+          "admit_offset_ns": 2000000
+        },
+        {
+          "name": "p2",
+          "run": "streaming_chat",
+          "start_ns": 3000000000,
+          "timestamp_ns": 3000000000,
+          "end_ns": null,
+          "frames": [
+            {
+              "at_ns": 3015000000,
+              "content": true
+            },
+            {
+              "at_ns": 3157000000,
+              "content": true
+            },
+            {
+              "at_ns": 3300000000,
+              "content": true
+            }
+          ],
+          "output_tokens": 3,
+          "reasoning_tokens": null,
+          "input_tokens": 8,
+          "first_content_chunk_tokens": null,
+          "error": false,
+          "cancelled": false,
+          "admit_offset_ns": 1000000
+        },
+        {
+          "name": "err",
+          "run": "streaming_chat",
+          "start_ns": 4000000000,
+          "timestamp_ns": 4000000000,
+          "end_ns": null,
+          "frames": [],
+          "output_tokens": null,
+          "reasoning_tokens": null,
+          "input_tokens": 8,
+          "first_content_chunk_tokens": null,
+          "error": true,
+          "cancelled": false,
+          "admit_offset_ns": 4000000
+        }
+      ],
+      "oracle": {
+        "error_count": 1,
+        "derived": {
+          "effective_latency": {
+            "unit": "ms",
+            "avg": 185.33333333333334,
+            "p1": 103.98,
+            "p5": 107.9,
+            "p10": 112.8,
+            "p25": 127.5,
+            "p50": 152.0,
+            "p75": 226.5,
+            "p90": 271.2,
+            "p95": 286.09999999999997,
+            "p99": 298.02,
+            "min": 103.0,
+            "max": 301.0,
+            "std": 84.19949854693645,
+            "count": 3,
+            "sum": 556.0,
+            "tag": "effective_latency",
+            "header": "Effective Latency (CO-aware)",
+            "nonfinite_fields": []
+          },
+          "adj_effective_latency": {
+            "unit": "ms",
+            "avg": null,
+            "p1": 103.0,
+            "p5": 103.0,
+            "p10": 103.0,
+            "p25": 152.0,
+            "p50": 301.0,
+            "p75": 301.0,
+            "p90": null,
+            "p95": null,
+            "p99": null,
+            "min": 103.0,
+            "max": null,
+            "count": 4,
+            "sum": null,
+            "tag": "adj_effective_latency",
+            "header": "Effective Latency (CO-aware) (error-adjusted)",
+            "nonfinite_fields": [
+              "avg",
+              "max",
+              "p90",
+              "p95",
+              "p99",
+              "sum"
+            ]
+          }
+        },
+        "adjusted": {
+          "adj_effective_latency": {
+            "unit": "ms",
+            "avg": null,
+            "p1": 103.0,
+            "p5": 103.0,
+            "p10": 103.0,
+            "p25": 152.0,
+            "p50": 301.0,
+            "p75": 301.0,
+            "p90": null,
+            "p95": null,
+            "p99": null,
+            "min": 103.0,
+            "max": null,
+            "count": 4,
+            "sum": null,
+            "tag": "adj_effective_latency",
+            "header": "Effective Latency (CO-aware) (error-adjusted)",
+            "nonfinite_fields": [
+              "avg",
+              "max",
+              "p90",
+              "p95",
+              "p99",
+              "sum"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "all_errors",
+      "run": "streaming_chat",
+      "records": [
+        {
+          "name": "e0",
+          "run": "streaming_chat",
+          "start_ns": 1000000000,
+          "timestamp_ns": 1000000000,
+          "end_ns": null,
+          "frames": [],
+          "output_tokens": null,
+          "reasoning_tokens": null,
+          "input_tokens": 8,
+          "first_content_chunk_tokens": null,
+          "error": true,
+          "cancelled": false,
+          "admit_offset_ns": 2000000
+        },
+        {
+          "name": "e1",
+          "run": "streaming_chat",
+          "start_ns": 2000000000,
+          "timestamp_ns": 2000000000,
+          "end_ns": null,
+          "frames": [],
+          "output_tokens": null,
+          "reasoning_tokens": null,
+          "input_tokens": 8,
+          "first_content_chunk_tokens": null,
+          "error": true,
+          "cancelled": false,
+          "admit_offset_ns": 3000000
+        }
+      ],
+      "oracle": {
+        "error_count": 2,
+        "derived": {
+          "effective_latency": null,
+          "adj_effective_latency": null
+        },
+        "adjusted": {
+          "adj_effective_latency": null
+        }
+      }
+    },
+    {
+      "name": "cancelled_no_error",
+      "run": "streaming_chat",
+      "records": [
+        {
+          "name": "ok0",
+          "run": "streaming_chat",
+          "start_ns": 1000000000,
+          "timestamp_ns": 1000000000,
+          "end_ns": null,
+          "frames": [
+            {
+              "at_ns": 1005000000,
+              "content": true
+            },
+            {
+              "at_ns": 1007000000,
+              "content": true
+            },
+            {
+              "at_ns": 1010000000,
+              "content": true
+            }
+          ],
+          "output_tokens": 3,
+          "reasoning_tokens": null,
+          "input_tokens": 8,
+          "first_content_chunk_tokens": null,
+          "error": false,
+          "cancelled": false,
+          "admit_offset_ns": 2000000
+        },
+        {
+          "name": "ok1",
+          "run": "streaming_chat",
+          "start_ns": 2000000000,
+          "timestamp_ns": 2000000000,
+          "end_ns": null,
+          "frames": [
+            {
+              "at_ns": 2008000000,
+              "content": true
+            },
+            {
+              "at_ns": 2014000000,
+              "content": true
+            },
+            {
+              "at_ns": 2020000000,
+              "content": true
+            }
+          ],
+          "output_tokens": 3,
+          "reasoning_tokens": null,
+          "input_tokens": 8,
+          "first_content_chunk_tokens": null,
+          "error": false,
+          "cancelled": false,
+          "admit_offset_ns": 3000000
+        },
+        {
+          "name": "cx",
+          "run": "streaming_chat",
+          "start_ns": 3000000000,
+          "timestamp_ns": 3000000000,
+          "end_ns": null,
+          "frames": [
+            {
+              "at_ns": 3005000000,
+              "content": true
+            },
+            {
+              "at_ns": 3015000000,
+              "content": true
+            }
+          ],
+          "output_tokens": 2,
+          "reasoning_tokens": null,
+          "input_tokens": 8,
+          "first_content_chunk_tokens": null,
+          "error": false,
+          "cancelled": true,
+          "admit_offset_ns": 1000000
+        }
+      ],
+      "oracle": {
+        "error_count": 0,
+        "derived": {
+          "effective_latency": {
+            "unit": "ms",
+            "avg": 17.0,
+            "p1": 12.08,
+            "p5": 12.4,
+            "p10": 12.8,
+            "p25": 14.0,
+            "p50": 16.0,
+            "p75": 19.5,
+            "p90": 21.6,
+            "p95": 22.3,
+            "p99": 22.86,
+            "min": 12.0,
+            "max": 23.0,
+            "std": 4.546060565661952,
+            "count": 3,
+            "sum": 51.0,
+            "tag": "effective_latency",
+            "header": "Effective Latency (CO-aware)",
+            "nonfinite_fields": []
+          },
+          "adj_effective_latency": null
+        },
+        "adjusted": {
+          "adj_effective_latency": null
+        }
+      }
+    }
+  ]
+}

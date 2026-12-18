@@ -1,0 +1,10 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+
+# Single pin for local builds. CI installs the same version explicitly
+# (`toolchain: 1.100.0` in .github/workflows); keep them in step. A new stable
+# release can add clippy lints that fail main, so it is adopted by a deliberate
+# bump of this file and the workflows together, never implicitly.
+[toolchain]
+channel = "1.100.0"
+components = ["clippy", "rustfmt"]

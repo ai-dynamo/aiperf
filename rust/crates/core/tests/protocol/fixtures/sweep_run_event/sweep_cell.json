@@ -1,0 +1,1 @@
+{"protocol_version":2,"event":"sweep_cell","sequence":1,"sweep_id":"sweep-7f3c","incarnation":"ctrl-01aab2","observed_at_ns":1700000000010000000,"revision":0,"cell":{"cell_id":"cell-9d2f","ordinal":0},"parameters":[{"name":"concurrency","value":{"kind":"int","value":8}},{"name":"temperature","value":{"kind":"float","value":0.7}}],"admission":"admitted"}

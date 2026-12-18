@@ -1,0 +1,4 @@
+{"timestamp": 0, "input_length": 128, "output_length": 32}
+{"timestamp": 1000, "messages": [{"role": "user"}], "assistant_responses": "bogus"}
+{"timestamp": 2000, "messages": [{"role": "user"}], "message_mode": "live"}
+{"timestamp": 3000, "messages": [{"role": "user"}], "tools": [1]}

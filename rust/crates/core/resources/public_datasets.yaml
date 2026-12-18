@@ -1,0 +1,1199 @@
+# SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+#
+# =============================================================================
+# AIPerf public-dataset catalog
+# =============================================================================
+#
+# GENERATED FILE — do not edit. Source of truth:
+# contracts/public-datasets/v1/catalog.yaml; regenerate with
+# `make generate-public-dataset-catalogs` (CI checks freshness).
+#
+# Curated `--public-dataset <name>` shortcuts over the native dataset loaders.
+# Each entry is pure data (no code) deserialized into `PublicMeta`
+# (crates/core/src/config/model/public_catalog.rs); an arbitrary dataset not
+# listed here can still be benchmarked directly with `--hf-dataset <id>`.
+#
+# Fields per entry:
+#   format         registered loader id (see register_builtin_formats), or a
+#                  graph-input format id resolved by engine/graph_input.rs
+#   source         {type: hugging_face, dataset, subset, split[, revision]},
+#                  {type: hugging_face_file, dataset, path_template[, revision]}
+#                  (one repository file; --hf-subset fills `{subset}`),
+#                  or {type: url, url}
+#   options        loader-specific options (e.g. prompt_column, conversation_column)
+#   streaming      true caps rows at the request count; false loads the full split
+#   entries_first  true prefers --num-dataset-entries for the row cap
+#   has_timing     true when the loader's records always carry timing data
+#                  (Python AIPerf's has_timing_data); gates fixed_schedule phases
+#                  at config resolution. Absent means false.
+#   session_planned  true when the loader plans its own selection per session
+#                  from a manifest (h_cua_perf): no max_conversations or row
+#                  cap is derived for it. Absent means false.
+#   end_conversation_on_truncation  true when the loader's default for the
+#                  dataset's end_conversation_on_truncation option is on
+#                  (Python AIPerf's loader metadata of the same name). Absent
+#                  means false.
+#   full_pass_by_default  true when the loader defaults to one full pass over
+#                  every conversation when the user authors no stop condition
+#                  (Python AIPerf's loader metadata of the same name); the CLI
+#                  resolves the implicit bound to `sessions: all` for these.
+#                  Absent means false.
+# =============================================================================
+
+
+# --- Instruction / question-answer datasets  (single flat prompt column)
+
+aimo:
+  format: "hf_instruction_response"
+  source:
+    type: "hugging_face"
+    dataset: "project-numina/NuminaMath-TIR"
+    subset: "default"
+    split: "train"
+  options:
+    prompt_column: "problem"
+  streaming: false
+  entries_first: false
+
+aimo_aime:
+  format: "hf_instruction_response"
+  source:
+    type: "hugging_face"
+    dataset: "project-numina/aimo-validation-aime"
+    subset: "default"
+    split: "train"
+  options:
+    prompt_column: "problem"
+  streaming: false
+  entries_first: false
+
+aimo_numina_1_5:
+  format: "hf_instruction_response"
+  source:
+    type: "hugging_face"
+    dataset: "project-numina/NuminaMath-1.5"
+    subset: "default"
+    split: "train"
+  options:
+    prompt_column: "problem"
+  streaming: false
+  entries_first: false
+
+aimo_numina_cot:
+  format: "hf_instruction_response"
+  source:
+    type: "hugging_face"
+    dataset: "project-numina/NuminaMath-CoT"
+    subset: "default"
+    split: "train"
+  options:
+    prompt_column: "problem"
+  streaming: false
+  entries_first: false
+
+alpaca:
+  # validated 2026-07-25 against the HF dataset viewer
+  format: "hf_instruction_response"
+  source:
+    type: "hugging_face"
+    dataset: "tatsu-lab/alpaca"
+    subset: "default"
+    split: "train"
+  options:
+    prompt_column: "instruction"
+  streaming: true
+  entries_first: false
+
+alpaca_cleaned:
+  # validated 2026-07-25 against the HF dataset viewer
+  format: "hf_instruction_response"
+  source:
+    type: "hugging_face"
+    dataset: "yahma/alpaca-cleaned"
+    subset: "default"
+    split: "train"
+  options:
+    prompt_column: "instruction"
+  streaming: true
+  entries_first: false
+
+blazedit_10k:
+  format: "hf_instruction_response"
+  source:
+    type: "hugging_face"
+    dataset: "vdaita/edit_10k_char"
+    subset: "default"
+    split: "train"
+  options:
+    prompt_column: "change_request"
+    prompt_template: "Given a code file, please apply the change requests and generate the new file.\n\nOriginal file:\n```python\n{code}\n```\n\nChange request:\n{change_request}\n\nPlease generate the new code file in the \"New file\" section below."
+  streaming: false
+  entries_first: false
+
+blazedit_5k:
+  format: "hf_instruction_response"
+  source:
+    type: "hugging_face"
+    dataset: "vdaita/edit_5k_char"
+    subset: "default"
+    split: "train"
+  options:
+    prompt_column: "change_request"
+    prompt_template: "Given a code file, please apply the change requests and generate the new file.\n\nOriginal file:\n```python\n{code}\n```\n\nChange request:\n{change_request}\n\nPlease generate the new code file in the \"New file\" section below."
+  streaming: false
+  entries_first: false
+
+dolly:
+  # validated 2026-07-25 against the HF dataset viewer
+  format: "hf_instruction_response"
+  source:
+    type: "hugging_face"
+    dataset: "databricks/databricks-dolly-15k"
+    subset: "default"
+    split: "train"
+  options:
+    prompt_column: "instruction"
+  streaming: true
+  entries_first: false
+
+instruct_coder:
+  format: "hf_instruction_response"
+  source:
+    type: "hugging_face"
+    dataset: "likaixin/InstructCoder"
+    subset: "default"
+    split: "train"
+  options:
+    prompt_column: "instruction"
+  streaming: false
+  entries_first: false
+
+mmlu:
+  # validated 2026-07-25 (subset all/test; bare question prompt, no choices appended)
+  format: "hf_instruction_response"
+  source:
+    type: "hugging_face"
+    dataset: "cais/mmlu"
+    subset: "all"
+    split: "test"
+  options:
+    prompt_column: "question"
+  streaming: true
+  entries_first: false
+
+mmstar:
+  format: "hf_instruction_response"
+  source:
+    type: "hugging_face"
+    dataset: "Lin-Chen/MMStar"
+    subset: "val"
+    split: "val"
+  options:
+    image_column: "image"
+    prompt_column: "question"
+  streaming: false
+  entries_first: false
+
+spec_al_gsm8k:
+  format: "hf_instruction_response"
+  source:
+    type: "hugging_face"
+    dataset: "openai/gsm8k"
+    subset: "main"
+    split: "test"
+  options:
+    prompt_column: "question"
+  streaming: false
+  entries_first: false
+  full_pass_by_default: true
+
+spec_al_humaneval:
+  format: "hf_instruction_response"
+  source:
+    type: "hugging_face"
+    dataset: "openai/openai_humaneval"
+    subset: "openai_humaneval"
+    split: "test"
+  options:
+    prompt_column: "prompt"
+  streaming: false
+  entries_first: false
+  full_pass_by_default: true
+
+spec_al_math500:
+  format: "hf_instruction_response"
+  source:
+    type: "hugging_face"
+    dataset: "HuggingFaceH4/MATH-500"
+    subset: "default"
+    split: "test"
+  options:
+    prompt_column: "problem"
+  streaming: false
+  entries_first: false
+  full_pass_by_default: true
+
+spec_al_mbpp:
+  format: "hf_instruction_response"
+  source:
+    type: "hugging_face"
+    dataset: "google-research-datasets/mbpp"
+    subset: "full"
+    split: "test"
+  options:
+    prompt_column: "text"
+  streaming: false
+  entries_first: false
+  full_pass_by_default: true
+
+# --- Multi-turn conversation datasets  (chat-message arrays) -----------
+
+llava_onevision:
+  format: "hf_conversation"
+  source:
+    type: "hugging_face"
+    dataset: "lmms-lab/LLaVA-OneVision-Data"
+    subset: "sharegpt4o"
+    split: "train"
+  options:
+    conversation_column: "conversations"
+    image_column: "image"
+    message_content_key: "value"
+  streaming: true
+  entries_first: false
+
+ultrachat:
+  # validated 2026-07-25 (split train_sft; role/content messages)
+  format: "hf_conversation"
+  source:
+    type: "hugging_face"
+    dataset: "HuggingFaceH4/ultrachat_200k"
+    subset: "default"
+    split: "train_sft"
+  options:
+    conversation_column: "messages"
+    message_content_key: "content"
+  streaming: true
+  entries_first: false
+
+vision_arena:
+  format: "hf_conversation"
+  source:
+    type: "hugging_face"
+    dataset: "lmarena-ai/VisionArena-Chat"
+    subset: "default"
+    split: "train"
+  options:
+    conversation_column: "conversation"
+    image_column: "images"
+    message_content_key: "content"
+  streaming: true
+  entries_first: false
+
+# --- ShareGPT-style human/gpt conversation pairs -----------------------
+
+sharegpt:
+  format: "sharegpt"
+  source:
+    type: "url"
+    url: "https://huggingface.co/datasets/anon8231489123/ShareGPT_Vicuna_unfiltered/resolve/main/ShareGPT_V3_unfiltered_cleaned_split.json"
+  options: {}
+  streaming: false
+  entries_first: false
+
+sharegpt_vicuna:
+  # HF-native ShareGPT (commonly cited in vLLM benchmark docs)
+  format: "sharegpt"
+  source:
+    type: "hugging_face"
+    dataset: "Aeala/ShareGPT_Vicuna_unfiltered"
+    subset: "default"
+    split: "train"
+  options: {}
+  streaming: true
+  entries_first: false
+
+# --- MT-Bench multi-turn prompts ---------------------------------------
+
+spec_al_mtbench:
+  format: "mt_bench"
+  source:
+    type: "hugging_face"
+    dataset: "HuggingFaceH4/mt_bench_prompts"
+    subset: "default"
+    split: "train"
+  options: {}
+  streaming: false
+  entries_first: false
+  end_conversation_on_truncation: true
+  full_pass_by_default: true
+
+# --- Spec-decoding benchmark corpora -----------------------------------
+
+spec_bench:
+  format: "spec_bench"
+  source:
+    type: "url"
+    url: "https://raw.githubusercontent.com/hemingkx/Spec-Bench/fd2c1cd7d2201ef71db4c5f4e455008f017967bf/data/spec_bench/question.jsonl"
+  options: {}
+  streaming: false
+  entries_first: false
+  full_pass_by_default: true
+
+# --- Video question-answer (multimodal) --------------------------------
+
+mmvu:
+  format: "mmvu"
+  source:
+    type: "hugging_face"
+    dataset: "yale-nlp/MMVU"
+    subset: "default"
+    split: "validation"
+  options:
+    video_column: "video"
+  streaming: false
+  entries_first: false
+
+# --- Automatic-speech-recognition datasets (audio) ---------------------
+
+ami:
+  format: "hf_asr"
+  source:
+    type: "hugging_face"
+    dataset: "edinburghcstr/ami"
+    subset: "ihm"
+    split: "test"
+  options:
+    audio_column: "audio"
+  streaming: true
+  entries_first: false
+
+gigaspeech:
+  format: "hf_asr"
+  source:
+    type: "hugging_face"
+    dataset: "speechcolab/gigaspeech"
+    subset: "xs"
+    split: "test"
+  options:
+    audio_column: "audio"
+  streaming: true
+  entries_first: false
+
+librispeech:
+  format: "hf_asr"
+  source:
+    type: "hugging_face"
+    dataset: "openslr/librispeech_asr"
+    subset: "clean"
+    split: "test"
+  options:
+    audio_column: "audio"
+  streaming: true
+  entries_first: false
+
+spgispeech:
+  format: "hf_asr"
+  source:
+    type: "hugging_face"
+    dataset: "kensho/spgispeech"
+    subset: "test"
+    split: "test"
+  options:
+    audio_column: "audio"
+  streaming: true
+  entries_first: false
+
+voxpopuli:
+  format: "hf_asr"
+  source:
+    type: "hugging_face"
+    dataset: "facebook/voxpopuli"
+    subset: "en"
+    split: "test"
+  options:
+    audio_column: "audio"
+  streaming: true
+  entries_first: false
+
+# --- Recorded traces ---------------------------------------------------
+
+weka_cc_traces_062126:
+  format: "weka_trace"
+  source:
+    type: "hugging_face"
+    dataset: "semianalysisai/cc-traces-weka-062126"
+    subset: "default"
+    split: "train"
+    revision: "23f152f6f0f9399a85901b89a6458def0ef16729"
+  options: {}
+  streaming: true
+  entries_first: true
+  has_timing: true
+
+# Stable AgentX public contract for the pinned 062126 corpus. Keep this
+# alongside the catalog-local name above: scenario locks, tutorials, and
+# Config-v2 documents use the published alias.
+semianalysis_cc_traces_weka_062126:
+  format: "weka_trace"
+  source:
+    type: "hugging_face"
+    dataset: "semianalysisai/cc-traces-weka-062126"
+    subset: "default"
+    split: "train"
+    revision: "23f152f6f0f9399a85901b89a6458def0ef16729"
+  options: {}
+  streaming: true
+  entries_first: true
+  has_timing: true
+
+# Remaining SemiAnalysis Weka Python AIPerf aliases (ai-dynamo/aiperf @
+# 30e1005d693c45a35c1987f4c06639f3876c97bd, plugins.yaml public_dataset_loader
+# entries, key -> metadata.hf_dataset_name). These four rolling aliases
+# track the HuggingFace default branch, which still moves at those
+# repositories, so pinning one here would freeze it and change which
+# bytes a run resolves. The date-locked keys below are pinned to the
+# commit their name denotes.
+semianalysis_cc_traces_weka:
+  format: "weka_trace"
+  source:
+    type: "hugging_face"
+    dataset: "semianalysisai/cc-traces-weka-no-subagents-051826"
+    subset: "default"
+    split: "train"
+  options: {}
+  streaming: true
+  entries_first: true
+  has_timing: true
+
+semianalysis_cc_traces_weka_061326:
+  format: "weka_trace"
+  source:
+    type: "hugging_face"
+    dataset: "semianalysisai/cc-traces-weka-061326"
+    subset: "default"
+    split: "train"
+    revision: "c66d8fdaf812342a1464820f22f53ccdfcfaff3a"
+  options: {}
+  streaming: true
+  entries_first: true
+  has_timing: true
+
+semianalysis_cc_traces_weka_061326_256k:
+  format: "weka_trace"
+  source:
+    type: "hugging_face"
+    dataset: "semianalysisai/cc-traces-weka-061326-256k"
+    subset: "default"
+    split: "train"
+    revision: "55d6dfbd99ecbaaf71764b6c7ec269b80701ad68"
+  options: {}
+  streaming: true
+  entries_first: true
+  has_timing: true
+
+semianalysis_cc_traces_weka_061526:
+  format: "weka_trace"
+  source:
+    type: "hugging_face"
+    dataset: "semianalysisai/cc-traces-weka-061526"
+    subset: "default"
+    split: "train"
+    revision: "42610fc7e9449cde53d41a7aaf43660ae7856214"
+  options: {}
+  streaming: true
+  entries_first: true
+  has_timing: true
+
+semianalysis_cc_traces_weka_061526_256k:
+  format: "weka_trace"
+  source:
+    type: "hugging_face"
+    dataset: "semianalysisai/cc-traces-weka-061526-256k"
+    subset: "default"
+    split: "train"
+    revision: "2c84cfa56b544a518011ff79dfce05c32ccce4f4"
+  options: {}
+  streaming: true
+  entries_first: true
+  has_timing: true
+
+semianalysis_cc_traces_weka_062126_256k:
+  format: "weka_trace"
+  source:
+    type: "hugging_face"
+    dataset: "semianalysisai/cc-traces-weka-062126-256k"
+    subset: "default"
+    split: "train"
+    revision: "8fecd2fc56694469f758f0afbbb6335ad3043740"
+  options: {}
+  streaming: true
+  entries_first: true
+  has_timing: true
+
+semianalysis_cc_traces_weka_no_subagents:
+  format: "weka_trace"
+  source:
+    type: "hugging_face"
+    dataset: "semianalysisai/cc-traces-weka-no-subagents-051826"
+    subset: "default"
+    split: "train"
+  options: {}
+  streaming: true
+  entries_first: true
+  has_timing: true
+
+semianalysis_cc_traces_weka_with_subagents:
+  format: "weka_trace"
+  source:
+    type: "hugging_face"
+    dataset: "semianalysisai/cc-traces-weka-062126"
+    subset: "default"
+    split: "train"
+  options: {}
+  streaming: true
+  entries_first: true
+  has_timing: true
+
+semianalysis_cc_traces_weka_with_subagents_060226:
+  format: "weka_trace"
+  source:
+    type: "hugging_face"
+    dataset: "semianalysisai/cc-traces-weka-with-subagents-060226"
+    subset: "default"
+    split: "train"
+    revision: "db01a66be4404dc039bd18e9128c67b1d32d9722"
+  options: {}
+  streaming: true
+  entries_first: true
+  has_timing: true
+
+semianalysis_cc_traces_weka_with_subagents_060226_256k:
+  format: "weka_trace"
+  source:
+    type: "hugging_face"
+    dataset: "semianalysisai/cc-traces-weka-with-subagents-060226-256k"
+    subset: "default"
+    split: "train"
+    revision: "2cb1a1ae14ee59ff4a4997e496f6a358b6d953b4"
+  options: {}
+  streaming: true
+  entries_first: true
+  has_timing: true
+
+semianalysis_cc_traces_weka_with_subagents_060526:
+  format: "weka_trace"
+  source:
+    type: "hugging_face"
+    dataset: "semianalysisai/cc-traces-weka-with-subagents-060526"
+    subset: "default"
+    split: "train"
+    revision: "8a5df339ba3c31a48dd79a2f5ceb81e08679266b"
+  options: {}
+  streaming: true
+  entries_first: true
+  has_timing: true
+
+semianalysis_cc_traces_weka_with_subagents_060526_256k:
+  format: "weka_trace"
+  source:
+    type: "hugging_face"
+    dataset: "semianalysisai/cc-traces-weka-with-subagents-060526-256k"
+    subset: "default"
+    split: "train"
+    revision: "02b4f7853bd734a736a18a5c6471d779850b2328"
+  options: {}
+  streaming: true
+  entries_first: true
+  has_timing: true
+
+semianalysis_cc_traces_weka_with_subagents_060826:
+  format: "weka_trace"
+  source:
+    type: "hugging_face"
+    dataset: "semianalysisai/cc-traces-weka-with-subagents-060826"
+    subset: "default"
+    split: "train"
+    revision: "6015f0e9321017b964e6dab6adce84aa1b792922"
+  options: {}
+  streaming: true
+  entries_first: true
+  has_timing: true
+
+semianalysis_cc_traces_weka_with_subagents_060826_256k:
+  format: "weka_trace"
+  source:
+    type: "hugging_face"
+    dataset: "semianalysisai/cc-traces-weka-with-subagents-060826-256k"
+    subset: "default"
+    split: "train"
+    revision: "74105717d89542231d66e2495872b49c5176b339"
+  options: {}
+  streaming: true
+  entries_first: true
+  has_timing: true
+
+semianalysis_cc_traces_weka_with_subagents_256k:
+  format: "weka_trace"
+  source:
+    type: "hugging_face"
+    dataset: "semianalysisai/cc-traces-weka-062126-256k"
+    subset: "default"
+    split: "train"
+  options: {}
+  streaming: true
+  entries_first: true
+  has_timing: true
+
+# --- Recorded computer-use agent traces -------------------------------
+
+h_cua_perf:
+  format: "h_cua_perf"
+  source:
+    type: "hugging_face"
+    dataset: "Hcompany/h_cua_perf"
+    subset: "default"
+    split: "train"
+  options: {}
+  streaming: false
+  entries_first: false
+  session_planned: true
+
+# --- Agent LLM traces --------------------------------------------------
+
+exgentic:
+  format: "exgentic"
+  source:
+    type: "hugging_face"
+    dataset: "Exgentic/agent-llm-traces"
+    subset: "default"
+    split: "train"
+    revision: "70036b93a04e61b0ea2706a68b962f4f26774587"
+  options: {}
+  streaming: true
+  entries_first: true
+  has_timing: true
+
+# --- Agent LLM traces (v2 schema) --------------------------------------
+
+exgentic_v2:
+  format: "exgentic_v2"
+  source:
+    type: "hugging_face"
+    dataset: "Exgentic/agent-llm-traces-v2"
+    subset: "default"
+    split: "train"
+    revision: "4b8ad4ab198438e5a170f9171c19c6a2cf7c1814"
+  options: {}
+  streaming: true
+  entries_first: true
+  has_timing: true
+
+# --- Authored agentic DAG sessions (dag_jsonl) -------------------------
+
+agentperf_v2:
+  format: "dag_jsonl"
+  source:
+    type: "hugging_face_file"
+    dataset: "ArtificialAnalysis/agentperf-v2"
+    path_template: "{subset}.dag.jsonl"
+  options: {}
+  streaming: false
+  entries_first: false
+
+# --- SPEED-Bench (nvidia/SPEED-Bench) ----------------------------------
+#
+# The published configs carry placeholder text for prompts whose source
+# datasets do not permit redistribution; the native resolver fetches and
+# rebuilds them at this pinned revision (crates/core/src/config/model/speed_bench.rs
+# pins the selector tables and drift-checks this section against them).
+# `options.category` filters the resolved rows: the qualitative split carries
+# the eleven semantic categories; each throughput split carries the three
+# entropy tiers.
+
+speed_bench_qualitative:
+  format: "speed_bench"
+  source:
+    type: "hugging_face"
+    dataset: "nvidia/SPEED-Bench"
+    subset: "qualitative"
+    split: "test"
+    revision: "fa4e669bee2a4393c56aa8ed05a7c667897f9590"
+  options: {}
+  streaming: false
+  entries_first: false
+  end_conversation_on_truncation: true
+  full_pass_by_default: true
+
+speed_bench_coding:
+  format: "speed_bench"
+  source:
+    type: "hugging_face"
+    dataset: "nvidia/SPEED-Bench"
+    subset: "qualitative"
+    split: "test"
+    revision: "fa4e669bee2a4393c56aa8ed05a7c667897f9590"
+  options:
+    category: "coding"
+  streaming: false
+  entries_first: false
+  end_conversation_on_truncation: true
+  full_pass_by_default: true
+
+speed_bench_humanities:
+  format: "speed_bench"
+  source:
+    type: "hugging_face"
+    dataset: "nvidia/SPEED-Bench"
+    subset: "qualitative"
+    split: "test"
+    revision: "fa4e669bee2a4393c56aa8ed05a7c667897f9590"
+  options:
+    category: "humanities"
+  streaming: false
+  entries_first: false
+  end_conversation_on_truncation: true
+  full_pass_by_default: true
+
+speed_bench_math:
+  format: "speed_bench"
+  source:
+    type: "hugging_face"
+    dataset: "nvidia/SPEED-Bench"
+    subset: "qualitative"
+    split: "test"
+    revision: "fa4e669bee2a4393c56aa8ed05a7c667897f9590"
+  options:
+    category: "math"
+  streaming: false
+  entries_first: false
+  end_conversation_on_truncation: true
+  full_pass_by_default: true
+
+speed_bench_multilingual:
+  format: "speed_bench"
+  source:
+    type: "hugging_face"
+    dataset: "nvidia/SPEED-Bench"
+    subset: "qualitative"
+    split: "test"
+    revision: "fa4e669bee2a4393c56aa8ed05a7c667897f9590"
+  options:
+    category: "multilingual"
+  streaming: false
+  entries_first: false
+  end_conversation_on_truncation: true
+  full_pass_by_default: true
+
+speed_bench_qa:
+  format: "speed_bench"
+  source:
+    type: "hugging_face"
+    dataset: "nvidia/SPEED-Bench"
+    subset: "qualitative"
+    split: "test"
+    revision: "fa4e669bee2a4393c56aa8ed05a7c667897f9590"
+  options:
+    category: "qa"
+  streaming: false
+  entries_first: false
+  end_conversation_on_truncation: true
+  full_pass_by_default: true
+
+speed_bench_rag:
+  format: "speed_bench"
+  source:
+    type: "hugging_face"
+    dataset: "nvidia/SPEED-Bench"
+    subset: "qualitative"
+    split: "test"
+    revision: "fa4e669bee2a4393c56aa8ed05a7c667897f9590"
+  options:
+    category: "rag"
+  streaming: false
+  entries_first: false
+  end_conversation_on_truncation: true
+  full_pass_by_default: true
+
+speed_bench_reasoning:
+  format: "speed_bench"
+  source:
+    type: "hugging_face"
+    dataset: "nvidia/SPEED-Bench"
+    subset: "qualitative"
+    split: "test"
+    revision: "fa4e669bee2a4393c56aa8ed05a7c667897f9590"
+  options:
+    category: "reasoning"
+  streaming: false
+  entries_first: false
+  end_conversation_on_truncation: true
+  full_pass_by_default: true
+
+speed_bench_roleplay:
+  format: "speed_bench"
+  source:
+    type: "hugging_face"
+    dataset: "nvidia/SPEED-Bench"
+    subset: "qualitative"
+    split: "test"
+    revision: "fa4e669bee2a4393c56aa8ed05a7c667897f9590"
+  options:
+    category: "roleplay"
+  streaming: false
+  entries_first: false
+  end_conversation_on_truncation: true
+  full_pass_by_default: true
+
+speed_bench_stem:
+  format: "speed_bench"
+  source:
+    type: "hugging_face"
+    dataset: "nvidia/SPEED-Bench"
+    subset: "qualitative"
+    split: "test"
+    revision: "fa4e669bee2a4393c56aa8ed05a7c667897f9590"
+  options:
+    category: "stem"
+  streaming: false
+  entries_first: false
+  end_conversation_on_truncation: true
+  full_pass_by_default: true
+
+speed_bench_summarization:
+  format: "speed_bench"
+  source:
+    type: "hugging_face"
+    dataset: "nvidia/SPEED-Bench"
+    subset: "qualitative"
+    split: "test"
+    revision: "fa4e669bee2a4393c56aa8ed05a7c667897f9590"
+  options:
+    category: "summarization"
+  streaming: false
+  entries_first: false
+  end_conversation_on_truncation: true
+  full_pass_by_default: true
+
+speed_bench_writing:
+  format: "speed_bench"
+  source:
+    type: "hugging_face"
+    dataset: "nvidia/SPEED-Bench"
+    subset: "qualitative"
+    split: "test"
+    revision: "fa4e669bee2a4393c56aa8ed05a7c667897f9590"
+  options:
+    category: "writing"
+  streaming: false
+  entries_first: false
+  end_conversation_on_truncation: true
+  full_pass_by_default: true
+
+speed_bench_throughput_1k:
+  format: "speed_bench"
+  source:
+    type: "hugging_face"
+    dataset: "nvidia/SPEED-Bench"
+    subset: "throughput_1k"
+    split: "test"
+    revision: "fa4e669bee2a4393c56aa8ed05a7c667897f9590"
+  options: {}
+  streaming: false
+  entries_first: false
+  full_pass_by_default: true
+speed_bench_throughput_1k_low_entropy:
+  format: "speed_bench"
+  source:
+    type: "hugging_face"
+    dataset: "nvidia/SPEED-Bench"
+    subset: "throughput_1k"
+    split: "test"
+    revision: "fa4e669bee2a4393c56aa8ed05a7c667897f9590"
+  options:
+    category: "low_entropy"
+  streaming: false
+  entries_first: false
+  full_pass_by_default: true
+speed_bench_throughput_1k_mixed:
+  format: "speed_bench"
+  source:
+    type: "hugging_face"
+    dataset: "nvidia/SPEED-Bench"
+    subset: "throughput_1k"
+    split: "test"
+    revision: "fa4e669bee2a4393c56aa8ed05a7c667897f9590"
+  options:
+    category: "mixed"
+  streaming: false
+  entries_first: false
+  full_pass_by_default: true
+speed_bench_throughput_1k_high_entropy:
+  format: "speed_bench"
+  source:
+    type: "hugging_face"
+    dataset: "nvidia/SPEED-Bench"
+    subset: "throughput_1k"
+    split: "test"
+    revision: "fa4e669bee2a4393c56aa8ed05a7c667897f9590"
+  options:
+    category: "high_entropy"
+  streaming: false
+  entries_first: false
+  full_pass_by_default: true
+speed_bench_throughput_2k:
+  format: "speed_bench"
+  source:
+    type: "hugging_face"
+    dataset: "nvidia/SPEED-Bench"
+    subset: "throughput_2k"
+    split: "test"
+    revision: "fa4e669bee2a4393c56aa8ed05a7c667897f9590"
+  options: {}
+  streaming: false
+  entries_first: false
+  full_pass_by_default: true
+speed_bench_throughput_2k_low_entropy:
+  format: "speed_bench"
+  source:
+    type: "hugging_face"
+    dataset: "nvidia/SPEED-Bench"
+    subset: "throughput_2k"
+    split: "test"
+    revision: "fa4e669bee2a4393c56aa8ed05a7c667897f9590"
+  options:
+    category: "low_entropy"
+  streaming: false
+  entries_first: false
+  full_pass_by_default: true
+speed_bench_throughput_2k_mixed:
+  format: "speed_bench"
+  source:
+    type: "hugging_face"
+    dataset: "nvidia/SPEED-Bench"
+    subset: "throughput_2k"
+    split: "test"
+    revision: "fa4e669bee2a4393c56aa8ed05a7c667897f9590"
+  options:
+    category: "mixed"
+  streaming: false
+  entries_first: false
+  full_pass_by_default: true
+speed_bench_throughput_2k_high_entropy:
+  format: "speed_bench"
+  source:
+    type: "hugging_face"
+    dataset: "nvidia/SPEED-Bench"
+    subset: "throughput_2k"
+    split: "test"
+    revision: "fa4e669bee2a4393c56aa8ed05a7c667897f9590"
+  options:
+    category: "high_entropy"
+  streaming: false
+  entries_first: false
+  full_pass_by_default: true
+speed_bench_throughput_8k:
+  format: "speed_bench"
+  source:
+    type: "hugging_face"
+    dataset: "nvidia/SPEED-Bench"
+    subset: "throughput_8k"
+    split: "test"
+    revision: "fa4e669bee2a4393c56aa8ed05a7c667897f9590"
+  options: {}
+  streaming: false
+  entries_first: false
+  full_pass_by_default: true
+speed_bench_throughput_8k_low_entropy:
+  format: "speed_bench"
+  source:
+    type: "hugging_face"
+    dataset: "nvidia/SPEED-Bench"
+    subset: "throughput_8k"
+    split: "test"
+    revision: "fa4e669bee2a4393c56aa8ed05a7c667897f9590"
+  options:
+    category: "low_entropy"
+  streaming: false
+  entries_first: false
+  full_pass_by_default: true
+speed_bench_throughput_8k_mixed:
+  format: "speed_bench"
+  source:
+    type: "hugging_face"
+    dataset: "nvidia/SPEED-Bench"
+    subset: "throughput_8k"
+    split: "test"
+    revision: "fa4e669bee2a4393c56aa8ed05a7c667897f9590"
+  options:
+    category: "mixed"
+  streaming: false
+  entries_first: false
+  full_pass_by_default: true
+speed_bench_throughput_8k_high_entropy:
+  format: "speed_bench"
+  source:
+    type: "hugging_face"
+    dataset: "nvidia/SPEED-Bench"
+    subset: "throughput_8k"
+    split: "test"
+    revision: "fa4e669bee2a4393c56aa8ed05a7c667897f9590"
+  options:
+    category: "high_entropy"
+  streaming: false
+  entries_first: false
+  full_pass_by_default: true
+speed_bench_throughput_16k:
+  format: "speed_bench"
+  source:
+    type: "hugging_face"
+    dataset: "nvidia/SPEED-Bench"
+    subset: "throughput_16k"
+    split: "test"
+    revision: "fa4e669bee2a4393c56aa8ed05a7c667897f9590"
+  options: {}
+  streaming: false
+  entries_first: false
+  full_pass_by_default: true
+speed_bench_throughput_16k_low_entropy:
+  format: "speed_bench"
+  source:
+    type: "hugging_face"
+    dataset: "nvidia/SPEED-Bench"
+    subset: "throughput_16k"
+    split: "test"
+    revision: "fa4e669bee2a4393c56aa8ed05a7c667897f9590"
+  options:
+    category: "low_entropy"
+  streaming: false
+  entries_first: false
+  full_pass_by_default: true
+speed_bench_throughput_16k_mixed:
+  format: "speed_bench"
+  source:
+    type: "hugging_face"
+    dataset: "nvidia/SPEED-Bench"
+    subset: "throughput_16k"
+    split: "test"
+    revision: "fa4e669bee2a4393c56aa8ed05a7c667897f9590"
+  options:
+    category: "mixed"
+  streaming: false
+  entries_first: false
+  full_pass_by_default: true
+speed_bench_throughput_16k_high_entropy:
+  format: "speed_bench"
+  source:
+    type: "hugging_face"
+    dataset: "nvidia/SPEED-Bench"
+    subset: "throughput_16k"
+    split: "test"
+    revision: "fa4e669bee2a4393c56aa8ed05a7c667897f9590"
+  options:
+    category: "high_entropy"
+  streaming: false
+  entries_first: false
+  full_pass_by_default: true
+speed_bench_throughput_32k:
+  format: "speed_bench"
+  source:
+    type: "hugging_face"
+    dataset: "nvidia/SPEED-Bench"
+    subset: "throughput_32k"
+    split: "test"
+    revision: "fa4e669bee2a4393c56aa8ed05a7c667897f9590"
+  options: {}
+  streaming: false
+  entries_first: false
+  full_pass_by_default: true
+speed_bench_throughput_32k_low_entropy:
+  format: "speed_bench"
+  source:
+    type: "hugging_face"
+    dataset: "nvidia/SPEED-Bench"
+    subset: "throughput_32k"
+    split: "test"
+    revision: "fa4e669bee2a4393c56aa8ed05a7c667897f9590"
+  options:
+    category: "low_entropy"
+  streaming: false
+  entries_first: false
+  full_pass_by_default: true
+speed_bench_throughput_32k_mixed:
+  format: "speed_bench"
+  source:
+    type: "hugging_face"
+    dataset: "nvidia/SPEED-Bench"
+    subset: "throughput_32k"
+    split: "test"
+    revision: "fa4e669bee2a4393c56aa8ed05a7c667897f9590"
+  options:
+    category: "mixed"
+  streaming: false
+  entries_first: false
+  full_pass_by_default: true
+speed_bench_throughput_32k_high_entropy:
+  format: "speed_bench"
+  source:
+    type: "hugging_face"
+    dataset: "nvidia/SPEED-Bench"
+    subset: "throughput_32k"
+    split: "test"
+    revision: "fa4e669bee2a4393c56aa8ed05a7c667897f9590"
+  options:
+    category: "high_entropy"
+  streaming: false
+  entries_first: false
+  full_pass_by_default: true
+speed_bench_throughput_100k:
+  format: "speed_bench"
+  source:
+    type: "hugging_face"
+    dataset: "nvidia/SPEED-Bench"
+    subset: "throughput_100k"
+    split: "test"
+    revision: "fa4e669bee2a4393c56aa8ed05a7c667897f9590"
+  options: {}
+  streaming: false
+  entries_first: false
+  full_pass_by_default: true
+speed_bench_throughput_100k_low_entropy:
+  format: "speed_bench"
+  source:
+    type: "hugging_face"
+    dataset: "nvidia/SPEED-Bench"
+    subset: "throughput_100k"
+    split: "test"
+    revision: "fa4e669bee2a4393c56aa8ed05a7c667897f9590"
+  options:
+    category: "low_entropy"
+  streaming: false
+  entries_first: false
+  full_pass_by_default: true
+speed_bench_throughput_100k_mixed:
+  format: "speed_bench"
+  source:
+    type: "hugging_face"
+    dataset: "nvidia/SPEED-Bench"
+    subset: "throughput_100k"
+    split: "test"
+    revision: "fa4e669bee2a4393c56aa8ed05a7c667897f9590"
+  options:
+    category: "mixed"
+  streaming: false
+  entries_first: false
+  full_pass_by_default: true
+speed_bench_throughput_100k_high_entropy:
+  format: "speed_bench"
+  source:
+    type: "hugging_face"
+    dataset: "nvidia/SPEED-Bench"
+    subset: "throughput_100k"
+    split: "test"
+    revision: "fa4e669bee2a4393c56aa8ed05a7c667897f9590"
+  options:
+    category: "high_entropy"
+  streaming: false
+  entries_first: false
+  full_pass_by_default: true

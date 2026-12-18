@@ -1,0 +1,92 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+#
+# Same source as local_finite_trie.yaml, but bounded by phase `duration`
+# instead of `requests`. `time.mode: relative` replays the source's recorded
+# inter-message deltas at real wall-clock pace (no speed multiplier exists in
+# the schema), so a `duration` bound is exercised end-to-end against real
+# elapsed time rather than a simulated clock.
+#
+# Rendered tokens: $ARTIFACT_DIR, $SOURCE_ROOT.
+schemaVersion: "2.0"
+benchmark:
+  model: openai/gpt-oss-120b
+  tokenizer: {name: cl100k_base}
+  transport:
+    type: dry_run
+    clock: sim
+    ttft_ms: 10
+    itl_ms: 2
+  endpoint:
+    type: chat
+    url: http://127.0.0.1:8000
+    streaming: true
+  dataset_streams:
+    items:
+      - id: replay
+        source:
+          id: local
+          config:
+            root: $SOURCE_ROOT
+            mode:
+              kind: finite
+            suffix: .jsonl
+            max_partition_bytes: 1048576
+            max_scan_entries: 256
+        format:
+          id: streaming_dynamo_trace
+          config:
+            max_record_bytes: 65536
+            max_chunk_bytes: 4096
+            max_block_hashes_per_record: 64
+            max_block_size: 256
+            max_input_length: 1048576
+        session_program:
+          id: streaming_trie
+          config:
+            # Materialize the entire finite source before the first action
+            # establishes the relative replay origin. Rebuilding the full coding
+            # corpus between windows otherwise consumes the real duration budget,
+            # making this deadline assertion depend on corpus-preparation speed.
+            # Cross-window lowering is pinned by `aiperf-workloads --lib`
+            # session::trie::tests::content_parent_derives_causal_edge_when_no_explicit_lineage,
+            # which explicitly forces three windows through the retained lowerer.
+            window_size: 5
+        limits:
+          # decoded_fragments is not paced by `duration` the way it is by
+          # `requests` (decode races ahead of dispatch admission), so this
+          # must be sized to hold the full five-record source, not just the
+          # three records admitted before the duration bound trips.
+          acquired_partitions: 4
+          decoded_fragments: 8
+          decoded_bytes: 1048576
+          state_memory: 1048576
+          state_disk: 2097152
+  shadow_replay:
+    stream: replay
+    actions:
+      request:
+        id: scheduled_request
+    time:
+      mode: relative
+    ordering:
+      watermark: source_order
+      late: drop
+    overload:
+      mode: backpressure
+  phases:
+    type: concurrency
+    # The records replay four seconds apart on the real wall clock; any bound
+    # in (8s, 12s) admits exactly the offsets 0s/4s/8s and drops 12s/16s. The
+    # bound sits 3.8s past the last admitted offset because admission is
+    # wall-clock paced and must survive scheduling stalls on loaded CI
+    # machines. Drops are
+    # jitter-immune (a record parks until its schedule and cannot be admitted
+    # early), so only the admitted side needs slack.
+    duration: 11.8
+    # Three slots let every admissible record hold a slot at once, so a
+    # stalled earlier request's completion cannot cascade into a late
+    # admission for the last in-bound record.
+    concurrency: 3
+  artifacts:
+    dir: $ARTIFACT_DIR

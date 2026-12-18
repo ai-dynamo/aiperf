@@ -1,0 +1,5 @@
+error: the `conditional_nonempty` condition `label` must be a `switch` CLI surface
+  --> tests/authoring/ui/fail/group_conditional_on_non_switch.rs:16:13
+   |
+16 |             label,
+   |             ^^^^^

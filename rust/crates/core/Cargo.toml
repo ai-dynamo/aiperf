@@ -1,0 +1,266 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+
+[package]
+name = "aiperf-core"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+description = "What every part of AIPerf shares: vocabulary and wire contracts, how a model server is spoken to, and runtime-free and runtime utilities."
+autotests = false
+autobenches = false
+
+[features]
+default = []
+# Test and benchmark support: the fixture-archive decoder and the clock
+# test utilities. Enabled only from dev-dependency tables.
+test-util = ["dep:zstd", "tokio/test-util"]
+counting-allocator = []
+# `grpc_protocols`: the provider-neutral contracts are always on. Each gRPC
+# dialect's messages and method descriptors sit behind its own feature; only
+# `grpc-vllm` runs prost codegen (`build.rs`), without service bindings.
+grpc-kserve = []
+grpc-riva = []
+grpc-sglang = ["dep:prost-types"]
+grpc-vllm = ["dep:prost", "dep:prost-types", "dep:prost-build", "dep:protox"]
+# The AWS SDK credential-chain loader (`transport_http_wire::sigv4_aws`). Off
+# by default: `aws-config` and its smithy/STS subtree would otherwise sit on the
+# build's critical path ahead of every transport consumer. The `aiperf` command
+# host enables it and installs the loader process-wide at startup.
+sigv4 = ["dep:aws-config"]
+# Hugging Face hub tokenizer and model-file download (`tokenizers::hf_hub`).
+# Local tokenizers (tiktoken, Hugging Face `tokenizer.json`, server-side
+# `/tokenize`) need no feature.
+hub-download = ["dep:hf-hub"]
+
+[dependencies]
+aiperf-macros.workspace = true
+anyhow.workspace = true
+# OpenSSL-compatible CA hash-directory naming for the native TLS trust loader.
+asn1-rs.workspace = true
+async-trait.workspace = true
+aws-config = { workspace = true, optional = true }
+aws-credential-types.workspace = true
+aws-sigv4.workspace = true
+base64.workspace = true
+bitflags.workspace = true
+blake3.workspace = true
+bytes.workspace = true
+chrono.workspace = true
+crc32fast.workspace = true
+dynamo-tokenizers.workspace = true
+encoding_rs.workspace = true
+flate2.workspace = true
+futures.workspace = true
+hf-hub = { workspace = true, optional = true }
+http.workspace = true
+http-body.workspace = true
+http-body-util.workspace = true
+hyper = { workspace = true, features = ["client", "http1", "http2"] }
+hyper-util = { workspace = true, features = ["tokio"] }
+image.workspace = true
+indexmap.workspace = true
+itoa.workspace = true
+jmespath.workspace = true
+json5.workspace = true
+libc.workspace = true
+linkme.workspace = true
+memchr.workspace = true
+minijinja = { workspace = true, features = ["loop_controls"] }
+minijinja-contrib.workspace = true
+parking_lot.workspace = true
+# The run projection decodes URL credential components for redaction inventory.
+percent-encoding.workspace = true
+petgraph.workspace = true
+png.workspace = true
+prost.workspace = true
+prost-types = { workspace = true, optional = true }
+rand.workspace = true
+rand_distr.workspace = true
+rand_pcg.workspace = true
+rayon.workspace = true
+rcgen.workspace = true
+regex.workspace = true
+rustc-hash.workspace = true
+# `protocol::controller::ArtifactTlsIdentity`: the per-run artifact-channel
+# certificate and the validated server configuration built from it.
+rustls.workspace = true
+serde = { workspace = true, features = ["rc", "derive"] }
+serde_json = { workspace = true, features = ["preserve_order", "float_roundtrip", "unbounded_depth", "raw_value"] }
+serde_path_to_error.workspace = true
+serde_yaml.workspace = true
+sha1.workspace = true
+sha2.workspace = true
+smallvec.workspace = true
+socket2.workspace = true
+thiserror.workspace = true
+tiktoken-rs.workspace = true
+tokenizers.workspace = true
+tokio = { workspace = true, features = ["io-util", "macros", "net", "rt", "sync", "time"] }
+tokio-rustls = { workspace = true, features = ["default"] }
+tokio-util.workspace = true
+tracing.workspace = true
+url.workspace = true
+uuid = { workspace = true, features = ["serde"] }
+webpki-roots.workspace = true
+x509-parser.workspace = true
+zeroize.workspace = true
+zstd = { workspace = true, optional = true }
+
+[target.'cfg(unix)'.dependencies]
+# `host_probe::process` resets the child's signal mask before `exec`.
+nix = { workspace = true, features = ["signal"] }
+
+[target.'cfg(any(windows, target_os = "macos"))'.dependencies]
+rustls-native-certs.workspace = true
+
+# Default OpenSSL CA file/directory discovery is only consulted where the
+# platform trust store is OpenSSL's; Windows and macOS use their native stores.
+[target.'cfg(not(any(windows, target_os = "macos")))'.dependencies]
+openssl-probe.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { workspace = true, features = ["Win32_Foundation", "Win32_Security", "Win32_System_Memory", "Win32_System_SystemInformation", "Win32_System_Diagnostics_Debug", "Win32_System_Threading", "Win32_Networking_WinSock"] }
+
+[dev-dependencies]
+# `tracing`: the controller projection tests capture its debug diagnostics.
+aiperf-test-support = { workspace = true, features = ["tracing", "media"] }
+bytes = { workspace = true, features = ["serde"] }
+criterion.workspace = true
+hyper = { workspace = true, features = ["client", "server", "http1", "http2"] }
+insta = { workspace = true, features = ["json"] }
+# `jsonschema`: the replay trace contract test validates the vocabulary's wire
+# against `contracts/replay/v1/replay-trace.schema.json`.
+jsonschema.workspace = true
+prost-types.workspace = true
+rcgen.workspace = true
+rmp-serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+socket2.workspace = true
+strsim.workspace = true
+syn.workspace = true
+tempfile.workspace = true
+tokio = { workspace = true, features = ["rt", "macros", "net"] }
+tokio-rustls.workspace = true
+tracing-subscriber.workspace = true
+trybuild.workspace = true
+
+[[example]]
+name = "rng_parity_vectors"
+test = true
+
+[[test]]
+name = "integration"
+path = "tests/integration.rs"
+
+# trybuild compiles each canonical-option fixture as its own crate against
+# `aiperf-core`; the generated parse harness reaches `cli::test_args`, so the
+# fixture build needs `test-util`, which core cannot dev-depend on itself for.
+[[test]]
+name = "authoring_ui"
+path = "tests/authoring/ui.rs"
+required-features = ["test-util"]
+
+# The segment_store benches install the `test-util` counting allocator; core
+# cannot dev-depend on itself.
+[[bench]]
+name = "import_load"
+path = "benches/segment_store/import_load.rs"
+harness = false
+required-features = ["test-util"]
+
+[[bench]]
+name = "intern_load"
+path = "benches/segment_store/intern_load.rs"
+harness = false
+required-features = ["test-util"]
+
+[[bench]]
+name = "layer_receipt"
+path = "benches/segment_store/layer_receipt.rs"
+harness = false
+required-features = ["test-util"]
+
+[[bench]]
+name = "intern_scaling"
+path = "benches/segment_store/intern_scaling.rs"
+harness = false
+required-features = ["test-util"]
+
+[[bench]]
+name = "transaction_load"
+path = "benches/segment_store/transaction_load.rs"
+harness = false
+required-features = ["test-util"]
+
+# Only `grpc-vllm` needs host-side protobuf compilation.
+[build-dependencies]
+prost = { workspace = true, optional = true }
+prost-build = { workspace = true, optional = true }
+protox = { workspace = true, optional = true }
+
+# `protox` and `prost-build`: used by `build.rs`, but cargo-machete's
+# `--with-metadata` mode does not attribute build-script usage to
+# build-dependencies, so the edges read as unused (the default mode is clean).
+# `tokenizers`: selects the onig/esaxx_fast backends used by dynamo-tokenizers.
+[package.metadata.cargo-machete]
+ignored = ["protox", "prost-build", "tokenizers"]
+
+[lints]
+workspace = true
+
+[[bench]]
+name = "transport_http_wire_header_case_cost"
+path = "benches/transport_http_wire/header_case_cost.rs"
+harness = false
+
+[[bench]]
+name = "transport_http_wire_http_operation_bench"
+path = "benches/transport_http_wire/http_operation_bench.rs"
+harness = false
+
+[[bench]]
+name = "transport_http_wire_sse_read_bench"
+path = "benches/transport_http_wire/sse_read_bench.rs"
+harness = false
+
+[[example]]
+name = "transport_http_wire_bench_receive_buffer"
+path = "examples/transport_http_wire/bench_receive_buffer.rs"
+
+[[bench]]
+name = "endpoints_chat_capture_bench"
+path = "benches/endpoints/chat_capture_bench.rs"
+harness = false
+
+[[bench]]
+name = "endpoints_grpc_operation_bench"
+path = "benches/endpoints/grpc_operation_bench.rs"
+required-features = ["grpc-sglang", "grpc-vllm", "test-util"]
+harness = false
+
+[[bench]]
+name = "endpoints_request_build_bench"
+path = "benches/endpoints/request_build_bench.rs"
+required-features = ["grpc-sglang", "grpc-vllm"]
+harness = false
+
+[[bench]]
+name = "tokenizers_tokenizer_cost"
+path = "benches/tokenizers/tokenizer_cost.rs"
+harness = false
+
+[[bench]]
+name = "tokenizers_tokenizer_fast_cost"
+path = "benches/tokenizers/tokenizer_fast_cost.rs"
+harness = false
+
+[[bench]]
+name = "tokenizers_encode_whole_load"
+path = "benches/tokenizers/encode_whole_load.rs"
+harness = false
+required-features = ["test-util"]

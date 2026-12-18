@@ -15,6 +15,8 @@ ci:
     - generate-crd
     - check-chart-consistency
     - check-vendor-ui-deps
+    - add-license-rust
+    - rustfmt
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v5.0.0  # Use the latest stable version
@@ -22,37 +24,52 @@ repos:
       - id: check-ast
       - id: debug-statements
       - id: detect-private-key
+        # Self-signed TLS test cert/key fixtures for the native loopback TLS
+        # tests, not real secrets.
+        exclude: ^rust/crates/aiperf/tests/integration/http_policy_v2_stdio\.rs$|^rust/crates/engine/tests/transports/integration/transport_http_tls\.rs$|^rust/crates/aiperf/tests/integration/native_profile_endpoint_options\.rs$
       - id: check-added-large-files
         args: ['--maxkb=5000']
       - id: check-case-conflict
       - id: check-executables-have-shebangs
       - id: check-merge-conflict
       - id: check-json
-        exclude: ^\.devcontainer/devcontainer\.json$
+        # Native oracle inputs intentionally exercise duplicate keys and malformed JSON.
+        exclude: ^\.devcontainer/devcontainer\.json$|^rust/crates/eval/tests/runs/fixtures/harbor_manifest/(unknown_and_duplicates|malformed_nonfinite_boundary)\.input\.json$
       - id: check-toml
       - id: check-yaml
         args: ['--allow-multiple-documents']
-        exclude: ^deploy/helm/.*/templates/.*\.yaml$
+        exclude: ^(deploy/helm/.*/templates/.*|rust/deploy/helm/.*/templates/.*)\.yaml$
       - id: check-shebang-scripts-are-executable
+        exclude: ^rust/crates/aiperf/fixtures/harbor_samples/
       # The vendored SPEED-Bench resolver is byte-pinned to upstream by a
       # sha256 CI gate. Any whitespace or newline rewrite breaks that pin.
       - id: end-of-file-fixer
         types_or: [cuda, proto, textproto, python]
         exclude: ^src/aiperf/dataset/loader/vendor/
       - id: mixed-line-ending
-        exclude: ^src/aiperf/dataset/loader/vendor/
+        exclude: ^src/aiperf/dataset/loader/vendor/|^rust/crates/results/tests/export/golden/server_metrics_export\.csv$
       - id: no-commit-to-branch
         args: [--branch, main]
       - id: requirements-txt-fixer
       - id: trailing-whitespace
-        exclude: ^src/aiperf/dataset/loader/vendor/
+        # Byte-exact native rich-render goldens keep rich's padded blank lines.
+        exclude: ^src/aiperf/dataset/loader/vendor/|^rust/crates/aiperf/fixtures/eval_report_compare/goldens/.*\.summary(\.ansi)?\.txt$
   - repo: https://github.com/codespell-project/codespell
     rev: v2.4.2
     hooks:
     - id: codespell
       additional_dependencies: [tomli]
       args: ["--toml", "pyproject.toml"]
-      exclude: (?x)^(.*stemmer.*|.*stop_words.*|^CHANGELOG.md$|.*shakespeare.txt|ATTRIBUTIONS-.*\.md|src/aiperf/dataset/loader/vendor/.*)
+      exclude: (?x)^(.*stemmer.*|.*stop_words.*|^CHANGELOG.md$|.*shakespeare.txt|ATTRIBUTIONS-.*\.md|src/aiperf/dataset/loader/vendor/.*|^rust/.*)
+    - id: codespell
+      name: codespell (rust)
+      entry: bash .github/scripts/run-native-tool.sh codespell
+      additional_dependencies: [tomli]
+      args: ["--toml", "rust/pyproject.toml"]
+      files: ^rust/
+      # Byte-exact oracle captures, recorded transcripts, rich renders and
+      # corpus-sampled goldens are evidence, not prose.
+      exclude: (?x)^(.*shakespeare.txt|rust/\.agents/skills/visual-review/assets/.*|rust/crates/workloads/tests/input/fixtures/recorded_agent_replay/benchmark/.*|rust/crates/aiperf/fixtures/recorded_agent_replay/pinch_task_pack/.*|rust/crates/workloads/tests/fixtures/recorded_agent_replay/recordings/.*|rust/contracts/synthetic/.*|rust/crates/results/tests/rich/golden/.*|rust/crates/aiperf/tests/tui/eval_snapshots/.*|rust/crates/results/src/rich/generated/.*|rust/crates/aiperf/tests/fixtures/rich_log_handler/.*|rust/crates/eval/tests/runs/fixtures/harbor_manifest/.*\.json$|rust/contracts/dataset/v1/mooncake_trace_goldens.json$|rust/contracts/dataset/v1/trace_hash_.*_goldens.json$|rust/crates/workloads/tests/dataset_loaders/fixtures/synthetic_composer_streams_.*\.json$|rust/crates/workloads/tests/accuracy/gold/.*)
   - repo: local
     hooks:
       - id: add-license
@@ -60,12 +77,21 @@ repos:
         entry: make add-copyright
         language: python
         require_serial: true
-        exclude: ^src/aiperf/dataset/loader/vendor/
+        exclude: ^(src/aiperf/dataset/loader/vendor/|rust/)
+      - id: add-license-rust
+        name: add-license (rust)
+        entry: python rust/tools/add_copyright.py
+        language: python
+        require_serial: true
+        files: ^rust/
+        # Byte-exact goldens, embedded templates and upstream task-pack bytes.
+        exclude: (?x)^(.*goldens?/.*\.md$|rust/crates/aiperf/tests/fixtures/synthesize/.*\.html$|rust/crates/workloads/src/authoring_tools/synthesize/templates/.*\.html$|rust/crates/workloads/tests/input/fixtures/recorded_agent_replay/benchmark/.*|rust/crates/aiperf/fixtures/recorded_agent_replay/pinch_task_pack/.*|rust/crates/aiperf/fixtures/harbor_samples/.*|rust/(.*/)?CLAUDE\.md$)
       - id: generate-cli-docs
         name: generate-cli-docs
         entry: make generate-cli-docs
         language: python
         files: (\.py$|^tools/generate_cli_docs\.py$)
+        exclude: ^rust/
         pass_filenames: false
         args: []
       - id: generate-env-vars-docs
@@ -80,6 +106,7 @@ repos:
         entry: make generate-all-plugin-files
         language: python
         files: (\.py$|^src/aiperf/plugin/(categories|plugins)\.yaml|src/aiperf/plugin/schema/schemas\.py|tools/generate_plugin_artifacts\.py)$
+        exclude: ^rust/
         pass_filenames: false
         args: []
       - id: validate-plugin-schemas
@@ -87,6 +114,7 @@ repos:
         entry: make validate-plugin-schemas
         language: python
         files: (\.py$|^src/aiperf/plugin/(categories|plugins)\.yaml|tools/generate_plugin_artifacts\.py)$
+        exclude: ^rust/
         pass_filenames: false
         args: []
       - id: generate-config-schema
@@ -142,6 +170,7 @@ repos:
         entry: make check-ergonomics
         language: python
         files: (\.py$|^tools/(check_ergonomics\.py|ergonomics_baseline\.json)$)
+        exclude: ^rust/
         pass_filenames: false
         args: []
       - id: check-ruff-baselined
@@ -149,6 +178,7 @@ repos:
         entry: make check-ruff-baselined
         language: python
         files: (\.py$|^tools/(ruff_baselined\.py|ruff_baseline\.json)$|^pyproject\.toml$)
+        exclude: ^rust/
         pass_filenames: false
         args: []
   - repo: https://github.com/astral-sh/ruff-pre-commit
@@ -157,5 +187,20 @@ repos:
       - id: ruff
         args: [--fix, --exit-non-zero-on-fix]
         types_or: [python, pyi]
+        exclude: ^rust/crates/aiperf/fixtures/recorded_agent_replay/
       - id: ruff-format
         types_or: [python, pyi]
+        exclude: ^rust/crates/aiperf/fixtures/recorded_agent_replay/
+  - repo: local
+    hooks:
+      - id: rustfmt
+        name: rustfmt
+        entry: bash .github/scripts/run-native-tool.sh rustfmt
+        language: system
+        # One invocation at a time: the first one may auto-install the pinned
+        # toolchain from rust/rust-toolchain.toml.
+        require_serial: true
+        # Name the config explicitly so the hook and `cargo fmt` agree.
+        args: [--config-path, rust/crates/rustfmt.toml, --edition, '2024']
+        types: [rust]
+        files: ^rust/

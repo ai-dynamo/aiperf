@@ -1,0 +1,5 @@
+error: the section alias `alpha` repeats the section key
+  --> tests/authoring/ui/fail/section_alias_repeats_key.rs:13:39
+   |
+13 |     section(key = "alpha", aliases = ["alpha"]);
+   |                                       ^^^^^^^

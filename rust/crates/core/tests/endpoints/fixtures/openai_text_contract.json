@@ -1,0 +1,4497 @@
+{
+  "version": 1,
+  "native_expectations_kind": "declared dispositions, not oracle measurements",
+  "oracle": {
+    "repo": "ai-dynamo/aiperf",
+    "revision": "62510dc2b2d86a2d7a07be1a4eacdefb03369f89",
+    "runner": "oracle-python-full",
+    "runtime": {
+      "python": "3.13.12",
+      "implementation": "CPython",
+      "packages": {
+        "aiohttp": "3.14.3",
+        "orjson": "3.11.9",
+        "pydantic": "2.13.4",
+        "rich": "14.1.0",
+        "tokenizers": "0.22.2",
+        "transformers": "5.15.1"
+      }
+    },
+    "source_tree_sha256": "816c6dd9e0328693f0a518edbbeecd478e6d5ae5d49887882aeb3f385612b755",
+    "source_sha256": {
+      "src/aiperf/common/models/dataset_models.py": "72bf5b986d29c68a7768881f0030935c2abe308ffce00aa4fe2af5d1fafcb4b5",
+      "src/aiperf/common/models/model_endpoint_info.py": "9d9eac09fff75a10253840d0916b28f4985df0ca86b8f6f64fa0a010c8bdbf99",
+      "src/aiperf/common/models/record_models.py": "8723a0819c9b2c57307ef23e578678b0cfa9c3c526c45e08a83c249c8000f23d",
+      "src/aiperf/endpoints/__init__.py": "4c314eba89339f8780857dd2d7522a09a090a6e4089ac0b5eca383f2784e7b45",
+      "src/aiperf/endpoints/_openai_responses_replay.py": "19a374bcf14ef28a48e5c9f431296f91e989eb18ead4be76c3a5a21b1194846a",
+      "src/aiperf/endpoints/anthropic_messages.py": "1f3fbf4ed61eb858c090b459b5a866eb4ecde142a7ef885436845b618ed5d814",
+      "src/aiperf/endpoints/base_endpoint.py": "c6bebfdc6734b318e19a815ed0e9a5bf8aad6166c6fa8685304ab22e89a15663",
+      "src/aiperf/endpoints/base_rankings_endpoint.py": "8eef9df5d2260722a18a862a11e3823fc3a41c3cf2c3afc3e00ee1b8e13fbf0d",
+      "src/aiperf/endpoints/chat_embeddings.py": "729a0c7dd199e43d4debe769329c8b40ab5ecd2e26c6a475ba6cddce175bc829",
+      "src/aiperf/endpoints/cohere_rankings.py": "838bc63effa0287168d1fa9791092d4f7da85658a767756efb6bb8b64e57a6ee",
+      "src/aiperf/endpoints/hf_tei_rankings.py": "0b7c3f9c9d348032f940fc21f6ed6bef5262980ef6f36feba6a4e6945c476c9e",
+      "src/aiperf/endpoints/huggingface_generate.py": "1830f65263c03c6370faffe74a21d55cbb8d12756d64e4e5784baf4015c62407",
+      "src/aiperf/endpoints/nim_embeddings.py": "4501cc029174ccf20f36db598e3e74dffbe065bf73afaf1f20101ab74803c88a",
+      "src/aiperf/endpoints/nim_image_retrieval.py": "ca348d483dd759bc7fdf7c8d3af172fb13fee1daebec10743d84552eeb6da524",
+      "src/aiperf/endpoints/nim_rankings.py": "05aaad783f59ab8708325d39041b8403341c4b505c10e8371c6fc193f001cd6f",
+      "src/aiperf/endpoints/openai_audio_transcription.py": "8f2a9e3a9dab9947bf0fcb5a89ea9f159f5db814ceeaab5ec29fc3d1cf7107ef",
+      "src/aiperf/endpoints/openai_chat.py": "61b913f6c7836169816998b89eb758f72710048b30a8993b33528cf4b9d9e147",
+      "src/aiperf/endpoints/openai_completions.py": "e01016e2af7cdb0a7ae75fbde8ee7f282b66b02dd7b4cc9468e6fb4b3c8f042f",
+      "src/aiperf/endpoints/openai_embeddings.py": "357a65da72ce5739ae732b3ad850a1a6434da4dd2d6b8cc393eafb7fec1c2e01",
+      "src/aiperf/endpoints/openai_image_edit.py": "3abe0e64d5ca372b1cfa4d0c4138a9bfcf98296c490652500ee9be266377d672",
+      "src/aiperf/endpoints/openai_image_generation.py": "b4f44780f0b6f050d1d830ac476e21fb13f9449f231d1e845408a3740e28e085",
+      "src/aiperf/endpoints/openai_responses.py": "6fd9832ad5b8b733eb131e7ea72837535c5f839885db7bce97d42a27b5c2f87d",
+      "src/aiperf/endpoints/openai_video_generation.py": "f12a8ac352c7d4833bd551800d816ea4e176e46adf8e76734b26311b5cc4b420",
+      "src/aiperf/endpoints/payload_extraction.py": "fc0ab663d6fdd94ea9c9fe28f776b5b6e0abb8162e0d9c4506bde0cc5d2a487b",
+      "src/aiperf/endpoints/protocols.py": "4871f9e4d1ea32a698c2f3776466d35762b3ab6f6162d61433030143ab27249a",
+      "src/aiperf/endpoints/raw_endpoint.py": "71576322e5a2b2199085c848af68e34db41c7a3d69b42a52e052fd58d8f94c43",
+      "src/aiperf/endpoints/response_mixin.py": "8f111d30863c89484e3c97e38880eea8d1b09068069fbd9c93eb5523319c083c",
+      "src/aiperf/endpoints/solido_rag.py": "3a8a14c56fc927d4d7082e33354f9f9e4a52726e2b4b51f729e4453cf85e9855",
+      "src/aiperf/endpoints/template_endpoint.py": "e90c9cd85eba4cf5ca7f162e46a6072dddc209226f48de5f3d927758067883a7"
+    }
+  },
+  "observables": [
+    "request wire bytes",
+    "parsed data",
+    "provider usage",
+    "arrival timestamp",
+    "request/response failure versus return (not exception class or message)",
+    "record text deduplication"
+  ],
+  "cases": [
+    {
+      "name": "chat-single",
+      "endpoint": "chat",
+      "operation": "request",
+      "input": {
+        "turns": [
+          {
+            "texts": [
+              "Hello, \u96ea \u2603"
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "status": "ok",
+        "wire": "{\"messages\":[{\"role\":\"user\",\"content\":\"Hello, \u96ea \u2603\"}],\"model\":\"fixture-model\",\"stream\":false}"
+      }
+    },
+    {
+      "name": "chat-batch",
+      "endpoint": "chat",
+      "operation": "request",
+      "input": {
+        "turns": [
+          {
+            "texts": [
+              "first",
+              "",
+              "second"
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "status": "ok",
+        "wire": "{\"messages\":[{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"first\"},{\"type\":\"text\",\"text\":\"second\"}]}],\"model\":\"fixture-model\",\"stream\":false}"
+      }
+    },
+    {
+      "name": "chat-empty-input",
+      "endpoint": "chat",
+      "operation": "request",
+      "input": {
+        "turns": [
+          {
+            "texts": []
+          }
+        ]
+      },
+      "expect": {
+        "status": "ok",
+        "wire": "{\"messages\":[{\"role\":\"user\",\"content\":\"\"}],\"model\":\"fixture-model\",\"stream\":false}"
+      }
+    },
+    {
+      "name": "chat-model-and-cap",
+      "endpoint": "chat",
+      "operation": "request",
+      "input": {
+        "turns": [
+          {
+            "texts": [
+              "prompt"
+            ],
+            "model": "override",
+            "max_tokens": 7
+          }
+        ]
+      },
+      "expect": {
+        "status": "ok",
+        "wire": "{\"messages\":[{\"role\":\"user\",\"content\":\"prompt\"}],\"model\":\"override\",\"stream\":false,\"max_completion_tokens\":7}"
+      }
+    },
+    {
+      "name": "chat-extras-precedence",
+      "endpoint": "chat",
+      "operation": "request",
+      "input": {
+        "config": {
+          "extra": {
+            "model": "endpoint",
+            "temperature": 0.25
+          }
+        },
+        "turns": [
+          {
+            "texts": [
+              "prompt"
+            ],
+            "extra_body": {
+              "model": "turn",
+              "temperature": 0.5
+            }
+          }
+        ]
+      },
+      "expect": {
+        "status": "ok",
+        "wire": "{\"messages\":[{\"role\":\"user\",\"content\":\"prompt\"}],\"model\":\"turn\",\"stream\":false,\"temperature\":0.5}"
+      }
+    },
+    {
+      "name": "chat-no-turns",
+      "endpoint": "chat",
+      "operation": "request",
+      "input": {
+        "turns": []
+      },
+      "expect": {
+        "status": "error",
+        "error_type": "ValueError",
+        "message": "Chat endpoint requires at least one turn."
+      }
+    },
+    {
+      "name": "chat-two-turns",
+      "endpoint": "chat",
+      "operation": "request",
+      "input": {
+        "turns": [
+          {
+            "texts": [
+              "first"
+            ]
+          },
+          {
+            "texts": [
+              "second"
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "status": "ok",
+        "wire": "{\"messages\":[{\"role\":\"user\",\"content\":\"first\"},{\"role\":\"user\",\"content\":\"second\"}],\"model\":\"fixture-model\",\"stream\":false}"
+      }
+    },
+    {
+      "name": "chat-empty-object",
+      "endpoint": "chat",
+      "operation": "parse",
+      "input": {
+        "wire": "{}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": null
+      }
+    },
+    {
+      "name": "chat-unknown-object",
+      "endpoint": "chat",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"object\":\"unknown\",\"choices\":[]}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": null
+      }
+    },
+    {
+      "name": "chat-server-error-body",
+      "endpoint": "chat",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"error\":{\"message\":\"fixture failure\",\"code\":400}}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": null
+      }
+    },
+    {
+      "name": "chat-non-json",
+      "endpoint": "chat",
+      "operation": "parse",
+      "input": {
+        "wire": "not JSON"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": null
+      }
+    },
+    {
+      "name": "completions-single",
+      "endpoint": "completions",
+      "operation": "request",
+      "input": {
+        "turns": [
+          {
+            "texts": [
+              "Hello, \u96ea \u2603"
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "status": "ok",
+        "wire": "{\"prompt\":\"Hello, \u96ea \u2603\",\"model\":\"fixture-model\",\"stream\":false}"
+      }
+    },
+    {
+      "name": "completions-batch",
+      "endpoint": "completions",
+      "operation": "request",
+      "input": {
+        "turns": [
+          {
+            "texts": [
+              "first",
+              "",
+              "second"
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "status": "ok",
+        "wire": "{\"prompt\":[\"first\",\"second\"],\"model\":\"fixture-model\",\"stream\":false}"
+      }
+    },
+    {
+      "name": "completions-empty-input",
+      "endpoint": "completions",
+      "operation": "request",
+      "input": {
+        "turns": [
+          {
+            "texts": []
+          }
+        ]
+      },
+      "expect": {
+        "status": "ok",
+        "wire": "{\"prompt\":[],\"model\":\"fixture-model\",\"stream\":false}"
+      }
+    },
+    {
+      "name": "completions-model-and-cap",
+      "endpoint": "completions",
+      "operation": "request",
+      "input": {
+        "turns": [
+          {
+            "texts": [
+              "prompt"
+            ],
+            "model": "override",
+            "max_tokens": 7
+          }
+        ]
+      },
+      "expect": {
+        "status": "ok",
+        "wire": "{\"prompt\":\"prompt\",\"model\":\"override\",\"stream\":false,\"max_tokens\":7}"
+      }
+    },
+    {
+      "name": "completions-extras-precedence",
+      "endpoint": "completions",
+      "operation": "request",
+      "input": {
+        "config": {
+          "extra": {
+            "model": "endpoint",
+            "temperature": 0.25
+          }
+        },
+        "turns": [
+          {
+            "texts": [
+              "prompt"
+            ],
+            "extra_body": {
+              "model": "turn",
+              "temperature": 0.5
+            }
+          }
+        ]
+      },
+      "expect": {
+        "status": "ok",
+        "wire": "{\"prompt\":\"prompt\",\"model\":\"turn\",\"stream\":false,\"temperature\":0.5}"
+      }
+    },
+    {
+      "name": "completions-no-turns",
+      "endpoint": "completions",
+      "operation": "request",
+      "input": {
+        "turns": []
+      },
+      "expect": {
+        "status": "error",
+        "error_type": "ValueError",
+        "message": "Completions endpoint only supports one turn."
+      }
+    },
+    {
+      "name": "completions-two-turns",
+      "endpoint": "completions",
+      "operation": "request",
+      "input": {
+        "turns": [
+          {
+            "texts": [
+              "first"
+            ]
+          },
+          {
+            "texts": [
+              "second"
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "status": "error",
+        "error_type": "ValueError",
+        "message": "Completions endpoint only supports one turn."
+      }
+    },
+    {
+      "name": "completions-empty-object",
+      "endpoint": "completions",
+      "operation": "parse",
+      "input": {
+        "wire": "{}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": null
+      }
+    },
+    {
+      "name": "completions-unknown-object",
+      "endpoint": "completions",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"object\":\"unknown\",\"choices\":[]}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": null
+      }
+    },
+    {
+      "name": "completions-server-error-body",
+      "endpoint": "completions",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"error\":{\"message\":\"fixture failure\",\"code\":400}}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": null
+      }
+    },
+    {
+      "name": "completions-non-json",
+      "endpoint": "completions",
+      "operation": "parse",
+      "input": {
+        "wire": "not JSON"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": null
+      }
+    },
+    {
+      "name": "embeddings-single",
+      "endpoint": "embeddings",
+      "operation": "request",
+      "input": {
+        "turns": [
+          {
+            "texts": [
+              "Hello, \u96ea \u2603"
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "status": "ok",
+        "wire": "{\"model\":\"fixture-model\",\"input\":[\"Hello, \u96ea \u2603\"]}"
+      }
+    },
+    {
+      "name": "embeddings-batch",
+      "endpoint": "embeddings",
+      "operation": "request",
+      "input": {
+        "turns": [
+          {
+            "texts": [
+              "first",
+              "",
+              "second"
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "status": "ok",
+        "wire": "{\"model\":\"fixture-model\",\"input\":[\"first\",\"second\"]}"
+      }
+    },
+    {
+      "name": "embeddings-empty-input",
+      "endpoint": "embeddings",
+      "operation": "request",
+      "input": {
+        "turns": [
+          {
+            "texts": []
+          }
+        ]
+      },
+      "expect": {
+        "status": "ok",
+        "wire": "{\"model\":\"fixture-model\",\"input\":[]}"
+      }
+    },
+    {
+      "name": "embeddings-model-and-cap",
+      "endpoint": "embeddings",
+      "operation": "request",
+      "input": {
+        "turns": [
+          {
+            "texts": [
+              "prompt"
+            ],
+            "model": "override",
+            "max_tokens": 7
+          }
+        ]
+      },
+      "expect": {
+        "status": "ok",
+        "wire": "{\"model\":\"override\",\"input\":[\"prompt\"]}"
+      }
+    },
+    {
+      "name": "embeddings-extras-precedence",
+      "endpoint": "embeddings",
+      "operation": "request",
+      "input": {
+        "config": {
+          "extra": {
+            "model": "endpoint",
+            "temperature": 0.25
+          }
+        },
+        "turns": [
+          {
+            "texts": [
+              "prompt"
+            ],
+            "extra_body": {
+              "model": "turn",
+              "temperature": 0.5
+            }
+          }
+        ]
+      },
+      "expect": {
+        "status": "ok",
+        "wire": "{\"model\":\"turn\",\"input\":[\"prompt\"],\"temperature\":0.5}"
+      }
+    },
+    {
+      "name": "embeddings-no-turns",
+      "endpoint": "embeddings",
+      "operation": "request",
+      "input": {
+        "turns": []
+      },
+      "expect": {
+        "status": "error",
+        "error_type": "ValueError",
+        "message": "Embeddings endpoint only supports one turn."
+      }
+    },
+    {
+      "name": "embeddings-two-turns",
+      "endpoint": "embeddings",
+      "operation": "request",
+      "input": {
+        "turns": [
+          {
+            "texts": [
+              "first"
+            ]
+          },
+          {
+            "texts": [
+              "second"
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "status": "error",
+        "error_type": "ValueError",
+        "message": "Embeddings endpoint only supports one turn."
+      }
+    },
+    {
+      "name": "embeddings-empty-object",
+      "endpoint": "embeddings",
+      "operation": "parse",
+      "input": {
+        "wire": "{}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": null
+      }
+    },
+    {
+      "name": "embeddings-unknown-object",
+      "endpoint": "embeddings",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"object\":\"unknown\",\"choices\":[]}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": null
+      }
+    },
+    {
+      "name": "embeddings-server-error-body",
+      "endpoint": "embeddings",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"error\":{\"message\":\"fixture failure\",\"code\":400}}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": null
+      }
+    },
+    {
+      "name": "embeddings-non-json",
+      "endpoint": "embeddings",
+      "operation": "parse",
+      "input": {
+        "wire": "not JSON"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": null
+      }
+    },
+    {
+      "name": "responses-single",
+      "endpoint": "responses",
+      "operation": "request",
+      "input": {
+        "turns": [
+          {
+            "texts": [
+              "Hello, \u96ea \u2603"
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "status": "ok",
+        "wire": "{\"input\":[{\"role\":\"user\",\"content\":\"Hello, \u96ea \u2603\",\"type\":\"message\"}],\"model\":\"fixture-model\",\"stream\":false}"
+      }
+    },
+    {
+      "name": "responses-batch",
+      "endpoint": "responses",
+      "operation": "request",
+      "input": {
+        "turns": [
+          {
+            "texts": [
+              "first",
+              "",
+              "second"
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "status": "ok",
+        "wire": "{\"input\":[{\"role\":\"user\",\"content\":[{\"type\":\"input_text\",\"text\":\"first\"},{\"type\":\"input_text\",\"text\":\"second\"}],\"type\":\"message\"}],\"model\":\"fixture-model\",\"stream\":false}"
+      }
+    },
+    {
+      "name": "responses-empty-input",
+      "endpoint": "responses",
+      "operation": "request",
+      "input": {
+        "turns": [
+          {
+            "texts": []
+          }
+        ]
+      },
+      "expect": {
+        "status": "ok",
+        "wire": "{\"input\":[{\"role\":\"user\",\"content\":\"\",\"type\":\"message\"}],\"model\":\"fixture-model\",\"stream\":false}"
+      }
+    },
+    {
+      "name": "responses-model-and-cap",
+      "endpoint": "responses",
+      "operation": "request",
+      "input": {
+        "turns": [
+          {
+            "texts": [
+              "prompt"
+            ],
+            "model": "override",
+            "max_tokens": 7
+          }
+        ]
+      },
+      "expect": {
+        "status": "ok",
+        "wire": "{\"input\":[{\"role\":\"user\",\"content\":\"prompt\",\"type\":\"message\"}],\"model\":\"override\",\"stream\":false,\"max_output_tokens\":7}"
+      }
+    },
+    {
+      "name": "responses-extras-precedence",
+      "endpoint": "responses",
+      "operation": "request",
+      "input": {
+        "config": {
+          "extra": {
+            "model": "endpoint",
+            "temperature": 0.25
+          }
+        },
+        "turns": [
+          {
+            "texts": [
+              "prompt"
+            ],
+            "extra_body": {
+              "model": "turn",
+              "temperature": 0.5
+            }
+          }
+        ]
+      },
+      "expect": {
+        "status": "ok",
+        "wire": "{\"input\":[{\"role\":\"user\",\"content\":\"prompt\",\"type\":\"message\"}],\"model\":\"turn\",\"stream\":false,\"temperature\":0.5}"
+      }
+    },
+    {
+      "name": "responses-no-turns",
+      "endpoint": "responses",
+      "operation": "request",
+      "input": {
+        "turns": []
+      },
+      "expect": {
+        "status": "error",
+        "error_type": "ValueError",
+        "message": "Responses endpoint requires at least one turn."
+      }
+    },
+    {
+      "name": "responses-two-turns",
+      "endpoint": "responses",
+      "operation": "request",
+      "input": {
+        "turns": [
+          {
+            "texts": [
+              "first"
+            ]
+          },
+          {
+            "texts": [
+              "second"
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "status": "ok",
+        "wire": "{\"input\":[{\"role\":\"user\",\"content\":\"first\",\"type\":\"message\"},{\"role\":\"user\",\"content\":\"second\",\"type\":\"message\"}],\"model\":\"fixture-model\",\"stream\":false}"
+      }
+    },
+    {
+      "name": "responses-empty-object",
+      "endpoint": "responses",
+      "operation": "parse",
+      "input": {
+        "wire": "{}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": null
+      }
+    },
+    {
+      "name": "responses-unknown-object",
+      "endpoint": "responses",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"object\":\"unknown\",\"choices\":[]}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": null
+      }
+    },
+    {
+      "name": "responses-server-error-body",
+      "endpoint": "responses",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"error\":{\"message\":\"fixture failure\",\"code\":400}}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": null
+      }
+    },
+    {
+      "name": "responses-non-json",
+      "endpoint": "responses",
+      "operation": "parse",
+      "input": {
+        "wire": "not JSON"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": null
+      }
+    },
+    {
+      "name": "chat-model-and-cap-stream",
+      "endpoint": "chat",
+      "operation": "request",
+      "input": {
+        "config": {
+          "streaming": true
+        },
+        "turns": [
+          {
+            "texts": [
+              "prompt"
+            ],
+            "model": "override",
+            "max_tokens": 7
+          }
+        ]
+      },
+      "expect": {
+        "status": "ok",
+        "wire": "{\"messages\":[{\"role\":\"user\",\"content\":\"prompt\"}],\"model\":\"override\",\"stream\":true,\"max_completion_tokens\":7,\"stream_options\":{\"include_usage\":true}}"
+      }
+    },
+    {
+      "name": "responses-model-and-cap-stream",
+      "endpoint": "responses",
+      "operation": "request",
+      "input": {
+        "config": {
+          "streaming": true
+        },
+        "turns": [
+          {
+            "texts": [
+              "prompt"
+            ],
+            "model": "override",
+            "max_tokens": 7
+          }
+        ]
+      },
+      "expect": {
+        "status": "ok",
+        "wire": "{\"input\":[{\"role\":\"user\",\"content\":\"prompt\",\"type\":\"message\"}],\"model\":\"override\",\"stream\":true,\"max_output_tokens\":7}"
+      }
+    },
+    {
+      "name": "completions-warmup",
+      "endpoint": "completions",
+      "operation": "request",
+      "input": {
+        "phase": "warmup",
+        "turns": [
+          {
+            "texts": [
+              "prompt"
+            ],
+            "model": "override",
+            "max_tokens": 7
+          }
+        ]
+      },
+      "expect": {
+        "status": "ok",
+        "wire": "{\"prompt\":\"prompt\",\"model\":\"override\",\"stream\":false,\"max_tokens\":7}"
+      }
+    },
+    {
+      "name": "chat-stream",
+      "endpoint": "chat",
+      "operation": "request",
+      "input": {
+        "config": {
+          "streaming": true,
+          "use_server_token_count": true
+        },
+        "turns": [
+          {
+            "texts": [
+              "prompt"
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "status": "ok",
+        "wire": "{\"messages\":[{\"role\":\"user\",\"content\":\"prompt\"}],\"model\":\"fixture-model\",\"stream\":true,\"stream_options\":{\"include_usage\":true}}"
+      }
+    },
+    {
+      "name": "chat-stream-without-server-counts",
+      "endpoint": "chat",
+      "operation": "request",
+      "input": {
+        "config": {
+          "streaming": true
+        },
+        "turns": [
+          {
+            "texts": [
+              "prompt"
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "status": "ok",
+        "wire": "{\"messages\":[{\"role\":\"user\",\"content\":\"prompt\"}],\"model\":\"fixture-model\",\"stream\":true,\"stream_options\":{\"include_usage\":true}}"
+      }
+    },
+    {
+      "name": "chat-stream-null-options",
+      "endpoint": "chat",
+      "operation": "request",
+      "input": {
+        "config": {
+          "streaming": true,
+          "use_server_token_count": true,
+          "extra": {
+            "stream_options": null
+          }
+        },
+        "turns": [
+          {
+            "texts": [
+              "prompt"
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "status": "ok",
+        "wire": "{\"messages\":[{\"role\":\"user\",\"content\":\"prompt\"}],\"model\":\"fixture-model\",\"stream\":true,\"stream_options\":{\"include_usage\":true}}"
+      }
+    },
+    {
+      "name": "chat-stream-explicit-options",
+      "endpoint": "chat",
+      "operation": "request",
+      "input": {
+        "config": {
+          "streaming": true,
+          "use_server_token_count": true,
+          "extra": {
+            "stream_options": {
+              "include_usage": false,
+              "custom": "kept"
+            }
+          }
+        },
+        "turns": [
+          {
+            "texts": [
+              "prompt"
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "status": "ok",
+        "wire": "{\"messages\":[{\"role\":\"user\",\"content\":\"prompt\"}],\"model\":\"fixture-model\",\"stream\":true,\"stream_options\":{\"include_usage\":false,\"custom\":\"kept\"}}"
+      }
+    },
+    {
+      "name": "chat-stream-scalar-options",
+      "endpoint": "chat",
+      "operation": "request",
+      "input": {
+        "config": {
+          "streaming": true,
+          "use_server_token_count": true,
+          "extra": {
+            "stream_options": "authored"
+          }
+        },
+        "turns": [
+          {
+            "texts": [
+              "prompt"
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "status": "ok",
+        "wire": "{\"messages\":[{\"role\":\"user\",\"content\":\"prompt\"}],\"model\":\"fixture-model\",\"stream\":true,\"stream_options\":\"authored\"}"
+      }
+    },
+    {
+      "name": "chat-stream-overridden-off",
+      "endpoint": "chat",
+      "operation": "request",
+      "input": {
+        "config": {
+          "streaming": true,
+          "extra": {
+            "stream": false
+          }
+        },
+        "turns": [
+          {
+            "texts": [
+              "prompt"
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "status": "ok",
+        "wire": "{\"messages\":[{\"role\":\"user\",\"content\":\"prompt\"}],\"model\":\"fixture-model\",\"stream\":false}"
+      }
+    },
+    {
+      "name": "completions-stream",
+      "endpoint": "completions",
+      "operation": "request",
+      "input": {
+        "config": {
+          "streaming": true,
+          "use_server_token_count": true
+        },
+        "turns": [
+          {
+            "texts": [
+              "prompt"
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "status": "ok",
+        "wire": "{\"prompt\":\"prompt\",\"model\":\"fixture-model\",\"stream\":true,\"stream_options\":{\"include_usage\":true}}"
+      }
+    },
+    {
+      "name": "completions-stream-without-server-counts",
+      "endpoint": "completions",
+      "operation": "request",
+      "input": {
+        "config": {
+          "streaming": true
+        },
+        "turns": [
+          {
+            "texts": [
+              "prompt"
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "status": "ok",
+        "wire": "{\"prompt\":\"prompt\",\"model\":\"fixture-model\",\"stream\":true,\"stream_options\":{\"include_usage\":true}}"
+      }
+    },
+    {
+      "name": "completions-stream-null-options",
+      "endpoint": "completions",
+      "operation": "request",
+      "input": {
+        "config": {
+          "streaming": true,
+          "use_server_token_count": true,
+          "extra": {
+            "stream_options": null
+          }
+        },
+        "turns": [
+          {
+            "texts": [
+              "prompt"
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "status": "ok",
+        "wire": "{\"prompt\":\"prompt\",\"model\":\"fixture-model\",\"stream\":true,\"stream_options\":{\"include_usage\":true}}"
+      }
+    },
+    {
+      "name": "completions-stream-explicit-options",
+      "endpoint": "completions",
+      "operation": "request",
+      "input": {
+        "config": {
+          "streaming": true,
+          "use_server_token_count": true,
+          "extra": {
+            "stream_options": {
+              "include_usage": false,
+              "custom": "kept"
+            }
+          }
+        },
+        "turns": [
+          {
+            "texts": [
+              "prompt"
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "status": "ok",
+        "wire": "{\"prompt\":\"prompt\",\"model\":\"fixture-model\",\"stream\":true,\"stream_options\":{\"include_usage\":false,\"custom\":\"kept\"}}"
+      }
+    },
+    {
+      "name": "completions-stream-scalar-options",
+      "endpoint": "completions",
+      "operation": "request",
+      "input": {
+        "config": {
+          "streaming": true,
+          "use_server_token_count": true,
+          "extra": {
+            "stream_options": "authored"
+          }
+        },
+        "turns": [
+          {
+            "texts": [
+              "prompt"
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "status": "ok",
+        "wire": "{\"prompt\":\"prompt\",\"model\":\"fixture-model\",\"stream\":true,\"stream_options\":\"authored\"}"
+      }
+    },
+    {
+      "name": "completions-stream-overridden-off",
+      "endpoint": "completions",
+      "operation": "request",
+      "input": {
+        "config": {
+          "streaming": true,
+          "extra": {
+            "stream": false
+          }
+        },
+        "turns": [
+          {
+            "texts": [
+              "prompt"
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "status": "ok",
+        "wire": "{\"prompt\":\"prompt\",\"model\":\"fixture-model\",\"stream\":false}"
+      }
+    },
+    {
+      "name": "responses-stream",
+      "endpoint": "responses",
+      "operation": "request",
+      "input": {
+        "config": {
+          "streaming": true,
+          "use_server_token_count": true
+        },
+        "turns": [
+          {
+            "texts": [
+              "prompt"
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "status": "ok",
+        "wire": "{\"input\":[{\"role\":\"user\",\"content\":\"prompt\",\"type\":\"message\"}],\"model\":\"fixture-model\",\"stream\":true,\"stream_options\":{\"include_usage\":true}}"
+      }
+    },
+    {
+      "name": "responses-stream-without-server-counts",
+      "endpoint": "responses",
+      "operation": "request",
+      "input": {
+        "config": {
+          "streaming": true
+        },
+        "turns": [
+          {
+            "texts": [
+              "prompt"
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "status": "ok",
+        "wire": "{\"input\":[{\"role\":\"user\",\"content\":\"prompt\",\"type\":\"message\"}],\"model\":\"fixture-model\",\"stream\":true}"
+      }
+    },
+    {
+      "name": "responses-stream-null-options",
+      "endpoint": "responses",
+      "operation": "request",
+      "input": {
+        "config": {
+          "streaming": true,
+          "use_server_token_count": true,
+          "extra": {
+            "stream_options": null
+          }
+        },
+        "turns": [
+          {
+            "texts": [
+              "prompt"
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "status": "ok",
+        "wire": "{\"input\":[{\"role\":\"user\",\"content\":\"prompt\",\"type\":\"message\"}],\"model\":\"fixture-model\",\"stream\":true,\"stream_options\":{\"include_usage\":true}}"
+      }
+    },
+    {
+      "name": "responses-stream-explicit-options",
+      "endpoint": "responses",
+      "operation": "request",
+      "input": {
+        "config": {
+          "streaming": true,
+          "use_server_token_count": true,
+          "extra": {
+            "stream_options": {
+              "include_usage": false,
+              "custom": "kept"
+            }
+          }
+        },
+        "turns": [
+          {
+            "texts": [
+              "prompt"
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "status": "ok",
+        "wire": "{\"input\":[{\"role\":\"user\",\"content\":\"prompt\",\"type\":\"message\"}],\"model\":\"fixture-model\",\"stream\":true,\"stream_options\":{\"include_usage\":false,\"custom\":\"kept\"}}"
+      }
+    },
+    {
+      "name": "responses-stream-scalar-options",
+      "endpoint": "responses",
+      "operation": "request",
+      "input": {
+        "config": {
+          "streaming": true,
+          "use_server_token_count": true,
+          "extra": {
+            "stream_options": "authored"
+          }
+        },
+        "turns": [
+          {
+            "texts": [
+              "prompt"
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "status": "ok",
+        "wire": "{\"input\":[{\"role\":\"user\",\"content\":\"prompt\",\"type\":\"message\"}],\"model\":\"fixture-model\",\"stream\":true,\"stream_options\":{\"include_usage\":true}}"
+      }
+    },
+    {
+      "name": "responses-stream-overridden-off",
+      "endpoint": "responses",
+      "operation": "request",
+      "input": {
+        "config": {
+          "streaming": true,
+          "extra": {
+            "stream": false
+          }
+        },
+        "turns": [
+          {
+            "texts": [
+              "prompt"
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "status": "ok",
+        "wire": "{\"input\":[{\"role\":\"user\",\"content\":\"prompt\",\"type\":\"message\"}],\"model\":\"fixture-model\",\"stream\":false}"
+      }
+    },
+    {
+      "name": "chat-legacy-cap",
+      "endpoint": "chat",
+      "operation": "request",
+      "input": {
+        "config": {
+          "use_legacy_max_tokens": true
+        },
+        "turns": [
+          {
+            "texts": [
+              "prompt"
+            ],
+            "max_tokens": 7
+          }
+        ]
+      },
+      "expect": {
+        "status": "ok",
+        "wire": "{\"messages\":[{\"role\":\"user\",\"content\":\"prompt\"}],\"model\":\"fixture-model\",\"stream\":false,\"max_tokens\":7}"
+      }
+    },
+    {
+      "name": "chat-continuous-usage",
+      "endpoint": "chat",
+      "operation": "request",
+      "input": {
+        "config": {
+          "streaming": true,
+          "use_server_token_count": true,
+          "per_chunk_usage": true
+        },
+        "turns": [
+          {
+            "texts": [
+              "prompt"
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "status": "ok",
+        "wire": "{\"messages\":[{\"role\":\"user\",\"content\":\"prompt\"}],\"model\":\"fixture-model\",\"stream\":true,\"stream_options\":{\"include_usage\":true,\"continuous_usage_stats\":true}}"
+      }
+    },
+    {
+      "name": "chat-prompts",
+      "endpoint": "chat",
+      "operation": "request",
+      "input": {
+        "system_message": "system",
+        "user_context_message": "context",
+        "turns": [
+          {
+            "texts": [
+              "question"
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "status": "ok",
+        "wire": "{\"messages\":[{\"role\":\"system\",\"content\":\"system\"},{\"role\":\"user\",\"content\":\"context\"},{\"role\":\"user\",\"content\":\"question\"}],\"model\":\"fixture-model\",\"stream\":false}"
+      }
+    },
+    {
+      "name": "chat-raw-history-tools",
+      "endpoint": "chat",
+      "operation": "request",
+      "input": {
+        "turns": [
+          {
+            "raw_messages": [
+              {
+                "role": "system",
+                "content": "authored"
+              }
+            ],
+            "raw_tools": [
+              {
+                "type": "function",
+                "function": {
+                  "name": "lookup",
+                  "parameters": {
+                    "type": "object"
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "texts": [
+              "question"
+            ],
+            "max_tokens": 9
+          }
+        ],
+        "system_message": "prefix"
+      },
+      "expect": {
+        "status": "ok",
+        "wire": "{\"messages\":[{\"role\":\"system\",\"content\":\"prefix\\n\\nauthored\"},{\"role\":\"user\",\"content\":\"question\"}],\"model\":\"fixture-model\",\"stream\":false,\"tools\":[{\"type\":\"function\",\"function\":{\"name\":\"lookup\",\"parameters\":{\"type\":\"object\"}}}],\"max_completion_tokens\":9}"
+      }
+    },
+    {
+      "name": "chat-empty-tools-override",
+      "endpoint": "chat",
+      "operation": "request",
+      "input": {
+        "turns": [
+          {
+            "texts": [
+              "prior"
+            ],
+            "raw_tools": [
+              {
+                "type": "function",
+                "function": {
+                  "name": "lookup"
+                }
+              }
+            ]
+          },
+          {
+            "texts": [
+              "question"
+            ],
+            "raw_tools": []
+          }
+        ]
+      },
+      "expect": {
+        "status": "ok",
+        "wire": "{\"messages\":[{\"role\":\"user\",\"content\":\"prior\"},{\"role\":\"user\",\"content\":\"question\"}],\"model\":\"fixture-model\",\"stream\":false,\"tools\":[]}"
+      }
+    },
+    {
+      "name": "responses-prompts",
+      "endpoint": "responses",
+      "operation": "request",
+      "input": {
+        "system_message": "system",
+        "user_context_message": "context",
+        "turns": [
+          {
+            "texts": [
+              "question"
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "status": "ok",
+        "wire": "{\"input\":[{\"type\":\"message\",\"role\":\"user\",\"content\":\"context\"},{\"role\":\"user\",\"content\":\"question\",\"type\":\"message\"}],\"model\":\"fixture-model\",\"stream\":false,\"instructions\":\"system\"}"
+      }
+    },
+    {
+      "name": "responses-raw-history-tools",
+      "endpoint": "responses",
+      "operation": "request",
+      "input": {
+        "turns": [
+          {
+            "raw_messages": [
+              {
+                "role": "system",
+                "content": "authored"
+              }
+            ],
+            "raw_tools": [
+              {
+                "type": "function",
+                "function": {
+                  "name": "lookup",
+                  "parameters": {
+                    "type": "object"
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "texts": [
+              "question"
+            ],
+            "max_tokens": 9
+          }
+        ],
+        "system_message": "prefix"
+      },
+      "native": {
+        "reference": "declared divergence: native merges the system prompt into an authored leading system item",
+        "expect": {
+          "status": "ok",
+          "wire": "{\"input\":[{\"role\":\"system\",\"content\":\"prefix\\n\\nauthored\"},{\"role\":\"user\",\"content\":\"question\",\"type\":\"message\"}],\"model\":\"fixture-model\",\"stream\":false,\"max_output_tokens\":9,\"tools\":[{\"type\":\"function\",\"function\":{\"name\":\"lookup\",\"parameters\":{\"type\":\"object\"}}}]}"
+        }
+      },
+      "expect": {
+        "status": "ok",
+        "wire": "{\"input\":[{\"role\":\"system\",\"content\":\"authored\"},{\"role\":\"user\",\"content\":\"question\",\"type\":\"message\"}],\"model\":\"fixture-model\",\"stream\":false,\"instructions\":\"prefix\",\"max_output_tokens\":9,\"tools\":[{\"type\":\"function\",\"function\":{\"name\":\"lookup\",\"parameters\":{\"type\":\"object\"}}}]}"
+      }
+    },
+    {
+      "name": "responses-empty-tools-override",
+      "endpoint": "responses",
+      "operation": "request",
+      "input": {
+        "turns": [
+          {
+            "texts": [
+              "prior"
+            ],
+            "raw_tools": [
+              {
+                "type": "function",
+                "function": {
+                  "name": "lookup"
+                }
+              }
+            ]
+          },
+          {
+            "texts": [
+              "question"
+            ],
+            "raw_tools": []
+          }
+        ]
+      },
+      "expect": {
+        "status": "ok",
+        "wire": "{\"input\":[{\"role\":\"user\",\"content\":\"prior\",\"type\":\"message\"},{\"role\":\"user\",\"content\":\"question\",\"type\":\"message\"}],\"model\":\"fixture-model\",\"stream\":false,\"tools\":[]}"
+      }
+    },
+    {
+      "name": "chat-merged-system-context",
+      "endpoint": "chat",
+      "operation": "request",
+      "input": {
+        "turns": [
+          {
+            "raw_messages": [
+              {
+                "role": "system",
+                "content": "authored"
+              }
+            ]
+          },
+          {
+            "texts": [
+              "question"
+            ]
+          }
+        ],
+        "system_message": "prefix",
+        "user_context_message": "context"
+      },
+      "expect": {
+        "status": "ok",
+        "wire": "{\"messages\":[{\"role\":\"system\",\"content\":\"prefix\\n\\nauthored\"},{\"role\":\"user\",\"content\":\"context\"},{\"role\":\"user\",\"content\":\"question\"}],\"model\":\"fixture-model\",\"stream\":false}"
+      }
+    },
+    {
+      "name": "chat-merged-system-context-warmup",
+      "endpoint": "chat",
+      "operation": "request",
+      "input": {
+        "phase": "warmup",
+        "turns": [
+          {
+            "raw_messages": [
+              {
+                "role": "system",
+                "content": "authored"
+              }
+            ]
+          },
+          {
+            "texts": [
+              "question"
+            ]
+          }
+        ],
+        "system_message": "prefix",
+        "user_context_message": "context"
+      },
+      "expect": {
+        "status": "ok",
+        "wire": "{\"messages\":[{\"role\":\"system\",\"content\":\"prefix\\n\\nauthored\"},{\"role\":\"user\",\"content\":\"context\"},{\"role\":\"user\",\"content\":\"question\"}],\"model\":\"fixture-model\",\"stream\":false}"
+      }
+    },
+    {
+      "name": "chat-full-content",
+      "endpoint": "chat",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"object\":\"chat.completion\",\"choices\":[{\"message\":{\"content\":\"answer\"}}]}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": {
+          "perf_ns": 100,
+          "data": {
+            "type": "text",
+            "text": "answer"
+          },
+          "usage": null
+        }
+      }
+    },
+    {
+      "name": "chat-full-reasoning",
+      "endpoint": "chat",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"object\":\"chat.completion\",\"choices\":[{\"message\":{\"content\":\"answer\",\"reasoning_content\":\"think\"}}]}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": {
+          "perf_ns": 100,
+          "data": {
+            "type": "reasoning",
+            "content": "answer",
+            "reasoning": "think"
+          },
+          "usage": null
+        }
+      }
+    },
+    {
+      "name": "chat-full-reasoning-alias",
+      "endpoint": "chat",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"object\":\"chat.completion\",\"choices\":[{\"message\":{\"reasoning\":\"think\"}}]}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": {
+          "perf_ns": 100,
+          "data": {
+            "type": "reasoning",
+            "content": null,
+            "reasoning": "think"
+          },
+          "usage": null
+        }
+      }
+    },
+    {
+      "name": "chat-full-empty-reasoning-fallback",
+      "endpoint": "chat",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"object\":\"chat.completion\",\"choices\":[{\"message\":{\"reasoning_content\":\"\",\"reasoning\":\"fallback\"}}]}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": {
+          "perf_ns": 100,
+          "data": {
+            "type": "reasoning",
+            "content": null,
+            "reasoning": "fallback"
+          },
+          "usage": null
+        }
+      }
+    },
+    {
+      "name": "chat-full-null-reasoning-fallback",
+      "endpoint": "chat",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"object\":\"chat.completion\",\"choices\":[{\"message\":{\"reasoning_content\":null,\"reasoning\":\"fallback\"}}]}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": {
+          "perf_ns": 100,
+          "data": {
+            "type": "reasoning",
+            "content": null,
+            "reasoning": "fallback"
+          },
+          "usage": null
+        }
+      }
+    },
+    {
+      "name": "chat-full-tools",
+      "endpoint": "chat",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"object\":\"chat.completion\",\"choices\":[{\"message\":{\"tool_calls\":[{\"function\":{\"name\":\"lookup\",\"arguments\":\"{}\"}}]}}]}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": {
+          "perf_ns": 100,
+          "data": {
+            "type": "tool_call",
+            "tool_call_text": "lookup{}",
+            "content": null
+          },
+          "usage": null
+        }
+      }
+    },
+    {
+      "name": "chat-full-content-tools",
+      "endpoint": "chat",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"object\":\"chat.completion\",\"choices\":[{\"message\":{\"content\":\"before\",\"tool_calls\":[{\"function\":{\"name\":\"lookup\",\"arguments\":\"{}\"}}]}}]}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": {
+          "perf_ns": 100,
+          "data": {
+            "type": "tool_call",
+            "tool_call_text": "lookup{}",
+            "content": "before"
+          },
+          "usage": null
+        }
+      }
+    },
+    {
+      "name": "chat-full-empty-content",
+      "endpoint": "chat",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"object\":\"chat.completion\",\"choices\":[{\"message\":{\"content\":\"\"}}]}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": null
+      }
+    },
+    {
+      "name": "chat-chunk-content",
+      "endpoint": "chat",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"object\":\"chat.completion.chunk\",\"choices\":[{\"delta\":{\"content\":\"answer\"}}]}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": {
+          "perf_ns": 100,
+          "data": {
+            "type": "text",
+            "text": "answer"
+          },
+          "usage": null
+        }
+      }
+    },
+    {
+      "name": "chat-chunk-reasoning",
+      "endpoint": "chat",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"object\":\"chat.completion.chunk\",\"choices\":[{\"delta\":{\"content\":\"answer\",\"reasoning_content\":\"think\"}}]}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": {
+          "perf_ns": 100,
+          "data": {
+            "type": "reasoning",
+            "content": "answer",
+            "reasoning": "think"
+          },
+          "usage": null
+        }
+      }
+    },
+    {
+      "name": "chat-chunk-reasoning-alias",
+      "endpoint": "chat",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"object\":\"chat.completion.chunk\",\"choices\":[{\"delta\":{\"reasoning\":\"think\"}}]}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": {
+          "perf_ns": 100,
+          "data": {
+            "type": "reasoning",
+            "content": null,
+            "reasoning": "think"
+          },
+          "usage": null
+        }
+      }
+    },
+    {
+      "name": "chat-chunk-empty-reasoning-fallback",
+      "endpoint": "chat",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"object\":\"chat.completion.chunk\",\"choices\":[{\"delta\":{\"reasoning_content\":\"\",\"reasoning\":\"fallback\"}}]}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": {
+          "perf_ns": 100,
+          "data": {
+            "type": "reasoning",
+            "content": null,
+            "reasoning": "fallback"
+          },
+          "usage": null
+        }
+      }
+    },
+    {
+      "name": "chat-chunk-null-reasoning-fallback",
+      "endpoint": "chat",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"object\":\"chat.completion.chunk\",\"choices\":[{\"delta\":{\"reasoning_content\":null,\"reasoning\":\"fallback\"}}]}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": {
+          "perf_ns": 100,
+          "data": {
+            "type": "reasoning",
+            "content": null,
+            "reasoning": "fallback"
+          },
+          "usage": null
+        }
+      }
+    },
+    {
+      "name": "chat-chunk-tools",
+      "endpoint": "chat",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"object\":\"chat.completion.chunk\",\"choices\":[{\"delta\":{\"tool_calls\":[{\"function\":{\"name\":\"lookup\",\"arguments\":\"{}\"}}]}}]}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": {
+          "perf_ns": 100,
+          "data": {
+            "type": "tool_call",
+            "tool_call_text": "lookup{}",
+            "content": null
+          },
+          "usage": null
+        }
+      }
+    },
+    {
+      "name": "chat-chunk-content-tools",
+      "endpoint": "chat",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"object\":\"chat.completion.chunk\",\"choices\":[{\"delta\":{\"content\":\"before\",\"tool_calls\":[{\"function\":{\"name\":\"lookup\",\"arguments\":\"{}\"}}]}}]}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": {
+          "perf_ns": 100,
+          "data": {
+            "type": "tool_call",
+            "tool_call_text": "lookup{}",
+            "content": "before"
+          },
+          "usage": null
+        }
+      }
+    },
+    {
+      "name": "chat-chunk-empty-content",
+      "endpoint": "chat",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"object\":\"chat.completion.chunk\",\"choices\":[{\"delta\":{\"content\":\"\"}}]}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": null
+      }
+    },
+    {
+      "name": "chat-usage-only",
+      "endpoint": "chat",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"choices\":[],\"usage\":{\"prompt_tokens\":3,\"completion_tokens\":2,\"total_tokens\":5,\"completion_tokens_details\":{\"reasoning_tokens\":1},\"vendor\":\"preserved\"}}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": {
+          "perf_ns": 100,
+          "data": null,
+          "usage": {
+            "prompt_tokens": 3,
+            "completion_tokens": 2,
+            "total_tokens": 5,
+            "completion_tokens_details": {
+              "reasoning_tokens": 1
+            },
+            "vendor": "preserved"
+          }
+        }
+      }
+    },
+    {
+      "name": "chat-falsy-usage-null",
+      "endpoint": "chat",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"usage\":null}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": null
+      }
+    },
+    {
+      "name": "chat-falsy-usage-empty-object",
+      "endpoint": "chat",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"usage\":{}}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": null
+      }
+    },
+    {
+      "name": "chat-falsy-usage-empty-array",
+      "endpoint": "chat",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"usage\":[]}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": null
+      }
+    },
+    {
+      "name": "chat-falsy-usage-empty-string",
+      "endpoint": "chat",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"usage\":\"\"}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": null
+      }
+    },
+    {
+      "name": "chat-falsy-usage-false",
+      "endpoint": "chat",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"usage\":false}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": null
+      }
+    },
+    {
+      "name": "chat-falsy-usage-zero",
+      "endpoint": "chat",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"usage\":0}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": null
+      }
+    },
+    {
+      "name": "completions-usage-only",
+      "endpoint": "completions",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"choices\":[],\"usage\":{\"prompt_tokens\":3,\"completion_tokens\":2,\"total_tokens\":5,\"completion_tokens_details\":{\"reasoning_tokens\":1},\"vendor\":\"preserved\"}}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": {
+          "perf_ns": 100,
+          "data": null,
+          "usage": {
+            "prompt_tokens": 3,
+            "completion_tokens": 2,
+            "total_tokens": 5,
+            "completion_tokens_details": {
+              "reasoning_tokens": 1
+            },
+            "vendor": "preserved"
+          }
+        }
+      }
+    },
+    {
+      "name": "completions-falsy-usage-null",
+      "endpoint": "completions",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"usage\":null}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": null
+      }
+    },
+    {
+      "name": "completions-falsy-usage-empty-object",
+      "endpoint": "completions",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"usage\":{}}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": null
+      }
+    },
+    {
+      "name": "completions-falsy-usage-empty-array",
+      "endpoint": "completions",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"usage\":[]}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": null
+      }
+    },
+    {
+      "name": "completions-falsy-usage-empty-string",
+      "endpoint": "completions",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"usage\":\"\"}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": null
+      }
+    },
+    {
+      "name": "completions-falsy-usage-false",
+      "endpoint": "completions",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"usage\":false}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": null
+      }
+    },
+    {
+      "name": "completions-falsy-usage-zero",
+      "endpoint": "completions",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"usage\":0}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": null
+      }
+    },
+    {
+      "name": "responses-falsy-usage-full-null",
+      "endpoint": "responses",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"object\":\"response\",\"output\":[],\"usage\":null}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": null
+      }
+    },
+    {
+      "name": "responses-falsy-usage-completed-null",
+      "endpoint": "responses",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"type\":\"response.completed\",\"response\":{\"output\":[],\"usage\":null}}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": null
+      }
+    },
+    {
+      "name": "messages-falsy-usage-start-null",
+      "endpoint": "messages",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"type\":\"message_start\",\"message\":{\"usage\":null}}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": null
+      }
+    },
+    {
+      "name": "messages-falsy-usage-delta-null",
+      "endpoint": "messages",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"type\":\"message_delta\",\"usage\":null}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": null
+      }
+    },
+    {
+      "name": "responses-falsy-usage-full-empty-object",
+      "endpoint": "responses",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"object\":\"response\",\"output\":[],\"usage\":{}}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": null
+      }
+    },
+    {
+      "name": "responses-falsy-usage-completed-empty-object",
+      "endpoint": "responses",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"type\":\"response.completed\",\"response\":{\"output\":[],\"usage\":{}}}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": null
+      }
+    },
+    {
+      "name": "messages-falsy-usage-start-empty-object",
+      "endpoint": "messages",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"type\":\"message_start\",\"message\":{\"usage\":{}}}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": null
+      }
+    },
+    {
+      "name": "messages-falsy-usage-delta-empty-object",
+      "endpoint": "messages",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"type\":\"message_delta\",\"usage\":{}}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": null
+      }
+    },
+    {
+      "name": "responses-falsy-usage-full-empty-array",
+      "endpoint": "responses",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"object\":\"response\",\"output\":[],\"usage\":[]}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": null
+      }
+    },
+    {
+      "name": "responses-falsy-usage-completed-empty-array",
+      "endpoint": "responses",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"type\":\"response.completed\",\"response\":{\"output\":[],\"usage\":[]}}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": null
+      }
+    },
+    {
+      "name": "messages-falsy-usage-start-empty-array",
+      "endpoint": "messages",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"type\":\"message_start\",\"message\":{\"usage\":[]}}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": null
+      }
+    },
+    {
+      "name": "messages-falsy-usage-delta-empty-array",
+      "endpoint": "messages",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"type\":\"message_delta\",\"usage\":[]}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": null
+      }
+    },
+    {
+      "name": "responses-falsy-usage-full-empty-string",
+      "endpoint": "responses",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"object\":\"response\",\"output\":[],\"usage\":\"\"}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": null
+      }
+    },
+    {
+      "name": "responses-falsy-usage-completed-empty-string",
+      "endpoint": "responses",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"type\":\"response.completed\",\"response\":{\"output\":[],\"usage\":\"\"}}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": null
+      }
+    },
+    {
+      "name": "messages-falsy-usage-start-empty-string",
+      "endpoint": "messages",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"type\":\"message_start\",\"message\":{\"usage\":\"\"}}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": null
+      }
+    },
+    {
+      "name": "messages-falsy-usage-delta-empty-string",
+      "endpoint": "messages",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"type\":\"message_delta\",\"usage\":\"\"}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": null
+      }
+    },
+    {
+      "name": "responses-falsy-usage-full-false",
+      "endpoint": "responses",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"object\":\"response\",\"output\":[],\"usage\":false}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": null
+      }
+    },
+    {
+      "name": "responses-falsy-usage-completed-false",
+      "endpoint": "responses",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"type\":\"response.completed\",\"response\":{\"output\":[],\"usage\":false}}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": null
+      }
+    },
+    {
+      "name": "messages-falsy-usage-start-false",
+      "endpoint": "messages",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"type\":\"message_start\",\"message\":{\"usage\":false}}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": null
+      }
+    },
+    {
+      "name": "messages-falsy-usage-delta-false",
+      "endpoint": "messages",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"type\":\"message_delta\",\"usage\":false}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": null
+      }
+    },
+    {
+      "name": "responses-falsy-usage-full-zero",
+      "endpoint": "responses",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"object\":\"response\",\"output\":[],\"usage\":0}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": null
+      }
+    },
+    {
+      "name": "responses-falsy-usage-completed-zero",
+      "endpoint": "responses",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"type\":\"response.completed\",\"response\":{\"output\":[],\"usage\":0}}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": null
+      }
+    },
+    {
+      "name": "messages-falsy-usage-start-zero",
+      "endpoint": "messages",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"type\":\"message_start\",\"message\":{\"usage\":0}}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": null
+      }
+    },
+    {
+      "name": "messages-falsy-usage-delta-zero",
+      "endpoint": "messages",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"type\":\"message_delta\",\"usage\":0}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": null
+      }
+    },
+    {
+      "name": "completions-completion",
+      "endpoint": "completions",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"object\":\"completion\",\"choices\":[{\"text\":\"answer\"}],\"usage\":{\"prompt_tokens\":3,\"completion_tokens\":2,\"total_tokens\":5,\"completion_tokens_details\":{\"reasoning_tokens\":1},\"vendor\":\"preserved\"}}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": {
+          "perf_ns": 100,
+          "data": {
+            "type": "text",
+            "text": "answer"
+          },
+          "usage": {
+            "prompt_tokens": 3,
+            "completion_tokens": 2,
+            "total_tokens": 5,
+            "completion_tokens_details": {
+              "reasoning_tokens": 1
+            },
+            "vendor": "preserved"
+          }
+        }
+      }
+    },
+    {
+      "name": "completions-completion-empty",
+      "endpoint": "completions",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"object\":\"completion\",\"choices\":[{\"text\":\"\"}]}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": null
+      }
+    },
+    {
+      "name": "completions-text_completion",
+      "endpoint": "completions",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"object\":\"text_completion\",\"choices\":[{\"text\":\"answer\"}],\"usage\":{\"prompt_tokens\":3,\"completion_tokens\":2,\"total_tokens\":5,\"completion_tokens_details\":{\"reasoning_tokens\":1},\"vendor\":\"preserved\"}}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": {
+          "perf_ns": 100,
+          "data": {
+            "type": "text",
+            "text": "answer"
+          },
+          "usage": {
+            "prompt_tokens": 3,
+            "completion_tokens": 2,
+            "total_tokens": 5,
+            "completion_tokens_details": {
+              "reasoning_tokens": 1
+            },
+            "vendor": "preserved"
+          }
+        }
+      }
+    },
+    {
+      "name": "completions-text_completion-empty",
+      "endpoint": "completions",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"object\":\"text_completion\",\"choices\":[{\"text\":\"\"}]}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": null
+      }
+    },
+    {
+      "name": "embeddings-vectors",
+      "endpoint": "embeddings",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"data\":[{\"object\":\"embedding\",\"embedding\":[0.25,-0.5]},{\"object\":\"embedding\",\"embedding\":[1.5,2.0]}],\"usage\":{\"prompt_tokens\":3,\"completion_tokens\":2,\"total_tokens\":5,\"completion_tokens_details\":{\"reasoning_tokens\":1},\"vendor\":\"preserved\"}}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": {
+          "perf_ns": 100,
+          "data": {
+            "type": "embeddings",
+            "embeddings": [
+              [
+                0.25,
+                -0.5
+              ],
+              [
+                1.5,
+                2.0
+              ]
+            ]
+          },
+          "usage": null
+        }
+      }
+    },
+    {
+      "name": "embeddings-null-skipped",
+      "endpoint": "embeddings",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"data\":[{\"object\":\"embedding\",\"embedding\":null},{\"object\":\"embedding\",\"embedding\":[0.25]}],\"usage\":{\"prompt_tokens\":3,\"completion_tokens\":2,\"total_tokens\":5,\"completion_tokens_details\":{\"reasoning_tokens\":1},\"vendor\":\"preserved\"}}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": {
+          "perf_ns": 100,
+          "data": {
+            "type": "embeddings",
+            "embeddings": [
+              [
+                0.25
+              ]
+            ]
+          },
+          "usage": null
+        }
+      }
+    },
+    {
+      "name": "embeddings-null-only",
+      "endpoint": "embeddings",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"data\":[{\"object\":\"embedding\",\"embedding\":null}],\"usage\":{\"prompt_tokens\":3,\"completion_tokens\":2,\"total_tokens\":5,\"completion_tokens_details\":{\"reasoning_tokens\":1},\"vendor\":\"preserved\"}}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": null
+      }
+    },
+    {
+      "name": "embeddings-empty-vector",
+      "endpoint": "embeddings",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"data\":[{\"object\":\"embedding\",\"embedding\":[]}],\"usage\":{\"prompt_tokens\":3,\"completion_tokens\":2,\"total_tokens\":5,\"completion_tokens_details\":{\"reasoning_tokens\":1},\"vendor\":\"preserved\"}}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": {
+          "perf_ns": 100,
+          "data": {
+            "type": "embeddings",
+            "embeddings": [
+              []
+            ]
+          },
+          "usage": null
+        }
+      }
+    },
+    {
+      "name": "embeddings-wrong-object",
+      "endpoint": "embeddings",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"data\":[{\"object\":\"other\",\"embedding\":[0.25]}],\"usage\":{\"prompt_tokens\":3,\"completion_tokens\":2,\"total_tokens\":5,\"completion_tokens_details\":{\"reasoning_tokens\":1},\"vendor\":\"preserved\"}}"
+      },
+      "expect": {
+        "status": "error",
+        "error_type": "ValueError",
+        "message": "Received invalid list in response: {'data': [{'object': 'other', 'embedding': [0.25]}], 'usage': {'prompt_tokens': 3, 'completion_tokens': 2, 'total_tokens': 5, 'completion_tokens_details': {'reasoning_tokens': 1}, 'vendor': 'preserved'}}"
+      }
+    },
+    {
+      "name": "embeddings-nonobject-item",
+      "endpoint": "embeddings",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"data\":[\"invalid\"],\"usage\":{\"prompt_tokens\":3,\"completion_tokens\":2,\"total_tokens\":5,\"completion_tokens_details\":{\"reasoning_tokens\":1},\"vendor\":\"preserved\"}}"
+      },
+      "expect": {
+        "status": "error",
+        "error_type": "ValueError",
+        "message": "Received invalid list in response: {'data': ['invalid'], 'usage': {'prompt_tokens': 3, 'completion_tokens': 2, 'total_tokens': 5, 'completion_tokens_details': {'reasoning_tokens': 1}, 'vendor': 'preserved'}}"
+      }
+    },
+    {
+      "name": "embeddings-nonnumeric-vector",
+      "endpoint": "embeddings",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"data\":[{\"object\":\"embedding\",\"embedding\":[\"invalid\"]}],\"usage\":{\"prompt_tokens\":3,\"completion_tokens\":2,\"total_tokens\":5,\"completion_tokens_details\":{\"reasoning_tokens\":1},\"vendor\":\"preserved\"}}"
+      },
+      "native": {
+        "reference": "declared divergence: native refuses a non-numeric embedding coordinate",
+        "expect": {
+          "status": "error"
+        }
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": {
+          "perf_ns": 100,
+          "data": {
+            "type": "embeddings",
+            "embeddings": [
+              [
+                "invalid"
+              ]
+            ]
+          },
+          "usage": null
+        }
+      }
+    },
+    {
+      "name": "embeddings-base64-vector",
+      "endpoint": "embeddings",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"data\":[{\"object\":\"embedding\",\"embedding\":\"AACAPwAAAEA=\"}],\"usage\":{\"prompt_tokens\":3,\"completion_tokens\":2,\"total_tokens\":5,\"completion_tokens_details\":{\"reasoning_tokens\":1},\"vendor\":\"preserved\"}}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": {
+          "perf_ns": 100,
+          "data": {
+            "type": "embeddings",
+            "embeddings": [
+              "AACAPwAAAEA="
+            ]
+          },
+          "usage": null
+        }
+      }
+    },
+    {
+      "name": "embeddings-opaque-string-vector",
+      "endpoint": "embeddings",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"data\":[{\"object\":\"embedding\",\"embedding\":\"not base64!\"}],\"usage\":{\"prompt_tokens\":3,\"completion_tokens\":2,\"total_tokens\":5,\"completion_tokens_details\":{\"reasoning_tokens\":1},\"vendor\":\"preserved\"}}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": {
+          "perf_ns": 100,
+          "data": {
+            "type": "embeddings",
+            "embeddings": [
+              "not base64!"
+            ]
+          },
+          "usage": null
+        }
+      }
+    },
+    {
+      "name": "embeddings-empty-string-vector",
+      "endpoint": "embeddings",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"data\":[{\"object\":\"embedding\",\"embedding\":\"\"}],\"usage\":{\"prompt_tokens\":3,\"completion_tokens\":2,\"total_tokens\":5,\"completion_tokens_details\":{\"reasoning_tokens\":1},\"vendor\":\"preserved\"}}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": {
+          "perf_ns": 100,
+          "data": {
+            "type": "embeddings",
+            "embeddings": [
+              ""
+            ]
+          },
+          "usage": null
+        }
+      }
+    },
+    {
+      "name": "embeddings-mixed-vector-representations",
+      "endpoint": "embeddings",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"data\":[{\"object\":\"embedding\",\"embedding\":[0.25,-0.5]},{\"object\":\"embedding\",\"embedding\":\"AACAPwAAAEA=\"}],\"usage\":{\"prompt_tokens\":3,\"completion_tokens\":2,\"total_tokens\":5,\"completion_tokens_details\":{\"reasoning_tokens\":1},\"vendor\":\"preserved\"}}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": {
+          "perf_ns": 100,
+          "data": {
+            "type": "embeddings",
+            "embeddings": [
+              [
+                0.25,
+                -0.5
+              ],
+              "AACAPwAAAEA="
+            ]
+          },
+          "usage": null
+        }
+      }
+    },
+    {
+      "name": "chat_embeddings-vectors",
+      "endpoint": "chat_embeddings",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"data\":[{\"object\":\"embedding\",\"embedding\":[0.25,-0.5]},{\"object\":\"embedding\",\"embedding\":[1.5,2.0]}],\"usage\":{\"prompt_tokens\":3,\"completion_tokens\":2,\"total_tokens\":5,\"completion_tokens_details\":{\"reasoning_tokens\":1},\"vendor\":\"preserved\"}}"
+      },
+      "native": {
+        "reference": "declared divergence: native refuses null chat-embeddings vectors and keeps the response usage",
+        "expect": {
+          "status": "ok",
+          "parsed": {
+            "perf_ns": 100,
+            "data": {
+              "type": "embeddings",
+              "embeddings": [
+                [
+                  0.25,
+                  -0.5
+                ],
+                [
+                  1.5,
+                  2.0
+                ]
+              ]
+            },
+            "usage": {
+              "prompt_tokens": 3,
+              "completion_tokens": 2,
+              "total_tokens": 5,
+              "completion_tokens_details": {
+                "reasoning_tokens": 1
+              },
+              "vendor": "preserved"
+            }
+          }
+        }
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": {
+          "perf_ns": 100,
+          "data": {
+            "type": "embeddings",
+            "embeddings": [
+              [
+                0.25,
+                -0.5
+              ],
+              [
+                1.5,
+                2.0
+              ]
+            ]
+          },
+          "usage": null
+        }
+      }
+    },
+    {
+      "name": "chat_embeddings-null-skipped",
+      "endpoint": "chat_embeddings",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"data\":[{\"object\":\"embedding\",\"embedding\":null},{\"object\":\"embedding\",\"embedding\":[0.25]}],\"usage\":{\"prompt_tokens\":3,\"completion_tokens\":2,\"total_tokens\":5,\"completion_tokens_details\":{\"reasoning_tokens\":1},\"vendor\":\"preserved\"}}"
+      },
+      "native": {
+        "reference": "declared divergence: native refuses null chat-embeddings vectors and keeps the response usage",
+        "expect": {
+          "status": "error"
+        }
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": {
+          "perf_ns": 100,
+          "data": {
+            "type": "embeddings",
+            "embeddings": [
+              null,
+              [
+                0.25
+              ]
+            ]
+          },
+          "usage": null
+        }
+      }
+    },
+    {
+      "name": "chat_embeddings-null-only",
+      "endpoint": "chat_embeddings",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"data\":[{\"object\":\"embedding\",\"embedding\":null}],\"usage\":{\"prompt_tokens\":3,\"completion_tokens\":2,\"total_tokens\":5,\"completion_tokens_details\":{\"reasoning_tokens\":1},\"vendor\":\"preserved\"}}"
+      },
+      "native": {
+        "reference": "declared divergence: native refuses null chat-embeddings vectors and keeps the response usage",
+        "expect": {
+          "status": "error"
+        }
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": {
+          "perf_ns": 100,
+          "data": {
+            "type": "embeddings",
+            "embeddings": [
+              null
+            ]
+          },
+          "usage": null
+        }
+      }
+    },
+    {
+      "name": "chat_embeddings-empty-vector",
+      "endpoint": "chat_embeddings",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"data\":[{\"object\":\"embedding\",\"embedding\":[]}],\"usage\":{\"prompt_tokens\":3,\"completion_tokens\":2,\"total_tokens\":5,\"completion_tokens_details\":{\"reasoning_tokens\":1},\"vendor\":\"preserved\"}}"
+      },
+      "native": {
+        "reference": "declared divergence: native refuses null chat-embeddings vectors and keeps the response usage",
+        "expect": {
+          "status": "ok",
+          "parsed": {
+            "perf_ns": 100,
+            "data": {
+              "type": "embeddings",
+              "embeddings": [
+                []
+              ]
+            },
+            "usage": {
+              "prompt_tokens": 3,
+              "completion_tokens": 2,
+              "total_tokens": 5,
+              "completion_tokens_details": {
+                "reasoning_tokens": 1
+              },
+              "vendor": "preserved"
+            }
+          }
+        }
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": {
+          "perf_ns": 100,
+          "data": {
+            "type": "embeddings",
+            "embeddings": [
+              []
+            ]
+          },
+          "usage": null
+        }
+      }
+    },
+    {
+      "name": "chat_embeddings-wrong-object",
+      "endpoint": "chat_embeddings",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"data\":[{\"object\":\"other\",\"embedding\":[0.25]}],\"usage\":{\"prompt_tokens\":3,\"completion_tokens\":2,\"total_tokens\":5,\"completion_tokens_details\":{\"reasoning_tokens\":1},\"vendor\":\"preserved\"}}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": null
+      }
+    },
+    {
+      "name": "chat_embeddings-nonobject-item",
+      "endpoint": "chat_embeddings",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"data\":[\"invalid\"],\"usage\":{\"prompt_tokens\":3,\"completion_tokens\":2,\"total_tokens\":5,\"completion_tokens_details\":{\"reasoning_tokens\":1},\"vendor\":\"preserved\"}}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": null
+      }
+    },
+    {
+      "name": "chat_embeddings-empty-string-vector",
+      "endpoint": "chat_embeddings",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"data\":[{\"object\":\"embedding\",\"embedding\":\"\"}],\"usage\":{\"prompt_tokens\":3,\"completion_tokens\":2,\"total_tokens\":5,\"completion_tokens_details\":{\"reasoning_tokens\":1},\"vendor\":\"preserved\"}}"
+      },
+      "native": {
+        "reference": "declared divergence: native refuses null chat-embeddings vectors and keeps the response usage",
+        "expect": {
+          "status": "ok",
+          "parsed": {
+            "perf_ns": 100,
+            "data": {
+              "type": "embeddings",
+              "embeddings": [
+                ""
+              ]
+            },
+            "usage": {
+              "prompt_tokens": 3,
+              "completion_tokens": 2,
+              "total_tokens": 5,
+              "completion_tokens_details": {
+                "reasoning_tokens": 1
+              },
+              "vendor": "preserved"
+            }
+          }
+        }
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": {
+          "perf_ns": 100,
+          "data": {
+            "type": "embeddings",
+            "embeddings": [
+              ""
+            ]
+          },
+          "usage": null
+        }
+      }
+    },
+    {
+      "name": "chat_embeddings-mixed-vector-representations",
+      "endpoint": "chat_embeddings",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"data\":[{\"object\":\"embedding\",\"embedding\":[0.25,-0.5]},{\"object\":\"embedding\",\"embedding\":\"AACAPwAAAEA=\"}],\"usage\":{\"prompt_tokens\":3,\"completion_tokens\":2,\"total_tokens\":5,\"completion_tokens_details\":{\"reasoning_tokens\":1},\"vendor\":\"preserved\"}}"
+      },
+      "native": {
+        "reference": "declared divergence: native refuses null chat-embeddings vectors and keeps the response usage",
+        "expect": {
+          "status": "ok",
+          "parsed": {
+            "perf_ns": 100,
+            "data": {
+              "type": "embeddings",
+              "embeddings": [
+                [
+                  0.25,
+                  -0.5
+                ],
+                "AACAPwAAAEA="
+              ]
+            },
+            "usage": {
+              "prompt_tokens": 3,
+              "completion_tokens": 2,
+              "total_tokens": 5,
+              "completion_tokens_details": {
+                "reasoning_tokens": 1
+              },
+              "vendor": "preserved"
+            }
+          }
+        }
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": {
+          "perf_ns": 100,
+          "data": {
+            "type": "embeddings",
+            "embeddings": [
+              [
+                0.25,
+                -0.5
+              ],
+              "AACAPwAAAEA="
+            ]
+          },
+          "usage": null
+        }
+      }
+    },
+    {
+      "name": "chat_embeddings-root-batch-string-member",
+      "endpoint": "chat_embeddings",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"embeddings\":[[0.1],\"oops\"]}"
+      },
+      "native": {
+        "reference": "declared divergence: native refuses a bare-root embedding batch with a non-vector member",
+        "expect": {
+          "status": "error"
+        }
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": {
+          "perf_ns": 100,
+          "data": {
+            "type": "embeddings",
+            "embeddings": [
+              [
+                0.1
+              ],
+              "oops"
+            ]
+          },
+          "usage": null
+        }
+      }
+    },
+    {
+      "name": "chat_embeddings-root-batch-empty-member",
+      "endpoint": "chat_embeddings",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"embeddings\":[[],[1]]}"
+      },
+      "native": {
+        "reference": "declared divergence: native refuses a bare-root embedding batch with a non-vector member",
+        "expect": {
+          "status": "error"
+        }
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": {
+          "perf_ns": 100,
+          "data": {
+            "type": "embeddings",
+            "embeddings": [
+              [],
+              [
+                1
+              ]
+            ]
+          },
+          "usage": null
+        }
+      }
+    },
+    {
+      "name": "chat_embeddings-single",
+      "endpoint": "chat_embeddings",
+      "operation": "request",
+      "input": {
+        "turns": [
+          {
+            "texts": [
+              "Hello, \u96ea \u2603"
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "status": "ok",
+        "wire": "{\"messages\":[{\"role\":\"user\",\"content\":\"Hello, \u96ea \u2603\"}],\"model\":\"fixture-model\",\"stream\":false}"
+      }
+    },
+    {
+      "name": "chat_embeddings-two-turns",
+      "endpoint": "chat_embeddings",
+      "operation": "request",
+      "input": {
+        "turns": [
+          {
+            "texts": [
+              "first"
+            ]
+          },
+          {
+            "texts": [
+              "second"
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "status": "ok",
+        "wire": "{\"messages\":[{\"role\":\"user\",\"content\":\"first\"},{\"role\":\"user\",\"content\":\"second\"}],\"model\":\"fixture-model\",\"stream\":false}"
+      }
+    },
+    {
+      "name": "chat_embeddings-empty-object",
+      "endpoint": "chat_embeddings",
+      "operation": "parse",
+      "input": {
+        "wire": "{}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": null
+      }
+    },
+    {
+      "name": "chat_embeddings-server-error-body",
+      "endpoint": "chat_embeddings",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"error\":{\"message\":\"fixture failure\",\"code\":400}}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": null
+      }
+    },
+    {
+      "name": "chat_embeddings-non-json",
+      "endpoint": "chat_embeddings",
+      "operation": "parse",
+      "input": {
+        "wire": "not JSON"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": null
+      }
+    },
+    {
+      "name": "responses-response.created",
+      "endpoint": "responses",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"type\":\"response.created\",\"response\":{\"id\":\"resp_fixture\",\"status\":\"failed\"}}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": null
+      }
+    },
+    {
+      "name": "responses-response.in_progress",
+      "endpoint": "responses",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"type\":\"response.in_progress\",\"response\":{\"id\":\"resp_fixture\",\"status\":\"failed\"}}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": null
+      }
+    },
+    {
+      "name": "responses-response.output_item.added",
+      "endpoint": "responses",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"type\":\"response.output_item.added\",\"response\":{\"id\":\"resp_fixture\",\"status\":\"failed\"}}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": null
+      }
+    },
+    {
+      "name": "responses-response.output_item.done",
+      "endpoint": "responses",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"type\":\"response.output_item.done\",\"response\":{\"id\":\"resp_fixture\",\"status\":\"failed\"}}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": null
+      }
+    },
+    {
+      "name": "responses-response.content_part.done",
+      "endpoint": "responses",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"type\":\"response.content_part.done\",\"response\":{\"id\":\"resp_fixture\",\"status\":\"failed\"}}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": null
+      }
+    },
+    {
+      "name": "responses-response.function_call_arguments.done",
+      "endpoint": "responses",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"type\":\"response.function_call_arguments.done\",\"response\":{\"id\":\"resp_fixture\",\"status\":\"failed\"}}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": null
+      }
+    },
+    {
+      "name": "responses-response.failed",
+      "endpoint": "responses",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"type\":\"response.failed\",\"response\":{\"id\":\"resp_fixture\",\"status\":\"failed\"}}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": null
+      }
+    },
+    {
+      "name": "responses-response.incomplete",
+      "endpoint": "responses",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"type\":\"response.incomplete\",\"response\":{\"id\":\"resp_fixture\",\"status\":\"failed\"}}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": null
+      }
+    },
+    {
+      "name": "responses-error",
+      "endpoint": "responses",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"type\":\"error\",\"response\":{\"id\":\"resp_fixture\",\"status\":\"failed\"}}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": null
+      }
+    },
+    {
+      "name": "responses-response.output_text.delta",
+      "endpoint": "responses",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"type\":\"response.output_text.delta\",\"delta\":\"piece\"}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": {
+          "perf_ns": 100,
+          "data": {
+            "type": "text",
+            "text": "piece"
+          },
+          "usage": null
+        }
+      }
+    },
+    {
+      "name": "responses-response.output_text.delta-empty",
+      "endpoint": "responses",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"type\":\"response.output_text.delta\",\"delta\":\"\"}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": null
+      }
+    },
+    {
+      "name": "responses-response.output_text.done",
+      "endpoint": "responses",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"type\":\"response.output_text.done\",\"text\":\"piece\"}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": {
+          "perf_ns": 100,
+          "data": {
+            "type": "text",
+            "text": "piece"
+          },
+          "usage": null
+        }
+      }
+    },
+    {
+      "name": "responses-response.output_text.done-empty",
+      "endpoint": "responses",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"type\":\"response.output_text.done\",\"text\":\"\"}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": null
+      }
+    },
+    {
+      "name": "responses-response.reasoning_text.delta",
+      "endpoint": "responses",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"type\":\"response.reasoning_text.delta\",\"delta\":\"piece\"}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": {
+          "perf_ns": 100,
+          "data": {
+            "type": "reasoning",
+            "content": null,
+            "reasoning": "piece"
+          },
+          "usage": null
+        }
+      }
+    },
+    {
+      "name": "responses-response.reasoning_text.delta-empty",
+      "endpoint": "responses",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"type\":\"response.reasoning_text.delta\",\"delta\":\"\"}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": null
+      }
+    },
+    {
+      "name": "responses-response.function_call_arguments.delta",
+      "endpoint": "responses",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"type\":\"response.function_call_arguments.delta\",\"delta\":\"piece\"}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": {
+          "perf_ns": 100,
+          "data": {
+            "type": "tool_call",
+            "tool_call_text": "piece",
+            "content": null
+          },
+          "usage": null
+        }
+      }
+    },
+    {
+      "name": "responses-response.function_call_arguments.delta-empty",
+      "endpoint": "responses",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"type\":\"response.function_call_arguments.delta\",\"delta\":\"\"}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": null
+      }
+    },
+    {
+      "name": "responses-completed-usage",
+      "endpoint": "responses",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"type\":\"response.completed\",\"response\":{\"usage\":{\"prompt_tokens\":3,\"completion_tokens\":2,\"total_tokens\":5,\"completion_tokens_details\":{\"reasoning_tokens\":1},\"vendor\":\"preserved\"}}}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": {
+          "perf_ns": 100,
+          "data": null,
+          "usage": {
+            "prompt_tokens": 3,
+            "completion_tokens": 2,
+            "total_tokens": 5,
+            "completion_tokens_details": {
+              "reasoning_tokens": 1
+            },
+            "vendor": "preserved"
+          }
+        }
+      }
+    },
+    {
+      "name": "responses-full-output-text",
+      "endpoint": "responses",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"object\":\"response\",\"output_text\":\"answer\",\"usage\":{\"prompt_tokens\":3,\"completion_tokens\":2,\"total_tokens\":5,\"completion_tokens_details\":{\"reasoning_tokens\":1},\"vendor\":\"preserved\"}}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": {
+          "perf_ns": 100,
+          "data": {
+            "type": "text",
+            "text": "answer"
+          },
+          "usage": {
+            "prompt_tokens": 3,
+            "completion_tokens": 2,
+            "total_tokens": 5,
+            "completion_tokens_details": {
+              "reasoning_tokens": 1
+            },
+            "vendor": "preserved"
+          }
+        }
+      }
+    },
+    {
+      "name": "responses-full-message",
+      "endpoint": "responses",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"object\":\"response\",\"output\":[{\"type\":\"message\",\"content\":[{\"type\":\"output_text\",\"text\":\"answer\"}]}]}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": {
+          "perf_ns": 100,
+          "data": {
+            "type": "text",
+            "text": "answer"
+          },
+          "usage": null
+        }
+      }
+    },
+    {
+      "name": "responses-full-function",
+      "endpoint": "responses",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"object\":\"response\",\"output\":[{\"type\":\"function_call\",\"name\":\"lookup\",\"arguments\":\"{}\"}]}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": {
+          "perf_ns": 100,
+          "data": {
+            "type": "tool_call",
+            "tool_call_text": "lookup{}",
+            "content": null
+          },
+          "usage": null
+        }
+      }
+    },
+    {
+      "name": "responses-full-reasoning-summary",
+      "endpoint": "responses",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"object\":\"response\",\"output\":[{\"type\":\"reasoning\",\"summary\":[{\"type\":\"summary_text\",\"text\":\"think\"}]},{\"type\":\"message\",\"content\":[{\"type\":\"output_text\",\"text\":\"answer\"}]}]}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": {
+          "perf_ns": 100,
+          "data": {
+            "type": "reasoning",
+            "content": "answer",
+            "reasoning": "think"
+          },
+          "usage": null
+        }
+      }
+    },
+    {
+      "name": "responses-full-reasoning-content",
+      "endpoint": "responses",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"object\":\"response\",\"output\":[{\"type\":\"reasoning\",\"summary\":[],\"content\":[{\"type\":\"reasoning_text\",\"text\":\"think\"}]}]}"
+      },
+      "native": {
+        "reference": "declared divergence: native reads non-streaming Responses reasoning content and falls back to the summary only without content",
+        "expect": {
+          "status": "ok",
+          "parsed": {
+            "perf_ns": 100,
+            "data": {
+              "type": "reasoning",
+              "content": null,
+              "reasoning": "think"
+            },
+            "usage": null
+          }
+        }
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": null
+      }
+    },
+    {
+      "name": "responses-full-reasoning-content-summary",
+      "endpoint": "responses",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"object\":\"response\",\"output\":[{\"type\":\"reasoning\",\"content\":[{\"type\":\"reasoning_text\",\"text\":\"one two \"}],\"summary\":[{\"type\":\"summary_text\",\"text\":\"three four\"}]}]}"
+      },
+      "native": {
+        "reference": "declared divergence: native reads non-streaming Responses reasoning content and falls back to the summary only without content",
+        "expect": {
+          "status": "ok",
+          "parsed": {
+            "perf_ns": 100,
+            "data": {
+              "type": "reasoning",
+              "content": null,
+              "reasoning": "one two "
+            },
+            "usage": null
+          }
+        }
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": {
+          "perf_ns": 100,
+          "data": {
+            "type": "reasoning",
+            "content": null,
+            "reasoning": "three four"
+          },
+          "usage": null
+        }
+      }
+    },
+    {
+      "name": "responses-record-dedup",
+      "endpoint": "responses",
+      "operation": "record",
+      "input": {
+        "responses": [
+          {
+            "type": "response.output_text.delta",
+            "delta": "a",
+            "output_index": 0,
+            "content_index": 0
+          },
+          {
+            "type": "response.output_text.done",
+            "text": "a",
+            "output_index": 0,
+            "content_index": 0
+          },
+          {
+            "type": "response.output_text.done",
+            "text": "b",
+            "output_index": 1,
+            "content_index": 0
+          },
+          {
+            "type": "response.completed",
+            "response": {
+              "usage": {
+                "prompt_tokens": 3,
+                "completion_tokens": 2,
+                "total_tokens": 5,
+                "completion_tokens_details": {
+                  "reasoning_tokens": 1
+                },
+                "vendor": "preserved"
+              }
+            }
+          }
+        ]
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": [
+          {
+            "perf_ns": 100,
+            "data": {
+              "type": "text",
+              "text": "a"
+            },
+            "usage": null
+          },
+          {
+            "perf_ns": 101,
+            "data": {
+              "type": "text",
+              "text": ""
+            },
+            "usage": null
+          },
+          {
+            "perf_ns": 102,
+            "data": {
+              "type": "text",
+              "text": "b"
+            },
+            "usage": null
+          },
+          {
+            "perf_ns": 103,
+            "data": null,
+            "usage": {
+              "prompt_tokens": 3,
+              "completion_tokens": 2,
+              "total_tokens": 5,
+              "completion_tokens_details": {
+                "reasoning_tokens": 1
+              },
+              "vendor": "preserved"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "image_edit-single",
+      "endpoint": "image_edit",
+      "operation": "request",
+      "input": {
+        "turns": [
+          {
+            "texts": [
+              "Edit this image"
+            ],
+            "images": [
+              "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJ"
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "status": "ok",
+        "wire": "{\"prompt\":\"Edit this image\",\"model\":\"fixture-model\",\"response_format\":\"b64_json\",\"n\":1,\"image\":{\"b64_data\":\"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJ\",\"filename\":\"image.png\",\"content_type\":\"image/png\"}}"
+      }
+    },
+    {
+      "name": "image_edit-no-turns",
+      "endpoint": "image_edit",
+      "operation": "request",
+      "input": {
+        "turns": []
+      },
+      "expect": {
+        "status": "error",
+        "error_type": "ValueError",
+        "message": "Image edit endpoint requires at least one turn."
+      }
+    },
+    {
+      "name": "image_edit-empty-input",
+      "endpoint": "image_edit",
+      "operation": "request",
+      "input": {
+        "turns": [
+          {
+            "texts": [],
+            "images": [
+              "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJ"
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "status": "error",
+        "error_type": "ValueError",
+        "message": "Image edit endpoint requires a text prompt."
+      }
+    },
+    {
+      "name": "image_edit-no-images",
+      "endpoint": "image_edit",
+      "operation": "request",
+      "input": {
+        "turns": [
+          {
+            "texts": [
+              "Edit this image"
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "status": "error",
+        "error_type": "ValueError",
+        "message": "Image edit endpoint requires a reference image in turn.images[0]."
+      }
+    },
+    {
+      "name": "image_edit-empty-image",
+      "endpoint": "image_edit",
+      "operation": "request",
+      "input": {
+        "turns": [
+          {
+            "texts": [
+              "Edit this image"
+            ],
+            "images": [
+              ""
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "status": "error",
+        "error_type": "ValueError",
+        "message": "Reference image content is empty."
+      }
+    },
+    {
+      "name": "image_edit-two-turns",
+      "endpoint": "image_edit",
+      "operation": "request",
+      "input": {
+        "turns": [
+          {
+            "texts": [
+              "first"
+            ],
+            "images": [
+              "data:image/png;base64,AAAA"
+            ]
+          },
+          {
+            "texts": [
+              "Edit this image"
+            ],
+            "images": [
+              "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJ"
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "status": "ok",
+        "wire": "{\"prompt\":\"Edit this image\",\"model\":\"fixture-model\",\"response_format\":\"b64_json\",\"n\":1,\"image\":{\"b64_data\":\"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJ\",\"filename\":\"image.png\",\"content_type\":\"image/png\"}}"
+      }
+    },
+    {
+      "name": "image_edit-model-and-cap",
+      "endpoint": "image_edit",
+      "operation": "request",
+      "input": {
+        "turns": [
+          {
+            "texts": [
+              "Edit this image"
+            ],
+            "images": [
+              "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJ"
+            ],
+            "model": "override",
+            "max_tokens": 7
+          }
+        ]
+      },
+      "expect": {
+        "status": "ok",
+        "wire": "{\"prompt\":\"Edit this image\",\"model\":\"override\",\"response_format\":\"b64_json\",\"n\":1,\"image\":{\"b64_data\":\"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJ\",\"filename\":\"image.png\",\"content_type\":\"image/png\"}}"
+      }
+    },
+    {
+      "name": "image_edit-url-image",
+      "endpoint": "image_edit",
+      "operation": "request",
+      "input": {
+        "turns": [
+          {
+            "texts": [
+              "Edit this image"
+            ],
+            "images": [
+              "https://example.invalid/reference.png"
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "status": "ok",
+        "wire": "{\"prompt\":\"Edit this image\",\"model\":\"fixture-model\",\"response_format\":\"b64_json\",\"n\":1,\"url\":\"https://example.invalid/reference.png\"}"
+      }
+    },
+    {
+      "name": "image_edit-raw-b64-jpeg",
+      "endpoint": "image_edit",
+      "operation": "request",
+      "input": {
+        "turns": [
+          {
+            "texts": [
+              "Edit this image"
+            ],
+            "images": [
+              "/9j/4AAQSkZJRg=="
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "status": "ok",
+        "wire": "{\"prompt\":\"Edit this image\",\"model\":\"fixture-model\",\"response_format\":\"b64_json\",\"n\":1,\"image\":{\"b64_data\":\"/9j/4AAQSkZJRg==\",\"filename\":\"image.jpg\",\"content_type\":\"image/jpeg\"}}"
+      }
+    },
+    {
+      "name": "image_edit-data-url-jpeg-mime",
+      "endpoint": "image_edit",
+      "operation": "request",
+      "input": {
+        "turns": [
+          {
+            "texts": [
+              "Edit this image"
+            ],
+            "images": [
+              "data:image/jpeg;base64,/9j/4AAQSkZJRg=="
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "status": "ok",
+        "wire": "{\"prompt\":\"Edit this image\",\"model\":\"fixture-model\",\"response_format\":\"b64_json\",\"n\":1,\"image\":{\"b64_data\":\"/9j/4AAQSkZJRg==\",\"filename\":\"image.jpg\",\"content_type\":\"image/jpeg\"}}"
+      }
+    },
+    {
+      "name": "image_edit-data-url-nonimage-mime",
+      "endpoint": "image_edit",
+      "operation": "request",
+      "input": {
+        "turns": [
+          {
+            "texts": [
+              "Edit this image"
+            ],
+            "images": [
+              "data:text/html;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJ"
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "status": "ok",
+        "wire": "{\"prompt\":\"Edit this image\",\"model\":\"fixture-model\",\"response_format\":\"b64_json\",\"n\":1,\"image\":{\"b64_data\":\"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJ\",\"filename\":\"image.png\",\"content_type\":\"image/png\"}}"
+      }
+    },
+    {
+      "name": "image_edit-data-url-malformed",
+      "endpoint": "image_edit",
+      "operation": "request",
+      "input": {
+        "turns": [
+          {
+            "texts": [
+              "Edit this image"
+            ],
+            "images": [
+              "data:image/png;base64"
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "status": "error",
+        "error_type": "ValueError",
+        "message": "Malformed data URL for image content (missing comma)."
+      }
+    },
+    {
+      "name": "image_edit-unknown-magic",
+      "endpoint": "image_edit",
+      "operation": "request",
+      "input": {
+        "turns": [
+          {
+            "texts": [
+              "Edit this image"
+            ],
+            "images": [
+              "AAAA"
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "status": "error",
+        "error_type": "ValueError",
+        "message": "Image content is not a recognized image format; expected a data URL or raw base64 image (PNG/JPEG/WebP/GIF/BMP)."
+      }
+    },
+    {
+      "name": "image_edit-extras-precedence",
+      "endpoint": "image_edit",
+      "operation": "request",
+      "input": {
+        "config": {
+          "extra": {
+            "size": "512x512",
+            "prompt": "dropped-by-endpoint"
+          }
+        },
+        "turns": [
+          {
+            "texts": [
+              "Edit this image"
+            ],
+            "images": [
+              "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJ"
+            ],
+            "extra_body": {
+              "quality": "high",
+              "image": "dropped-by-turn"
+            }
+          }
+        ]
+      },
+      "expect": {
+        "status": "ok",
+        "wire": "{\"prompt\":\"Edit this image\",\"model\":\"fixture-model\",\"response_format\":\"b64_json\",\"n\":1,\"image\":{\"b64_data\":\"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJ\",\"filename\":\"image.png\",\"content_type\":\"image/png\"},\"size\":\"512x512\",\"quality\":\"high\"}"
+      }
+    },
+    {
+      "name": "image_edit-mask-turn-descriptor",
+      "endpoint": "image_edit",
+      "operation": "request",
+      "input": {
+        "turns": [
+          {
+            "texts": [
+              "Edit this image"
+            ],
+            "images": [
+              "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJ"
+            ],
+            "extra_body": {
+              "mask": {
+                "b64_data": "BAUG",
+                "filename": "turn.png",
+                "content_type": "image/png"
+              }
+            }
+          }
+        ]
+      },
+      "native": {
+        "reference": "declared divergence: native uploads an authored image-edit mask",
+        "expect": {
+          "status": "ok",
+          "wire": "{\"prompt\":\"Edit this image\",\"model\":\"fixture-model\",\"response_format\":\"b64_json\",\"n\":1,\"image\":{\"b64_data\":\"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJ\",\"filename\":\"image.png\",\"content_type\":\"image/png\"},\"mask\":{\"b64_data\":\"BAUG\",\"filename\":\"turn.png\",\"content_type\":\"image/png\"}}"
+        }
+      },
+      "expect": {
+        "status": "ok",
+        "wire": "{\"prompt\":\"Edit this image\",\"model\":\"fixture-model\",\"response_format\":\"b64_json\",\"n\":1,\"image\":{\"b64_data\":\"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJ\",\"filename\":\"image.png\",\"content_type\":\"image/png\"}}"
+      }
+    },
+    {
+      "name": "image_edit-mask-config-descriptor",
+      "endpoint": "image_edit",
+      "operation": "request",
+      "input": {
+        "config": {
+          "extra": {
+            "mask": {
+              "b64_data": "AQID"
+            }
+          }
+        },
+        "turns": [
+          {
+            "texts": [
+              "Edit this image"
+            ],
+            "images": [
+              "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJ"
+            ]
+          }
+        ]
+      },
+      "native": {
+        "reference": "declared divergence: native uploads an authored image-edit mask",
+        "expect": {
+          "status": "ok",
+          "wire": "{\"prompt\":\"Edit this image\",\"model\":\"fixture-model\",\"response_format\":\"b64_json\",\"n\":1,\"image\":{\"b64_data\":\"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJ\",\"filename\":\"image.png\",\"content_type\":\"image/png\"},\"mask\":{\"b64_data\":\"AQID\"}}"
+        }
+      },
+      "expect": {
+        "status": "ok",
+        "wire": "{\"prompt\":\"Edit this image\",\"model\":\"fixture-model\",\"response_format\":\"b64_json\",\"n\":1,\"image\":{\"b64_data\":\"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJ\",\"filename\":\"image.png\",\"content_type\":\"image/png\"}}"
+      }
+    },
+    {
+      "name": "image_edit-mask-non-descriptor",
+      "endpoint": "image_edit",
+      "operation": "request",
+      "input": {
+        "turns": [
+          {
+            "texts": [
+              "Edit this image"
+            ],
+            "images": [
+              "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJ"
+            ],
+            "extra_body": {
+              "mask": "https://example.invalid/mask.png"
+            }
+          }
+        ]
+      },
+      "native": {
+        "reference": "declared divergence: native uploads an authored image-edit mask",
+        "expect": {
+          "status": "error"
+        }
+      },
+      "expect": {
+        "status": "ok",
+        "wire": "{\"prompt\":\"Edit this image\",\"model\":\"fixture-model\",\"response_format\":\"b64_json\",\"n\":1,\"image\":{\"b64_data\":\"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJ\",\"filename\":\"image.png\",\"content_type\":\"image/png\"}}"
+      }
+    },
+    {
+      "name": "image_edit-b64",
+      "endpoint": "image_edit",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"data\":[{\"b64_json\":\"QUJD\"}]}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": {
+          "perf_ns": 100,
+          "data": {
+            "type": "images",
+            "images": [
+              {
+                "url": null,
+                "b64_json": "QUJD",
+                "revised_prompt": null,
+                "partial_image_index": null
+              }
+            ],
+            "size": null,
+            "quality": null,
+            "output_format": null,
+            "background": null
+          },
+          "usage": null
+        }
+      }
+    },
+    {
+      "name": "image_edit-url-and-metadata",
+      "endpoint": "image_edit",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"data\":[{\"url\":\"https://example.invalid/out.png\",\"revised_prompt\":\"revised\"}],\"size\":\"512x512\",\"quality\":\"high\",\"output_format\":\"png\",\"background\":\"opaque\",\"usage\":{\"input_tokens\":3,\"output_tokens\":1,\"total_tokens\":4}}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": {
+          "perf_ns": 100,
+          "data": {
+            "type": "images",
+            "images": [
+              {
+                "url": "https://example.invalid/out.png",
+                "b64_json": null,
+                "revised_prompt": "revised",
+                "partial_image_index": null
+              }
+            ],
+            "size": "512x512",
+            "quality": "high",
+            "output_format": "png",
+            "background": "opaque"
+          },
+          "usage": {
+            "input_tokens": 3,
+            "output_tokens": 1,
+            "total_tokens": 4
+          }
+        }
+      }
+    },
+    {
+      "name": "image_edit-empty-data",
+      "endpoint": "image_edit",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"data\":[]}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": {
+          "perf_ns": 100,
+          "data": {
+            "type": "images",
+            "images": [],
+            "size": null,
+            "quality": null,
+            "output_format": null,
+            "background": null
+          },
+          "usage": null
+        }
+      }
+    },
+    {
+      "name": "image_edit-missing-data",
+      "endpoint": "image_edit",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"object\":\"list\"}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": {
+          "perf_ns": 100,
+          "data": {
+            "type": "images",
+            "images": [],
+            "size": null,
+            "quality": null,
+            "output_format": null,
+            "background": null
+          },
+          "usage": null
+        }
+      }
+    },
+    {
+      "name": "image_edit-null-data",
+      "endpoint": "image_edit",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"data\":null}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": {
+          "perf_ns": 100,
+          "data": {
+            "type": "images",
+            "images": [],
+            "size": null,
+            "quality": null,
+            "output_format": null,
+            "background": null
+          },
+          "usage": null
+        }
+      }
+    },
+    {
+      "name": "image_edit-server-error-body",
+      "endpoint": "image_edit",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"error\":{\"message\":\"fixture failure\",\"code\":400}}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": {
+          "perf_ns": 100,
+          "data": {
+            "type": "images",
+            "images": [],
+            "size": null,
+            "quality": null,
+            "output_format": null,
+            "background": null
+          },
+          "usage": null
+        }
+      }
+    },
+    {
+      "name": "image_edit-empty-object",
+      "endpoint": "image_edit",
+      "operation": "parse",
+      "input": {
+        "wire": "{}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": null
+      }
+    },
+    {
+      "name": "image_edit-non-json",
+      "endpoint": "image_edit",
+      "operation": "parse",
+      "input": {
+        "wire": "not JSON"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": null
+      }
+    },
+    {
+      "name": "embeddings-root-key-ignored",
+      "endpoint": "embeddings",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"embeddings\":[[0.25,-0.5]]}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": null
+      }
+    },
+    {
+      "name": "embeddings-root-behind-null-data",
+      "endpoint": "embeddings",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"data\":null,\"embeddings\":[[0.25]]}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": null
+      }
+    },
+    {
+      "name": "embeddings-root-behind-non-envelope-data",
+      "endpoint": "embeddings",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"data\":[{\"object\":\"other\",\"embedding\":[1.0]}],\"embeddings\":[[0.25]]}"
+      },
+      "expect": {
+        "status": "error",
+        "error_type": "ValueError",
+        "message": "Received invalid list in response: {'data': [{'object': 'other', 'embedding': [1.0]}], 'embeddings': [[0.25]]}"
+      }
+    },
+    {
+      "name": "chat_embeddings-root-batch",
+      "endpoint": "chat_embeddings",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"embeddings\":[[0.25,-0.5],[1.5,2.0]]}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": {
+          "perf_ns": 100,
+          "data": {
+            "type": "embeddings",
+            "embeddings": [
+              [
+                0.25,
+                -0.5
+              ],
+              [
+                1.5,
+                2.0
+              ]
+            ]
+          },
+          "usage": null
+        }
+      }
+    },
+    {
+      "name": "chat_embeddings-root-single-vector",
+      "endpoint": "chat_embeddings",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"embeddings\":[0.25,-0.5]}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": {
+          "perf_ns": 100,
+          "data": {
+            "type": "embeddings",
+            "embeddings": [
+              [
+                0.25,
+                -0.5
+              ]
+            ]
+          },
+          "usage": null
+        }
+      }
+    },
+    {
+      "name": "chat_embeddings-root-singular-key",
+      "endpoint": "chat_embeddings",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"embedding\":[[0.25,-0.5]]}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": {
+          "perf_ns": 100,
+          "data": {
+            "type": "embeddings",
+            "embeddings": [
+              [
+                0.25,
+                -0.5
+              ]
+            ]
+          },
+          "usage": null
+        }
+      }
+    },
+    {
+      "name": "chat_embeddings-root-singular-single-vector",
+      "endpoint": "chat_embeddings",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"embedding\":[0.25,-0.5]}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": {
+          "perf_ns": 100,
+          "data": {
+            "type": "embeddings",
+            "embeddings": [
+              [
+                0.25,
+                -0.5
+              ]
+            ]
+          },
+          "usage": null
+        }
+      }
+    },
+    {
+      "name": "chat_embeddings-root-precedence",
+      "endpoint": "chat_embeddings",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"embeddings\":[[9.0]],\"embedding\":[[1.0]]}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": {
+          "perf_ns": 100,
+          "data": {
+            "type": "embeddings",
+            "embeddings": [
+              [
+                9.0
+              ]
+            ]
+          },
+          "usage": null
+        }
+      }
+    },
+    {
+      "name": "chat_embeddings-root-empty-skipped",
+      "endpoint": "chat_embeddings",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"embeddings\":[],\"embedding\":[[1.0]]}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": {
+          "perf_ns": 100,
+          "data": {
+            "type": "embeddings",
+            "embeddings": [
+              [
+                1.0
+              ]
+            ]
+          },
+          "usage": null
+        }
+      }
+    },
+    {
+      "name": "chat_embeddings-root-non-list-skipped",
+      "endpoint": "chat_embeddings",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"embeddings\":\"not a list\",\"embedding\":[[1.0]]}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": {
+          "perf_ns": 100,
+          "data": {
+            "type": "embeddings",
+            "embeddings": [
+              [
+                1.0
+              ]
+            ]
+          },
+          "usage": null
+        }
+      }
+    },
+    {
+      "name": "chat_embeddings-root-unusable-shape",
+      "endpoint": "chat_embeddings",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"embeddings\":[{\"a\":1}]}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": null
+      }
+    },
+    {
+      "name": "chat_embeddings-root-behind-null-data",
+      "endpoint": "chat_embeddings",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"data\":null,\"embeddings\":[[0.25,-0.5]]}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": {
+          "perf_ns": 100,
+          "data": {
+            "type": "embeddings",
+            "embeddings": [
+              [
+                0.25,
+                -0.5
+              ]
+            ]
+          },
+          "usage": null
+        }
+      }
+    },
+    {
+      "name": "chat_embeddings-root-behind-non-envelope-data",
+      "endpoint": "chat_embeddings",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"data\":[{\"object\":\"other\",\"embedding\":[1.0]}],\"embeddings\":[[0.25,-0.5]]}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": {
+          "perf_ns": 100,
+          "data": {
+            "type": "embeddings",
+            "embeddings": [
+              [
+                0.25,
+                -0.5
+              ]
+            ]
+          },
+          "usage": null
+        }
+      }
+    },
+    {
+      "name": "chat_embeddings-root-behind-empty-envelope",
+      "endpoint": "chat_embeddings",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"data\":[{\"object\":\"embedding\"}],\"embeddings\":[[1.0]]}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": {
+          "perf_ns": 100,
+          "data": {
+            "type": "embeddings",
+            "embeddings": [
+              [
+                1.0
+              ]
+            ]
+          },
+          "usage": null
+        }
+      }
+    },
+    {
+      "name": "chat_embeddings-envelope-wins-over-root",
+      "endpoint": "chat_embeddings",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"data\":[{\"object\":\"embedding\",\"embedding\":[0.25,-0.5]}],\"embeddings\":[[9.0]]}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": {
+          "perf_ns": 100,
+          "data": {
+            "type": "embeddings",
+            "embeddings": [
+              [
+                0.25,
+                -0.5
+              ]
+            ]
+          },
+          "usage": null
+        }
+      }
+    }
+  ]
+}

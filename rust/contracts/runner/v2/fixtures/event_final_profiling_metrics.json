@@ -1,0 +1,19 @@
+{
+  "protocol_version": 2,
+  "event": "live_metrics",
+  "sequence": 5,
+  "profiling_final_sequence": 5,
+  "benchmark_id": "bm-fixture-1",
+  "scope": {"kind": "run"},
+  "revision": 2,
+  "observed_at_ns": 1700000010000000000,
+  "coverage": {
+    "worker_groups_observed": 1,
+    "worker_groups_expected": 1,
+    "stale_worker_groups": []
+  },
+  "metrics": [
+    {"tag": "request_error_rate", "header": "Request Error Rate", "unit": "%", "avg": 0.0},
+    {"tag": "completed_request_count", "header": "Completed Request Count", "unit": "requests", "avg": 98.0}
+  ]
+}

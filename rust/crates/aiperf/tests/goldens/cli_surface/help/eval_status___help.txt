@@ -1,0 +1,16 @@
+$ aiperf eval status --help
+exit: Some(0)
+--- stdout
+Read a live or interrupted eval run journal without modifying it
+
+Usage: aiperf eval status [OPTIONS] <DIR>
+
+Arguments:
+  <DIR>  Eval run directory, not a single-trial run directory
+
+Options:
+      --format <FORMAT>  Status rendering; neither format exposes task, endpoint or model values [default: text] [possible values: text, json]
+  -h, --help             Print help
+
+Example: aiperf eval status jobs/my-run --format json
+--- stderr
