@@ -3589,9 +3589,9 @@ fn accelerated_warmup_pressure_then_profiling_resumes_at_residual_frontier() {
     assert_eq!(
         handoff.recycle_pass,
         BTreeMap::from([
-            ("a".to_string(), 0),
+            ("a".to_string(), 1),
             ("b".to_string(), 0),
-            ("c".to_string(), 1),
+            ("c".to_string(), 0),
         ])
     );
     let lane0 = &handoff.lanes[&0];
@@ -3609,8 +3609,8 @@ fn accelerated_warmup_pressure_then_profiling_resumes_at_residual_frontier() {
     assert_eq!(lane1.members[0].next_turn_index, 2);
     let lane2 = &handoff.lanes[&2];
     assert_eq!(
-        lane2.root_template, "c",
-        "per-lane recycling draws c again, independently of peer completion order"
+        lane2.root_template, "a",
+        "the first recycle consumes the next shared sampler draw after initial lanes"
     );
     assert_ne!(
         lane2.root_uuid,
@@ -3619,16 +3619,19 @@ fn accelerated_warmup_pressure_then_profiling_resumes_at_residual_frontier() {
             .find(|s| s.conversation_id == "c")
             .unwrap()
             .correlation_id,
-        "the recycle minted a fresh root uuid for the same template"
+        "the recycle minted a fresh root uuid"
     );
-    assert!(
-        lane2.members.is_empty(),
-        "the recycled one-turn c also drained"
+    assert_ne!(lane2.root_uuid, lane0.root_uuid);
+    assert_eq!(lane2.members.len(), 1);
+    assert_eq!(
+        lane2.members[0].next_turn_index, 1,
+        "the recycled root played turn 0 inside the window"
     );
     assert_eq!(
         lane2.completed_prefixes,
-        BTreeMap::from([("c".to_string(), 1)])
+        BTreeMap::from([("a".to_string(), 1)])
     );
+    assert_ne!(lane2.marker_hex, lane0.marker_hex);
     assert_ne!(
         lane2.marker_hex.as_deref(),
         rid_digest(
@@ -3649,19 +3652,19 @@ fn accelerated_warmup_pressure_then_profiling_resumes_at_residual_frontier() {
         AgenticPhase::Profiling,
         CacheBustTarget::FirstTurnPrefix,
         carrier.clone(),
-        &Knobs::profiling(220.0),
+        &Knobs::profiling(120.0),
     );
     result.unwrap();
-    // Declared per-lane results: drained c refills with fresh a0 at anchor 0;
-    // surviving a/b resume at 200. The observation window is 220ms, retaining
-    // all three dispatches without changing the warmup cutoff or recorded
-    // timestamps.
+    // Every lane carries a live member. The recycled a resumes at offset 100,
+    // selecting the common anchor; original a/b retain their relative spacing.
     assert_eq!(
         profiling_seen.len(),
         3,
         "each handoff member resumed exactly once: {profiling_seen:?}"
     );
-    for (lane, id, cursor, expected_ms) in [(0, "a", 2, 200.0), (1, "b", 2, 200.0)] {
+    for (lane, id, cursor, expected_ms) in
+        [(0, "a", 2, 100.0), (1, "b", 2, 100.0), (2, "a", 1, 0.0)]
+    {
         let member = &handoff.lanes[&lane].members[0];
         let resume = profiling_seen
             .iter()
@@ -3688,20 +3691,10 @@ fn accelerated_warmup_pressure_then_profiling_resumes_at_residual_frontier() {
             "marker continuity across the phase boundary"
         );
     }
-    let fresh = profiling_seen.iter().find(|s| s.turn_index == 0).unwrap();
-    assert_eq!(fresh.conversation_id, "a");
-    assert_dispatch_ms(
-        fresh.dispatch_ms,
-        0.0,
-        "drained lane refills at anchor zero",
-    );
     assert!(
-        warmup_seen
-            .iter()
-            .all(|s| s.correlation_id != fresh.correlation_id)
+        profiling_seen.iter().all(|s| s.turn_index > 0),
+        "every profiling request resumes an actual warmup member, without a fresh refill"
     );
-    assert_eq!(fresh.max_output_tokens, 4);
-    assert_eq!(fresh.body_max_tokens, Some(4));
     assert_identity_golden(
         "pressure-handoff",
         &warmup_seen,
@@ -4087,8 +4080,8 @@ fn warmup_handoff_public_contract_exact_over_fixed_cutoff() {
     // Compressed pressure traffic, pinned exactly: every multi-turn lane fires
     // turn 0 at t=0 and its zero-idle chained turn 1 at t=10; the drain latch
     // at t=15 stops further issuance, so no turn 2 reaches the wire; the
-    // single-turn lane c fires twice: its lane recycles c at t=10, independently
-    // of peer completion order, then drains again. Total: 8 dispatches.
+    // single-turn c fires once: its lane consumes the shared sampler's next a
+    // at t=10, whose first turn drains at t=20. Total: 8 dispatches.
     assert_eq!(
         warmup_seen.len(),
         8,
@@ -4108,17 +4101,17 @@ fn warmup_handoff_public_contract_exact_over_fixed_cutoff() {
 
     // ---- CARRIER: the finalize projection, pinned as exact per-lane state. ----
     // Cursors: lanes a/b/d returned turn 1 in flight at the latch (cursor 2);
-    // lane c drained at t=10, recycled c via its lane-local cursor, and the
-    // recycled instance also drained at t=20 (no live handoff members).
+    // lane c drained at t=10 and drew a from the shared sampler. That fresh
+    // instance returned turn 0 at t=20 and retains its next cursor at 1.
     let handoff = published_handoff(&carrier);
     assert_eq!(handoff.mode, WarmupHandoffMode::Pressure);
     assert_eq!(handoff.recycle_draws, 1);
     assert_eq!(
         handoff.recycle_pass,
         BTreeMap::from([
-            ("a".to_string(), 0),
+            ("a".to_string(), 1),
             ("b".to_string(), 0),
-            ("c".to_string(), 1),
+            ("c".to_string(), 0),
             ("d".to_string(), 0),
         ])
     );
@@ -4152,19 +4145,22 @@ fn warmup_handoff_public_contract_exact_over_fixed_cutoff() {
         );
     }
     let recycled = &handoff.lanes[&2];
-    assert_eq!(recycled.root_template, "c");
-    assert!(recycled.members.is_empty());
+    assert_eq!(recycled.root_template, "a");
+    assert_eq!(recycled.members.len(), 1);
+    assert_eq!(recycled.members[0].next_turn_index, 1);
     assert_eq!(
         recycled.completed_prefixes,
-        BTreeMap::from([("c".to_string(), 1)])
+        BTreeMap::from([("a".to_string(), 1)])
     );
+    assert_ne!(recycled.root_uuid, handoff.lanes[&0].root_uuid);
+    assert_ne!(recycled.marker_hex, handoff.lanes[&0].marker_hex);
     let initial_c = warmup_seen
         .iter()
         .find(|s| s.conversation_id == "c")
         .unwrap();
     assert_ne!(
         recycled.root_uuid, initial_c.correlation_id,
-        "the recycled tree is a fresh instance of the same template"
+        "the recycled tree has a fresh identity rather than reusing c"
     );
     assert_ne!(
         recycled.marker_hex.as_deref(),
@@ -4201,8 +4197,8 @@ fn warmup_handoff_public_contract_exact_over_fixed_cutoff() {
         .collect();
     assert_eq!(
         c_dispatches.len(),
-        2,
-        "single-turn lane c fires once in each lane lifetime"
+        1,
+        "single-turn c fires only once before its lane draws a"
     );
     assert_dispatch_ms(
         c_dispatches[0].dispatch_ms,
@@ -4211,31 +4207,29 @@ fn warmup_handoff_public_contract_exact_over_fixed_cutoff() {
     );
 
     // ---- PROFILING: real resume dispatch off the carrier (10 s virtual TTFT
-    // so no resumed turn completes inside the 270ms observation window).
-    // Declared per-lane results: drained c refills with fresh d0 at 0; the
-    // minimum offset is 0. The 270ms window retains the full frontier
-    // coverage. ----
+    // so no resumed turn completes inside the 170ms observation window).
+    // All four live members resume; their minimum offset is 100ms. ----
     let (profiling_seen, result) = run_phase(
         &fixture,
         AgenticPhase::Profiling,
         CacheBustTarget::FirstTurnPrefix,
         carrier.clone(),
-        &Knobs::profiling(270.0),
+        &Knobs::profiling(170.0),
     );
     result.unwrap();
     // Marker continuity on the wire: each handoff member resumes EXACTLY once —
-    // surviving lanes retain session UUIDs at their frontier turn and offsets
-    // a=200, d=250, b=100 (delay fallback). The drained lane refills separately
-    // with fresh d0 at the zero anchor; it must not inherit c's identity.
+    // every lane retains its session UUID at its frontier. Subtracting the
+    // common 100ms anchor preserves the timestamp and delay-fallback offsets.
     assert_eq!(
         profiling_seen.len(),
         4,
         "each handoff member resumed exactly once: {profiling_seen:?}"
     );
     for (lane, id, cursor, expected_ms) in [
-        (0_usize, "a", 2_usize, 200.0),
-        (1, "b", 2, 100.0),
-        (3, "d", 2, 250.0),
+        (0_usize, "a", 2_usize, 100.0),
+        (1, "b", 2, 0.0),
+        (3, "d", 2, 150.0),
+        (2, "a", 1, 0.0),
     ] {
         let member = &handoff.lanes[&lane].members[0];
         let resume = profiling_seen
@@ -4269,20 +4263,10 @@ fn warmup_handoff_public_contract_exact_over_fixed_cutoff() {
             "marker continuity across the phase boundary"
         );
     }
-    let fresh = profiling_seen.iter().find(|s| s.turn_index == 0).unwrap();
-    assert_eq!(fresh.conversation_id, "d");
-    assert_dispatch_ms(
-        fresh.dispatch_ms,
-        0.0,
-        "drained lane refills at anchor zero",
-    );
     assert!(
-        warmup_seen
-            .iter()
-            .all(|s| s.correlation_id != fresh.correlation_id)
+        profiling_seen.iter().all(|s| s.turn_index > 0),
+        "every profiling request resumes an actual warmup member, without a fresh refill"
     );
-    assert_eq!(fresh.max_output_tokens, 4);
-    assert_eq!(fresh.body_max_tokens, Some(4));
     assert_identity_golden(
         "fixed-cutoff",
         &warmup_seen,

@@ -313,7 +313,7 @@ test-support = {}
 unexpected_cfgs = { level = "warn", check-cfg = ["cfg(tokio_unstable)"] }
 
 [workspace.lints.clippy]
-# Panic-lint policy (see CONTRIBUTING.md, "Panic-lint policy"). Warn here; CI's `-D warnings` makes these deny.
+# Panic-lint policy: warn here; CI's `-D warnings` makes these deny.
 # Crate roots that still contain sites carry a `#![expect(...)]` ratchet that fails once
 # the last site is fixed; tools/check_lint_ratchet.py (set `panic`) adds a per-crate count baseline.
 # The lossy-cast lints are count-only (set `cast`, tools/cast_lint_baseline.json) and are not listed here.

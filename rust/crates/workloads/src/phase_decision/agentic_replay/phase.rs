@@ -319,12 +319,10 @@ pub(super) async fn execute_warmup_with_full_pass(
             let draining = driver.draining.clone();
             let gate = driver.gate().clone();
             let timer_runtime = runtime.clone();
-            let timer_driver = driver.clone();
             runtime.scheduler().schedule_later(
                 duration_ns,
                 Box::pin(async move {
                     draining.set(true);
-                    timer_driver.defer_queued_pressure();
                     finish_accelerated(&gate);
                     timer_runtime.scheduler().cancel_pending();
                 }),
@@ -459,7 +457,6 @@ fn loop_ramp_leads_ms(ramp_ms: f64, count: usize) -> Vec<Option<f64>> {
 /// Dispatch every live member of every lane at `target_ns` (the pressure
 /// zero-idle entry).
 fn dispatch_all_live(driver: &Rc<Driver>, target_ns: i64) {
-    driver.activate_pressure_pacing();
     let live: Vec<(usize, usize)> = {
         let book = driver.book().borrow();
         book.lanes

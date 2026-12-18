@@ -28,9 +28,6 @@
 //!   occurrence terminal; a zero deadline still requires the children (oracle
 //!   `PendingBranchJoin.can_release`).
 
-#[path = "drive/pressure.rs"]
-mod pressure;
-
 #[cfg(test)]
 #[path = "drive/idle_activity_balance_tests.rs"]
 mod idle_activity_balance_tests;
@@ -339,8 +336,6 @@ pub struct Driver {
     /// the latch is set by the driver itself, so it does not depend on tracing
     /// delivery at all.
     frontier_armed: Cell<bool>,
-    /// Admitted non-priming pressure turns waiting for per-lane send capacity.
-    pressure: RefCell<pressure::PressurePacer>,
     /// Lane -> admitted pressure requests (quota mode only).
     quota_used: Rc<RefCell<HashMap<usize, u32>>>,
     /// Live lanes with pressure budget remaining, stable across instance recycling.
@@ -482,7 +477,6 @@ impl Driver {
             request_identity_phases,
             phase_complete: Cell::new(false),
             frontier_armed: Cell::new(false),
-            pressure: RefCell::new(pressure::PressurePacer::default()),
             quota_used: Rc::new(RefCell::new(HashMap::new())),
             quota_pending_lanes: Cell::new(quota_pending_lanes),
             quota_budget_latched: Rc::new(Cell::new(false)),
@@ -759,7 +753,6 @@ impl Driver {
         if self.phase_complete.replace(true) {
             return;
         }
-        self.defer_queued_pressure();
         if let Some(slices) = &self.loop_slices {
             let unfinished = slices.in_slice.borrow().len();
             if unfinished > 0 {
@@ -2496,21 +2489,6 @@ impl Driver {
                 return true;
             }
         }
-        if self.pressure_paces_lane(lane) {
-            return self.admit_pressure_turn(lane, occurrence, turn, scheduled_ns, kind);
-        }
-        self.commit_issue(lane, occurrence, turn, scheduled_ns, kind, None)
-    }
-
-    fn commit_issue(
-        self: &Rc<Self>,
-        lane: usize,
-        occurrence: usize,
-        turn: TurnToSend,
-        scheduled_ns: i64,
-        kind: DispatchKind,
-        pressure_admission: Option<pressure::PressureAdmission>,
-    ) -> bool {
         let turn_index = turn.turn_index;
         let turn_uuid = turn.uuid;
         let mut cancellation_identity = None;
@@ -2518,11 +2496,6 @@ impl Driver {
         let issued = {
             let book = self.book.borrow();
             let Some(instance) = book.lanes.get(lane).and_then(Option::as_ref) else {
-                drop(book);
-                if let Some(admission) = pressure_admission {
-                    self.retain_unsent_pressure(lane, occurrence, turn_uuid, admission);
-                    return true;
-                }
                 return false;
             };
             if self.cfg.gate_active {
@@ -2533,11 +2506,6 @@ impl Driver {
             }
             let Some(lease) = instance.lease.as_ref() else {
                 tracing::warn!(lane, occurrence, "agentic issue without an open lease");
-                drop(book);
-                if let Some(admission) = pressure_admission {
-                    self.retain_unsent_pressure(lane, occurrence, turn_uuid, admission);
-                    return true;
-                }
                 return false;
             };
             self.runtime.issue_tree_turn(
@@ -2548,7 +2516,6 @@ impl Driver {
                 Box::new(move |credit, outcome| {
                     Box::pin(async move {
                         this.on_return(lane, occurrence, credit, outcome).await;
-                        this.finish_pressure_turn(credit.turn_uuid);
                         if this.cfg.phase == AgenticPhase::Profiling
                             && (this.runtime.has_fatal_error()
                                 || !this.runtime.can_send_child_turn())
@@ -2566,10 +2533,6 @@ impl Driver {
             )
         };
         let Some(admission) = issued else {
-            if let Some(admission) = pressure_admission {
-                self.retain_unsent_pressure(lane, occurrence, turn_uuid, admission);
-                return true;
-            }
             if kind == DispatchKind::Join {
                 // issue_credit has no on_refused child cleanup. In particular,
                 // a nested join refusal must not satisfy its ancestor's join.
@@ -2584,9 +2547,6 @@ impl Driver {
         {
             let mut book = self.book.borrow_mut();
             if let Some(instance) = book.lanes.get_mut(lane).and_then(Option::as_mut) {
-                if self.cfg.priming {
-                    instance.members[occurrence].primer_done = true;
-                }
                 // A primer's wire activity is NOT a replay dispatch trial
                 // (oracle baseline 626-768 predates seeding): only replay-stage
                 // admissions mark the member issued/accepted.
@@ -2613,7 +2573,6 @@ impl Driver {
         }
         if let Some(limit) = self.cfg.quota_per_lane
             && !self.cfg.priming
-            && pressure_admission.is_none()
         {
             self.charge_quota(lane, limit);
         }

@@ -281,16 +281,6 @@ async fn context_case_with_release(clock: Rc<dyn Clock>, width: usize, cross_thr
         states, expected_members,
         "actual source snapshot member/cursor premise"
     );
-    let pressure_capacity = snapshot
-        .members
-        .iter()
-        .filter(|member| member.next_turn_index > 0 && !member.waiting_on_children)
-        .count()
-        .max(1);
-    assert_eq!(
-        pressure_capacity, 1,
-        "only the primed non-waiting child owns a pressure slot"
-    );
     let carrier = new_warmup_handoff_carrier();
     let lane_roots = vec![ROOT; width];
     let mut cfg = config(
@@ -343,28 +333,23 @@ async fn context_case_with_release(clock: Rc<dyn Clock>, width: usize, cross_thr
         "two mandatory primers per lane"
     );
     gate.release_in_context(cross_thread);
-    // All six source turns admit in the same order, but only the frozen
-    // per-lane send capacity may reach the held dispatcher at one time.
-    for sent in (0..children.len()).step_by(pressure_capacity) {
-        let wave = pressure_capacity.min(children.len() - sent) * width;
-        gate.wait_count(wave).await;
-        if sent == 0 {
-            ready_until(|| {
-                PRESSURE_ORDER_PROBE.with(|slot| {
-                    slot.borrow()
-                        .as_ref()
-                        .is_some_and(|probe| probe.submitted.len() == children.len() * width)
-                })
-            })
-            .await;
-        }
-        assert_eq!(
-            gate.pending.borrow().len(),
-            wave,
-            "pressure must not exceed its primed lane slots"
-        );
-        gate.release_in_context(cross_thread);
-    }
+    // All six source turns may reach the held dispatcher concurrently; the
+    // primer count is not a pressure send limit. Preserve source-order probes.
+    gate.wait_count(children.len() * width).await;
+    ready_until(|| {
+        PRESSURE_ORDER_PROBE.with(|slot| {
+            slot.borrow()
+                .as_ref()
+                .is_some_and(|probe| probe.submitted.len() == children.len() * width)
+        })
+    })
+    .await;
+    assert_eq!(
+        gate.pending.borrow().len(),
+        children.len() * width,
+        "all ready pressure streams remain independently in flight"
+    );
+    gate.release_in_context(cross_thread);
     task.await.unwrap().unwrap();
     let at_boundary = issues.0.borrow()[2 * width..].to_vec();
     let probe = PRESSURE_ORDER_PROBE.with(|slot| slot.borrow_mut().take().unwrap());

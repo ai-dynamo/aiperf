@@ -248,8 +248,9 @@ fn config(
     }
 }
 
-/// Add real pre-snapshot history that freezes two pressure slots without
+/// Add independent pre-snapshot history for two primed streams without
 /// pre-spawning the peer/child streams whose later callback order is tested.
+/// The two streams do not impose a pressure send limit.
 fn add_primed_pressure_seed(rows: &mut Vec<ReconstructedConversation>, root: &str) -> String {
     let seed = format!("{root}::sa:pressure-seed");
     for row in rows
@@ -289,7 +290,7 @@ fn add_primed_pressure_seed(rows: &mut Vec<ReconstructedConversation>, root: &st
 
 /// Select the actual root/seed snapshot: both primers have cursor one, while
 /// the original post-snapshot branches remain unborn.
-fn use_two_primed_pressure_slots(
+fn use_two_primed_pressure_streams(
     cfg: &mut AgenticReplayConfig,
     rows: &[ReconstructedConversation],
     root: &str,
@@ -409,19 +410,25 @@ fn initial_pressure_snapshot_order_case(quota: u32) {
         ready_until(|| dispatcher.has("F", 0)).await;
         assert_eq!(issue_order.0.borrow().as_slice(), &[("F".to_owned(), 0)]);
         dispatcher.release("F", 0);
-        // Only F was primed: pressure admits the same source prefix, but its
-        // single lane slot sends one queued member per terminal callback.
-        for sent in 0..quota as usize {
-            ready_until(|| {
-                issue_order.0.borrow().len() == sent + 2 && dispatcher.pending.borrow().len() == 1
-            })
-            .await;
-            let (conversation, turn) = issue_order.0.borrow()[sent + 1].clone();
+        // The primer count does not cap pressure sends. Hold the complete
+        // quota-admitted source prefix concurrently before returning any turn.
+        ready_until(|| {
+            issue_order.0.borrow().len() == quota as usize + 1
+                && dispatcher.pending.borrow().len() == quota as usize
+        })
+        .await;
+        let issued_at_boundary = issue_order.0.borrow().clone();
+        let pending = dispatcher
+            .pending
+            .borrow()
+            .keys()
+            .cloned()
+            .collect::<Vec<_>>();
+        for (conversation, turn) in pending {
             dispatcher.release(&conversation, turn);
         }
         ready_until(|| task.is_finished()).await;
         task.await.unwrap().unwrap();
-        let issued_at_boundary = issue_order.0.borrow().clone();
         assert_eq!(runtime.scheduler().task_count(), 0);
         assert_eq!(runtime.admission_state().open_owner_sessions, 0);
         assert_eq!(
@@ -1961,7 +1968,7 @@ fn paired_return_child_yields_to_ready_peer_continuation_case(quota: u32, revers
             Some(quota + 1),
             carrier.clone(),
         );
-        use_two_primed_pressure_slots(&mut cfg, &rows, ROOT);
+        use_two_primed_pressure_streams(&mut cfg, &rows, ROOT);
         let snapshot = &cfg.lanes.lanes[0];
         assert_eq!(snapshot.members.len(), 2);
         assert_eq!(snapshot.members[0].template_id, ROOT);
@@ -1976,7 +1983,7 @@ fn paired_return_child_yields_to_ready_peer_continuation_case(quota: u32, revers
             2
         );
         // The original non-overlap branches still fire only on their actual
-        // parent returns, after the independent capacity seed has drained.
+        // parent returns, after the independent primed history seed has drained.
         let tree = cfg.trees.iter().find(|tree| tree.root == ROOT).unwrap();
         assert!(tree.joins.is_empty());
         let mut scopes: std::collections::BTreeMap<String, Vec<RecordedTurnInterval>> =
@@ -1998,7 +2005,7 @@ fn paired_return_child_yields_to_ready_peer_continuation_case(quota: u32, revers
         assert_eq!(
             scopes.len(),
             4,
-            "root, both real subagents and the capacity seed have independent interval scopes"
+            "root, both real subagents and the primed history seed have independent interval scopes"
         );
         let predecessors = scopes
             .values()
@@ -2408,7 +2415,7 @@ fn gate_released_causal_child_yields_to_ready_peer_continuation_at_quota() {
             Some(5),
             carrier.clone(),
         );
-        use_two_primed_pressure_slots(&mut cfg, &rows, ROOT);
+        use_two_primed_pressure_streams(&mut cfg, &rows, ROOT);
         let snapshot = &cfg.lanes.lanes[0];
         assert_eq!(snapshot.members.len(), 2);
         assert_eq!(snapshot.members[0].template_id, ROOT);

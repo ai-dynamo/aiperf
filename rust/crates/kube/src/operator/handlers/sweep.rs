@@ -2013,19 +2013,15 @@ fn write_sweep_harvest_sentinel(
     downloaded: i64,
     listed: i64,
 ) -> std::io::Result<()> {
-    let sentinel = aiperf_results::results_layout::sweep_harvest_sentinel_path(aggregate_path);
-    let tmp = sentinel.with_extension("tmp");
-    let body = serde_json::to_vec(&json!({
-        "harvestComplete": true,
-        "downloaded": downloaded,
-        "listed": listed,
-    }))
-    .map_err(std::io::Error::other)?;
-    let write = std::fs::write(&tmp, &body).and_then(|()| std::fs::rename(&tmp, &sentinel));
-    if write.is_err() {
-        let _ = std::fs::remove_file(&tmp);
-    }
-    write
+    // The shared writer owns the sentinel body and the staging name the
+    // artifact-path grammar hides; the operator only adapts counts and errors.
+    let count = |value: i64| u64::try_from(value).map_err(std::io::Error::other);
+    aiperf_results::results_layout::write_sweep_harvest_sentinel(
+        aggregate_path,
+        count(downloaded)?,
+        count(listed)?,
+    )
+    .map_err(std::io::Error::other)
 }
 
 /// Finalize a harvested sweep archive.

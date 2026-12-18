@@ -37,7 +37,6 @@ except ModuleNotFoundError as error:
     from rename_wheel import patch_source_version_bytes
 
 _NATIVE_COMMANDS = ("aiperf", "aiperf.exe")
-_OBSOLETE_LAUNCHERS = ("aiperf-planner-shim", "aiperf-rust-shim")
 _PRIVATE_MODULES = ("aiperf/planner_shim.py",)
 _MACHO_MAGIC_PREFIXES = (
     b"\xfe\xed\xfa\xce",
@@ -1517,10 +1516,6 @@ def _validate_open_wheel(
         commands: dict[str, list[zipfile.ZipInfo]] = defaultdict(list)
         for info in infos:
             name = info.filename.rsplit("/", maxsplit=1)[-1]
-            if name in _OBSOLETE_LAUNCHERS and ".data/scripts/" in info.filename:
-                errors.append(
-                    f"obsolete private launcher {name} is present in wheel scripts"
-                )
             if name not in _NATIVE_COMMANDS:
                 continue
             if name != native_command:

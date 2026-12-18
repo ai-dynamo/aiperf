@@ -266,22 +266,6 @@ impl ScheduledRuntime {
         })
     }
 
-    /// Whether a tree turn can enter a workload-owned pre-send queue now.
-    /// This does not number a credit, select a route, invoke issue observers,
-    /// or reserve a wire request. The send path rechecks these authorities.
-    pub fn can_admit_tree_turn(
-        self: &Rc<Self>,
-        owner: &TreeSessionLease,
-        turn: &TurnToSend,
-    ) -> bool {
-        let accounting = if turn.x_correlation_id == owner.state.root_id {
-            TurnAccounting::OwnedRoot
-        } else {
-            TurnAccounting::DagChild
-        };
-        self.tree_turn_has_valid_owner(owner, turn) && self.refusal(false, accounting).is_none()
-    }
-
     fn tree_turn_has_valid_owner(
         self: &Rc<Self>,
         owner: &TreeSessionLease,

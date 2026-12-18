@@ -76,7 +76,7 @@ class LintSet:
 
 
 # Modules that parse untrusted bytes: a peer's response stream, a request to the mock server,
-# or a user-supplied dataset file. Keep in sync with CONTRIBUTING.md ("Parser-lint ratchet").
+# or a user-supplied dataset file. Every module that decodes such bytes belongs in this scope.
 PARSER_SCOPE: tuple[str, ...] = (
     # HTTP response framing: SSE, NDJSON, chunked heads, gzip, AWS event streams.
     "crates/core/src/transport_http_wire/sse/",
@@ -140,7 +140,7 @@ LINT_SETS: dict[str, LintSet] = {
         paths=PARSER_SCOPE,
     ),
 }
-# Crates with permanent `allow`s (see CONTRIBUTING.md). `--exclude` keeps cargo from selecting
+# Crates with permanent `allow`s. `--exclude` keeps cargo from selecting
 # them, but a workspace crate built as a dependency (the proc-macro crate) is still linted with
 # the forced warnings, so their diagnostics are dropped here as well.
 EXEMPT_CRATES = frozenset({"aiperf-test-support", "aiperf-macros"})

@@ -13635,10 +13635,10 @@ fn open_zip_artifact_reader(
     display: &str,
     stored: &str,
 ) -> Result<Box<dyn Read + Send>, ArchiveError> {
-    // Each route has already selected its listing scope. Both predicates share
-    // traversal and private-marker refusal; retain the selected route's scope.
-    let valid = |name: &str| valid_direct_filename(name) || valid_sweep_artifact_filename(name);
-    if !valid(display) || !valid(stored) {
+    // Each route has already selected its listing scope. The sweep predicate
+    // only adds restrictions on top of the direct one (scope, staging names,
+    // route-specific characters), so every name it lists passes this check.
+    if !valid_direct_filename(display) || !valid_direct_filename(stored) {
         return Err(ArchiveError::Invalid("invalid ZIP member name".to_owned()));
     }
     if is_job_spec_filename(display) {
@@ -14508,7 +14508,10 @@ fn archive_file_entries(run: &Path) -> Result<Vec<serde_json::Value>, ArchiveErr
         // Advertise only what the download route will accept: a name it rejects
         // is a listing entry the caller cannot fetch.
         let name = entry.file_name().to_string_lossy().into_owned();
-        if !valid_direct_filename(&name) {
+        // The row advertises the display name, which the ZIP route validates
+        // again, so a stored `.zst` whose display name is a refused marker is
+        // not listed either.
+        if !valid_direct_filename(&name) || !valid_direct_filename(display_name(&name)) {
             continue;
         }
         files.push(archive_file_entry(&name, &metadata));
@@ -14561,7 +14564,9 @@ fn archive_file_entries(run: &Path) -> Result<Vec<serde_json::Value>, ArchiveErr
                     .replace('\\', "/");
                 // Same invariant as the root listing: only advertise what the
                 // download route accepts.
-                if !valid_direct_filename(&stored_name) {
+                if !valid_direct_filename(&stored_name)
+                    || !valid_direct_filename(display_name(&stored_name))
+                {
                     continue;
                 }
                 files.push(archive_file_entry(&stored_name, &metadata));
@@ -14571,13 +14576,15 @@ fn archive_file_entries(run: &Path) -> Result<Vec<serde_json::Value>, ArchiveErr
     Ok(files)
 }
 
+/// The advertised name of a stored artifact: the `.zst` storage suffix is stripped.
+fn display_name(stored_name: &str) -> &str {
+    stored_name.strip_suffix(".zst").unwrap_or(stored_name)
+}
+
 /// One `FileEntry` row: the display name strips the `.zst` storage suffix.
 fn archive_file_entry(stored_name: &str, metadata: &fs::Metadata) -> serde_json::Value {
     let compressed = stored_name.ends_with(".zst");
-    let name = stored_name
-        .strip_suffix(".zst")
-        .unwrap_or(stored_name)
-        .to_owned();
+    let name = display_name(stored_name).to_owned();
     serde_json::json!({
         "name": name,
         "stored_name": stored_name,
@@ -38524,6 +38531,8 @@ spec:
     async fn zip_retains_sweep_listing_names_and_deterministic_metadata() {
         let temporary = tempfile::tempdir().unwrap();
         let name = "sweep note λ.json";
+        // A name the sweep route lists always passes the direct predicate the
+        // ZIP opener applies, so a sweep listing name needs no separate check.
         assert!(valid_sweep_artifact_filename(name));
         assert!(valid_direct_filename(name));
         fs::write(temporary.path().join(name), b"sweep metadata").unwrap();
@@ -42747,6 +42756,45 @@ users:
         assert_eq!(files["files"][0]["stored_name"], "profile_export.json.zst");
         assert_eq!(files["files"][0]["compressed"], true);
         assert_eq!(files["files"][0]["size_bytes"], 10);
+    }
+
+    #[test]
+    fn archive_listing_omits_a_zstd_whose_display_name_is_a_private_marker() {
+        let temporary = tempfile::tempdir().unwrap();
+        let run = temporary.path().join("bench-ns/bench/1777472025");
+        let checkpoints = run.join("checkpoints");
+        std::fs::create_dir_all(&checkpoints).unwrap();
+        std::fs::write(run.join(READY_MARKER), "{}").unwrap();
+        for directory in [&run, &checkpoints] {
+            std::fs::write(
+                directory.join(".aiperf_results_processing.json.zst"),
+                b"compressed",
+            )
+            .unwrap();
+        }
+        std::fs::write(run.join("profile_export.json.zst"), b"compressed").unwrap();
+        let archive = ResultArchive {
+            root: temporary.path().to_owned(),
+        };
+
+        let files = archive.files("bench-ns", "bench", "1777472025").unwrap();
+
+        let names = files["files"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|file| file["name"].as_str().unwrap())
+            .collect::<Vec<_>>();
+        assert_eq!(names, ["profile_export.json"], "{files}");
+        // The ZIP guard keeps refusing the marker display name.
+        assert!(
+            open_zip_artifact_reader(
+                &run,
+                ".aiperf_results_processing.json",
+                ".aiperf_results_processing.json.zst"
+            )
+            .is_err()
+        );
     }
 
     #[test]

@@ -435,8 +435,6 @@ pub struct MemberInstance {
     pub join_memberships: Vec<JoinMembership>,
     /// Phase-local native session (marker scalar bound before first build).
     pub session: Option<SampledSession>,
-    /// Whether the baseline warmup primer (turn `next_index - 1`) was issued.
-    pub primer_done: bool,
     /// How this member went live in the current phase (drives the ledger's
     /// refusal rollback variant).
     pub origin: RegistrationOrigin,
@@ -1352,7 +1350,6 @@ impl InstanceBook {
                 },
                 join_memberships: Vec::new(),
                 session: None,
-                primer_done: false,
                 origin: RegistrationOrigin::Seeded,
                 first_disposition: FirstDisposition::Pending,
                 built_any: false,
@@ -1491,7 +1488,6 @@ fn realize_snapshot(
                 },
                 join_memberships: Vec::new(),
                 session: None,
-                primer_done: false,
                 origin: RegistrationOrigin::Seeded,
                 first_disposition: FirstDisposition::Pending,
                 built_any: false,
@@ -1673,7 +1669,6 @@ fn resume_instance(
                 state: MemberState::Live,
                 join_memberships: live.join_memberships.clone(),
                 session: None,
-                primer_done: true,
                 origin: RegistrationOrigin::Seeded,
                 first_disposition: FirstDisposition::Pending,
                 built_any: false,
@@ -1699,7 +1694,6 @@ fn resume_instance(
                 },
                 join_memberships: Vec::new(),
                 session: None,
-                primer_done: true,
                 origin: RegistrationOrigin::Seeded,
                 first_disposition: FirstDisposition::Pending,
                 built_any: false,

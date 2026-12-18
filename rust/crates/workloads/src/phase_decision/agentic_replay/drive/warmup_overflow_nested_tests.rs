@@ -103,7 +103,7 @@ fn overflow_join_bypass_still_waits_for_recorded_predecessor() {
             Some(7),
             new_warmup_handoff_carrier(),
         );
-        use_two_primed_pressure_slots(&mut cfg, &rows, "R");
+        use_two_primed_pressure_streams(&mut cfg, &rows, "R");
         let (shapes, _) =
             crate::phase_decision::agentic_replay::phase::build_shapes(&cfg.trees).unwrap();
         let predecessors =
@@ -305,28 +305,27 @@ fn overflow_bypass_survives_quota_handoff_but_not_later_join() {
                 )
                 .await
             });
-            // No baseline streams were primed, so the oracle's minimum-one
-            // pressure slot serializes these four admitted sends. G0 entered
-            // the FIFO at C0's issue, before C1 chains from C0's return.
+            // Overlap descendants coexist with the held parent. Preserve the
+            // original completion sequence so C1 reaches quota while G0 is
+            // still active; the overflow decision must survive that handoff.
             let warmup_order = [("R", 0), (CHILD, 0), (GRANDCHILD, 0), (CHILD, 1)];
-            for (conversation, index) in warmup_order {
-                nested_ready(&dispatcher, line!(), || {
-                    dispatcher.inner.has(conversation, index)
-                })
-                .await;
-                assert_eq!(dispatcher.inner.pending.borrow().len(), 1);
-                dispatcher.inner.release(conversation, index);
-            }
+            nested_ready(&dispatcher, line!(), || {
+                dispatcher.inner.has("R", 0)
+                    && dispatcher.inner.has(CHILD, 0)
+                    && dispatcher.inner.has(GRANDCHILD, 0)
+            })
+            .await;
+            assert_eq!(dispatcher.inner.pending.borrow().len(), 3);
+            dispatcher.inner.release("R", 0);
+            dispatcher.inner.release(CHILD, 0);
+            nested_ready(&dispatcher, line!(), || dispatcher.inner.has(CHILD, 1)).await;
+            dispatcher.inner.release(CHILD, 1);
             nested_ready(&dispatcher, line!(), || {
                 dispatcher.returned.borrow().contains(&(CHILD.into(), 1))
             })
             .await;
-            assert!(
-                dispatcher
-                    .returned
-                    .borrow()
-                    .contains(&(GRANDCHILD.into(), 0))
-            );
+            assert!(dispatcher.inner.has(GRANDCHILD, 0));
+            dispatcher.inner.release(GRANDCHILD, 0);
             assert_eq!(
                 dispatcher
                     .issues

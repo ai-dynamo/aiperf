@@ -419,7 +419,7 @@ fn zero_delay_continuation_fires_immediately_at_prior_end() {
     assert!(!outcome.deadlocked, "profiling phase must not deadlock");
 }
 
-/// Captured send-time credits for the pressure pacing witnesses.
+/// Captured send-time credits for the concurrent pressure witnesses.
 #[derive(Default)]
 struct PressureCredits(RefCell<Vec<(String, usize, i64)>>);
 
@@ -441,7 +441,7 @@ impl crate::scheduling::scheduled::TurnLifecycleObserver for PressureCredits {
     }
 }
 
-fn pressure_pacing_case(duration_cutoff: bool) {
+fn concurrent_pressure_case(duration_cutoff: bool) {
     let clock = Rc::new(SimClock::new());
     let runtime_clock: Rc<dyn Clock> = clock.clone();
     let outcome = drive_sim(clock, move |_| async move {
@@ -510,21 +510,38 @@ fn pressure_pacing_case(duration_cutoff: bool) {
         if duration_cutoff {
             assert_eq!(
                 log.len(),
-                1,
-                "queued child sends must not escape the duration cutoff: {log:?}"
+                4,
+                "issued overlap requests must drain across the duration cutoff: {log:?}"
             );
-            assert_eq!(log[0].conversation_id, "root");
+            assert!(
+                log.iter()
+                    .all(|entry| entry.start_ns == 0 && entry.end_ns == MS)
+            );
             let lane = &handoff.lanes[&0];
+            assert_eq!(lane.members.len(), 1);
+            assert_eq!(lane.members[0].template_id, "root");
+            assert_eq!(
+                lane.members[0].next_turn_index, 1,
+                "the unsent parent continuation retains its original cursor"
+            );
             for child in ["a", "b", "c"] {
-                let member = lane
-                    .members
-                    .iter()
-                    .find(|member| member.template_id == child)
-                    .unwrap();
-                assert_eq!(
-                    member.next_turn_index, 0,
-                    "unsent cursor must survive handoff"
+                assert_eq!(lane.completed_prefixes[child], 1);
+                assert!(
+                    lane.members
+                        .iter()
+                        .all(|member| member.template_id != child)
                 );
+            }
+            assert_eq!(handoff.recycle_draws, 0);
+            for entry in log.iter() {
+                let credit = credits
+                    .0
+                    .borrow()
+                    .iter()
+                    .find(|(id, turn, _)| id == &entry.conversation_id && *turn == entry.turn_index)
+                    .cloned()
+                    .unwrap();
+                assert_eq!(credit.2, entry.start_ns);
             }
         } else {
             assert_eq!(
@@ -532,11 +549,10 @@ fn pressure_pacing_case(duration_cutoff: bool) {
                 4,
                 "quota admits parent and three child sends: {log:?}"
             );
-            for (index, entry) in log.iter().enumerate() {
+            for entry in log.iter() {
                 assert_eq!(
-                    entry.start_ns,
-                    index as i64 * MS,
-                    "one lane slot serializes its pressure sends"
+                    entry.start_ns, 0,
+                    "overlap children send with their parent, before its response"
                 );
                 let credit = credits
                     .0
@@ -547,7 +563,7 @@ fn pressure_pacing_case(duration_cutoff: bool) {
                     .unwrap();
                 assert_eq!(
                     credit.2, entry.start_ns,
-                    "credit time must exclude the pre-send queue"
+                    "credit time must describe actual concurrent send"
                 );
             }
             assert_eq!(handoff.lanes[&0].members[0].next_turn_index, 1);
@@ -556,12 +572,12 @@ fn pressure_pacing_case(duration_cutoff: bool) {
     });
     assert!(
         !outcome.deadlocked,
-        "paced pressure and unsent cleanup must drain"
+        "concurrent pressure and retained future work must drain"
     );
 }
 
 #[test]
-fn pressure_capacity_keeps_two_actually_primed_streams_in_flight() {
+fn pressure_keeps_two_actually_primed_streams_concurrent() {
     let clock = Rc::new(SimClock::new());
     let runtime_clock: Rc<dyn Clock> = clock.clone();
     let outcome = drive_sim(clock, move |_| async move {
@@ -654,7 +670,7 @@ fn pressure_capacity_keeps_two_actually_primed_streams_in_flight() {
             assert_eq!(
                 starts,
                 [turn_index as i64 * MS; 2],
-                "both actually primed streams must retain capacity"
+                "both actually primed streams remain concurrent"
             );
         }
     });
@@ -662,13 +678,13 @@ fn pressure_capacity_keeps_two_actually_primed_streams_in_flight() {
 }
 
 #[test]
-fn pressure_pacing_serializes_overlap_children_without_shifting_credit_time() {
-    pressure_pacing_case(false);
+fn pressure_overlap_children_send_concurrently_without_shifting_credit_time() {
+    concurrent_pressure_case(false);
 }
 
 #[test]
-fn pressure_pacing_duration_cutoff_retains_unsent_children() {
-    pressure_pacing_case(true);
+fn pressure_duration_cutoff_drains_issued_overlap_and_retains_parent_cursor() {
+    concurrent_pressure_case(true);
 }
 
 #[test]

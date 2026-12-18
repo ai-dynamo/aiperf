@@ -1109,8 +1109,10 @@ pub fn read_ready_marker_info(base_dir: &Path) -> (bool, Vec<String>) {
 /// immediately before `latest.txt` and the JobSet delete, so an operator that
 /// crashes between them converges on the next tick. A write failure aborts
 /// the commit and preserves the controller pod's emptyDir for a retry.
-/// Staged at the sentinel path with its suffix replaced by `.tmp`
-/// (`.aiperf_sweep_harvest_complete.tmp`), no fsync — the Python parity.
+/// Staged under [`SWEEP_HARVEST_STAGING_NAME`]
+/// (`.aiperf_sweep_harvest_complete.tmp`), no fsync — the Python parity. The
+/// operator's harvest commit calls this writer, so the staging name here is the
+/// one the artifact-path grammar hides.
 pub fn write_sweep_harvest_sentinel(
     aggregate_path: &Path,
     downloaded: u64,

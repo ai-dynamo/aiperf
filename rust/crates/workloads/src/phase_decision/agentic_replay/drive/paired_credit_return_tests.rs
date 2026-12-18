@@ -185,7 +185,7 @@ fn paired_credit_case(quota: u32, reverse: bool) {
             Some(quota + 1),
             carrier.clone(),
         );
-        use_two_primed_pressure_slots(&mut cfg, &rows, ROOT);
+        use_two_primed_pressure_streams(&mut cfg, &rows, ROOT);
         assert_eq!(cfg.lanes.lanes[0].members.len(), 2);
         assert_eq!(
             cfg.lanes.lanes[0]

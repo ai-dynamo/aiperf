@@ -177,3 +177,8 @@ full command line, and the error output.
 
 AIPerf is licensed under the
 [Apache License 2.0](https://github.com/ai-dynamo/aiperf/blob/main/rust/LICENSE).
+
+Third-party notices for bundled assets are in
+[ATTRIBUTIONS.md](https://github.com/ai-dynamo/aiperf/blob/main/rust/ATTRIBUTIONS.md).
+The runtime container also bundles FFmpeg (LGPL v2.1+) and its codec libraries;
+see [ATTRIBUTIONS-container.md](https://github.com/ai-dynamo/aiperf/blob/main/rust/ATTRIBUTIONS-container.md).

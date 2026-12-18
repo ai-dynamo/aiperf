@@ -655,6 +655,10 @@ fn download_sweep_results(
         let mut complete = true;
         let mut downloaded = 0;
         for entry in entries {
+            if entry["name"].as_str().is_some_and(is_hidden_listed_name) {
+                note_hidden_listed_name_skipped();
+                continue;
+            }
             if entry["name"]
                 .as_str()
                 .is_some_and(|name| !is_safe_result_name(name))
@@ -665,11 +669,13 @@ fn download_sweep_results(
                 );
                 continue;
             }
-            let result = (|| -> anyhow::Result<()> {
+            let result = (|| -> anyhow::Result<bool> {
                 let filename = entry["name"]
                     .as_str()
                     .context("sweep artifact has no name")?;
-                let destination = destinations.admit(filename)?;
+                let Some(destination) = destinations.admit_listed(filename)? else {
+                    return Ok(false);
+                };
                 result_file_size(entry)?;
                 let bytes = aiperf_kube::client::download_sweep_result_file(
                     namespace,
@@ -679,10 +685,12 @@ fn download_sweep_results(
                     operator_namespace,
                     2 * 1024 * 1024 * 1024,
                 )?;
-                publish_result_file(&destination, &bytes)
+                publish_result_file(&destination, &bytes)?;
+                Ok(true)
             })();
             match result {
-                Ok(()) => downloaded += 1,
+                Ok(true) => downloaded += 1,
+                Ok(false) => {}
                 Err(error) => {
                     if result_collection_interrupted(&error) {
                         return Err(error);
@@ -886,7 +894,13 @@ fn download_retained_files(
         if options.summary_only && !selection.keeps(name) {
             continue;
         }
-        let destination = destinations.admit(name)?;
+        if is_hidden_listed_name(name) {
+            note_hidden_listed_name_skipped();
+            continue;
+        }
+        let Some(destination) = destinations.admit_listed(name)? else {
+            continue;
+        };
         let size = result_file_size(entry)?;
         let bytes = aiperf_kube::client::download_result_file(
             namespace,
@@ -941,7 +955,13 @@ fn download_pinned_pod_results(
         if summary_only && !selection.keeps(&entry.name) {
             continue;
         }
-        let destination = destinations.admit(&entry.name)?;
+        if is_hidden_listed_name(&entry.name) {
+            note_hidden_listed_name_skipped();
+            continue;
+        }
+        let Some(destination) = destinations.admit_listed(&entry.name)? else {
+            continue;
+        };
         let bytes = session.download(&entry.name, entry.size)?;
         publish_result_file(&destination, &bytes)?;
         if selection.is_console(&entry.name) {
@@ -1130,6 +1150,23 @@ fn result_collection_interrupted(error: &anyhow::Error) -> bool {
         .is_some_and(|error| error.kind() == std::io::ErrorKind::Interrupted)
 }
 
+/// Whether a listed name is addressable but carries a dot-prefixed component.
+/// The listing advertises such names (only markers and staging names are
+/// private), but the CLI never writes a hidden path, so it skips them with a
+/// notice instead of failing the whole collection.
+fn is_hidden_listed_name(name: &str) -> bool {
+    aiperf_results::results_layout::artifact_path::is_addressable_artifact_path(name)
+        && name.split('/').any(|component| component.starts_with('.'))
+}
+
+/// Tell the operator that a listed hidden artifact was not downloaded. The
+/// name is remote data, so the notice is fixed text.
+fn note_hidden_listed_name_skipped() {
+    let _ = aiperf_core::terminal::output::emit_err(
+        "Skipping a listed hidden artifact; the CLI does not write dot-prefixed paths\n",
+    );
+}
+
 fn is_safe_result_name(name: &str) -> bool {
     aiperf_results::results_layout::artifact_path::is_addressable_artifact_path(name)
         && name.split('/').all(|component| {
@@ -1156,6 +1193,8 @@ type ResultClaims =
 struct ResultDestinations {
     output: std::path::PathBuf,
     claims: ResultClaims,
+    /// Logical names already admitted from this destination's listing.
+    listed: std::cell::RefCell<std::collections::BTreeSet<String>>,
 }
 
 impl ResultDestinations {
@@ -1163,6 +1202,7 @@ impl ResultDestinations {
         Self {
             output: output.to_owned(),
             claims: std::rc::Rc::default(),
+            listed: std::cell::RefCell::default(),
         }
     }
 
@@ -1170,7 +1210,20 @@ impl ResultDestinations {
         Self {
             output: output.to_owned(),
             claims: std::rc::Rc::clone(&self.claims),
+            listed: std::cell::RefCell::default(),
         }
+    }
+
+    /// Admit one entry of a results listing, or `None` when the listing already
+    /// named it. Two stored forms of one artifact (`X` and `X.zst`) both list
+    /// as `X`; they are one route and one set of bytes, so the repeat is
+    /// skipped. Names that differ but alias on the filesystem still collide in
+    /// [`Self::admit`].
+    fn admit_listed(&self, name: &str) -> anyhow::Result<Option<std::path::PathBuf>> {
+        if !self.listed.borrow_mut().insert(name.to_owned()) {
+            return Ok(None);
+        }
+        self.admit(name).map(Some)
     }
 
     fn admit(&self, name: &str) -> anyhow::Result<std::path::PathBuf> {
@@ -1232,6 +1285,53 @@ fn result_directory_identity(parent: &std::path::Path) -> anyhow::Result<(u64, u
     }
 }
 
+/// Whether one path component names a Windows device (`NUL.json`, `com1 .txt`,
+/// `COM¹`): Win32 resolves the stem before the first dot, ignoring trailing
+/// spaces and case, to the device instead of creating a file. The check applies
+/// at the local output boundary only; the shared artifact-path predicate also
+/// serves listing and wire routes, where the platform rule does not belong.
+fn is_windows_device_component(component: &str) -> bool {
+    let stem = component
+        .split('.')
+        .next()
+        .unwrap_or(component)
+        .trim_end_matches(' ')
+        .to_uppercase();
+    matches!(
+        stem.as_str(),
+        "CON"
+            | "PRN"
+            | "AUX"
+            | "NUL"
+            | "CONIN$"
+            | "CONOUT$"
+            | "COM1"
+            | "COM2"
+            | "COM3"
+            | "COM4"
+            | "COM5"
+            | "COM6"
+            | "COM7"
+            | "COM8"
+            | "COM9"
+            | "COM\u{b9}"
+            | "COM\u{b2}"
+            | "COM\u{b3}"
+            | "LPT1"
+            | "LPT2"
+            | "LPT3"
+            | "LPT4"
+            | "LPT5"
+            | "LPT6"
+            | "LPT7"
+            | "LPT8"
+            | "LPT9"
+            | "LPT\u{b9}"
+            | "LPT\u{b2}"
+            | "LPT\u{b3}"
+    )
+}
+
 fn safe_result_destination(
     output: &std::path::Path,
     name: &str,
@@ -1239,6 +1339,10 @@ fn safe_result_destination(
     anyhow::ensure!(
         is_safe_result_name(name),
         "result artifact path is not safe"
+    );
+    anyhow::ensure!(
+        !cfg!(windows) || !name.split('/').any(is_windows_device_component),
+        "result artifact name is a reserved Windows device name"
     );
     let mut destination = output.to_owned();
     let mut components = name.split('/').peekable();
@@ -13487,6 +13591,89 @@ multiRun:
         std::os::unix::fs::symlink(&sentinel, &leaf).unwrap();
         assert!(super::publish_result_file(&leaf, b"replacement").is_err());
         assert_eq!(std::fs::read(sentinel).unwrap(), b"untouched");
+    }
+
+    #[test]
+    fn windows_device_components_are_recognised_on_every_platform() {
+        for name in [
+            "NUL",
+            "NUL.json",
+            "nul.json",
+            "Nul .json",
+            "CON.txt",
+            "prn",
+            "AUX.tar.gz",
+            "COM1",
+            "com9.json",
+            "COM\u{b9}.json",
+            "COM\u{b2}",
+            "LPT\u{b3}.json",
+            "lpt5.log",
+            "CONIN$",
+        ] {
+            assert!(super::is_windows_device_component(name), "{name:?}");
+        }
+        for name in [
+            "metrics.json",
+            "console.log",
+            "NULL.json",
+            "COM10.json",
+            "COM.json",
+            "xNUL.json",
+            "nul-x.json",
+            "LPT0x.json",
+        ] {
+            assert!(!super::is_windows_device_component(name), "{name:?}");
+        }
+        // Only Windows refuses at the local output boundary.
+        let root = tempfile::tempdir().unwrap();
+        let admitted = super::safe_result_destination(root.path(), "dir/NUL.json");
+        assert_eq!(admitted.is_err(), cfg!(windows));
+    }
+
+    #[test]
+    fn hidden_listed_names_are_skipped_while_private_names_stay_refused() {
+        for name in [".named.json", "sweep_aggregate/.named.json", "a/.b/c.json"] {
+            assert!(super::is_hidden_listed_name(name), "{name:?}");
+            assert!(!super::is_safe_result_name(name), "{name:?}");
+        }
+        for name in ["named.json", "sweep_aggregate/a.json", "a.b/c.json"] {
+            assert!(!super::is_hidden_listed_name(name), "{name:?}");
+        }
+        // Markers, staging names and traversal are not addressable at all, so
+        // they keep taking the refusal path instead of the quiet skip.
+        for name in [
+            ".aiperf_results_processing.json",
+            ".aiperf_sweep_harvest_complete.tmp",
+            "../x",
+            "a//b",
+        ] {
+            assert!(!super::is_hidden_listed_name(name), "{name:?}");
+        }
+    }
+
+    #[test]
+    fn listed_duplicate_display_names_are_skipped_but_aliases_still_collide() {
+        let root = tempfile::tempdir().unwrap();
+        let destinations = super::ResultDestinations::new(root.path());
+        let first = destinations.admit_listed("metrics.bin").unwrap().unwrap();
+        super::publish_result_file(&first, b"bytes").unwrap();
+        // `metrics.bin` and `metrics.bin.zst` both list as `metrics.bin`.
+        assert!(destinations.admit_listed("metrics.bin").unwrap().is_none());
+        assert_eq!(std::fs::read(&first).unwrap(), b"bytes");
+        // A name that differs but aliases on the filesystem is still refused.
+        let case_alias = destinations.admit_listed("METRICS.bin");
+        let case_insensitive = root.path().join("METRICS.bin").exists();
+        assert_eq!(case_alias.is_err(), case_insensitive);
+        // Plain `admit` (the sweep manifest) still refuses a listed repeat.
+        let manifest = super::ResultDestinations::new(root.path());
+        manifest.admit("sweep_manifest.json").unwrap();
+        assert!(manifest.admit_listed("sweep_manifest.json").is_err());
+        // Listings are tracked per destination.
+        let child = destinations.for_directory(&root.path().join("child"));
+        std::fs::create_dir_all(root.path().join("child")).unwrap();
+        assert!(child.admit_listed("metrics.bin").unwrap().is_some());
+        assert!(child.admit_listed("metrics.bin").unwrap().is_none());
     }
 
     #[test]

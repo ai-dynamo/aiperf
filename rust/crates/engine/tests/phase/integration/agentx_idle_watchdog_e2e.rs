@@ -773,9 +773,9 @@ fn production_profiling_trace_cap_advances_only_its_idle_tree() {
     let mut config = profiling_config(&conversations);
     config.system_idle_gap_cap_ms = None;
     config.root_idle_gap_cap_seconds = Some(5.0);
-    // Global-to-per-lane routing: the busy lane recycles busy
-    // before drawing idle. Keep eight requests and four tree admissions; the
-    // initial idle cap and busy timing remain independent scheduling proofs.
+    // One shared sampler continues after the two initial draws. Busy drains
+    // first and draws idle; the original idle then drains and draws busy.
+    // Initial idle-cap and busy timing remain independent scheduling proofs.
     let result = run_profile(
         &conversations,
         config,
@@ -811,11 +811,11 @@ fn production_profiling_trace_cap_advances_only_its_idle_tree() {
         ("idle", 0, 0),
         ("busy", 0, 0),
         ("busy", 1, 60),
-        ("busy", 0, 70),
-        ("busy", 1, 130),
-        ("idle", 0, 140),
+        ("idle", 0, 70),
         ("idle", 1, 5010),
-        ("idle", 1, 5150),
+        ("busy", 0, 5020),
+        ("busy", 1, 5080),
+        ("idle", 1, 5080),
     ];
     expected.sort_unstable();
     assert_eq!(timeline, expected);
@@ -842,7 +842,7 @@ fn production_profiling_trace_cap_advances_only_its_idle_tree() {
         .iter()
         .filter_map(|row| row.completion_ms)
         .fold(0.0, f64::max);
-    assert_eq!(last_completion_ms, 5160.0);
+    assert_eq!(last_completion_ms, 5090.0);
     assert!(
         (result.end_ms - last_completion_ms).abs() < 2.0,
         "natural drain included observer cap: end={}, actual_completion={last_completion_ms}",
