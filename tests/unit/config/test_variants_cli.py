@@ -57,6 +57,17 @@ from aiperf.config.sweep import ScenarioSweep
             id="double-quoted-comma-and-equals",
         ),
         param(
+            'concurrency=2, model=\'org/model,preview\', system-prompt="Don\'t ramble, be brief", seed=\'2\'',
+            None,
+            {
+                "concurrency": 2,
+                "model": "org/model,preview",
+                "system-prompt": "Don't ramble, be brief",
+                "seed": "2",
+            },
+            id="quoted-values-after-first-assignment",
+        ),
+        param(
             "model=org/reader's-model, concurrency=2",
             None,
             {"model": "org/reader's-model", "concurrency": 2},
@@ -86,7 +97,6 @@ def test_parse_variant_happy_paths(
         param("nokeys", id="no-equals"),
         param("isl=128, broken", id="malformed-token"),
         param("isl=1, isl=2", id="duplicate-key"),
-        param("model='org/model,preview", id="unterminated-quoted-value"),
         param(":only-name", id="empty-body-after-colon"),
         param(": isl=1", id="empty-name-prefix"),
     ],
@@ -94,6 +104,13 @@ def test_parse_variant_happy_paths(
 def test_parse_variant_rejects_malformed(raw: str) -> None:
     with pytest.raises(ValueError):
         parse_variant(raw)
+
+
+def test_unterminated_quoted_value_identifies_named_variant() -> None:
+    raw = "chat: model='org/model,preview, concurrency=2"
+    with pytest.raises(ValueError, match="unterminated quoted value") as error:
+        parse_variant(raw)
+    assert repr(raw) in str(error.value)
 
 
 # --- alias discovery ------------------------------------------------------
