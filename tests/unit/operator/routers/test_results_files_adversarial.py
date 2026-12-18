@@ -36,6 +36,7 @@ from aiperf.operator.routers.results_files_io import (
     _download_headers,
     list_job_files_with_readiness,
 )
+from tests.harness.utils import symlink_or_skip
 
 # ============================================================
 # Helpers
@@ -326,7 +327,7 @@ class TestResultsFilesPathTraversal:
         run = _seed_run(tmp_path, files={"profile_export_aiperf.json": b"{}"})
         outside_secret = tmp_path / "external-token.txt"
         outside_secret.write_text("cluster-admin-token")
-        (run / "token-link.txt").symlink_to(outside_secret)
+        symlink_or_skip(run / "token-link.txt", outside_secret)
 
         response = await client.get(
             f"/api/v1/results/bench-prod/llama-3-8b-load/runs/{_EPOCH_NEW}"
@@ -678,7 +679,7 @@ class TestResultsFilesIndexAndMalformedTrees:
         )
         external = tmp_path / "outside-metrics.json"
         external.write_bytes(b'{"leaked": true}')
-        (run / "outside-metrics.json").symlink_to(external)
+        symlink_or_skip(run / "outside-metrics.json", external)
 
         response = await client.get(
             f"/api/v1/results/bench-prod/llama-3-8b-load/runs/{_EPOCH_NEW}"

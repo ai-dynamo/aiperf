@@ -12,6 +12,7 @@ from aiperf.endpoints.template_endpoint import TemplateEndpoint
 from aiperf.plugin import plugins
 from aiperf.plugin.enums import EndpointType
 from aiperf.plugin.schema.schemas import EndpointMetadata
+from tests.harness.utils import symlink_or_skip
 from tests.unit.endpoints.conftest import (
     create_endpoint_with_mock_transport,
     create_mock_response,
@@ -475,7 +476,7 @@ class TestTemplateEndpointPathSafety:
         target = tmp_path / "target.json"
         target.write_text('{"sensitive": "do-not-read"}', encoding="utf-8")
         link = tmp_path / "link.json"
-        link.symlink_to(target)
+        symlink_or_skip(link, target)
         model_endpoint = create_model_endpoint(
             EndpointType.TEMPLATE,
             extra=[("payload_template", str(link))],

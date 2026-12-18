@@ -30,6 +30,7 @@ from aiperf.operator.environment import OperatorEnvironment
 from aiperf.operator.handlers.sweep import _aggregate_fetch as aggregate_fetch
 from aiperf.sweep_controller import main as sweep_main
 from aiperf.sweep_controller.k8s_executor import ChildRunRef
+from tests.harness.utils import symlink_or_skip
 
 # ============================================================
 # Helpers
@@ -393,7 +394,7 @@ class TestAggregateArtifactTrustBoundaries:
         (aggregate_dir / "profile_export_aiperf_aggregate.json").write_text(
             '{"summary":"ok"}'
         )
-        (aggregate_dir / "escaped-token.json").symlink_to(outside_secret)
+        symlink_or_skip(aggregate_dir / "escaped-token.json", outside_secret)
 
         sweep_main._mirror_strategy_aggregate_to_sweep_dir(
             base_dir=tmp_path,

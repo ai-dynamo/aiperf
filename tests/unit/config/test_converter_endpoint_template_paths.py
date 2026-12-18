@@ -32,27 +32,7 @@ from aiperf.config.flags._converter_endpoint import (
 )
 from aiperf.config.flags.cli_config import CLIConfig
 from aiperf.plugin.enums import EndpointType
-
-
-def _try_symlink_or_skip(link: Path, target: Path) -> None:
-    """Create a symlink, or pytest.skip if the platform forbids it.
-
-    Windows requires Admin or Developer Mode to create symlinks (WinError
-    1314 otherwise). GHA windows-latest has neither. Only skip on permission
-    or operation-not-supported errors; re-raise other OSError values so they
-    surface as test failures rather than silent skips.
-    """
-    import errno
-
-    try:
-        link.symlink_to(target)
-    except OSError as e:
-        if (
-            e.errno in (errno.EPERM, errno.EACCES, errno.ENOSYS)
-            or getattr(e, "winerror", None) == 1314
-        ):
-            pytest.skip(f"symlink creation not permitted on this platform: {e}")
-        raise
+from tests.harness.utils import symlink_or_skip
 
 
 class TestEndpointTemplateFromExtraPathSafety:
@@ -84,7 +64,7 @@ class TestEndpointTemplateFromExtraPathSafety:
         target = tmp_path / "target.json"
         target.write_text('{"sensitive": "do-not-read"}', encoding="utf-8")
         link = tmp_path / "link.json"
-        _try_symlink_or_skip(link, target)
+        symlink_or_skip(link, target)
         endpoint: dict = {}
         extra: dict = {"payload_template": str(link)}
 
@@ -131,7 +111,7 @@ class TestEndpointTemplateFallbackPathSafety:
         target = tmp_path / "target.json"
         target.write_text('{"sensitive": "do-not-read"}', encoding="utf-8")
         link = tmp_path / "link.json"
-        _try_symlink_or_skip(link, target)
+        symlink_or_skip(link, target)
         endpoint: dict = {
             "type": EndpointType.TEMPLATE,
             "extra": {"payload_template": str(link)},
@@ -239,7 +219,7 @@ class TestSafeReadTemplatePathSymlinkedParent:
         target = real_dir / "tmpl.json"
         target.write_text('{"sensitive": "do-not-read"}', encoding="utf-8")
         link_dir = tmp_path / "link_dir"
-        _try_symlink_or_skip(link_dir, real_dir)
+        symlink_or_skip(link_dir, real_dir)
         file_via_link = link_dir / "tmpl.json"
 
         # Sanity: the leaf is NOT a symlink, but the parent IS.

@@ -3,7 +3,6 @@
 """Adversarial I/O and filesystem tests for WekaTraceLoader."""
 
 import gzip
-import os
 import re
 from pathlib import Path
 
@@ -11,6 +10,7 @@ import orjson
 import pytest
 
 from aiperf.dataset.loader.weka_trace import WekaTraceLoader
+from tests.harness.utils import symlink_or_skip
 
 _VALID = {
     "id": "t1",
@@ -140,7 +140,7 @@ def test_can_load_path_that_is_neither_file_nor_dir_returns_false():
 def test_can_load_broken_symlink_returns_false(tmp_path: Path):
     """A dangling symlink resolves to a missing target; can_load returns False rather than raising."""
     link = tmp_path / "link.json"
-    os.symlink(tmp_path / "missing.json", link)
+    symlink_or_skip(link, tmp_path / "missing.json")
     assert WekaTraceLoader.can_load(filename=link) is False
 
 
