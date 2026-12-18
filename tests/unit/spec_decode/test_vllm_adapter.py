@@ -458,7 +458,10 @@ class TestRecordConstraints:
     )  # fmt: skip
     def test_record_rejects_partial_step_fields(self, missing: tuple[str, ...]) -> None:
         kwargs = self._valid_kwargs() | dict.fromkeys(missing)
-        with pytest.raises(ValidationError, match="must be all set or all None"):
+        named = ", ".join(name for name in self._AGGREGATE_ONLY if name in missing)
+        with pytest.raises(
+            ValidationError, match=f"must be all set or all None; missing: {named}"
+        ):
             SpecDecodeAcceptanceRecord(**kwargs)
 
     _AGGREGATE_ONLY: ClassVar[dict[str, None]] = dict.fromkeys(

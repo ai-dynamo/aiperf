@@ -172,7 +172,7 @@ class SpecDecodeAcceptanceRecord(AIPerfBaseModel):
         if missing and len(missing) < 3:
             raise ValueError(
                 "num_spec_steps, mean_acceptance_length, and acceptance_histogram "
-                f"must be all set or all None, but {', '.join(missing)} is None"
+                f"must be all set or all None; missing: {', '.join(missing)}"
             )
         if self.num_spec_steps is None and (
             self.per_step_accepted is not None or self.per_step_drafted is not None

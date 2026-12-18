@@ -181,9 +181,10 @@ class BaseEndpoint(AIPerfLoggerMixin, ABC):
         object when ``n == 1``, and llama.cpp keeps only the first sequence's
         ``timings``) because a single per-request record cannot attribute
         request-level usage to one sequence -- reporting one choice's acceptance
-        alongside all choices' token count would be a mixed, misleading record. (``n > 1`` streaming is suppressed
-        in the parser from the request's own ``n``, since each sequence's stats
-        arrive on separate chunks and a sequence that never drafted sends none.)
+        alongside all choices' token count would be a mixed, misleading record.
+        (``n > 1`` streaming is suppressed in the parser from the request's own
+        ``n``, since each sequence's stats arrive on separate chunks and a
+        sequence that never drafted sends none.)
         ``metrics.speculative_decoding`` needs no such guard: vLLM populates it
         only for single-sequence requests, leaving it ``null`` otherwise.
         """
