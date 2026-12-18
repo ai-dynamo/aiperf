@@ -24,6 +24,7 @@ Time slicing divides your benchmark into equal duration segments, computing metr
 - `--slice-duration SECONDS`: Duration of each time slice (accepts integers or floats)
 - Recommended to be used with `--benchmark-duration`
 - Creates non-overlapping sequential time windows
+- Places each request in the slice of its first attempt, including when it is later retried after HTTP 429. The grid starts at the earliest first attempt in the exported phase.
 - Example: 60-second benchmark with 10-second slices creates 6 time windows
   - When using time-based benchmarking, a grace period may add additional time slices
 

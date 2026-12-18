@@ -239,3 +239,33 @@ def test_inject_derived_latency_metrics_emits_effective_pair() -> None:
         "Effective Latency (CO-aware) (error-adjusted)"
     )
     assert results["adj_effective_latency"].unit == "ms"
+
+
+def test_credit_to_start_latency_takes_off_the_rate_limit_wait() -> None:
+    """A request retried after HTTP 429 starts at its answering attempt; the credit
+    waited only until the first attempt, so the 429 wait must not count as queue wait."""
+    store = ColumnStore(initial_capacity=8)
+    for idx, wait_ns in enumerate((None, 30_000 * _NS_PER_MS)):
+        start = _T0 + idx * 1_000_000 + (wait_ns or 0)
+        store.ingest(
+            idx,
+            record_metrics={},
+            start_ns=start,
+            end_ns=start + _SUCCESS_SPAN_NS,
+            generation_start_ns=None,
+        )
+        store.ingest_metadata(
+            idx,
+            metadata_numeric={
+                "credit_issued_ns": _T0 + idx * 1_000_000 - _CREDIT_LEAD_NS,
+                "rate_limit_wait_ns": wait_ns,
+            },
+            metadata_string={},
+            metadata_bool={"has_error": False},
+        )
+
+    result = compute_credit_to_start_latency(store)
+
+    assert result is not None
+    # float64 epoch-ns quantization (~256 ns ULP): compare to the microsecond.
+    assert result.max == pytest.approx(_CREDIT_LEAD_NS / _NS_PER_MS, abs=1e-3)

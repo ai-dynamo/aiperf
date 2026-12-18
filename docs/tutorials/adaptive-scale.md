@@ -176,6 +176,8 @@ Adaptive scale supports these SLA metric families in this release:
 | Error rate | `error_rate`, `request_error_rate` | `avg`, `min`, `max` |
 | Cancellation rate | `cancellation_rate`, `request_cancellation_rate` | `avg`, `min`, `max` |
 
+For requests served after HTTP 429 retries, adaptive scale measures request latency and TTFT from the first attempt, including the 429 responses and backoff. The exported benchmark latency metrics continue to describe the attempt that answered. A request served after retry counts as a success in the live window.
+
 Thresholds use each metric's own unit, and the three rate metrics above do not
 share one:
 

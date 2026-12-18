@@ -108,6 +108,12 @@ This document provides a comprehensive reference of all metrics available in AIP
     - [Good Request Count](#good-request-count)
     - [Good Request Fraction](#good-request-fraction)
     - [Goodput](#goodput)
+  - [Rate Limit Retry Metrics](#rate-limit-retry-metrics)
+    - [Rate Limit Retries](#rate-limit-retries)
+    - [Total Rate Limit Retries](#total-rate-limit-retries)
+    - [Rate Limit Wait](#rate-limit-wait)
+    - [Error Rate Limit Retries](#error-rate-limit-retries)
+    - [Total Error Rate Limit Retries](#total-error-rate-limit-retries)
   - [Error Metrics](#error-metrics)
     - [Error Input Sequence Length](#error-input-sequence-length)
     - [Total Error Input Sequence Length](#total-error-input-sequence-length)
@@ -240,6 +246,7 @@ ttft_seconds = ttft_ns / 1e9
 - Includes network latency, queuing time, prompt processing, and generation of the first token (or chunk of tokens).
 - Raw timestamps are in nanoseconds; converted to milliseconds for display and seconds for rate calculations.
 - Uses the first qualifying parsed response on the shared response timeline. By default this is non-empty parsed content; with `--allow-empty-content`, an explicit empty Chat Completions content or reasoning string can be first.
+- With HTTP 429 retry on (`AIPERF_HTTP_RATE_LIMIT_MAX_RETRIES` > 0), measures the attempt that answered: it excludes the earlier 429 attempts and the backoff between them. That time is [Rate Limit Wait](#rate-limit-wait); a user of an OpenAI SDK client sees the first token after Rate Limit Wait + TTFT. See [Rate Limit Retry Metrics](#rate-limit-retry-metrics).
 
 ---
 
@@ -1797,6 +1804,97 @@ goodput = good_request_count / benchmark_duration_seconds
 
 ---
 
+## Rate Limit Retry Metrics
+
+> [!NOTE]
+> Computed only when `AIPERF_HTTP_RATE_LIMIT_MAX_RETRIES` > 0, which sends a request that gets HTTP 429 again as an OpenAI SDK client does (see [Environment Variables](environment-variables.md)). [Total Rate Limit Retries](#total-rate-limit-retries) and [Rate Limit Wait](#rate-limit-wait) are **displayed in console output**; the others are in the exports only.
+
+TTFT, request latency and the other timing metrics keep describing the attempt that answered: a retry is a new HTTP request. The time a request spent being rate limited shows in these metrics instead. A request still answered 429 after its last retry is an error record with code 429, counted by [Error Request Count](#error-request-count) and shown in the console error summary; its retries are counted by [Total Error Rate Limit Retries](#total-error-rate-limit-retries).
+
+The retry follows the OpenAI SDK, with one difference: a `Retry-After` of `inf` or `nan` is not retried (the 429 is recorded), where the SDK ignores the header and backs off. Like the SDK, a 429 with `x-should-retry: false` is not retried.
+
+### Rate Limit Retries
+
+**Type:** [Record Metric](#record-metrics)
+
+The number of HTTP 429 responses a request got and retried before the response it was served by.
+
+**Formula:**
+```python
+rate_limit_retries = request.rate_limit_retries  # 0 when served on the first attempt
+```
+
+---
+
+### Total Rate Limit Retries
+
+**Type:** [Derived Metric](#derived-metrics)
+
+The number of HTTP 429 responses retried across all requests that were served.
+
+**Formula:**
+```python
+total_rate_limit_retries = sum(r.rate_limit_retries for r in records if r.valid)
+```
+
+**Notes:**
+- Counts served requests only. A request still answered 429 after its last retry is an error record with code 429; the retries before that error are in [Total Error Rate Limit Retries](#total-error-rate-limit-retries). All 429 responses retried in the run are the sum of the two.
+
+---
+
+### Rate Limit Wait
+
+**Type:** [Record Metric](#record-metrics)
+
+The time from a request's first attempt to the attempt that answered it: its HTTP 429 responses and the backoff between them.
+
+Before each retry the client waits:
+- the server's positive `retry-after-ms` / `Retry-After` when it is at most `AIPERF_HTTP_RATE_LIMIT_MAX_RETRY_AFTER`;
+- exponential backoff from `AIPERF_HTTP_RATE_LIMIT_INITIAL_BACKOFF` up to `AIPERF_HTTP_RATE_LIMIT_MAX_BACKOFF`, with up to 25% of jitter taken off, when the server gives no usable delay.
+
+A server delay longer than `AIPERF_HTTP_RATE_LIMIT_MAX_RETRY_AFTER` ends the retries: the 429 is recorded.
+
+**Formula:**
+```python
+rate_limit_wait_ns = answering_attempt.start_perf_ns - first_attempt.start_perf_ns  # 0 when served on the first attempt
+```
+
+**Notes:**
+- Not part of TTFT or request latency. A user of an OpenAI SDK client sees the first token after Rate Limit Wait + TTFT.
+- Taken off `credit_to_start_latency`, which measures the wait for the first attempt. The benchmark start ([Minimum Request Timestamp](#minimum-request-timestamp)) and the replay send schedule offset also use the first attempt.
+- Included in `effective_latency` (`end_ns - credit_issued_ns`), which spans every attempt.
+
+---
+
+### Error Rate Limit Retries
+
+**Type:** [Record Metric](#record-metrics)
+
+The number of HTTP 429 responses a request got and retried before it failed. For a request still answered 429 after its last retry, these are the retries before the 429 that was recorded.
+
+**Formula:**
+```python
+error_rate_limit_retries = request.rate_limit_retries  # for error requests only
+```
+
+---
+
+### Total Error Rate Limit Retries
+
+**Type:** [Derived Metric](#derived-metrics)
+
+The number of HTTP 429 responses retried across all requests that failed.
+
+**Formula:**
+```python
+total_error_rate_limit_retries = sum(r.error_rate_limit_retries for r in records if not r.valid)
+```
+
+**Notes:**
+- With [Total Rate Limit Retries](#total-rate-limit-retries), counts every 429 retried in the run. Large next to it on a heavily throttled server: the retries did not get those requests served.
+
+---
+
 ## Error Metrics
 
 > [!NOTE]
@@ -1856,6 +1954,7 @@ request_latency_ns = request.content_responses[-1].perf_ns - request.start_perf_
 - Includes network time, queuing, prompt processing, and content delivery through the final qualifying parsed response. With `--allow-empty-content`, a trailing explicit empty Kimi K3 content chunk extends Request Latency (and therefore Decode Duration).
 - It can be shorter than the HTTP lifecycle when a response parser suppresses generated content or terminal usage arrives later.
 - Use `http_req_duration` for the complete HTTP exchange and Full Decode Duration, Full-Response ITL, or Full-Response Output Token Throughput Per User for the post-TTFT interval through `request.end_perf_ns`.
+- With HTTP 429 retry on (`AIPERF_HTTP_RATE_LIMIT_MAX_RETRIES` > 0), measures the attempt that answered: it excludes the earlier 429 attempts and the backoff between them, which are [Rate Limit Wait](#rate-limit-wait). See [Rate Limit Retry Metrics](#rate-limit-retry-metrics).
 
 ---
 
@@ -1929,8 +2028,11 @@ The wall-clock timestamp of the first request sent in the benchmark. This is use
 
 **Formula:**
 ```python
-min_request_timestamp = min(r.timestamp_ns for r in records)
+min_request_timestamp = min(r.first_attempt_timestamp_ns for r in records)
 ```
+
+**Notes:**
+- `first_attempt_timestamp_ns` equals `timestamp_ns` except for a request retried after HTTP 429, whose first attempt started [Rate Limit Wait](#rate-limit-wait) earlier.
 
 ---
 
@@ -1961,6 +2063,7 @@ benchmark_duration = max_response_timestamp - min_request_timestamp
 **Notes:**
 - Uses wall-clock timestamps representing real calendar time.
 - Used as the denominator for throughput calculations; represents the effective measurement window.
+- With HTTP 429 retry on (`AIPERF_HTTP_RATE_LIMIT_MAX_RETRIES` > 0), starts at the first attempt of a request retried after HTTP 429 (see [Minimum Request Timestamp](#minimum-request-timestamp)), so the window includes its 429 attempts and backoff. See [Rate Limit Retry Metrics](#rate-limit-retry-metrics).
 
 ---
 

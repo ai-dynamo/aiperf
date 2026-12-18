@@ -1952,6 +1952,7 @@ class Worker(BaseComponentService, ProcessHealthMixin):
             first_token_sent=context.first_token_sent,
             error=str(context.error) if context.error else None,
             request_latency_ns=context.request_latency_ns,
+            rate_limit_wait_ns=context.rate_limit_wait_ns,
             inter_token_latency_ns=context.inter_token_latency_ns,
             output_sequence_length=context.output_sequence_length,
             last_streaming_content_ns=context.last_streaming_content_ns,
@@ -2227,6 +2228,7 @@ class Worker(BaseComponentService, ProcessHealthMixin):
         content_perf_ns = self._content_response_perf_ns_for_record(
             record, parsed_responses
         )
+        credit_context.rate_limit_wait_ns = record.rate_limit_wait_ns
         credit_context.request_latency_ns = self._request_latency_ns_for_record(
             record, content_perf_ns
         )

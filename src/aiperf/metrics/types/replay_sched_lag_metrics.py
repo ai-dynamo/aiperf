@@ -73,7 +73,7 @@ class ReplaySendScheduleOffsetMetric(BaseRecordMetric[int]):
     only differences between them are meaningful; see the module docstring.
 
     Formula:
-        Offset = RequestRecord.timestamp_ns
+        Offset = first attempt's RequestRecord.timestamp_ns
                  - RecordContext.scheduled_send_ms * NANOS_PER_MILLIS
     """
 
@@ -103,7 +103,7 @@ class ReplaySendScheduleOffsetMetric(BaseRecordMetric[int]):
                 "Request info or scheduled send timestamp not available in record."
             )
 
-        return record.timestamp_ns - int(
+        return record.first_attempt_timestamp_ns - int(
             request_info.scheduled_send_ms * NANOS_PER_MILLIS
         )
 

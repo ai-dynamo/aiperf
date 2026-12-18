@@ -25,7 +25,7 @@ from aiperf.common.enums import MetricFlags
 from aiperf.common.exceptions import NoMetricValue
 from aiperf.common.models import MetricResult, ParsedResponseRecord
 from aiperf.metrics.column_store import ColumnStore
-from aiperf.metrics.metric_dicts import MetricResultsDict
+from aiperf.metrics.metric_dicts import MetricRecordDict, MetricResultsDict
 from aiperf.metrics.replay_sched_lag_analyzer import inject_replay_sched_lag_metrics
 from aiperf.metrics.types.replay_sched_lag_metrics import (
     REPLAY_SCHED_DEGRADED_THRESHOLD_MS,
@@ -241,3 +241,14 @@ class TestGoldenParityVsLegacy:
             assert results[tag].avg == pytest.approx(expected, abs=1e-9), (
                 f"{tag}: injection {results[tag].avg} != legacy {expected}"
             )
+
+
+def test_send_offset_of_a_retried_request_is_its_first_attempt() -> None:
+    """The schedule was met or missed by the first attempt; the 429 wait before the
+    answering attempt is not replay lag."""
+    record = _scheduled_record(intended_ms=10.0, actual_send_ms=40.0)
+    record.request.rate_limit_wait_ns = int(25 * NANOS_PER_MILLIS)
+
+    offset = ReplaySendScheduleOffsetMetric().parse_record(record, MetricRecordDict())
+
+    assert offset == int(5 * NANOS_PER_MILLIS)
