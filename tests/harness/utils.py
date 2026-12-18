@@ -1,5 +1,6 @@
 # SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
+import errno
 import platform
 import shlex
 import sys
@@ -31,6 +32,19 @@ long a genuine hang takes to fail. It is wall time (``no_sleep`` does not patch
 2 s guard failed on windows-arm during a ~2-3 s stall (AIP-3603). Do not use it
 for waits that assert latency or expect the timeout to fire.
 """
+
+
+def symlink_or_skip(link: Path, target: str | Path) -> None:
+    """Create a fixture symlink, skipping when the host does not permit it."""
+    try:
+        link.symlink_to(target, target_is_directory=(link.parent / target).is_dir())
+    except OSError as exc:
+        if (
+            exc.errno in (errno.EPERM, errno.EACCES, errno.ENOSYS)
+            or getattr(exc, "winerror", None) == 1314
+        ):
+            pytest.skip(f"symlink creation not permitted on this platform: {exc}")
+        raise
 
 
 @dataclass(frozen=True)

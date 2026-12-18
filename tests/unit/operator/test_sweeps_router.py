@@ -16,6 +16,7 @@ from fastapi.testclient import TestClient
 from aiperf.common.enums import OptimizationDirection, SweepType
 from aiperf.operator.routers.sweeps import create_sweeps_router
 from aiperf.operator.sweep_union import SweepRecord
+from tests.harness.utils import symlink_or_skip
 
 
 def _client_with(api: object | None, base_dir: Path) -> TestClient:
@@ -549,7 +550,7 @@ def test_sweep_artifacts_list_and_zip_skip_symlink_escape(tmp_path: Path) -> Non
     (sweep_dir / "aggregate.json").write_bytes(b'{"ok": true}')
     outside_file = tmp_path / "bench" / "outside.json"
     outside_file.write_bytes(b'{"secret": true}')
-    (sweep_dir / "outside-link.json").symlink_to(outside_file)
+    symlink_or_skip(sweep_dir / "outside-link.json", outside_file)
 
     c = _client_with(api, tmp_path)
     list_resp = c.get(f"/api/v1/sweeps/bench/s1/epochs/{epoch}/artifacts")
@@ -661,7 +662,7 @@ def test_sweep_profile_export_quick_route_rejects_csv_symlink_escape(
     aggregate_dir.mkdir()
     outside_file = tmp_path / "outside-profile.csv"
     outside_file.write_bytes(b"secret,value\nleaked,1\n")
-    (aggregate_dir / "profile_export_aiperf_aggregate.csv").symlink_to(outside_file)
+    symlink_or_skip(aggregate_dir / "profile_export_aiperf_aggregate.csv", outside_file)
 
     c = _client_with(api, tmp_path)
     response = c.get(
