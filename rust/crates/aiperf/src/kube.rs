@@ -13743,14 +13743,20 @@ multiRun:
         );
         assert_eq!(staging_name("aiperf_selected_outputs", 4242, 8), staged[1]);
         assert_eq!(
-            format!("profile_export/{}", staging_name("aiperf_artifact", 4242, 9)),
+            format!(
+                "profile_export/{}",
+                staging_name("aiperf_artifact", 4242, 9)
+            ),
             staged[2]
         );
         for (names, expected_status) in [
             (vec!["metrics.json", staged[0], staged[1], staged[2]], 0),
             (vec![staged[2], ".custom.json", "metrics.json"], 1),
             (vec![".aiperf_artifact.txt", "metrics.json"], 1),
-            (vec![".hidden/.aiperf_artifact.4242-9.tmp", "metrics.json"], 1),
+            (
+                vec![".hidden/.aiperf_artifact.4242-9.tmp", "metrics.json"],
+                1,
+            ),
         ] {
             let root = tempfile::tempdir().unwrap();
             let destinations = super::ResultDestinations::new(root.path());
