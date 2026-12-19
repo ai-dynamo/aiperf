@@ -26,6 +26,8 @@ enum ReadStep {
 
 struct FakeProcess {
     output_prefix: Vec<u8>,
+    /// Bytes delivered in the same read as, and after, the terminal frame.
+    output_after_frame: Vec<u8>,
     reads: VecDeque<ReadStep>,
     termination_count: Rc<Cell<u8>>,
 }
@@ -34,8 +36,22 @@ impl FakeProcess {
     fn new(output_prefix: impl Into<Vec<u8>>, reads: impl IntoIterator<Item = ReadStep>) -> Self {
         Self {
             output_prefix: output_prefix.into(),
+            output_after_frame: Vec::new(),
             reads: reads.into_iter().collect(),
             termination_count: Rc::new(Cell::new(0)),
+        }
+    }
+
+    fn with_output_after_frame(
+        output_prefix: impl Into<Vec<u8>>,
+        output_after_frame: impl Into<Vec<u8>>,
+        termination_count: Rc<Cell<u8>>,
+    ) -> Self {
+        Self {
+            output_prefix: output_prefix.into(),
+            output_after_frame: output_after_frame.into(),
+            reads: VecDeque::new(),
+            termination_count,
         }
     }
 
@@ -46,6 +62,7 @@ impl FakeProcess {
     ) -> Self {
         Self {
             output_prefix: output_prefix.into(),
+            output_after_frame: Vec::new(),
             reads: reads.into_iter().collect(),
             termination_count,
         }
@@ -67,6 +84,7 @@ impl ProcessSession for FakeProcess {
         frame.extend_from_slice(b"\0aiperf-terminal:");
         frame.extend_from_slice(marker.as_bytes());
         frame.extend_from_slice(b":0\0");
+        frame.extend_from_slice(&self.output_after_frame);
         self.reads.push_back(ReadStep::Bytes(frame));
         Ok(())
     }
@@ -258,6 +276,41 @@ async fn timeout_kills_descendants_recycles_and_next_command_has_no_stale_output
 }
 
 #[tokio::test(flavor = "current_thread")]
+async fn descendant_bytes_sharing_a_read_with_the_frame_complete_the_command() {
+    // This catches treating bytes a surviving background descendant writes
+    // after the terminal frame as a command failure. Whether they share a read
+    // with the frame is scheduling, so the command must complete with only its
+    // own output, and the session must still be ended so the descendant
+    // cannot reach the next command.
+    let termination_count = Rc::new(Cell::new(0));
+    let spawner = Rc::new(FakeSpawner::new([
+        Box::new(FakeProcess::with_output_after_frame(
+            b"done",
+            b"stale",
+            termination_count.clone(),
+        )) as Box<dyn ProcessSession>,
+        Box::new(FakeProcess::new(b"next", [])),
+    ]));
+    let sandbox = sandbox(spawner.clone());
+
+    let first = sandbox
+        .run("(sleep 1; printf stale) &", None)
+        .await
+        .expect("post-frame descendant bytes do not fail the command");
+    let next = sandbox
+        .run("printf next", None)
+        .await
+        .expect("the following command runs in a fresh session");
+
+    assert_eq!(first.output, Bytes::from_static(b"done"));
+    assert_eq!(first.exit_code, 0);
+    assert!(!first.is_timed_out);
+    assert_eq!(next.output, Bytes::from_static(b"next"));
+    assert_eq!(termination_count.get(), 1);
+    assert_eq!(spawner.requests.borrow().len(), 2);
+}
+
+#[tokio::test(flavor = "current_thread")]
 async fn timeout_refuses_to_report_a_terminal_outcome_when_cleanup_fails() {
     // This catches cleanup being treated as best-effort, which would report a
     // timeout and spawn a replacement while the old descendant group survives.
@@ -380,36 +433,89 @@ async fn completed_command_cannot_leave_background_output_for_the_next_command()
     assert_eq!(next.output, Bytes::from_static(b"next"));
 }
 
+#[cfg(unix)]
 #[tokio::test(flavor = "current_thread")]
 async fn timeout_kills_a_background_descendant_before_it_can_write() {
     // This catches a timeout that only kills the persistent shell while an
     // inner command process group survives and performs a later side effect.
+    //
+    // The proof is ordering, not a race against wall-clock sleeps: the
+    // descendant holds the write end of `alive` for its whole life and may
+    // write `escaped-state` only after the test creates `release`, which
+    // happens after the timed-out run has returned. EOF on `alive` proves no
+    // holder is left; a SIGKILLed process never runs user code again, so a
+    // descendant killed by the timeout cleanup can never observe `release`.
+    use std::io::Read;
+    use std::os::unix::ffi::OsStrExt;
+    use std::os::unix::fs::OpenOptionsExt;
+
     let temporary = tempfile::tempdir().expect("temporary local workspace");
+    let alive = temporary.path().join("alive");
+    let alive_path = std::ffi::CString::new(alive.as_os_str().as_bytes()).expect("FIFO path");
+    // SAFETY: `alive_path` is a NUL-terminated path that outlives the call.
+    assert_eq!(unsafe { libc::mkfifo(alive_path.as_ptr(), 0o600) }, 0);
+    // A non-blocking reader lets the descendant open the write end without
+    // blocking and turns "no writer left" into an observable EOF.
+    let mut liveness = std::fs::OpenOptions::new()
+        .read(true)
+        .custom_flags(libc::O_NONBLOCK)
+        .open(&alive)
+        .expect("FIFO read end");
     let clock: Rc<dyn Clock> = RealClock::new();
     let sandbox = LocalSessionSandbox::with_tokio_processes(
         real_workspace(temporary.path().to_string_lossy().as_ref()),
-        clock,
+        clock.clone(),
         1024,
     );
 
+    // The foreground waits until the descendant holds `alive`, so the timeout
+    // always interrupts a live descendant; the budget only bounds how long
+    // arming may take on a loaded host.
     let timeout = sandbox
         .run(
-            "(sleep 0.05; printf escaped > escaped-state) & sleep 10",
-            Some(10_000_000),
+            "(exec 3>alive; : > armed; until [ -e release ]; do sleep 0.01; done; \
+             printf escaped > escaped-state) & \
+             until [ -e armed ]; do sleep 0.01; done; sleep 30",
+            Some(2_000_000_000),
         )
         .await
         .expect("timeout cleanup and replacement succeed");
+    assert!(timeout.is_timed_out);
+    assert!(
+        temporary.path().join("armed").exists(),
+        "the descendant was running when the timeout fired"
+    );
+    std::fs::write(temporary.path().join("release"), b"").expect("release marker");
+
+    // Only the failure case can reach the deadline: a killed group reaches
+    // EOF as soon as the kernel finishes tearing it down.
+    let deadline_ns = clock.now_ns() + 10_000_000_000;
+    loop {
+        match liveness.read(&mut [0_u8; 1]) {
+            Ok(0) => break,
+            Ok(_) => panic!("nothing writes to the liveness FIFO"),
+            Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => {
+                assert!(
+                    clock.now_ns() < deadline_ns,
+                    "a background descendant survived timeout cleanup"
+                );
+                clock.clone().sleep(10_000_000).await;
+            }
+            Err(error) => panic!("reading the liveness FIFO: {error}"),
+        }
+    }
+
     let next = sandbox
         .run(
-            "sleep 0.1; test ! -e escaped-state && printf clean",
+            "test ! -e escaped-state && printf clean",
             Some(1_000_000_000),
         )
         .await
         .expect("next session runs after timeout recovery");
     sandbox.close().await.expect("session closes");
 
-    assert!(timeout.is_timed_out);
     assert_eq!(next.output, Bytes::from_static(b"clean"));
+    assert!(!temporary.path().join("escaped-state").exists());
 }
 
 #[tokio::test(flavor = "current_thread")]

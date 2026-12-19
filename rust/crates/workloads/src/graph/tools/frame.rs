@@ -38,6 +38,15 @@ pub(super) fn mint_sentinel_from(
     })
 }
 
+/// Capture `wire` into `output` up to this command's terminal frame and
+/// return its exit status once the whole frame has arrived.
+///
+/// The wrapper prints the frame only after the interpreter command has
+/// exited, so any byte after the frame comes from a background descendant
+/// that outlived the command. Those bytes are not the command's output and
+/// are discarded with `wire`; the caller then ends the session or exec, which
+/// terminates the descendants. Whether such bytes share a read with the frame
+/// depends only on scheduling, so they must not change the command's outcome.
 pub(super) fn consume_terminal_frame(
     wire: &mut BytesMut,
     frame_prefix: &[u8],
@@ -59,12 +68,7 @@ pub(super) fn consume_terminal_frame(
             .ok_or_else(|| {
                 ToolSandboxError::new(format!("{} emitted a malformed terminal frame", source))
             })?;
-        if frame.len() != status_end + 1 {
-            return Err(ToolSandboxError::new(format!(
-                "{} emitted bytes after its terminal frame",
-                source
-            )));
-        }
+        wire.clear();
         return Ok(Some(exit_code));
     }
     let retained = frame_prefix.len().saturating_sub(1);
@@ -153,6 +157,42 @@ mod tests {
             }
             assert_eq!(exit_code, Some(7), "chunk {chunk}");
             assert_eq!(output, forged.as_bytes(), "chunk {chunk}");
+            assert!(!is_output_truncated, "chunk {chunk}");
+        }
+    }
+
+    #[test]
+    fn descendant_bytes_after_the_frame_never_change_the_outcome_at_any_chunk_split() {
+        // A background descendant can write after the wrapper prints the frame
+        // and before the reader drains the pipe. Whether those bytes share a
+        // read with the frame is scheduling, so every split must complete the
+        // command with its own output and status and drop the trailing bytes.
+        let sentinel = mint_sentinel().unwrap();
+        let frame_prefix = [b"\0aiperf-terminal:".as_slice(), sentinel.as_bytes(), b":"].concat();
+        let stream = format!("done\0aiperf-terminal:{sentinel}:3\0stale").into_bytes();
+        for chunk in 1..=stream.len() {
+            let mut wire = BytesMut::new();
+            let mut output = Vec::new();
+            let mut is_output_truncated = false;
+            let mut exit_code = None;
+            for piece in stream.chunks(chunk) {
+                if exit_code.is_some() {
+                    break;
+                }
+                wire.extend_from_slice(piece);
+                exit_code = consume_terminal_frame(
+                    &mut wire,
+                    &frame_prefix,
+                    &mut output,
+                    &mut is_output_truncated,
+                    usize::MAX,
+                    "test shell",
+                )
+                .unwrap();
+            }
+            assert_eq!(exit_code, Some(3), "chunk {chunk}");
+            assert_eq!(output, b"done", "chunk {chunk}");
+            assert!(wire.is_empty(), "chunk {chunk}: trailing bytes retained");
             assert!(!is_output_truncated, "chunk {chunk}");
         }
     }
