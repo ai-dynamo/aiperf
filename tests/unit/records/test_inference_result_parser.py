@@ -337,6 +337,105 @@ class TestAsyncTokenizerEncode:
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "chunks,sequence_count,expected_texts,expected_tokens",
+    [
+        pytest.param(
+            [[(0, "hel"), (1, " wor")], [(0, "lo"), (1, "ld")]],
+            2,
+            ["hel", "lo"],
+            2,
+            id="bundled",
+        ),
+        pytest.param(
+            [[(0, "hel")], [(1, " wor")], [(0, "lo")], [(1, "ld")]],
+            2,
+            ["hel", " wor", "lo", "ld"],
+            2,
+            id="split",
+        ),
+        pytest.param(
+            [[(0, "hel"), (1, " wor")], [(1, "ld"), (0, "lo")]],
+            2,
+            ["hel", "ld"],
+            2,
+            id="reordered",
+        ),
+        pytest.param(
+            [[(0, "hel")], [(0, "lo")]],
+            1,
+            ["hel", "lo"],
+            1,
+            id="single-choice",
+        ),
+        pytest.param(
+            [[(None, "hel"), (1, " wor")], [(None, "lo"), (1, "ld")]],
+            2,
+            ["hel", "lo"],
+            1,
+            id="missing-index-keeps-legacy-count",
+        ),
+    ],
+)
+async def test_client_token_counts_group_chat_choices_without_changing_chunk_timeline(
+    setup_inference_parser: InferenceResultParser,
+    sample_turn: Turn,
+    chunks: list[list[tuple[int | None, str]]],
+    sequence_count: int,
+    expected_texts: list[str],
+    expected_tokens: int,
+) -> None:
+    request_info = create_test_request_info(turns=[sample_turn])
+    request_info.model_endpoint.endpoint.extra = [("n", sequence_count)]
+    rebuild_payload_bytes(request_info)
+
+    tokenizer = MagicMock()
+    tokenizer.encode.side_effect = lambda text: (
+        [0] if text in {"hello", " world"} else list(text)
+    )
+    setup_inference_parser.get_tokenizer = AsyncMock(return_value=tokenizer)
+    record = RequestRecord(
+        model_name="test-model",
+        request_info=request_info,
+        start_perf_ns=1000,
+        end_perf_ns=2000,
+        timestamp_ns=1000,
+        responses=[
+            TextResponse(
+                perf_ns=1500 + chunk_index,
+                text=orjson.dumps(
+                    {
+                        "object": "chat.completion.chunk",
+                        "choices": [
+                            {
+                                **({"index": index} if index is not None else {}),
+                                "delta": {"content": text},
+                            }
+                            for index, text in chunk
+                        ],
+                    }
+                ).decode(),
+            )
+            for chunk_index, chunk in enumerate(chunks)
+        ],
+    )
+
+    parsed = await setup_inference_parser.parse_request_record(record)
+
+    assert not parsed.has_error
+    assert parsed.token_counts.output == expected_tokens
+    assert [
+        chunk.data.get_text() for chunk in parsed.content_responses
+    ] == expected_texts
+    assert [chunk.perf_ns for chunk in parsed.content_responses] == list(
+        range(1500, 1500 + len(chunks))
+    )
+    if sequence_count == 2 and chunks[0][0][0] is not None:
+        tokenizer.encode.assert_any_call("hello")
+        tokenizer.encode.assert_any_call(" world")
+
+
+@pytest.mark.asyncio
 class TestServerTokenCount:
     """Tests for --use-server-token-count flag functionality."""
 

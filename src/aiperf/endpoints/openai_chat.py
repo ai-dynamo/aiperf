@@ -213,6 +213,57 @@ class ChatEndpoint(BaseEndpoint):
 
         return None
 
+    def extract_response_data_with_token_groups(
+        self, record: RequestRecord
+    ) -> tuple[list[ParsedResponse], list[list[ParsedResponse]] | None]:
+        """Collect ordered choice fragments separately from the event timeline."""
+        timeline: list[ParsedResponse] = []
+        groups: dict[int, list[ParsedResponse]] = {}
+        valid_indices = True
+        for response in record.responses:
+            obj = response.get_json()
+            if not obj:
+                continue
+            parsed = self._parse_json_response(response.perf_ns, obj)
+            if parsed is not None:
+                timeline.append(parsed)
+            if valid_indices:
+                valid_indices = self._collect_choice_fragments(
+                    obj, response.perf_ns, parsed, groups
+                )
+        record._parsed_responses_cache = timeline
+        return timeline, list(groups.values()) if valid_indices and groups else None
+
+    def _collect_choice_fragments(
+        self,
+        obj: JsonObject,
+        perf_ns: int,
+        parsed: ParsedResponse | None,
+        groups: dict[int, list[ParsedResponse]],
+    ) -> bool:
+        # Missing indices make independent sequences ambiguous; retain legacy
+        # accounting for the whole request rather than guessing their identity.
+        choices = obj.get("choices")
+        if not isinstance(choices, list):
+            return True
+        for position, choice in enumerate(choices):
+            if not isinstance(choice, dict):
+                continue
+            data = (
+                (parsed.data if parsed else None)
+                if position == 0
+                else self.extract_chat_response_data({**obj, "choices": [choice]})
+            )
+            if data is None:
+                continue
+            index = choice.get("index")
+            if type(index) is not int or index < 0:
+                return False
+            groups.setdefault(index, []).append(
+                ParsedResponse(perf_ns=perf_ns, data=data)
+            )
+        return True
+
     def is_truncated(self, record: RequestRecord) -> bool:
         """True when the final ``choices[0].finish_reason`` is ``"length"``."""
         return self._choices_finish_reason_is_length(record)
