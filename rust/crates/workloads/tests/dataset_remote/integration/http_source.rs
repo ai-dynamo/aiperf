@@ -322,30 +322,37 @@ fn sha256_hex(bytes: &[u8]) -> String {
     digest.iter().map(|byte| format!("{byte:02x}")).collect()
 }
 
-/// Point the remote cache at a per-process temp directory.
+/// Run `test` alone in a fresh child process whose remote cache is a private
+/// temporary directory, and return `true` in the parent once it passed.
 ///
-/// Without this the tests write into the user's real cache. Every test calls this
-/// first, and `OnceLock` makes the single write happen before any of them
-/// resolve a reference.
-fn use_temporary_cache() {
-    static CACHE: std::sync::OnceLock<()> = std::sync::OnceLock::new();
-    CACHE.get_or_init(|| {
-        #[cfg(unix)]
-        let base = trusted_temp_root();
-        #[cfg(not(unix))]
-        let base = std::env::temp_dir();
-        let directory = base.join(format!("aiperf-remote-tests-{}", std::process::id()));
-        // SAFETY: this is the only write to this variable in the test binary,
-        // and it happens before any test resolves a reference.
-        unsafe {
-            std::env::set_var("AIPERF_DATASET_REMOTE_CACHE_DIR", &directory);
-        }
-    });
+/// The cache root reaches the child through its spawn environment, so no test
+/// ever mutates this binary's shared process environment: concurrently running
+/// tests here read `AIPERF_DATASET_*` overrides unlocked, and any in-process
+/// write would race them. The parent owns the directory and removes it after
+/// the child exits.
+fn isolated_with_temporary_cache(test: &str) -> bool {
+    if aiperf_test_support::isolation::is_isolated_child(test) {
+        return false;
+    }
+    let directory = trusted_tempdir();
+    let root = directory.path().join("cache");
+    aiperf_test_support::isolation::ran_in_child(
+        test,
+        &[(
+            "AIPERF_DATASET_REMOTE_CACHE_DIR",
+            Some(root.to_str().expect("a UTF-8 temporary cache root")),
+        )],
+    )
 }
 
 #[tokio::test]
 async fn an_https_reference_materializes_to_a_local_file_with_its_sidecar_format() {
-    use_temporary_cache();
+    if isolated_with_temporary_cache(concat!(
+        module_path!(),
+        "::an_https_reference_materializes_to_a_local_file_with_its_sidecar_format"
+    )) {
+        return;
+    }
     let sidecar = format!(
         "{{\"aiperf_manifest_version\":1,\"format\":\"mooncake_trace\",\"sha256\":\"{}\"}}",
         sha256_hex(TRACE.as_bytes())
@@ -369,7 +376,12 @@ async fn an_https_reference_materializes_to_a_local_file_with_its_sidecar_format
 
 #[tokio::test]
 async fn planning_sniffs_timestamp_presence_before_materialization() {
-    use_temporary_cache();
+    if isolated_with_temporary_cache(concat!(
+        module_path!(),
+        "::planning_sniffs_timestamp_presence_before_materialization"
+    )) {
+        return;
+    }
     for (body, expected) in [
         (TRACE, true),
         ("{\"input_length\": 1200, \"output_length\": 52}\n", false),
@@ -394,7 +406,12 @@ async fn planning_sniffs_timestamp_presence_before_materialization() {
 
 #[tokio::test]
 async fn versioned_access_and_prefix_keep_the_pinned_timestamp_verdict() {
-    use_temporary_cache();
+    if isolated_with_temporary_cache(concat!(
+        module_path!(),
+        "::versioned_access_and_prefix_keep_the_pinned_timestamp_verdict"
+    )) {
+        return;
+    }
     let server = Server::start(vec![Route::with_etag(
         "/trace.jsonl",
         200,
@@ -417,7 +434,12 @@ async fn versioned_access_and_prefix_keep_the_pinned_timestamp_verdict() {
 
 #[tokio::test]
 async fn unversioned_access_and_prefix_use_the_materialized_timestamp_verdict() {
-    use_temporary_cache();
+    if isolated_with_temporary_cache(concat!(
+        module_path!(),
+        "::unversioned_access_and_prefix_use_the_materialized_timestamp_verdict"
+    )) {
+        return;
+    }
     let timestamped = TRACE;
     let untimestamped = "{\"input_length\":64,\"output_length\":1}\n";
     let server = Server::start_scripted(vec![
@@ -445,7 +467,12 @@ async fn unversioned_access_and_prefix_use_the_materialized_timestamp_verdict() 
 
 #[tokio::test]
 async fn planning_rejects_a_version_change_on_the_final_get_only() {
-    use_temporary_cache();
+    if isolated_with_temporary_cache(concat!(
+        module_path!(),
+        "::planning_rejects_a_version_change_on_the_final_get_only"
+    )) {
+        return;
+    }
     let server = Server::start_scripted(vec![
         Route::with_etag("/trace.jsonl", 200, TRACE.to_owned(), "\"v1\""),
         Route::with_etag("/trace.jsonl", 200, TRACE.to_owned(), "\"v1\""),
@@ -469,7 +496,12 @@ async fn planning_rejects_a_version_change_on_the_final_get_only() {
 
 #[tokio::test]
 async fn planning_rejects_a_version_change_between_head_and_prefix() {
-    use_temporary_cache();
+    if isolated_with_temporary_cache(concat!(
+        module_path!(),
+        "::planning_rejects_a_version_change_between_head_and_prefix"
+    )) {
+        return;
+    }
     let server = Server::start_scripted(vec![
         Route::with_etag("/trace.jsonl", 200, TRACE.to_owned(), "\"v1\""),
         Route::with_etag("/trace.jsonl", 200, CHANGED_TRACE.to_owned(), "\"v2\""),
@@ -492,7 +524,12 @@ async fn planning_rejects_a_version_change_between_head_and_prefix() {
 
 #[tokio::test]
 async fn last_modified_without_a_head_length_still_binds_the_prefix_date() {
-    use_temporary_cache();
+    if isolated_with_temporary_cache(concat!(
+        module_path!(),
+        "::last_modified_without_a_head_length_still_binds_the_prefix_date"
+    )) {
+        return;
+    }
     let server = Server::start_scripted(vec![
         Route::new("/trace.jsonl", 200, TRACE.to_owned())
             .with_last_modified("Wed, 21 Oct 2015 07:28:00 GMT")
@@ -518,7 +555,12 @@ async fn last_modified_without_a_head_length_still_binds_the_prefix_date() {
 
 #[tokio::test]
 async fn cached_last_modified_with_length_still_downloads_when_head_omits_length() {
-    use_temporary_cache();
+    if isolated_with_temporary_cache(concat!(
+        module_path!(),
+        "::cached_last_modified_with_length_still_downloads_when_head_omits_length"
+    )) {
+        return;
+    }
     let server = Server::start_scripted(vec![
         Route::new("/trace.jsonl", 200, TRACE.to_owned())
             .with_last_modified("Wed, 21 Oct 2015 07:28:00 GMT"),
@@ -549,7 +591,12 @@ async fn cached_last_modified_with_length_still_downloads_when_head_omits_length
 
 #[tokio::test]
 async fn an_unversioned_prefix_defers_the_timestamp_verdict_to_materialization() {
-    use_temporary_cache();
+    if isolated_with_temporary_cache(concat!(
+        module_path!(),
+        "::an_unversioned_prefix_defers_the_timestamp_verdict_to_materialization"
+    )) {
+        return;
+    }
     let server = Server::start_scripted(vec![
         Route::with_etag("/trace.jsonl", 200, TRACE.to_owned(), "\"v1\""),
         Route::new("/trace.jsonl", 200, TRACE.to_owned()),
@@ -573,7 +620,12 @@ async fn an_unversioned_prefix_defers_the_timestamp_verdict_to_materialization()
 
 #[tokio::test]
 async fn a_declared_digest_that_does_not_match_the_bytes_fails_closed() {
-    use_temporary_cache();
+    if isolated_with_temporary_cache(concat!(
+        module_path!(),
+        "::a_declared_digest_that_does_not_match_the_bytes_fails_closed"
+    )) {
+        return;
+    }
     let sidecar = format!(
         "{{\"aiperf_manifest_version\":1,\"format\":\"mooncake_trace\",\"sha256\":\"{}\"}}",
         "0".repeat(64)
@@ -591,7 +643,12 @@ async fn a_declared_digest_that_does_not_match_the_bytes_fails_closed() {
 
 #[tokio::test]
 async fn an_oversized_sidecar_fails_as_a_manifest_before_data_download() {
-    use_temporary_cache();
+    if isolated_with_temporary_cache(concat!(
+        module_path!(),
+        "::an_oversized_sidecar_fails_as_a_manifest_before_data_download"
+    )) {
+        return;
+    }
     let server = Server::start(vec![
         Route::new("/trace.jsonl", 200, TRACE.to_owned()),
         Route::new("/trace.jsonl.aiperf.json", 200, "{}".to_owned())
@@ -608,7 +665,12 @@ async fn an_oversized_sidecar_fails_as_a_manifest_before_data_download() {
 
 #[tokio::test]
 async fn an_authored_format_that_disagrees_with_the_manifest_fails_before_download() {
-    use_temporary_cache();
+    if isolated_with_temporary_cache(concat!(
+        module_path!(),
+        "::an_authored_format_that_disagrees_with_the_manifest_fails_before_download"
+    )) {
+        return;
+    }
     let sidecar = "{\"aiperf_manifest_version\":1,\"format\":\"mooncake_trace\"}".to_owned();
     let server = Server::start(vec![
         Route::new("/trace.jsonl", 200, TRACE.to_owned()),
@@ -624,7 +686,12 @@ async fn an_authored_format_that_disagrees_with_the_manifest_fails_before_downlo
 
 #[tokio::test]
 async fn endpoint_incompatibility_fails_before_the_data_download() {
-    use_temporary_cache();
+    if isolated_with_temporary_cache(concat!(
+        module_path!(),
+        "::endpoint_incompatibility_fails_before_the_data_download"
+    )) {
+        return;
+    }
     let sidecar = "{\"aiperf_manifest_version\":1,\"format\":\"mooncake_trace\",\"requires\":{\"endpoint_types\":[\"embeddings\"]}}".to_owned();
     let server = Server::start(vec![
         Route::new("/trace.jsonl", 200, TRACE.to_owned()),
@@ -647,7 +714,12 @@ async fn endpoint_incompatibility_fails_before_the_data_download() {
 
 #[tokio::test]
 async fn aiperf_version_incompatibility_fails_before_the_data_download() {
-    use_temporary_cache();
+    if isolated_with_temporary_cache(concat!(
+        module_path!(),
+        "::aiperf_version_incompatibility_fails_before_the_data_download"
+    )) {
+        return;
+    }
     let sidecar = "{\"aiperf_manifest_version\":1,\"format\":\"mooncake_trace\",\"requires\":{\"aiperf\":\">=999.0\"}}".to_owned();
     let server = Server::start(vec![
         Route::new("/trace.jsonl", 200, TRACE.to_owned()),
@@ -670,7 +742,12 @@ async fn aiperf_version_incompatibility_fails_before_the_data_download() {
 
 #[tokio::test]
 async fn a_compatible_manifest_proceeds_to_the_data_download() {
-    use_temporary_cache();
+    if isolated_with_temporary_cache(concat!(
+        module_path!(),
+        "::a_compatible_manifest_proceeds_to_the_data_download"
+    )) {
+        return;
+    }
     let sidecar = "{\"aiperf_manifest_version\":1,\"format\":\"mooncake_trace\",\"requires\":{\"endpoint_types\":[\"chat_completions\"]}}".to_owned();
     let server = Server::start(vec![
         Route::new("/trace.jsonl", 200, TRACE.to_owned()),
@@ -695,16 +772,14 @@ async fn a_compatible_manifest_proceeds_to_the_data_download() {
 /// entry's directory is occupied by a regular file.
 #[tokio::test]
 async fn a_format_disagreement_precedes_an_unusable_cache_error() {
-    if aiperf_test_support::isolation::ran_in_child(
+    if isolated_with_temporary_cache(
         concat!(
             module_path!(),
             "::a_format_disagreement_precedes_an_unusable_cache_error"
         ),
-        &[],
     ) {
         return;
     }
-    use_temporary_cache();
     let server = Server::start(vec![
         Route::new("/trace.jsonl", 200, TRACE.to_owned()),
         Route::new(
@@ -738,7 +813,6 @@ async fn a_format_disagreement_precedes_an_unusable_cache_error() {
 /// Exercise the public resolver: unsafe metadata must cause an unconditional
 /// fetch, not a conditional cache hit or a fatal cache-read error.
 async fn assert_unsafe_metadata_is_a_miss(tamper: impl FnOnce(&std::path::Path)) {
-    use_temporary_cache();
     let server = Server::start(vec![Route::with_etag(
         "/trace.jsonl",
         200,
@@ -759,10 +833,7 @@ async fn assert_unsafe_metadata_is_a_miss(tamper: impl FnOnce(&std::path::Path))
 
 #[tokio::test]
 async fn oversized_cache_metadata_is_a_miss() {
-    if aiperf_test_support::isolation::ran_in_child(
-        concat!(module_path!(), "::oversized_cache_metadata_is_a_miss"),
-        &[],
-    ) {
+    if isolated_with_temporary_cache(concat!(module_path!(), "::oversized_cache_metadata_is_a_miss")) {
         return;
     }
     assert_unsafe_metadata_is_a_miss(|path| {
@@ -778,10 +849,7 @@ async fn oversized_cache_metadata_is_a_miss() {
 #[cfg(unix)]
 #[tokio::test]
 async fn symlinked_cache_metadata_is_a_miss() {
-    if aiperf_test_support::isolation::ran_in_child(
-        concat!(module_path!(), "::symlinked_cache_metadata_is_a_miss"),
-        &[],
-    ) {
+    if isolated_with_temporary_cache(concat!(module_path!(), "::symlinked_cache_metadata_is_a_miss")) {
         return;
     }
     assert_unsafe_metadata_is_a_miss(|path| {
@@ -797,10 +865,7 @@ async fn symlinked_cache_metadata_is_a_miss() {
 async fn fifo_cache_metadata_is_a_miss() {
     use std::os::unix::ffi::OsStrExt;
 
-    if aiperf_test_support::isolation::ran_in_child(
-        concat!(module_path!(), "::fifo_cache_metadata_is_a_miss"),
-        &[],
-    ) {
+    if isolated_with_temporary_cache(concat!(module_path!(), "::fifo_cache_metadata_is_a_miss")) {
         return;
     }
 
@@ -815,7 +880,12 @@ async fn fifo_cache_metadata_is_a_miss() {
 
 #[tokio::test]
 async fn a_missing_object_is_reported_as_not_found() {
-    use_temporary_cache();
+    if isolated_with_temporary_cache(concat!(
+        module_path!(),
+        "::a_missing_object_is_reported_as_not_found"
+    )) {
+        return;
+    }
     let server = Server::start(vec![]);
     let reference = format!("{}/absent.jsonl", server.base_url);
     let error = resolve_input_file(&reference, None)
@@ -829,7 +899,12 @@ async fn a_missing_object_is_reported_as_not_found() {
 /// file is unchanged.
 #[tokio::test]
 async fn a_validated_fresh_cache_hit_skips_the_data_request() {
-    use_temporary_cache();
+    if isolated_with_temporary_cache(concat!(
+        module_path!(),
+        "::a_validated_fresh_cache_hit_skips_the_data_request"
+    )) {
+        return;
+    }
     let sidecar = format!(
         "{{\"aiperf_manifest_version\":1,\"format\":\"mooncake_trace\",\"sha256\":\"{}\"}}",
         sha256_hex(TRACE.as_bytes())
@@ -872,7 +947,12 @@ async fn a_validated_fresh_cache_hit_skips_the_data_request() {
 /// resolve downloads both objects again rather than trusting the cache.
 #[tokio::test]
 async fn an_unversioned_entry_is_downloaded_again() {
-    use_temporary_cache();
+    if isolated_with_temporary_cache(concat!(
+        module_path!(),
+        "::an_unversioned_entry_is_downloaded_again"
+    )) {
+        return;
+    }
     let sidecar = "{\"aiperf_manifest_version\":1,\"format\":\"mooncake_trace\"}".to_owned();
     let server = Server::start(vec![
         Route::new("/trace.jsonl", 200, TRACE.to_owned()),
@@ -902,7 +982,12 @@ async fn an_unversioned_entry_is_downloaded_again() {
 /// are not served just because a validator was recorded once.
 #[tokio::test]
 async fn a_changed_object_is_downloaded_again() {
-    use_temporary_cache();
+    if isolated_with_temporary_cache(concat!(
+        module_path!(),
+        "::a_changed_object_is_downloaded_again"
+    )) {
+        return;
+    }
     let sidecar = "{\"aiperf_manifest_version\":1,\"format\":\"mooncake_trace\"}".to_owned();
     let server = Server::start(vec![
         Route::with_etag("/trace.jsonl", 200, TRACE.to_owned(), "\"v1\""),
@@ -932,7 +1017,12 @@ async fn a_changed_object_is_downloaded_again() {
 
 #[tokio::test]
 async fn an_access_stage_version_pin_refuses_changed_bytes() {
-    use_temporary_cache();
+    if isolated_with_temporary_cache(concat!(
+        module_path!(),
+        "::an_access_stage_version_pin_refuses_changed_bytes"
+    )) {
+        return;
+    }
     let server = Server::start(vec![Route::with_etag(
         "/trace.jsonl",
         200,
@@ -981,7 +1071,12 @@ async fn an_access_stage_version_pin_refuses_changed_bytes() {
 
 #[tokio::test]
 async fn an_unversioned_access_stage_digest_refuses_changed_bytes() {
-    use_temporary_cache();
+    if isolated_with_temporary_cache(concat!(
+        module_path!(),
+        "::an_unversioned_access_stage_digest_refuses_changed_bytes"
+    )) {
+        return;
+    }
     let server = Server::start(vec![Route::new("/trace.jsonl", 200, TRACE.to_owned())]);
     let reference = format!("{}/trace.jsonl", server.base_url);
     let cold = resolve_input_file(&reference, None).await.unwrap();
@@ -1018,7 +1113,12 @@ async fn an_unversioned_access_stage_digest_refuses_changed_bytes() {
 
 #[tokio::test]
 async fn an_unversioned_parent_digest_allows_last_modified_without_length() {
-    use_temporary_cache();
+    if isolated_with_temporary_cache(concat!(
+        module_path!(),
+        "::an_unversioned_parent_digest_allows_last_modified_without_length"
+    )) {
+        return;
+    }
     let route = || {
         Route::new("/trace.jsonl", 200, TRACE.to_owned())
             .with_last_modified("Wed, 11 Nov 2026 15:00:00 GMT")
@@ -1050,7 +1150,12 @@ async fn an_unversioned_parent_digest_allows_last_modified_without_length() {
 
 #[tokio::test]
 async fn a_length_pinned_parent_allows_last_modified_without_get_length() {
-    use_temporary_cache();
+    if isolated_with_temporary_cache(concat!(
+        module_path!(),
+        "::a_length_pinned_parent_allows_last_modified_without_get_length"
+    )) {
+        return;
+    }
     let last_modified = "Wed, 11 Nov 2026 15:00:00 GMT";
     let server = Server::start(vec![
         Route::new("/trace.jsonl", 200, TRACE.to_owned()).with_last_modified(last_modified),
@@ -1086,7 +1191,12 @@ async fn a_length_pinned_parent_allows_last_modified_without_get_length() {
 
 #[tokio::test]
 async fn a_stale_execution_cache_is_refreshed_to_the_parent_pin() {
-    use_temporary_cache();
+    if isolated_with_temporary_cache(concat!(
+        module_path!(),
+        "::a_stale_execution_cache_is_refreshed_to_the_parent_pin"
+    )) {
+        return;
+    }
     let root = trusted_tempdir();
     let stale_root = root.path().join("execution-cache");
     let parent_root = root.path().join("parent-cache");
@@ -1150,7 +1260,12 @@ async fn a_stale_execution_cache_is_refreshed_to_the_parent_pin() {
 
 #[tokio::test]
 async fn an_unversioned_parent_allows_last_modified_head_length_without_get_length() {
-    use_temporary_cache();
+    if isolated_with_temporary_cache(concat!(
+        module_path!(),
+        "::an_unversioned_parent_allows_last_modified_head_length_without_get_length"
+    )) {
+        return;
+    }
     let last_modified = "Wed, 11 Nov 2026 15:00:00 GMT";
     let head =
         || Route::new("/trace.jsonl", 200, TRACE.to_owned()).with_last_modified(last_modified);
@@ -1187,7 +1302,12 @@ async fn an_unversioned_parent_allows_last_modified_head_length_without_get_leng
 
 #[tokio::test]
 async fn a_host_content_pin_refuses_changed_bytes_without_poisoning_the_cache() {
-    use_temporary_cache();
+    if isolated_with_temporary_cache(concat!(
+        module_path!(),
+        "::a_host_content_pin_refuses_changed_bytes_without_poisoning_the_cache"
+    )) {
+        return;
+    }
     let server = Server::start(vec![Route::with_etag(
         "/trace.jsonl",
         200,
@@ -1229,7 +1349,12 @@ async fn a_host_content_pin_refuses_changed_bytes_without_poisoning_the_cache() 
 
 #[tokio::test]
 async fn sidecar_statuses_follow_absence_and_retry_contract() {
-    use_temporary_cache();
+    if isolated_with_temporary_cache(concat!(
+        module_path!(),
+        "::sidecar_statuses_follow_absence_and_retry_contract"
+    )) {
+        return;
+    }
     for status in [401, 403, 404, 410] {
         let server = Server::start(vec![
             Route::new("/trace.jsonl", 200, TRACE.to_owned()),
@@ -1284,7 +1409,12 @@ async fn sidecar_statuses_follow_absence_and_retry_contract() {
 /// file is re-downloaded instead of served.
 #[tokio::test]
 async fn a_corrupt_cached_file_is_downloaded_again() {
-    use_temporary_cache();
+    if isolated_with_temporary_cache(concat!(
+        module_path!(),
+        "::a_corrupt_cached_file_is_downloaded_again"
+    )) {
+        return;
+    }
     let sidecar = format!(
         "{{\"aiperf_manifest_version\":1,\"format\":\"mooncake_trace\",\"sha256\":\"{}\"}}",
         sha256_hex(TRACE.as_bytes())
@@ -1310,6 +1440,10 @@ async fn a_corrupt_cached_file_is_downloaded_again() {
 
 #[cfg(unix)]
 fn set_test_cache(root: &std::path::Path) {
+    assert!(
+        aiperf_test_support::isolation::in_isolated_child(),
+        "the remote cache override is process-global; set it only in an isolated child"
+    );
     // Resolve only system temp-path aliases. A deliberately symlinked cache
     // root must remain a link so the production refusal is what gets tested.
     let portable = if std::fs::symlink_metadata(root)
@@ -1726,7 +1860,12 @@ async fn distinct_public_pins_reuse_their_own_offline_bytes() {
 
 #[tokio::test]
 async fn url_userinfo_basic_auth_is_sent_on_head_sidecar_and_data_requests() {
-    use_temporary_cache();
+    if isolated_with_temporary_cache(concat!(
+        module_path!(),
+        "::url_userinfo_basic_auth_is_sent_on_head_sidecar_and_data_requests"
+    )) {
+        return;
+    }
     let server = Server::start(vec![Route::new("/trace.jsonl", 200, TRACE.to_owned())]);
     let authority = server.base_url.trim_start_matches("http://");
     let reference = format!("http://user:pass@{authority}/trace.jsonl");
@@ -1745,7 +1884,12 @@ async fn url_userinfo_basic_auth_is_sent_on_head_sidecar_and_data_requests() {
 
 #[tokio::test]
 async fn source_userinfo_refuses_a_foreign_redirect_before_the_destination() {
-    use_temporary_cache();
+    if isolated_with_temporary_cache(concat!(
+        module_path!(),
+        "::source_userinfo_refuses_a_foreign_redirect_before_the_destination"
+    )) {
+        return;
+    }
     let destination = Server::start(vec![Route::new(
         "/destination.jsonl",
         200,
@@ -1801,7 +1945,12 @@ async fn declared_over_limit_responses_are_refused_before_body_or_cache_publicat
 
 #[tokio::test]
 async fn concurrent_resolves_publish_one_full_download() {
-    use_temporary_cache();
+    if isolated_with_temporary_cache(concat!(
+        module_path!(),
+        "::concurrent_resolves_publish_one_full_download"
+    )) {
+        return;
+    }
     let server = Server::start(vec![Route::with_etag(
         "/trace.jsonl",
         200,

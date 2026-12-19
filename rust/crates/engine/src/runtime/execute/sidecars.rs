@@ -1919,37 +1919,68 @@ mod tests {
         assert_eq!(rows[0]["bytes"], FILE_BYTES as u64);
     }
 
-    #[tokio::test]
+    /// Every completed record restarts the idle bound, so a healthy drain whose
+    /// total duration exceeds that bound must still succeed. Tokio time is
+    /// paused and moves only through explicit `advance` calls, each issued after
+    /// the real drain thread has reported the previous record: neither an OS
+    /// scheduling delay nor wall-clock pacing can decide the verdict.
+    #[tokio::test(start_paused = true)]
     async fn progressing_media_drain_outlasts_idle_bound_without_losing_evidence() {
         const RECORDS: usize = 6;
+        const IDLE_BOUND: std::time::Duration = std::time::Duration::from_millis(100);
+        // Each gap is well inside the bound, but three consecutive gaps exceed
+        // it: only a per-record reset keeps this drain alive.
+        const GAP: std::time::Duration = std::time::Duration::from_millis(40);
+
         let (sender, receiver) = media_record_lane();
         let directory = tempfile::tempdir().unwrap();
         let records_path = directory.path().join(MEDIA_RECORDS_FILENAME);
         let mut resources = empty_resources();
-        resources.media_handle =
-            Some(spawn_media_drain(records_path.clone(), receiver, true).unwrap());
+        let handle = spawn_media_drain(records_path.clone(), receiver, true).unwrap();
+        // The test's own view of the drain thread's progress channel, so it can
+        // wait for each record without touching the finalizer's receiver.
+        let mut observed = handle.progress.clone();
+        resources.media_handle = Some(handle);
 
-        // Six 25 ms pacing intervals make this drain last longer than its 100 ms
-        // idle bound. Each completed record resets that bound, so no total
-        // elapsed-time ceiling may abandon this healthy finite backlog. These
-        // blocking channels intentionally coordinate real OS threads rather
-        // than a virtual async clock: that is the production ownership seam.
-        let producer = std::thread::spawn(move || {
-            let (_pacing_tx, pacing_rx) = std::sync::mpsc::channel::<()>();
-            for _ in 0..RECORDS {
-                sender.send(tagged_record()).unwrap();
-                pacing_rx
-                    .recv_timeout(std::time::Duration::from_millis(25))
-                    .unwrap_err();
-            }
+        // A paused current-thread runtime auto-advances to the next timer
+        // whenever it is idle, which would fire the idle bound while the real
+        // drain thread is still writing. A running blocking-pool task inhibits
+        // that auto-advance, so time moves only through `advance` below.
+        let (release_clock, hold_clock) = std::sync::mpsc::channel::<()>();
+        let clock_hold = tokio::task::spawn_blocking(move || {
+            let _ = hold_clock.recv();
         });
 
-        let summary = resources
-            .finalize_media_metrics_with_idle_timeout(std::time::Duration::from_millis(100))
-            .await
+        let started = tokio::time::Instant::now();
+        let producer = async move {
+            for _ in 0..RECORDS {
+                sender.send(tagged_record()).unwrap();
+                observed
+                    .changed()
+                    .await
+                    .expect("the drain thread reports each ingested record");
+                assert!(matches!(
+                    *observed.borrow_and_update(),
+                    Some(MediaDrainProgress::RecordIngested)
+                ));
+                tokio::time::advance(GAP).await;
+            }
+            // Releasing the last sender lets the drain flush and complete.
+            drop(sender);
+        };
+        let (summary, ()) = tokio::join!(
+            resources.finalize_media_metrics_with_idle_timeout(IDLE_BOUND),
+            producer
+        );
+        let summary = summary
             .expect("progress, not total elapsed time, keeps a healthy drain alive")
             .expect("the completed drain returns its observations");
-        producer.join().unwrap();
+        assert!(
+            started.elapsed() > IDLE_BOUND,
+            "the drain must outlast its idle bound for this test to prove anything"
+        );
+        drop(release_clock);
+        clock_hold.await.unwrap();
         assert_eq!(summary.total_fetches, RECORDS as u64);
         assert_eq!(summary.completed_fetches, RECORDS as u64);
         assert_eq!(summary.incomplete_fetches, 0);

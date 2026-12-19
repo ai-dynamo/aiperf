@@ -12,7 +12,12 @@ use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
 #[test]
 fn refused_userinfo_redirect_never_retries_redacted_location() {
-    let _lock = aiperf_test_support::env_guard::env_lock();
+    if aiperf_test_support::isolation::ran_in_child(
+        concat!(module_path!(), "::refused_userinfo_redirect_never_retries_redacted_location"),
+        &[],
+    ) {
+        return;
+    }
     // An empty NETRC is a path that cannot open, so the ambient home file
     // is never consulted.
     let _netrc = aiperf_test_support::env_guard::EnvVarRestore::set("NETRC", "");
@@ -258,7 +263,15 @@ fn per_request_body_cap_accepts_the_exact_limit_and_leaves_data_policy_unchanged
 
 #[test]
 fn http_status_failures_are_typed_and_uncached_fetches_never_touch_the_cache() {
-    let _lock = aiperf_test_support::env_guard::env_lock();
+    if aiperf_test_support::isolation::ran_in_child(
+        concat!(
+            module_path!(),
+            "::http_status_failures_are_typed_and_uncached_fetches_never_touch_the_cache"
+        ),
+        &[],
+    ) {
+        return;
+    }
     // An empty NETRC is a path that cannot open, so the ambient home file
     // is never consulted.
     let _netrc = aiperf_test_support::env_guard::EnvVarRestore::set("NETRC", "");
@@ -302,7 +315,12 @@ fn http_status_failures_are_typed_and_uncached_fetches_never_touch_the_cache() {
 
 #[test]
 fn failed_fetch_writes_no_cache_then_success_is_cached_and_reused() {
-    let _lock = aiperf_test_support::env_guard::env_lock();
+    if aiperf_test_support::isolation::ran_in_child(
+        concat!(module_path!(), "::failed_fetch_writes_no_cache_then_success_is_cached_and_reused"),
+        &[],
+    ) {
+        return;
+    }
     let _netrc = aiperf_test_support::env_guard::EnvVarRestore::set("NETRC", "");
     let runtime = tokio::runtime::Builder::new_current_thread()
         .enable_all()
@@ -344,7 +362,12 @@ fn failed_fetch_writes_no_cache_then_success_is_cached_and_reused() {
 
 #[test]
 fn cancelling_a_fetch_drops_the_result_without_caching_it() {
-    let _lock = aiperf_test_support::env_guard::env_lock();
+    if aiperf_test_support::isolation::ran_in_child(
+        concat!(module_path!(), "::cancelling_a_fetch_drops_the_result_without_caching_it"),
+        &[],
+    ) {
+        return;
+    }
     let _netrc = aiperf_test_support::env_guard::EnvVarRestore::set("NETRC", "");
     let runtime = tokio::runtime::Builder::new_current_thread()
         .enable_all()
@@ -424,7 +447,15 @@ fn cancelling_a_fetch_drops_the_result_without_caching_it() {
 
 #[test]
 fn safe_cross_origin_dataset_get_follows_without_bogus_cache_bytes() {
-    let _lock = aiperf_test_support::env_guard::env_lock();
+    if aiperf_test_support::isolation::ran_in_child(
+        concat!(
+            module_path!(),
+            "::safe_cross_origin_dataset_get_follows_without_bogus_cache_bytes"
+        ),
+        &[],
+    ) {
+        return;
+    }
     // An empty NETRC is a path that cannot open, so the ambient home file
     // is never consulted.
     let _netrc = aiperf_test_support::env_guard::EnvVarRestore::set("NETRC", "");
@@ -484,7 +515,12 @@ fn safe_cross_origin_dataset_get_follows_without_bogus_cache_bytes() {
 /// fetcher downloads the entry again instead of serving bytes it cannot vouch for.
 #[test]
 fn corrupted_cache_bytes_are_downloaded_again() {
-    let _lock = aiperf_test_support::env_guard::env_lock();
+    if aiperf_test_support::isolation::ran_in_child(
+        concat!(module_path!(), "::corrupted_cache_bytes_are_downloaded_again"),
+        &[],
+    ) {
+        return;
+    }
     let _netrc = aiperf_test_support::env_guard::EnvVarRestore::set("NETRC", "");
     let runtime = tokio::runtime::Builder::new_current_thread()
         .enable_all()
@@ -565,7 +601,12 @@ async fn basic_auth_origin(
 /// Basic auth, and the native fetcher must send the same credential.
 #[test]
 fn netrc_basic_credentials_reach_the_dataset_origin_when_opted_in() {
-    let _lock = aiperf_test_support::env_guard::env_lock();
+    if aiperf_test_support::isolation::ran_in_child(
+        concat!(module_path!(), "::netrc_basic_credentials_reach_the_dataset_origin_when_opted_in"),
+        &[],
+    ) {
+        return;
+    }
     let runtime = tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()
@@ -596,7 +637,12 @@ fn netrc_basic_credentials_reach_the_dataset_origin_when_opted_in() {
 /// default, so a user's `default` entry never leaks to a public dataset host.
 #[test]
 fn netrc_credentials_are_absent_without_the_trust_env_opt_in() {
-    let _lock = aiperf_test_support::env_guard::env_lock();
+    if aiperf_test_support::isolation::ran_in_child(
+        concat!(module_path!(), "::netrc_credentials_are_absent_without_the_trust_env_opt_in"),
+        &[],
+    ) {
+        return;
+    }
     let runtime = tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()
@@ -629,7 +675,12 @@ fn netrc_credentials_are_absent_without_the_trust_env_opt_in() {
 /// restores it, so a server-chosen hop cannot harvest the ambient credential.
 #[test]
 fn netrc_credentials_are_dropped_on_a_foreign_redirect_hop() {
-    let _lock = aiperf_test_support::env_guard::env_lock();
+    if aiperf_test_support::isolation::ran_in_child(
+        concat!(module_path!(), "::netrc_credentials_are_dropped_on_a_foreign_redirect_hop"),
+        &[],
+    ) {
+        return;
+    }
     let runtime = tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()
@@ -692,7 +743,12 @@ fn netrc_credentials_are_dropped_on_a_foreign_redirect_hop() {
 /// authenticates it.
 #[test]
 fn a_dataset_download_without_a_netrc_entry_stays_unauthenticated() {
-    let _lock = aiperf_test_support::env_guard::env_lock();
+    if aiperf_test_support::isolation::ran_in_child(
+        concat!(module_path!(), "::a_dataset_download_without_a_netrc_entry_stays_unauthenticated"),
+        &[],
+    ) {
+        return;
+    }
     let runtime = tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()
@@ -736,7 +792,12 @@ async fn read_keepalive_request(stream: &mut tokio::net::TcpStream, buffered: &m
 /// between calls instead of rebuilding a runtime and transport per request.
 #[test]
 fn sequential_downloads_reuse_one_connection() {
-    let _lock = aiperf_test_support::env_guard::env_lock();
+    if aiperf_test_support::isolation::ran_in_child(
+        concat!(module_path!(), "::sequential_downloads_reuse_one_connection"),
+        &[],
+    ) {
+        return;
+    }
     // An empty NETRC is a path that cannot open, so the ambient home file
     // is never consulted.
     let _netrc = aiperf_test_support::env_guard::EnvVarRestore::set("NETRC", "");
@@ -799,7 +860,12 @@ fn sequential_downloads_reuse_one_connection() {
 /// `Retry-After: 0` keeps the test off the real backoff clock.
 #[test]
 fn a_transient_prefix_failure_is_retried_with_the_same_range() {
-    let _lock = aiperf_test_support::env_guard::env_lock();
+    if aiperf_test_support::isolation::ran_in_child(
+        concat!(module_path!(), "::a_transient_prefix_failure_is_retried_with_the_same_range"),
+        &[],
+    ) {
+        return;
+    }
     // An empty NETRC is a path that cannot open, so the ambient home file
     // is never consulted.
     let _netrc = aiperf_test_support::env_guard::EnvVarRestore::set("NETRC", "");
@@ -844,7 +910,12 @@ fn a_transient_prefix_failure_is_retried_with_the_same_range() {
 /// transport would leave the http-wire suite green, so this pins the seam.
 #[test]
 fn dataset_accept_encoding_env_reaches_the_wire() {
-    let _lock = aiperf_test_support::env_guard::env_lock();
+    if aiperf_test_support::isolation::ran_in_child(
+        concat!(module_path!(), "::dataset_accept_encoding_env_reaches_the_wire"),
+        &[],
+    ) {
+        return;
+    }
     // An empty NETRC is a path that cannot open, so the ambient home file
     // is never consulted.
     let _netrc = aiperf_test_support::env_guard::EnvVarRestore::set("NETRC", "");
@@ -903,7 +974,12 @@ fn dataset_accept_encoding_env_reaches_the_wire() {
 /// `Accept-Encoding` at all, matching the reference client.
 #[test]
 fn dataset_accept_encoding_default_sends_no_coding_end_to_end() {
-    let _lock = aiperf_test_support::env_guard::env_lock();
+    if aiperf_test_support::isolation::ran_in_child(
+        concat!(module_path!(), "::dataset_accept_encoding_default_sends_no_coding_end_to_end"),
+        &[],
+    ) {
+        return;
+    }
     let _netrc = aiperf_test_support::env_guard::EnvVarRestore::set("NETRC", "");
     let _coding =
         aiperf_test_support::env_guard::EnvVarRestore::unset("AIPERF_DATASET_ACCEPT_ENCODING");
@@ -956,7 +1032,12 @@ fn dataset_accept_encoding_default_sends_no_coding_end_to_end() {
 /// carries `Range`.
 #[test]
 fn dataset_accept_encoding_range_keeps_identity_end_to_end() {
-    let _lock = aiperf_test_support::env_guard::env_lock();
+    if aiperf_test_support::isolation::ran_in_child(
+        concat!(module_path!(), "::dataset_accept_encoding_range_keeps_identity_end_to_end"),
+        &[],
+    ) {
+        return;
+    }
     let _netrc = aiperf_test_support::env_guard::EnvVarRestore::set("NETRC", "");
     let _coding = aiperf_test_support::env_guard::EnvVarRestore::set(
         "AIPERF_DATASET_ACCEPT_ENCODING",
@@ -1018,7 +1099,12 @@ fn dataset_accept_encoding_range_keeps_identity_end_to_end() {
 /// through compressed; the lane refuses it before persisting.
 #[test]
 fn dataset_download_rejects_an_undecodable_content_encoding() {
-    let _lock = aiperf_test_support::env_guard::env_lock();
+    if aiperf_test_support::isolation::ran_in_child(
+        concat!(module_path!(), "::dataset_download_rejects_an_undecodable_content_encoding"),
+        &[],
+    ) {
+        return;
+    }
     let _netrc = aiperf_test_support::env_guard::EnvVarRestore::set("NETRC", "");
     let _coding =
         aiperf_test_support::env_guard::EnvVarRestore::unset("AIPERF_DATASET_ACCEPT_ENCODING");
@@ -1073,7 +1159,12 @@ fn dataset_download_rejects_an_undecodable_content_encoding() {
 /// cannot inflate instead of caching compressed bytes.
 #[test]
 fn dataset_retrying_rejects_an_undecodable_content_encoding() {
-    let _lock = aiperf_test_support::env_guard::env_lock();
+    if aiperf_test_support::isolation::ran_in_child(
+        concat!(module_path!(), "::dataset_retrying_rejects_an_undecodable_content_encoding"),
+        &[],
+    ) {
+        return;
+    }
     let _netrc = aiperf_test_support::env_guard::EnvVarRestore::set("NETRC", "");
     let _coding =
         aiperf_test_support::env_guard::EnvVarRestore::unset("AIPERF_DATASET_ACCEPT_ENCODING");
@@ -1128,7 +1219,12 @@ fn dataset_retrying_rejects_an_undecodable_content_encoding() {
 /// an undecodable coding fails closed rather than caching compressed bytes.
 #[test]
 fn dataset_prefix_rejects_an_undecodable_content_encoding() {
-    let _lock = aiperf_test_support::env_guard::env_lock();
+    if aiperf_test_support::isolation::ran_in_child(
+        concat!(module_path!(), "::dataset_prefix_rejects_an_undecodable_content_encoding"),
+        &[],
+    ) {
+        return;
+    }
     let _netrc = aiperf_test_support::env_guard::EnvVarRestore::set("NETRC", "");
     let _coding =
         aiperf_test_support::env_guard::EnvVarRestore::unset("AIPERF_DATASET_ACCEPT_ENCODING");
@@ -1186,7 +1282,15 @@ fn dataset_prefix_rejects_an_undecodable_content_encoding() {
 /// Pinning the current behaviour makes a future fix detectable.
 #[test]
 fn dataset_download_passes_a_non_utf8_content_encoding_through_compressed() {
-    let _lock = aiperf_test_support::env_guard::env_lock();
+    if aiperf_test_support::isolation::ran_in_child(
+        concat!(
+            module_path!(),
+            "::dataset_download_passes_a_non_utf8_content_encoding_through_compressed"
+        ),
+        &[],
+    ) {
+        return;
+    }
     let _netrc = aiperf_test_support::env_guard::EnvVarRestore::set("NETRC", "");
     let _coding =
         aiperf_test_support::env_guard::EnvVarRestore::unset("AIPERF_DATASET_ACCEPT_ENCODING");
@@ -1229,9 +1333,17 @@ fn dataset_download_passes_a_non_utf8_content_encoding_through_compressed() {
 /// Pinning the current behaviour makes a future fix detectable.
 #[test]
 fn dataset_download_collapses_a_repeated_content_encoding_last_wins() {
+    if aiperf_test_support::isolation::ran_in_child(
+        concat!(
+            module_path!(),
+            "::dataset_download_collapses_a_repeated_content_encoding_last_wins"
+        ),
+        &[],
+    ) {
+        return;
+    }
     use std::io::Write as _;
 
-    let _lock = aiperf_test_support::env_guard::env_lock();
     let _netrc = aiperf_test_support::env_guard::EnvVarRestore::set("NETRC", "");
     let _coding =
         aiperf_test_support::env_guard::EnvVarRestore::unset("AIPERF_DATASET_ACCEPT_ENCODING");
@@ -1291,12 +1403,16 @@ fn dataset_download_collapses_a_repeated_content_encoding_last_wins() {
 /// the wiring, and the transport test pins the mechanism.
 #[test]
 fn dataset_transport_carries_the_oracle_session_deadlines() {
-    // The defaults are only observable with no override in force. `env_lock`
-    // serializes against the sibling tests that set these variables, and the
-    // unsets isolate this test from an ambient developer environment — the
-    // same isolation `dataset_client_config_defaults_to_the_oracle_session`
-    // applies in the crate's unit tests.
-    let _lock = aiperf_test_support::env_guard::env_lock();
+    if aiperf_test_support::isolation::ran_in_child(
+        concat!(module_path!(), "::dataset_transport_carries_the_oracle_session_deadlines"),
+        &[],
+    ) {
+        return;
+    }
+    // The defaults are only observable with no override in force. This body
+    // runs alone in its own child process, so the unsets isolate it from an
+    // ambient developer environment without touching the shared test-binary
+    // environment the other tests read.
     let _read = aiperf_test_support::env_guard::EnvVarRestore::unset(
         aiperf_workloads::dataset::fetch::DATASET_READ_TIMEOUT_ENV,
     );
@@ -1374,9 +1490,10 @@ const RESOLVER_GUARD: Duration = Duration::from_secs(12);
 /// asserts, neutralized before the first configuration read or fetcher
 /// construction.
 ///
-/// The guards restore the developer's original values on drop, including
-/// during unwind. Holding the env mutex alone is not enough: it serializes
-/// tests but does not clear values a test never touches.
+/// Every caller runs alone in an isolated child process: a lock would only
+/// serialize the tests that take it, while every other test in this binary
+/// reads these variables unlocked. The guards still restore the original
+/// values on drop, including during unwind.
 struct DatasetTimeoutEnv {
     _connect: aiperf_test_support::env_guard::EnvVarRestore,
     _read: aiperf_test_support::env_guard::EnvVarRestore,
@@ -1394,6 +1511,10 @@ struct DatasetTimeoutEnv {
 /// `AIPERF_DATASET_REMOTE_OFFLINE` or `HF_HUB_OFFLINE` routes the
 /// public-dataset reference to a cache-miss refusal before the network attempt.
 fn isolate_dataset_timeout_env(connect: Option<&str>, read: Option<&str>) -> DatasetTimeoutEnv {
+    assert!(
+        aiperf_test_support::isolation::in_isolated_child(),
+        "dataset timeout overrides are process-global; set them only in an isolated child"
+    );
     let guard = |value: Option<&str>, key: &'static str| match value {
         Some(value) => aiperf_test_support::env_guard::EnvVarRestore::set(key, value),
         None => aiperf_test_support::env_guard::EnvVarRestore::unset(key),
@@ -1422,8 +1543,7 @@ fn isolate_dataset_timeout_env(connect: Option<&str>, read: Option<&str>) -> Dat
 #[test]
 fn dataset_timeout_isolation_clears_every_relevant_ambient_setting() {
     // `HF_HUB_OFFLINE` is read by `resolve_input_file` in the remote-dataset
-    // tests of this same binary, which take no lock, so the guard below cannot
-    // serialize this seeding against them.
+    // tests of this same binary, so this seeding must happen only in a child.
     if aiperf_test_support::isolation::ran_in_child(
         concat!(
             module_path!(),
@@ -1433,7 +1553,6 @@ fn dataset_timeout_isolation_clears_every_relevant_ambient_setting() {
     ) {
         return;
     }
-    let _lock = aiperf_test_support::env_guard::env_lock();
     // Seed every setting the helper must neutralize, so a dropped entry is
     // observable rather than silently inherited from the developer shell.
     let _seed = [
@@ -1475,7 +1594,15 @@ fn dataset_timeout_isolation_clears_every_relevant_ambient_setting() {
 /// the guard fires, so the wiring is genuinely pinned rather than assumed.
 #[test]
 fn a_stalled_origin_fails_at_the_read_deadline_through_the_input_file_resolver() {
-    let _lock = aiperf_test_support::env_guard::env_lock();
+    if aiperf_test_support::isolation::ran_in_child(
+        concat!(
+            module_path!(),
+            "::a_stalled_origin_fails_at_the_read_deadline_through_the_input_file_resolver"
+        ),
+        &[],
+    ) {
+        return;
+    }
     let _env = isolate_dataset_timeout_env(Some("1"), Some("1"));
     let _netrc = aiperf_test_support::env_guard::EnvVarRestore::set("NETRC", "");
     let runtime = tokio::runtime::Builder::new_current_thread()
@@ -1505,7 +1632,12 @@ fn a_stalled_origin_fails_at_the_read_deadline_through_the_input_file_resolver()
 /// to the default — the media downloader's contract, mirrored.
 #[test]
 fn an_invalid_dataset_timeout_override_fails_closed() {
-    let _lock = aiperf_test_support::env_guard::env_lock();
+    if aiperf_test_support::isolation::ran_in_child(
+        concat!(module_path!(), "::an_invalid_dataset_timeout_override_fails_closed"),
+        &[],
+    ) {
+        return;
+    }
     // Neutralize the connect override and the coding before the first
     // configuration read: an ambient invalid connect value would otherwise be
     // parsed first and preempt the read-override diagnostic asserted below.
@@ -1540,7 +1672,12 @@ fn an_invalid_dataset_timeout_override_fails_closed() {
 /// `off` removes the deadline rather than being treated as an invalid value.
 #[test]
 fn the_dataset_timeout_override_can_be_disabled() {
-    let _lock = aiperf_test_support::env_guard::env_lock();
+    if aiperf_test_support::isolation::ran_in_child(
+        concat!(module_path!(), "::the_dataset_timeout_override_can_be_disabled"),
+        &[],
+    ) {
+        return;
+    }
     // Clear the connect override before the first config read so the asserted
     // default is the compiled-in one, not a developer-shell value.
     let _env = isolate_dataset_timeout_env(None, Some("off"));

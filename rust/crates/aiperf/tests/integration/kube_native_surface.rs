@@ -9417,6 +9417,15 @@ fn direct_profile_credential_admission_precedes_origin_access() {
 #[cfg(all(feature = "remote-datasets", feature = "distributed"))]
 #[test]
 fn direct_profile_renders_remote_cache_budgets_and_controller_only_dataset_secret() {
+    if aiperf_test_support::isolation::ran_in_child(
+        concat!(
+            module_path!(),
+            "::direct_profile_renders_remote_cache_budgets_and_controller_only_dataset_secret"
+        ),
+        &[],
+    ) {
+        return;
+    }
     use std::io::{Read as _, Write as _};
     use std::sync::atomic::{AtomicUsize, Ordering};
 
@@ -9627,7 +9636,8 @@ fn direct_profile_renders_remote_cache_budgets_and_controller_only_dataset_secre
             .execution_slots()
             .clone()
     };
-    let _environment = aiperf_test_support::env_guard::env_lock();
+    // This body runs alone in its own child process: any process spawned by a
+    // concurrent test would otherwise inherit these injected credentials.
     let _independent_slots = aiperf_test_support::env_guard::EnvVarRestore::set(
         "AIPERF_INJECTED_SECRET_SLOTS",
         "{\"/cfg/endpoint/api_key\":\"endpoint-canary\"}",

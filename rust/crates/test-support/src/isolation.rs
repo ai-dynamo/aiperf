@@ -23,6 +23,14 @@ pub fn is_isolated_child(test: &str) -> bool {
     std::env::var(CHILD).as_deref() == Ok(name)
 }
 
+/// Whether this process is any isolated child [`ran_in_child`] spawned. Such a
+/// child runs exactly one test on one test thread, so a helper that mutates
+/// process-global environment can assert this instead of trusting a lock that
+/// unrelated tests in the same binary never take.
+pub fn in_isolated_child() -> bool {
+    std::env::var_os(CHILD).is_some()
+}
+
 /// Runs the selected isolated child and retains its raw stdout/stderr in the parent.
 /// Returns `None` inside that child; the exact nonempty-test guard is shared.
 pub fn captured_child_output(
