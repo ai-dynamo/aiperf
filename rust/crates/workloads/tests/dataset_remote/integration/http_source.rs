@@ -772,12 +772,10 @@ async fn a_compatible_manifest_proceeds_to_the_data_download() {
 /// entry's directory is occupied by a regular file.
 #[tokio::test]
 async fn a_format_disagreement_precedes_an_unusable_cache_error() {
-    if isolated_with_temporary_cache(
-        concat!(
-            module_path!(),
-            "::a_format_disagreement_precedes_an_unusable_cache_error"
-        ),
-    ) {
+    if isolated_with_temporary_cache(concat!(
+        module_path!(),
+        "::a_format_disagreement_precedes_an_unusable_cache_error"
+    )) {
         return;
     }
     let server = Server::start(vec![
@@ -833,7 +831,10 @@ async fn assert_unsafe_metadata_is_a_miss(tamper: impl FnOnce(&std::path::Path))
 
 #[tokio::test]
 async fn oversized_cache_metadata_is_a_miss() {
-    if isolated_with_temporary_cache(concat!(module_path!(), "::oversized_cache_metadata_is_a_miss")) {
+    if isolated_with_temporary_cache(concat!(
+        module_path!(),
+        "::oversized_cache_metadata_is_a_miss"
+    )) {
         return;
     }
     assert_unsafe_metadata_is_a_miss(|path| {
@@ -849,7 +850,10 @@ async fn oversized_cache_metadata_is_a_miss() {
 #[cfg(unix)]
 #[tokio::test]
 async fn symlinked_cache_metadata_is_a_miss() {
-    if isolated_with_temporary_cache(concat!(module_path!(), "::symlinked_cache_metadata_is_a_miss")) {
+    if isolated_with_temporary_cache(concat!(
+        module_path!(),
+        "::symlinked_cache_metadata_is_a_miss"
+    )) {
         return;
     }
     assert_unsafe_metadata_is_a_miss(|path| {

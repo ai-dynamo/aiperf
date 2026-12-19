@@ -13,7 +13,10 @@ use tokio::io::{AsyncReadExt, AsyncWriteExt};
 #[test]
 fn refused_userinfo_redirect_never_retries_redacted_location() {
     if aiperf_test_support::isolation::ran_in_child(
-        concat!(module_path!(), "::refused_userinfo_redirect_never_retries_redacted_location"),
+        concat!(
+            module_path!(),
+            "::refused_userinfo_redirect_never_retries_redacted_location"
+        ),
         &[],
     ) {
         return;
@@ -316,7 +319,10 @@ fn http_status_failures_are_typed_and_uncached_fetches_never_touch_the_cache() {
 #[test]
 fn failed_fetch_writes_no_cache_then_success_is_cached_and_reused() {
     if aiperf_test_support::isolation::ran_in_child(
-        concat!(module_path!(), "::failed_fetch_writes_no_cache_then_success_is_cached_and_reused"),
+        concat!(
+            module_path!(),
+            "::failed_fetch_writes_no_cache_then_success_is_cached_and_reused"
+        ),
         &[],
     ) {
         return;
@@ -363,7 +369,10 @@ fn failed_fetch_writes_no_cache_then_success_is_cached_and_reused() {
 #[test]
 fn cancelling_a_fetch_drops_the_result_without_caching_it() {
     if aiperf_test_support::isolation::ran_in_child(
-        concat!(module_path!(), "::cancelling_a_fetch_drops_the_result_without_caching_it"),
+        concat!(
+            module_path!(),
+            "::cancelling_a_fetch_drops_the_result_without_caching_it"
+        ),
         &[],
     ) {
         return;
@@ -516,7 +525,10 @@ fn safe_cross_origin_dataset_get_follows_without_bogus_cache_bytes() {
 #[test]
 fn corrupted_cache_bytes_are_downloaded_again() {
     if aiperf_test_support::isolation::ran_in_child(
-        concat!(module_path!(), "::corrupted_cache_bytes_are_downloaded_again"),
+        concat!(
+            module_path!(),
+            "::corrupted_cache_bytes_are_downloaded_again"
+        ),
         &[],
     ) {
         return;
@@ -602,7 +614,10 @@ async fn basic_auth_origin(
 #[test]
 fn netrc_basic_credentials_reach_the_dataset_origin_when_opted_in() {
     if aiperf_test_support::isolation::ran_in_child(
-        concat!(module_path!(), "::netrc_basic_credentials_reach_the_dataset_origin_when_opted_in"),
+        concat!(
+            module_path!(),
+            "::netrc_basic_credentials_reach_the_dataset_origin_when_opted_in"
+        ),
         &[],
     ) {
         return;
@@ -638,7 +653,10 @@ fn netrc_basic_credentials_reach_the_dataset_origin_when_opted_in() {
 #[test]
 fn netrc_credentials_are_absent_without_the_trust_env_opt_in() {
     if aiperf_test_support::isolation::ran_in_child(
-        concat!(module_path!(), "::netrc_credentials_are_absent_without_the_trust_env_opt_in"),
+        concat!(
+            module_path!(),
+            "::netrc_credentials_are_absent_without_the_trust_env_opt_in"
+        ),
         &[],
     ) {
         return;
@@ -676,7 +694,10 @@ fn netrc_credentials_are_absent_without_the_trust_env_opt_in() {
 #[test]
 fn netrc_credentials_are_dropped_on_a_foreign_redirect_hop() {
     if aiperf_test_support::isolation::ran_in_child(
-        concat!(module_path!(), "::netrc_credentials_are_dropped_on_a_foreign_redirect_hop"),
+        concat!(
+            module_path!(),
+            "::netrc_credentials_are_dropped_on_a_foreign_redirect_hop"
+        ),
         &[],
     ) {
         return;
@@ -744,7 +765,10 @@ fn netrc_credentials_are_dropped_on_a_foreign_redirect_hop() {
 #[test]
 fn a_dataset_download_without_a_netrc_entry_stays_unauthenticated() {
     if aiperf_test_support::isolation::ran_in_child(
-        concat!(module_path!(), "::a_dataset_download_without_a_netrc_entry_stays_unauthenticated"),
+        concat!(
+            module_path!(),
+            "::a_dataset_download_without_a_netrc_entry_stays_unauthenticated"
+        ),
         &[],
     ) {
         return;
@@ -793,7 +817,10 @@ async fn read_keepalive_request(stream: &mut tokio::net::TcpStream, buffered: &m
 #[test]
 fn sequential_downloads_reuse_one_connection() {
     if aiperf_test_support::isolation::ran_in_child(
-        concat!(module_path!(), "::sequential_downloads_reuse_one_connection"),
+        concat!(
+            module_path!(),
+            "::sequential_downloads_reuse_one_connection"
+        ),
         &[],
     ) {
         return;
@@ -861,7 +888,10 @@ fn sequential_downloads_reuse_one_connection() {
 #[test]
 fn a_transient_prefix_failure_is_retried_with_the_same_range() {
     if aiperf_test_support::isolation::ran_in_child(
-        concat!(module_path!(), "::a_transient_prefix_failure_is_retried_with_the_same_range"),
+        concat!(
+            module_path!(),
+            "::a_transient_prefix_failure_is_retried_with_the_same_range"
+        ),
         &[],
     ) {
         return;
@@ -911,7 +941,10 @@ fn a_transient_prefix_failure_is_retried_with_the_same_range() {
 #[test]
 fn dataset_accept_encoding_env_reaches_the_wire() {
     if aiperf_test_support::isolation::ran_in_child(
-        concat!(module_path!(), "::dataset_accept_encoding_env_reaches_the_wire"),
+        concat!(
+            module_path!(),
+            "::dataset_accept_encoding_env_reaches_the_wire"
+        ),
         &[],
     ) {
         return;
@@ -975,7 +1008,10 @@ fn dataset_accept_encoding_env_reaches_the_wire() {
 #[test]
 fn dataset_accept_encoding_default_sends_no_coding_end_to_end() {
     if aiperf_test_support::isolation::ran_in_child(
-        concat!(module_path!(), "::dataset_accept_encoding_default_sends_no_coding_end_to_end"),
+        concat!(
+            module_path!(),
+            "::dataset_accept_encoding_default_sends_no_coding_end_to_end"
+        ),
         &[],
     ) {
         return;
@@ -1033,7 +1069,10 @@ fn dataset_accept_encoding_default_sends_no_coding_end_to_end() {
 #[test]
 fn dataset_accept_encoding_range_keeps_identity_end_to_end() {
     if aiperf_test_support::isolation::ran_in_child(
-        concat!(module_path!(), "::dataset_accept_encoding_range_keeps_identity_end_to_end"),
+        concat!(
+            module_path!(),
+            "::dataset_accept_encoding_range_keeps_identity_end_to_end"
+        ),
         &[],
     ) {
         return;
@@ -1100,7 +1139,10 @@ fn dataset_accept_encoding_range_keeps_identity_end_to_end() {
 #[test]
 fn dataset_download_rejects_an_undecodable_content_encoding() {
     if aiperf_test_support::isolation::ran_in_child(
-        concat!(module_path!(), "::dataset_download_rejects_an_undecodable_content_encoding"),
+        concat!(
+            module_path!(),
+            "::dataset_download_rejects_an_undecodable_content_encoding"
+        ),
         &[],
     ) {
         return;
@@ -1160,7 +1202,10 @@ fn dataset_download_rejects_an_undecodable_content_encoding() {
 #[test]
 fn dataset_retrying_rejects_an_undecodable_content_encoding() {
     if aiperf_test_support::isolation::ran_in_child(
-        concat!(module_path!(), "::dataset_retrying_rejects_an_undecodable_content_encoding"),
+        concat!(
+            module_path!(),
+            "::dataset_retrying_rejects_an_undecodable_content_encoding"
+        ),
         &[],
     ) {
         return;
@@ -1220,7 +1265,10 @@ fn dataset_retrying_rejects_an_undecodable_content_encoding() {
 #[test]
 fn dataset_prefix_rejects_an_undecodable_content_encoding() {
     if aiperf_test_support::isolation::ran_in_child(
-        concat!(module_path!(), "::dataset_prefix_rejects_an_undecodable_content_encoding"),
+        concat!(
+            module_path!(),
+            "::dataset_prefix_rejects_an_undecodable_content_encoding"
+        ),
         &[],
     ) {
         return;
@@ -1404,7 +1452,10 @@ fn dataset_download_collapses_a_repeated_content_encoding_last_wins() {
 #[test]
 fn dataset_transport_carries_the_oracle_session_deadlines() {
     if aiperf_test_support::isolation::ran_in_child(
-        concat!(module_path!(), "::dataset_transport_carries_the_oracle_session_deadlines"),
+        concat!(
+            module_path!(),
+            "::dataset_transport_carries_the_oracle_session_deadlines"
+        ),
         &[],
     ) {
         return;
@@ -1633,7 +1684,10 @@ fn a_stalled_origin_fails_at_the_read_deadline_through_the_input_file_resolver()
 #[test]
 fn an_invalid_dataset_timeout_override_fails_closed() {
     if aiperf_test_support::isolation::ran_in_child(
-        concat!(module_path!(), "::an_invalid_dataset_timeout_override_fails_closed"),
+        concat!(
+            module_path!(),
+            "::an_invalid_dataset_timeout_override_fails_closed"
+        ),
         &[],
     ) {
         return;
@@ -1673,7 +1727,10 @@ fn an_invalid_dataset_timeout_override_fails_closed() {
 #[test]
 fn the_dataset_timeout_override_can_be_disabled() {
     if aiperf_test_support::isolation::ran_in_child(
-        concat!(module_path!(), "::the_dataset_timeout_override_can_be_disabled"),
+        concat!(
+            module_path!(),
+            "::the_dataset_timeout_override_can_be_disabled"
+        ),
         &[],
     ) {
         return;
