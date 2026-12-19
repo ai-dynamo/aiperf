@@ -485,8 +485,10 @@ class TestServerTokenCount:
         assert result.token_counts.output == 50
 
     async def test_first_content_chunk_does_not_borrow_later_usage(
-        self, per_chunk_usage_parser, request_record
-    ):
+        self,
+        per_chunk_usage_parser: InferenceResultParser,
+        request_record: RequestRecord,
+    ) -> None:
         """Later cumulative counts include tokens delivered after TTFT."""
         setup_parser_responses(
             per_chunk_usage_parser,
