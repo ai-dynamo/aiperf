@@ -656,6 +656,9 @@ fn download_sweep_results(
         let mut downloaded = 0;
         let mut listing = ListingCollection::default();
         for entry in entries {
+            if entry["name"].as_str().is_some_and(is_retained_staging_name) {
+                continue;
+            }
             if entry["name"]
                 .as_str()
                 .is_some_and(|name| listing.skips_hidden(name))
@@ -1167,6 +1170,30 @@ fn is_hidden_listed_name(name: &str) -> bool {
         && name.split('/').any(|component| component.starts_with('.'))
 }
 
+/// The stems AIPerf's results publisher stages artifacts under. On a
+/// filesystem without `O_TMPFILE` it links named staging files into place and
+/// retains those names after a successful publish, so the listing can
+/// advertise them beside the artifacts.
+const RETAINED_STAGING_STEMS: [&str; 3] = [
+    aiperf_results::results_layout::READY_MARKER_NAME,
+    "aiperf_selected_outputs",
+    "aiperf_artifact",
+];
+
+/// Whether a listed name is one of AIPerf's own retained staging leaves (under
+/// directories that are not hidden): not a result, so a collection skips it
+/// without counting it as incomplete.
+fn is_retained_staging_name(name: &str) -> bool {
+    let mut components = name.split('/');
+    let Some(leaf) = components.next_back() else {
+        return false;
+    };
+    components.all(|component| !component.starts_with('.'))
+        && RETAINED_STAGING_STEMS
+            .iter()
+            .any(|stem| aiperf_core::fsio::staging_name::is_staging_name(leaf, stem))
+}
+
 /// Tracks whether one results listing had artifacts the CLI declined to write.
 ///
 /// A skipped hidden artifact is a listed result that was not collected, so the
@@ -1180,9 +1207,14 @@ struct ListingCollection {
 impl ListingCollection {
     /// Whether `name` is a listed hidden artifact to skip. Records the skip and
     /// tells the operator; the name is remote data, so the notice is fixed text.
+    /// AIPerf's own retained staging leaves are skipped silently and do not
+    /// make the collection incomplete.
     fn skips_hidden(&mut self, name: &str) -> bool {
         if !is_hidden_listed_name(name) {
             return false;
+        }
+        if is_retained_staging_name(name) {
+            return true;
         }
         self.skipped_hidden = true;
         let _ = aiperf_core::terminal::output::emit_err(
@@ -13691,6 +13723,49 @@ multiRun:
                 !root.path().join("nested/.named.json").exists(),
                 "{names:?}"
             );
+        }
+    }
+
+    /// AIPerf's own retained staging leaves (all three publisher stems) are
+    /// skipped without making a collection incomplete; a user's dotfile, a
+    /// near-miss name and a staging leaf under a hidden directory still do.
+    #[test]
+    fn retained_staging_leaves_do_not_make_the_collection_incomplete() {
+        use aiperf_core::fsio::staging_name::staging_name;
+        let staged = [
+            "..aiperf_results_ready.json.4242-7.tmp",
+            ".aiperf_selected_outputs.4242-8.tmp",
+            "profile_export/.aiperf_artifact.4242-9.tmp",
+        ];
+        assert_eq!(
+            staging_name(aiperf_results::results_layout::READY_MARKER_NAME, 4242, 7),
+            staged[0]
+        );
+        assert_eq!(staging_name("aiperf_selected_outputs", 4242, 8), staged[1]);
+        assert_eq!(
+            format!("profile_export/{}", staging_name("aiperf_artifact", 4242, 9)),
+            staged[2]
+        );
+        for (names, expected_status) in [
+            (vec!["metrics.json", staged[0], staged[1], staged[2]], 0),
+            (vec![staged[2], ".custom.json", "metrics.json"], 1),
+            (vec![".aiperf_artifact.txt", "metrics.json"], 1),
+            (vec![".hidden/.aiperf_artifact.4242-9.tmp", "metrics.json"], 1),
+        ] {
+            let root = tempfile::tempdir().unwrap();
+            let destinations = super::ResultDestinations::new(root.path());
+            let mut listing = super::ListingCollection::default();
+            let mut downloaded = Vec::new();
+            for name in &names {
+                if listing.skips_hidden(name) {
+                    continue;
+                }
+                let destination = destinations.admit_listed(name).unwrap().unwrap();
+                super::publish_result_file(&destination, b"bytes").unwrap();
+                downloaded.push(*name);
+            }
+            assert_eq!(listing.status(), expected_status, "{names:?}");
+            assert_eq!(downloaded, ["metrics.json"], "{names:?}");
         }
     }
 
