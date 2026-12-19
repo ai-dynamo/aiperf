@@ -28,6 +28,11 @@ pub enum RngError {
     /// integer sample has no legal value (for example `[2.2, 2.8]`).
     #[error("no positive integer within bounds [{lower}, {upper}]")]
     NoIntegerInBounds { lower: f64, upper: f64 },
+    /// A post-draw clamp's bounds admit no integer of at least `least`, the
+    /// smallest authored value whose drawn value is legal (for example ISL
+    /// `[4, 4]` when each request adds 8 overhead tokens to a 1-token body).
+    #[error("no integer of at least {least} within bounds [{lower}, {upper}]")]
+    NoDrawableIntegerInBounds { least: i64, lower: f64, upper: f64 },
     /// Weights were missing, negative, non-finite, or summed to zero.
     #[error("invalid weights: {reason}")]
     InvalidWeights { reason: &'static str },
@@ -79,6 +84,14 @@ mod tests {
                     upper: 2.8,
                 },
                 "no positive integer within bounds [2.2, 2.8]",
+            ),
+            (
+                RngError::NoDrawableIntegerInBounds {
+                    least: 9,
+                    lower: 4.0,
+                    upper: f64::INFINITY,
+                },
+                "no integer of at least 9 within bounds [4, inf]",
             ),
             (
                 RngError::InvalidWeights { reason: "all zero" },

@@ -10,7 +10,7 @@
 //! arena directly and no temporary text payload is constructed.
 
 use aiperf_core::model::exchange::endpoint::Handle;
-use aiperf_core::rng::{ConfiguredRandomGenerator, RandomGenerator, RngRoot};
+use aiperf_core::rng::{ConfiguredRandomGenerator, RandomGenerator, RngRoot, SamplingDistribution};
 use async_trait::async_trait;
 use smallvec::SmallVec;
 
@@ -299,6 +299,13 @@ impl Composer for SyntheticComposer {
             let turns = turn_rng
                 .sample_positive_normal_integer(turn_mean as f64, turn_stddev as f64)
                 .map_err(|error| DatasetError::Validation(error.to_string()))?;
+            // Inclusive `min:`/`max:` on the turn distribution, applied after
+            // the oracle draw so the stream is unchanged; at least one turn,
+            // so bounds admitting no positive count are rejected.
+            let turns = shape
+                .turns
+                .clamp_drawn_int(turns, 0, 1)
+                .map_err(|error| DatasetError::Validation(format!("turn count: {error}")))?;
             let turns = usize::try_from(turns).map_err(|_| {
                 DatasetError::Validation(format!("sampled turn count {turns} exceeds usize"))
             })?;
@@ -313,7 +320,13 @@ impl Composer for SyntheticComposer {
                             turn_delay_mean as f64,
                             turn_delay_stddev as f64,
                         )
-                        .map_err(|error| DatasetError::Validation(error.to_string()))?
+                        .map_err(|error| DatasetError::Validation(error.to_string()))?;
+                    // Bounds are in the distribution's milliseconds, before
+                    // the delay ratio scales the draw.
+                    let delay = shape
+                        .turn_delay_ms
+                        .clamp_drawn_int(delay, 0, 0)
+                        .map_err(|error| DatasetError::Validation(format!("turn delay: {error}")))?
                         as f64
                         * shape.turn_delay_ratio;
                     turn.delay_ms = Some(delay);
@@ -375,13 +388,32 @@ impl Composer for SyntheticComposer {
                             DatasetError::Validation(format!("sampled ISL {input} exceeds usize"))
                         })?,
                         None => {
-                            let mut mean = prompt.input_tokens.expected_value().trunc() as i64;
+                            let authored_mean = prompt.input_tokens.expected_value().trunc() as i64;
+                            let mut mean = authored_mean;
                             if mean > 0 {
                                 mean = (mean - prompt.input_token_subtraction as i64).max(0);
                             }
                             let params = (budgeted(mean), prompt.input_tokens.stddev_int());
-                            isl_params = Some(params);
-                            draw_isl(&mut isl_rng, params)?
+                            // `min:`/`max:` bound the authored length (the
+                            // same units as the mean), so the clamp shifts
+                            // the body draw by the tokens the request adds
+                            // back: the per-turn overhead plus the server's
+                            // special tokens. Derived from the deductions,
+                            // not the floored mean, so a binding floor does
+                            // not skew it.
+                            let subtracted = if authored_mean > 0 {
+                                i64::try_from(prompt.input_token_subtraction).unwrap_or(i64::MAX)
+                            } else {
+                                0
+                            };
+                            let shift = overhead.saturating_add(subtracted);
+                            isl_params = Some((params, shift));
+                            clamp_isl(
+                                &prompt.input_tokens,
+                                draw_isl(&mut isl_rng, params)?,
+                                shift,
+                                floor,
+                            )?
                         }
                     };
                     let generator = prompt_generator.as_deref_mut().ok_or_else(|| {
@@ -451,7 +483,12 @@ impl Composer for SyntheticComposer {
                             // The oracle re-draws the ISL inside
                             // `PromptGenerator.generate` for every batch item.
                             let input_tokens = match isl_params {
-                                Some(params) if batch_index > 0 => draw_isl(&mut isl_rng, params)?,
+                                Some((params, shift)) if batch_index > 0 => clamp_isl(
+                                    &prompt.input_tokens,
+                                    draw_isl(&mut isl_rng, params)?,
+                                    shift,
+                                    floor,
+                                )?,
                                 _ => input_tokens,
                             };
                             let selected_prefix = (turn_index == 0 && !prefix_pool.is_empty())
@@ -1031,6 +1068,30 @@ fn draw_isl(rng: &mut ConfiguredRandomGenerator, (mean, stddev): (i64, i64)) -> 
         .map_err(|error| DatasetError::Validation(error.to_string()))?;
     usize::try_from(sampled)
         .map_err(|_| DatasetError::Validation("sampled ISL exceeds usize".into()))
+}
+
+/// Apply the ISL distribution's inclusive `min:`/`max:` to a body-length draw
+/// expressed `shift` tokens below the authored length, keeping the turn's
+/// floor (1, or 0 when a pooled prefix carries the first turn). Bounds whose
+/// `max` lies below `shift + floor` are rejected rather than exceeded.
+fn clamp_isl(
+    distribution: &SamplingDistribution,
+    drawn: usize,
+    shift: i64,
+    floor: i64,
+) -> Result<usize> {
+    let drawn = i64::try_from(drawn)
+        .map_err(|_| DatasetError::Validation("sampled ISL exceeds i64".into()))?;
+    let clamped = distribution
+        .clamp_drawn_int(drawn, shift, floor)
+        .map_err(|error| {
+            DatasetError::Validation(format!(
+                "input sequence length: {error} (each request adds {shift} prompt-overhead \
+                 and special tokens to a body of at least {floor})"
+            ))
+        })?;
+    usize::try_from(clamped)
+        .map_err(|_| DatasetError::Validation("clamped ISL exceeds usize".into()))
 }
 
 /// The oracle's `generate_prompt(length)`:
@@ -1917,6 +1978,140 @@ mod tests {
         );
     }
 
+    /// The docs promise inclusive `min:`/`max:` clamps on every
+    /// distribution. Synthetic ISL, OSL, turn counts and turn delays are drawn
+    /// with the oracle's `sample_positive_normal_integer(mean, int(stddev))`,
+    /// so the clamp is applied after each draw.
+    async fn bounded_synthetic_dataset(
+        bounded: bool,
+        turns: SamplingDistribution,
+    ) -> Vec<Vec<(u64, u32, Option<f64>)>> {
+        let bound = |distribution: SamplingDistribution, min: f64, max: f64| {
+            if bounded {
+                distribution.with_bounds(Some(min), Some(max)).unwrap()
+            } else {
+                distribution
+            }
+        };
+        let registry = LoaderRegistry::with_core_formats().unwrap();
+        let load = LoadConfig::new(DatasetSource::Inline(json!({"__aiperf_synthetic": true})));
+        let mut compose = ComposeConfig::new("model", RngRoot::new(Some(3091)));
+        compose.output_length_distribution = Some(bound(
+            SamplingDistribution::normal(128.0, 100.0).unwrap(),
+            16.0,
+            200.0,
+        ));
+        compose.synthetic_config = Some(SyntheticDatasetConfig {
+            entries: 200,
+            turns,
+            turn_delay_ms: bound(
+                SamplingDistribution::normal(100.0, 300.0).unwrap(),
+                50.0,
+                150.0,
+            ),
+            prompts: Some(SyntheticPromptConfig {
+                input_tokens: bound(
+                    SamplingDistribution::normal(256.0, 200.0).unwrap(),
+                    64.0,
+                    512.0,
+                ),
+                ..SyntheticPromptConfig::default()
+            }),
+            ..SyntheticDatasetConfig::default()
+        });
+        let dataset = registry
+            .build_dataset(
+                Some("synthetic"),
+                &load,
+                &compose,
+                &TiktokenTokenizer::builtin(),
+            )
+            .await
+            .unwrap();
+        dataset
+            .conversations()
+            .iter()
+            .map(|conversation| {
+                conversation
+                    .turns
+                    .iter()
+                    .map(|turn| {
+                        (
+                            turn.input_tokens.unwrap(),
+                            turn.max_tokens.unwrap(),
+                            turn.delay_ms,
+                        )
+                    })
+                    .collect()
+            })
+            .collect()
+    }
+
+    #[tokio::test]
+    async fn synthetic_lengths_turns_and_delays_respect_inclusive_bounds() {
+        let turns = SamplingDistribution::normal(3.0, 5.0)
+            .unwrap()
+            .with_bounds(Some(2.0), Some(4.0))
+            .unwrap();
+        let conversations = bounded_synthetic_dataset(true, turns.clone()).await;
+        assert!(
+            conversations
+                .iter()
+                .all(|turns| (2..=4).contains(&turns.len()))
+        );
+        let rows: Vec<_> = conversations.iter().flatten().collect();
+        assert!(rows.iter().all(|(isl, _, _)| (64..=512).contains(isl)));
+        assert!(rows.iter().all(|(_, osl, _)| (16..=200).contains(osl)));
+        assert!(
+            rows.iter()
+                .filter_map(|(_, _, delay)| *delay)
+                .all(|delay| (50.0..=150.0).contains(&delay))
+        );
+        // Every bound binds somewhere with these wide distributions.
+        for (isl, osl, turn_count, delay) in [(64, 16, 2, 50.0), (512, 200, 4, 150.0)] {
+            assert!(
+                rows.iter().any(|row| row.0 == isl),
+                "ISL bound {isl} never hit"
+            );
+            assert!(
+                rows.iter().any(|row| row.1 == osl),
+                "OSL bound {osl} never hit"
+            );
+            assert!(
+                conversations.iter().any(|turns| turns.len() == turn_count),
+                "turn bound {turn_count} never hit"
+            );
+            assert!(
+                rows.iter().any(|row| row.2 == Some(delay)),
+                "delay bound {delay} never hit"
+            );
+        }
+        assert_eq!(
+            conversations,
+            bounded_synthetic_dataset(true, turns).await,
+            "bounded synthesis must stay deterministic"
+        );
+    }
+
+    /// Clamping after the draw consumes no randomness, so a bounded run equals
+    /// the unbounded run with each out-of-range value moved to its bound.
+    #[tokio::test]
+    async fn bounds_clamp_only_out_of_range_draws() {
+        let turns = SamplingDistribution::fixed(1.0).unwrap();
+        let bounded = bounded_synthetic_dataset(true, turns.clone()).await;
+        let unbounded = bounded_synthetic_dataset(false, turns).await;
+        assert_eq!(bounded.len(), unbounded.len());
+        let mut clamped = 0;
+        for ((isl, osl, _), (raw_isl, raw_osl, _)) in
+            bounded.iter().flatten().zip(unbounded.iter().flatten())
+        {
+            assert_eq!(*isl, (*raw_isl).clamp(64, 512));
+            assert_eq!(*osl, (*raw_osl).clamp(16, 200));
+            clamped += usize::from(isl != raw_isl) + usize::from(osl != raw_osl);
+        }
+        assert!(clamped > 0, "the wide distributions must cross a bound");
+    }
+
     #[tokio::test]
     async fn full_synthetic_pipeline_generates_multiturn_multimodal_context() {
         let registry = LoaderRegistry::with_core_formats().unwrap();
@@ -2302,6 +2497,84 @@ mod tests {
                 .iter()
                 .all(|turn| turn.input_tokens == Some(1)),
             "an overhead larger than the ISL floors every turn at one token"
+        );
+    }
+
+    /// A bounded ISL is clamped as the authored request length: the shift is
+    /// the overhead plus special tokens the request adds back, not the gap to
+    /// the floored sampling mean (which overstates it when the floor binds).
+    #[tokio::test]
+    async fn bounded_isl_shift_ignores_the_prompt_floor() {
+        use crate::dataset::synthesis::prompt_budget::{ChatTemplateOverhead, PromptBudget};
+
+        let registry = LoaderRegistry::with_core_formats().unwrap();
+        let load = LoadConfig::new(DatasetSource::Inline(json!({"__aiperf_synthetic": true})));
+        let mut compose = ComposeConfig::new("model", RngRoot::new(Some(23)));
+        compose.prompt_budget =
+            PromptBudget::default().with(std::sync::Arc::new(ChatTemplateOverhead {
+                per_request_fixed: 0,
+                per_message_wrap: 8,
+            }));
+        let config = |min: f64, max: f64| SyntheticDatasetConfig {
+            entries: 1,
+            turns: SamplingDistribution::fixed(1.0).unwrap(),
+            prompts: Some(SyntheticPromptConfig {
+                // Mean 4 less 8 overhead floors the body mean at 1.
+                input_tokens: SamplingDistribution::fixed(4.0)
+                    .unwrap()
+                    .with_bounds(Some(min), Some(max))
+                    .unwrap(),
+                batch_size: 1,
+                ..SyntheticPromptConfig::default()
+            }),
+            ..SyntheticDatasetConfig::default()
+        };
+        compose.synthetic_config = Some(config(10.0, 10.0));
+        let dataset = registry
+            .build_dataset(
+                Some("synthetic"),
+                &load,
+                &compose,
+                &TiktokenTokenizer::builtin(),
+            )
+            .await
+            .unwrap();
+        // Body 2 + overhead 8 = the authored bound 10 (the floored-mean shift
+        // of 3 produced body 7, a 15-token request).
+        assert_eq!(dataset.conversations()[0].turns[0].input_tokens, Some(2));
+
+        compose.synthetic_config = Some(config(2.2, 2.8));
+        let error = registry
+            .build_dataset(
+                Some("synthetic"),
+                &load,
+                &compose,
+                &TiktokenTokenizer::builtin(),
+            )
+            .await
+            .unwrap_err();
+        assert!(
+            error.to_string().contains("within bounds [2.2, 2.8]"),
+            "bounds without an integer must be rejected: {error}"
+        );
+
+        // `max` below overhead + the 1-token floor: the clamp would raise the
+        // body to 1 and send a 9-token request above `max: 4`.
+        compose.synthetic_config = Some(config(4.0, 4.0));
+        let error = registry
+            .build_dataset(
+                Some("synthetic"),
+                &load,
+                &compose,
+                &TiktokenTokenizer::builtin(),
+            )
+            .await
+            .unwrap_err();
+        assert!(
+            error
+                .to_string()
+                .contains("no integer of at least 9 within bounds [4, 4]"),
+            "bounds below the prompt floor must be rejected: {error}"
         );
     }
 

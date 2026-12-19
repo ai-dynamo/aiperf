@@ -68,6 +68,12 @@ references are authoritative for native flags and keys.
 
 ## Endpoints and tokenizers
 
+- **Cache-bust markers.** RID targets give each session its own marker, so warmup
+  primes profiling only where a session's marker carries across the phase boundary
+  (`agentic_replay`, or `fixed_schedule` in both phases on the ordinary scheduled
+  path); sampled modes start profiling with new markers. `--cache-bust-media-uuids`
+  also suffixes media `uuid`s. See the native [Cache-Bust Targets](reference/cache-bust.md)
+  page. Affects the [Cache-Bust Targets](../reference/cache-bust.md) guide.
 - **Mooncake live tool calls.** Live assistant-response tool-call remapping supports
   the Chat endpoint only; other endpoints refuse the session before dispatch.
   Affects [Conversation Context Mode](../reference/conversation-context-mode.md).

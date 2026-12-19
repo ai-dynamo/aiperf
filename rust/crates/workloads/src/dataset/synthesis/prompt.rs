@@ -1255,19 +1255,46 @@ impl<'a> RandomPromptGenerator<'a> {
 
     fn repair_exact_text_tokens(
         &mut self,
-        mut candidate: Vec<u32>,
+        candidate: Vec<u32>,
         target_len: usize,
     ) -> Result<Vec<u32>> {
+        Ok(self.repair_exact_text(candidate, target_len)?.tokens)
+    }
+
+    /// Decode/re-encode `candidate` until the re-encoding is exactly
+    /// `target_len` tokens, as the oracle's `_decode_to_exact_len` (vLLM
+    /// `gen_prompt_decode_to_target_len`) does, and return the decoded text
+    /// that passed the length check with its encoding. The text is not
+    /// `decode(encode(text))`: a normalizing tokenizer (Qwen's NFC) would
+    /// change its bytes while keeping the count, and the oracle sends the
+    /// checked text. Only when the EOS guard rewrote the passing encoding is
+    /// the text re-decoded, so text and ids stay consistent.
+    fn repair_exact_text(
+        &mut self,
+        mut candidate: Vec<u32>,
+        target_len: usize,
+    ) -> Result<GeneratedPrompt> {
         if target_len == 0 {
-            return Ok(Vec::new());
+            return Ok(GeneratedPrompt {
+                text: String::new(),
+                tokens: Vec::new(),
+            });
         }
         self.replace_eos_in_place(&mut candidate);
         for _ in 0..RANDOM_TEXT_REPAIR_ATTEMPTS {
             let text = self.tokenizer.decode_lossy(&candidate)?;
             let mut encoded = self.tokenizer.encode(&text)?;
-            self.replace_eos_in_place(&mut encoded);
+            let eos_rewrites = self.replace_eos_in_place(&mut encoded);
             if encoded.len() == target_len {
-                return Ok(encoded);
+                let text = if eos_rewrites {
+                    self.tokenizer.decode(&encoded)?
+                } else {
+                    text
+                };
+                return Ok(GeneratedPrompt {
+                    text,
+                    tokens: encoded,
+                });
             }
             candidate = encoded;
             if candidate.len() > target_len {
@@ -1380,16 +1407,26 @@ impl<'a> RandomPromptGenerator<'a> {
         let indices = if let Some(stream) = &mut self.reference_stream {
             stream.draw_indices(pool_len, count)?
         } else {
-            let mut drawn = Vec::with_capacity(count);
-            for _ in 0..count {
-                drawn.push(
-                    self.rng
-                        .randrange_u64(0, pool_len as u64)
-                        .map_err(|error| DatasetError::Validation(error.to_string()))?
-                        as usize,
-                );
-            }
-            drawn
+            // Without a seeded plan the oracle tops up on the corpus stream's
+            // numpy side — `generator.integers(0, len(pool), size=count)` with
+            // `generator = self._corpus_rng` — the same side the live window
+            // offsets draw from (`sample_raw_tokens`), so the next request's
+            // offset continues after these draws. The MT side
+            // (`randrange`) would leave the numpy stream `count` draws behind.
+            let pool_len = i64::try_from(pool_len).map_err(|_| {
+                DatasetError::Validation("random prompt top-up pool is too large".into())
+            })?;
+            self.rng
+                .integers_batch(0, pool_len, count)
+                .into_iter()
+                .map(|index| {
+                    usize::try_from(index).map_err(|_| {
+                        DatasetError::Validation(format!(
+                            "random prompt top-up index {index} is outside the pool"
+                        ))
+                    })
+                })
+                .collect::<Result<Vec<_>>>()?
         };
         Ok(indices
             .into_iter()
@@ -1420,14 +1457,18 @@ impl<'a> RandomPromptGenerator<'a> {
             .collect())
     }
 
-    fn replace_eos_in_place(&self, tokens: &mut [u32]) {
+    /// Rewrite every EOS id to the replacement token; `true` when any changed.
+    fn replace_eos_in_place(&self, tokens: &mut [u32]) -> bool {
+        let mut rewrote = false;
         if let Some(eos) = self.eos_token_id {
             for token in tokens {
                 if *token == eos {
                     *token = self.replacement_token;
+                    rewrote = true;
                 }
             }
         }
+        rewrote
     }
 
     fn valid_token(&self, token: u32) -> u32 {
@@ -1505,6 +1546,18 @@ impl PromptGenerator for RandomPromptGenerator<'_> {
         hash_ids: &[i64],
         block_size: usize,
     ) -> Result<GeneratedPrompt> {
+        if hash_ids.is_empty() {
+            // Same draws as `build_token_ids` with no hash ids, but the text
+            // sent is the one the length check accepted (oracle
+            // `generate_prompt`), not a decode of its re-encoding.
+            if num_tokens == 0 {
+                return Err(DatasetError::Validation(
+                    "synthetic prompt length must be greater than zero".into(),
+                ));
+            }
+            let candidate = self.sample_raw_candidate(num_tokens, false)?;
+            return self.repair_exact_text(candidate, num_tokens);
+        }
         let tokens =
             self.build_token_ids(num_tokens, hash_ids, block_size, RandomGenerationMode::Text)?;
         Ok(GeneratedPrompt {
@@ -1550,11 +1603,7 @@ impl PromptGenerator for RandomPromptGenerator<'_> {
             .len()
             .checked_add(num_tokens)
             .ok_or_else(|| DatasetError::Validation("synthetic prompt length overflow".into()))?;
-        let tokens = self.repair_exact_text_tokens(candidate, target)?;
-        Ok(GeneratedPrompt {
-            text: self.tokenizer.decode(&tokens)?,
-            tokens,
-        })
+        self.repair_exact_text(candidate, target)
     }
 
     fn generate_token_ids_with_prefix(
@@ -3106,6 +3155,148 @@ mod tests {
                 .all(|token| *token == 4 || *token == 5),
             "non-seeded top-up tokens must come from the all-decodable pool, got {:?}",
             prompt.tokens
+        );
+    }
+
+    /// Normalizes on encode as Qwen's NFC does: id 0 decodes to OHM SIGN
+    /// (U+2126), which encodes to GREEK CAPITAL OMEGA (U+03A9, id 1), so
+    /// `decode(encode(text))` changes bytes but not the token count.
+    struct NormalizingTokenizer;
+
+    impl TextTokenizer for NormalizingTokenizer {
+        fn encode(&self, text: &str) -> TokenizerResult<Vec<u32>> {
+            text.chars()
+                .map(|character| match character {
+                    '\u{2126}' | '\u{03A9}' => Ok(1),
+                    'c'..='j' => Ok(u32::from(character) - u32::from('a')),
+                    other => Err(TokenizerError::Encode(format!(
+                        "unexpected fixture char {other:?}"
+                    ))),
+                })
+                .collect()
+        }
+
+        fn decode(&self, token_ids: &[u32]) -> TokenizerResult<String> {
+            token_ids
+                .iter()
+                .map(|token| match token {
+                    0 => Ok('\u{2126}'),
+                    1 => Ok('\u{03A9}'),
+                    2..=9 => Ok(char::from(b'a' + *token as u8)),
+                    other => Err(TokenizerError::Decode(format!(
+                        "unexpected fixture token {other}"
+                    ))),
+                })
+                .collect()
+        }
+
+        fn bos_token_id(&self) -> Option<u32> {
+            None
+        }
+
+        fn eos_token_id(&self) -> Option<u32> {
+            Some(9)
+        }
+
+        fn vocab_size(&self) -> Option<u32> {
+            Some(10)
+        }
+
+        fn allowed_random_token_ids(&self) -> Option<Arc<[u32]>> {
+            Some(Arc::from((0_u32..9).collect::<Vec<_>>()))
+        }
+
+        fn name(&self) -> &str {
+            "normalizing"
+        }
+    }
+
+    /// The oracle (and vLLM's `gen_prompt_decode_to_target_len`)
+    /// sends the decoded text whose re-encoding passed the length check, not
+    /// a decode of that re-encoding, so a normalizing tokenizer's prompt keeps
+    /// the un-normalized characters. Preseeded offset 0 makes the body ids
+    /// `[0, 1, 2, 3]` with no RNG involvement.
+    #[test]
+    fn random_text_prompt_sends_the_length_checked_text_not_its_normalization() {
+        let tokenizer = NormalizingTokenizer;
+        let fresh = || {
+            CorpusPromptGeneratorFactory::random_reference(
+                RandomCorpusStyle::Vllm,
+                Arc::from([0_usize, 0]),
+            )
+            .create(&tokenizer, RngRoot::new(Some(7)))
+            .unwrap()
+        };
+
+        let prompt = fresh().generate(4, &[], 1).unwrap();
+        assert_eq!(prompt.text, "\u{2126}\u{03A9}cd");
+        assert_eq!(prompt.tokens, [1, 1, 2, 3]);
+        assert_eq!(tokenizer.encode(&prompt.text).unwrap(), prompt.tokens);
+
+        // The prefixed path follows the same rule: prefix ids join the body
+        // at the token level and the checked text is sent.
+        let prefixed = fresh().generate_with_prefix(2, &[0, 2]).unwrap();
+        assert_eq!(prefixed.text, "\u{2126}c\u{2126}\u{03A9}");
+        assert_eq!(prefixed.tokens, [1, 2, 1, 1]);
+    }
+
+    /// Without a seeded plan the oracle tops up on the corpus
+    /// stream's numpy side (`_corpus_rng.integers(0, len(pool), size=k)`),
+    /// the same side the live window offset draws from, so the next request's
+    /// offset continues after the top-up. Replays the oracle sequence on an
+    /// independent generator derived the same way and requires the exact ids.
+    #[test]
+    fn non_seeded_repair_topup_draws_on_the_offset_numpy_stream() {
+        // Pin the Python-compatible backend: on the native backend the offset
+        // and top-up draws share one bounded-draw path, so only this stream
+        // tells them apart.
+        aiperf_core::rng::with_runtime_rng_backend(
+            aiperf_core::rng::RuntimeRngBackend::Python,
+            || {
+                let tokenizer = SparseTopupTokenizer;
+                let topup_pool = [4_u32, 5];
+                for seed in 0..16 {
+                    let mut generator =
+                        CorpusPromptGeneratorFactory::random_with_style(RandomCorpusStyle::Vllm)
+                            .create(&tokenizer, RngRoot::new(Some(seed)))
+                            .unwrap();
+                    let first = generator.generate(4, &[], 1).unwrap();
+                    let second = generator.generate(4, &[], 1).unwrap();
+
+                    let mut replica: ConfiguredRandomGenerator =
+                        RngRoot::new(Some(seed)).derive_generator(DATASET_PROMPT_CORPUS);
+                    let mut expected = Vec::new();
+                    for _ in 0..2 {
+                        // Window offset over the one-token style pool `[0]`.
+                        let _ = replica.integers(0, 1);
+                        let mut tokens = vec![0_u32; 4];
+                        loop {
+                            let text = tokenizer.decode(&tokens).unwrap();
+                            tokens = tokenizer.encode(&text).unwrap();
+                            if tokens.len() == 4 {
+                                break;
+                            }
+                            if tokens.len() > 4 {
+                                tokens.truncate(4);
+                            } else {
+                                let missing = 4 - tokens.len();
+                                tokens.extend(
+                                    replica
+                                        .integers_batch(0, topup_pool.len() as i64, missing)
+                                        .into_iter()
+                                        .map(|index| topup_pool[index as usize]),
+                                );
+                            }
+                        }
+                        expected.push(tokens);
+                    }
+                    assert_eq!(
+                        [first.tokens, second.tokens],
+                        [expected[0].clone(), expected[1].clone()],
+                        "seed {seed}: top-up must continue the offset (numpy) stream"
+                    );
+                }
+            },
         );
     }
 

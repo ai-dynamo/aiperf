@@ -6737,7 +6737,7 @@ df -h /""",
 
 def _hosted_disk_reclaim_is_allowed(job: str, step: dict) -> bool:
     matrix_jobs = {"build", "quick-platform-check"}
-    image_jobs = matrix_jobs | {"quick-smoke-tests"}
+    image_jobs = matrix_jobs | {"generated-docs", "quick-smoke-tests"}
     system_jobs = {
         "test-workspace",
         "test-cli-lib",
@@ -6747,7 +6747,7 @@ def _hosted_disk_reclaim_is_allowed(job: str, step: dict) -> bool:
     if job not in image_jobs | system_jobs:
         return False
     expected_guard = "runner.environment == 'github-hosted'"
-    if job in matrix_jobs:
+    if job in matrix_jobs | {"generated-docs"}:
         expected_guard = "runner.os == 'Linux' && " + expected_guard
     return (
         step.get("name") == "Reclaim Linux runner disk space"
@@ -6891,6 +6891,7 @@ def test_rust_fast_gate_member_steps_cannot_neuter_themselves() -> None:
     [
         "build",
         "quick-platform-check",
+        "generated-docs",
         "quick-smoke-tests",
         "test-workspace",
         "test-cli-lib",

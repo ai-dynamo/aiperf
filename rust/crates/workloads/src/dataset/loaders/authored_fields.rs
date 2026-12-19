@@ -30,18 +30,20 @@ pub(super) fn validate(rows: &[RawRow], format: &str) -> Result<()> {
                 reject_keys(
                     turn.ignored_fields.iter().map(String::as_str),
                     SINGLE_TURN_FIELDS,
+                    format,
                     &origin,
                 )?;
             } else {
-                check_object(&row.value, SINGLE_TURN_FIELDS, &origin)?;
+                check_object(&row.value, SINGLE_TURN_FIELDS, format, &origin)?;
             }
         } else if format == "multi_turn" {
-            check_object(&row.value, MULTI_TURN_FIELDS, &origin)?;
+            check_object(&row.value, MULTI_TURN_FIELDS, format, &origin)?;
             if let Some(turns) = row.value.get("turns").and_then(Value::as_array) {
                 for (index, turn) in turns.iter().enumerate() {
                     check_object(
                         turn,
                         SINGLE_TURN_FIELDS,
+                        format,
                         &AuthoredOrigin {
                             row: &row.origin,
                             turn: Some(index + 1),
@@ -50,15 +52,20 @@ pub(super) fn validate(rows: &[RawRow], format: &str) -> Result<()> {
                 }
             }
         } else if format == "random_pool" {
-            check_object(&row.value, POOL_FIELDS, &origin)?;
+            check_object(&row.value, POOL_FIELDS, format, &origin)?;
         }
     }
     Ok(())
 }
 
-fn check_object(value: &Value, allowed: &[&str], origin: &impl std::fmt::Display) -> Result<()> {
+fn check_object(
+    value: &Value,
+    allowed: &[&str],
+    format: &str,
+    origin: &impl std::fmt::Display,
+) -> Result<()> {
     if let Some(object) = value.as_object() {
-        reject_keys(object.keys().map(String::as_str), allowed, origin)?;
+        reject_keys(object.keys().map(String::as_str), allowed, format, origin)?;
     }
     Ok(())
 }
@@ -66,6 +73,7 @@ fn check_object(value: &Value, allowed: &[&str], origin: &impl std::fmt::Display
 fn reject_keys<'a>(
     keys: impl Iterator<Item = &'a str>,
     allowed: &[&str],
+    format: &str,
     origin: &impl std::fmt::Display,
 ) -> Result<()> {
     let mut unknown: Vec<_> = keys.filter(|key| !allowed.contains(key)).collect();
@@ -77,6 +85,8 @@ fn reject_keys<'a>(
         ""
     } else if allowed.contains(&"output_length") {
         " Use output_length for an output token cap."
+    } else if format == "multi_turn" {
+        " Use output_length on each turn, or --osl for a global output token cap."
     } else {
         " Use --osl for a global output token cap."
     };
@@ -106,6 +116,24 @@ impl std::fmt::Display for AuthoredOrigin<'_> {
             RowOrigin::Inline { index } => {
                 write!(formatter, "<inline>, record {}", index + 1)?;
             }
+            origin @ RowOrigin::JsonPointer {
+                path: Some(path),
+                pointer,
+            } => {
+                let record = if pointer.is_empty() {
+                    Some(1)
+                } else {
+                    pointer
+                        .strip_prefix('/')
+                        .and_then(|index| index.parse::<usize>().ok())
+                        .and_then(|index| index.checked_add(1))
+                };
+                if let Some(record) = record {
+                    write!(formatter, "{}, record {record}", path.display())?;
+                } else {
+                    write!(formatter, "{origin}")?;
+                }
+            }
             origin => write!(formatter, "{origin}")?,
         }
         if let Some(turn) = self.turn {
@@ -123,6 +151,33 @@ mod tests {
         MultiTurnDatasetLoader, RandomPoolDatasetLoader, SingleTurnDatasetLoader,
     };
     use serde_json::json;
+
+    #[test]
+    fn authored_origins_preserve_other_pointer_context() {
+        for row in [
+            RowOrigin::JsonPointer {
+                path: None,
+                pointer: "/queries/1".into(),
+            },
+            RowOrigin::JsonPointer {
+                path: None,
+                pointer: "hf://org/data#/1".into(),
+            },
+            RowOrigin::JsonPointer {
+                path: Some(std::sync::Arc::from(std::path::Path::new("rows.json"))),
+                pointer: "/1/nested".into(),
+            },
+        ] {
+            assert_eq!(
+                AuthoredOrigin {
+                    row: &row,
+                    turn: Some(2),
+                }
+                .to_string(),
+                format!("{row}, turn 2")
+            );
+        }
+    }
 
     #[tokio::test]
     async fn authored_fields_are_checked_by_direct_validation() {
@@ -160,7 +215,8 @@ mod tests {
             );
             if format == "multi_turn" && record.get("max_tokens").is_some() {
                 assert!(
-                    text.contains("--osl") && !text.contains("random_pool"),
+                    text.contains("Use output_length on each turn, or --osl")
+                        && !text.contains("random_pool"),
                     "{text}"
                 );
             }
@@ -173,6 +229,23 @@ mod tests {
                 assert!(text.contains("turn 1"), "{text}");
             }
         }
+    }
+
+    #[test]
+    fn outer_multi_turn_hint_uses_format_instead_of_field_list_contents() {
+        let allowed = ["turns", "session_id", "type", "future_metadata"];
+        let error = check_object(
+            &json!({"max_tokens": 5}),
+            &allowed,
+            "multi_turn",
+            &"<inline>, record 1",
+        )
+        .unwrap_err()
+        .to_string();
+        assert!(
+            error.contains("Use output_length on each turn, or --osl"),
+            "{error}"
+        );
     }
 
     #[tokio::test]

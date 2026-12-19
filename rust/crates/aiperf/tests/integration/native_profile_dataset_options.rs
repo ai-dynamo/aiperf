@@ -82,6 +82,97 @@ fn run_config_profile(config_path: &Path, artifact_dir: &Path, extra: &[&str]) -
     command.output().expect("spawn native profile")
 }
 
+#[test]
+fn authored_file_wrap_intent_survives_cli_and_yaml_lowering() {
+    let scratch = tempfile::tempdir().unwrap();
+    for format in ["single_turn", "multi_turn", "random_pool"] {
+        let path = scratch.path().join(format!("{format}.jsonl"));
+        let row = if format == "multi_turn" {
+            json!({"turns":[{"text":"wrap policy","output_length":1}]})
+        } else if format == "single_turn" {
+            json!({"text":"wrap policy","output_length":1})
+        } else {
+            json!({"text":"wrap policy"})
+        };
+        fs::write(&path, format!("{row}\n")).unwrap();
+        let config = scratch.path().join(format!("{format}.yaml"));
+        for wrap in [false, true] {
+            fs::write(
+                &config,
+                format!(
+                    "schemaVersion: '2.0'\nbenchmark:\n  model: mock-model\n  endpoint: {{type: chat, url: http://127.0.0.1:9}}\n  dataset:\n    type: file\n    path: {}\n    format: {format}\n    entries: 1\n    synthesis: {{allow_dataset_wrap: {wrap}}}\n  phases: {{type: concurrency, requests: 2, concurrency: 1}}\n",
+                    path.display()
+                ),
+            )
+            .unwrap();
+            for yaml in [false, true] {
+                let artifacts = tempfile::tempdir().unwrap();
+                let output = if yaml {
+                    run_config_profile(&config, artifacts.path(), &[])
+                } else {
+                    run_profile(
+                        artifacts.path(),
+                        &[
+                            "--input-file",
+                            path.to_str().unwrap(),
+                            "--custom-dataset-type",
+                            format,
+                            "--num-dataset-entries",
+                            "1",
+                            if wrap {
+                                "--allow-dataset-wrap"
+                            } else {
+                                "--no-allow-dataset-wrap"
+                            },
+                        ],
+                    )
+                };
+                let stdout = String::from_utf8_lossy(&output.stdout);
+                let stderr = String::from_utf8_lossy(&output.stderr);
+                let diagnostic = format!("stdout:\n{stdout}\nstderr:\n{stderr}");
+                assert_eq!(
+                    output.status.success(),
+                    wrap,
+                    "{format}, yaml={yaml}: {diagnostic}"
+                );
+                if wrap {
+                    let resolved = resolved_input(artifacts.path());
+                    assert_eq!(
+                        resolved["datasets"][0]["synthesis"]["allow_dataset_wrap"],
+                        true
+                    );
+                } else {
+                    assert!(
+                        diagnostic.contains("--no-allow-dataset-wrap")
+                            && diagnostic.contains(format)
+                            && diagnostic.contains("may be reused"),
+                        "{diagnostic}"
+                    );
+                    assert!(!artifacts.path().join("aiperf-v2.json").exists());
+                }
+            }
+        }
+        // A CLI override must replace an authored false rather than being
+        // silently ignored when --config selects the file dataset.
+        let text = fs::read_to_string(&config)
+            .unwrap()
+            .replace("allow_dataset_wrap: true", "allow_dataset_wrap: false");
+        fs::write(&config, text).unwrap();
+        let artifacts = tempfile::tempdir().unwrap();
+        let output = run_config_profile(&config, artifacts.path(), &["--allow-dataset-wrap"]);
+        assert!(
+            output.status.success(),
+            "{format}: stdout:\n{}\nstderr:\n{}",
+            String::from_utf8_lossy(&output.stdout),
+            String::from_utf8_lossy(&output.stderr)
+        );
+        assert_eq!(
+            resolved_input(artifacts.path())["datasets"][0]["synthesis"]["allow_dataset_wrap"],
+            true
+        );
+    }
+}
+
 /// Pin the public flag boundary on CLI-only, config-authored, and config
 /// replacement journeys. No file/public/HF source may silently discard seq-dist:
 /// every journey must fail without writing an artifact.

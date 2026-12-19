@@ -42,7 +42,7 @@
     "cast_precision_loss": 160
   },
   "aiperf-workloads": {
-    "cast_possible_truncation": 320,
+    "cast_possible_truncation": 319,
     "cast_sign_loss": 141,
     "cast_possible_wrap": 123,
     "cast_precision_loss": 350

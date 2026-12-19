@@ -35,6 +35,50 @@ async fn report_physical_file_line_after_blank_records() {
 }
 
 #[tokio::test]
+async fn report_one_based_whole_json_records_and_nested_turns() {
+    let directory = tempfile::tempdir().unwrap();
+    let registry = LoaderRegistry::with_core_formats().unwrap();
+    let tokenizer = TiktokenTokenizer::builtin();
+    for (format, valid, bad, suffix) in [
+        (
+            "single_turn",
+            json!({"text":"ok"}),
+            json!({"text":"bad", "max_tokens":5}),
+            "",
+        ),
+        (
+            "multi_turn",
+            json!({"turns":[{"text":"ok"}]}),
+            json!({"turns":[{"text":"ok"}, {"text":"bad", "max_tokens":5}]}),
+            ", turn 2",
+        ),
+    ] {
+        for (document, record) in [(bad.clone(), 1), (json!([valid, bad]), 2)] {
+            let path = directory.path().join(format!("{format}-{record}.json"));
+            std::fs::write(&path, serde_json::to_string_pretty(&document).unwrap()).unwrap();
+            for explicit in [None, Some(format)] {
+                let error = registry
+                    .build_dataset(
+                        explicit,
+                        &LoadConfig::new(DatasetSource::Path(path.clone())),
+                        &ComposeConfig::new("mock-model", RngRoot::new(Some(42))),
+                        &tokenizer,
+                    )
+                    .await
+                    .unwrap_err()
+                    .to_string();
+                assert!(
+                    error.contains(&format!(
+                        "{format}-{record}.json, record {record}{suffix}: unknown dataset row field(s): 'max_tokens'."
+                    )),
+                    "{explicit:?}: {error}"
+                );
+            }
+        }
+    }
+}
+
+#[tokio::test]
 async fn registry_rejects_single_turn_unknown_fields() {
     assert_registry_rejects(
         "single_turn",
@@ -118,6 +162,12 @@ async fn assert_registry_rejects(format: &str, mut bad: serde_json::Value, neste
                 "--osl"
             };
             assert!(error.contains(hint), "{error}");
+            if format == "multi_turn" && !nested {
+                assert!(
+                    error.contains("Use output_length on each turn, or --osl"),
+                    "{error}"
+                );
+            }
         }
     }
 }

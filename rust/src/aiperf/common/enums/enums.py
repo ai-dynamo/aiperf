@@ -9,9 +9,11 @@ from aiperf.common.enums.base_enums import CaseInsensitiveStrEnum
 class CacheBustTarget(CaseInsensitiveStrEnum):
     """Where (and how) to inject a per-conversation cache-bust marker.
 
-    Prefix variants diverge at token 0 of the prompt (most aggressive -- defeats
-    KV-cache prefix matching for the entire prompt). Suffix variants append
-    after existing content (preserves leading-prefix caching).
+    ``system_prefix`` inserts the marker at token 0 of the prompt (most aggressive --
+    defeats KV-cache prefix matching for the entire prompt); ``first_turn_prefix``
+    inserts it at the start of the first user message, after the system prompt,
+    which stays prefix-cacheable. Suffix variants append after existing content
+    (preserves leading-prefix caching).
     """
 
     NONE = "none"

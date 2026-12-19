@@ -548,11 +548,11 @@ fn results_download(argv: &[String]) -> anyhow::Result<i32> {
     }
     let output = output_dir;
     if from_pods {
-        let session = download_pod_results(&job_id, &namespace, &output, summary_only)?;
+        let (session, status) = download_pod_results(&job_id, &namespace, &output, summary_only)?;
         if shutdown {
             session.shutdown()?;
         }
-        return Ok(0);
+        return Ok(status);
     }
     if shutdown {
         return Err(aiperf_core::terminal::output::usage_error(
@@ -654,9 +654,13 @@ fn download_sweep_results(
         anyhow::ensure!(!entries.is_empty(), "no sweep aggregate files found");
         let mut complete = true;
         let mut downloaded = 0;
+        let mut listing = ListingCollection::default();
         for entry in entries {
-            if entry["name"].as_str().is_some_and(is_hidden_listed_name) {
-                note_hidden_listed_name_skipped();
+            if entry["name"]
+                .as_str()
+                .is_some_and(|name| listing.skips_hidden(name))
+            {
+                complete = false;
                 continue;
             }
             if entry["name"]
@@ -778,7 +782,7 @@ fn download_sweep_results(
                 &epoch,
                 operator_namespace,
             )?;
-            download_retained_files(
+            let status = download_retained_files(
                 child_namespace,
                 child_name,
                 &epoch,
@@ -790,6 +794,10 @@ fn download_sweep_results(
                 operator_namespace,
                 files,
             )?;
+            anyhow::ensure!(
+                status == 0,
+                "child results are incomplete: listed hidden artifacts were not downloaded"
+            );
             Ok(())
         })();
         if let Err(error) = result {
@@ -887,6 +895,7 @@ fn download_retained_files(
     );
     let mut console = None;
     let mut downloaded = 0_usize;
+    let mut listing = ListingCollection::default();
     for entry in entries {
         let name = entry["name"]
             .as_str()
@@ -894,8 +903,7 @@ fn download_retained_files(
         if options.summary_only && !selection.keeps(name) {
             continue;
         }
-        if is_hidden_listed_name(name) {
-            note_hidden_listed_name_skipped();
+        if listing.skips_hidden(name) {
             continue;
         }
         let Some(destination) = destinations.admit_listed(name)? else {
@@ -923,7 +931,7 @@ fn download_retained_files(
     if options.show_summary {
         display_results_summary(output, console.as_deref());
     }
-    Ok(0)
+    Ok(listing.status())
 }
 
 fn download_pod_results(
@@ -931,7 +939,7 @@ fn download_pod_results(
     namespace: &str,
     output: &std::path::Path,
     summary_only: bool,
-) -> anyhow::Result<aiperf_kube::client::pod_results::Session> {
+) -> anyhow::Result<(aiperf_kube::client::pod_results::Session, i32)> {
     let session = aiperf_kube::client::pod_results::Session::open(job_id, Some(namespace))?;
     download_pinned_pod_results(session, output, summary_only)
 }
@@ -940,7 +948,7 @@ fn download_pinned_pod_results(
     session: aiperf_kube::client::pod_results::Session,
     output: &std::path::Path,
     summary_only: bool,
-) -> anyhow::Result<aiperf_kube::client::pod_results::Session> {
+) -> anyhow::Result<(aiperf_kube::client::pod_results::Session, i32)> {
     std::fs::create_dir_all(output)
         .with_context(|| format!("create results output directory {}", output.display()))?;
     let listing = session.files()?;
@@ -951,12 +959,12 @@ fn download_pinned_pod_results(
     );
     let mut console = None;
     let mut downloaded = 0_usize;
+    let mut collection = ListingCollection::default();
     for entry in listing.files {
         if summary_only && !selection.keeps(&entry.name) {
             continue;
         }
-        if is_hidden_listed_name(&entry.name) {
-            note_hidden_listed_name_skipped();
+        if collection.skips_hidden(&entry.name) {
             continue;
         }
         let Some(destination) = destinations.admit_listed(&entry.name)? else {
@@ -974,7 +982,7 @@ fn download_pinned_pod_results(
         "no result artifacts matched the requested download"
     );
     display_results_summary(output, console.as_deref());
-    Ok(session)
+    Ok((session, collection.status()))
 }
 
 /// Match the oracle's latest/historical defaults without overwriting a latest
@@ -1159,12 +1167,34 @@ fn is_hidden_listed_name(name: &str) -> bool {
         && name.split('/').any(|component| component.starts_with('.'))
 }
 
-/// Tell the operator that a listed hidden artifact was not downloaded. The
-/// name is remote data, so the notice is fixed text.
-fn note_hidden_listed_name_skipped() {
-    let _ = aiperf_core::terminal::output::emit_err(
-        "Skipping a listed hidden artifact; the CLI does not write dot-prefixed paths\n",
-    );
+/// Tracks whether one results listing had artifacts the CLI declined to write.
+///
+/// A skipped hidden artifact is a listed result that was not collected, so the
+/// collection is incomplete and must not exit 0 even when every other download
+/// succeeds.
+#[derive(Default)]
+struct ListingCollection {
+    skipped_hidden: bool,
+}
+
+impl ListingCollection {
+    /// Whether `name` is a listed hidden artifact to skip. Records the skip and
+    /// tells the operator; the name is remote data, so the notice is fixed text.
+    fn skips_hidden(&mut self, name: &str) -> bool {
+        if !is_hidden_listed_name(name) {
+            return false;
+        }
+        self.skipped_hidden = true;
+        let _ = aiperf_core::terminal::output::emit_err(
+            "Skipping a listed hidden artifact; the CLI does not write dot-prefixed paths, so the collection is incomplete\n",
+        );
+        true
+    }
+
+    /// Exit status of the collection: nonzero when anything was skipped.
+    fn status(&self) -> i32 {
+        i32::from(self.skipped_hidden)
+    }
 }
 
 fn is_safe_result_name(name: &str) -> bool {
@@ -7809,9 +7839,9 @@ fn finish_direct_profile(job_id: &str, namespace: &str) -> anyhow::Result<i32> {
         .context("terminal direct progress has no pinned controller")?;
     let output = results_output_dir(None, namespace, job_id, None)?;
     collection_or_detach((|| {
-        let session = download_pinned_pod_results(session, &output, false)?;
+        let (session, status) = download_pinned_pod_results(session, &output, false)?;
         session.shutdown()?;
-        Ok(completion_exit(attached.outcome))
+        Ok(completion_exit(attached.outcome).max(status))
     })())
 }
 
@@ -7853,7 +7883,7 @@ fn finish_operator_profile(
             &epoch,
             operator_namespace,
         )?;
-        download_retained_files(
+        let status = download_retained_files(
             namespace,
             &completion.job_id,
             &epoch,
@@ -7865,7 +7895,7 @@ fn finish_operator_profile(
             operator_namespace,
             files,
         )?;
-        Ok(completion_exit(completion.outcome))
+        Ok(completion_exit(completion.outcome).max(status))
     })())
 }
 
@@ -13629,6 +13659,39 @@ multiRun:
         let root = tempfile::tempdir().unwrap();
         let admitted = super::safe_result_destination(root.path(), "dir/NUL.json");
         assert_eq!(admitted.is_err(), cfg!(windows));
+    }
+
+    /// Mirrors the retained, pod and sweep loops: a listing of `metrics.json`
+    /// and `.named.json` downloads the first, never writes the hidden path, and
+    /// reports an incomplete collection.
+    #[test]
+    fn skipped_hidden_artifact_makes_the_collection_incomplete() {
+        for (names, expected_status) in [
+            (vec!["metrics.json", ".named.json"], 1),
+            (vec![".named.json", "metrics.json"], 1),
+            (vec!["nested/.named.json", "metrics.json"], 1),
+            (vec!["metrics.json", "other.json"], 0),
+        ] {
+            let root = tempfile::tempdir().unwrap();
+            let destinations = super::ResultDestinations::new(root.path());
+            let mut listing = super::ListingCollection::default();
+            let mut downloaded = Vec::new();
+            for name in &names {
+                if listing.skips_hidden(name) {
+                    continue;
+                }
+                let destination = destinations.admit_listed(name).unwrap().unwrap();
+                super::publish_result_file(&destination, b"bytes").unwrap();
+                downloaded.push(*name);
+            }
+            assert_eq!(listing.status(), expected_status, "{names:?}");
+            assert!(downloaded.contains(&"metrics.json"), "{names:?}");
+            assert!(!root.path().join(".named.json").exists(), "{names:?}");
+            assert!(
+                !root.path().join("nested/.named.json").exists(),
+                "{names:?}"
+            );
+        }
     }
 
     #[test]

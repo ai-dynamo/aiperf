@@ -354,7 +354,7 @@ Profile an inference endpoint: generate load, measure latency and throughput, an
           [aliases: --num-sessions, --conversation-num]
 
       [1m--synthetic-input-tokens-mean[0m <SYNTHETIC_INPUT_TOKENS_MEAN>
-          Mean number of tokens for synthetically generated input prompts. Pass a comma-separated list (e.g. --isl 128,512,2048) to sweep over multiple input lengths; the list becomes a sweep on datasets.main.prompts.isl.mean
+          Mean number of tokens for synthetically generated input prompts. The value counts the special tokens the `--tokenizer` adds (e.g. BOS) and any prompt-budget overhead (chat-template wrapping under `--apply-chat-template`, cache-bust markers), so prompt text is generated around this value minus both. The server sees this length only when it uses the same tokenizer and adds nothing outside the budget (a chat endpoint wraps messages in its own template unless `--apply-chat-template` budgets that wrapping). `--seq-dist` pairs skip the special-token subtraction but still lose the overhead. Pass a comma-separated list (e.g. --isl 128,512,2048) to sweep over multiple input lengths; the list becomes a sweep on datasets.main.prompts.isl.mean
 
           [aliases: --prompt-input-tokens-mean, --isl]
 

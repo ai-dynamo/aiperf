@@ -1380,6 +1380,17 @@ async fn failure_cleanup_distributed_workers(
             errors.push(format!("cleanup controller exit: {error:#}"));
         }
     }
+    // Confirm controller exit before signaling its workers: until it exits,
+    // the controller can reap them and consume the exact wait statuses below.
+    let mut controller_status = None;
+    if let Some(engine) = controller.as_ref()
+        && !engine.gone().unwrap_or(false)
+    {
+        match reap_adopted(engine).await {
+            Ok(status) => controller_status = Some(status),
+            Err(error) => errors.push(format!("cleanup controller reap: {error:#}")),
+        }
+    }
     let mut signaled = BTreeSet::new();
     for worker in workers.iter() {
         match worker.target.alive() {
@@ -1399,8 +1410,8 @@ async fn failure_cleanup_distributed_workers(
             )),
         }
     }
-    // The controller signal may have moved more workers to this subreaper.
-    // Rescan before any exact wait so those workers are signaled too.
+    // The controller exit may have moved more workers to this subreaper.
+    // Rescan before exact worker waits so those workers are signaled too.
     merge_worker_discovery(
         workers,
         worker_group_children(std::process::id(), image),
@@ -1427,15 +1438,6 @@ async fn failure_cleanup_distributed_workers(
                 "cleanup worker-group {} liveness: {error:#}",
                 worker.id
             )),
-        }
-    }
-    let mut controller_status = None;
-    if let Some(engine) = controller.as_ref()
-        && !engine.gone().unwrap_or(false)
-    {
-        match reap_adopted(engine).await {
-            Ok(status) => controller_status = Some(status),
-            Err(error) => errors.push(format!("cleanup controller reap: {error:#}")),
         }
     }
     let mut worker_statuses = Vec::new();

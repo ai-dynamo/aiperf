@@ -396,6 +396,8 @@ navigation:
       path: rust/reference/cli-exit-codes.md
     - page: HTTP API Endpoints
       path: rust/reference/api-endpoints.md
+    - page: Cache-Bust Targets
+      path: rust/reference/cache-bust.md
     - page: Load Generator Options Reference
       path: rust/benchmark-modes/timing-modes-reference.md
     - page: Random Number Generation and Reproducibility

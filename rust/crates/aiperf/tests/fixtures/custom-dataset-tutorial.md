@@ -33,10 +33,13 @@ token limit. For `random_pool`, use `--osl` for a global output token cap;
 `output_length` is not a supported pool-row field. Request-body extensions belong
 inside `extra` on a single-turn row or nested multi-turn turn.
 
-These three formats do not support disabling reuse with
-`--no-allow-dataset-wrap` (`synthesis.allow_dataset_wrap: false`). The combination
-is rejected before requests are sent, even when the requested count fits the
-file. Remove the flag or choose a trace replay format that supports it.
+These three formats can reuse conversations by default. Explicit
+`--allow-dataset-wrap` (`synthesis.allow_dataset_wrap: true`) preserves that
+behavior. Disabling reuse with `--no-allow-dataset-wrap`
+(`synthesis.allow_dataset_wrap: false`) is rejected before requests are sent,
+even when the requested count fits the file. Remove the false setting or choose
+a trace replay format that supports disabling reuse. Other trace-synthesis
+transformations remain unsupported for these formats.
 
 ## Overview
 
@@ -53,7 +56,7 @@ AIPerf supports these custom dataset types for benchmarking with your own data:
 - Client-side batching
 - Automatic media handling: local files are converted to base64 format, while remote URLs are sent directly to the API
 
-Trace replay requests are text-only, so client-side batching and media handling do not apply. See [Trace Replay](../../../docs/benchmark-modes/trace-replay.md) and [Baseten Trace Replay](../../../docs/tutorials/baseten-trace.md).
+Trace replay requests are text-only, so client-side batching and media handling do not apply. See [Trace Replay](../../../../../docs/benchmark-modes/trace-replay.md) and [Baseten Trace Replay](../../../../../docs/tutorials/baseten-trace.md).
 
 ---
 
@@ -188,7 +191,7 @@ benchmark:
     requests: 100
 ```
 
-See [Inline Datasets](../../../docs/tutorials/inline-datasets.md) for the full feature reference.
+See [Inline Datasets](../../../../../docs/tutorials/inline-datasets.md) for the full feature reference.
 
 ### Per-Request Output Length
 
@@ -634,5 +637,5 @@ benchmark:
 
 ## Related
 
-- [Multi-Turn Conversations](../../../docs/tutorials/multi-turn.md) - Multi-turn conversation benchmarking
-- [Conversation Context Mode](../../../docs/reference/conversation-context-mode.md) - How conversation history accumulates in multi-turn
+- [Multi-Turn Conversations](../../../../../docs/tutorials/multi-turn.md) - Multi-turn conversation benchmarking
+- [Conversation Context Mode](../../../../../docs/reference/conversation-context-mode.md) - How conversation history accumulates in multi-turn

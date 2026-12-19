@@ -354,12 +354,15 @@ fn warn_ignored_baseten_only_replay_options(load: &LoadConfig, selected_format: 
     );
 }
 
-/// Whether the only non-default synthesis member is the replay-only think-time
-/// selector. A linear single-turn file has no such timeline to transform, so
-/// this one option must not fabricate an otherwise unsupported synthesis block.
-fn is_think_time_only_linear_noop(format: &str, spec: &TraceSynthesisSpec) -> bool {
-    format == "single_turn"
-        && spec.use_think_time_only
+/// Accept existing authored-file reuse and the single-turn think-time no-op
+/// without admitting trace transformations that these loaders cannot apply.
+fn is_authored_synthesis_noop(format: &str, spec: &TraceSynthesisSpec) -> bool {
+    let wrap_only = matches!(format, "single_turn" | "multi_turn" | "random_pool")
+        && spec.allow_dataset_wrap == Some(true)
+        && (!spec.use_think_time_only || format == "single_turn");
+    let think_time_only =
+        format == "single_turn" && spec.use_think_time_only && spec.allow_dataset_wrap.is_none();
+    (wrap_only || think_time_only)
         && spec.corpus.is_none()
         && spec.speedup_ratio == 1.0
         && spec.prefix_len_multiplier == 1.0
@@ -369,7 +372,6 @@ fn is_think_time_only_linear_noop(format: &str, spec: &TraceSynthesisSpec) -> bo
         && spec.max_isl.is_none()
         && spec.max_osl.is_none()
         && spec.max_context_length.is_none()
-        && spec.allow_dataset_wrap.is_none()
         && spec.idle_gap_cap_seconds.is_none()
         && spec
             .trajectory_start_min_ratio
@@ -602,7 +604,7 @@ pub async fn build_file_dataset_with_format(
                             | "sagemaker_data_capture"
                     );
             ensure!(
-                supports_synthesis || is_think_time_only_linear_noop(&selected.name, synthesis),
+                supports_synthesis || is_authored_synthesis_noop(&selected.name, synthesis),
                 "trace synthesis is not supported by file format {:?}",
                 selected.name
             );
@@ -633,7 +635,7 @@ pub async fn build_file_dataset_with_format(
                 native_synthesis.validate()?;
                 compose.max_output_tokens = synthesis.max_osl;
                 compose.trace_synthesis = Some(native_synthesis);
-            } else {
+            } else if synthesis.use_think_time_only {
                 tracing::warn!(
                     format = selected.name,
                     "use_think_time_only has no effect on a linear single-turn dataset"
@@ -1449,16 +1451,60 @@ mod tests {
             "use_think_time_only": true
         }))
         .expect("think-time-only synthesis");
-        assert!(is_think_time_only_linear_noop("single_turn", &spec));
-        assert!(!is_think_time_only_linear_noop("multi_turn", &spec));
-        assert!(!is_think_time_only_linear_noop("random_pool", &spec));
+        assert!(is_authored_synthesis_noop("single_turn", &spec));
+        assert!(!is_authored_synthesis_noop("multi_turn", &spec));
+        assert!(!is_authored_synthesis_noop("random_pool", &spec));
+
+        let mut with_wrap = spec.clone();
+        with_wrap.allow_dataset_wrap = Some(true);
+        assert!(is_authored_synthesis_noop("single_turn", &with_wrap));
+        assert!(!is_authored_synthesis_noop("multi_turn", &with_wrap));
 
         let mut with_real_synthesis = spec;
         with_real_synthesis.max_isl = Some(1);
-        assert!(!is_think_time_only_linear_noop(
+        assert!(!is_authored_synthesis_noop(
             "single_turn",
             &with_real_synthesis
         ));
+    }
+
+    #[test]
+    fn authored_wrap_noop_rejects_each_non_neutral_synthesis_setting() {
+        let neutral = json!({
+            "speedup_ratio": 1.0, "prefix_len_multiplier": 1.0,
+            "prefix_root_multiplier": 1, "prompt_len_multiplier": 1.0,
+            "output_len_multiplier": 1.0, "allow_dataset_wrap": true
+        });
+        for format in ["single_turn", "multi_turn", "random_pool"] {
+            let spec = serde_json::from_value(neutral.clone()).unwrap();
+            assert!(is_authored_synthesis_noop(format, &spec));
+            for (key, value) in [
+                ("corpus", json!("other")),
+                ("speedup_ratio", json!(2.0)),
+                ("prefix_len_multiplier", json!(2.0)),
+                ("prefix_root_multiplier", json!(2)),
+                ("prompt_len_multiplier", json!(2.0)),
+                ("output_len_multiplier", json!(2.0)),
+                ("max_isl", json!(1)),
+                ("max_osl", json!(1)),
+                ("max_context_length", json!(1)),
+                ("idle_gap_cap_seconds", json!(1.0)),
+                ("trajectory_start_max_ratio", json!(0.5)),
+                ("t_star_random_seed", json!(1)),
+                ("dataset_sampling_strategy", json!("random")),
+                ("cache_bust_target", json!("none")),
+            ] {
+                let mut changed = neutral.clone();
+                changed[key] = value;
+                let spec = serde_json::from_value(changed).unwrap();
+                assert!(
+                    !is_authored_synthesis_noop(format, &spec),
+                    "{format}: {key}"
+                );
+            }
+        }
+        let spec = serde_json::from_value(neutral).unwrap();
+        assert!(!is_authored_synthesis_noop("raw_payload", &spec));
     }
 
     /// Catalog cap derivation is the producer-side dispatch boundary: default
@@ -2724,58 +2770,76 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn authored_file_no_wrap_names_the_unsupported_policy() {
+    async fn authored_file_wrap_policy_preserves_reuse_and_synthesis_refusals() {
         for format in ["single_turn", "multi_turn", "random_pool"] {
-            let record = if format == "multi_turn" {
-                json!({"turns":[{"text":"hello"}]})
-            } else {
-                json!({"text":"hello"})
-            };
-            let spec: FileDatasetSpec = serde_json::from_value(json!({
-                "format":format, "records":[record], "synthesis":{
-                    "speedup_ratio":1.0, "prefix_len_multiplier":1.0,
-                    "prefix_root_multiplier":1, "prompt_len_multiplier":1.0,
-                    "output_len_multiplier":1.0, "allow_dataset_wrap":false
+            for explicit_format in [false, true] {
+                for (wrap, multiplier, refusal) in [
+                    (None, 1.0, None),
+                    (Some(true), 1.0, None),
+                    (Some(false), 1.0, Some("--no-allow-dataset-wrap")),
+                    (Some(true), 2.0, Some("trace synthesis is not supported")),
+                ] {
+                    let record = if format == "multi_turn" {
+                        json!({"type":format,"turns":[{"text":"hello"}]})
+                    } else {
+                        json!({"type":format,"text":"hello"})
+                    };
+                    let mut authored = json!({"records":[record],"entries":1});
+                    if explicit_format {
+                        authored["format"] = json!(format);
+                    }
+                    if let Some(wrap) = wrap {
+                        authored["synthesis"] = json!({
+                            "speedup_ratio":1.0, "prefix_len_multiplier":1.0,
+                            "prefix_root_multiplier":1, "prompt_len_multiplier":multiplier,
+                            "output_len_multiplier":1.0, "allow_dataset_wrap":wrap
+                        });
+                    }
+                    let spec: FileDatasetSpec = serde_json::from_value(authored).unwrap();
+                    let registry = builtin_dataset_formats();
+                    let models: ModelsSpec = serde_json::from_value(json!({
+                        "strategy":"round_robin", "items":[{"name":"test-model"}]
+                    }))
+                    .unwrap();
+                    let tokenizer = TiktokenTokenizer::builtin();
+                    let result = build_file_dataset_with_format(
+                        &spec,
+                        FileDatasetBuildContext {
+                            dataset_formats: &registry,
+                            models: &models,
+                            run_rng_root: RngRoot::new(Some(1)),
+                            tokenizer: &tokenizer,
+                            trace_prompt_storage: Arc::new(
+                                crate::dataset::loaders::compose::MaterializedTracePromptStorage,
+                            ),
+                            inline_message_lowerer: None,
+                            requires_raw_token_ids: false,
+                            requires_inline_media: false,
+                            token_context_policy: aiperf_core::endpoints::TokenContextPolicy::None,
+                            endpoint_extra: None,
+                            consumes_system_message: false,
+                            trace_window: Default::default(),
+                            load_timing: None,
+                            media_resolver: None,
+                        },
+                    )
+                    .await;
+                    if let Some(refusal) = refusal {
+                        let error = match result {
+                            Ok(_) => panic!("unsupported synthesis must fail"),
+                            Err(error) => format!("{error:#}"),
+                        };
+                        assert!(error.contains(refusal) && error.contains(format), "{error}");
+                        if wrap == Some(false) {
+                            assert!(error.contains("may be reused"), "{error}");
+                        }
+                    } else {
+                        let (dataset, selected) = result.unwrap();
+                        assert_eq!(selected, format);
+                        assert_eq!(dataset.conversations().len(), 1);
+                    }
                 }
-            }))
-            .unwrap();
-            let registry = builtin_dataset_formats();
-            let models: ModelsSpec = serde_json::from_value(json!({
-                "strategy":"round_robin", "items":[{"name":"test-model"}]
-            }))
-            .unwrap();
-            let tokenizer = TiktokenTokenizer::builtin();
-            let result = build_file_dataset_with_format(
-                &spec,
-                FileDatasetBuildContext {
-                    dataset_formats: &registry,
-                    models: &models,
-                    run_rng_root: RngRoot::new(Some(1)),
-                    tokenizer: &tokenizer,
-                    trace_prompt_storage: Arc::new(
-                        crate::dataset::loaders::compose::MaterializedTracePromptStorage,
-                    ),
-                    inline_message_lowerer: None,
-                    requires_raw_token_ids: false,
-                    requires_inline_media: false,
-                    token_context_policy: aiperf_core::endpoints::TokenContextPolicy::None,
-                    endpoint_extra: None,
-                    consumes_system_message: false,
-                    trace_window: Default::default(),
-                    load_timing: None,
-                    media_resolver: None,
-                },
-            )
-            .await;
-            let error = match result {
-                Ok(_) => panic!("unsupported no-wrap must fail"),
-                Err(error) => format!("{error:#}"),
-            };
-            assert!(error.contains("--no-allow-dataset-wrap"), "{error}");
-            assert!(
-                error.contains("not supported") && error.contains("may be reused"),
-                "{error}"
-            );
+            }
         }
     }
 }

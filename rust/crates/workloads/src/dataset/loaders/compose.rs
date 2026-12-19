@@ -832,6 +832,14 @@ impl TurnFinalizer<'_> {
                     .max_tokens_rng
                     .sample_positive_normal_integer(mean as f64, distribution.stddev_int() as f64)
                     .map_err(|error| DatasetError::Validation(error.to_string()))?;
+                // Inclusive `min:`/`max:` applied after the oracle draw, so the
+                // stream (and every in-range value) is unchanged; at least one
+                // output token, so bounds admitting none are rejected.
+                let sampled = distribution
+                    .clamp_drawn_int(sampled, 0, 1)
+                    .map_err(|error| {
+                        DatasetError::Validation(format!("output sequence length: {error}"))
+                    })?;
                 turn.max_tokens = Some(u32::try_from(sampled).map_err(|_| {
                     DatasetError::Validation(format!("sampled output length {sampled} exceeds u32"))
                 })?);

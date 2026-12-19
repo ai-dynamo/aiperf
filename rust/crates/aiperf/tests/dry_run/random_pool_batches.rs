@@ -129,7 +129,7 @@ fn positional_pool_rows_and_groups_are_refused() {
 
 #[test]
 fn documented_multimodal_pool_contains_images() {
-    let documentation = include_str!("../../../../docs/tutorials/custom-dataset.md");
+    let documentation = include_str!("../fixtures/custom-dataset-tutorial.md");
     let marker = "cat > multimodal_pool.jsonl << 'EOF'\n";
     let fixture = documentation
         .split_once(marker)

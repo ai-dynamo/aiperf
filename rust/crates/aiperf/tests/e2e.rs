@@ -89,6 +89,7 @@ mod e2e {
     mod test_all_requests_failed;
     mod test_api_key_redaction;
     mod test_audio_transcription_endpoint;
+    mod test_authored_dataset_wrap;
     mod test_bailian_trace;
     mod test_binary_payload_export;
     mod test_burst_gpt_trace;

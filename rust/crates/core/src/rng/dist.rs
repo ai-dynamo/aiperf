@@ -426,6 +426,58 @@ impl SamplingDistribution {
         DistributionSampler::<RustRandomGenerator>::expected_value(self)
     }
 
+    /// The validated inclusive `(min, max)` bounds set by [`Self::with_bounds`].
+    const fn bounds(&self) -> (Option<f64>, Option<f64>) {
+        match self {
+            Self::Fixed(d) => (d.min, d.max),
+            Self::Normal(d) => (d.min, d.max),
+            Self::LogNormal(d) => (d.min, d.max),
+            Self::Multimodal(d) => (d.min, d.max),
+            Self::Empirical(d) => (d.min, d.max),
+        }
+    }
+
+    /// Clamp an integer drawn outside [`Self::sample_int`] (the oracle's
+    /// `sample_positive_normal_integer` length draws) to the inclusive integer
+    /// bounds `[ceil(min), floor(max)]`. `shift` re-expresses the value in the
+    /// bounds' units first (a length drawn after subtracting server special
+    /// tokens is clamped as the authored length, then shifted back). `floor`
+    /// is the least legal drawn value (1 for a count, 0 for a delay, the
+    /// prompt floor for an ISL body), so the bounds are intersected with the
+    /// authored range `[floor + shift, i64::MAX]` and the result is never
+    /// raised above `max` afterwards. A wide bound outside that range is
+    /// nonbinding. Clamping after the draw consumes no randomness, so
+    /// in-range and unbounded draws are unchanged.
+    ///
+    /// # Errors
+    ///
+    /// [`RngError::NoDrawableIntegerInBounds`] when that intersection is
+    /// empty, whatever the drawn value: bounds with no integer
+    /// (`min: 2.2, max: 2.8`), a `max` below `floor + shift`, or a `min`
+    /// beyond `i64::MAX`.
+    pub fn clamp_drawn_int(&self, value: i64, shift: i64, floor: i64) -> Result<i64> {
+        let (min, max) = self.bounds();
+        let least = floor.saturating_add(shift);
+        let infeasible = || RngError::NoDrawableIntegerInBounds {
+            least,
+            lower: min.unwrap_or(f64::NEG_INFINITY),
+            upper: max.unwrap_or(f64::INFINITY),
+        };
+        let (lower, upper) = integer_range(
+            min.unwrap_or(f64::NEG_INFINITY),
+            max.unwrap_or(f64::INFINITY),
+        )
+        .ok_or_else(infeasible)?;
+        let lower = lower.max(least);
+        if lower > upper {
+            return Err(infeasible());
+        }
+        Ok(value
+            .saturating_add(shift)
+            .clamp(lower, upper)
+            .saturating_sub(shift))
+    }
+
     /// Integer stddev, matching Python's `_stddev_int` helper: only a `Normal` distribution
     /// carries a stddev at all — every other variant (`Fixed`, `LogNormal`, `Multimodal`,
     /// `Empirical`) reports 0, forcing the deterministic `round(mean)` branch of
@@ -439,6 +491,32 @@ impl SamplingDistribution {
     }
 }
 
+/// `2^63`, the first value past `i64::MAX`; exactly representable as `f64`.
+const I64_UPPER_EXCLUSIVE_AS_F64: f64 = 9_223_372_036_854_775_808.0;
+/// `-2^63`, `i64::MIN`; exactly representable as `f64`.
+const I64_MIN_AS_F64: f64 = -9_223_372_036_854_775_808.0;
+
+/// The integers in `[ceil(lower), floor(upper)]` intersected with the `i64`
+/// domain, or `None` when that intersection is empty. Bounds rounded inward
+/// first, so a range with no integer (`[2.2, 2.8]`) is empty; a bound past
+/// either end of the domain is nonbinding rather than saturating.
+fn integer_range(lower: f64, upper: f64) -> Option<(i64, i64)> {
+    let lower = lower.ceil().max(I64_MIN_AS_F64);
+    let upper = upper.floor();
+    if lower >= I64_UPPER_EXCLUSIVE_AS_F64 || lower > upper {
+        return None;
+    }
+    // Both checks above prove `lower` is in `[-2^63, 2^63)`, so it converts
+    // exactly; an `upper` at or past `2^63` spans the rest of the domain.
+    let lower = lower as i64;
+    let upper = if upper >= I64_UPPER_EXCLUSIVE_AS_F64 {
+        i64::MAX
+    } else {
+        upper as i64
+    };
+    Some((lower, upper))
+}
+
 /// Positive-integer draw shared by every bounded distribution's `sample_int`:
 /// the ceiled sample is clamped to the feasible integer range `[max(1,
 /// ceil(min)), floor(max)]`, so `fixed(3.2)` with `max(3.8)` yields 3. An
@@ -448,26 +526,16 @@ fn bounded_sample_int(
     max: Option<f64>,
     sample: impl FnOnce() -> Result<f64>,
 ) -> Result<i64> {
-    const I64_UPPER_EXCLUSIVE_AS_F64: f64 = 9_223_372_036_854_775_808.0;
     validate_bounds(min, max)?;
     // Intersect with the positive i64 output domain before converting bounds:
     // a very negative minimum or very large maximum need not constrain a draw.
-    let minimum = min.unwrap_or(1.0).ceil().max(1.0);
-    let maximum = max.unwrap_or(I64_UPPER_EXCLUSIVE_AS_F64).floor();
-    if minimum >= I64_UPPER_EXCLUSIVE_AS_F64 || minimum > maximum {
-        return Err(RngError::NoIntegerInBounds {
-            lower: min.unwrap_or(1.0),
-            upper: max.unwrap_or(I64_UPPER_EXCLUSIVE_AS_F64),
-        });
-    }
-    // Feasibility proves minimum is representable; a nonbinding maximum spans
-    // the whole output domain. Do not saturate an overflowing sampled value.
-    let minimum = minimum as i64;
-    let maximum = if maximum >= I64_UPPER_EXCLUSIVE_AS_F64 {
-        i64::MAX
-    } else {
-        maximum as i64
-    };
+    let (minimum, maximum) =
+        integer_range(min.unwrap_or(1.0).max(1.0), max.unwrap_or(f64::INFINITY)).ok_or(
+            RngError::NoIntegerInBounds {
+                lower: min.unwrap_or(1.0),
+                upper: max.unwrap_or(I64_UPPER_EXCLUSIVE_AS_F64),
+            },
+        )?;
     let sample = positive_integer_from_f64(sample()?.ceil(), "distribution integer sample")?;
     Ok(sample.clamp(minimum, maximum))
 }
@@ -1061,6 +1129,99 @@ mod tests {
         assert!(cumulative_weights(vec![-1.0, 2.0]).is_err());
         assert!(cumulative_weights(vec![f64::NAN]).is_err());
         assert!(cumulative_weights(vec![f64::MAX, f64::MAX]).is_err());
+    }
+
+    #[test]
+    fn clamp_drawn_int_bounds_the_authored_value_and_shifts_back() {
+        let distribution = SamplingDistribution::normal(256.0, 200.0)
+            .unwrap()
+            .with_bounds(Some(63.5), Some(512.9))
+            .unwrap();
+        assert_eq!(distribution.bounds(), (Some(63.5), Some(512.9)));
+        // Inclusive integer bounds are [ceil(min), floor(max)] = [64, 512].
+        assert_eq!(distribution.clamp_drawn_int(10, 0, 1).unwrap(), 64);
+        assert_eq!(distribution.clamp_drawn_int(300, 0, 1).unwrap(), 300);
+        assert_eq!(distribution.clamp_drawn_int(900, 0, 1).unwrap(), 512);
+        // A body drawn one BOS below the authored length is clamped as the
+        // authored length, then shifted back.
+        assert_eq!(distribution.clamp_drawn_int(10, 1, 1).unwrap(), 63);
+        assert_eq!(distribution.clamp_drawn_int(900, 1, 1).unwrap(), 511);
+        let unbounded = SamplingDistribution::normal(256.0, 200.0).unwrap();
+        assert_eq!(unbounded.clamp_drawn_int(900, 1, 1).unwrap(), 900);
+    }
+
+    #[test]
+    fn clamp_drawn_int_rejects_bounds_without_an_integer() {
+        let distribution = SamplingDistribution::normal(2.4, 0.0)
+            .unwrap()
+            .with_bounds(Some(2.2), Some(2.8))
+            .unwrap();
+        // Every drawn value is rejected, not just out-of-range ones: no
+        // integer satisfies both bounds.
+        for drawn in [2, 3] {
+            assert!(matches!(
+                distribution.clamp_drawn_int(drawn, 0, 1),
+                Err(RngError::NoDrawableIntegerInBounds { least: 1, lower, upper })
+                    if lower == 2.2 && upper == 2.8
+            ));
+        }
+        let single = SamplingDistribution::normal(2.4, 0.0)
+            .unwrap()
+            .with_bounds(Some(1.5), Some(2.8))
+            .unwrap();
+        assert_eq!(single.clamp_drawn_int(9, 0, 1).unwrap(), 2);
+    }
+
+    #[test]
+    fn clamp_drawn_int_never_returns_below_the_floor_or_above_max() {
+        // Unbounded: the floor alone applies, in drawn units.
+        let unbounded = SamplingDistribution::fixed(4.0).unwrap();
+        assert_eq!(unbounded.clamp_drawn_int(-3, 8, 1).unwrap(), 1);
+        assert_eq!(unbounded.clamp_drawn_int(0, 0, 0).unwrap(), 0);
+        // `max` below `floor + shift` admits no legal draw: rejected rather
+        // than raised to the floor above `max` (ISL [4, 4] with 8 overhead).
+        let tight = SamplingDistribution::fixed(4.0)
+            .unwrap()
+            .with_bounds(Some(4.0), Some(4.0))
+            .unwrap();
+        assert!(matches!(
+            tight.clamp_drawn_int(1, 8, 1),
+            Err(RngError::NoDrawableIntegerInBounds { least: 9, .. })
+        ));
+        // A count bounded below one (`max: 0.5`) has no positive value.
+        let sub_one = SamplingDistribution::fixed(2.0)
+            .unwrap()
+            .with_bounds(None, Some(0.5))
+            .unwrap();
+        assert!(matches!(
+            sub_one.clamp_drawn_int(2, 0, 1),
+            Err(RngError::NoDrawableIntegerInBounds { least: 1, lower, upper })
+                if lower == f64::NEG_INFINITY && upper == 0.5
+        ));
+        // A sub-one mean with no bounds stays valid.
+        let sub_one_mean = SamplingDistribution::fixed(0.5).unwrap();
+        assert_eq!(sub_one_mean.clamp_drawn_int(0, 0, 1).unwrap(), 1);
+    }
+
+    #[test]
+    fn clamp_drawn_int_intersects_bounds_with_the_i64_domain() {
+        // A minimum past i64::MAX is unreachable: rejected, not saturated
+        // to i64::MAX below the configured minimum.
+        let huge_min = SamplingDistribution::fixed(1.0)
+            .unwrap()
+            .with_bounds(Some(1.0e20), None)
+            .unwrap();
+        assert!(matches!(
+            huge_min.clamp_drawn_int(1, 0, 1),
+            Err(RngError::NoDrawableIntegerInBounds { .. })
+        ));
+        // Wide bounds on either side are nonbinding.
+        let wide = SamplingDistribution::fixed(1.0)
+            .unwrap()
+            .with_bounds(Some(-1.0e20), Some(1.0e20))
+            .unwrap();
+        assert_eq!(wide.clamp_drawn_int(7, 0, 1).unwrap(), 7);
+        assert_eq!(wide.clamp_drawn_int(i64::MAX, 0, 1).unwrap(), i64::MAX);
     }
 
     #[test]

@@ -196,6 +196,19 @@ const AMDSMI_POWER_INFO_SIZE: usize = 192;
 /// (`amd_smi.cc` at `rocm-6.4.0` and `rocm-7.2.4`). Python's binding maps it
 /// to `'N/A'`, so it is not a `65535 W` reading.
 const AMDSMI_UNSUPPORTED_POWER: u64 = 0xFFFF;
+/// The largest `amdsmi_engine_usage_t` activity that is a reading.
+///
+/// The fields are `uint32_t` percentages that the library widens from the
+/// `uint16_t` `average_*_activity` metrics, so an unsupported engine reads
+/// `0xFFFF` (e.g. `mm_activity` on Instinct parts). The Python binding's
+/// `amdsmi_get_gpu_activity` maps exactly `0xFFFF` to `'N/A'`
+/// (`amdsmi_interface.py` at `rocm-6.1.0` through `rocm-7.2.4`). Rejecting
+/// every value above 100 is a deliberate native tightening: it mirrors the
+/// binding's `amdsmi_get_gpu_metrics_info` handling of the same metrics via
+/// `_validate_if_max_uint(..., isActivity=True)` (`rocm-6.3.0` and later), and
+/// is stricter than the Python AIPerf collector, which would emit such a value.
+/// Such a value is absent, not a percentage.
+const AMDSMI_MAX_ACTIVITY_PERCENT: u32 = 100;
 /// `AMDSMI_MEM_TYPE_VRAM`, the first discriminant of `amdsmi_memory_type_t`.
 /// Python names it `amdsmi.AmdSmiMemoryType.VRAM`.
 const AMDSMI_MEM_TYPE_VRAM: u32 = 0;
@@ -742,17 +755,17 @@ fn record_from_observation(
         insert_finite(
             &mut metrics,
             "amd_gfx_activity",
-            valid_u32(gfx).map(f64::from),
+            valid_activity(gfx).map(f64::from),
         );
         insert_finite(
             &mut metrics,
             "amd_umc_activity",
-            valid_u32(umc).map(f64::from),
+            valid_activity(umc).map(f64::from),
         );
         insert_finite(
             &mut metrics,
             "amd_mm_activity",
-            valid_u32(mm).map(f64::from),
+            valid_activity(mm).map(f64::from),
         );
     }
     insert_finite(
@@ -833,8 +846,8 @@ fn pci_bus_id(bdf: AmdsmiBdf) -> String {
     )
 }
 
-fn valid_u32(value: u32) -> Option<u32> {
-    (value != u32::MAX).then_some(value)
+fn valid_activity(value: u32) -> Option<u32> {
+    (value <= AMDSMI_MAX_ACTIVITY_PERCENT).then_some(value)
 }
 
 fn bytes_to_gigabytes(value: u64) -> f64 {
@@ -1026,7 +1039,7 @@ mod tests {
             ),
             AmdSmiDeviceObservation {
                 power_candidates: Some([300, 0, 0]),
-                activity: Some((70, 30, u32::MAX)),
+                activity: Some((70, 30, 0xFFFF)),
                 memory_used_bytes: Some(16_000_000_000),
                 temperature: Some(72),
                 ecc_uncorrectable: Some(3),
@@ -1059,6 +1072,51 @@ mod tests {
         )
         .unwrap();
         assert_eq!(record.metrics.get("amd_power"), Some(&0.0));
+    }
+
+    /// The library widens the `uint16_t` activity metrics into the
+    /// `uint32_t` fields, so an unsupported engine reads `0xFFFF` (MI300X
+    /// `mm_activity`), which the binding's `amdsmi_get_gpu_activity` maps to
+    /// `'N/A'`. Any other value above 100 is also dropped, a native tightening
+    /// matching the binding's `amdsmi_get_gpu_metrics_info` handling
+    /// (`rocm-6.3.0`+) and stricter than the Python AIPerf collector. Neither is
+    /// a percentage, so the field is left out; 0 and 100 are readings.
+    #[test]
+    fn unsupported_or_out_of_range_activity_is_absent_not_a_percentage() {
+        let activity_metrics = |activity: (u32, u32, u32)| {
+            record_from_observation(
+                1,
+                &unknown_metadata(),
+                AmdSmiDeviceObservation {
+                    power_candidates: Some([300, 0, 0]),
+                    activity: Some(activity),
+                    memory_used_bytes: None,
+                    temperature: None,
+                    ecc_uncorrectable: None,
+                    throttle_status: None,
+                    energy: None,
+                },
+            )
+            .unwrap()
+            .metrics
+            .into_iter()
+            .filter(|(name, _)| name.ends_with("_activity"))
+            .collect::<Vec<_>>()
+        };
+        for unsupported in [0xFFFF, 101, u32::MAX] {
+            assert_eq!(
+                activity_metrics((unsupported, unsupported, unsupported)),
+                [],
+                "{unsupported:#x} is not an activity reading"
+            );
+        }
+        assert_eq!(
+            activity_metrics((100, 0, 0xFFFF)),
+            [
+                ("amd_gfx_activity".to_owned(), 100.0),
+                ("amd_umc_activity".to_owned(), 0.0),
+            ]
+        );
     }
 
     #[test]
