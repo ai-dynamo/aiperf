@@ -400,7 +400,7 @@ class TestResolveTasksAdversarial:
 
     def test_all_mixed_with_typo_raises(self) -> None:
         """``["all", "NOT_A_REAL_TASK"]`` used to silently return every
-        subtask and swallow the typo (the parallel HellaSwag bug AIP-877
+        subtask and swallow the typo (the parallel HellaSwag bug, since
         fixed). Must now raise so a user typo fails loudly instead of
         running the whole 27-task benchmark."""
         with pytest.raises(ValueError, match="'all' cannot be mixed"):
