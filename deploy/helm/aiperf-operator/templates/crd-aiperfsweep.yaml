@@ -318,6 +318,7 @@ spec:
                       type:
                         type: string
                         enum:
+                        - speech
                         - audio_transcription
                         - chat
                         - cohere_rankings
@@ -463,6 +464,29 @@ spec:
                             default: text
                         required:
                         - body
+                      pcmOutput:
+                        type: object
+                        description: Declared format of headerless speech responses; never sent to the server.
+                        properties:
+                          sampleRate:
+                            type: integer
+                            description: PCM sample rate in Hz.
+                            exclusiveMinimum: true
+                            minimum: 0
+                          channels:
+                            type: integer
+                            description: Number of interleaved PCM channels.
+                            exclusiveMinimum: true
+                            minimum: 0
+                          sampleFormat:
+                            type: string
+                            description: Signed 16-bit little-endian PCM sample format.
+                            enum:
+                            - s16le
+                            default: s16le
+                        required:
+                        - sampleRate
+                        - channels
                       headers:
                         type: object
                         description: Custom HTTP headers to include in all requests. Useful for authentication, tracing, or
