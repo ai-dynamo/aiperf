@@ -1090,9 +1090,8 @@ class RecordContext(AIPerfBaseModel):
     )
     max_tokens: int | None = Field(
         default=None,
-        description="``max_tokens`` from the originating turn. Populated at record-enrichment "
-        "time so the record processor reads it directly off the record without the full ``turns`` "
-        "list on the wire.",
+        description="Requested output-token cap, adjusted for an unambiguous wire cap when known. "
+        "Copied into the record context so metrics do not need the full ``turns`` list.",
     )
     audio_duration_seconds: float | None = Field(
         default=None,

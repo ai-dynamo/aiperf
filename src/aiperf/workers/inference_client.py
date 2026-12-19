@@ -20,7 +20,10 @@ from aiperf.common.models import (
     RequestRecord,
 )
 from aiperf.common.redact import redact_headers
-from aiperf.endpoints.payload_extraction import count_choices
+from aiperf.endpoints.payload_extraction import (
+    count_choices,
+    unambiguous_output_token_cap,
+)
 from aiperf.plugin import plugins
 from aiperf.plugin.enums import PluginType, TransportType
 
@@ -154,10 +157,10 @@ class InferenceClient(AIPerfLifecycleMixin):
         """
         request_info.endpoint_headers = self.endpoint.get_endpoint_headers(request_info)
         request_info.endpoint_params = self.endpoint.get_endpoint_params(request_info)
+        current_turn = request_info.turns[-1] if request_info.turns else None
         if request_info.payload_bytes is not None:
             formatted_payload: dict[str, Any] | bytes = request_info.payload_bytes
         else:
-            current_turn = request_info.turns[-1] if request_info.turns else None
             if current_turn and current_turn.raw_payload is not None:
                 formatted_payload = current_turn.raw_payload
             else:
@@ -176,6 +179,14 @@ class InferenceClient(AIPerfLifecycleMixin):
         wire_payload: dict[str, Any] | bytes = formatted_payload
         if isinstance(formatted_payload, dict):
             request_info.num_choices = count_choices(formatted_payload)
+            if (
+                current_turn is not None
+                and current_turn.max_tokens is not None
+                and current_turn.max_tokens > 0
+            ):
+                request_info.max_tokens = unambiguous_output_token_cap(
+                    formatted_payload
+                )
             encoded = orjson.dumps(formatted_payload)
             request_info.payload_bytes = encoded
             wire_payload = formatted_payload if self._is_multipart else encoded
@@ -296,17 +307,15 @@ class InferenceClient(AIPerfLifecycleMixin):
         record: RequestRecord,
         request_info: RequestInfo,
     ) -> RequestRecord:
-        """Enrich a RequestRecord with the original request info, hoisting
-        per-turn values (``max_tokens``, ``audio_duration_seconds``,
-        ``scheduled_send_ms``) from the dispatched (last) turn.
-        """
+        """Enrich a record with the actual output cap and dispatched turn metadata."""
         last_turn = request_info.turns[-1] if request_info.turns else None
         turn_model = last_turn.model if last_turn else None
         record.model_name = turn_model or self.model_endpoint.primary_model_name
         self._enrich_request_record(record, request_info)
 
         if record.request_info is not None:
-            record.request_info.max_tokens = last_turn.max_tokens if last_turn else None
+            if record.request_info.max_tokens is None and last_turn is not None:
+                record.request_info.max_tokens = last_turn.max_tokens
             record.request_info.audio_duration_seconds = (
                 last_turn.audio_duration_seconds if last_turn else None
             )

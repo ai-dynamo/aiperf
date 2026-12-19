@@ -21,6 +21,7 @@ from aiperf.common.models.model_endpoint_info import (
 from aiperf.common.models.record_models import RequestInfo, RequestRecord
 from aiperf.common.monotonic_clock import process_clock
 from aiperf.common.redact import REDACTED_VALUE
+from aiperf.endpoints.openai_chat import ChatEndpoint
 from aiperf.plugin.enums import EndpointType, TransportType
 from aiperf.workers.inference_client import InferenceClient, detect_transport_from_url
 
@@ -398,6 +399,27 @@ class TestInferenceClient:
         inference_client.endpoint.format_payload.assert_called_once_with(request_info)
         call_args = inference_client.transport.send_request.call_args
         assert call_args.kwargs["payload"] == orjson.dumps(expected_payload)
+
+    @pytest.mark.asyncio
+    async def test_request_record_uses_actual_chat_output_cap(
+        self, inference_client: InferenceClient, sample_request_info: RequestInfo
+    ) -> None:
+        endpoint = sample_request_info.model_endpoint
+        endpoint.endpoint.extra = [("max_completion_tokens", 80)]
+        sample_request_info.turns = [
+            Turn(role="user", texts=[Text(contents=["Hello"])], max_tokens=100)
+        ]
+        inference_client.endpoint = ChatEndpoint(model_endpoint=endpoint)
+        inference_client.transport.send_request = AsyncMock(
+            return_value=RequestRecord(request_info=sample_request_info)
+        )
+
+        record = await inference_client.send_request(sample_request_info)
+
+        sent = inference_client.transport.send_request.call_args.kwargs["payload"]
+        assert orjson.loads(sent)["max_completion_tokens"] == 80
+        assert record.request_info is not None
+        assert record.request_info.max_tokens == 80
 
     @pytest.mark.asyncio
     async def test_send_request_raises_on_empty_turns(self, inference_client):

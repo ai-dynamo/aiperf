@@ -19,6 +19,23 @@ import orjson
 from aiperf.common.enums import MediaType
 from aiperf.common.models import ExtractedPayload
 
+WIRE_MAX_TOKEN_KEYS = ("max_tokens", "max_completion_tokens", "max_output_tokens")
+
+
+def unambiguous_output_token_cap(payload: dict[str, Any]) -> int | None:
+    """Read a positive wire cap without assuming precedence across APIs."""
+    cap = None
+    for key in WIRE_MAX_TOKEN_KEYS:
+        value = payload.get(key)
+        if not isinstance(value, int | None) or isinstance(value, bool):
+            return None
+        if value is None:
+            continue
+        if value <= 0 or (cap is not None and cap != value):
+            return None
+        cap = value
+    return cap
+
 
 def count_choices(payload: dict[str, Any]) -> int:
     """Sequences a request generates: ``n`` times the batched completions prompts."""
