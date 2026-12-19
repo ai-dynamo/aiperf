@@ -639,12 +639,12 @@ async fn persistent_workspace_uses_fresh_interpreters_and_reports_truncation() {
     let write = sandbox
         .run(
             "printf value > shared-state; set -o pipefail; false | true",
-            Some(1_000_000_000),
+            Some(COMMAND_BUDGET_NS),
         )
         .await
         .expect("first fresh interpreter finishes");
     let read = sandbox
-        .run("cat shared-state; false | true", Some(1_000_000_000))
+        .run("cat shared-state; false | true", Some(COMMAND_BUDGET_NS))
         .await
         .expect("second fresh interpreter sees workspace state");
     sandbox.close().await.expect("session closes idempotently");
@@ -655,7 +655,7 @@ async fn persistent_workspace_uses_fresh_interpreters_and_reports_truncation() {
         3,
     );
     let truncated = bounded
-        .run("printf 12345", Some(1_000_000_000))
+        .run("printf 12345", Some(COMMAND_BUDGET_NS))
         .await
         .expect("bounded command output completes");
     bounded.close().await.expect("bounded session closes");
