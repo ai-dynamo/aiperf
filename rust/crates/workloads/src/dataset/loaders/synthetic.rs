@@ -391,7 +391,10 @@ impl Composer for SyntheticComposer {
                             let authored_mean = prompt.input_tokens.expected_value().trunc() as i64;
                             let mut mean = authored_mean;
                             if mean > 0 {
-                                mean = (mean - prompt.input_token_subtraction as i64).max(0);
+                                mean = (mean
+                                    - i64::try_from(prompt.input_token_subtraction)
+                                        .unwrap_or(i64::MAX))
+                                .max(0);
                             }
                             let params = (budgeted(mean), prompt.input_tokens.stddev_int());
                             // `min:`/`max:` bound the authored length (the

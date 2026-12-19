@@ -43,9 +43,12 @@ pub(super) fn mint_sentinel_from(
 ///
 /// The wrapper prints the frame only after the interpreter command has
 /// exited, so any byte after the frame comes from a background descendant
-/// that outlived the command. Those bytes are not the command's output and
-/// are discarded with `wire`; the caller then ends the session or exec, which
-/// terminates the descendants. Whether such bytes share a read with the frame
+/// that outlived the command. A valid frame ends capture: those bytes are not
+/// the command's output and are discarded with `wire`. Each command reads its
+/// own stream (local: a fresh session per command, with the previous
+/// command's process group reaped; Docker: a separate `docker exec` with its
+/// own stdout per command), so bytes written after the frame are never
+/// attributed to any command. Whether such bytes share a read with the frame
 /// depends only on scheduling, so they must not change the command's outcome.
 pub(super) fn consume_terminal_frame(
     wire: &mut BytesMut,

@@ -786,7 +786,9 @@ fn whole_sweep_results_include_aggregates_and_continue_after_child_failure() {
             ]}));
             let mut files = vec![json!({"name":aggregate_name,"sizeBytes":18})];
             if unsafe_entry {
-                files.push(json!({"name":".private","sizeBytes":1}));
+                // Not hidden (no dot-prefixed component), so it reaches the
+                // unsafe-name check, which refuses the `:`.
+                files.push(json!({"name":"unsafe:name.json","sizeBytes":1}));
             }
             state.objects.insert(
                 format!("{prefix}/epochs/{epoch}/artifacts"),
@@ -817,7 +819,7 @@ fn whole_sweep_results_include_aggregates_and_continue_after_child_failure() {
             "{output:?}"
         );
         assert!(output_dir.path().join("sweep_manifest.json").is_file());
-        assert!(!output_dir.path().join(".private").exists());
+        assert!(!output_dir.path().join("unsafe:name.json").exists());
         assert_eq!(
             String::from_utf8_lossy(&output.stderr).contains("Refusing unsafe sweep artifact"),
             unsafe_entry

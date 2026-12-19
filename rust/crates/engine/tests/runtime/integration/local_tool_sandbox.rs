@@ -416,8 +416,10 @@ async fn nested_detaching_constructs_are_rejected_before_execution() {
 
 #[tokio::test(flavor = "current_thread")]
 async fn completed_command_cannot_leave_background_output_for_the_next_command() {
-    // This catches a command frame emitted before its background descendants
-    // are terminated, which attributes their later output to the next command.
+    // A background descendant of a completed command must not appear in the
+    // next command's output. This is a timing-based regression check; the
+    // deterministic coverage is frame.rs's chunk-split tests and
+    // descendant_bytes_sharing_a_read_with_the_frame_complete_the_command.
     let temporary = tempfile::tempdir().expect("temporary local workspace");
     let clock: Rc<dyn Clock> = RealClock::new();
     let sandbox = LocalSessionSandbox::with_tokio_processes(
