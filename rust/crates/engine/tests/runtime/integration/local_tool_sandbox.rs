@@ -19,6 +19,12 @@ use aiperf_workloads::graph::tools::{
     ToolSandboxError, WorkspaceSpec,
 };
 
+/// Hang bound for real-process commands that are expected to finish. It only
+/// fails a wedged command; a completed one returns at its terminal frame, so a
+/// generous value costs nothing and keeps scheduler delay on a loaded host from
+/// turning into a spurious timeout.
+const COMMAND_BUDGET_NS: u64 = 30_000_000_000;
+
 enum ReadStep {
     Bytes(Vec<u8>),
     Pending,
@@ -421,15 +427,16 @@ async fn completed_command_cannot_leave_background_output_for_the_next_command()
     );
 
     sandbox
-        .run("(sleep 0.05; printf stale) &", Some(1_000_000_000))
+        .run("(sleep 0.05; printf stale) &", Some(COMMAND_BUDGET_NS))
         .await
         .expect("command completes after cleaning background descendants");
     let next = sandbox
-        .run("sleep 0.1; printf next", Some(1_000_000_000))
+        .run("sleep 0.1; printf next", Some(COMMAND_BUDGET_NS))
         .await
         .expect("following command completes");
     sandbox.close().await.expect("session closes");
 
+    assert!(!next.is_timed_out);
     assert_eq!(next.output, Bytes::from_static(b"next"));
 }
 
@@ -476,7 +483,7 @@ async fn timeout_kills_a_background_descendant_before_it_can_write() {
             "(exec 3>alive; : > armed; until [ -e release ]; do sleep 0.01; done; \
              printf escaped > escaped-state) & \
              until [ -e armed ]; do sleep 0.01; done; sleep 30",
-            Some(2_000_000_000),
+            Some(5_000_000_000),
         )
         .await
         .expect("timeout cleanup and replacement succeed");
@@ -508,12 +515,13 @@ async fn timeout_kills_a_background_descendant_before_it_can_write() {
     let next = sandbox
         .run(
             "test ! -e escaped-state && printf clean",
-            Some(1_000_000_000),
+            Some(COMMAND_BUDGET_NS),
         )
         .await
         .expect("next session runs after timeout recovery");
     sandbox.close().await.expect("session closes");
 
+    assert!(!next.is_timed_out);
     assert_eq!(next.output, Bytes::from_static(b"clean"));
     assert!(!temporary.path().join("escaped-state").exists());
 }
