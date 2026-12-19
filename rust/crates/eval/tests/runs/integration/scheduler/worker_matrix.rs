@@ -376,8 +376,12 @@ async fn a_task_specific_build_failure_does_not_convict_unrelated_tasks() {
             // g1 is admitted only after the trip's first probe round and
             // fails (task-specific). Once the recovering admission g2 is
             // journaled, release the blocked slow task so the suite can
-            // finish.
+            // finish. Holding the release past slow's one-second observation
+            // window makes its `bash` call return `Running` every time, so the
+            // scripted agent must poll it to completion: a submit with the
+            // command still live would stop it and score slow 0.
             wait_until(|| journaled("g2")).await;
+            tokio::time::sleep(std::time::Duration::from_millis(1_500)).await;
             state.release_blocked();
         })
         .await;

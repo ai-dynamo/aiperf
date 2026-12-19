@@ -21,7 +21,9 @@ use std::{cell::RefCell, collections::BTreeMap, rc::Rc};
 /// The scripted driver's per-task plan (tests only).
 #[derive(Clone, Debug, Default)]
 pub struct ScriptedSessions {
-    /// Commands per task, dispatched as `bash` calls in order.
+    /// Commands per task, dispatched as `bash` calls in order; a command still
+    /// running after its observation window is polled with `bash_poll` until it
+    /// ends, so every scripted command completes before the agent submits.
     pub commands: BTreeMap<String, Vec<String>>,
     /// A per-task stop that replaces `Submitted` (a provider failure).
     pub stops: BTreeMap<String, AgentStopReason>,
@@ -89,18 +91,34 @@ impl SessionExecutionForProbe for ScriptedSession {
                             .expect("serializes"),
                     ),
                 };
-                let outcome = dispatcher
-                    .dispatch(
-                        &call,
-                        &ToolCallContext {
-                            max_parallel_tool_calls:
-                                aiperf_core::model::agent::limits::ParallelToolCallLimit::SERIAL,
-                            planned_seq: None,
-                            stop: latch,
-                            timeout_ns: Some(60_000_000_000),
-                        },
-                    )
-                    .await;
+                let context = ToolCallContext {
+                    max_parallel_tool_calls:
+                        aiperf_core::model::agent::limits::ParallelToolCallLimit::SERIAL,
+                    planned_seq: None,
+                    stop: latch,
+                    timeout_ns: Some(60_000_000_000),
+                };
+                let mut outcome = dispatcher.dispatch(&call, &context).await;
+                // A `bash` call returns `Running` when its command outlives the
+                // observation window (one second by default). Poll it to its
+                // end like a real agent instead of submitting with the command
+                // still live: the agent stage's end stops a live command, so
+                // its effects would never reach the frozen workspace. A stop
+                // ends the loop, because a stopped dispatch is `Interrupted`.
+                let mut polls = 0_u32;
+                while matches!(outcome.termination, ToolTermination::Running { .. }) {
+                    polls += 1;
+                    counters.tool_calls += 1;
+                    let poll = ToolCall {
+                        call_id: aiperf_core::model::exchange::wire::ToolCallId::new(format!(
+                            "c{index}p{polls}"
+                        ))
+                        .expect("valid call id"),
+                        name: "bash_poll".to_owned(),
+                        args: bytes::Bytes::from_static(b"{}"),
+                    };
+                    outcome = dispatcher.dispatch(&poll, &context).await;
+                }
                 if outcome.termination == ToolTermination::SandboxLost {
                     final_stop = AgentStopReason::SandboxLost;
                     break;
