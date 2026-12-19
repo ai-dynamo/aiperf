@@ -1,0 +1,5 @@
+error: a list owner declares at least one option
+ --> tests/authoring/ui/fail/list_empty_block.rs:7:13
+  |
+7 |     owner = compare;
+  |             ^^^^^^^

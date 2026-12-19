@@ -9,6 +9,12 @@ build-backend = "hatchling.build"
 [tool.hatch.metadata]
 allow-direct-references = true
 
+# rust/ is the separate native project (its own maturin pyproject); never
+# ship it in the Python sdist. The leading slash anchors the pattern to the
+# project root, so docs/rust/ (the native docs the README links) still ships.
+[tool.hatch.build.targets.sdist]
+exclude = ["/rust/"]
+
 [project]
 name = "aiperf"
 version = "0.16.0"
@@ -229,6 +235,10 @@ exclude = ["__pycache__", "build", "dist", ".venv", "venv", "notebooks/TCO_calcu
            # Verbatim third-party sources; see src/aiperf/dataset/loader/vendor/README.md.
            # Linting them would pressure us to edit files whose value is being unmodified.
            "src/aiperf/dataset/loader/vendor"]
+# rust/ is linted with rust/pyproject.toml's own Ruff configuration. The "./"
+# anchors the pattern to this directory; a bare "rust" would also exclude
+# docs/rust/, which no other Ruff configuration covers.
+extend-exclude = ["./rust"]
 # Honor `exclude` even when a path is passed explicitly (pre-commit passes
 # changed files by name), so formatting cannot rewrite vendored sources.
 force-exclude = true

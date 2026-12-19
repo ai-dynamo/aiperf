@@ -1,0 +1,77 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+name: Set up AIPerf tooling
+description: Provision UV and Rust tooling without synchronizing the Python project
+inputs:
+  native-build:
+    description: Install the Linux x86-64 linker required by native wheel builds
+    default: 'true'
+runs:
+  using: composite
+  steps:
+    - uses: astral-sh/setup-uv@v7
+      with:
+        enable-cache: true
+        cache-dependency-glob: rust/uv.lock
+    # Pre-install every component requested by rust-toolchain.toml before
+    # pre-commit launches parallel rustfmt processes. Lazy Clippy installs
+    # from those processes can race on bin/cargo-clippy.
+    - name: Install the Rust toolchain pinned in rust-toolchain.toml
+      shell: bash
+      working-directory: rust
+      env:
+        RUST_COMPONENTS: 'clippy, rustfmt'
+        RUST_TARGETS: ''
+      run: |
+        set -euo pipefail
+        cargo_bin="${CARGO_HOME:-${HOME}/.cargo}/bin"
+        if ! command -v rustup >/dev/null 2>&1; then
+          if [[ "${RUNNER_OS}" == Windows ]]; then
+            echo "::error::rustup is missing on this Windows runner"
+            exit 1
+          fi
+          if [[ ! -x "${cargo_bin}/rustup" ]]; then
+            case "$(uname -s)-$(uname -m)" in
+              Linux-x86_64) triple=x86_64-unknown-linux-gnu sha256=dd881cd289f588cae10e098b675fe77e2dc66cba7246a2ef2381f33a0f363c13 ;;
+              Linux-aarch64) triple=aarch64-unknown-linux-gnu sha256=62688ed6e38d7331725d3d7d6029811188350be85d74f07f6edf22929a8a9125 ;;
+              Darwin-arm64) triple=aarch64-apple-darwin sha256=217d1f3386b158fa54c14e234bf59b060abfb955d511e2603e94ace0467796f8 ;;
+              Darwin-x86_64) triple=x86_64-apple-darwin sha256=f97e49b1b02ec47930267463c8f1167971e1cef8b664ef98eabb891cdd420d40 ;;
+              *)
+                echo "::error::no pinned rustup-init for $(uname -s)-$(uname -m)"
+                exit 1
+                ;;
+            esac
+            init="${RUNNER_TEMP}/rustup-init"
+            curl --proto '=https' --tlsv1.2 --retry 10 --retry-connrefused -sSfL -o "${init}" \
+              "https://static.rust-lang.org/rustup/archive/1.29.4/${triple}/rustup-init"
+            if command -v sha256sum >/dev/null 2>&1; then
+              echo "${sha256}  ${init}" | sha256sum --check --strict -
+            else
+              echo "${sha256}  ${init}" | shasum -a 256 --check --strict -
+            fi
+            chmod +x "${init}"
+            "${init}" -y --default-toolchain none --no-modify-path
+            rm -f "${init}"
+          fi
+          echo "${cargo_bin}" >> "$GITHUB_PATH"
+          export PATH="${cargo_bin}:${PATH}"
+        fi
+        channel="$(sed -n 's/^channel *= *"\([^"]*\)" *$/\1/p' rust-toolchain.toml)"
+        pinned="$(sed -n 's/^components *= *\[\(.*\)\] *$/\1/p' rust-toolchain.toml | tr -d '" ')"
+        if [[ -z "${channel}" ]]; then
+          echo "::error::rust-toolchain.toml does not pin a channel"
+          exit 1
+        fi
+        flags=(--profile minimal --no-self-update)
+        for c in ${pinned//,/ } ${RUST_COMPONENTS//,/ }; do flags+=(--component "${c}"); done
+        for t in ${RUST_TARGETS//,/ }; do flags+=(--target "${t}"); done
+        rustup toolchain install "${channel}" "${flags[@]}"
+        rustup default "${channel}"
+        echo "CARGO_TERM_COLOR=always" >> "$GITHUB_ENV"
+        rustc --version
+    - name: Install native Linux linker
+      if: inputs.native-build == 'true' && runner.os == 'Linux' && runner.arch == 'X64'
+      shell: bash
+      run: |
+        sudo apt-get update
+        sudo apt-get install --yes clang mold

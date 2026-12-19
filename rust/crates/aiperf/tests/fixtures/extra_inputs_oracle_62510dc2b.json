@@ -1,0 +1,420 @@
+{
+  "version": 1,
+  "oracle": {
+    "repository": "ai-dynamo/aiperf",
+    "revision": "62510dc2b2d86a2d7a07be1a4eacdefb03369f89",
+    "runner": "Real parse_str_or_dict_as_tuple_list + coerce_value",
+    "packages": {
+      "orjson": "3.13.0",
+      "pydantic": "2.13.4"
+    }
+  },
+  "scope": "Extra-inputs shorthand + JSON-object branch coercion; not a transport or engine run",
+  "cases": [
+    {
+      "name": "scalar-bool-true",
+      "input": "ignore_eos:True",
+      "oracle": {
+        "status": "ok",
+        "pairs": [
+          {
+            "key": "ignore_eos",
+            "value": {
+              "kind": "bool",
+              "value": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "scalar-bool-false",
+      "input": "c:FALSE",
+      "oracle": {
+        "status": "ok",
+        "pairs": [
+          {
+            "key": "c",
+            "value": {
+              "kind": "bool",
+              "value": false
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "scalar-none",
+      "input": "a:None",
+      "oracle": {
+        "status": "ok",
+        "pairs": [
+          {
+            "key": "a",
+            "value": {
+              "kind": "null"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "scalar-null",
+      "input": "b:null",
+      "oracle": {
+        "status": "ok",
+        "pairs": [
+          {
+            "key": "b",
+            "value": {
+              "kind": "null"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "scalar-int",
+      "input": "count:7",
+      "oracle": {
+        "status": "ok",
+        "pairs": [
+          {
+            "key": "count",
+            "value": {
+              "kind": "int",
+              "value": "7"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "scalar-neg-int",
+      "input": "neg:-3",
+      "oracle": {
+        "status": "ok",
+        "pairs": [
+          {
+            "key": "neg",
+            "value": {
+              "kind": "int",
+              "value": "-3"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "scalar-float-dot",
+      "input": "n:.5",
+      "oracle": {
+        "status": "ok",
+        "pairs": [
+          {
+            "key": "n",
+            "value": {
+              "kind": "float",
+              "value": 0.5
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "scalar-float-trailing-dot",
+      "input": "d:5.",
+      "oracle": {
+        "status": "ok",
+        "pairs": [
+          {
+            "key": "d",
+            "value": {
+              "kind": "float",
+              "value": 5.0
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "scalar-neg-float",
+      "input": "f:-0.5",
+      "oracle": {
+        "status": "ok",
+        "pairs": [
+          {
+            "key": "f",
+            "value": {
+              "kind": "float",
+              "value": -0.5
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "trimmed-pair",
+      "input": " x : 10 ",
+      "oracle": {
+        "status": "ok",
+        "pairs": [
+          {
+            "key": "x",
+            "value": {
+              "kind": "int",
+              "value": "10"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "json-like-scientific",
+      "input": "m:1e-3",
+      "oracle": {
+        "status": "ok",
+        "pairs": [
+          {
+            "key": "m",
+            "value": {
+              "kind": "string",
+              "value": "1e-3"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "json-like-neg-zero",
+      "input": "z:-0",
+      "oracle": {
+        "status": "ok",
+        "pairs": [
+          {
+            "key": "z",
+            "value": {
+              "kind": "int",
+              "value": "0"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "json-like-quoted",
+      "input": "q:\"quoted\"",
+      "oracle": {
+        "status": "ok",
+        "pairs": [
+          {
+            "key": "q",
+            "value": {
+              "kind": "string",
+              "value": "\"quoted\""
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "json-like-array",
+      "input": "arr:[1]",
+      "oracle": {
+        "status": "ok",
+        "pairs": [
+          {
+            "key": "arr",
+            "value": {
+              "kind": "string",
+              "value": "[1]"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "json-like-object-value",
+      "input": "obj:{\"k\":1}",
+      "oracle": {
+        "status": "ok",
+        "pairs": [
+          {
+            "key": "obj",
+            "value": {
+              "kind": "string",
+              "value": "{\"k\":1}"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "json-like-unicode-digit",
+      "input": "u:\u00b2",
+      "oracle": {
+        "status": "error",
+        "error_type": "ValueError",
+        "message": "invalid literal for int() with base 10: '\u00b2'"
+      }
+    },
+    {
+      "name": "json-like-big-int",
+      "input": "big:99999999999999999999",
+      "oracle": {
+        "status": "ok",
+        "pairs": [
+          {
+            "key": "big",
+            "value": {
+              "kind": "int",
+              "value": "99999999999999999999"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "json-like-int-leading-zero",
+      "input": "lz:07",
+      "oracle": {
+        "status": "ok",
+        "pairs": [
+          {
+            "key": "lz",
+            "value": {
+              "kind": "string",
+              "value": "07"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "shorthand-payload-template",
+      "input": "payload_template:123",
+      "oracle": {
+        "status": "ok",
+        "pairs": [
+          {
+            "key": "payload_template",
+            "value": {
+              "kind": "int",
+              "value": "123"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "json-branch-coerced-scalars",
+      "input": "{\"limit\":\"1\",\"note\":\"none\"}",
+      "oracle": {
+        "status": "ok",
+        "pairs": [
+          {
+            "key": "limit",
+            "value": {
+              "kind": "string",
+              "value": "1"
+            }
+          },
+          {
+            "key": "note",
+            "value": {
+              "kind": "string",
+              "value": "none"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "json-branch-typed-values",
+      "input": "{\"flag\":true,\"a\":[1,2],\"b\":{\"n\":1}}",
+      "oracle": {
+        "status": "ok",
+        "pairs": [
+          {
+            "key": "flag",
+            "value": {
+              "kind": "bool",
+              "value": true
+            }
+          },
+          {
+            "key": "a",
+            "value": {
+              "kind": "array",
+              "value": [
+                {
+                  "kind": "int",
+                  "value": "1"
+                },
+                {
+                  "kind": "int",
+                  "value": "2"
+                }
+              ]
+            }
+          },
+          {
+            "key": "b",
+            "value": {
+              "kind": "object",
+              "value": {
+                "n": {
+                  "kind": "int",
+                  "value": "1"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "error-missing-colon",
+      "input": "no_colon",
+      "oracle": {
+        "status": "error",
+        "error_type": "ValueError",
+        "message": "User Config: no_colon - each item must be in 'key:value' format"
+      }
+    },
+    {
+      "name": "comma-split-object-partial-pairs",
+      "input": "obj:{\"k\":1,\"j\":2}",
+      "oracle": {
+        "status": "ok",
+        "pairs": [
+          {
+            "key": "obj",
+            "value": {
+              "kind": "string",
+              "value": "{\"k\":1"
+            }
+          },
+          {
+            "key": "\"j\"",
+            "value": {
+              "kind": "string",
+              "value": "2}"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "error-unclosed-json",
+      "input": "{\"unclosed\"",
+      "oracle": {
+        "status": "error",
+        "error_type": "ValueError",
+        "message": "User Config: {\"unclosed\" - must be a valid JSON string"
+      }
+    }
+  ],
+  "note": "orjson is the oracle's JSON loader (load_json_str); module imported for the parse path's identity",
+  "_orjson_check": true
+}

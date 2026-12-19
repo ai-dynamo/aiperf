@@ -1,0 +1,12 @@
+$ aiperf cache create --help
+exit: Some(0)
+--- stdout
+Load and materialize a Config-v2 dataset into a portable archive
+
+Usage: aiperf cache create --config <CONFIG> --output <OUTPUT>
+
+Options:
+  -f, --config <CONFIG>  Config-v2 authoring used to load and materialize the source dataset
+  -o, --output <OUTPUT>  Destination portable `tar+zstd` prepared-input archive
+  -h, --help             Print help
+--- stderr

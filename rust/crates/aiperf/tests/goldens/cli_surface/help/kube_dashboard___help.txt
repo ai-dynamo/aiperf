@@ -1,0 +1,13 @@
+$ aiperf kube dashboard --help
+exit: Some(0)
+--- stdout
+Usage: aiperf kube dashboard [OPTIONS]
+
+Options:
+      --operator-namespace <OPERATOR_NAMESPACE>  Namespace of the AIPerf operator
+      --port <PORT>                              Local port for the dashboard port-forward
+      --no-browser                               Print the URL instead of opening a browser
+      --kubeconfig <KUBECONFIG>                  Path to the kubeconfig file
+      --kube-context <KUBE_CONTEXT>              Kubeconfig context to use
+  -h, --help                                     Print help
+--- stderr

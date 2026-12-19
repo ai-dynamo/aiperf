@@ -1,0 +1,222 @@
+{
+ "schema": "aiperf.console-golden/1",
+ "oracle": "62510dc2b2d86a2d7a07be1a4eacdefb03369f89",
+ "rich": "14.1.0",
+ "scenario": "usage_discrepancy_warning",
+ "description": "ConsoleUsageDiscrepancyExporter.export (aiperf/exporters/console_usage_discrepancy_exporter.py): 'Token Count Discrepancy Warning' panel with markup body; threshold from Environment.METRICS.USAGE_PCT_DIFF_THRESHOLD.",
+ "document": {
+  "schema": "aiperf.console-document/1",
+  "prints": [
+   {
+    "objects": [],
+    "sep": " ",
+    "end": "\n",
+    "style": null,
+    "justify": null,
+    "overflow": null,
+    "no_wrap": null,
+    "emoji": null,
+    "markup": null,
+    "highlight": null,
+    "width": null,
+    "height": null,
+    "crop": true,
+    "soft_wrap": null,
+    "new_line_start": false
+   },
+   {
+    "objects": [
+     {
+      "type": "panel",
+      "renderable": {
+       "type": "str",
+       "markup": "[bold]137 of 1,000 requests (13.7%) show a difference exceeding 10% between:[/bold]\n  - API-reported usage tokens (from 'usage' field)\n  - Client-computed token counts (from tokenization)\n\n[bold]Possible Causes:[/bold]\n  - Different tokenization methods (API vs client)\n  - API special tokens or preprocessing\n\n[bold]Investigation Steps:[/bold]\n  1. Review [cyan]profile_export.jsonl[/cyan] for per-request [cyan]usage_*_diff_pct[/cyan] values\n  2. Verify client tokenizer matches the model's tokenizer\n  3. Use server token counts: [green]--use-server-token-count[/green] (disables client tokenization and diff metrics)\n  4. Adjust threshold: [green]AIPERF_METRICS_USAGE_PCT_DIFF_THRESHOLD=10[/green]"
+      },
+      "box": "ROUNDED",
+      "title": {
+       "type": "str",
+       "markup": "Token Count Discrepancy Warning"
+      },
+      "title_align": "center",
+      "subtitle": null,
+      "subtitle_align": "center",
+      "safe_box": null,
+      "expand": false,
+      "style": "none",
+      "border_style": "bold yellow",
+      "width": null,
+      "height": null,
+      "padding": [
+       0,
+       2,
+       0,
+       2
+      ],
+      "highlight": false
+     }
+    ],
+    "sep": " ",
+    "end": "\n",
+    "style": null,
+    "justify": null,
+    "overflow": null,
+    "no_wrap": null,
+    "emoji": null,
+    "markup": null,
+    "highlight": null,
+    "width": null,
+    "height": null,
+    "crop": true,
+    "soft_wrap": null,
+    "new_line_start": false
+   }
+  ]
+ },
+ "renders": [
+  {
+   "width": 100,
+   "mode": "ansi",
+   "console": {
+    "force_terminal": true,
+    "width": 100,
+    "_environ": {
+     "TERM": "xterm",
+     "COLUMNS": "100"
+    }
+   },
+   "color_system": "standard",
+   "output": "\n\u001b[1;33m╭─\u001b[0m\u001b[1;33m───────────────────────────────\u001b[0m\u001b[1;33m Token Count Discrepancy Warning \u001b[0m\u001b[1;33m────────────────────────────────\u001b[0m\u001b[1;33m─╮\u001b[0m\n\u001b[1;33m│\u001b[0m  \u001b[1m137 of 1,000 requests (13.7%) show a difference exceeding 10% between:\u001b[0m                          \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m    - API-reported usage tokens (from 'usage' field)                                              \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m    - Client-computed token counts (from tokenization)                                            \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m                                                                                                  \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m  \u001b[1mPossible Causes:\u001b[0m                                                                                \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m    - Different tokenization methods (API vs client)                                              \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m    - API special tokens or preprocessing                                                         \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m                                                                                                  \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m  \u001b[1mInvestigation Steps:\u001b[0m                                                                            \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m    1. Review \u001b[36mprofile_export.jsonl\u001b[0m for per-request \u001b[36musage_*_diff_pct\u001b[0m values                        \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m    2. Verify client tokenizer matches the model's tokenizer                                      \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m    3. Use server token counts: \u001b[32m--use-server-token-count\u001b[0m (disables client tokenization and diff   \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m  metrics)                                                                                        \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m    4. Adjust threshold: \u001b[32mAIPERF_METRICS_USAGE_PCT_DIFF_THRESHOLD=10\u001b[0m                               \u001b[1;33m│\u001b[0m\n\u001b[1;33m╰──────────────────────────────────────────────────────────────────────────────────────────────────╯\u001b[0m\n"
+  },
+  {
+   "width": 120,
+   "mode": "ansi",
+   "console": {
+    "force_terminal": true,
+    "width": 120,
+    "_environ": {
+     "TERM": "xterm",
+     "COLUMNS": "120"
+    }
+   },
+   "color_system": "standard",
+   "output": "\n\u001b[1;33m╭─\u001b[0m\u001b[1;33m───────────────────────────────────\u001b[0m\u001b[1;33m Token Count Discrepancy Warning \u001b[0m\u001b[1;33m────────────────────────────────────\u001b[0m\u001b[1;33m─╮\u001b[0m\n\u001b[1;33m│\u001b[0m  \u001b[1m137 of 1,000 requests (13.7%) show a difference exceeding 10% between:\u001b[0m                                  \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m    - API-reported usage tokens (from 'usage' field)                                                      \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m    - Client-computed token counts (from tokenization)                                                    \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m                                                                                                          \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m  \u001b[1mPossible Causes:\u001b[0m                                                                                        \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m    - Different tokenization methods (API vs client)                                                      \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m    - API special tokens or preprocessing                                                                 \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m                                                                                                          \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m  \u001b[1mInvestigation Steps:\u001b[0m                                                                                    \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m    1. Review \u001b[36mprofile_export.jsonl\u001b[0m for per-request \u001b[36musage_*_diff_pct\u001b[0m values                                \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m    2. Verify client tokenizer matches the model's tokenizer                                              \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m    3. Use server token counts: \u001b[32m--use-server-token-count\u001b[0m (disables client tokenization and diff metrics)  \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m    4. Adjust threshold: \u001b[32mAIPERF_METRICS_USAGE_PCT_DIFF_THRESHOLD=10\u001b[0m                                       \u001b[1;33m│\u001b[0m\n\u001b[1;33m╰──────────────────────────────────────────────────────────────────────────────────────────────────────────╯\u001b[0m\n"
+  },
+  {
+   "width": 160,
+   "mode": "ansi",
+   "console": {
+    "force_terminal": true,
+    "width": 160,
+    "_environ": {
+     "TERM": "xterm",
+     "COLUMNS": "160"
+    }
+   },
+   "color_system": "standard",
+   "output": "\n\u001b[1;33m╭─\u001b[0m\u001b[1;33m───────────────────────────────────\u001b[0m\u001b[1;33m Token Count Discrepancy Warning \u001b[0m\u001b[1;33m────────────────────────────────────\u001b[0m\u001b[1;33m─╮\u001b[0m\n\u001b[1;33m│\u001b[0m  \u001b[1m137 of 1,000 requests (13.7%) show a difference exceeding 10% between:\u001b[0m                                  \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m    - API-reported usage tokens (from 'usage' field)                                                      \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m    - Client-computed token counts (from tokenization)                                                    \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m                                                                                                          \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m  \u001b[1mPossible Causes:\u001b[0m                                                                                        \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m    - Different tokenization methods (API vs client)                                                      \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m    - API special tokens or preprocessing                                                                 \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m                                                                                                          \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m  \u001b[1mInvestigation Steps:\u001b[0m                                                                                    \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m    1. Review \u001b[36mprofile_export.jsonl\u001b[0m for per-request \u001b[36musage_*_diff_pct\u001b[0m values                                \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m    2. Verify client tokenizer matches the model's tokenizer                                              \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m    3. Use server token counts: \u001b[32m--use-server-token-count\u001b[0m (disables client tokenization and diff metrics)  \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m    4. Adjust threshold: \u001b[32mAIPERF_METRICS_USAGE_PCT_DIFF_THRESHOLD=10\u001b[0m                                       \u001b[1;33m│\u001b[0m\n\u001b[1;33m╰──────────────────────────────────────────────────────────────────────────────────────────────────────────╯\u001b[0m\n"
+  },
+  {
+   "width": 200,
+   "mode": "ansi",
+   "console": {
+    "force_terminal": true,
+    "width": 200,
+    "_environ": {
+     "TERM": "xterm",
+     "COLUMNS": "200"
+    }
+   },
+   "color_system": "standard",
+   "output": "\n\u001b[1;33m╭─\u001b[0m\u001b[1;33m───────────────────────────────────\u001b[0m\u001b[1;33m Token Count Discrepancy Warning \u001b[0m\u001b[1;33m────────────────────────────────────\u001b[0m\u001b[1;33m─╮\u001b[0m\n\u001b[1;33m│\u001b[0m  \u001b[1m137 of 1,000 requests (13.7%) show a difference exceeding 10% between:\u001b[0m                                  \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m    - API-reported usage tokens (from 'usage' field)                                                      \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m    - Client-computed token counts (from tokenization)                                                    \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m                                                                                                          \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m  \u001b[1mPossible Causes:\u001b[0m                                                                                        \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m    - Different tokenization methods (API vs client)                                                      \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m    - API special tokens or preprocessing                                                                 \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m                                                                                                          \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m  \u001b[1mInvestigation Steps:\u001b[0m                                                                                    \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m    1. Review \u001b[36mprofile_export.jsonl\u001b[0m for per-request \u001b[36musage_*_diff_pct\u001b[0m values                                \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m    2. Verify client tokenizer matches the model's tokenizer                                              \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m    3. Use server token counts: \u001b[32m--use-server-token-count\u001b[0m (disables client tokenization and diff metrics)  \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m    4. Adjust threshold: \u001b[32mAIPERF_METRICS_USAGE_PCT_DIFF_THRESHOLD=10\u001b[0m                                       \u001b[1;33m│\u001b[0m\n\u001b[1;33m╰──────────────────────────────────────────────────────────────────────────────────────────────────────────╯\u001b[0m\n"
+  },
+  {
+   "width": 240,
+   "mode": "ansi",
+   "console": {
+    "force_terminal": true,
+    "width": 240,
+    "_environ": {
+     "TERM": "xterm",
+     "COLUMNS": "240"
+    }
+   },
+   "color_system": "standard",
+   "output": "\n\u001b[1;33m╭─\u001b[0m\u001b[1;33m───────────────────────────────────\u001b[0m\u001b[1;33m Token Count Discrepancy Warning \u001b[0m\u001b[1;33m────────────────────────────────────\u001b[0m\u001b[1;33m─╮\u001b[0m\n\u001b[1;33m│\u001b[0m  \u001b[1m137 of 1,000 requests (13.7%) show a difference exceeding 10% between:\u001b[0m                                  \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m    - API-reported usage tokens (from 'usage' field)                                                      \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m    - Client-computed token counts (from tokenization)                                                    \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m                                                                                                          \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m  \u001b[1mPossible Causes:\u001b[0m                                                                                        \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m    - Different tokenization methods (API vs client)                                                      \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m    - API special tokens or preprocessing                                                                 \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m                                                                                                          \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m  \u001b[1mInvestigation Steps:\u001b[0m                                                                                    \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m    1. Review \u001b[36mprofile_export.jsonl\u001b[0m for per-request \u001b[36musage_*_diff_pct\u001b[0m values                                \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m    2. Verify client tokenizer matches the model's tokenizer                                              \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m    3. Use server token counts: \u001b[32m--use-server-token-count\u001b[0m (disables client tokenization and diff metrics)  \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m    4. Adjust threshold: \u001b[32mAIPERF_METRICS_USAGE_PCT_DIFF_THRESHOLD=10\u001b[0m                                       \u001b[1;33m│\u001b[0m\n\u001b[1;33m╰──────────────────────────────────────────────────────────────────────────────────────────────────────────╯\u001b[0m\n"
+  },
+  {
+   "width": 100,
+   "mode": "plain",
+   "console": {
+    "record": true,
+    "force_terminal": true,
+    "width": 100,
+    "_environ": {
+     "TERM": "xterm",
+     "COLUMNS": "100"
+    }
+   },
+   "color_system": "standard",
+   "output": "\n╭──────────────────────────────── Token Count Discrepancy Warning ─────────────────────────────────╮\n│  137 of 1,000 requests (13.7%) show a difference exceeding 10% between:                          │\n│    - API-reported usage tokens (from 'usage' field)                                              │\n│    - Client-computed token counts (from tokenization)                                            │\n│                                                                                                  │\n│  Possible Causes:                                                                                │\n│    - Different tokenization methods (API vs client)                                              │\n│    - API special tokens or preprocessing                                                         │\n│                                                                                                  │\n│  Investigation Steps:                                                                            │\n│    1. Review profile_export.jsonl for per-request usage_*_diff_pct values                        │\n│    2. Verify client tokenizer matches the model's tokenizer                                      │\n│    3. Use server token counts: --use-server-token-count (disables client tokenization and diff   │\n│  metrics)                                                                                        │\n│    4. Adjust threshold: AIPERF_METRICS_USAGE_PCT_DIFF_THRESHOLD=10                               │\n╰──────────────────────────────────────────────────────────────────────────────────────────────────╯\n"
+  },
+  {
+   "width": 120,
+   "mode": "plain",
+   "console": {
+    "record": true,
+    "force_terminal": true,
+    "width": 120,
+    "_environ": {
+     "TERM": "xterm",
+     "COLUMNS": "120"
+    }
+   },
+   "color_system": "standard",
+   "output": "\n╭──────────────────────────────────── Token Count Discrepancy Warning ─────────────────────────────────────╮\n│  137 of 1,000 requests (13.7%) show a difference exceeding 10% between:                                  │\n│    - API-reported usage tokens (from 'usage' field)                                                      │\n│    - Client-computed token counts (from tokenization)                                                    │\n│                                                                                                          │\n│  Possible Causes:                                                                                        │\n│    - Different tokenization methods (API vs client)                                                      │\n│    - API special tokens or preprocessing                                                                 │\n│                                                                                                          │\n│  Investigation Steps:                                                                                    │\n│    1. Review profile_export.jsonl for per-request usage_*_diff_pct values                                │\n│    2. Verify client tokenizer matches the model's tokenizer                                              │\n│    3. Use server token counts: --use-server-token-count (disables client tokenization and diff metrics)  │\n│    4. Adjust threshold: AIPERF_METRICS_USAGE_PCT_DIFF_THRESHOLD=10                                       │\n╰──────────────────────────────────────────────────────────────────────────────────────────────────────────╯\n"
+  },
+  {
+   "width": 160,
+   "mode": "plain",
+   "console": {
+    "record": true,
+    "force_terminal": true,
+    "width": 160,
+    "_environ": {
+     "TERM": "xterm",
+     "COLUMNS": "160"
+    }
+   },
+   "color_system": "standard",
+   "output": "\n╭──────────────────────────────────── Token Count Discrepancy Warning ─────────────────────────────────────╮\n│  137 of 1,000 requests (13.7%) show a difference exceeding 10% between:                                  │\n│    - API-reported usage tokens (from 'usage' field)                                                      │\n│    - Client-computed token counts (from tokenization)                                                    │\n│                                                                                                          │\n│  Possible Causes:                                                                                        │\n│    - Different tokenization methods (API vs client)                                                      │\n│    - API special tokens or preprocessing                                                                 │\n│                                                                                                          │\n│  Investigation Steps:                                                                                    │\n│    1. Review profile_export.jsonl for per-request usage_*_diff_pct values                                │\n│    2. Verify client tokenizer matches the model's tokenizer                                              │\n│    3. Use server token counts: --use-server-token-count (disables client tokenization and diff metrics)  │\n│    4. Adjust threshold: AIPERF_METRICS_USAGE_PCT_DIFF_THRESHOLD=10                                       │\n╰──────────────────────────────────────────────────────────────────────────────────────────────────────────╯\n"
+  },
+  {
+   "width": 200,
+   "mode": "plain",
+   "console": {
+    "record": true,
+    "force_terminal": true,
+    "width": 200,
+    "_environ": {
+     "TERM": "xterm",
+     "COLUMNS": "200"
+    }
+   },
+   "color_system": "standard",
+   "output": "\n╭──────────────────────────────────── Token Count Discrepancy Warning ─────────────────────────────────────╮\n│  137 of 1,000 requests (13.7%) show a difference exceeding 10% between:                                  │\n│    - API-reported usage tokens (from 'usage' field)                                                      │\n│    - Client-computed token counts (from tokenization)                                                    │\n│                                                                                                          │\n│  Possible Causes:                                                                                        │\n│    - Different tokenization methods (API vs client)                                                      │\n│    - API special tokens or preprocessing                                                                 │\n│                                                                                                          │\n│  Investigation Steps:                                                                                    │\n│    1. Review profile_export.jsonl for per-request usage_*_diff_pct values                                │\n│    2. Verify client tokenizer matches the model's tokenizer                                              │\n│    3. Use server token counts: --use-server-token-count (disables client tokenization and diff metrics)  │\n│    4. Adjust threshold: AIPERF_METRICS_USAGE_PCT_DIFF_THRESHOLD=10                                       │\n╰──────────────────────────────────────────────────────────────────────────────────────────────────────────╯\n"
+  },
+  {
+   "width": 240,
+   "mode": "plain",
+   "console": {
+    "record": true,
+    "force_terminal": true,
+    "width": 240,
+    "_environ": {
+     "TERM": "xterm",
+     "COLUMNS": "240"
+    }
+   },
+   "color_system": "standard",
+   "output": "\n╭──────────────────────────────────── Token Count Discrepancy Warning ─────────────────────────────────────╮\n│  137 of 1,000 requests (13.7%) show a difference exceeding 10% between:                                  │\n│    - API-reported usage tokens (from 'usage' field)                                                      │\n│    - Client-computed token counts (from tokenization)                                                    │\n│                                                                                                          │\n│  Possible Causes:                                                                                        │\n│    - Different tokenization methods (API vs client)                                                      │\n│    - API special tokens or preprocessing                                                                 │\n│                                                                                                          │\n│  Investigation Steps:                                                                                    │\n│    1. Review profile_export.jsonl for per-request usage_*_diff_pct values                                │\n│    2. Verify client tokenizer matches the model's tokenizer                                              │\n│    3. Use server token counts: --use-server-token-count (disables client tokenization and diff metrics)  │\n│    4. Adjust threshold: AIPERF_METRICS_USAGE_PCT_DIFF_THRESHOLD=10                                       │\n╰──────────────────────────────────────────────────────────────────────────────────────────────────────────╯\n"
+  }
+ ]
+}

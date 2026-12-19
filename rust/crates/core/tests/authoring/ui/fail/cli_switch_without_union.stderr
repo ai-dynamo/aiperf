@@ -1,0 +1,5 @@
+error: a `section(...)` declaring `cli_switch` must declare `union = bool_or`; the switch is the CLI spelling of the union's flag variant
+  --> tests/authoring/ui/fail/cli_switch_without_union.rs:15:22
+   |
+15 |         cli_switch = "alpha",
+   |                      ^^^^^^^

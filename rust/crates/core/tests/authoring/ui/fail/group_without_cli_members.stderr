@@ -1,0 +1,5 @@
+error: the `group(...)` declaration requires at least one option with an in-block CLI surface
+  --> tests/authoring/ui/fail/group_without_cli_members.rs:14:18
+   |
+14 |         anchor = url,
+   |                  ^^^

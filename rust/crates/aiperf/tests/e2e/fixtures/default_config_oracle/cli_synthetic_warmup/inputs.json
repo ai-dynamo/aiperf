@@ -1,0 +1,346 @@
+{
+  "data": [
+    {
+      "session_id": "session_000000",
+      "payloads": [
+        {
+          "messages": [
+            {
+              "role": "user",
+              "content": "IUS Stir not until the signal BRUTUS Words before blows is it so countrymen OCTAVIUS Not that we love words better as you do BRUTUS Good words are better than bad strokes Octavius ANTONY In your bad strokes Brutus you give good words Witness the hole you made in Caesars heart Crying Long live Hail Caesar CASSIUS Antony The posture of your blows are yet unknown But for your words they rob the Hybla bees And leave them honeyless ANTONY Not stingless too BRUTUS O yes and soundless too For you have stoln their buzzing Antony And"
+            }
+          ],
+          "model": "Qwen/Qwen3-0.6B",
+          "stream": true,
+          "max_completion_tokens": 32,
+          "stream_options": {
+            "include_usage": true
+          }
+        }
+      ]
+    },
+    {
+      "session_id": "session_000001",
+      "payloads": [
+        {
+          "messages": [
+            {
+              "role": "user",
+              "content": " be ANTIPHOLUS OF SYRACUSE Call thyself sister sweet for I aim thee Thee will I love and with thee lead my life Thou hast no husband yet nor I no wife Give me thy hand LUCIANA O soft sir hold you still Ill fetch my sister to get her goodwill Exit Luciana Enter Dromio of Syracuse ANTIPHOLUS OF SYRACUSE Why how now Dromio where runnst thou so fast DROMIO OF SYRACUSE Do you know me sir Am I Dromio Am I your man Am I myself ANTIPHOLUS OF SYRACUSE Thou art D"
+            }
+          ],
+          "model": "Qwen/Qwen3-0.6B",
+          "stream": true,
+          "max_completion_tokens": 32,
+          "stream_options": {
+            "include_usage": true
+          }
+        }
+      ]
+    },
+    {
+      "session_id": "session_000002",
+      "payloads": [
+        {
+          "messages": [
+            {
+              "role": "user",
+              "content": " present money to discharge the Jew He would not take it Never did I know A creature that did bear the shape of man So keen and greedy to confound a man He plies the Duke at morning and at night And doth impeach the freedom of the state If they deny him justice Twenty merchants The Duke himself and the magnificoes Of greatest port have all persuaded with him But none can drive him from the envious plea Of forfeiture of justice and his bond JESSICA When I was with him I have heard him swear To Tubal and to Chus his countrymen That he would rather have Antonios flesh Than twenty times the"
+            }
+          ],
+          "model": "Qwen/Qwen3-0.6B",
+          "stream": true,
+          "max_completion_tokens": 32,
+          "stream_options": {
+            "include_usage": true
+          }
+        }
+      ]
+    },
+    {
+      "session_id": "session_000003",
+      "payloads": [
+        {
+          "messages": [
+            {
+              "role": "user",
+              "content": " thy head Lady give me your hand and as we walk To our own selves bend we our needful talk Exeunt Troilus Cressida and Diomedes Sound trumpet PARIS Hark Hectors trumpet AENEAS How have we spent this morning The Prince must think me tardy and remiss That swore to ride before him to the field PARIS Tis Troilus fault Come come to field with him DEIPHOBUS Let us make ready straight AENEAS Yea with a bridegrooms fresh alacrity Let us address to tend on Hectors heels The glory of our Troy doth this day lie On"
+            }
+          ],
+          "model": "Qwen/Qwen3-0.6B",
+          "stream": true,
+          "max_completion_tokens": 32,
+          "stream_options": {
+            "include_usage": true
+          }
+        }
+      ]
+    },
+    {
+      "session_id": "session_000004",
+      "payloads": [
+        {
+          "messages": [
+            {
+              "role": "user",
+              "content": " Poor Tom shall lead thee Exeunt SCENE II Before the Duke of Albanys Palace Enter Goneril Edmund Oswald meeting them GONERIL Welcome my lord I marvel our mild husband Not met us on the way Now wheres your master OSWALD Madam within but never man so changd I told him of the army that was landed He smild at it I told him you were coming His answer was The worse Of Gloucesters treachery And of the loyal service of his son When I informd him then he calld me sot And told me I had turnd the wrong side out What most he should"
+            }
+          ],
+          "model": "Qwen/Qwen3-0.6B",
+          "stream": true,
+          "max_completion_tokens": 32,
+          "stream_options": {
+            "include_usage": true
+          }
+        }
+      ]
+    },
+    {
+      "session_id": "session_000005",
+      "payloads": [
+        {
+          "messages": [
+            {
+              "role": "user",
+              "content": "SSES Time hath my lord a wallet at his back Wherein he puts alms for oblivion A greatsizd monster of ingratitudes Those scraps are good deeds past which are devourd As fast as they are made forgot as soon As done Perseverance dear my lord Keeps honour bright To have done is to hang Quite out of fashion like a rusty mail In monumental mockry Take the instant way For honour travels in a strait so narrow Where one but goes abreast Keep then the path For emulation hath a thousand sons That one by one pursue if you give way Or hedge aside from the direct forthright Like to an"
+            }
+          ],
+          "model": "Qwen/Qwen3-0.6B",
+          "stream": true,
+          "max_completion_tokens": 32,
+          "stream_options": {
+            "include_usage": true
+          }
+        }
+      ]
+    },
+    {
+      "session_id": "session_000006",
+      "payloads": [
+        {
+          "messages": [
+            {
+              "role": "user",
+              "content": " exploit Go Hercules Live thou I live With much much more dismay I view the fight than thou that makst the fray A song whilst Bassanio comments on the caskets to himself Tell me where is fancy bred Or in the heart or in the head How begot how nourished Reply reply It is engendred in the eyes With gazing fed and fancy dies In the cradle where it lies Let us all ring fancys knell Ill begin itDing dong bell ALL Ding dong bell BASSANIO So may the outward shows be least themselves The world is still deceivd with ornament In law what plea so tainted and corrupt But"
+            }
+          ],
+          "model": "Qwen/Qwen3-0.6B",
+          "stream": true,
+          "max_completion_tokens": 32,
+          "stream_options": {
+            "include_usage": true
+          }
+        }
+      ]
+    },
+    {
+      "session_id": "session_000007",
+      "payloads": [
+        {
+          "messages": [
+            {
+              "role": "user",
+              "content": " as my kinsman hes a most notable coward an infinite and endless liar an hourly promisebreaker the owner of no one good quality worthy your lordships entertainment SECOND LORD It were fit you knew him lest reposing too far in his virtue which he hath not he might at some great and trusty business in a main danger fail you BERTRAM I would I knew in what particular action to try him SECOND LORD None better than to let him fetch off his drum which you hear him so confidently undertake to do FIRST LORD I with a troop of Florentines will suddenly surprise him such I will have whom I am sure he knows not from the"
+            }
+          ],
+          "model": "Qwen/Qwen3-0.6B",
+          "stream": true,
+          "max_completion_tokens": 32,
+          "stream_options": {
+            "include_usage": true
+          }
+        }
+      ]
+    },
+    {
+      "session_id": "session_000008",
+      "payloads": [
+        {
+          "messages": [
+            {
+              "role": "user",
+              "content": " let thy dauntless mind Still ride in triumph over all mischance Be plain Queen Margaret and tell thy grief It shall be eased if France can yield relief QUEEN MARGARET Those gracious words revive my drooping thoughts And give my tonguetied sorrows leave to speak Now therefore be it known to noble Lewis That Henry sole possessor of my love Is of a king become a banished man And forced to live in Scotland a forlorn While proud ambitious Edward Duke of York Usurps the regal title and the seat Of Englands trueanointed lawful king This is the cause that I poor Margaret With this my"
+            }
+          ],
+          "model": "Qwen/Qwen3-0.6B",
+          "stream": true,
+          "max_completion_tokens": 32,
+          "stream_options": {
+            "include_usage": true
+          }
+        }
+      ]
+    },
+    {
+      "session_id": "session_000009",
+      "payloads": [
+        {
+          "messages": [
+            {
+              "role": "user",
+              "content": " thy ways wench serve God What have you dined at home JULIET No no But all this did I know before What says he of our marriage What of that NURSE Lord how my head aches What a head have I It beats as it would fall in twenty pieces My back o tother sideO my back my back Beshrew your heart for sending me about To catch my death with jauncing up and down JULIET Ifaith I am sorry that thou art not well Sweet sweet sweet Nurse tell me what says my love NURSE Your love says like an honest gentleman And a courteous and a kind"
+            }
+          ],
+          "model": "Qwen/Qwen3-0.6B",
+          "stream": true,
+          "max_completion_tokens": 32,
+          "stream_options": {
+            "include_usage": true
+          }
+        }
+      ]
+    },
+    {
+      "session_id": "session_000010",
+      "payloads": [
+        {
+          "messages": [
+            {
+              "role": "user",
+              "content": " tell thy King I do not seek him now But could be willing to march on to Calais Without impeachment for to say the sooth Though tis no wisdom to confess so much Unto an enemy of craft and vantage My people are with sickness much enfeebled My numbers lessend and those few I have Almost no better than so many French Who when they were in health I tell thee herald I thought upon one pair of English legs Did march three Frenchmen Yet forgive me God That I do brag thus This your air of France Hath blown that vice in me I must repent Go therefore tell thy master here I am My ransom is"
+            }
+          ],
+          "model": "Qwen/Qwen3-0.6B",
+          "stream": true,
+          "max_completion_tokens": 32,
+          "stream_options": {
+            "include_usage": true
+          }
+        }
+      ]
+    },
+    {
+      "session_id": "session_000011",
+      "payloads": [
+        {
+          "messages": [
+            {
+              "role": "user",
+              "content": " tribune canst thou tell TITUS Patience Prince Saturninus SATURNINUS Romans do me right Patricians draw your swords and sheathe them not Till Saturninus be Romes emperor Andronicus would thou were shipped to hell Rather than rob me of the peoples hearts LUCIUS Proud Saturnine interrupter of the good That nobleminded Titus means to thee TITUS Content thee prince I will restore to thee The peoples hearts and wean them from themselves BASSIANUS Andronicus I do not flatter thee But honour thee and will do till I die My faction if thou strengthen with thy friends"
+            }
+          ],
+          "model": "Qwen/Qwen3-0.6B",
+          "stream": true,
+          "max_completion_tokens": 32,
+          "stream_options": {
+            "include_usage": true
+          }
+        }
+      ]
+    },
+    {
+      "session_id": "session_000012",
+      "payloads": [
+        {
+          "messages": [
+            {
+              "role": "user",
+              "content": " fares my lord POLONIUS Give oer the play KING Give me some light Away All Lights lights lights Exeunt all but Hamlet and Horatio HAMLET Why let the strucken deer go weep The hart ungalled play For some must watch while some must sleep So runs the world away Would not this sir and a forest of feathers if the rest of my fortunes turn Turk with me with two Provincial roses on my razed shoes get me a fellowship in a cry of players sir HORATIO Half a share HAMLET A whole one I For thou dost know O Damon dear This realm dismantled was Of Jove himself"
+            }
+          ],
+          "model": "Qwen/Qwen3-0.6B",
+          "stream": true,
+          "max_completion_tokens": 32,
+          "stream_options": {
+            "include_usage": true
+          }
+        }
+      ]
+    },
+    {
+      "session_id": "session_000013",
+      "payloads": [
+        {
+          "messages": [
+            {
+              "role": "user",
+              "content": "ius You mistake my love I gave it freely ever and theres none Can truly say he gives if he receives If our betters play at that game we must not dare To imitate them faults that are rich are fair VENTIDIUS A noble spirit TIMON Nay my lords ceremony was but devised at first To set a gloss on faint deeds hollow welcomes Recanting goodness sorry ere tis shown But where there is true friendship there needs none Pray sit more welcome are ye to my fortunes Than my fortunes to me They sit FIRST LORD My lord we always have confessed it APEMANTUS Ho ho confessed it Hanged it have you"
+            }
+          ],
+          "model": "Qwen/Qwen3-0.6B",
+          "stream": true,
+          "max_completion_tokens": 32,
+          "stream_options": {
+            "include_usage": true
+          }
+        }
+      ]
+    },
+    {
+      "session_id": "session_000014",
+      "payloads": [
+        {
+          "messages": [
+            {
+              "role": "user",
+              "content": " Commend me to my wife Ill return consul Or never trust to what my tongue can do I th way of flattery further VOLUMNIA Do your will Exit Volumnia COMINIUS Away The Tribunes do attend you Arm yourself To answer mildly for they are prepared With accusations as I hear more strong Than are upon you yet CORIOLANUS The word is mildly Pray you let us go Let them accuse me by invention I Will answer in mine honour MENENIUS Ay but mildly CORIOLANUS Well mildly be it then Mildly Exeunt SCENE III Rome The Forum Enter Sicinius and Brutus"
+            }
+          ],
+          "model": "Qwen/Qwen3-0.6B",
+          "stream": true,
+          "max_completion_tokens": 32,
+          "stream_options": {
+            "include_usage": true
+          }
+        }
+      ]
+    },
+    {
+      "session_id": "session_000015",
+      "payloads": [
+        {
+          "messages": [
+            {
+              "role": "user",
+              "content": " to thee CURTIS Why a horse GRUMIO Tell thou the tale but hadst thou not crossed me thou shouldst have heard how her horse fell and she under her horse thou shouldst have heard in how miry a place how she was bemoiled how he left her with the horse upon her how he beat me because her horse stumbled how she waded through the dirt to pluck him off me how he swore how she prayed that never prayed before how I cried how the horses ran away how her bridle was burst how I lost my crupper with many things of worthy memory which now shall die in oblivion and thou"
+            }
+          ],
+          "model": "Qwen/Qwen3-0.6B",
+          "stream": true,
+          "max_completion_tokens": 32,
+          "stream_options": {
+            "include_usage": true
+          }
+        }
+      ]
+    },
+    {
+      "session_id": "session_000016",
+      "payloads": [
+        {
+          "messages": [
+            {
+              "role": "user",
+              "content": " his bitterness And now he writes to heaven for his redress See heres to Jove and this to Mercury This to Apollo this to the god of war Sweet scrolls to fly about the streets of Rome Whats this but libelling against the senate And blazoning our injustice everywhere A goodly humour is it not my lords As who would say in Rome no justice were But if I live his feigned ecstasies Shall be no shelter to these outrages But he and his shall know that justice lives In Saturninus health whom if she sleep Hell so awake as he in fury shall Cut off the proudst conspirator that lives TAMORA"
+            }
+          ],
+          "model": "Qwen/Qwen3-0.6B",
+          "stream": true,
+          "max_completion_tokens": 32,
+          "stream_options": {
+            "include_usage": true
+          }
+        }
+      ]
+    },
+    {
+      "session_id": "session_000017",
+      "payloads": [
+        {
+          "messages": [
+            {
+              "role": "user",
+              "content": " revenues and moveables Whereof our uncle Gaunt did stand possessed YORK How long shall I be patient Ah how long Shall tender duty make me suffer wrong Not Gloucesters death nor Herefords banishment Nor Gaunts rebukes nor Englands private wrongs Nor the prevention of poor Bolingbroke About his marriage nor my own disgrace Have ever made me sour my patient cheek Or bend one wrinkle on my sovereigns face I am the last of noble Edwards sons Of whom thy father Prince of Wales was first In war was never lion raged more fierce In peace was never gentle lamb more mild Than was that young and princely gentleman His"
+            }
+          ],
+          "model": "Qwen/Qwen3-0.6B",
+          "stream": true,
+          "max_completion_tokens": 32,
+          "stream_options": {
+            "include_usage": true
+          }
+        }
+      ]
+    }
+  ]
+}

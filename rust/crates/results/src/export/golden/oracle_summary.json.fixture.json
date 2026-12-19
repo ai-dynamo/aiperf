@@ -1,0 +1,105 @@
+{
+  "provenance": {
+    "oracle_repository": "ai-dynamo/aiperf",
+    "oracle_revision": "62510dc2b2d86a2d7a07be1a4eacdefb03369f89",
+    "oracle_sources": [
+      "src/aiperf/exporters/metrics_csv_exporter.py",
+      "src/aiperf/exporters/metrics_base_exporter.py",
+      "src/aiperf/exporters/metrics_json_exporter.py",
+      "src/aiperf/exporters/outputs_json_exporter.py",
+      "src/aiperf/post_processors/outputs_json_record_processor.py",
+      "tests/unit/exporters/conftest.py"
+    ],
+    "capture": "live MetricsCsvExporter.export(), MetricsJsonExporter.export() and OutputsJsonExporter.export()",
+    "artifact_dir_isolation": "fixed relative capture/<surface> under a fresh temporary cwd, so the echoed input_config.artifacts.dir is deterministic across machines",
+    "oracle_source_manifest_sha256": "d2f4e3eb242bc7009d05118077a24b338be04cb081e4c110d7020f3a93b9b26a",
+    "python": "3.12.14",
+    "packages": {
+      "aiofiles": "24.1.0",
+      "orjson": "3.11.9",
+      "pydantic": "2.13.4",
+      "pydantic-settings": "2.15.0",
+      "typing-extensions": "4.16.0"
+    },
+    "golden_sha256": "2e0f26f70ff018a43b982fe5f4ca863a815cf7507b7bf06b01e883ab19d706ed"
+  },
+  "metrics": [
+    {
+      "tag": "time_to_first_token",
+      "header": "Time to First Token",
+      "unit": "ms",
+      "kind": "distribution",
+      "count": 3,
+      "avg": 10.0,
+      "min": 5.0,
+      "max": 15.0,
+      "std": 2.5,
+      "p1": 5.5,
+      "p5": 6.0,
+      "p10": 6.5,
+      "p25": 7.5,
+      "p50": 10.0,
+      "p75": 12.5,
+      "p90": 14.0,
+      "p95": 14.5,
+      "p99": 14.9
+    },
+    {
+      "tag": "request_throughput",
+      "header": "Request Throughput",
+      "unit": "requests/sec",
+      "kind": "scalar",
+      "count": null,
+      "avg": 4.0
+    },
+    {
+      "tag": "request_latency",
+      "header": "Request Latency",
+      "unit": "ms",
+      "kind": "distribution",
+      "count": 3,
+      "avg": 200.0,
+      "min": 100.0,
+      "max": 300.0,
+      "std": 50.25,
+      "p1": 101.0,
+      "p5": 105.0,
+      "p10": 110.0,
+      "p25": 125.0,
+      "p50": 150.0,
+      "p75": 175.0,
+      "p90": 190.0,
+      "p95": 195.0,
+      "p99": 199.0
+    },
+    {
+      "tag": "inter_token_latency",
+      "header": "Inter Token Latency",
+      "unit": "ms",
+      "kind": "distribution",
+      "count": 2,
+      "avg": "NaN",
+      "min": 100.0,
+      "max": "NaN",
+      "std": "NaN",
+      "p50": 150.0,
+      "p99": "NaN"
+    },
+    {
+      "tag": "request_count",
+      "header": "Request Count",
+      "unit": "requests",
+      "kind": "counter",
+      "count": null,
+      "avg": 3.0
+    },
+    {
+      "tag": "goodput",
+      "header": "Goodput",
+      "unit": "requests/sec",
+      "kind": "scalar",
+      "count": null,
+      "avg": 2.0
+    }
+  ]
+}

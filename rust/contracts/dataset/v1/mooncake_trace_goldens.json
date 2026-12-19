@@ -1,0 +1,1907 @@
+{
+  "version": 1,
+  "oracle_revision": "62510dc2b2d86a2d7a07be1a4eacdefb03369f89",
+  "boundary": "actual MooncakeTraceDatasetLoader can_load + load_dataset + convert_to_conversations over the real PromptGenerator (builtin tiktoken o200k_base) and real BenchmarkRun configs; no profile execution",
+  "tokenizer": "builtin (tiktoken o200k_base)",
+  "seed": 42,
+  "cases": [
+    {
+      "name": "detect_fixed_schedule",
+      "rows": [
+        {
+          "timestamp": 1000,
+          "input_length": 8,
+          "output_length": 2,
+          "hash_ids": [
+            3
+          ]
+        }
+      ],
+      "config": {},
+      "detection": true,
+      "file_bytes_base64": "eyJ0aW1lc3RhbXAiOiAxMDAwLCAiaW5wdXRfbGVuZ3RoIjogOCwgIm91dHB1dF9sZW5ndGgiOiAyLCAiaGFzaF9pZHMiOiBbM119Cg==",
+      "outcome": {
+        "accepted": true,
+        "sessions": [
+          {
+            "session_id": "session_000000",
+            "context_mode": null,
+            "turns": [
+              {
+                "timestamp": 1000,
+                "delay": null,
+                "max_tokens": 2,
+                "extra_body": null,
+                "kind": "text",
+                "text": "<|endoftext|> to then But to prove to you"
+              }
+            ]
+          }
+        ]
+      },
+      "warnings": []
+    },
+    {
+      "name": "detect_session_input_length",
+      "rows": [
+        {
+          "session_id": "abc",
+          "input_length": 8,
+          "output_length": 2
+        }
+      ],
+      "config": {},
+      "detection": true,
+      "file_bytes_base64": "eyJzZXNzaW9uX2lkIjogImFiYyIsICJpbnB1dF9sZW5ndGgiOiA4LCAib3V0cHV0X2xlbmd0aCI6IDJ9Cg==",
+      "outcome": {
+        "accepted": true,
+        "sessions": [
+          {
+            "session_id": "abc",
+            "context_mode": null,
+            "turns": [
+              {
+                "timestamp": null,
+                "delay": null,
+                "max_tokens": 2,
+                "extra_body": null,
+                "kind": "text",
+                "text": " ever but slenderly known himself GON"
+              }
+            ]
+          }
+        ]
+      },
+      "warnings": []
+    },
+    {
+      "name": "detect_messages_plain",
+      "rows": [
+        {
+          "messages": [
+            {
+              "role": "user",
+              "content": "hi"
+            }
+          ],
+          "output_length": 2
+        }
+      ],
+      "config": {},
+      "detection": true,
+      "file_bytes_base64": "eyJtZXNzYWdlcyI6IFt7InJvbGUiOiAidXNlciIsICJjb250ZW50IjogImhpIn1dLCAib3V0cHV0X2xlbmd0aCI6IDJ9Cg==",
+      "outcome": {
+        "accepted": true,
+        "sessions": [
+          {
+            "session_id": "session_000000",
+            "context_mode": "message_array_with_responses",
+            "turns": [
+              {
+                "timestamp": null,
+                "delay": null,
+                "max_tokens": 2,
+                "extra_body": null,
+                "kind": "messages",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "hi"
+                  }
+                ],
+                "tools": null
+              }
+            ]
+          }
+        ]
+      },
+      "warnings": []
+    },
+    {
+      "name": "detect_explicit_assistant_responses_bad_value",
+      "rows": [
+        {
+          "assistant_responses": "bogus",
+          "messages": [
+            {
+              "role": "user",
+              "content": "hi"
+            }
+          ]
+        }
+      ],
+      "config": {},
+      "detection": true,
+      "file_bytes_base64": "eyJhc3Npc3RhbnRfcmVzcG9uc2VzIjogImJvZ3VzIiwgIm1lc3NhZ2VzIjogW3sicm9sZSI6ICJ1c2VyIiwgImNvbnRlbnQiOiAiaGkifV19Cg==",
+      "outcome": {
+        "accepted": false,
+        "error_type": "ValidationError",
+        "error": "1 validation error for MooncakeTrace\nassistant_responses\n  Input should be 'recorded' or 'live' [type=enum, input_value='bogus', input_type=str]\n    For further information visit https://errors.pydantic.dev/2.13/v/enum"
+      },
+      "warnings": []
+    },
+    {
+      "name": "detect_message_mode_alias",
+      "rows": [
+        {
+          "message_mode": "live",
+          "messages": [
+            {
+              "role": "user",
+              "content": "hi"
+            }
+          ]
+        }
+      ],
+      "config": {},
+      "detection": true,
+      "file_bytes_base64": "eyJtZXNzYWdlX21vZGUiOiAibGl2ZSIsICJtZXNzYWdlcyI6IFt7InJvbGUiOiAidXNlciIsICJjb250ZW50IjogImhpIn1dfQo=",
+      "outcome": {
+        "accepted": false,
+        "error_type": "ValidationError",
+        "error": "1 validation error for MooncakeTrace\n  Value error, 'message_mode' has been renamed to 'assistant_responses'; use 'live' or 'recorded' [type=value_error, input_value={'message_mode': 'live', ...ser', 'content': 'hi'}]}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.13/v/value_error"
+      },
+      "warnings": []
+    },
+    {
+      "name": "detect_speed_bench_excluded",
+      "rows": [
+        {
+          "question_id": "qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq",
+          "category": "coding",
+          "messages": [
+            {
+              "role": "user",
+              "content": "hi"
+            }
+          ]
+        }
+      ],
+      "config": {},
+      "detection": false,
+      "file_bytes_base64": "eyJxdWVzdGlvbl9pZCI6ICJxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcSIsICJjYXRlZ29yeSI6ICJjb2RpbmciLCAibWVzc2FnZXMiOiBbeyJyb2xlIjogInVzZXIiLCAiY29udGVudCI6ICJoaSJ9XX0K",
+      "outcome": {
+        "accepted": true,
+        "sessions": [
+          {
+            "session_id": "session_000000",
+            "context_mode": "message_array_with_responses",
+            "turns": [
+              {
+                "timestamp": null,
+                "delay": null,
+                "max_tokens": null,
+                "extra_body": null,
+                "kind": "messages",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "hi"
+                  }
+                ],
+                "tools": null
+              }
+            ]
+          }
+        ]
+      },
+      "warnings": []
+    },
+    {
+      "name": "detect_no_input_mode",
+      "rows": [
+        {
+          "text": "hello"
+        }
+      ],
+      "config": {},
+      "detection": false,
+      "file_bytes_base64": "eyJ0ZXh0IjogImhlbGxvIn0K",
+      "outcome": {
+        "accepted": false,
+        "error_type": "ValidationError",
+        "error": "1 validation error for MooncakeTrace\n  Value error, Exactly one of 'input_length', 'text_input', 'messages', or 'payload' must be provided [type=value_error, input_value={'text': 'hello'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.13/v/value_error"
+      },
+      "warnings": []
+    },
+    {
+      "name": "detect_explicit_null_mode",
+      "rows": [
+        {
+          "assistant_responses": null,
+          "messages": [
+            {
+              "role": "user",
+              "content": "hi"
+            }
+          ]
+        }
+      ],
+      "config": {},
+      "detection": true,
+      "file_bytes_base64": "eyJhc3Npc3RhbnRfcmVzcG9uc2VzIjogbnVsbCwgIm1lc3NhZ2VzIjogW3sicm9sZSI6ICJ1c2VyIiwgImNvbnRlbnQiOiAiaGkifV19Cg==",
+      "outcome": {
+        "accepted": false,
+        "error_type": "ValidationError",
+        "error": "1 validation error for MooncakeTrace\nassistant_responses\n  Input should be 'recorded' or 'live' [type=enum, input_value=None, input_type=NoneType]\n    For further information visit https://errors.pydantic.dev/2.13/v/enum"
+      },
+      "warnings": []
+    },
+    {
+      "name": "detect_payload",
+      "rows": [
+        {
+          "payload": {
+            "prompt": "hi",
+            "max_tokens": 2
+          },
+          "timestamp": 5
+        }
+      ],
+      "config": {},
+      "detection": true,
+      "file_bytes_base64": "eyJwYXlsb2FkIjogeyJwcm9tcHQiOiAiaGkiLCAibWF4X3Rva2VucyI6IDJ9LCAidGltZXN0YW1wIjogNX0K",
+      "outcome": {
+        "accepted": true,
+        "sessions": [
+          {
+            "session_id": "session_000000",
+            "context_mode": "message_array_with_responses",
+            "turns": [
+              {
+                "timestamp": 5,
+                "delay": null,
+                "max_tokens": null,
+                "extra_body": null,
+                "kind": "payload",
+                "payload": {
+                  "prompt": "hi",
+                  "max_tokens": 2
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "warnings": []
+    },
+    {
+      "name": "fixed_schedule_hash_sessions",
+      "rows": [
+        {
+          "timestamp": 0,
+          "input_length": 8,
+          "output_length": 2,
+          "hash_ids": [
+            3,
+            4
+          ],
+          "session_id": "a"
+        },
+        {
+          "timestamp": 5,
+          "input_length": 4,
+          "output_length": 1,
+          "session_id": "b"
+        },
+        {
+          "timestamp": 9,
+          "input_length": 6,
+          "output_length": 2,
+          "hash_ids": [
+            3,
+            5
+          ],
+          "session_id": "a",
+          "delay": 3
+        }
+      ],
+      "config": {
+        "block_size": 4,
+        "random_seed": 42
+      },
+      "detection": true,
+      "file_bytes_base64": "eyJ0aW1lc3RhbXAiOiAwLCAiaW5wdXRfbGVuZ3RoIjogOCwgIm91dHB1dF9sZW5ndGgiOiAyLCAiaGFzaF9pZHMiOiBbMywgNF0sICJzZXNzaW9uX2lkIjogImEifQp7InRpbWVzdGFtcCI6IDUsICJpbnB1dF9sZW5ndGgiOiA0LCAib3V0cHV0X2xlbmd0aCI6IDEsICJzZXNzaW9uX2lkIjogImIifQp7InRpbWVzdGFtcCI6IDksICJpbnB1dF9sZW5ndGgiOiA2LCAib3V0cHV0X2xlbmd0aCI6IDIsICJoYXNoX2lkcyI6IFszLCA1XSwgInNlc3Npb25faWQiOiAiYSIsICJkZWxheSI6IDN9Cg==",
+      "outcome": {
+        "accepted": true,
+        "sessions": [
+          {
+            "session_id": "a",
+            "context_mode": null,
+            "turns": [
+              {
+                "timestamp": 0,
+                "delay": null,
+                "max_tokens": 2,
+                "extra_body": null,
+                "kind": "text",
+                "text": "<|endoftext|>imaginary relish<|endoftext|> debt BENV"
+              },
+              {
+                "timestamp": 9,
+                "delay": 3,
+                "max_tokens": 2,
+                "extra_body": null,
+                "kind": "text",
+                "text": "<|endoftext|>imaginary relish<|endoftext|> quitt"
+              }
+            ]
+          },
+          {
+            "session_id": "b",
+            "context_mode": null,
+            "turns": [
+              {
+                "timestamp": 5,
+                "delay": null,
+                "max_tokens": 1,
+                "extra_body": null,
+                "kind": "text",
+                "text": " ever but slenderly"
+              }
+            ]
+          }
+        ]
+      },
+      "warnings": []
+    },
+    {
+      "name": "text_input_literal",
+      "rows": [
+        {
+          "text_input": "literal prompt text",
+          "output_length": 2,
+          "session_id": "t",
+          "timestamp": 7,
+          "delay": 250.5
+        }
+      ],
+      "config": {},
+      "detection": true,
+      "file_bytes_base64": "eyJ0ZXh0X2lucHV0IjogImxpdGVyYWwgcHJvbXB0IHRleHQiLCAib3V0cHV0X2xlbmd0aCI6IDIsICJzZXNzaW9uX2lkIjogInQiLCAidGltZXN0YW1wIjogNywgImRlbGF5IjogMjUwLjV9Cg==",
+      "outcome": {
+        "accepted": true,
+        "sessions": [
+          {
+            "session_id": "t",
+            "context_mode": null,
+            "turns": [
+              {
+                "timestamp": 7,
+                "delay": 250.5,
+                "max_tokens": 2,
+                "extra_body": null,
+                "kind": "text",
+                "text": "literal prompt text"
+              }
+            ]
+          }
+        ]
+      },
+      "warnings": []
+    },
+    {
+      "name": "messages_recorded",
+      "rows": [
+        {
+          "session_id": "m",
+          "messages": [
+            {
+              "role": "user",
+              "content": "one"
+            }
+          ],
+          "output_length": 2,
+          "timestamp": 0
+        },
+        {
+          "session_id": "m",
+          "messages": [
+            {
+              "role": "user",
+              "content": "one"
+            },
+            {
+              "role": "assistant",
+              "content": "r1"
+            },
+            {
+              "role": "user",
+              "content": "two"
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "f"
+              }
+            }
+          ],
+          "output_length": 3,
+          "delay": 10
+        }
+      ],
+      "config": {},
+      "detection": true,
+      "file_bytes_base64": "eyJzZXNzaW9uX2lkIjogIm0iLCAibWVzc2FnZXMiOiBbeyJyb2xlIjogInVzZXIiLCAiY29udGVudCI6ICJvbmUifV0sICJvdXRwdXRfbGVuZ3RoIjogMiwgInRpbWVzdGFtcCI6IDB9Cnsic2Vzc2lvbl9pZCI6ICJtIiwgIm1lc3NhZ2VzIjogW3sicm9sZSI6ICJ1c2VyIiwgImNvbnRlbnQiOiAib25lIn0sIHsicm9sZSI6ICJhc3Npc3RhbnQiLCAiY29udGVudCI6ICJyMSJ9LCB7InJvbGUiOiAidXNlciIsICJjb250ZW50IjogInR3byJ9XSwgInRvb2xzIjogW3sidHlwZSI6ICJmdW5jdGlvbiIsICJmdW5jdGlvbiI6IHsibmFtZSI6ICJmIn19XSwgIm91dHB1dF9sZW5ndGgiOiAzLCAiZGVsYXkiOiAxMH0K",
+      "outcome": {
+        "accepted": true,
+        "sessions": [
+          {
+            "session_id": "m",
+            "context_mode": "message_array_with_responses",
+            "turns": [
+              {
+                "timestamp": 0,
+                "delay": null,
+                "max_tokens": 2,
+                "extra_body": null,
+                "kind": "messages",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "one"
+                  }
+                ],
+                "tools": null
+              },
+              {
+                "timestamp": null,
+                "delay": 10,
+                "max_tokens": 3,
+                "extra_body": null,
+                "kind": "messages",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "one"
+                  },
+                  {
+                    "role": "assistant",
+                    "content": "r1"
+                  },
+                  {
+                    "role": "user",
+                    "content": "two"
+                  }
+                ],
+                "tools": [
+                  {
+                    "type": "function",
+                    "function": {
+                      "name": "f"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "warnings": []
+    },
+    {
+      "name": "messages_tools_first_row",
+      "rows": [
+        {
+          "session_id": "tf",
+          "messages": [
+            {
+              "role": "user",
+              "content": "with tools"
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "g"
+              }
+            }
+          ],
+          "output_length": 2,
+          "timestamp": 1
+        }
+      ],
+      "config": {},
+      "detection": true,
+      "file_bytes_base64": "eyJzZXNzaW9uX2lkIjogInRmIiwgIm1lc3NhZ2VzIjogW3sicm9sZSI6ICJ1c2VyIiwgImNvbnRlbnQiOiAid2l0aCB0b29scyJ9XSwgInRvb2xzIjogW3sidHlwZSI6ICJmdW5jdGlvbiIsICJmdW5jdGlvbiI6IHsibmFtZSI6ICJnIn19XSwgIm91dHB1dF9sZW5ndGgiOiAyLCAidGltZXN0YW1wIjogMX0K",
+      "outcome": {
+        "accepted": true,
+        "sessions": [
+          {
+            "session_id": "tf",
+            "context_mode": "message_array_with_responses",
+            "turns": [
+              {
+                "timestamp": 1,
+                "delay": null,
+                "max_tokens": 2,
+                "extra_body": null,
+                "kind": "messages",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "with tools"
+                  }
+                ],
+                "tools": [
+                  {
+                    "type": "function",
+                    "function": {
+                      "name": "g"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "warnings": []
+    },
+    {
+      "name": "refuse_empty_tools",
+      "rows": [
+        {
+          "messages": [
+            {
+              "role": "user",
+              "content": "hi"
+            }
+          ],
+          "tools": []
+        }
+      ],
+      "config": {},
+      "detection": false,
+      "file_bytes_base64": "eyJtZXNzYWdlcyI6IFt7InJvbGUiOiAidXNlciIsICJjb250ZW50IjogImhpIn1dLCAidG9vbHMiOiBbXX0K",
+      "outcome": {
+        "accepted": false,
+        "error_type": "ValidationError",
+        "error": "1 validation error for MooncakeTrace\n  Value error, 'tools' must be a non-empty list [type=value_error, input_value={'messages': [{'role': 'u...t': 'hi'}], 'tools': []}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.13/v/value_error"
+      },
+      "warnings": []
+    },
+    {
+      "name": "refuse_nonobject_tools",
+      "rows": [
+        {
+          "messages": [
+            {
+              "role": "user",
+              "content": "hi"
+            }
+          ],
+          "tools": [
+            1
+          ]
+        }
+      ],
+      "config": {},
+      "detection": false,
+      "file_bytes_base64": "eyJtZXNzYWdlcyI6IFt7InJvbGUiOiAidXNlciIsICJjb250ZW50IjogImhpIn1dLCAidG9vbHMiOiBbMV19Cg==",
+      "outcome": {
+        "accepted": false,
+        "error_type": "ValidationError",
+        "error": "1 validation error for MooncakeTrace\ntools.0\n  Input should be a valid dictionary [type=dict_type, input_value=1, input_type=int]\n    For further information visit https://errors.pydantic.dev/2.13/v/dict_type"
+      },
+      "warnings": []
+    },
+    {
+      "name": "tools_empty_object_entry",
+      "rows": [
+        {
+          "session_id": "te",
+          "messages": [
+            {
+              "role": "user",
+              "content": "hi"
+            }
+          ],
+          "tools": [
+            {}
+          ],
+          "output_length": 1
+        }
+      ],
+      "config": {},
+      "detection": true,
+      "file_bytes_base64": "eyJzZXNzaW9uX2lkIjogInRlIiwgIm1lc3NhZ2VzIjogW3sicm9sZSI6ICJ1c2VyIiwgImNvbnRlbnQiOiAiaGkifV0sICJ0b29scyI6IFt7fV0sICJvdXRwdXRfbGVuZ3RoIjogMX0K",
+      "outcome": {
+        "accepted": true,
+        "sessions": [
+          {
+            "session_id": "te",
+            "context_mode": "message_array_with_responses",
+            "turns": [
+              {
+                "timestamp": null,
+                "delay": null,
+                "max_tokens": 1,
+                "extra_body": null,
+                "kind": "messages",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "hi"
+                  }
+                ],
+                "tools": [
+                  {}
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "warnings": []
+    },
+    {
+      "name": "messages_live_deltas",
+      "rows": [
+        {
+          "session_id": "d",
+          "assistant_responses": "live",
+          "messages": [
+            {
+              "role": "user",
+              "content": "hi"
+            }
+          ],
+          "output_length": 2,
+          "timestamp": 0
+        },
+        {
+          "session_id": "d",
+          "assistant_responses": "live",
+          "delay": 5,
+          "messages": [
+            {
+              "role": "user",
+              "content": "more"
+            }
+          ],
+          "output_length": 2
+        }
+      ],
+      "config": {},
+      "detection": true,
+      "file_bytes_base64": "eyJzZXNzaW9uX2lkIjogImQiLCAiYXNzaXN0YW50X3Jlc3BvbnNlcyI6ICJsaXZlIiwgIm1lc3NhZ2VzIjogW3sicm9sZSI6ICJ1c2VyIiwgImNvbnRlbnQiOiAiaGkifV0sICJvdXRwdXRfbGVuZ3RoIjogMiwgInRpbWVzdGFtcCI6IDB9Cnsic2Vzc2lvbl9pZCI6ICJkIiwgImFzc2lzdGFudF9yZXNwb25zZXMiOiAibGl2ZSIsICJkZWxheSI6IDUsICJtZXNzYWdlcyI6IFt7InJvbGUiOiAidXNlciIsICJjb250ZW50IjogIm1vcmUifV0sICJvdXRwdXRfbGVuZ3RoIjogMn0K",
+      "outcome": {
+        "accepted": true,
+        "sessions": [
+          {
+            "session_id": "d",
+            "context_mode": "deltas_without_responses",
+            "turns": [
+              {
+                "timestamp": 0,
+                "delay": null,
+                "max_tokens": 2,
+                "extra_body": null,
+                "kind": "messages",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "hi"
+                  }
+                ],
+                "tools": null
+              },
+              {
+                "timestamp": null,
+                "delay": 5,
+                "max_tokens": 2,
+                "extra_body": null,
+                "kind": "messages",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "more"
+                  }
+                ],
+                "tools": null
+              }
+            ]
+          }
+        ]
+      },
+      "warnings": []
+    },
+    {
+      "name": "payload_mode",
+      "rows": [
+        {
+          "session_id": "p",
+          "payload": {
+            "prompt": "one",
+            "max_tokens": 2
+          },
+          "timestamp": 0
+        },
+        {
+          "session_id": "p",
+          "payload": {
+            "prompt": "two",
+            "max_tokens": 3
+          },
+          "delay": 12,
+          "extra": {
+            "vendor": true
+          }
+        }
+      ],
+      "config": {},
+      "detection": true,
+      "file_bytes_base64": "eyJzZXNzaW9uX2lkIjogInAiLCAicGF5bG9hZCI6IHsicHJvbXB0IjogIm9uZSIsICJtYXhfdG9rZW5zIjogMn0sICJ0aW1lc3RhbXAiOiAwfQp7InNlc3Npb25faWQiOiAicCIsICJwYXlsb2FkIjogeyJwcm9tcHQiOiAidHdvIiwgIm1heF90b2tlbnMiOiAzfSwgImRlbGF5IjogMTIsICJleHRyYSI6IHsidmVuZG9yIjogdHJ1ZX19Cg==",
+      "outcome": {
+        "accepted": true,
+        "sessions": [
+          {
+            "session_id": "p",
+            "context_mode": "message_array_with_responses",
+            "turns": [
+              {
+                "timestamp": 0,
+                "delay": null,
+                "max_tokens": null,
+                "extra_body": null,
+                "kind": "payload",
+                "payload": {
+                  "prompt": "one",
+                  "max_tokens": 2
+                }
+              },
+              {
+                "timestamp": null,
+                "delay": 12,
+                "max_tokens": null,
+                "extra_body": {
+                  "vendor": true
+                },
+                "kind": "payload",
+                "payload": {
+                  "prompt": "two",
+                  "max_tokens": 3
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "warnings": []
+    },
+    {
+      "name": "delay_cap_all_modes",
+      "rows": [
+        {
+          "session_id": "c_text",
+          "text_input": "t",
+          "output_length": 1,
+          "delay": 7000
+        },
+        {
+          "session_id": "c_msg",
+          "messages": [
+            {
+              "role": "user",
+              "content": "m"
+            }
+          ],
+          "output_length": 1,
+          "delay": 8000
+        },
+        {
+          "session_id": "c_pay",
+          "payload": {
+            "prompt": "p",
+            "max_tokens": 1
+          },
+          "delay": 9000
+        },
+        {
+          "session_id": "c_synth",
+          "input_length": 4,
+          "output_length": 1,
+          "delay": 10000
+        }
+      ],
+      "config": {
+        "inter_turn_delay_cap_seconds": 5,
+        "random_seed": 42
+      },
+      "detection": true,
+      "file_bytes_base64": "eyJzZXNzaW9uX2lkIjogImNfdGV4dCIsICJ0ZXh0X2lucHV0IjogInQiLCAib3V0cHV0X2xlbmd0aCI6IDEsICJkZWxheSI6IDcwMDB9Cnsic2Vzc2lvbl9pZCI6ICJjX21zZyIsICJtZXNzYWdlcyI6IFt7InJvbGUiOiAidXNlciIsICJjb250ZW50IjogIm0ifV0sICJvdXRwdXRfbGVuZ3RoIjogMSwgImRlbGF5IjogODAwMH0KeyJzZXNzaW9uX2lkIjogImNfcGF5IiwgInBheWxvYWQiOiB7InByb21wdCI6ICJwIiwgIm1heF90b2tlbnMiOiAxfSwgImRlbGF5IjogOTAwMH0KeyJzZXNzaW9uX2lkIjogImNfc3ludGgiLCAiaW5wdXRfbGVuZ3RoIjogNCwgIm91dHB1dF9sZW5ndGgiOiAxLCAiZGVsYXkiOiAxMDAwMH0K",
+      "outcome": {
+        "accepted": true,
+        "sessions": [
+          {
+            "session_id": "c_text",
+            "context_mode": null,
+            "turns": [
+              {
+                "timestamp": null,
+                "delay": 5000.0,
+                "max_tokens": 1,
+                "extra_body": null,
+                "kind": "text",
+                "text": "t"
+              }
+            ]
+          },
+          {
+            "session_id": "c_msg",
+            "context_mode": "message_array_with_responses",
+            "turns": [
+              {
+                "timestamp": null,
+                "delay": 5000.0,
+                "max_tokens": 1,
+                "extra_body": null,
+                "kind": "messages",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "m"
+                  }
+                ],
+                "tools": null
+              }
+            ]
+          },
+          {
+            "session_id": "c_pay",
+            "context_mode": "message_array_with_responses",
+            "turns": [
+              {
+                "timestamp": null,
+                "delay": 5000.0,
+                "max_tokens": null,
+                "extra_body": null,
+                "kind": "payload",
+                "payload": {
+                  "prompt": "p",
+                  "max_tokens": 1
+                }
+              }
+            ]
+          },
+          {
+            "session_id": "c_synth",
+            "context_mode": null,
+            "turns": [
+              {
+                "timestamp": null,
+                "delay": 5000.0,
+                "max_tokens": 1,
+                "extra_body": null,
+                "kind": "text",
+                "text": " ever but slenderly"
+              }
+            ]
+          }
+        ]
+      },
+      "warnings": []
+    },
+    {
+      "name": "negative_delay_passthrough",
+      "rows": [
+        {
+          "session_id": "neg",
+          "text_input": "neg",
+          "output_length": 1,
+          "delay": -5
+        }
+      ],
+      "config": {},
+      "detection": true,
+      "file_bytes_base64": "eyJzZXNzaW9uX2lkIjogIm5lZyIsICJ0ZXh0X2lucHV0IjogIm5lZyIsICJvdXRwdXRfbGVuZ3RoIjogMSwgImRlbGF5IjogLTV9Cg==",
+      "outcome": {
+        "accepted": true,
+        "sessions": [
+          {
+            "session_id": "neg",
+            "context_mode": null,
+            "turns": [
+              {
+                "timestamp": null,
+                "delay": -5,
+                "max_tokens": 1,
+                "extra_body": null,
+                "kind": "text",
+                "text": "neg"
+              }
+            ]
+          }
+        ]
+      },
+      "warnings": []
+    },
+    {
+      "name": "delay_huge_uncapped_warning",
+      "rows": [
+        {
+          "session_id": "h",
+          "text_input": "t",
+          "output_length": 1,
+          "delay": 120000
+        }
+      ],
+      "config": {},
+      "detection": true,
+      "file_bytes_base64": "eyJzZXNzaW9uX2lkIjogImgiLCAidGV4dF9pbnB1dCI6ICJ0IiwgIm91dHB1dF9sZW5ndGgiOiAxLCAiZGVsYXkiOiAxMjAwMDB9Cg==",
+      "outcome": {
+        "accepted": true,
+        "sessions": [
+          {
+            "session_id": "h",
+            "context_mode": null,
+            "turns": [
+              {
+                "timestamp": null,
+                "delay": 120000,
+                "max_tokens": 1,
+                "extra_body": null,
+                "kind": "text",
+                "text": "t"
+              }
+            ]
+          }
+        ]
+      },
+      "warnings": [
+        "Authored inter-turn delay exceeds 60s on 1 turn(s) (max observed: 120,000.0 ms). The benchmark will sleep for that long before dispatching. Pass --inter-turn-delay-cap-seconds to clamp, or fix the authored delay."
+      ]
+    },
+    {
+      "name": "window_start_end",
+      "rows": [
+        {
+          "session_id": "s1",
+          "input_length": 4,
+          "output_length": 1,
+          "timestamp": 0
+        },
+        {
+          "session_id": "s1",
+          "input_length": 4,
+          "output_length": 1,
+          "timestamp": 15
+        },
+        {
+          "session_id": "s2",
+          "input_length": 4,
+          "output_length": 1,
+          "timestamp": 20
+        }
+      ],
+      "config": {
+        "start_offset": 10,
+        "end_offset": 20,
+        "random_seed": 42
+      },
+      "detection": true,
+      "file_bytes_base64": "eyJzZXNzaW9uX2lkIjogInMxIiwgImlucHV0X2xlbmd0aCI6IDQsICJvdXRwdXRfbGVuZ3RoIjogMSwgInRpbWVzdGFtcCI6IDB9Cnsic2Vzc2lvbl9pZCI6ICJzMSIsICJpbnB1dF9sZW5ndGgiOiA0LCAib3V0cHV0X2xlbmd0aCI6IDEsICJ0aW1lc3RhbXAiOiAxNX0KeyJzZXNzaW9uX2lkIjogInMyIiwgImlucHV0X2xlbmd0aCI6IDQsICJvdXRwdXRfbGVuZ3RoIjogMSwgInRpbWVzdGFtcCI6IDIwfQo=",
+      "outcome": {
+        "accepted": true,
+        "sessions": [
+          {
+            "session_id": "s1",
+            "context_mode": null,
+            "turns": [
+              {
+                "timestamp": 15,
+                "delay": null,
+                "max_tokens": 1,
+                "extra_body": null,
+                "kind": "text",
+                "text": " ever but slenderly"
+              }
+            ]
+          },
+          {
+            "session_id": "s2",
+            "context_mode": null,
+            "turns": [
+              {
+                "timestamp": 20,
+                "delay": null,
+                "max_tokens": 1,
+                "extra_body": null,
+                "kind": "text",
+                "text": " it to my wife"
+              }
+            ]
+          }
+        ]
+      },
+      "warnings": []
+    },
+    {
+      "name": "max_isl_filter",
+      "rows": [
+        {
+          "session_id": "k",
+          "input_length": 16,
+          "output_length": 1
+        },
+        {
+          "session_id": "k",
+          "input_length": 8,
+          "output_length": 1
+        }
+      ],
+      "config": {
+        "max_isl": 8,
+        "random_seed": 42
+      },
+      "detection": true,
+      "file_bytes_base64": "eyJzZXNzaW9uX2lkIjogImsiLCAiaW5wdXRfbGVuZ3RoIjogMTYsICJvdXRwdXRfbGVuZ3RoIjogMX0KeyJzZXNzaW9uX2lkIjogImsiLCAiaW5wdXRfbGVuZ3RoIjogOCwgIm91dHB1dF9sZW5ndGgiOiAxfQo=",
+      "outcome": {
+        "accepted": true,
+        "sessions": [
+          {
+            "session_id": "k",
+            "context_mode": null,
+            "turns": [
+              {
+                "timestamp": null,
+                "delay": null,
+                "max_tokens": 1,
+                "extra_body": null,
+                "kind": "text",
+                "text": " ever but slenderly known himself GON"
+              }
+            ]
+          }
+        ]
+      },
+      "warnings": []
+    },
+    {
+      "name": "max_osl_cap",
+      "rows": [
+        {
+          "session_id": "o",
+          "input_length": 4,
+          "output_length": 10
+        }
+      ],
+      "config": {
+        "max_osl": 4
+      },
+      "detection": true,
+      "file_bytes_base64": "eyJzZXNzaW9uX2lkIjogIm8iLCAiaW5wdXRfbGVuZ3RoIjogNCwgIm91dHB1dF9sZW5ndGgiOiAxMH0K",
+      "outcome": {
+        "accepted": true,
+        "sessions": [
+          {
+            "session_id": "o",
+            "context_mode": null,
+            "turns": [
+              {
+                "timestamp": null,
+                "delay": null,
+                "max_tokens": 4,
+                "extra_body": null,
+                "kind": "text",
+                "text": " ever but slenderly"
+              }
+            ]
+          }
+        ]
+      },
+      "warnings": []
+    },
+    {
+      "name": "hash_prefix_padding",
+      "rows": [
+        {
+          "input_length": 10,
+          "output_length": 2,
+          "hash_ids": [
+            7,
+            9
+          ],
+          "session_id": "hp",
+          "timestamp": 0
+        }
+      ],
+      "config": {
+        "block_size": 4,
+        "random_seed": 42
+      },
+      "detection": true,
+      "file_bytes_base64": "eyJpbnB1dF9sZW5ndGgiOiAxMCwgIm91dHB1dF9sZW5ndGgiOiAyLCAiaGFzaF9pZHMiOiBbNywgOV0sICJzZXNzaW9uX2lkIjogImhwIiwgInRpbWVzdGFtcCI6IDB9Cg==",
+      "outcome": {
+        "accepted": true,
+        "sessions": [
+          {
+            "session_id": "hp",
+            "context_mode": null,
+            "turns": [
+              {
+                "timestamp": 0,
+                "delay": null,
+                "max_tokens": 2,
+                "extra_body": null,
+                "kind": "text",
+                "text": "<|endoftext|> The French Kings<|endoftext|> th imminent deadly ever but"
+              }
+            ]
+          }
+        ]
+      },
+      "warnings": []
+    },
+    {
+      "name": "extra_passthrough",
+      "rows": [
+        {
+          "text_input": "x",
+          "output_length": 1,
+          "extra": {
+            "vendor_top_k": 5,
+            "ignore_eos": true
+          }
+        }
+      ],
+      "config": {},
+      "detection": true,
+      "file_bytes_base64": "eyJ0ZXh0X2lucHV0IjogIngiLCAib3V0cHV0X2xlbmd0aCI6IDEsICJleHRyYSI6IHsidmVuZG9yX3RvcF9rIjogNSwgImlnbm9yZV9lb3MiOiB0cnVlfX0K",
+      "outcome": {
+        "accepted": true,
+        "sessions": [
+          {
+            "session_id": "session_000000",
+            "context_mode": null,
+            "turns": [
+              {
+                "timestamp": null,
+                "delay": null,
+                "max_tokens": 1,
+                "extra_body": {
+                  "vendor_top_k": 5,
+                  "ignore_eos": true
+                },
+                "kind": "text",
+                "text": "x"
+              }
+            ]
+          }
+        ]
+      },
+      "warnings": []
+    },
+    {
+      "name": "float_timing",
+      "rows": [
+        {
+          "text_input": "x",
+          "output_length": 1,
+          "timestamp": 1000.5,
+          "delay": 250.25
+        }
+      ],
+      "config": {},
+      "detection": true,
+      "file_bytes_base64": "eyJ0ZXh0X2lucHV0IjogIngiLCAib3V0cHV0X2xlbmd0aCI6IDEsICJ0aW1lc3RhbXAiOiAxMDAwLjUsICJkZWxheSI6IDI1MC4yNX0K",
+      "outcome": {
+        "accepted": true,
+        "sessions": [
+          {
+            "session_id": "session_000000",
+            "context_mode": null,
+            "turns": [
+              {
+                "timestamp": 1000.5,
+                "delay": 250.25,
+                "max_tokens": 1,
+                "extra_body": null,
+                "kind": "text",
+                "text": "x"
+              }
+            ]
+          }
+        ]
+      },
+      "warnings": []
+    },
+    {
+      "name": "lax_string_timestamp",
+      "rows": [
+        {
+          "text_input": "x",
+          "output_length": 1,
+          "timestamp": "1000"
+        }
+      ],
+      "config": {},
+      "detection": true,
+      "file_bytes_base64": "eyJ0ZXh0X2lucHV0IjogIngiLCAib3V0cHV0X2xlbmd0aCI6IDEsICJ0aW1lc3RhbXAiOiAiMTAwMCJ9Cg==",
+      "outcome": {
+        "accepted": true,
+        "sessions": [
+          {
+            "session_id": "session_000000",
+            "context_mode": null,
+            "turns": [
+              {
+                "timestamp": 1000,
+                "delay": null,
+                "max_tokens": 1,
+                "extra_body": null,
+                "kind": "text",
+                "text": "x"
+              }
+            ]
+          }
+        ]
+      },
+      "warnings": []
+    },
+    {
+      "name": "lax_scalars",
+      "rows": [
+        {
+          "timestamp": "1000",
+          "input_length": "8.0",
+          "output_length": 2.0,
+          "hash_ids": [
+            "3"
+          ]
+        },
+        {
+          "text_input": "x",
+          "output_length": true
+        }
+      ],
+      "config": {},
+      "detection": true,
+      "file_bytes_base64": "eyJ0aW1lc3RhbXAiOiAiMTAwMCIsICJpbnB1dF9sZW5ndGgiOiAiOC4wIiwgIm91dHB1dF9sZW5ndGgiOiAyLjAsICJoYXNoX2lkcyI6IFsiMyJdfQp7InRleHRfaW5wdXQiOiAieCIsICJvdXRwdXRfbGVuZ3RoIjogdHJ1ZX0K",
+      "outcome": {
+        "accepted": true,
+        "sessions": [
+          {
+            "session_id": "session_000000",
+            "context_mode": null,
+            "turns": [
+              {
+                "timestamp": 1000,
+                "delay": null,
+                "max_tokens": 2,
+                "extra_body": null,
+                "kind": "text",
+                "text": "<|endoftext|>or The thrice three Muses"
+              }
+            ]
+          },
+          {
+            "session_id": "session_000001",
+            "context_mode": null,
+            "turns": [
+              {
+                "timestamp": null,
+                "delay": null,
+                "max_tokens": 1,
+                "extra_body": null,
+                "kind": "text",
+                "text": "x"
+              }
+            ]
+          }
+        ]
+      },
+      "warnings": []
+    },
+    {
+      "name": "implicit_delta_warning",
+      "rows": [
+        {
+          "session_id": "imp",
+          "messages": [
+            {
+              "role": "user",
+              "content": "a"
+            }
+          ],
+          "output_length": 1
+        },
+        {
+          "session_id": "imp",
+          "messages": [
+            {
+              "role": "user",
+              "content": "a"
+            },
+            {
+              "role": "user",
+              "content": "b"
+            }
+          ],
+          "output_length": 1
+        }
+      ],
+      "config": {},
+      "detection": true,
+      "file_bytes_base64": "eyJzZXNzaW9uX2lkIjogImltcCIsICJtZXNzYWdlcyI6IFt7InJvbGUiOiAidXNlciIsICJjb250ZW50IjogImEifV0sICJvdXRwdXRfbGVuZ3RoIjogMX0KeyJzZXNzaW9uX2lkIjogImltcCIsICJtZXNzYWdlcyI6IFt7InJvbGUiOiAidXNlciIsICJjb250ZW50IjogImEifSwgeyJyb2xlIjogInVzZXIiLCAiY29udGVudCI6ICJiIn1dLCAib3V0cHV0X2xlbmd0aCI6IDF9Cg==",
+      "outcome": {
+        "accepted": true,
+        "sessions": [
+          {
+            "session_id": "imp",
+            "context_mode": "message_array_with_responses",
+            "turns": [
+              {
+                "timestamp": null,
+                "delay": null,
+                "max_tokens": 1,
+                "extra_body": null,
+                "kind": "messages",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "a"
+                  }
+                ],
+                "tools": null
+              },
+              {
+                "timestamp": null,
+                "delay": null,
+                "max_tokens": 1,
+                "extra_body": null,
+                "kind": "messages",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "a"
+                  },
+                  {
+                    "role": "user",
+                    "content": "b"
+                  }
+                ],
+                "tools": null
+              }
+            ]
+          }
+        ]
+      },
+      "warnings": [
+        "Mooncake trace: 1 multi-row messages session(s), including 'imp', omit assistant_responses and may contain incremental rows. Defaulting to recorded replays each row independently; live replies and preceding rows are not accumulated. Set assistant_responses='live' on every row for incremental replay, or explicitly set 'recorded' for intentional self-contained requests."
+      ]
+    },
+    {
+      "name": "session_id_omitted_seeded",
+      "rows": [
+        {
+          "input_length": 4,
+          "output_length": 1,
+          "timestamp": 0
+        },
+        {
+          "input_length": 4,
+          "output_length": 1,
+          "timestamp": 5
+        }
+      ],
+      "config": {
+        "random_seed": 42
+      },
+      "detection": true,
+      "file_bytes_base64": "eyJpbnB1dF9sZW5ndGgiOiA0LCAib3V0cHV0X2xlbmd0aCI6IDEsICJ0aW1lc3RhbXAiOiAwfQp7ImlucHV0X2xlbmd0aCI6IDQsICJvdXRwdXRfbGVuZ3RoIjogMSwgInRpbWVzdGFtcCI6IDV9Cg==",
+      "outcome": {
+        "accepted": true,
+        "sessions": [
+          {
+            "session_id": "session_000000",
+            "context_mode": null,
+            "turns": [
+              {
+                "timestamp": 0,
+                "delay": null,
+                "max_tokens": 1,
+                "extra_body": null,
+                "kind": "text",
+                "text": " ever but slenderly"
+              }
+            ]
+          },
+          {
+            "session_id": "session_000001",
+            "context_mode": null,
+            "turns": [
+              {
+                "timestamp": 5,
+                "delay": null,
+                "max_tokens": 1,
+                "extra_body": null,
+                "kind": "text",
+                "text": " it to my wife"
+              }
+            ]
+          }
+        ]
+      },
+      "warnings": []
+    },
+    {
+      "name": "empty_file",
+      "rows": [],
+      "config": {},
+      "detection": false,
+      "file_bytes_base64": "",
+      "outcome": {
+        "accepted": true,
+        "sessions": []
+      },
+      "warnings": []
+    },
+    {
+      "name": "refuse_invalid_json_line",
+      "rows": null,
+      "config": {},
+      "raw_lines": [
+        "{\"input_length\": 4, \"output_length\": 1}",
+        "{\"input_length\": "
+      ],
+      "detection": null,
+      "file_bytes_base64": "eyJpbnB1dF9sZW5ndGgiOiA0LCAib3V0cHV0X2xlbmd0aCI6IDF9CnsiaW5wdXRfbGVuZ3RoIjogCg==",
+      "outcome": {
+        "accepted": false,
+        "error_type": "ValueError",
+        "error": "Invalid JSON in dataset file <file> at line 2: unexpected end of data: line 1 column 17 (char 16)"
+      },
+      "warnings": []
+    },
+    {
+      "name": "refuse_mutual_exclusion",
+      "rows": [
+        {
+          "input_length": 4,
+          "text_input": "x"
+        }
+      ],
+      "config": {},
+      "detection": false,
+      "file_bytes_base64": "eyJpbnB1dF9sZW5ndGgiOiA0LCAidGV4dF9pbnB1dCI6ICJ4In0K",
+      "outcome": {
+        "accepted": false,
+        "error_type": "ValidationError",
+        "error": "1 validation error for MooncakeTrace\n  Value error, 'input_length', 'text_input', 'messages', and 'payload' are mutually exclusive. Use only one of them. [type=value_error, input_value={'input_length': 4, 'text_input': 'x'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.13/v/value_error"
+      },
+      "warnings": []
+    },
+    {
+      "name": "refuse_hash_without_input_length",
+      "rows": [
+        {
+          "text_input": "x",
+          "hash_ids": [
+            1
+          ]
+        }
+      ],
+      "config": {},
+      "detection": false,
+      "file_bytes_base64": "eyJ0ZXh0X2lucHV0IjogIngiLCAiaGFzaF9pZHMiOiBbMV19Cg==",
+      "outcome": {
+        "accepted": false,
+        "error_type": "ValidationError",
+        "error": "1 validation error for MooncakeTrace\n  Value error, 'hash_ids' is only allowed when 'input_length' is provided, not when 'text_input', 'messages', or 'payload' are provided [type=value_error, input_value={'text_input': 'x', 'hash_ids': [1]}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.13/v/value_error"
+      },
+      "warnings": []
+    },
+    {
+      "name": "refuse_empty_hash_ids_without_input_length",
+      "rows": [
+        {
+          "text_input": "x",
+          "hash_ids": []
+        }
+      ],
+      "config": {},
+      "detection": false,
+      "file_bytes_base64": "eyJ0ZXh0X2lucHV0IjogIngiLCAiaGFzaF9pZHMiOiBbXX0K",
+      "outcome": {
+        "accepted": false,
+        "error_type": "ValidationError",
+        "error": "1 validation error for MooncakeTrace\n  Value error, 'hash_ids' is only allowed when 'input_length' is provided, not when 'text_input', 'messages', or 'payload' are provided [type=value_error, input_value={'text_input': 'x', 'hash_ids': []}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.13/v/value_error"
+      },
+      "warnings": []
+    },
+    {
+      "name": "refuse_empty_payload",
+      "rows": [
+        {
+          "payload": {}
+        }
+      ],
+      "config": {},
+      "detection": false,
+      "file_bytes_base64": "eyJwYXlsb2FkIjoge319Cg==",
+      "outcome": {
+        "accepted": false,
+        "error_type": "ValidationError",
+        "error": "1 validation error for MooncakeTrace\n  Value error, 'payload' must be a non-empty dict [type=value_error, input_value={'payload': {}}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.13/v/value_error"
+      },
+      "warnings": []
+    },
+    {
+      "name": "refuse_tools_without_messages",
+      "rows": [
+        {
+          "text_input": "x",
+          "tools": [
+            {
+              "type": "function"
+            }
+          ]
+        }
+      ],
+      "config": {},
+      "detection": false,
+      "file_bytes_base64": "eyJ0ZXh0X2lucHV0IjogIngiLCAidG9vbHMiOiBbeyJ0eXBlIjogImZ1bmN0aW9uIn1dfQo=",
+      "outcome": {
+        "accepted": false,
+        "error_type": "ValidationError",
+        "error": "1 validation error for MooncakeTrace\n  Value error, 'tools' is only allowed when 'messages' is provided [type=value_error, input_value={'text_input': 'x', 'tool... [{'type': 'function'}]}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.13/v/value_error"
+      },
+      "warnings": []
+    },
+    {
+      "name": "refuse_live_without_messages",
+      "rows": [
+        {
+          "assistant_responses": "live",
+          "input_length": 4,
+          "output_length": 1
+        }
+      ],
+      "config": {},
+      "detection": true,
+      "file_bytes_base64": "eyJhc3Npc3RhbnRfcmVzcG9uc2VzIjogImxpdmUiLCAiaW5wdXRfbGVuZ3RoIjogNCwgIm91dHB1dF9sZW5ndGgiOiAxfQo=",
+      "outcome": {
+        "accepted": false,
+        "error_type": "ValidationError",
+        "error": "1 validation error for MooncakeTrace\n  Value error, assistant_responses='live' is only supported with 'messages'; 'payload', 'text_input', and 'input_length' (synthesized) entries cannot be delta turns [type=value_error, input_value={'assistant_responses': '...: 4, 'output_length': 1}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.13/v/value_error"
+      },
+      "warnings": []
+    },
+    {
+      "name": "refuse_live_extra_history_key",
+      "rows": [
+        {
+          "assistant_responses": "live",
+          "messages": [
+            {
+              "role": "user",
+              "content": "a"
+            }
+          ],
+          "extra": {
+            "messages": []
+          }
+        }
+      ],
+      "config": {},
+      "detection": true,
+      "file_bytes_base64": "eyJhc3Npc3RhbnRfcmVzcG9uc2VzIjogImxpdmUiLCAibWVzc2FnZXMiOiBbeyJyb2xlIjogInVzZXIiLCAiY29udGVudCI6ICJhIn1dLCAiZXh0cmEiOiB7Im1lc3NhZ2VzIjogW119fQo=",
+      "outcome": {
+        "accepted": false,
+        "error_type": "ValidationError",
+        "error": "1 validation error for MooncakeTrace\n  Value error, assistant_responses='live': 'extra' must not contain conversation input keys ['messages']; it would overwrite the assembled conversation history at dispatch time [type=value_error, input_value={'assistant_responses': '...xtra': {'messages': []}}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.13/v/value_error"
+      },
+      "warnings": []
+    },
+    {
+      "name": "refuse_empty_messages",
+      "rows": [
+        {
+          "messages": []
+        }
+      ],
+      "config": {},
+      "detection": false,
+      "file_bytes_base64": "eyJtZXNzYWdlcyI6IFtdfQo=",
+      "outcome": {
+        "accepted": false,
+        "error_type": "ValidationError",
+        "error": "1 validation error for MooncakeTrace\n  Value error, 'messages' must be a non-empty list [type=value_error, input_value={'messages': []}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.13/v/value_error"
+      },
+      "warnings": []
+    },
+    {
+      "name": "refuse_message_missing_role",
+      "rows": [
+        {
+          "messages": [
+            {
+              "content": "x"
+            }
+          ]
+        }
+      ],
+      "config": {},
+      "detection": false,
+      "file_bytes_base64": "eyJtZXNzYWdlcyI6IFt7ImNvbnRlbnQiOiAieCJ9XX0K",
+      "outcome": {
+        "accepted": false,
+        "error_type": "ValidationError",
+        "error": "1 validation error for MooncakeTrace\n  Value error, Each message must have a 'role' key, but message at index 0 does not [type=value_error, input_value={'messages': [{'content': 'x'}]}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.13/v/value_error"
+      },
+      "warnings": []
+    },
+    {
+      "name": "refuse_mixed_messages_payload_session",
+      "rows": [
+        {
+          "session_id": "mix",
+          "messages": [
+            {
+              "role": "user",
+              "content": "a"
+            }
+          ],
+          "output_length": 1
+        },
+        {
+          "session_id": "mix",
+          "payload": {
+            "prompt": "p",
+            "max_tokens": 1
+          }
+        }
+      ],
+      "config": {},
+      "detection": true,
+      "file_bytes_base64": "eyJzZXNzaW9uX2lkIjogIm1peCIsICJtZXNzYWdlcyI6IFt7InJvbGUiOiAidXNlciIsICJjb250ZW50IjogImEifV0sICJvdXRwdXRfbGVuZ3RoIjogMX0KeyJzZXNzaW9uX2lkIjogIm1peCIsICJwYXlsb2FkIjogeyJwcm9tcHQiOiAicCIsICJtYXhfdG9rZW5zIjogMX19Cg==",
+      "outcome": {
+        "accepted": false,
+        "error_type": "ValueError",
+        "error": "mooncake trace: mixed session contains 1 `messages` trace(s) and 1 `payload` trace(s); each session must use exactly one mode. Split the offending sessions or convert all entries to a single self-contained mode."
+      },
+      "warnings": []
+    },
+    {
+      "name": "refuse_mixed_live_recorded",
+      "rows": [
+        {
+          "session_id": "lr",
+          "assistant_responses": "live",
+          "messages": [
+            {
+              "role": "user",
+              "content": "a"
+            }
+          ],
+          "output_length": 1
+        },
+        {
+          "session_id": "lr",
+          "messages": [
+            {
+              "role": "user",
+              "content": "b"
+            }
+          ],
+          "output_length": 1
+        }
+      ],
+      "config": {},
+      "detection": true,
+      "file_bytes_base64": "eyJzZXNzaW9uX2lkIjogImxyIiwgImFzc2lzdGFudF9yZXNwb25zZXMiOiAibGl2ZSIsICJtZXNzYWdlcyI6IFt7InJvbGUiOiAidXNlciIsICJjb250ZW50IjogImEifV0sICJvdXRwdXRfbGVuZ3RoIjogMX0KeyJzZXNzaW9uX2lkIjogImxyIiwgIm1lc3NhZ2VzIjogW3sicm9sZSI6ICJ1c2VyIiwgImNvbnRlbnQiOiAiYiJ9XSwgIm91dHB1dF9sZW5ndGgiOiAxfQo=",
+      "outcome": {
+        "accepted": false,
+        "error_type": "ValueError",
+        "error": "mooncake trace: mixed session contains 1 assistant_responses='live' trace(s) and 1 assistant_responses='recorded' trace(s) (omitted assistant_responses defaults to 'recorded'); each session must use exactly one assistant_responses value. Mark every `messages` entry in the session with assistant_responses='live' or none of them."
+      },
+      "warnings": []
+    },
+    {
+      "name": "refuse_live_endpoint_extra",
+      "rows": [
+        {
+          "session_id": "e",
+          "assistant_responses": "live",
+          "messages": [
+            {
+              "role": "user",
+              "content": "a"
+            }
+          ],
+          "output_length": 1
+        }
+      ],
+      "config": {
+        "endpoint_extra": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "clobber"
+            }
+          ]
+        }
+      },
+      "detection": true,
+      "file_bytes_base64": "eyJzZXNzaW9uX2lkIjogImUiLCAiYXNzaXN0YW50X3Jlc3BvbnNlcyI6ICJsaXZlIiwgIm1lc3NhZ2VzIjogW3sicm9sZSI6ICJ1c2VyIiwgImNvbnRlbnQiOiAiYSJ9XSwgIm91dHB1dF9sZW5ndGgiOiAxfQo=",
+      "outcome": {
+        "accepted": false,
+        "error_type": "ValueError",
+        "error": "mooncake trace: assistant_responses='live' cannot be combined with an endpoint-level extra input named ['messages'] (--extra-inputs or endpoint.extra); it would overwrite the assembled conversation history in every request"
+      },
+      "warnings": []
+    },
+    {
+      "name": "refuse_offset_plus_live",
+      "rows": [
+        {
+          "session_id": "ol",
+          "assistant_responses": "live",
+          "messages": [
+            {
+              "role": "user",
+              "content": "a"
+            }
+          ],
+          "output_length": 1,
+          "timestamp": 5
+        }
+      ],
+      "config": {
+        "start_offset": 10
+      },
+      "detection": true,
+      "file_bytes_base64": "eyJzZXNzaW9uX2lkIjogIm9sIiwgImFzc2lzdGFudF9yZXNwb25zZXMiOiAibGl2ZSIsICJtZXNzYWdlcyI6IFt7InJvbGUiOiAidXNlciIsICJjb250ZW50IjogImEifV0sICJvdXRwdXRfbGVuZ3RoIjogMSwgInRpbWVzdGFtcCI6IDV9Cg==",
+      "outcome": {
+        "accepted": false,
+        "error_type": "ValueError",
+        "error": "mooncake trace: timestamp offset filtering (start_offset=10, end_offset=None) cannot be combined with assistant_responses='live' entries. Offsets drop individual rows before sessions are assembled, which would silently remove the initial history or preceding turns that later delta rows depend on. Remove the offsets and construct a trace file containing only the complete delta sessions to replay."
+      },
+      "warnings": []
+    },
+    {
+      "name": "zero_input_unhashed",
+      "rows": [
+        {
+          "input_length": 0,
+          "output_length": 1,
+          "session_id": "z"
+        }
+      ],
+      "config": {},
+      "detection": true,
+      "file_bytes_base64": "eyJpbnB1dF9sZW5ndGgiOiAwLCAib3V0cHV0X2xlbmd0aCI6IDEsICJzZXNzaW9uX2lkIjogInoifQo=",
+      "outcome": {
+        "accepted": true,
+        "sessions": [
+          {
+            "session_id": "z",
+            "context_mode": null,
+            "turns": [
+              {
+                "timestamp": null,
+                "delay": null,
+                "max_tokens": 1,
+                "extra_body": null,
+                "kind": "text",
+                "text": " ever"
+              }
+            ]
+          }
+        ]
+      },
+      "warnings": []
+    },
+    {
+      "name": "zero_input_hash",
+      "rows": [
+        {
+          "input_length": 0,
+          "output_length": 1,
+          "hash_ids": [
+            7
+          ],
+          "session_id": "z"
+        }
+      ],
+      "config": {},
+      "detection": true,
+      "file_bytes_base64": "eyJpbnB1dF9sZW5ndGgiOiAwLCAib3V0cHV0X2xlbmd0aCI6IDEsICJoYXNoX2lkcyI6IFs3XSwgInNlc3Npb25faWQiOiAieiJ9Cg==",
+      "outcome": {
+        "accepted": false,
+        "error_type": "ConfigurationError",
+        "error": "Input length: 0, Hash IDs: [7], Block size: 512 are not compatible. num_tokens and block_size must both be greater than 0."
+      },
+      "warnings": []
+    },
+    {
+      "name": "zero_output",
+      "rows": [
+        {
+          "input_length": 4,
+          "output_length": 0,
+          "session_id": "z"
+        }
+      ],
+      "config": {},
+      "detection": true,
+      "file_bytes_base64": "eyJpbnB1dF9sZW5ndGgiOiA0LCAib3V0cHV0X2xlbmd0aCI6IDAsICJzZXNzaW9uX2lkIjogInoifQo=",
+      "outcome": {
+        "accepted": false,
+        "error_type": "ValidationError",
+        "error": "1 validation error for Turn\nmax_tokens\n  Input should be greater than or equal to 1 [type=greater_than_equal, input_value=0, input_type=int]\n    For further information visit https://errors.pydantic.dev/2.13/v/greater_than_equal"
+      },
+      "warnings": []
+    },
+    {
+      "name": "assistant_responses_case_insensitive",
+      "rows": [
+        {
+          "session_id": "ci",
+          "assistant_responses": "LIVE",
+          "messages": [
+            {
+              "role": "user",
+              "content": "a"
+            }
+          ],
+          "output_length": 1
+        }
+      ],
+      "config": {},
+      "detection": true,
+      "file_bytes_base64": "eyJzZXNzaW9uX2lkIjogImNpIiwgImFzc2lzdGFudF9yZXNwb25zZXMiOiAiTElWRSIsICJtZXNzYWdlcyI6IFt7InJvbGUiOiAidXNlciIsICJjb250ZW50IjogImEifV0sICJvdXRwdXRfbGVuZ3RoIjogMX0K",
+      "outcome": {
+        "accepted": true,
+        "sessions": [
+          {
+            "session_id": "ci",
+            "context_mode": "deltas_without_responses",
+            "turns": [
+              {
+                "timestamp": null,
+                "delay": null,
+                "max_tokens": 1,
+                "extra_body": null,
+                "kind": "messages",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "a"
+                  }
+                ],
+                "tools": null
+              }
+            ]
+          }
+        ]
+      },
+      "warnings": []
+    }
+  ]
+}

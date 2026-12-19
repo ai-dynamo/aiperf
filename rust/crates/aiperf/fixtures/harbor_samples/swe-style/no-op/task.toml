@@ -1,0 +1,17 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+schema_version = "1.0"
+artifacts = ["/work/submitted.patch"]
+[task]
+name = "synthetic/swe-no-op"
+description = "Synthetic SWE-shaped patch fixture; no benchmark corpus bytes"
+[metadata]
+fixture = true
+[environment]
+workdir = "/work"
+network = "no-network"
+[agent]
+timeout_sec = 30.0
+[verifier]
+environment_mode = "shared"
+timeout_sec = 10.0

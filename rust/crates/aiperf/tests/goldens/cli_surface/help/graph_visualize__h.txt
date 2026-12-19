@@ -1,0 +1,22 @@
+$ aiperf graph visualize -h
+exit: Some(0)
+--- stdout
+Visualize a graph input after lowering it once
+
+Usage: aiperf graph visualize [OPTIONS] --graph-format <GRAPH_FORMAT> <PATH>
+
+Arguments:
+  <PATH>  Existing local file or directory containing the graph input
+
+Options:
+      --graph-format <GRAPH_FORMAT>    Supported built-in graph formats [possible values: dag_jsonl, conditional_graph, weka_trace, dynamo_trace, aiperf_trace, tracelab, agent_recording, otel_genai, generated_agent, agentic_mooncake, applied_compute_agentic]
+      --tokenizer <TOKENIZER>          Built-in tokenizer name or existing local tokenizer directory [default: builtin]
+      --endpoint-type <ENDPOINT_TYPE>  Endpoint type used to validate graph-input compatibility; applies only to `--graph-format agent_recording`, where it defaults to `chat`
+      --source-format <SOURCE_FORMAT>  Imported recorded-agent source format; applies only to `--graph-format agent_recording`
+      --seed <SEED>                    Deterministic graph lowering seed, 0 when omitted; refused for `--graph-format generated_agent`, whose profile `seed` decides the plan
+      --trace <TRACE>                  Select a retained trace by identifier
+      --output <OUTPUT>                Write rendered output to this path
+      --output-format <OUTPUT_FORMAT>  Select Markdown or raw Mermaid output [default: markdown] [possible values: markdown, mermaid]
+      --no-validate                    Render best-effort topology even when validation reports errors
+  -h, --help                           Print help (see more with '--help')
+--- stderr

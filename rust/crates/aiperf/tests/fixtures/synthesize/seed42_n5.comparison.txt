@@ -1,0 +1,50 @@
+Agentic Code Session Profile: Target vs Synthesized Dataset
+============================================================
+
+5 sessions | 81 turns | block_size=512
+
+                                               Target      Dataset    Error
+----------------------------------------------------------------------------
+Initial Context (tokens)
+  mean                                        62,000    57,349.2  -7.5%
+  median                                      57,000    53,432.0  -6.3%
+
+New Tokens Per Turn
+  mean                                         3,500     4,275.7  +22.2%
+  median                                       1,800     2,269.5  +26.1%
+
+Generation Length (tokens)
+  mean                                           500       533.3  +6.7%
+  median                                         300       344.0  +14.7%
+  p05                                             30        74.0
+  p99                                          3,750     2,625.4
+
+Prompt
+  max_prompt_tokens                          200,000     200,000
+
+Additional Dataset Statistics
+----------------------------------------------------------------------------
+Turns Per Session
+  mean                                             -        16.2
+  median                                           -        15.0
+  p05                                              -        10.6
+  p25                                              -        13.0
+  p75                                              -        19.0
+  p95                                              -        23.0
+  p99                                              -        23.8
+
+Inter-Turn Delay (ms)
+  mean                                             -       7,149
+  median                                           -       1,790
+  p05                                              -         419
+  p95                                              -      26,009
+  (70% agentic ~2s, 30% human ~40s)
+
+Session Duration (estimated @ 20,000 prefill tok/s, 60 decode tok/s)
+  mean                                             -         4.3 min
+  median                                           -         3.5 min
+
+Session Endings
+  forced retires (hit context limit)               -           1
+  probabilistic resets                             -           4
+  restart splits                                   -           0

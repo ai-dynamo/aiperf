@@ -1,0 +1,5 @@
+error: a `section(...)` declaring `cli_switch` requires `cli_switch_help = "<text>"`
+  --> tests/authoring/ui/fail/cli_switch_missing_help.rs:12:58
+   |
+12 |     section(key = "alpha", union = bool_or, cli_switch = "alpha");
+   |                                                          ^^^^^^^

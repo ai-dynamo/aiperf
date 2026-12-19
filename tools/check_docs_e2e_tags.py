@@ -38,7 +38,7 @@ import re
 import subprocess
 import sys
 from collections.abc import Iterator
-from pathlib import Path
+from pathlib import Path, PurePath
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 # The harness imports its own modules flatly (``from constants import ...``),
@@ -53,6 +53,17 @@ ALLOWLIST = {
     "docs/cli-options.md",  # generated reference; every flag appears as prose
     "docs/environment-variables.md",  # generated reference
 }
+
+# Native (Rust) binary docs. Their `aiperf profile` commands run the native
+# binary, which the docs-e2e harness does not install, so they carry no tags.
+EXCLUDED_PREFIXES = ("docs/rust/",)
+
+
+def _is_exempt(rel: PurePath) -> bool:
+    """True for allowlisted or excluded docs, compared in POSIX form so a
+    Windows checkout (``docs\\rust\\...``) matches the same entries."""
+    posix = rel.as_posix()
+    return posix in ALLOWLIST or posix.startswith(EXCLUDED_PREFIXES)
 
 
 def added_markdown_files(base: str) -> list[Path]:
@@ -230,7 +241,7 @@ def main() -> None:
 
     offenders = []
     for rel in candidates:
-        if str(rel) in ALLOWLIST:
+        if _is_exempt(rel):
             continue
         path = REPO_ROOT / rel
         if not path.exists() or not has_runnable_command(path):

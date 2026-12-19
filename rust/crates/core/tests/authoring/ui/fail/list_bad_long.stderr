@@ -1,0 +1,5 @@
+error: cli `long` spelling must be kebab-case ASCII: a leading lowercase letter, then letters, digits, and `-`
+  --> tests/authoring/ui/fail/list_bad_long.rs:11:25
+   |
+11 |     #[option(cli(long = "4k-mode", shape = switch, help = "Four k mode"))]
+   |                         ^^^^^^^^^

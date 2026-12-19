@@ -1,0 +1,481 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+
+[package]
+name = "aiperf-workloads"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+description = "What to send and when, how an authored document becomes a run, and the hosted seam an external simulator drives."
+autotests = false
+autobenches = false
+
+[features]
+default = []
+# The crate's test-only surface, for every consumer outside its lib unit tests.
+# Test-only items are gated `any(test, feature = "test-util")`: the lib unit
+# tests see them through `cfg(test)`; this package's integration tests and
+# benches that use them declare `required-features = ["test-util"]` (a bare
+# `cargo test -p aiperf-workloads` skips those targets, so every repository
+# invocation names the feature);
+# other crates enable it from their dev-dependency tables. There is no self
+# dev-dependency: it would link a second copy of this library into the lib
+# unit-test binary and duplicate every `linkme` registry.
+test-util = []
+test-only-recorded-window-fault = []
+# AgentX JSONL source-decode calibration only; never a shipped feature.
+bench-support = []
+# The streaming dataset stack (sessions, built-in formats and sources). A
+# composition root that runs streaming datasets selects it, including the full
+# Tokio surface.
+streaming = ["tokio/full"]
+# Forwarding feature for the live online-tokenizer path, which downloads a
+# tokenizer repository from the Hugging Face Hub. A library enables no product
+# feature on its own, so a composition root selects it: the binary and
+# the engine, whose runtime and distributed controller construct the live
+# resolver unconditionally, declare it as an unconditional prerequisite. The
+# hosted seam never selects it and refuses a resolution that would need it.
+hub-download = ["aiperf-core/hub-download"]
+# Remote dataset references (`--input-file` URLs and hub references resolved
+# into a local file before load). The `s3://` transport is the AWS SDK.
+remote-datasets = [
+    "dep:aws-config",
+    "dep:aws-sdk-s3",
+    "dep:aws-smithy-http-client",
+    "dep:aws-smithy-runtime-api",
+]
+# The `s3` streaming source shares the SDK connector with remote datasets.
+streaming-s3 = [
+    "streaming",
+    "dep:aws-config",
+    "dep:aws-sdk-s3",
+    "dep:aws-smithy-http-client",
+    "dep:aws-credential-types",
+]
+# Opt-in marker for the `input_*` benches that declare it in
+# `required-features`: it enables `aiperf-core`'s counting allocator for them,
+# says the build is allowed to publish an allocation receipt, and keeps those
+# benches out of ordinary `--all-targets` runs that do not measure. Whole-load
+# benches without it (`input_end_to_end_large_prompts`,
+# `input_inline_records_load`) install the bench-local
+# `benches/input/support/counting_allocator.rs` instead and do build under
+# `--all-targets`.
+alloc-probe = ["aiperf-core/counting-allocator"]
+
+[[test]]
+name = "integration"
+path = "tests/integration.rs"
+required-features = ["test-util"]
+
+# The routing allocation probe keeps its own test binary and allocator.
+[[test]]
+name = "routing_allocation_probe"
+path = "tests/routing/allocation_probe.rs"
+
+# The ShareGPT peak-RSS proof keeps its own test binary with the system-backed
+# counting allocator, so its kernel peak measures the composer, not mimalloc's
+# arena retention.
+[[test]]
+name = "dataset_public_formats_peak_rss"
+path = "tests/dataset_public_formats/peak_rss.rs"
+
+[lints]
+workspace = true
+
+[dependencies]
+aiperf-core.workspace = true
+aiperf-macros.workspace = true
+anyhow.workspace = true
+arrow.workspace = true
+async-trait.workspace = true
+aws-config = { workspace = true, optional = true }
+aws-credential-types = { workspace = true, optional = true }
+aws-sdk-s3 = { workspace = true, optional = true }
+aws-smithy-http-client = { workspace = true, optional = true }
+aws-smithy-runtime-api = { workspace = true, optional = true }
+base64.workspace = true
+blake3.workspace = true
+bytes.workspace = true
+chrono.workspace = true
+crc32fast.workspace = true
+csv.workspace = true
+flate2.workspace = true
+futures.workspace = true
+hf-hub.workspace = true
+image.workspace = true
+jsonschema.workspace = true
+libc.workspace = true
+linkme.workspace = true
+memchr.workspace = true
+minijinja = { workspace = true, features = ["fuel"] }
+num-bigint.workspace = true
+parking_lot.workspace = true
+parquet = { workspace = true, features = ["arrow", "json", "snap", "zstd"] }
+percent-encoding.workspace = true
+rand.workspace = true
+rand_distr.workspace = true
+rayon.workspace = true
+rustc-hash.workspace = true
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true, features = ["preserve_order", "raw_value"] }
+serde_path_to_error.workspace = true
+serde_yaml.workspace = true
+sha2.workspace = true
+simd-adler32.workspace = true
+smallvec.workspace = true
+tar.workspace = true
+tempfile.workspace = true
+thiserror.workspace = true
+tiff.workspace = true
+tokio = { workspace = true, features = ["sync", "rt", "time", "macros", "fs", "io-util"] }
+tokio-util.workspace = true
+toml.workspace = true
+tracing.workspace = true
+unsafe-libyaml.workspace = true
+# Structured HTTP errors from the synchronous Hugging Face Hub client, for the
+# dataset download error mapping.
+ureq.workspace = true
+url.workspace = true
+uuid.workspace = true
+zeroize.workspace = true
+zip.workspace = true
+zstd.workspace = true
+
+[dev-dependencies]
+aiperf-core = { workspace = true, features = ["test-util", "counting-allocator", "grpc-kserve", "grpc-riva", "grpc-sglang", "grpc-vllm"] }
+aiperf-results.workspace = true
+aiperf-test-support = { workspace = true, features = ["media", "tls", "tracing"] }
+anyhow.workspace = true
+arrow.workspace = true
+async-trait.workspace = true
+axum.workspace = true
+base64.workspace = true
+blake3.workspace = true
+bytes.workspace = true
+criterion.workspace = true
+flate2.workspace = true
+futures.workspace = true
+image.workspace = true
+libc.workspace = true
+parquet.workspace = true
+prost.workspace = true
+rayon.workspace = true
+serde.workspace = true
+serde_json = { workspace = true, features = ["preserve_order", "raw_value"] }
+smallvec.workspace = true
+tempfile.workspace = true
+tokio = { workspace = true, features = ["test-util", "macros", "rt-multi-thread", "rt", "full"] }
+tracing.workspace = true
+tracing-subscriber.workspace = true
+zstd.workspace = true
+
+[[bench]]
+name = "routing_route_credit"
+path = "benches/routing/route_credit_bench.rs"
+harness = false
+
+[[bench]]
+name = "adaptive_assessment_run_alloc"
+path = "benches/adaptive/assessment_run_alloc.rs"
+harness = false
+
+[[bench]]
+name = "timing_grouped_timer_cpu"
+path = "benches/timing/grouped_timer_cpu.rs"
+harness = false
+required-features = ["test-util"]
+
+[[bench]]
+name = "timing_scheduling_run_alloc"
+path = "benches/timing/scheduling_run_alloc.rs"
+harness = false
+
+# The test binaries' counting allocator (`src/test_counting_allocator.rs`)
+# serves allocations from mimalloc, as the shipped binary does.
+[target.'cfg(not(windows))'.dev-dependencies]
+mimalloc.workspace = true
+
+[target.'cfg(unix)'.dependencies]
+libc.workspace = true
+
+[target.'cfg(all(target_arch = "aarch64", target_os = "linux"))'.dependencies]
+sha2 = { workspace = true, features = ["asm"] }
+
+[target.'cfg(not(all(target_arch = "aarch64", target_os = "linux")))'.dependencies]
+sha2.workspace = true
+
+[[bench]]
+name = "dataset_load_speed"
+path = "benches/dataset/load_speed.rs"
+harness = false
+
+[[bench]]
+name = "dataset_parquet_shards"
+path = "benches/dataset/parquet_shards.rs"
+harness = false
+
+[[bench]]
+name = "dataset_json_decode_ab"
+path = "benches/dataset/json_decode_ab.rs"
+harness = false
+
+[[bench]]
+name = "dataset_snapshot_restore"
+path = "benches/dataset/snapshot_restore.rs"
+harness = false
+
+[[example]]
+name = "dataset_jsonl_read_probe"
+path = "examples/dataset/jsonl_read_probe.rs"
+
+[[example]]
+name = "dataset_prompt_program_baseline"
+path = "examples/dataset/prompt_program_baseline.rs"
+
+[[bench]]
+name = "dataset_synthesis_load_speed"
+path = "benches/dataset_synthesis/load_speed.rs"
+harness = false
+
+[[example]]
+name = "dataset_synthesis_profile_uncached_hf_prompt_stages"
+path = "examples/dataset_synthesis/profile_uncached_hf_prompt_stages.rs"
+
+[[bench]]
+name = "dataset_huggingface_load_speed"
+path = "benches/dataset_huggingface/load_speed.rs"
+harness = false
+
+[[bench]]
+name = "dataset_huggingface_revision_shards"
+path = "benches/dataset_huggingface/revision_shards.rs"
+harness = false
+
+[[bench]]
+name = "dataset_huggingface_revision_source"
+path = "benches/dataset_huggingface/revision_source.rs"
+harness = false
+
+[[bench]]
+name = "dataset_remote_resolve_ab"
+path = "benches/dataset_remote/resolve_ab.rs"
+harness = false
+required-features = ["remote-datasets", "test-util"]
+
+[[bench]]
+name = "dataset_loaders_load_speed"
+path = "benches/dataset_loaders/load_speed.rs"
+harness = false
+
+[[bench]]
+name = "dataset_loaders_compose_freeze"
+path = "benches/dataset_loaders/compose_freeze.rs"
+harness = false
+
+[[bench]]
+name = "dataset_loaders_loaders_ab"
+path = "benches/dataset_loaders/loaders_ab.rs"
+harness = false
+
+[[example]]
+name = "dataset_loaders_mooncake_load_proof"
+path = "examples/dataset_loaders/mooncake_load_proof.rs"
+test = true
+
+[[example]]
+name = "dataset_loaders_synth_perf"
+path = "examples/dataset_loaders/synth_perf.rs"
+
+[[example]]
+name = "dataset_loaders_trace_store_bench"
+path = "examples/dataset_loaders/trace_store_bench.rs"
+
+[[bench]]
+name = "dataset_asr_load_speed"
+path = "benches/dataset_asr/load_speed.rs"
+harness = false
+
+[[bench]]
+name = "dataset_asr_load_whole"
+path = "benches/dataset_asr/load_whole.rs"
+harness = false
+
+[[bench]]
+name = "dataset_baseten_load_speed"
+path = "benches/dataset_baseten/load_speed.rs"
+harness = false
+
+[[bench]]
+name = "dataset_exgentic_load_speed"
+path = "benches/dataset_exgentic/load_speed.rs"
+harness = false
+
+[[bench]]
+name = "dataset_public_formats_load_speed"
+path = "benches/dataset_public_formats/load_speed.rs"
+harness = false
+
+[[bench]]
+name = "dataset_public_formats_lcb_prefetch_whole_load"
+path = "benches/dataset_public_formats/lcb_prefetch_whole_load.rs"
+harness = false
+
+[[bench]]
+name = "dataset_public_formats_speed_bench_live_low_tier"
+path = "benches/dataset_public_formats/speed_bench_live_low_tier.rs"
+harness = false
+
+[[bench]]
+name = "dataset_public_formats_catalog_url_typed_receipt"
+path = "benches/dataset_public_formats/catalog_url_typed_receipt.rs"
+harness = false
+
+[[bench]]
+name = "dataset_public_formats_spec_bench_url_receipt"
+path = "benches/dataset_public_formats/spec_bench_url_receipt.rs"
+harness = false
+
+[[bench]]
+name = "multiturn_credit_counter_bench"
+path = "benches/multiturn/credit_counter_bench.rs"
+harness = false
+
+[[bench]]
+name = "graph_recorded_trace_load_speed"
+path = "benches/graph_recorded_trace/load_speed.rs"
+harness = false
+
+[[bench]]
+name = "graph_aiperf_trace_load_speed"
+path = "benches/graph_aiperf_trace/load_speed.rs"
+harness = false
+
+[[bench]]
+name = "graph_conditional_load_speed"
+path = "benches/graph_conditional/load_speed.rs"
+harness = false
+
+[[bench]]
+name = "graph_conditional_topology_hit_rate"
+path = "benches/graph_conditional/topology_hit_rate.rs"
+harness = false
+
+[[bench]]
+name = "graph_conditional_phase_decomp"
+path = "benches/graph_conditional/phase_decomp.rs"
+harness = false
+
+[[bench]]
+name = "graph_dynamo_trace_load_speed"
+path = "benches/graph_dynamo_trace/load_speed.rs"
+harness = false
+
+[[bench]]
+name = "graph_weka_trace_load_speed"
+path = "benches/graph_weka_trace/load_speed.rs"
+harness = false
+
+[[bench]]
+name = "graph_weka_trace_tracelab_load_speed"
+path = "benches/graph_weka_trace/tracelab_load_speed.rs"
+harness = false
+
+[[bench]]
+name = "streaming_streaming_session_bench"
+path = "benches/streaming/streaming_session_bench.rs"
+harness = false
+required-features = ["streaming"]
+
+[[bench]]
+name = "streaming_formats_load_speed"
+path = "benches/streaming_formats/load_speed.rs"
+harness = false
+required-features = ["streaming"]
+
+[[bench]]
+name = "graph_lowering_alloc"
+path = "benches/graph/lowering_alloc.rs"
+harness = false
+
+[[example]]
+name = "graph_prompt_program_baseline"
+path = "examples/graph/prompt_program_baseline.rs"
+
+[[test]]
+name = "graph_integration"
+path = "tests/graph/integration.rs"
+
+[[test]]
+name = "graph_recorded_agent_allocation_probe"
+path = "tests/graph_recorded_agent/allocation_probe.rs"
+
+[[test]]
+name = "graph_recorded_agent_allocation_probe_manifest_extra"
+path = "tests/graph_recorded_agent/allocation_probe_manifest_extra.rs"
+
+[[bench]]
+name = "graph_recorded_agent_load_speed"
+path = "benches/graph_recorded_agent/load_speed.rs"
+harness = false
+
+[[bench]]
+name = "agentx_load_speed"
+path = "benches/agentx/load_speed.rs"
+harness = false
+
+[[bench]]
+name = "agentx_hf_decode"
+path = "benches/agentx/hf_decode.rs"
+harness = false
+required-features = ["bench-support"]
+
+[[bench]]
+name = "input_end_to_end_dataset"
+path = "benches/input/end_to_end_dataset.rs"
+harness = false
+
+[[bench]]
+name = "input_end_to_end_large_prompts"
+path = "benches/input/end_to_end_large_prompts.rs"
+harness = false
+
+[[bench]]
+name = "input_otel_genai_load"
+path = "benches/input/otel_genai_load.rs"
+harness = false
+required-features = ["alloc-probe"]
+
+[[bench]]
+name = "input_graph_gate_load"
+path = "benches/input/graph_gate_load.rs"
+harness = false
+required-features = ["alloc-probe"]
+
+[[bench]]
+name = "input_inline_records_load"
+path = "benches/input/inline_records_load.rs"
+harness = false
+
+[[bench]]
+name = "input_graph_formats_whole_load"
+path = "benches/input/graph_formats_whole_load.rs"
+harness = false
+
+[[bench]]
+name = "input_graph_outside_span"
+path = "benches/input/graph_outside_span.rs"
+harness = false
+
+[[bench]]
+name = "input_graph_cycle_decomp"
+path = "benches/input/graph_cycle_decomp.rs"
+harness = false
+
+[[bench]]
+name = "input_dynamo_trace_load"
+path = "benches/input/dynamo_trace_load.rs"
+harness = false
+required-features = ["alloc-probe"]

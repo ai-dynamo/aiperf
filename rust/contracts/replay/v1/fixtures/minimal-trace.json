@@ -1,0 +1,76 @@
+{
+  "context": {
+    "trace_version": 1,
+    "workload": "blake3:af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262",
+    "seed": 42,
+    "rng": {
+      "backend": "rust",
+      "algorithm_version": 1
+    },
+    "identity": "coordinate_v1",
+    "topology": {
+      "worker_groups": 1,
+      "workers_per_group": 1
+    },
+    "dispatch": "centralized",
+    "origin": 0
+  },
+  "observations": [
+    {
+      "at": 1000000,
+      "request": "0193a0c4-7d2e-8f00-8000-000000000001",
+      "class": {
+        "kind": "admitted",
+        "reused_tokens": 16
+      }
+    },
+    {
+      "at": 2000000,
+      "request": "0193a0c4-7d2e-8f00-8000-000000000001",
+      "class": {
+        "kind": "tokens",
+        "count": 1
+      }
+    },
+    {
+      "at": 3000000,
+      "request": "0193a0c4-7d2e-8f00-8000-000000000001",
+      "class": {
+        "kind": "tokens",
+        "count": 4
+      }
+    },
+    {
+      "at": 3000000,
+      "request": "0193a0c4-7d2e-8f00-8000-000000000001",
+      "class": {
+        "kind": "terminal",
+        "status": "completed",
+        "cached_tokens": 16,
+        "error": null
+      }
+    },
+    {
+      "at": 4000000,
+      "request": "0193a0c4-7d2e-8f00-8000-000000000002",
+      "class": {
+        "kind": "terminal",
+        "status": "rejected",
+        "cached_tokens": null,
+        "error": "kv_capacity"
+      }
+    },
+    {
+      "at": 5000000,
+      "request": "0193a0c4-7d2e-8f00-8000-000000000003",
+      "class": {
+        "kind": "terminal",
+        "status": "failed",
+        "cached_tokens": null,
+        "error": {
+          "transport": "Timeout"
+        }
+      }
+    }
+  ]
+}

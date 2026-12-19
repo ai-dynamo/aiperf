@@ -1,0 +1,40 @@
+# SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+#
+# Fully pinned cyclonedx-bom tool environment for the Dockerfile `python-licenses`
+# stage (Layer 2). It is installed by `uvx` into an isolated env, so it is kept
+# apart from requirements.licenses.txt. Every package is pinned so an upstream
+# release cannot break image builds. Resolved with `uv pip compile` for
+# Python 3.13; refresh the whole file together.
+arrow==1.4.0
+attrs==26.1.0
+boolean-py==5.0
+chardet==7.7.0
+cyclonedx-bom==9.0.2
+cyclonedx-python-lib==11.14.0
+defusedxml==0.7.1
+fqdn==1.6.0
+idna==3.22
+isoduration==20.11.0
+jsonpointer==3.12
+jsonschema==4.26.0
+jsonschema-specifications==2025.9.1
+lark==1.3.1
+license-expression==30.4.4
+lxml==6.2.1
+packageurl-python==0.17.6
+packaging==26.4
+pip-requirements-parser==32.0.1
+py-serializable==2.2.0
+pyparsing==3.3.3
+python-dateutil==4.0.0
+referencing==0.37.0
+rfc3339-validator==0.1.4
+rfc3986-validator==0.1.1
+rfc3987-syntax==1.1.0
+rpds-py==2026.9.1
+six==1.17.0
+sortedcontainers==2.4.0
+tzdata==2026.6
+uri-template==1.3.0
+webcolors==25.10.0

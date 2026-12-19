@@ -1,0 +1,51 @@
+$ aiperf kube results --help
+exit: Some(0)
+--- stdout
+Usage: aiperf kube results [OPTIONS]
+       aiperf kube results list-runs [OPTIONS]
+
+Arguments:
+  [JOB_ID]  Benchmark job ID or sweep name
+
+Options:
+      --job-id <JOB_ID>
+          Benchmark job ID (defaults to the last Kubernetes benchmark)
+  -n, --namespace <NAMESPACE>
+          Kubernetes namespace of the job
+      --operator-namespace <OPERATOR_NAMESPACE>
+          Namespace of the AIPerf operator
+      --run <RUN>
+          Result run epoch to download (defaults to the latest)
+  -o, --output <OUTPUT>
+          Directory to download results into
+      --summary-only
+          Download only the summary exports
+  -a, --all
+          Download every result artifact (default)
+      --from-pods
+          Copy results directly from the job's pods instead of the results API
+      --no-from-pods
+          Disable `--from-pods`
+      --shutdown
+          Shut the controller down after a pod-backed download
+      --no-shutdown
+          Disable `--shutdown`
+      --kubeconfig <KUBECONFIG>
+          Path to the kubeconfig file
+      --kube-context <KUBE_CONTEXT>
+          Kubeconfig context to use
+  -v, --variation <VARIATION>
+          Sweep child variation index (0..199)
+  -t, --trial <TRIAL>
+          Sweep child trial index (0..9); requires --variation
+      --port <PORT>
+          Local forwarding port; only 0 (automatic) is accepted: native results retrieval reads the operator results Service over the Kubernetes API and binds no local socket
+  -h, --help
+          Print help
+
+Commands:
+  list-runs  List the completed runs available for download
+
+Run `aiperf kube results list-runs --help` for its options.
+
+--- stderr

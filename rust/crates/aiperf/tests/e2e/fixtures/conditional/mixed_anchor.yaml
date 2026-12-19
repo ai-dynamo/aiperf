@@ -1,0 +1,50 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+# Authored mixed-anchor fan-in: target `join` has a COMPLETION-anchored in-edge
+# from `fast` and a DISPATCH-anchored in-edge from `slow`, which is itself
+# held back 400 ms behind `pre`. `fast` finishes within milliseconds, so the
+# completion edge schedules `join` long before `slow` has dispatched. The
+# executor must park `join` on `slow`'s dispatch and release it 300 ms after
+# it; without the in-edge barrier it would fire at `fast`'s completion, before
+# `slow` even started. Every LLM node carries a distinct UPPERCASE keyword so
+# the e2e can classify raw records by node.
+graph:
+  state:
+    fast_out: {type: text}
+    pre_out:  {type: text}
+    slow_out: {type: text}
+    join_out: {type: text}
+  nodes:
+    fast:
+      node_type: llm
+      prompt:
+        - {role: system, content: "FASTNODE"}
+        - {role: user, content: "fast"}
+      output: fast_out
+    pre:
+      node_type: llm
+      prompt:
+        - {role: system, content: "PRENODE"}
+        - {role: user, content: "pre"}
+      output: pre_out
+    slow:
+      node_type: llm
+      prompt:
+        - {role: system, content: "SLOWNODE"}
+        - {role: user, content: "slow"}
+      output: slow_out
+    join:
+      node_type: llm
+      prompt:
+        - {role: system, content: "JOINNODE"}
+        - {role: user, content: "join"}
+      output: join_out
+  edges:
+    - {source: START, target: fast}
+    - {source: START, target: pre}
+    - {source: pre, target: slow, delay_after_predecessor_us: 400000}
+    - {source: fast, target: join}
+    - {source: slow, target: join, delay_after_predecessor_start_us: 300000}
+    - {source: join, target: END}
+traces:
+  - id: t-mixed-anchor

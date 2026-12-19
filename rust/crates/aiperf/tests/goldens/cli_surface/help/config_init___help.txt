@@ -1,0 +1,18 @@
+$ aiperf config init --help
+exit: Some(0)
+--- stdout
+Generate a Config-v2 file from a template
+
+Usage: aiperf config init [OPTIONS]
+
+Options:
+  -t, --template <NAME>  Template to instantiate
+  -l, --list             List available templates
+  -s, --search <QUERY>   Search templates by text
+  -c, --category <NAME>  Restrict --list to one category
+  -v, --verbose          Show template metadata when listing
+  -m, --model <MODEL>    Model name substituted into the generated file
+  -u, --url <URL>        Endpoint URL substituted into the generated file
+  -o, --output <PATH>    Write the generated file here (default: stdout)
+  -h, --help             Print help
+--- stderr

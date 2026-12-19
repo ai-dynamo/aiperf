@@ -1,0 +1,373 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+
+# Native Python test harness (rust/tests) for the Rust workspace under rust/.
+#
+# Same trigger and selection model as rust-ci.yml: pushes to main, release/* and
+# pull-request/<N> copies, merge-queue groups and manual dispatch. `run_rust` is
+# true for any change under rust/, docs/rust/ or these workflows and selects the
+# Linux unit/UI tier and the integration tier on Python 3.12. `run_full` (main,
+# release/*, merge queue, dispatch, or a `ci:full` pull request) adds macOS,
+# Windows x64 and Windows ARM, Python 3.11 and 3.13, the accuracy witnesses and
+# the BoTorch regression leg. `Rust Python Tests Gate` aggregates the result,
+# passes when nothing relevant changed and fails closed when the detector fails.
+
+name: Rust Python Tests
+
+on:
+  push:
+    branches:
+      - main
+      - 'pull-request/[0-9]+'
+      - 'release/*'
+  merge_group:
+    types: [checks_requested]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ startsWith(github.ref, 'refs/heads/pull-request/') && github.ref || github.run_id }}
+  cancel-in-progress: ${{ startsWith(github.ref, 'refs/heads/pull-request/') }}
+
+permissions:
+  contents: read
+
+jobs:
+  detect-changes:
+    name: Detect Rust harness changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      run_rust: ${{ steps.compare.outputs.run_rust }}
+      run_full: ${{ steps.compare.outputs.run_full }}
+      pythons: ${{ steps.compare.outputs.pythons }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+          filter: blob:none
+      - id: compare
+        name: Decide whether this change can affect the Rust harness
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+          REPOSITORY: ${{ github.repository }}
+          PUSH_BEFORE: ${{ github.event.before }}
+          PUSH_SHA: ${{ github.sha }}
+          MERGE_GROUP_BASE_SHA: ${{ github.event.merge_group.base_sha }}
+          MERGE_GROUP_HEAD_SHA: ${{ github.event.merge_group.head_sha }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          # The complete set runs on main, release/*, the merge queue and
+          # dispatch. A pull-request/<N> copy runs the fast set unless its pull
+          # request carries `ci:full`. An unreadable label list selects the
+          # complete set rather than silently proving less.
+          full=true
+          if [[ "${EVENT_NAME}" == "push" && "${REF_NAME}" == pull-request/* ]]; then
+            number="${REF_NAME#pull-request/}"
+            if labels="$(gh api "repos/${REPOSITORY}/pulls/${number}" --jq '.labels[].name')"; then
+              full=false
+              if grep -Fxq 'ci:full' <<< "${labels}"; then
+                full=true
+              fi
+            else
+              echo "::warning::could not read the labels of pull request ${number}; running the complete set."
+            fi
+          fi
+          rust_gate() {
+            echo "run_rust=true" >> "$GITHUB_OUTPUT"
+            echo "run_full=${full}" >> "$GITHUB_OUTPUT"
+            if [[ "${full}" == "true" ]]; then
+              echo 'pythons=["3.11", "3.12", "3.13"]' >> "$GITHUB_OUTPUT"
+            else
+              echo 'pythons=["3.12"]' >> "$GITHUB_OUTPUT"
+            fi
+          }
+          no_gate() {
+            echo "run_rust=false" >> "$GITHUB_OUTPUT"
+            echo "run_full=false" >> "$GITHUB_OUTPUT"
+            echo 'pythons=["3.12"]' >> "$GITHUB_OUTPUT"
+          }
+          # Anything unresolvable runs the Rust gate rather than reporting a
+          # green verdict for an unexamined change.
+          case "${EVENT_NAME}" in
+            merge_group)
+              BASE="${MERGE_GROUP_BASE_SHA}"
+              HEAD="${MERGE_GROUP_HEAD_SHA}"
+              ;;
+            push)
+              HEAD="${PUSH_SHA}"
+              if [[ "${REF_NAME}" == pull-request/* ]]; then
+                # A pull-request copy is measured on its cumulative change
+                # against main, not on the latest pushed increment.
+                if ! BASE="$(git merge-base refs/remotes/origin/main "${HEAD}" 2>/dev/null)" || [[ -z "${BASE}" ]]; then
+                  echo "::warning::no merge base between origin/main and ${HEAD}; running the Rust harness."
+                  rust_gate
+                  exit 0
+                fi
+              else
+                BASE="${PUSH_BEFORE}"
+              fi
+              ;;
+            *)
+              rust_gate
+              exit 0
+              ;;
+          esac
+          if [[ -z "${BASE}" || "${BASE}" == "0000000000000000000000000000000000000000" ]] \
+            || ! git cat-file -e "${BASE}^{commit}" 2>/dev/null; then
+            echo "::warning::base '${BASE}' is not available; running the Rust harness."
+            rust_gate
+            exit 0
+          fi
+          # --no-renames keeps a file moved out of rust/ visible as a change.
+          # Native doc pages that crate tests read (or execute) are Rust inputs;
+          # ordinary docs/rust prose is not.
+          if ! changed="$(git diff --no-renames --name-only "${BASE}..${HEAD}")"; then
+            echo "::warning::could not diff ${BASE}..${HEAD}; running the Rust harness."
+            rust_gate
+            exit 0
+          fi
+          while IFS= read -r file; do
+            case "${file}" in
+              rust/*|.gitattributes|docs/rust/*|.github/workflows/rust-*.yml|.pre-commit-config.yaml|.github/actions/setup-aiperf-tools/*|.github/actions/windows-pagefile/*)
+                echo "Rust harness change: ${file}"
+                rust_gate
+                exit 0
+                ;;
+            esac
+          done <<< "${changed}"
+          echo "No Rust harness change; the Rust Python test jobs are not needed."
+          no_gate
+
+  unit-linux:
+    name: Unit Tests (linux)
+    needs: detect-changes
+    if: needs.detect-changes.outputs.run_rust == 'true'
+    uses: ./.github/workflows/rust-python-tests-platform.yml
+    with:
+      os: linux
+      runner: ubuntu-latest
+      python-versions: ${{ needs.detect-changes.outputs.pythons }}
+
+  unit-macos:
+    name: Unit Tests (macos)
+    needs: detect-changes
+    if: needs.detect-changes.outputs.run_full == 'true'
+    uses: ./.github/workflows/rust-python-tests-platform.yml
+    with:
+      os: macos
+      runner: macos-latest
+      python-versions: '["3.11", "3.12", "3.13"]'
+
+  unit-windows:
+    name: Unit Tests (windows)
+    needs: detect-changes
+    if: needs.detect-changes.outputs.run_full == 'true'
+    uses: ./.github/workflows/rust-python-tests-platform.yml
+    with:
+      os: windows
+      runner: windows-latest
+      python-versions: '["3.11", "3.12", "3.13"]'
+
+  unit-windows-arm:
+    name: Unit Tests (windows-arm)
+    needs: detect-changes
+    if: needs.detect-changes.outputs.run_full == 'true'
+    uses: ./.github/workflows/rust-python-tests-platform.yml
+    with:
+      os: windows-arm
+      runner: windows-11-arm
+      python-versions: '["3.11", "3.12", "3.13"]'
+
+  botorch-regression:
+    name: BoTorch Regression Tests (CPU)
+    needs: detect-changes
+    if: needs.detect-changes.outputs.run_full == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    env:
+      PYTEST_XDIST_AUTO_NUM_WORKERS: "4"
+    defaults:
+      run:
+        working-directory: rust
+    steps:
+    - uses: actions/checkout@v6
+      with:
+        persist-credentials: false
+    - name: Set up Python 3.13
+      uses: actions/setup-python@v6
+      with:
+        python-version: "3.13"
+    - name: Set up uv with cache
+      uses: astral-sh/setup-uv@v7
+      with:
+        enable-cache: true
+        cache-dependency-glob: "rust/uv.lock"
+    - name: Install dependencies (dev + botorch extras, lock-pinned, source-only)
+      run: |
+        UV_PROJECT_ENVIRONMENT=.venv uv sync --locked --extra dev --extra botorch --no-install-project --python 3.13
+    - name: Run planner BoTorch/shim unit tests
+      run: |
+        PYTHONPATH=src .venv/bin/python -m pytest tests/unit/test_planner_botorch.py tests/unit/test_planner_shim.py -n auto --dist=worksteal --tb=short
+    - name: Run planner BoTorch/shim slow regression tests
+      if: ${{ !cancelled() }}
+      run: |
+        PYTHONPATH=src .venv/bin/python -m pytest tests/unit/test_planner_botorch.py tests/unit/test_planner_shim.py -m slow -n auto --dist=worksteal --tb=short
+
+  integration-tests:
+    name: Integration Tests (linux, py${{ matrix.python-version }})
+    timeout-minutes: 90
+    needs: detect-changes
+    if: needs.detect-changes.outputs.run_rust == 'true'
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ["ubuntu-latest"]
+        python-version: ${{ fromJSON(needs.detect-changes.outputs.pythons) }}
+
+    defaults:
+      run:
+        working-directory: rust
+    steps:
+    - uses: actions/checkout@v6
+      with:
+        persist-credentials: false
+
+    - name: Set up Python ${{ matrix.python-version }}
+      uses: actions/setup-python@v6
+      with:
+        python-version: ${{ matrix.python-version }}
+
+    - uses: ./.github/actions/setup-aiperf-tools
+
+    - uses: swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+      with:
+        workspaces: rust -> target
+        shared-key: py-wheel-${{ runner.os }}-${{ runner.arch }}
+        save-if: ${{ github.ref == 'refs/heads/main' }}
+
+    - uses: azure/setup-helm@v4
+
+    - name: Install dependencies
+      run: |
+        make first-time-setup PYTHON_VERSION=${{ matrix.python-version }}
+
+    - name: Run integration tests
+      run: |
+        make integration-tests-ci PYTHON_VERSION=${{ matrix.python-version }}
+
+  accuracy-witness:
+    name: Accuracy Witnesses (LCB codegen)
+    needs: detect-changes
+    if: needs.detect-changes.outputs.run_full == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    defaults:
+      run:
+        working-directory: rust
+    steps:
+    - uses: actions/checkout@v6
+      with:
+        persist-credentials: false
+    - name: Reclaim Linux runner disk space
+      shell: bash
+      run: |
+        df -h /
+        sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc \
+          /usr/local/.ghcup /usr/share/swift /usr/local/share/powershell \
+          /opt/microsoft /opt/az /usr/lib/jvm
+        sudo docker image prune --all --force || true
+        df -h /
+    - name: Set up Python 3.12
+      uses: actions/setup-python@v6
+      with:
+        python-version: "3.12"
+    - uses: ./.github/actions/setup-aiperf-tools
+    - uses: swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+      with:
+        workspaces: rust -> target
+        shared-key: py-wheel-${{ runner.os }}-${{ runner.arch }}
+        save-if: ${{ github.ref == 'refs/heads/main' }}
+    - name: Run LCB codegen accuracy witnesses
+      env:
+        CARGO_BUILD_JOBS: "2"
+      shell: bash
+      run: |
+        source tools/ci_workspace_resources.sh
+        df -h /
+        status=0
+        make accuracy-witness-ci PYTHON_VERSION=3.12 || status=$?
+        df -h /
+        exit "$status"
+
+  # Aggregate: every selected harness job must pass.
+  rust-python-tests-gate:
+    name: Rust Python Tests Gate
+    needs: [detect-changes, unit-linux, unit-macos, unit-windows, unit-windows-arm, botorch-regression, integration-tests, accuracy-witness]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Require the Rust Python Tests Gate members to pass
+        env:
+          DETECT: ${{ needs.detect-changes.result }}
+          RUN_RUST: ${{ needs.detect-changes.outputs.run_rust }}
+          RUN_FULL: ${{ needs.detect-changes.outputs.run_full }}
+          UNIT_LINUX: ${{ needs.unit-linux.result }}
+          UNIT_MACOS: ${{ needs.unit-macos.result }}
+          UNIT_WINDOWS: ${{ needs.unit-windows.result }}
+          UNIT_WINDOWS_ARM: ${{ needs.unit-windows-arm.result }}
+          BOTORCH_REGRESSION: ${{ needs.botorch-regression.result }}
+          INTEGRATION_TESTS: ${{ needs.integration-tests.result }}
+          ACCURACY_WITNESS: ${{ needs.accuracy-witness.result }}
+        run: |
+          set -euo pipefail
+          echo "detect-changes: ${DETECT} (run_rust=${RUN_RUST} run_full=${RUN_FULL})"
+          if [[ "${DETECT}" != "success" ]]; then
+            echo "::error::detect-changes reported '${DETECT}'; refusing to pass the gate"
+            exit 1
+          fi
+          for eligibility in "${RUN_RUST}" "${RUN_FULL}"; do
+            case "${eligibility}" in
+              true|false) ;;
+              *)
+                echo "::error::detect-changes emitted an invalid eligibility '${eligibility}'"
+                exit 1
+                ;;
+            esac
+          done
+          # <job>:<result>:<selected>. A skip passes only for a member its
+          # detector output did not select; failure and cancellation always fail.
+          for member in \
+            "unit-linux:${UNIT_LINUX}:${RUN_RUST}" \
+            "unit-macos:${UNIT_MACOS}:${RUN_FULL}" \
+            "unit-windows:${UNIT_WINDOWS}:${RUN_FULL}" \
+            "unit-windows-arm:${UNIT_WINDOWS_ARM}:${RUN_FULL}" \
+            "botorch-regression:${BOTORCH_REGRESSION}:${RUN_FULL}" \
+            "integration-tests:${INTEGRATION_TESTS}:${RUN_RUST}" \
+            "accuracy-witness:${ACCURACY_WITNESS}:${RUN_FULL}"
+          do
+            IFS=':' read -r name result selected <<< "${member}"
+            case "${result}" in
+              success) ;;
+              skipped)
+                if [[ "${selected}" == "true" ]]; then
+                  echo "::error::gate member '${name}' was selected but reported 'skipped'"
+                  exit 1
+                fi
+                ;;
+              *)
+                echo "::error::gate member '${name}' reported '${result}'"
+                exit 1
+                ;;
+            esac
+          done

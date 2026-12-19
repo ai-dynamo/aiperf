@@ -1,0 +1,350 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+
+[package]
+name = "aiperf"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+description = "Native AIPerf command host and execution engine, packaged directly as `aiperf`."
+autotests = false
+autobenches = false
+
+[lib]
+name = "aiperf"
+path = "src/lib.rs"
+
+[[bin]]
+name = "aiperf"
+path = "src/main.rs"
+
+# Generates docs/rust/cli-options.md from the live command surface (the dispatch
+# command table plus the decorated profile clap command).
+[[bin]]
+name = "generate_cli_docs"
+path = "src/bin/generate_cli_docs.rs"
+
+# Generates both public-dataset catalogs from the ONE manifest,
+# contracts/public-datasets/v1/catalog.yaml: the native embedded catalog and
+# the pinned registry block compared against its checked-in snapshot.
+[[bin]]
+name = "generate_public_dataset_catalogs"
+path = "src/bin/generate_public_dataset_catalogs.rs"
+
+[features]
+# `grpc` (native gRPC transport), `distributed` (`--worker-groups N`
+# multi-process over the git-pinned Velo revision) and `websocket` are default,
+# so a plain `cargo build -p aiperf` has the shipped artifact surface; a lean
+# HTTP-only binary drops them with `--no-default-features`. Maturin receives the
+# feature set from each wheel caller: `make wheel` defaults to `--features full`,
+# while CI and container builds can select a narrower supported profile.
+# Parquet needs no feature: it is unconditional in every build.
+#
+# `eval` and `kube` are optional product surfaces (`aiperf eval` with its
+# execution child, and `aiperf kube` with every in-cluster role). Both are
+# default; a build without one keeps the command name routable and refuses it
+# as not available in this build.
+default = ["remote-datasets", "streaming", "grpc", "distributed", "websocket", "nvml", "amdsmi", "eval", "kube", "eval-kubernetes", "server-metrics-storage", "aiperf-engine/mlflow", "aiperf-engine/otel", "aiperf-engine/wandb"]
+# `aiperf eval`, the private `--execute-eval-v2` child, and the `profile`
+# agent workload's Docker environment.
+eval = ["aiperf-engine/eval", "dep:aiperf-eval"]
+# `aiperf kube` and the private in-cluster roles (operator, materializers,
+# admission validators, results server, sidecar, dashboard, sweep controller).
+kube = ["dep:aiperf-kube", "dep:kube", "dep:k8s-openapi", "aiperf-engine/kubernetes"]
+# Eval on Kubernetes (`sandbox.backend: kubernetes`): task/verifier pods,
+# `aiperf kube eval`, and the detached eval controller/engine roles. The
+# orchestration lives in `kube::deployment`; the provider and detached
+# deployment exist only here; a build without it keeps the private role flags
+# routable and refuses them by name in `kube::roles::dispatch`.
+eval-kubernetes = ["eval", "kube", "aiperf-eval/kubernetes"]
+
+streaming = ["aiperf-engine/streaming"]
+streaming-s3 = ["streaming", "aiperf-engine/streaming-s3"]
+# Native gRPC transport (Tonic). A first-class transport over the same registry
+# seam as HTTP; in the `default` set. A lean HTTP-only binary drops it
+# (`--no-default-features`), which unregisters the `grpc` transport and its Riva
+# /KServe-gRPC execution path.
+grpc = ["aiperf-engine/grpc"]
+# Native WebSocket transport dependency and its registration seam. Config
+# parsing remains available without this feature so execution fails closed at
+# registry selection rather than falling back to HTTP.
+websocket = ["aiperf-engine/websocket"]
+# Distributed cross-host worker-group transport (over the `velo` messaging framework). Gates
+# the controller/worker-group re-exec path; `worker_groups=1` is
+# byte-unchanged and `worker_groups>1` fails closed without it. In the default set.
+distributed = ["aiperf-engine/distributed"]
+# Native NVML/AMD-SMI GPU telemetry sources. Config parsing remains available
+# without either feature so a `gpu_telemetry.collector: pynvml|amdsmi`
+# selection fails closed at construction rather than at compile time. In the
+# default set.
+nvml = ["aiperf-engine/nvml"]
+amdsmi = ["aiperf-engine/amdsmi"]
+# Native SQLite-backed server-metrics history, bounded on the artifact
+# filesystem. In `default` and `full` so the shipped binary keeps native
+# storage; a build without it refuses storage-backed history by name
+# (`StorageUnavailable`) instead of retaining it in memory.
+server-metrics-storage = ["aiperf-engine/server-metrics-storage"]
+# Test-only external rlib that proves feature-selected declarations survive optimized LTO.
+declaration-retention-fixture = ["dep:aiperf-declaration-retention-fixture"]
+# Test-only: lets `aiperf eval run|resume|regrade` select the in-memory fake
+# container runtime through AIPERF_EVAL_FAKE_CONTAINER_RUNTIME (the eval
+# fault-matrix e2e). Never enable in a shipped build.
+fake-container-runtime = ["eval", "aiperf-eval/fake-container-runtime"]
+# Convenience: the full execution surface.
+full = ["remote-datasets", "streaming-s3", "distributed", "grpc", "websocket", "nvml", "amdsmi", "eval", "kube", "eval-kubernetes", "server-metrics-storage", "aiperf-engine/mlflow", "aiperf-engine/otel", "aiperf-engine/wandb"]
+# Published-reference (`s3://`, `http(s)://`) dataset acquisition is enabled in
+# the shipped default binary. The workspace pins `aiperf-workloads` and
+# `aiperf-engine` with `default-features = false`; lean builds that omit this
+# feature refuse published-reference inputs at runtime. The `hosted` seam reads
+# the same feature: an embedder that wants acquisition opt-in depends on this
+# crate with `default-features = false`.
+remote-datasets = ["aiperf-workloads/remote-datasets", "aiperf-engine/remote-datasets", "aiperf-kube?/remote-datasets"]
+# Benchmark-only: exposes `profile::bench_support` so the CLI-boundary dataset
+# benchmark measures the CLI's own compilation instead of a reimplementation.
+# Never enable in a shipped build.
+bench-support = ["aiperf-engine/bench-support"]
+# Measurement-only: installs the allocation-counting global allocator (mimalloc
+# plus `aiperf-core`'s opt-in counters) in the `aiperf` binary. Counting
+# stays off unless a probe interval starts, so an ordinary run pays one relaxed
+# load per allocation. The build is recorded in `dataset-load-timings.json` so a
+# receipt can state whether allocation numbers were even observable. Never in a
+# default or shipped build.
+alloc-probe = ["aiperf-core/counting-allocator"]
+# Integration-only access to this crate's test owners (the `integration_support`
+# modules and the `kube::deployment` receipt and observation owners). The
+# Kubernetes eval receipt and observation owners exist only with eval-kubernetes.
+# Enables no other crate's feature: a library's `test-util` comes from the dev-dependencies.
+test-util = []
+
+[[bench]]
+name = "cli_dataset_load"
+path = "benches/cli_dataset_load.rs"
+harness = false
+required-features = ["bench-support"]
+
+# These read `profile::bench_support` and the runtime coordinator's phase hooks,
+# so they need the bench-only feature. Declaring them explicitly keeps
+# `cargo check --workspace --all-targets` green in a default-feature build.
+[[bench]]
+name = "static_validate_breakdown"
+path = "benches/static_validate_breakdown.rs"
+harness = false
+required-features = ["bench-support"]
+
+# Attributes the other half of the pre-engine startup interval: application
+# composition. Same bench-only phase hooks as `static_validate_breakdown`.
+[[bench]]
+name = "compose_breakdown"
+path = "benches/compose_breakdown.rs"
+harness = false
+required-features = ["bench-support"]
+
+[[bench]]
+name = "redact_cold"
+path = "benches/redact_cold.rs"
+harness = false
+required-features = ["bench-support"]
+
+[dependencies]
+# `sigv4`: the AWS SDK SigV4 credential-chain loader, installed process-wide in
+# `main`; gated in `aiperf-core` so the SDK's smithy/STS subtree stays off
+# every other transport consumer's build path. `hub-download` is the composition
+# root's explicit opt-in to remote tokenizer and model-file acquisition.
+aiperf-core = { workspace = true, features = ["sigv4", "hub-download"] }
+aiperf-declaration-retention-fixture = { workspace = true, optional = true }
+# `mlflow`, `otel` and `wandb` are runtime exporter features; the command host
+# forwards them unconditionally so the binary has the shipped artifact surface.
+aiperf-engine = { workspace = true, features = ["mlflow", "otel", "wandb"] }
+aiperf-eval = { workspace = true, optional = true }
+# Native Kubernetes support: API transport and AIPerfJob admission validators.
+aiperf-kube = { workspace = true, optional = true }
+# Required by `canonical_options!`'s expansion (see the cargo-machete note below).
+aiperf-macros.workspace = true
+aiperf-results.workspace = true
+aiperf-workloads = { workspace = true, features = ["hub-download"] }
+anyhow.workspace = true
+async-trait.workspace = true
+async_zip = { workspace = true, features = ["tokio"] }
+base64.workspace = true
+blake3.workspace = true
+bytes.workspace = true
+chrono.workspace = true
+clap = { workspace = true, features = ["derive", "string"] }
+clap_complete.workspace = true
+comfy-table.workspace = true
+crossterm.workspace = true
+encoding_rs.workspace = true
+flate2.workspace = true
+futures.workspace = true
+hmac.workspace = true
+# Strict Kubernetes create and bounded carrier transport use `Request` directly.
+http.workspace = true
+http-body-util.workspace = true
+# Async streaming HTTP client for the native `chat` subcommand. hyper matches
+# the transport stack, and avoiding reqwest here keeps loopback unproxied.
+hyper = { workspace = true, features = ["client", "server", "http1"] }
+hyper-util = { workspace = true, features = ["client-legacy", "http1", "tokio"] }
+indicatif.workspace = true
+k8s-openapi = { workspace = true, optional = true, features = ["v1_31"] }
+kube = { workspace = true, optional = true, features = ["client", "config", "http-proxy", "rustls-tls", "ws"] }
+libc.workspace = true
+# mimalloc, linked statically into the `aiperf` binary. `src/alloc.rs` supplies
+# the GlobalAlloc impl over these symbols directly; there is no shared provider
+# cdylib and no build-script link step.
+libmimalloc-sys.workspace = true
+linkme.workspace = true
+ratatui.workspace = true
+regex.workspace = true
+reqwest = { workspace = true, features = ["json", "rustls-tls", "stream"] }
+rusqlite = { workspace = true, features = ["bundled"] }
+# TLS for `chat` https endpoints. The client policy itself is built by the
+# shared owner (`aiperf_core::transport_sdk::tls::client_config`), so this crate
+# only needs the connector type and the pki spelling of a server name.
+rustls.workspace = true
+serde.workspace = true
+serde_json = { workspace = true, features = ["raw_value", "float_roundtrip"] }
+serde_path_to_error.workspace = true
+serde_yaml.workspace = true
+sha1.workspace = true
+sha2.workspace = true
+tempfile.workspace = true
+thiserror.workspace = true
+# `rt-multi-thread` backs the `--worker-group` envelope-fetch runtime in
+# `execute_mode`.
+tokio = { workspace = true, features = ["rt", "rt-multi-thread", "macros", "io-util", "net", "signal", "sync", "time", "fs", "process"] }
+tokio-rustls = { workspace = true, features = ["default"] }
+tokio-tungstenite = { workspace = true, features = ["handshake"] }
+tokio-util.workspace = true
+toml.workspace = true
+tower = { workspace = true, features = ["util"] }
+tracing.workspace = true
+tracing-subscriber = { workspace = true, features = ["env-filter", "fmt"] }
+unicode-width.workspace = true
+url.workspace = true
+uuid = { workspace = true, features = ["v4"] }
+zip.workspace = true
+zstd.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { workspace = true, features = ["Win32_Foundation", "Win32_Globalization", "Win32_System_Console", "Win32_System_Pipes", "Win32_Security", "Win32_System_JobObjects", "Win32_System_Threading", "Win32_System_Diagnostics_ToolHelp", "Win32_System_SystemInformation"] }
+
+[target.'cfg(unix)'.dependencies]
+libc.workspace = true
+nix = { workspace = true, features = ["signal", "fs"] }
+
+[dev-dependencies]
+# Boundary fixtures that seed the Hugging Face revision-metadata cache derive
+# its key from the owning crate (`revision_cache_key`) instead of re-spelling
+# the format, so a payload-shape change cannot leave a seed under a stale key.
+aiperf-core = { workspace = true, features = ["test-util", "grpc-kserve", "grpc-riva", "grpc-sglang"] }
+aiperf-engine = { workspace = true, features = ["test-util"] }
+aiperf-eval = { workspace = true, features = ["test-util"] }
+# Kubernetes test owners (credential-process fixtures) for the integration suites.
+aiperf-kube = { workspace = true, features = ["test-util"] }
+aiperf-mock-server.workspace = true
+# `otel`: the end-to-end telemetry suite decodes the OTLP sink's wire types.
+aiperf-results = { workspace = true, features = ["otel"] }
+aiperf-test-support = { workspace = true, features = ["media", "tls", "tracing"] }
+aiperf-workloads = { workspace = true, features = ["streaming", "test-util", "test-only-recorded-window-fault"] }
+anyhow.workspace = true
+arrow.workspace = true
+async-trait.workspace = true
+# The `aiperf --execute` stdio integration tests spin up in-process mock
+# servers with axum; hyper's `server`/http2 features union in for the dev build.
+axum.workspace = true
+base64.workspace = true
+blake3.workspace = true
+bytes.workspace = true
+criterion.workspace = true
+# Parse raw dataset-analysis CSV across the real dry-run capture boundary.
+csv.workspace = true
+filetime.workspace = true
+futures-lite.workspace = true
+glob.workspace = true
+http.workspace = true
+http-body-util.workspace = true
+hyper = { workspace = true, features = ["server", "http1", "http2"] }
+# `tests/integration/build_identity.rs` path-includes `build_support.rs`.
+ignore.workspace = true
+image.workspace = true
+json-patch.workspace = true
+jsonschema.workspace = true
+lazy_static.workspace = true
+opentelemetry-proto = { workspace = true, features = ["gen-tonic-messages", "metrics"] }
+parquet.workspace = true
+prost.workspace = true
+rcgen.workspace = true
+regex.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+serde_yaml.workspace = true
+sha2.workspace = true
+tar.workspace = true
+tempfile.workspace = true
+tiff.workspace = true
+tokio = { workspace = true, features = ["test-util", "macros", "rt-multi-thread"] }
+tokio-stream = { workspace = true, features = ["net"] }
+tokio-util.workspace = true
+tonic = { workspace = true, features = ["server", "router", "codegen"] }
+tower = { workspace = true, features = ["util"] }
+# PTY e2e tests assert on the emulated screen, not raw partial-update bytes.
+vt100.workspace = true
+# Hard, process-external timeout for the stalled-stdout-pipe integration test
+# (`protocol_v2_duplex.rs`): a regression that stops enforcing
+# `EVENT_WRITE_DEADLINE` must fail the test fast instead of hanging the whole
+# suite indefinitely on a truly stalled child process.
+wait-timeout.workspace = true
+zip.workspace = true
+
+# `build_support.rs` (the distributed-join executable identity stamp) hashes with
+# `blake3` and validates the owning workspace manifest with `toml`.
+# cargo-machete's `--with-metadata` mode (what CI runs) does not attribute
+# build-script usage to build-dependencies. These two need no
+# `[package.metadata.cargo-machete]` ignore only because `src/` also uses both
+# as normal dependencies; a build-only dependency added here would read as
+# unused and need an ignore entry.
+[build-dependencies]
+blake3.workspace = true
+# The source identity walks outside the shipped packages with git's own
+# `.gitignore` semantics (tracked `.gitignore` files only).
+ignore.workspace = true
+toml.workspace = true
+
+[target.'cfg(unix)'.dev-dependencies]
+# POSIX signal delivery to the spawned `aiperf` child in e2e cancellation
+# coverage. The production dependency omits the `process` feature.
+nix = { workspace = true, features = ["signal", "process"] }
+
+[[test]]
+name = "integration"
+path = "tests/integration.rs"
+
+[[test]]
+name = "e2e"
+path = "tests/e2e.rs"
+
+[[test]]
+name = "dry_run"
+path = "tests/dry_run.rs"
+
+# `canonical_options!` is a `#[macro_export]` macro in `aiperf-core` whose body
+# expands to `::aiperf_macros::canonical_options!`, so the invoking crate must
+# depend on `aiperf-macros` directly. cargo-machete cannot see through macro
+# expansion and reports it as unused; it is required.
+#
+# `ignore` is used by the build script (and the integration test that
+# path-includes its support module); cargo-machete's metadata mode does not
+# attribute build-script usage.
+[package.metadata.cargo-machete]
+ignored = ["aiperf-macros", "ignore"]
+
+[lints]
+workspace = true
+
+[[bench]]
+name = "tui_render"
+path = "benches/tui/render.rs"
+harness = false

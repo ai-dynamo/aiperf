@@ -1,0 +1,8 @@
+$ aiperf profile --log-level bogus
+exit: Some(2)
+--- stdout
+--- stderr
+[1m[31merror:[0m invalid value '[33mbogus[0m' for '[1m--log-level <LOG_LEVEL>[0m'
+  [possible values: [32mtrace[0m, [32mdebug[0m, [32minfo[0m, [32mnotice[0m, [32mwarning[0m, [32msuccess[0m, [32merror[0m, [32mcritical[0m]
+
+For more information, try '[1m--help[0m'.

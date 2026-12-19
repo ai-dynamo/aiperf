@@ -1,0 +1,5 @@
+error: duplicate YAML key `steadyState.hybrid_latency` in the `metrics` owner block
+  --> tests/authoring/ui/fail/leaf_ident_collision.rs:28:26
+   |
+28 |         yaml(canonical = "steadyState.hybrid_latency"),
+   |                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
