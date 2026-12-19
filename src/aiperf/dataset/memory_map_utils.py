@@ -60,7 +60,11 @@ from aiperf.common.models import (
 )
 from aiperf.dataset.json_stream import iter_record_chunks, json_parts
 from aiperf.dataset.string_dedup import dedupe_conversation_strings
-from aiperf.endpoints.payload_extraction import count_choices
+from aiperf.endpoints.payload_extraction import (
+    WIRE_MAX_TOKEN_KEYS,
+    count_choices,
+    unambiguous_output_token_cap,
+)
 
 _logger = AIPerfLogger(__name__)
 
@@ -591,14 +595,6 @@ class PayloadOffset(AIPerfBaseModel):
     )
 
 
-# Wire-body keys that encode the same Turn.max_tokens scalar across endpoints.
-_WIRE_MAX_TOKEN_KEYS: tuple[str, ...] = (
-    "max_tokens",
-    "max_completion_tokens",
-    "max_output_tokens",
-)
-
-
 @dataclass(slots=True)
 class PayloadTurnData:
     """Pre-encoded payload bytes plus turn scalars for metric enrichment."""
@@ -615,7 +611,7 @@ def max_tokens_from_wire_payload(payload: dict[str, Any] | None) -> int | None:
     """Extract a positive max-tokens value from a wire JSON body, if present."""
     if not isinstance(payload, dict):
         return None
-    for key in _WIRE_MAX_TOKEN_KEYS:
+    for key in WIRE_MAX_TOKEN_KEYS:
         value = payload.get(key)
         if isinstance(value, bool):
             continue
@@ -634,7 +630,7 @@ def apply_max_tokens_to_wire_payload(
     key so an override still takes effect on the wire.
     """
     updated = dict(payload)
-    present = [key for key in _WIRE_MAX_TOKEN_KEYS if key in updated]
+    present = [key for key in WIRE_MAX_TOKEN_KEYS if key in updated]
     if present:
         for key in present:
             updated[key] = value
@@ -648,11 +644,13 @@ def apply_max_tokens_to_wire_payload(
 
 
 def _resolve_turn_max_tokens(turn: Turn) -> int | None:
-    """Prefer Turn.max_tokens; fall back to wire-body keys in raw_payload."""
+    """Use an unambiguous wire cap in preference to the nominal turn cap."""
+    raw = turn.raw_payload if isinstance(turn.raw_payload, dict) else None
     if turn.max_tokens is not None:
+        if turn.max_tokens > 0 and raw is not None:
+            return unambiguous_output_token_cap(raw) or turn.max_tokens
         return turn.max_tokens
-    raw = turn.raw_payload
-    return max_tokens_from_wire_payload(raw if isinstance(raw, dict) else None)
+    return max_tokens_from_wire_payload(raw)
 
 
 def turn_from_payload_turn(entry: PayloadTurnData) -> Turn:

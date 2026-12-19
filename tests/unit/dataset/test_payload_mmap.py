@@ -412,6 +412,45 @@ async def test_payload_mmap_persists_turn_scalars(tmp_path, monkeypatch):
 
 
 @pytest.mark.asyncio
+async def test_payload_mmap_stores_wire_output_cap(
+    tmp_path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("AIPERF_DATASET_MMAP_BASE_PATH", str(tmp_path))
+    store = MemoryMapDatasetBackingStore(
+        benchmark_id="test_payload_wire_cap", format=MemoryMapFormat.PAYLOAD_BYTES
+    )
+    await store.initialize()
+    payloads = [
+        ({"max_completion_tokens": 80}, 80),
+        ({"max_output_tokens": 90}, 90),
+        ({"max_tokens": 70}, 70),
+        ({"max_tokens": 80, "max_completion_tokens": 80}, 80),
+        ({"max_tokens": 50, "max_completion_tokens": 80}, 100),
+        ({}, 100),
+    ]
+    conversation = Conversation(
+        session_id="conv",
+        turns=[
+            Turn(role="user", raw_payload=payload, max_tokens=100)
+            for payload, _ in payloads
+        ],
+    )
+    await store.add_conversation("conv", conversation)
+    await store.finalize()
+    metadata = store.get_client_metadata()
+    client = MemoryMapDatasetClient(metadata.data_file_path, metadata.index_file_path)
+    try:
+        for i, (payload, expected) in enumerate(payloads):
+            entry = client.get_payload_turn("conv", i)
+            assert entry is not None
+            assert orjson.loads(entry.payload_bytes) == payload
+            assert entry.max_tokens == expected
+    finally:
+        client.close()
+        await store.stop()
+
+
+@pytest.mark.asyncio
 async def test_payload_mmap_persists_sequence_count(tmp_path, monkeypatch):
     """The index counts sequences at build time, so the worker can restore
     them after stripping payload bytes without decoding each request."""
