@@ -58,8 +58,11 @@ E2E_TEST_THREADS ?= 4
 TEST_THREADS ?= $(E2E_TEST_THREADS)
 BASE ?= origin/main
 INSTALL_ROOT ?= $(HOME)/.local
-PY_PATHS ?= src tools
+PY_PATHS ?= src tests tools
+PYTEST_PATHS ?= tests/unit
 CLI_SUITES_RESULTS ?= target/cli-suites-nightly
+COV ?= 0
+PYTEST_WORKERS ?= auto
 
 # Command fragments intentionally accept shell words, like Cargo's CLI itself.
 # Quote paths containing spaces in ARGS/CARGO_ARGS; do not pass untrusted input.
@@ -91,8 +94,7 @@ owned_suite_test = $(suite_args_guard)$(proof_target_guard)$(proof_owner) CARGO_
 # Every allowlisted case must match exactly one ignored test. libtest with
 # `--exact` and a filter matching nothing exits 0 reporting "0 tests", so a
 # typo would run nothing and report success, and the list would rot silently.
-# The timing-serial target kept this guard through the toolbox rewrite; the
-# Docker lists lost it, so it is restored here for all three.
+# The guard applies to the timing-serial list and both Docker lists.
 # The guard's own listing call runs inside a command substitution, whose shell
 # is the lease holder's parent; it declares no owner and keeps the fallback
 # guard. Only the final proof command is `exec`-replaced by `$(proof_owner)`.
@@ -101,13 +103,13 @@ docker_test = $(if $(strip $(1)),,$(error Docker proof requires a nonempty exact
 # Python support tests must use an explicitly prepared environment, without sync.
 # Ruff/pre-commit/maturin above are standalone tools, not project installations.
 
-.PHONY: help help-config doctor setup build build-cli build-mock release install-mock release-fat-lto docker docker-run check clippy fmt fmt-check lint verify ci run mock install uninstall clean fetch metadata tree outdated update test test-lib test-lib-fast test-doc test-dry-run test-e2e bench bench-check doc doc-open coverage coverage-html python-lint python-fmt python-fmt-check precommit check-fixture-provenance check-core-metadata check-licenses check-chart-consistency check-vendor-ui-deps check-crds check-capabilities-full check-unused-deps check-native-contracts-source check-config-schema check-benchmark-run-schema check-env-docs check-cli-docs generate-config-schema generate-benchmark-run-schema generate-crds generate-cli-docs add-copyright wheel wheel-major-release
+.PHONY: help help-config doctor setup build build-cli build-mock release install-mock release-fat-lto docker docker-run check clippy fmt fmt-check lint verify ci run mock install uninstall clean fetch metadata tree outdated update test test-lib test-lib-fast test-doc test-dry-run test-e2e test-python bench bench-check doc doc-open coverage coverage-html python-lint python-fmt python-fmt-check precommit check-fixture-provenance check-core-metadata check-licenses check-chart-consistency check-vendor-ui-deps check-crds check-capabilities-full check-unused-deps check-native-contracts-source check-config-schema check-benchmark-run-schema check-env-docs check-cli-docs generate-config-schema generate-benchmark-run-schema generate-crds generate-cli-docs add-copyright wheel wheel-major-release
 
 help: ## Show targets grouped by purpose (no build or installation)
 	@$(PYTHON) -c 'import pathlib,re; text=pathlib.Path("Makefile").read_text(); print("AIPerf Rust developer toolbox\n"); [print(line[3:]) if line.startswith("## ") else print("  {:<32} {}".format(*m.groups())) for line in text.splitlines() if line.startswith("## ") or (m:=re.match(r"^([a-zA-Z0-9_-]+):.*?## (.*)$$",line))]; print("\nUse make help-config for knobs and examples.\nSnapshot-backed product tests require Linux and cargo on PATH.")'
 
 help-config: ## Show configurable variables and usage
-	@printf '%s\n' 'PACKAGE=<crate>       Scope Cargo operations (default: workspace)' 'PROFILE=dev|release|release_fat_lto  Override the native Cargo command default' 'FEATURES=a,b         Enable selected features' 'ALL_FEATURES=1       Enable every feature' 'NO_DEFAULT_FEATURES=1  Disable default features' 'FILTER=<substring>   Test or benchmark name filter' 'BENCH=<target>       Select one benchmark target' 'TEST_ARGS="..."      Arguments after the test harness --' 'TEST_THREADS=4       Integration-test parallelism' 'CARGO_ARGS="..."     Additional Cargo options' 'RUST_PROOF_TARGET=<path>  Owned snapshot-build target (default: Cargo target/aiperf-proof)' 'ARGS="..."           Arguments for run/mock/docker targets and Python tests' 'DOCKER_RUN_FLAGS    Flags for docker-run (default: -it --rm; drop -it without a TTY)' '                     docker-run passes ARGS as ONE shell command: ARGS="aiperf profile --help"' 'INSTALL_ROOT=<path>  Install prefix (default: ~/.local)' 'DOCKER_IMAGE_NAME/TAG  Image built by make docker (default: aiperf:local)' 'BASE=origin/main     Documentation guard comparison base' 'PY_PATHS="..."       Ruff paths (default: src tools)' 'CARGO               Override direct Cargo commands (not snapshot runners)' 'UV/PYTHON           Override Python tooling executables' 'PREFETCH_ARGS="--model NAME"  Limit make prefetch-test-tokenizers to selected models' 'TOKENIZER_PREFLIGHT=check|skip  Gate make test-e2e on the offline tokenizer cache' 'Snapshot tests require Linux and cargo on PATH; use RUSTUP_TOOLCHAIN to select Rust' 'RUFF/PRE_COMMIT/MATURIN  Override cached isolated tool commands' 'VENV_PYTHON=<path>   Prepared Python support-test interpreter' '' 'Examples:' '  make build-cli PROFILE=release FEATURES=full' '  make test-lib PACKAGE=aiperf-results FILTER=config TEST_ARGS=--nocapture' '  make prefetch-test-tokenizers PREFETCH_ARGS="--model gpt2"' '  make test-e2e FILTER=streaming TEST_THREADS=2' '  make measure PACKAGE=aiperf-engine BENCH=runtime_chat_dispatch_bench' '' 'clean removes Cargo build artifacts; uninstall removes installed Cargo binaries.' 'update changes Cargo.lock; setup installs the Python development environment.' 'coverage requires cargo-llvm-cov; Docker-backed tests require Docker.'
+	@printf '%s\n' 'PACKAGE=<crate>       Scope Cargo operations (default: workspace)' 'PROFILE=dev|release|release_fat_lto  Override the native Cargo command default' 'FEATURES=a,b         Enable selected features' 'ALL_FEATURES=1       Enable every feature' 'NO_DEFAULT_FEATURES=1  Disable default features' 'FILTER=<substring>   Test or benchmark name filter' 'BENCH=<target>       Select one benchmark target' 'TEST_ARGS="..."      Arguments after the test harness --' 'TEST_THREADS=4       Integration-test parallelism' 'CARGO_ARGS="..."     Additional Cargo options' 'RUST_PROOF_TARGET=<path>  Owned snapshot-build target (default: Cargo target/aiperf-proof)' 'ARGS="..."           Arguments for run/mock/docker targets and Python tests' 'DOCKER_RUN_FLAGS    Flags for docker-run (default: -it --rm; drop -it without a TTY)' '                     docker-run passes ARGS as ONE shell command: ARGS="aiperf profile --help"' 'INSTALL_ROOT=<path>  Install prefix (default: ~/.local)' 'DOCKER_IMAGE_NAME/TAG  Image built by make docker (default: aiperf:local)' 'BASE=origin/main     Documentation guard comparison base' 'PY_PATHS="..."       Ruff paths (default: src tests tools)' 'PYTEST_PATHS="..."   Python test paths (default: tests/unit)' 'CARGO               Override direct Cargo commands (not snapshot runners)' 'UV/PYTHON           Override Python tooling executables' 'PREFETCH_ARGS="--model NAME"  Limit make prefetch-test-tokenizers to selected models' 'TOKENIZER_PREFLIGHT=check|skip  Gate make test-e2e on the offline tokenizer cache' 'Snapshot tests require Linux and cargo on PATH; use RUSTUP_TOOLCHAIN to select Rust' 'RUFF/PRE_COMMIT/MATURIN  Override cached isolated tool commands' 'VENV_PYTHON=<path>   Prepared Python support-test interpreter' '' 'Examples:' '  make build-cli PROFILE=release FEATURES=full' '  make test-lib PACKAGE=aiperf-results FILTER=config TEST_ARGS=--nocapture' '  make prefetch-test-tokenizers PREFETCH_ARGS="--model gpt2"' '  make test-e2e FILTER=streaming TEST_THREADS=2' '  make measure PACKAGE=aiperf-engine BENCH=runtime_chat_dispatch_bench' '' 'clean removes Cargo build artifacts; uninstall removes installed Cargo binaries.' 'update changes Cargo.lock; setup installs the Python development environment.' 'coverage requires cargo-llvm-cov; Docker-backed tests require Docker.'
 
 ## Build and run
 build: ## Build selected crates, or the workspace
@@ -655,6 +657,9 @@ test-e2e: ## Build the CLI and run product integration tests (run `make prefetch
 	fi
 	$(proof_owner) $(native_test) cargo test -p aiperf --test e2e $(cargo_flags) $(FILTER) -- --test-threads=$(TEST_THREADS) $(TEST_ARGS)
 
+test-python: ## Run Python support tests; requires make setup first
+	"$(VENV_PYTHON)" -m pytest $(PYTEST_PATHS) $(ARGS)
+
 bench: ## Run Cargo benchmark harnesses (use measure for #[test] measurement loops)
 	$(CARGO) bench $(selection) $(cargo_flags) $(if $(strip $(BENCH)),--bench $(BENCH)) $(FILTER) -- $(TEST_ARGS)
 
@@ -748,6 +753,7 @@ check-native-contracts: ## Verify schemas and native producer/consumer contracts
 	@$(MAKE) check-capabilities-full
 	$(suite_args_guard)$(source_python) tools/cargo_test_suites.py --suite protocol::runner_v2::request::tests::direct_config_required_field_inventory_matches_the_generated_schema -- $(CARGO) test --locked -p aiperf-core --lib
 	$(suite_args_guard)$(source_python) tools/cargo_test_suites.py --suite protocol_benchmark_run_schema -- $(CARGO) test --locked -p aiperf-core --test integration
+	PYTHONPATH=.:src "$(VENV_PYTHON)" -m pytest --noconftest -o addopts='' tests/unit/kubernetes/test_cr_refs.py
 
 check-config-schema: ## Check Config v2 JSON Schema (may compile Rust generators)
 	$(source_python) tools/generate_config_schema.py --check
@@ -784,7 +790,7 @@ add-copyright: ## Add missing headers; pass shell-quoted paths using ARGS
 setup: ## Install the locked Python development environment (builds native wheel)
 	UV_PROJECT_ENVIRONMENT="$(VENV_PATH)" $(UV) sync --locked --extra dev --python "$(PYTHON_VERSION)"
 
-.PHONY: ci-install ci-install-wheel first-time-setup helm-lint helm-template helm-package crd-release
+.PHONY: ci-install ci-install-wheel first-time-setup test-ci integration-tests-ci accuracy-witness-ci kubernetes-tests-ci kubernetes-audit-tests-ci helm-lint helm-template helm-package crd-release
 
 ci-install: setup ## Explicitly provision the locked CI environment
 
@@ -802,6 +808,73 @@ ci-install-wheel: ## Provision the locked CI venv from the prebuilt wheel in WHE
 		&& $(UV) pip install --python "$(VENV_PYTHON)" --no-deps "$${wheel}"
 
 first-time-setup: setup ## Explicitly provision a development environment
+
+test-ci: ## Run parallel Python unit/UI tests; COV=1 writes coverage.xml
+	"$(VENV_PYTHON)" -m pytest tests/unit tests/ui -n $(PYTEST_WORKERS) --dist=worksteal $(if $(filter 1,$(COV)),--cov=src/aiperf --cov-report=xml:coverage.xml --cov-report=term) $(ARGS)
+
+integration-tests-ci: build-mock ## Run the Python integration tier and live recipe/confidence/plot contracts
+	AIPERF_MOCK_SERVER_BIN="$(RUST_TARGET)/$(if $(filter-out dev test,$(PROFILE)),$(or $(PROFILE),debug),debug)/aiperf-mock-server" "$(VENV_PYTHON)" -m pytest tests/component_integration \
+		tests/integration/kubernetes tests/integration/accuracy tests/integration/plot \
+		tests/integration/test_search_recipes.py tests/integration/test_multi_run_confidence.py tests/integration/test_plot_integration.py \
+		-m 'integration or component_integration' $(ARGS)
+
+accuracy-witness-ci: ## Run the LCB codegen worker witnesses with the pinned accuracy extra
+	UV_PROJECT_ENVIRONMENT="$(VENV_PATH)" $(UV) sync --locked --extra dev --extra accuracy --python "$(PYTHON_VERSION)"
+	"$(VENV_PYTHON)" -m pytest tests/component_integration/test_lcb_codegen_worker_e2e.py \
+		tests/component_integration/test_codegen_worker_supervisor.py \
+		-m component_integration --tb=short $(ARGS)
+
+kubernetes-tests-ci: ## Run Kubernetes integration tests (cluster required)
+	# --ignore is load-bearing, not a speed knob: `-m 'not gpu'` deselects GPU
+	# tests but pytest still COLLECTS tests/kubernetes/gpu/conftest.py, whose
+	# pytest_configure runs a GPU preflight and raises pytest.UsageError on a
+	# GPU-less runner — aborting the whole session before a single test runs.
+	# The symptom is "collected N items / 1 error", exit 2, "Preflight checks
+	# failed". This matches the target's own documented invocation
+	# (tests/kubernetes/conftest.py:9) and upstream ai-dynamo/aiperf's Makefile.
+	#
+	# `not k8s_slow` deselects four classes: TestLargeBenchmarks
+	# (tests/kubernetes/test_benchmark.py), TestHelmScaling (test_helm.py),
+	# TestOperatorScaling (test_operator.py), and
+	# test_high_concurrency_with_multiple_workers (test_scaling.py). No CI
+	# target runs them; they are deselected upstream too. Named here so a
+	# reader knows they are unowned rather than passing.
+	K8S_TEST_NODE_CPU_OVERCOMMIT=0 K8S_TEST_OPERATOR_STRICT_PREFLIGHT=1 K8S_TEST_KIND_SIZED_JOB_PODS=true "$(VENV_PYTHON)" -m pytest tests/kubernetes \
+		--ignore=tests/kubernetes/gpu \
+		--ignore=tests/kubernetes/audit \
+		--ignore=tests/kubernetes/chaos \
+		--ignore=tests/kubernetes/chaos_aiperf \
+		-m 'k8s and not gpu and not k8s_slow and not k8s_audit and not slow' \
+		-n 0 -v --tb=long $(ARGS)
+
+kubernetes-audit-tests-ci: ## Run Kubernetes audit tests (cluster required)
+	K8S_TEST_NODE_CPU_OVERCOMMIT=0 K8S_TEST_OPERATOR_STRICT_PREFLIGHT=1 K8S_TEST_KIND_SIZED_JOB_PODS=true "$(VENV_PYTHON)" -m pytest tests/kubernetes/audit -m k8s_audit $(ARGS)
+
+# Capacity opt-ins for the 2 vCPU / ~8 GiB ubuntu-latest runner, set by all
+# four cluster CI make targets (the base and audit suites above and the two
+# chaos suites below); without them each lane hits the failure class the
+# chaos lane diagnosed:
+# K8S_TEST_NODE_CPU_OVERCOMMIT=0: keep the real CPU admission budget. Faking
+# the Node status only races kubelet's capacity rewrite: a chaos run
+# admitted a 2000m mock beside fixed tenants, then rejected the operator with
+# OutOfcpu (350m requested, 3550m used, 2000m capacity). No test is skipped;
+# opted-in fixtures reduce CPU requests instead of inventing node capacity.
+# K8S_TEST_OPERATOR_STRICT_PREFLIGHT=1: turn the operator's resource-capacity
+# preflight WARN into a fail-fast FAIL when the cluster provably cannot fit
+# the job, so a scheduling-capacity regression fails in seconds with a clear
+# message instead of hanging at Pending until the test timeout.
+# K8S_TEST_KIND_SIZED_JOB_PODS=true: right-size job-pod CPU/memory requests
+# and managed Kind mock/JobSet CPU shares for the real 2 vCPU / ~8 GiB node.
+# Production requests, limits, security contexts and strict preflight are not
+# weakened. These are contended resilience tests, not production performance
+# or CPU-isolation proof. See tests/unit/kubernetes/test_kind_sized_job_pods.py
+# for the real-budget arithmetic, including two jobs and bootstrap hook pods.
+.PHONY: kubernetes-chaos-tests-ci kubernetes-chaos-aiperf-tests-ci
+kubernetes-chaos-tests-ci: ## Run Kubernetes chaos tests (dedicated cluster required)
+	K8S_TEST_NODE_CPU_OVERCOMMIT=0 K8S_TEST_OPERATOR_STRICT_PREFLIGHT=1 K8S_TEST_KIND_SIZED_JOB_PODS=true "$(VENV_PYTHON)" -m pytest tests/kubernetes/chaos -m k8s $(ARGS)
+
+kubernetes-chaos-aiperf-tests-ci: ## Run unified-API chaos tests (dedicated cluster required)
+	K8S_TEST_NODE_CPU_OVERCOMMIT=0 K8S_TEST_OPERATOR_STRICT_PREFLIGHT=1 K8S_TEST_KIND_SIZED_JOB_PODS=true "$(VENV_PYTHON)" -m pytest tests/kubernetes/chaos_aiperf -m k8s $(ARGS)
 
 FERN ?= fern
 

@@ -1,0 +1,58 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+name: Set up AIPerf tooling
+description: Provision UV and Rust tooling without synchronizing the Python project
+inputs:
+  native-build:
+    description: Install the Linux x86-64 linker required by native wheel builds
+    default: 'true'
+runs:
+  using: composite
+  steps:
+    - uses: astral-sh/setup-uv@v7
+      with:
+        enable-cache: true
+        cache-dependency-glob: rust/uv.lock
+    # Pre-install every component requested by rust-toolchain.toml before
+    # pre-commit launches parallel rustfmt processes. Lazy Clippy installs
+    # from those processes can race on bin/cargo-clippy.
+    - name: Install the Rust toolchain pinned in rust-toolchain.toml
+      shell: bash
+      working-directory: rust
+      env:
+        RUST_COMPONENTS: 'clippy, rustfmt'
+        RUST_TARGETS: ''
+      run: |
+        set -euo pipefail
+        cargo_bin="${CARGO_HOME:-${HOME}/.cargo}/bin"
+        if ! command -v rustup >/dev/null 2>&1; then
+          if [[ "${RUNNER_OS}" == Windows ]]; then
+            echo "::error::rustup is missing on this Windows runner"
+            exit 1
+          fi
+          if [[ ! -x "${cargo_bin}/rustup" ]]; then
+            curl --proto '=https' --tlsv1.2 --retry 10 --retry-connrefused -sSf https://sh.rustup.rs \
+              | sh -s -- -y --default-toolchain none --no-modify-path
+          fi
+          echo "${cargo_bin}" >> "$GITHUB_PATH"
+          export PATH="${cargo_bin}:${PATH}"
+        fi
+        channel="$(sed -n 's/^channel *= *"\([^"]*\)" *$/\1/p' rust-toolchain.toml)"
+        pinned="$(sed -n 's/^components *= *\[\(.*\)\] *$/\1/p' rust-toolchain.toml | tr -d '" ')"
+        if [[ -z "${channel}" ]]; then
+          echo "::error::rust-toolchain.toml does not pin a channel"
+          exit 1
+        fi
+        flags=(--profile minimal --no-self-update)
+        for c in ${pinned//,/ } ${RUST_COMPONENTS//,/ }; do flags+=(--component "${c}"); done
+        for t in ${RUST_TARGETS//,/ }; do flags+=(--target "${t}"); done
+        rustup toolchain install "${channel}" "${flags[@]}"
+        rustup default "${channel}"
+        echo "CARGO_TERM_COLOR=always" >> "$GITHUB_ENV"
+        rustc --version
+    - name: Install native Linux linker
+      if: inputs.native-build == 'true' && runner.os == 'Linux' && runner.arch == 'X64'
+      shell: bash
+      run: |
+        sudo apt-get update
+        sudo apt-get install --yes clang mold
