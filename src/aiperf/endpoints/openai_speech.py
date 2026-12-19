@@ -80,20 +80,43 @@ class SpeechEndpoint(BaseEndpoint):
         """Check the declared container and sample counts before trusting duration."""
         if len(body) < 12 or int.from_bytes(body[4:8], "little") + 8 != len(body):
             return None
+        data_bytes = SpeechEndpoint._wav_data_length(body)
+        if data_bytes is None:
+            return None
         try:
             with wave.open(io.BytesIO(body), "rb") as wav:
                 frames = wav.getnframes()
                 channels = wav.getnchannels()
                 sample_rate = wav.getframerate()
-                expected_bytes = frames * channels * wav.getsampwidth()
+                frame_bytes = channels * wav.getsampwidth()
                 if (
                     frames <= 0
                     or sample_rate <= 0
-                    or len(wav.readframes(frames + 1)) != expected_bytes
+                    or data_bytes % frame_bytes
+                    or len(wav.readframes(frames + 1)) != frames * frame_bytes
                 ):
                     return None
                 return AudioResponseData(
                     frames=frames, sample_rate=sample_rate, channels=channels
                 )
-        except (wave.Error, EOFError):
+        except (wave.Error, EOFError, RuntimeError):
             return None
+
+    @staticmethod
+    def _wav_data_length(body: bytes) -> int | None:
+        """Return the declared data-chunk length, or None if a chunk overruns the body.
+
+        ``wave`` rounds the declared length down to whole frames and reads what is
+        available, so a data chunk that claims more bytes than the response holds
+        would otherwise pass as a shorter complete file.
+        """
+        offset = 12
+        while offset + 8 <= len(body):
+            size = int.from_bytes(body[offset + 4 : offset + 8], "little")
+            end = offset + 8 + size
+            if end > len(body):
+                return None
+            if body[offset : offset + 4] == b"data":
+                return size
+            offset = end + (size & 1)
+        return None

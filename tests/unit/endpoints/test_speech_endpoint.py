@@ -31,6 +31,20 @@ def wav_body(frames: int = 320, sample_rate: int = 16000, channels: int = 1) -> 
     return output.getvalue()
 
 
+def odd_data_wav_body() -> bytes:
+    """Construct a self-consistent WAV whose data chunk ends in half a sample."""
+    body = wav_body()
+    data = body[44:] + b"\x00"
+    return (
+        b"RIFF"
+        + (len(body) - 8 + 2).to_bytes(4, "little")
+        + body[8:40]
+        + len(data).to_bytes(4, "little")
+        + data
+        + b"\x00"
+    )
+
+
 @pytest.fixture
 def endpoint() -> SpeechEndpoint:
     """Configure explicit raw PCM metadata independently of server parameters."""
@@ -158,6 +172,9 @@ def test_pcm_counts_complete_stereo_frames(endpoint: SpeechEndpoint) -> None:
         param(wav_body()[:-2], "audio/wav", id="truncated-wave"),
         param(wav_body(0), "audio/wav", id="empty-wave"),
         param(wav_body()[:4] + b"\xff" * 4 + wav_body()[8:], "audio/wav", id="unknown-length-wave"),
+        param(b"RIFF" + (12).to_bytes(4, "little") + b"WAVEJUNK" + (100).to_bytes(4, "little"), "audio/wav", id="chunk-past-riff-end"),
+        param(wav_body()[:40] + (641).to_bytes(4, "little") + wav_body()[44:], "audio/wav", id="data-chunk-past-riff-end"),
+        param(odd_data_wav_body(), "audio/wav", id="partial-frame-data-chunk"),
         param(b"\xff\xfe", "audio/mpeg", id="compressed"),
     ],
 )  # fmt: skip
