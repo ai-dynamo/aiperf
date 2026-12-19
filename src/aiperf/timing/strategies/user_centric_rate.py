@@ -171,6 +171,7 @@ class UserCentricStrategy(AIPerfLoggerMixin):
         self._session_to_user: dict[str, User] = {}
         self._initial_users: list[User] = []
         self._spawn_queue: list[float] | None = None
+        self._spawn_queue_updated = asyncio.Event()
         self._next_user_id: int = 1
         self._retired_user_cancellations = 0
 
@@ -287,8 +288,11 @@ class UserCentricStrategy(AIPerfLoggerMixin):
         if self._spawn_queue is None or value <= old_target:
             return
         now = time.perf_counter()
+        wake = not self._spawn_queue or now < self._spawn_queue[0]
         for slot in range(value - old_target):
             heapq.heappush(self._spawn_queue, now + (slot * self._stagger))
+        if wake:
+            self._spawn_queue_updated.set()
 
     def user_control_snapshot(self) -> dict[str, int]:
         active = len(self._session_to_user)
@@ -375,12 +379,27 @@ class UserCentricStrategy(AIPerfLoggerMixin):
 
         # Continuously spawn new users at discrete intervals to maintain the target QPS.
         while True:
-            if not spawn_queue:
-                await asyncio.sleep(0.1)
-                continue
-
-            spawn_sec = heapq.heappop(spawn_queue)
-            await asyncio.sleep(max(0.0, spawn_sec - time.perf_counter()))
+            if not self._adaptive_target_enabled:
+                if not spawn_queue:
+                    await asyncio.sleep(0.1)
+                    continue
+                spawn_sec = heapq.heappop(spawn_queue)
+                await asyncio.sleep(max(0.0, spawn_sec - time.perf_counter()))
+            else:
+                self._spawn_queue_updated.clear()
+                if not spawn_queue:
+                    await self._spawn_queue_updated.wait()
+                    continue
+                delay = spawn_queue[0] - time.perf_counter()
+                if delay > 0:
+                    try:
+                        async with asyncio.timeout(delay):
+                            await self._spawn_queue_updated.wait()
+                    except TimeoutError:
+                        pass
+                    continue
+                await asyncio.sleep(0)
+                spawn_sec = heapq.heappop(spawn_queue)
 
             if not self._should_spawn_user():
                 self._defer_next_spawn(spawn_queue)

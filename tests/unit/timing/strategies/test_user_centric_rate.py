@@ -1,6 +1,9 @@
 # SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
-from collections.abc import Callable
+import asyncio
+import time
+from collections.abc import Callable, Coroutine
+from typing import Any
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
@@ -15,13 +18,14 @@ from aiperf.common.models import (
 )
 from aiperf.credit.dispatch import ChildDispatchResult
 from aiperf.credit.messages import CreditPhaseCompleteMessage
-from aiperf.credit.structs import Credit
+from aiperf.credit.structs import Credit, TurnToSend
 from aiperf.plugin.enums import DatasetSamplingStrategy, TimingMode
 from aiperf.timing.config import CreditPhaseConfig
 from aiperf.timing.conversation_source import ConversationSource
 from aiperf.timing.phase.publisher import PhasePublisher
 from aiperf.timing.phase_orchestrator import PhaseOrchestrator
 from aiperf.timing.strategies.user_centric_rate import User, UserCentricStrategy
+from tests.harness.time_traveler import TimeTraveler
 from tests.unit.timing.conftest import (
     MockCreditRouter,
     OrchestratorHarness,
@@ -466,6 +470,61 @@ class TestRealisticScenarios:
         )
         await h.run_with_auto_return()
         assert len(h.sent_credits) >= 100
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("scale_up", [True, False])
+async def test_adaptive_spawn_wait_can_be_interrupted(
+    scale_up: bool, time_traveler_no_patch_sleep: TimeTraveler
+) -> None:
+    strategy = make_strategy(num_turns=12)
+    if scale_up:
+        strategy.set_target_users(1)
+    await strategy.setup_phase()
+    start = time.perf_counter()
+    strategy._lifecycle.started_at_perf_sec = start
+    strategy._lifecycle.started_at_perf_ns = int(start * 1e9)
+
+    first_user = asyncio.Event()
+    next_user = asyncio.Event()
+    issued: list[str] = []
+    scheduled: list[asyncio.Task[bool]] = []
+
+    async def issue_credit(turn: TurnToSend) -> bool:
+        issued.append(turn.x_correlation_id)
+        if len(issued) == 1:
+            first_user.set()
+            return True
+        next_user.set()
+        return False
+
+    def schedule_initial_user(
+        _deadline: float, coroutine: Coroutine[Any, Any, bool]
+    ) -> None:
+        scheduled.append(asyncio.create_task(coroutine))
+
+    strategy._credit_issuer.issue_credit = issue_credit
+    strategy._scheduler.schedule_at_perf_sec.side_effect = schedule_initial_user
+    phase = asyncio.create_task(strategy.execute_phase())
+    try:
+        # Initial dispatch is a separate task. It can run only after the phase
+        # has yielded while waiting for the replacement nominally due at +1.2s.
+        await asyncio.wait_for(first_user.wait(), timeout=0.5)
+        if scale_up:
+            strategy.set_target_users(2)
+            await asyncio.wait_for(next_user.wait(), timeout=0.5)
+            assert issued[0] != issued[1]
+            await phase
+        else:
+            with pytest.raises(TimeoutError):
+                await asyncio.wait_for(next_user.wait(), timeout=0.05)
+            assert len(issued) == 1
+            phase.cancel()
+            with pytest.raises(asyncio.CancelledError):
+                await phase
+    finally:
+        phase.cancel()
+        await asyncio.gather(phase, *scheduled, return_exceptions=True)
 
 
 class TestAdaptiveTargetUsers:
