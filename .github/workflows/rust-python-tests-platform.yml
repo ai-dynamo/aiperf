@@ -44,6 +44,8 @@ jobs:
         working-directory: rust
     steps:
     - uses: actions/checkout@v6
+      with:
+        persist-credentials: false
     - name: Enlarge the Windows pagefile
       uses: ./.github/actions/windows-pagefile
     - name: Set up Python 3.12
@@ -99,6 +101,8 @@ jobs:
         working-directory: rust
     steps:
     - uses: actions/checkout@v6
+      with:
+        persist-credentials: false
     - name: Enlarge the Windows pagefile
       uses: ./.github/actions/windows-pagefile
     - name: Set up Python ${{ matrix.python-version }}

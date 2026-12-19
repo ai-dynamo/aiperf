@@ -1177,9 +1177,9 @@ def _assert_workflow_rust_toolchains_match_pin(
         nonlocal action_installs
         if isinstance(node, dict):
             if node.get("name") == RUSTUP_STEP:
-                # Official's generated rustup step reads the pin from
-                # rust-toolchain.toml itself; prove that shape and do not parse
-                # its `"${channel}"` argument as a literal toolchain.
+                # The generated rustup step (rust-ci.yml, setup-aiperf-tools) reads
+                # the pin from rust-toolchain.toml itself; prove that shape and do
+                # not parse its `"${channel}"` argument as a literal toolchain.
                 script = node.get("run", "")
                 assert "rust-toolchain.toml)" in script, path
                 assert 'rustup toolchain install "${channel}"' in script, path
@@ -2476,7 +2476,7 @@ def test_bootstrap_is_explicit_and_platform_scoped() -> None:
     )
     steps = document["runs"]["steps"]
     assert any(step.get("uses") == "astral-sh/setup-uv@v7" for step in steps)
-    # Official installs the toolchain with the generated rustup step, which
+    # CI installs the toolchain with the generated rustup step, which
     # reads the channel from rust-toolchain.toml in rust/.
     rust_toolchain = next(step for step in steps if step.get("name") == RUSTUP_STEP)
     declared_toolchain = tomllib.loads((ROOT / "rust-toolchain.toml").read_text())[

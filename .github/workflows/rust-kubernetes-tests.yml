@@ -15,7 +15,8 @@ on:
       - 'release/*'
     paths:
       - 'rust/**'
-      - '.github/workflows/rust-kubernetes-tests.yml'
+      - '.github/workflows/rust-*.yml'
+      - '.pre-commit-config.yaml'
       - '.github/actions/setup-aiperf-tools/**'
   workflow_dispatch:
     inputs:
@@ -37,6 +38,7 @@ permissions:
 
 jobs:
   operator-ui-e2e:
+    name: Rust Operator UI E2E
     runs-on: ubuntu-latest
     timeout-minutes: 120
 
@@ -45,6 +47,8 @@ jobs:
         working-directory: rust
     steps:
       - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
 
       - name: Set up Python
         uses: actions/setup-python@v6
@@ -74,6 +78,7 @@ jobs:
         timeout-minutes: 15
 
   kubernetes-tests:
+    name: Rust Kubernetes Tests
     if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 420
@@ -98,6 +103,8 @@ jobs:
           df -h
 
       - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
 
       - name: Create isolated kubeconfig
         shell: bash

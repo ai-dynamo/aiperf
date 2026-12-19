@@ -147,10 +147,10 @@ jobs:
       matrix:
         include:
           - id: direct
-            label: Direct-injector AIPerf chaos
+            label: Rust Direct-injector AIPerf chaos
             make_target: kubernetes-chaos-tests-ci
           - id: unified
-            label: Unified-API AIPerf chaos
+            label: Rust Unified-API AIPerf chaos
             make_target: kubernetes-chaos-aiperf-tests-ci
     env:
       AIPERF_K8S_SHARE_PROCESS_NAMESPACE: "true"
@@ -173,6 +173,8 @@ jobs:
           df -h
 
       - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
 
       - name: Create isolated kubeconfig
         shell: bash

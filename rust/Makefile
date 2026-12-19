@@ -831,13 +831,14 @@ kubernetes-tests-ci: ## Run Kubernetes integration tests (cluster required)
 	# GPU-less runner — aborting the whole session before a single test runs.
 	# The symptom is "collected N items / 1 error", exit 2, "Preflight checks
 	# failed". This matches the target's own documented invocation
-	# (tests/kubernetes/conftest.py:9) and upstream ai-dynamo/aiperf's Makefile.
+	# (tests/kubernetes/conftest.py:9) and the repository root Makefile's
+	# Python kubernetes-tests-ci target.
 	#
 	# `not k8s_slow` deselects four classes: TestLargeBenchmarks
 	# (tests/kubernetes/test_benchmark.py), TestHelmScaling (test_helm.py),
 	# TestOperatorScaling (test_operator.py), and
 	# test_high_concurrency_with_multiple_workers (test_scaling.py). No CI
-	# target runs them; they are deselected upstream too. Named here so a
+	# target runs them; that root target deselects them too. Named here so a
 	# reader knows they are unowned rather than passing.
 	K8S_TEST_NODE_CPU_OVERCOMMIT=0 K8S_TEST_OPERATOR_STRICT_PREFLIGHT=1 K8S_TEST_KIND_SIZED_JOB_PODS=true "$(VENV_PYTHON)" -m pytest tests/kubernetes \
 		--ignore=tests/kubernetes/gpu \

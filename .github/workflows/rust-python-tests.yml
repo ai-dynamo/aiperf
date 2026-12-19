@@ -135,7 +135,7 @@ jobs:
           fi
           while IFS= read -r file; do
             case "${file}" in
-              rust/*|.gitattributes|docs/rust/*|.github/workflows/rust-python-tests.yml|.github/workflows/rust-python-tests-platform.yml|.github/actions/setup-aiperf-tools/*|.github/actions/windows-pagefile/*)
+              rust/*|.gitattributes|docs/rust/*|.github/workflows/rust-*.yml|.pre-commit-config.yaml|.github/actions/setup-aiperf-tools/*|.github/actions/windows-pagefile/*)
                 echo "Rust harness change: ${file}"
                 rust_gate
                 exit 0
@@ -224,6 +224,7 @@ jobs:
 
   integration-tests:
     name: Integration Tests (linux, py${{ matrix.python-version }})
+    timeout-minutes: 90
     needs: detect-changes
     if: needs.detect-changes.outputs.run_rust == 'true'
     runs-on: ${{ matrix.os }}
@@ -238,6 +239,8 @@ jobs:
         working-directory: rust
     steps:
     - uses: actions/checkout@v6
+      with:
+        persist-credentials: false
 
     - name: Set up Python ${{ matrix.python-version }}
       uses: actions/setup-python@v6
@@ -273,6 +276,8 @@ jobs:
         working-directory: rust
     steps:
     - uses: actions/checkout@v6
+      with:
+        persist-credentials: false
     - name: Reclaim Linux runner disk space
       shell: bash
       run: |

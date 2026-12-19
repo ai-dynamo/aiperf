@@ -24,6 +24,7 @@ permissions:
 
 jobs:
   kubernetes-audit-tests:
+    name: Rust Kubernetes Audit Tests
     runs-on: ubuntu-latest
     timeout-minutes: 420
     env:
@@ -44,6 +45,8 @@ jobs:
           df -h
 
       - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
 
       - name: Create isolated kubeconfig
         shell: bash
