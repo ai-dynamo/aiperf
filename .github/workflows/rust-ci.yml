@@ -13,11 +13,12 @@
 #
 # Two aggregates report the result. `Rust Fast Gate` covers formatting, Clippy,
 # licenses, unused dependencies, the five-platform compile check, the smoke
-# suites and the freshness of the generated CLI, config and environment
-# references and Config v2 schema. `Rust CI Gate` requires every fast member
-# plus the platform builds, the workspace and CLI test suites, the Windows
-# target check and the Windows inputs proof. Both pass when nothing
-# Rust-relevant changed, and both fail closed when the detector fails.
+# suites, the macOS eval host primitives and the freshness of the generated
+# CLI, config and environment references and Config v2 schema. `Rust CI Gate`
+# requires every fast member plus the platform builds, the workspace and CLI
+# test suites, the Windows target check and the Windows inputs proof. Both pass
+# when nothing Rust-relevant changed, and both fail closed when the detector
+# fails.
 #
 # Two jobs sit outside both gates. `test-timing-serial` runs the real-clock
 # timing tier with continue-on-error, so its failure is reported but never
@@ -35,11 +36,13 @@ on:
     types: [checks_requested]
   workflow_dispatch:
 
-# A new copy of a pull request supersedes the run on its previous head. Every
-# other event gets its own group, so main, release, queue and dispatch runs are
-# never cancelled.
+# A new copy of a pull request supersedes the run on its previous head. The
+# event name is part of the key, so a push to pull-request/<N> never cancels a
+# dispatched run on that branch (a newer dispatch there supersedes an older
+# one). Every other event gets its own group, so main, release and queue runs
+# are never cancelled.
 concurrency:
-  group: ${{ github.workflow }}-${{ startsWith(github.ref, 'refs/heads/pull-request/') && github.ref || github.run_id }}
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ startsWith(github.ref, 'refs/heads/pull-request/') && github.ref || github.run_id }}
   cancel-in-progress: ${{ startsWith(github.ref, 'refs/heads/pull-request/') }}
 
 permissions:
@@ -186,8 +189,27 @@ jobs:
               exit 1
             fi
             if [[ ! -x "${cargo_bin}/rustup" ]]; then
-              curl --proto '=https' --tlsv1.2 --retry 10 --retry-connrefused -sSf https://sh.rustup.rs \
-                | sh -s -- -y --default-toolchain none --no-modify-path
+              case "$(uname -s)-$(uname -m)" in
+                Linux-x86_64) triple=x86_64-unknown-linux-gnu sha256=dd881cd289f588cae10e098b675fe77e2dc66cba7246a2ef2381f33a0f363c13 ;;
+                Linux-aarch64) triple=aarch64-unknown-linux-gnu sha256=62688ed6e38d7331725d3d7d6029811188350be85d74f07f6edf22929a8a9125 ;;
+                Darwin-arm64) triple=aarch64-apple-darwin sha256=217d1f3386b158fa54c14e234bf59b060abfb955d511e2603e94ace0467796f8 ;;
+                Darwin-x86_64) triple=x86_64-apple-darwin sha256=f97e49b1b02ec47930267463c8f1167971e1cef8b664ef98eabb891cdd420d40 ;;
+                *)
+                  echo "::error::no pinned rustup-init for $(uname -s)-$(uname -m)"
+                  exit 1
+                  ;;
+              esac
+              init="${RUNNER_TEMP}/rustup-init"
+              curl --proto '=https' --tlsv1.2 --retry 10 --retry-connrefused -sSfL -o "${init}" \
+                "https://static.rust-lang.org/rustup/archive/1.29.4/${triple}/rustup-init"
+              if command -v sha256sum >/dev/null 2>&1; then
+                echo "${sha256}  ${init}" | sha256sum --check --strict -
+              else
+                echo "${sha256}  ${init}" | shasum -a 256 --check --strict -
+              fi
+              chmod +x "${init}"
+              "${init}" -y --default-toolchain none --no-modify-path
+              rm -f "${init}"
             fi
             echo "${cargo_bin}" >> "$GITHUB_PATH"
             export PATH="${cargo_bin}:${PATH}"
@@ -241,8 +263,27 @@ jobs:
               exit 1
             fi
             if [[ ! -x "${cargo_bin}/rustup" ]]; then
-              curl --proto '=https' --tlsv1.2 --retry 10 --retry-connrefused -sSf https://sh.rustup.rs \
-                | sh -s -- -y --default-toolchain none --no-modify-path
+              case "$(uname -s)-$(uname -m)" in
+                Linux-x86_64) triple=x86_64-unknown-linux-gnu sha256=dd881cd289f588cae10e098b675fe77e2dc66cba7246a2ef2381f33a0f363c13 ;;
+                Linux-aarch64) triple=aarch64-unknown-linux-gnu sha256=62688ed6e38d7331725d3d7d6029811188350be85d74f07f6edf22929a8a9125 ;;
+                Darwin-arm64) triple=aarch64-apple-darwin sha256=217d1f3386b158fa54c14e234bf59b060abfb955d511e2603e94ace0467796f8 ;;
+                Darwin-x86_64) triple=x86_64-apple-darwin sha256=f97e49b1b02ec47930267463c8f1167971e1cef8b664ef98eabb891cdd420d40 ;;
+                *)
+                  echo "::error::no pinned rustup-init for $(uname -s)-$(uname -m)"
+                  exit 1
+                  ;;
+              esac
+              init="${RUNNER_TEMP}/rustup-init"
+              curl --proto '=https' --tlsv1.2 --retry 10 --retry-connrefused -sSfL -o "${init}" \
+                "https://static.rust-lang.org/rustup/archive/1.29.4/${triple}/rustup-init"
+              if command -v sha256sum >/dev/null 2>&1; then
+                echo "${sha256}  ${init}" | sha256sum --check --strict -
+              else
+                echo "${sha256}  ${init}" | shasum -a 256 --check --strict -
+              fi
+              chmod +x "${init}"
+              "${init}" -y --default-toolchain none --no-modify-path
+              rm -f "${init}"
             fi
             echo "${cargo_bin}" >> "$GITHUB_PATH"
             export PATH="${cargo_bin}:${PATH}"
@@ -301,8 +342,27 @@ jobs:
               exit 1
             fi
             if [[ ! -x "${cargo_bin}/rustup" ]]; then
-              curl --proto '=https' --tlsv1.2 --retry 10 --retry-connrefused -sSf https://sh.rustup.rs \
-                | sh -s -- -y --default-toolchain none --no-modify-path
+              case "$(uname -s)-$(uname -m)" in
+                Linux-x86_64) triple=x86_64-unknown-linux-gnu sha256=dd881cd289f588cae10e098b675fe77e2dc66cba7246a2ef2381f33a0f363c13 ;;
+                Linux-aarch64) triple=aarch64-unknown-linux-gnu sha256=62688ed6e38d7331725d3d7d6029811188350be85d74f07f6edf22929a8a9125 ;;
+                Darwin-arm64) triple=aarch64-apple-darwin sha256=217d1f3386b158fa54c14e234bf59b060abfb955d511e2603e94ace0467796f8 ;;
+                Darwin-x86_64) triple=x86_64-apple-darwin sha256=f97e49b1b02ec47930267463c8f1167971e1cef8b664ef98eabb891cdd420d40 ;;
+                *)
+                  echo "::error::no pinned rustup-init for $(uname -s)-$(uname -m)"
+                  exit 1
+                  ;;
+              esac
+              init="${RUNNER_TEMP}/rustup-init"
+              curl --proto '=https' --tlsv1.2 --retry 10 --retry-connrefused -sSfL -o "${init}" \
+                "https://static.rust-lang.org/rustup/archive/1.29.4/${triple}/rustup-init"
+              if command -v sha256sum >/dev/null 2>&1; then
+                echo "${sha256}  ${init}" | sha256sum --check --strict -
+              else
+                echo "${sha256}  ${init}" | shasum -a 256 --check --strict -
+              fi
+              chmod +x "${init}"
+              "${init}" -y --default-toolchain none --no-modify-path
+              rm -f "${init}"
             fi
             echo "${cargo_bin}" >> "$GITHUB_PATH"
             export PATH="${cargo_bin}:${PATH}"
@@ -390,8 +450,27 @@ jobs:
               exit 1
             fi
             if [[ ! -x "${cargo_bin}/rustup" ]]; then
-              curl --proto '=https' --tlsv1.2 --retry 10 --retry-connrefused -sSf https://sh.rustup.rs \
-                | sh -s -- -y --default-toolchain none --no-modify-path
+              case "$(uname -s)-$(uname -m)" in
+                Linux-x86_64) triple=x86_64-unknown-linux-gnu sha256=dd881cd289f588cae10e098b675fe77e2dc66cba7246a2ef2381f33a0f363c13 ;;
+                Linux-aarch64) triple=aarch64-unknown-linux-gnu sha256=62688ed6e38d7331725d3d7d6029811188350be85d74f07f6edf22929a8a9125 ;;
+                Darwin-arm64) triple=aarch64-apple-darwin sha256=217d1f3386b158fa54c14e234bf59b060abfb955d511e2603e94ace0467796f8 ;;
+                Darwin-x86_64) triple=x86_64-apple-darwin sha256=f97e49b1b02ec47930267463c8f1167971e1cef8b664ef98eabb891cdd420d40 ;;
+                *)
+                  echo "::error::no pinned rustup-init for $(uname -s)-$(uname -m)"
+                  exit 1
+                  ;;
+              esac
+              init="${RUNNER_TEMP}/rustup-init"
+              curl --proto '=https' --tlsv1.2 --retry 10 --retry-connrefused -sSfL -o "${init}" \
+                "https://static.rust-lang.org/rustup/archive/1.29.4/${triple}/rustup-init"
+              if command -v sha256sum >/dev/null 2>&1; then
+                echo "${sha256}  ${init}" | sha256sum --check --strict -
+              else
+                echo "${sha256}  ${init}" | shasum -a 256 --check --strict -
+              fi
+              chmod +x "${init}"
+              "${init}" -y --default-toolchain none --no-modify-path
+              rm -f "${init}"
             fi
             echo "${cargo_bin}" >> "$GITHUB_PATH"
             export PATH="${cargo_bin}:${PATH}"
@@ -499,8 +578,27 @@ jobs:
               exit 1
             fi
             if [[ ! -x "${cargo_bin}/rustup" ]]; then
-              curl --proto '=https' --tlsv1.2 --retry 10 --retry-connrefused -sSf https://sh.rustup.rs \
-                | sh -s -- -y --default-toolchain none --no-modify-path
+              case "$(uname -s)-$(uname -m)" in
+                Linux-x86_64) triple=x86_64-unknown-linux-gnu sha256=dd881cd289f588cae10e098b675fe77e2dc66cba7246a2ef2381f33a0f363c13 ;;
+                Linux-aarch64) triple=aarch64-unknown-linux-gnu sha256=62688ed6e38d7331725d3d7d6029811188350be85d74f07f6edf22929a8a9125 ;;
+                Darwin-arm64) triple=aarch64-apple-darwin sha256=217d1f3386b158fa54c14e234bf59b060abfb955d511e2603e94ace0467796f8 ;;
+                Darwin-x86_64) triple=x86_64-apple-darwin sha256=f97e49b1b02ec47930267463c8f1167971e1cef8b664ef98eabb891cdd420d40 ;;
+                *)
+                  echo "::error::no pinned rustup-init for $(uname -s)-$(uname -m)"
+                  exit 1
+                  ;;
+              esac
+              init="${RUNNER_TEMP}/rustup-init"
+              curl --proto '=https' --tlsv1.2 --retry 10 --retry-connrefused -sSfL -o "${init}" \
+                "https://static.rust-lang.org/rustup/archive/1.29.4/${triple}/rustup-init"
+              if command -v sha256sum >/dev/null 2>&1; then
+                echo "${sha256}  ${init}" | sha256sum --check --strict -
+              else
+                echo "${sha256}  ${init}" | shasum -a 256 --check --strict -
+              fi
+              chmod +x "${init}"
+              "${init}" -y --default-toolchain none --no-modify-path
+              rm -f "${init}"
             fi
             echo "${cargo_bin}" >> "$GITHUB_PATH"
             export PATH="${cargo_bin}:${PATH}"
@@ -590,8 +688,27 @@ jobs:
               exit 1
             fi
             if [[ ! -x "${cargo_bin}/rustup" ]]; then
-              curl --proto '=https' --tlsv1.2 --retry 10 --retry-connrefused -sSf https://sh.rustup.rs \
-                | sh -s -- -y --default-toolchain none --no-modify-path
+              case "$(uname -s)-$(uname -m)" in
+                Linux-x86_64) triple=x86_64-unknown-linux-gnu sha256=dd881cd289f588cae10e098b675fe77e2dc66cba7246a2ef2381f33a0f363c13 ;;
+                Linux-aarch64) triple=aarch64-unknown-linux-gnu sha256=62688ed6e38d7331725d3d7d6029811188350be85d74f07f6edf22929a8a9125 ;;
+                Darwin-arm64) triple=aarch64-apple-darwin sha256=217d1f3386b158fa54c14e234bf59b060abfb955d511e2603e94ace0467796f8 ;;
+                Darwin-x86_64) triple=x86_64-apple-darwin sha256=f97e49b1b02ec47930267463c8f1167971e1cef8b664ef98eabb891cdd420d40 ;;
+                *)
+                  echo "::error::no pinned rustup-init for $(uname -s)-$(uname -m)"
+                  exit 1
+                  ;;
+              esac
+              init="${RUNNER_TEMP}/rustup-init"
+              curl --proto '=https' --tlsv1.2 --retry 10 --retry-connrefused -sSfL -o "${init}" \
+                "https://static.rust-lang.org/rustup/archive/1.29.4/${triple}/rustup-init"
+              if command -v sha256sum >/dev/null 2>&1; then
+                echo "${sha256}  ${init}" | sha256sum --check --strict -
+              else
+                echo "${sha256}  ${init}" | shasum -a 256 --check --strict -
+              fi
+              chmod +x "${init}"
+              "${init}" -y --default-toolchain none --no-modify-path
+              rm -f "${init}"
             fi
             echo "${cargo_bin}" >> "$GITHUB_PATH"
             export PATH="${cargo_bin}:${PATH}"
@@ -829,8 +946,27 @@ jobs:
               exit 1
             fi
             if [[ ! -x "${cargo_bin}/rustup" ]]; then
-              curl --proto '=https' --tlsv1.2 --retry 10 --retry-connrefused -sSf https://sh.rustup.rs \
-                | sh -s -- -y --default-toolchain none --no-modify-path
+              case "$(uname -s)-$(uname -m)" in
+                Linux-x86_64) triple=x86_64-unknown-linux-gnu sha256=dd881cd289f588cae10e098b675fe77e2dc66cba7246a2ef2381f33a0f363c13 ;;
+                Linux-aarch64) triple=aarch64-unknown-linux-gnu sha256=62688ed6e38d7331725d3d7d6029811188350be85d74f07f6edf22929a8a9125 ;;
+                Darwin-arm64) triple=aarch64-apple-darwin sha256=217d1f3386b158fa54c14e234bf59b060abfb955d511e2603e94ace0467796f8 ;;
+                Darwin-x86_64) triple=x86_64-apple-darwin sha256=f97e49b1b02ec47930267463c8f1167971e1cef8b664ef98eabb891cdd420d40 ;;
+                *)
+                  echo "::error::no pinned rustup-init for $(uname -s)-$(uname -m)"
+                  exit 1
+                  ;;
+              esac
+              init="${RUNNER_TEMP}/rustup-init"
+              curl --proto '=https' --tlsv1.2 --retry 10 --retry-connrefused -sSfL -o "${init}" \
+                "https://static.rust-lang.org/rustup/archive/1.29.4/${triple}/rustup-init"
+              if command -v sha256sum >/dev/null 2>&1; then
+                echo "${sha256}  ${init}" | sha256sum --check --strict -
+              else
+                echo "${sha256}  ${init}" | shasum -a 256 --check --strict -
+              fi
+              chmod +x "${init}"
+              "${init}" -y --default-toolchain none --no-modify-path
+              rm -f "${init}"
             fi
             echo "${cargo_bin}" >> "$GITHUB_PATH"
             export PATH="${cargo_bin}:${PATH}"
@@ -905,8 +1041,27 @@ jobs:
               exit 1
             fi
             if [[ ! -x "${cargo_bin}/rustup" ]]; then
-              curl --proto '=https' --tlsv1.2 --retry 10 --retry-connrefused -sSf https://sh.rustup.rs \
-                | sh -s -- -y --default-toolchain none --no-modify-path
+              case "$(uname -s)-$(uname -m)" in
+                Linux-x86_64) triple=x86_64-unknown-linux-gnu sha256=dd881cd289f588cae10e098b675fe77e2dc66cba7246a2ef2381f33a0f363c13 ;;
+                Linux-aarch64) triple=aarch64-unknown-linux-gnu sha256=62688ed6e38d7331725d3d7d6029811188350be85d74f07f6edf22929a8a9125 ;;
+                Darwin-arm64) triple=aarch64-apple-darwin sha256=217d1f3386b158fa54c14e234bf59b060abfb955d511e2603e94ace0467796f8 ;;
+                Darwin-x86_64) triple=x86_64-apple-darwin sha256=f97e49b1b02ec47930267463c8f1167971e1cef8b664ef98eabb891cdd420d40 ;;
+                *)
+                  echo "::error::no pinned rustup-init for $(uname -s)-$(uname -m)"
+                  exit 1
+                  ;;
+              esac
+              init="${RUNNER_TEMP}/rustup-init"
+              curl --proto '=https' --tlsv1.2 --retry 10 --retry-connrefused -sSfL -o "${init}" \
+                "https://static.rust-lang.org/rustup/archive/1.29.4/${triple}/rustup-init"
+              if command -v sha256sum >/dev/null 2>&1; then
+                echo "${sha256}  ${init}" | sha256sum --check --strict -
+              else
+                echo "${sha256}  ${init}" | shasum -a 256 --check --strict -
+              fi
+              chmod +x "${init}"
+              "${init}" -y --default-toolchain none --no-modify-path
+              rm -f "${init}"
             fi
             echo "${cargo_bin}" >> "$GITHUB_PATH"
             export PATH="${cargo_bin}:${PATH}"
@@ -994,8 +1149,27 @@ jobs:
               exit 1
             fi
             if [[ ! -x "${cargo_bin}/rustup" ]]; then
-              curl --proto '=https' --tlsv1.2 --retry 10 --retry-connrefused -sSf https://sh.rustup.rs \
-                | sh -s -- -y --default-toolchain none --no-modify-path
+              case "$(uname -s)-$(uname -m)" in
+                Linux-x86_64) triple=x86_64-unknown-linux-gnu sha256=dd881cd289f588cae10e098b675fe77e2dc66cba7246a2ef2381f33a0f363c13 ;;
+                Linux-aarch64) triple=aarch64-unknown-linux-gnu sha256=62688ed6e38d7331725d3d7d6029811188350be85d74f07f6edf22929a8a9125 ;;
+                Darwin-arm64) triple=aarch64-apple-darwin sha256=217d1f3386b158fa54c14e234bf59b060abfb955d511e2603e94ace0467796f8 ;;
+                Darwin-x86_64) triple=x86_64-apple-darwin sha256=f97e49b1b02ec47930267463c8f1167971e1cef8b664ef98eabb891cdd420d40 ;;
+                *)
+                  echo "::error::no pinned rustup-init for $(uname -s)-$(uname -m)"
+                  exit 1
+                  ;;
+              esac
+              init="${RUNNER_TEMP}/rustup-init"
+              curl --proto '=https' --tlsv1.2 --retry 10 --retry-connrefused -sSfL -o "${init}" \
+                "https://static.rust-lang.org/rustup/archive/1.29.4/${triple}/rustup-init"
+              if command -v sha256sum >/dev/null 2>&1; then
+                echo "${sha256}  ${init}" | sha256sum --check --strict -
+              else
+                echo "${sha256}  ${init}" | shasum -a 256 --check --strict -
+              fi
+              chmod +x "${init}"
+              "${init}" -y --default-toolchain none --no-modify-path
+              rm -f "${init}"
             fi
             echo "${cargo_bin}" >> "$GITHUB_PATH"
             export PATH="${cargo_bin}:${PATH}"
@@ -1142,8 +1316,27 @@ jobs:
               exit 1
             fi
             if [[ ! -x "${cargo_bin}/rustup" ]]; then
-              curl --proto '=https' --tlsv1.2 --retry 10 --retry-connrefused -sSf https://sh.rustup.rs \
-                | sh -s -- -y --default-toolchain none --no-modify-path
+              case "$(uname -s)-$(uname -m)" in
+                Linux-x86_64) triple=x86_64-unknown-linux-gnu sha256=dd881cd289f588cae10e098b675fe77e2dc66cba7246a2ef2381f33a0f363c13 ;;
+                Linux-aarch64) triple=aarch64-unknown-linux-gnu sha256=62688ed6e38d7331725d3d7d6029811188350be85d74f07f6edf22929a8a9125 ;;
+                Darwin-arm64) triple=aarch64-apple-darwin sha256=217d1f3386b158fa54c14e234bf59b060abfb955d511e2603e94ace0467796f8 ;;
+                Darwin-x86_64) triple=x86_64-apple-darwin sha256=f97e49b1b02ec47930267463c8f1167971e1cef8b664ef98eabb891cdd420d40 ;;
+                *)
+                  echo "::error::no pinned rustup-init for $(uname -s)-$(uname -m)"
+                  exit 1
+                  ;;
+              esac
+              init="${RUNNER_TEMP}/rustup-init"
+              curl --proto '=https' --tlsv1.2 --retry 10 --retry-connrefused -sSfL -o "${init}" \
+                "https://static.rust-lang.org/rustup/archive/1.29.4/${triple}/rustup-init"
+              if command -v sha256sum >/dev/null 2>&1; then
+                echo "${sha256}  ${init}" | sha256sum --check --strict -
+              else
+                echo "${sha256}  ${init}" | shasum -a 256 --check --strict -
+              fi
+              chmod +x "${init}"
+              "${init}" -y --default-toolchain none --no-modify-path
+              rm -f "${init}"
             fi
             echo "${cargo_bin}" >> "$GITHUB_PATH"
             export PATH="${cargo_bin}:${PATH}"
@@ -1265,8 +1458,27 @@ jobs:
               exit 1
             fi
             if [[ ! -x "${cargo_bin}/rustup" ]]; then
-              curl --proto '=https' --tlsv1.2 --retry 10 --retry-connrefused -sSf https://sh.rustup.rs \
-                | sh -s -- -y --default-toolchain none --no-modify-path
+              case "$(uname -s)-$(uname -m)" in
+                Linux-x86_64) triple=x86_64-unknown-linux-gnu sha256=dd881cd289f588cae10e098b675fe77e2dc66cba7246a2ef2381f33a0f363c13 ;;
+                Linux-aarch64) triple=aarch64-unknown-linux-gnu sha256=62688ed6e38d7331725d3d7d6029811188350be85d74f07f6edf22929a8a9125 ;;
+                Darwin-arm64) triple=aarch64-apple-darwin sha256=217d1f3386b158fa54c14e234bf59b060abfb955d511e2603e94ace0467796f8 ;;
+                Darwin-x86_64) triple=x86_64-apple-darwin sha256=f97e49b1b02ec47930267463c8f1167971e1cef8b664ef98eabb891cdd420d40 ;;
+                *)
+                  echo "::error::no pinned rustup-init for $(uname -s)-$(uname -m)"
+                  exit 1
+                  ;;
+              esac
+              init="${RUNNER_TEMP}/rustup-init"
+              curl --proto '=https' --tlsv1.2 --retry 10 --retry-connrefused -sSfL -o "${init}" \
+                "https://static.rust-lang.org/rustup/archive/1.29.4/${triple}/rustup-init"
+              if command -v sha256sum >/dev/null 2>&1; then
+                echo "${sha256}  ${init}" | sha256sum --check --strict -
+              else
+                echo "${sha256}  ${init}" | shasum -a 256 --check --strict -
+              fi
+              chmod +x "${init}"
+              "${init}" -y --default-toolchain none --no-modify-path
+              rm -f "${init}"
             fi
             echo "${cargo_bin}" >> "$GITHUB_PATH"
             export PATH="${cargo_bin}:${PATH}"
@@ -1333,8 +1545,27 @@ jobs:
               exit 1
             fi
             if [[ ! -x "${cargo_bin}/rustup" ]]; then
-              curl --proto '=https' --tlsv1.2 --retry 10 --retry-connrefused -sSf https://sh.rustup.rs \
-                | sh -s -- -y --default-toolchain none --no-modify-path
+              case "$(uname -s)-$(uname -m)" in
+                Linux-x86_64) triple=x86_64-unknown-linux-gnu sha256=dd881cd289f588cae10e098b675fe77e2dc66cba7246a2ef2381f33a0f363c13 ;;
+                Linux-aarch64) triple=aarch64-unknown-linux-gnu sha256=62688ed6e38d7331725d3d7d6029811188350be85d74f07f6edf22929a8a9125 ;;
+                Darwin-arm64) triple=aarch64-apple-darwin sha256=217d1f3386b158fa54c14e234bf59b060abfb955d511e2603e94ace0467796f8 ;;
+                Darwin-x86_64) triple=x86_64-apple-darwin sha256=f97e49b1b02ec47930267463c8f1167971e1cef8b664ef98eabb891cdd420d40 ;;
+                *)
+                  echo "::error::no pinned rustup-init for $(uname -s)-$(uname -m)"
+                  exit 1
+                  ;;
+              esac
+              init="${RUNNER_TEMP}/rustup-init"
+              curl --proto '=https' --tlsv1.2 --retry 10 --retry-connrefused -sSfL -o "${init}" \
+                "https://static.rust-lang.org/rustup/archive/1.29.4/${triple}/rustup-init"
+              if command -v sha256sum >/dev/null 2>&1; then
+                echo "${sha256}  ${init}" | sha256sum --check --strict -
+              else
+                echo "${sha256}  ${init}" | shasum -a 256 --check --strict -
+              fi
+              chmod +x "${init}"
+              "${init}" -y --default-toolchain none --no-modify-path
+              rm -f "${init}"
             fi
             echo "${cargo_bin}" >> "$GITHUB_PATH"
             export PATH="${cargo_bin}:${PATH}"
@@ -1452,8 +1683,27 @@ jobs:
               exit 1
             fi
             if [[ ! -x "${cargo_bin}/rustup" ]]; then
-              curl --proto '=https' --tlsv1.2 --retry 10 --retry-connrefused -sSf https://sh.rustup.rs \
-                | sh -s -- -y --default-toolchain none --no-modify-path
+              case "$(uname -s)-$(uname -m)" in
+                Linux-x86_64) triple=x86_64-unknown-linux-gnu sha256=dd881cd289f588cae10e098b675fe77e2dc66cba7246a2ef2381f33a0f363c13 ;;
+                Linux-aarch64) triple=aarch64-unknown-linux-gnu sha256=62688ed6e38d7331725d3d7d6029811188350be85d74f07f6edf22929a8a9125 ;;
+                Darwin-arm64) triple=aarch64-apple-darwin sha256=217d1f3386b158fa54c14e234bf59b060abfb955d511e2603e94ace0467796f8 ;;
+                Darwin-x86_64) triple=x86_64-apple-darwin sha256=f97e49b1b02ec47930267463c8f1167971e1cef8b664ef98eabb891cdd420d40 ;;
+                *)
+                  echo "::error::no pinned rustup-init for $(uname -s)-$(uname -m)"
+                  exit 1
+                  ;;
+              esac
+              init="${RUNNER_TEMP}/rustup-init"
+              curl --proto '=https' --tlsv1.2 --retry 10 --retry-connrefused -sSfL -o "${init}" \
+                "https://static.rust-lang.org/rustup/archive/1.29.4/${triple}/rustup-init"
+              if command -v sha256sum >/dev/null 2>&1; then
+                echo "${sha256}  ${init}" | sha256sum --check --strict -
+              else
+                echo "${sha256}  ${init}" | shasum -a 256 --check --strict -
+              fi
+              chmod +x "${init}"
+              "${init}" -y --default-toolchain none --no-modify-path
+              rm -f "${init}"
             fi
             echo "${cargo_bin}" >> "$GITHUB_PATH"
             export PATH="${cargo_bin}:${PATH}"
@@ -1590,8 +1840,27 @@ jobs:
               exit 1
             fi
             if [[ ! -x "${cargo_bin}/rustup" ]]; then
-              curl --proto '=https' --tlsv1.2 --retry 10 --retry-connrefused -sSf https://sh.rustup.rs \
-                | sh -s -- -y --default-toolchain none --no-modify-path
+              case "$(uname -s)-$(uname -m)" in
+                Linux-x86_64) triple=x86_64-unknown-linux-gnu sha256=dd881cd289f588cae10e098b675fe77e2dc66cba7246a2ef2381f33a0f363c13 ;;
+                Linux-aarch64) triple=aarch64-unknown-linux-gnu sha256=62688ed6e38d7331725d3d7d6029811188350be85d74f07f6edf22929a8a9125 ;;
+                Darwin-arm64) triple=aarch64-apple-darwin sha256=217d1f3386b158fa54c14e234bf59b060abfb955d511e2603e94ace0467796f8 ;;
+                Darwin-x86_64) triple=x86_64-apple-darwin sha256=f97e49b1b02ec47930267463c8f1167971e1cef8b664ef98eabb891cdd420d40 ;;
+                *)
+                  echo "::error::no pinned rustup-init for $(uname -s)-$(uname -m)"
+                  exit 1
+                  ;;
+              esac
+              init="${RUNNER_TEMP}/rustup-init"
+              curl --proto '=https' --tlsv1.2 --retry 10 --retry-connrefused -sSfL -o "${init}" \
+                "https://static.rust-lang.org/rustup/archive/1.29.4/${triple}/rustup-init"
+              if command -v sha256sum >/dev/null 2>&1; then
+                echo "${sha256}  ${init}" | sha256sum --check --strict -
+              else
+                echo "${sha256}  ${init}" | shasum -a 256 --check --strict -
+              fi
+              chmod +x "${init}"
+              "${init}" -y --default-toolchain none --no-modify-path
+              rm -f "${init}"
             fi
             echo "${cargo_bin}" >> "$GITHUB_PATH"
             export PATH="${cargo_bin}:${PATH}"
@@ -1693,8 +1962,27 @@ jobs:
               exit 1
             fi
             if [[ ! -x "${cargo_bin}/rustup" ]]; then
-              curl --proto '=https' --tlsv1.2 --retry 10 --retry-connrefused -sSf https://sh.rustup.rs \
-                | sh -s -- -y --default-toolchain none --no-modify-path
+              case "$(uname -s)-$(uname -m)" in
+                Linux-x86_64) triple=x86_64-unknown-linux-gnu sha256=dd881cd289f588cae10e098b675fe77e2dc66cba7246a2ef2381f33a0f363c13 ;;
+                Linux-aarch64) triple=aarch64-unknown-linux-gnu sha256=62688ed6e38d7331725d3d7d6029811188350be85d74f07f6edf22929a8a9125 ;;
+                Darwin-arm64) triple=aarch64-apple-darwin sha256=217d1f3386b158fa54c14e234bf59b060abfb955d511e2603e94ace0467796f8 ;;
+                Darwin-x86_64) triple=x86_64-apple-darwin sha256=f97e49b1b02ec47930267463c8f1167971e1cef8b664ef98eabb891cdd420d40 ;;
+                *)
+                  echo "::error::no pinned rustup-init for $(uname -s)-$(uname -m)"
+                  exit 1
+                  ;;
+              esac
+              init="${RUNNER_TEMP}/rustup-init"
+              curl --proto '=https' --tlsv1.2 --retry 10 --retry-connrefused -sSfL -o "${init}" \
+                "https://static.rust-lang.org/rustup/archive/1.29.4/${triple}/rustup-init"
+              if command -v sha256sum >/dev/null 2>&1; then
+                echo "${sha256}  ${init}" | sha256sum --check --strict -
+              else
+                echo "${sha256}  ${init}" | shasum -a 256 --check --strict -
+              fi
+              chmod +x "${init}"
+              "${init}" -y --default-toolchain none --no-modify-path
+              rm -f "${init}"
             fi
             echo "${cargo_bin}" >> "$GITHUB_PATH"
             export PATH="${cargo_bin}:${PATH}"
@@ -1781,8 +2069,27 @@ jobs:
               exit 1
             fi
             if [[ ! -x "${cargo_bin}/rustup" ]]; then
-              curl --proto '=https' --tlsv1.2 --retry 10 --retry-connrefused -sSf https://sh.rustup.rs \
-                | sh -s -- -y --default-toolchain none --no-modify-path
+              case "$(uname -s)-$(uname -m)" in
+                Linux-x86_64) triple=x86_64-unknown-linux-gnu sha256=dd881cd289f588cae10e098b675fe77e2dc66cba7246a2ef2381f33a0f363c13 ;;
+                Linux-aarch64) triple=aarch64-unknown-linux-gnu sha256=62688ed6e38d7331725d3d7d6029811188350be85d74f07f6edf22929a8a9125 ;;
+                Darwin-arm64) triple=aarch64-apple-darwin sha256=217d1f3386b158fa54c14e234bf59b060abfb955d511e2603e94ace0467796f8 ;;
+                Darwin-x86_64) triple=x86_64-apple-darwin sha256=f97e49b1b02ec47930267463c8f1167971e1cef8b664ef98eabb891cdd420d40 ;;
+                *)
+                  echo "::error::no pinned rustup-init for $(uname -s)-$(uname -m)"
+                  exit 1
+                  ;;
+              esac
+              init="${RUNNER_TEMP}/rustup-init"
+              curl --proto '=https' --tlsv1.2 --retry 10 --retry-connrefused -sSfL -o "${init}" \
+                "https://static.rust-lang.org/rustup/archive/1.29.4/${triple}/rustup-init"
+              if command -v sha256sum >/dev/null 2>&1; then
+                echo "${sha256}  ${init}" | sha256sum --check --strict -
+              else
+                echo "${sha256}  ${init}" | shasum -a 256 --check --strict -
+              fi
+              chmod +x "${init}"
+              "${init}" -y --default-toolchain none --no-modify-path
+              rm -f "${init}"
             fi
             echo "${cargo_bin}" >> "$GITHUB_PATH"
             export PATH="${cargo_bin}:${PATH}"
@@ -1897,8 +2204,27 @@ jobs:
               exit 1
             fi
             if [[ ! -x "${cargo_bin}/rustup" ]]; then
-              curl --proto '=https' --tlsv1.2 --retry 10 --retry-connrefused -sSf https://sh.rustup.rs \
-                | sh -s -- -y --default-toolchain none --no-modify-path
+              case "$(uname -s)-$(uname -m)" in
+                Linux-x86_64) triple=x86_64-unknown-linux-gnu sha256=dd881cd289f588cae10e098b675fe77e2dc66cba7246a2ef2381f33a0f363c13 ;;
+                Linux-aarch64) triple=aarch64-unknown-linux-gnu sha256=62688ed6e38d7331725d3d7d6029811188350be85d74f07f6edf22929a8a9125 ;;
+                Darwin-arm64) triple=aarch64-apple-darwin sha256=217d1f3386b158fa54c14e234bf59b060abfb955d511e2603e94ace0467796f8 ;;
+                Darwin-x86_64) triple=x86_64-apple-darwin sha256=f97e49b1b02ec47930267463c8f1167971e1cef8b664ef98eabb891cdd420d40 ;;
+                *)
+                  echo "::error::no pinned rustup-init for $(uname -s)-$(uname -m)"
+                  exit 1
+                  ;;
+              esac
+              init="${RUNNER_TEMP}/rustup-init"
+              curl --proto '=https' --tlsv1.2 --retry 10 --retry-connrefused -sSfL -o "${init}" \
+                "https://static.rust-lang.org/rustup/archive/1.29.4/${triple}/rustup-init"
+              if command -v sha256sum >/dev/null 2>&1; then
+                echo "${sha256}  ${init}" | sha256sum --check --strict -
+              else
+                echo "${sha256}  ${init}" | shasum -a 256 --check --strict -
+              fi
+              chmod +x "${init}"
+              "${init}" -y --default-toolchain none --no-modify-path
+              rm -f "${init}"
             fi
             echo "${cargo_bin}" >> "$GITHUB_PATH"
             export PATH="${cargo_bin}:${PATH}"

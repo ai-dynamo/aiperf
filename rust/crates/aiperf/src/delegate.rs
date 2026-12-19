@@ -524,16 +524,13 @@ fn is_python_executable(path: &Path) -> bool {
     let Ok(metadata) = path.metadata() else {
         return false;
     };
-    if !metadata.is_file() {
-        return false;
-    }
     #[cfg(unix)]
     {
-        nix::unistd::access(path, nix::unistd::AccessFlags::X_OK).is_ok()
+        metadata.is_file() && nix::unistd::access(path, nix::unistd::AccessFlags::X_OK).is_ok()
     }
     #[cfg(not(unix))]
     {
-        true
+        metadata.is_file()
     }
 }
 
