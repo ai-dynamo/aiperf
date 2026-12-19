@@ -31,8 +31,9 @@ from aiperf.common.models.record_models import (
 )
 from aiperf.common.scenario import is_context_overflow_response
 from aiperf.common.tokenizer import Tokenizer
+from aiperf.endpoints.openai_chat import ChatEndpoint
 from aiperf.plugin import plugins
-from aiperf.plugin.enums import PluginType
+from aiperf.plugin.enums import EndpointType, PluginType
 from aiperf.records.payload_retention import resolve_disable_tokenization
 
 if TYPE_CHECKING:
@@ -377,7 +378,27 @@ class InferenceResultParser(CommunicationMixin):
                 media_counts=media_counts or MediaCounts(),
             )
 
-        resp = self.endpoint.extract_response_data(request_record)
+        ctx = request_record.request_info
+        if inputs is not None:
+            num_choices = inputs.num_choices
+        else:
+            num_choices = ctx.num_choices if ctx is not None else None
+        use_server_tokens = self.run.cfg.endpoint.use_server_token_count
+        token_groups = None
+        if (
+            not use_server_tokens
+            and not self.disable_tokenization
+            and num_choices is not None
+            and num_choices > 1
+            and request_record.responses
+            and isinstance(self.endpoint, ChatEndpoint)
+            and self.endpoint.model_endpoint.endpoint.type == EndpointType.CHAT
+        ):
+            resp, token_groups = self.endpoint.extract_response_data_with_token_groups(
+                request_record
+            )
+        else:
+            resp = self.endpoint.extract_response_data(request_record)
 
         # Free the raw responses list after extraction.
         # Skip when RAW export needs the original responses for serialization.
@@ -385,22 +406,15 @@ class InferenceResultParser(CommunicationMixin):
             request_record.responses = None
 
         # Compute token counts based on configuration
-        if self.run.cfg.endpoint.use_server_token_count:
+        if use_server_tokens:
             token_counts = await self._compute_server_token_counts(resp)
         elif not self.disable_tokenization:
             token_counts = await self._compute_client_side_token_counts(
-                request_record, resp, inputs=inputs
+                request_record, resp, inputs=inputs, token_groups=token_groups
             )
         else:
             token_counts = TokenCounts()
 
-        # Stripped payload bytes leave no inputs; the worker counted the
-        # sequences before stripping them.
-        ctx = request_record.request_info
-        if inputs is not None:
-            num_choices = inputs.num_choices
-        else:
-            num_choices = ctx.num_choices if ctx is not None else None
         spec_decode_acceptance = self._extract_spec_decode_acceptance(
             resp, self._spec_decode_warned, num_choices=num_choices
         )
@@ -793,6 +807,7 @@ class InferenceResultParser(CommunicationMixin):
         responses: list[ParsedResponse],
         *,
         inputs: ExtractedPayload | None = None,
+        token_groups: list[list[ParsedResponse]] | None = None,
     ) -> TokenCounts:
         """Compute token counts using client-side tokenization.
 
@@ -812,13 +827,18 @@ class InferenceResultParser(CommunicationMixin):
         )
 
         tokenizer = await self.get_tokenizer(request_record.model_name)
-        output_texts, reasoning_texts = self._parse_output_and_reasoning_texts(
-            responses
-        )
-        output_token_count = await self._compute_token_count(tokenizer, output_texts)
-        reasoning_token_count = await self._compute_token_count(
-            tokenizer, reasoning_texts
-        )
+        output_token_count = reasoning_token_count = None
+        # Separate generated sequences have independent tokenization boundaries.
+        for group in token_groups if token_groups is not None else [responses]:
+            output_texts, reasoning_texts = self._parse_output_and_reasoning_texts(
+                group
+            )
+            output = await self._compute_token_count(tokenizer, output_texts)
+            reasoning = await self._compute_token_count(tokenizer, reasoning_texts)
+            if output is not None:
+                output_token_count = (output_token_count or 0) + output
+            if reasoning is not None:
+                reasoning_token_count = (reasoning_token_count or 0) + reasoning
 
         return TokenCounts(
             input=input_token_count,
