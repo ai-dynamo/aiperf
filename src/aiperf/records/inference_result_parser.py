@@ -37,6 +37,7 @@ from aiperf.records.payload_retention import resolve_disable_tokenization
 
 if TYPE_CHECKING:
     from aiperf.config.resolution.plan import BenchmarkRun
+    from aiperf.spec_decode.protocols import SpecDecodeAdapterProtocol
 
 
 # ``_extract_spec_decode_acceptance`` is a staticmethod, so it cannot use the
@@ -60,6 +61,25 @@ def _warn_once(warned: set[str] | None, key: str, message: Callable[[], str]) ->
     warned.add(key)
     _logger.warning(
         lambda: f"{message()} (further occurrences this run are logged at debug)"
+    )
+
+
+def _claims_request(
+    adapter: type["SpecDecodeAdapterProtocol"],
+    responses: list[ParsedResponse],
+    with_stats: list[ParsedResponse],
+) -> bool:
+    """Return True when ``adapter`` can read this request's spec-decode payloads.
+
+    ``with_stats`` is the non-empty subset of ``responses`` carrying a payload.
+    Several payloads are claimable only by an adapter that declares them running
+    totals, and only when it recognizes each one: a foreign payload among them
+    means they are not all one engine's totals.
+    """
+    if len(with_stats) == 1:
+        return adapter.can_adapt(responses)
+    return getattr(adapter, "collapses_cumulative_stream", False) and all(
+        adapter.can_adapt([response]) for response in with_stats
     )
 
 
@@ -379,10 +399,8 @@ class InferenceResultParser(CommunicationMixin):
         ctx = request_record.request_info
         if inputs is not None:
             num_choices = inputs.num_choices
-        elif ctx is not None and ctx.num_choices is not None:
-            num_choices = ctx.num_choices
         else:
-            num_choices = 1
+            num_choices = ctx.num_choices if ctx is not None else None
         spec_decode_acceptance = self._extract_spec_decode_acceptance(
             resp, self._spec_decode_warned, num_choices=num_choices
         )
@@ -418,7 +436,7 @@ class InferenceResultParser(CommunicationMixin):
         responses: list[ParsedResponse],
         warned: set[str] | None = None,
         *,
-        num_choices: int = 1,
+        num_choices: int | None = None,
     ) -> SpecDecodeAcceptanceRecord | None:
         """Build the engine-neutral acceptance record via adapter auto-detection.
 
@@ -435,12 +453,15 @@ class InferenceResultParser(CommunicationMixin):
         sequence: the per-request record can't attribute request-level
         ``completion_tokens`` to a single sequence, so a mixed record is worse
         than none. ``num_choices`` counts every sequence the request generates
-        (``n`` times the number of batched completions prompts) and is the
-        primary guard -- a sibling that never drafted carries no payload, and
-        SGLang reports only the first prompt's details for a batched ``n = 1``
-        request, so counting payloads alone would let either through with one.
+        (``n`` times the number of batched completions prompts; None when
+        unknown) and is the primary guard -- a sibling that never drafted
+        carries no payload, and SGLang reports only the first prompt's details
+        for a batched ``n = 1`` request, so counting payloads alone would let
+        either through with one.
         More than one response carrying stats is still refused as a backstop
-        for callers without the request.
+        for callers without the request. The exception is an adapter that sets
+        ``collapses_cumulative_stream``, whose payloads are running totals of one
+        sequence; it applies only when the request is known to have one.
 
         Counts payloads by truthiness (not ``is not None``) to match the
         adapter's ``find_spec_decode_payload``: an empty ``{}`` is treated as
@@ -454,15 +475,15 @@ class InferenceResultParser(CommunicationMixin):
         would silently make YAML line order decide which engine a record is
         attributed to.
         """
-        if num_choices > 1:
+        if num_choices is not None and num_choices > 1:
             return None
         with_stats = [r for r in responses if r.spec_decode_stats]
-        if len(with_stats) != 1:
+        if not with_stats or (len(with_stats) > 1 and num_choices is None):
             return None
         matches = []
         for entry, AdapterClass in plugins.iter_all(PluginType.SPEC_DECODE_ADAPTER):
             try:
-                if AdapterClass.can_adapt(responses):
+                if _claims_request(AdapterClass, responses, with_stats):
                     matches.append(AdapterClass)
             except Exception as e:  # noqa: BLE001 - one bad plugin must not fail the record
                 # ``can_adapt`` is a third-party plugin callback: the protocol
@@ -491,13 +512,14 @@ class InferenceResultParser(CommunicationMixin):
             return None
         if not matches:
             # A payload is present -- the guard above returned otherwise -- yet
-            # no adapter recognized it. Either an engine changed its wire format
-            # or this run targets an engine AIPerf has no adapter for. Debug
-            # rather than warning: on an unsupported engine it would fire for
-            # every record in the run.
+            # no adapter claimed it. Either an engine changed its wire format,
+            # this run targets an engine AIPerf has no adapter for, or several
+            # chunks carry payloads that are not one engine's running totals.
+            # Debug rather than warning: on an unsupported engine it would fire
+            # for every record in the run.
             _logger.debug(
-                lambda: "Spec-decode payload present but claimed by no adapter: "
-                f"{with_stats[0].spec_decode_stats!r}"
+                lambda: f"{len(with_stats)} spec-decode payload(s) present but "
+                f"claimed by no adapter; first: {with_stats[0].spec_decode_stats!r}"
             )
             return None
         return matches[0].adapt(responses)

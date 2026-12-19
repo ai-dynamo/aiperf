@@ -153,7 +153,8 @@ botorch = [
   "optuna-integration>=3.6",
   "botorch>=0.10",
   "gpytorch>=1.11",
-  "torch>=2.0",
+  # linear_operator (via gpytorch) decorates with torch.jit.script, which torch 2.16 removed.
+  "torch>=2.0,<2.16",
 ]
 optuna = [
   "aiperf[botorch]",
