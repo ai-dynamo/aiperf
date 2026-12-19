@@ -1662,17 +1662,17 @@ def first_content_chunk_completion_tokens(
     ``output + reasoning`` = ``completion_tokens`` -- so inter-token latency
     subtracts operands in the same unit. Because per-chunk usage is cumulative,
     that value is the number of tokens delivered through the first content chunk.
-    Returns ``None`` when no content chunk carries usage (e.g. the server only
-    reports the final total), so callers fall back to assuming one token in the
-    first chunk. An explicit empty first chunk (``--allow-empty-content``) sets
-    TTFT without delivering a token, so its count is 0 with or without usage.
+    Returns ``None`` when the first content chunk lacks usage, so callers fall
+    back to assuming one token. Later cumulative counts include tokens that
+    arrived after TTFT. An explicit empty first chunk (``--allow-empty-content``)
+    sets TTFT without delivering a token, so its count is 0 with or without usage.
     """
-    content = [response for response in responses if response.data]
-    if content and is_explicit_empty_chunk(content[0]):
-        return 0
-    for response in content:
-        if response.usage:
-            return response.usage.completion_tokens
+    for response in responses:
+        if not response.data:
+            continue
+        if is_explicit_empty_chunk(response):
+            return 0
+        return response.usage.completion_tokens if response.usage else None
     return None
 
 
