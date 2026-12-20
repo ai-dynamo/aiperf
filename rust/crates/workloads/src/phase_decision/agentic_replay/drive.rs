@@ -1851,6 +1851,9 @@ impl Driver {
                 // tree open; its post-cascade children keep ordinary
                 // accounting.
                 instance.abandon_fail_fast_parent(occurrence);
+                instance
+                    .pending_abandonments
+                    .push((occurrence, turn.turn_index()));
                 true
             } else {
                 instance.parked_joins.push(super::instance::ParkedJoin {
@@ -1935,18 +1938,26 @@ impl Driver {
                     return;
                 };
                 let shape = &self.shapes[instance.shape_index];
+                // Remove the diagnostic once the final registered child
+                // settles. Subsequent deadline checks must not count it again.
+                let mut index = 0;
+                while index < instance.pending_abandonments.len() {
+                    let (parent, turn) = instance.pending_abandonments[index];
+                    if instance.gate_drained(shape, parent, turn) {
+                        instance.pending_abandonments.swap_remove(index);
+                        self.ledger.borrow_mut().join_abandoned();
+                        tracing::error!(root = %instance.root_uuid(), parent, turn,
+                            "Blocked join cannot release: missing prerequisite registration");
+                    } else {
+                        index += 1;
+                    }
+                }
                 let mut index = 0;
                 let mut ready = None;
                 while index < instance.parked_joins.len() {
                     let parked = &instance.parked_joins[index];
-                    let join_ready = shape
-                        .joins
-                        .iter()
-                        .filter(|join| {
-                            join.parent_occurrence == parked.member
-                                && join.turn_index == parked.turn.turn_index()
-                        })
-                        .all(|join| instance.join_satisfied(join));
+                    let join_ready =
+                        instance.gate_drained(shape, parked.member, parked.turn.turn_index());
                     if parked.deadline_elapsed.get() && join_ready {
                         ready = Some(instance.parked_joins.remove(index));
                         break;

@@ -36,6 +36,7 @@ pub struct AgenticBranchLedger {
     parents_resumed: u64,
     parents_failed_due_to_child_error: u64,
     joins_suppressed: u64,
+    joins_abandoned: u64,
     /// Join suspensions already counted, keyed by (instance root, occurrence,
     /// turn) so a seeded-waiting parent that later parks is not double-counted
     /// and a RECYCLED instance on the same lane counts separately.
@@ -124,6 +125,11 @@ impl AgenticBranchLedger {
         self.joins_suppressed += 1;
     }
 
+    /// A rebuilt join drained without all prerequisite registrations.
+    pub fn join_abandoned(&mut self) {
+        self.joins_abandoned += 1;
+    }
+
     /// A parent was abandoned because one of its children errored under the
     /// DAG-scoped fail-fast opt-in (oracle `_handle_child_errored_fail_fast`,
     /// `timing/branch_orchestrator.py`). Never incremented on the
@@ -145,6 +151,7 @@ impl AgenticBranchLedger {
             parents_resumed: self.parents_resumed,
             parents_failed_due_to_child_error: self.parents_failed_due_to_child_error,
             joins_suppressed: self.joins_suppressed,
+            joins_abandoned: self.joins_abandoned,
             graphs_admitted: 0,
             graphs_completed_to_end: 0,
         }

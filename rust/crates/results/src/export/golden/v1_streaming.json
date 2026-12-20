@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.7",
+  "schema_version": "1.8",
   "aiperf_version": "0.0.0-test",
   "request_throughput": {
     "unit": "requests/sec",

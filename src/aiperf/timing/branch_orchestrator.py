@@ -95,7 +95,7 @@ import time
 from collections import defaultdict
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, cast
 
 from aiperf.common import random_generator as _rng
 from aiperf.common.enums import (
@@ -1617,10 +1617,13 @@ class BranchOrchestrator:
         return future
 
     def _report_abandoned_join(self, pending: PendingBranchJoin) -> None:
-        """Diagnose a blocked join that no remaining spawn can satisfy."""
-        gated_idx = pending.gated_turn_index
-        if not pending.is_blocked or pending.abandonment_reported or gated_idx is None:
+        """Diagnose a blocked join that no remaining spawn can satisfy.
+
+        Callers pass joins already indexed by their gated turn.
+        """
+        if not pending.is_blocked or pending.abandonment_reported:
             return
+        gated_idx = cast(int, pending.gated_turn_index)
 
         missing = []
         for key, state in pending.outstanding.items():

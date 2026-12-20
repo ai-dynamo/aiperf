@@ -112,7 +112,7 @@ fn mvp_modeled_server_stall_at_half_duration_exits_one_and_exports_invalid_submi
     let bytes = std::fs::read(artifacts.join("profile_export_aiperf.json"))
         .expect("coverage failure must still write the actual summary export");
     let export: Value = serde_json::from_slice(&bytes).unwrap();
-    assert_eq!(export["schema_version"], "1.7");
+    assert_eq!(export["schema_version"], "1.8");
     assert_eq!(
         export["was_cancelled"], false,
         "phase drain is not run cancellation"

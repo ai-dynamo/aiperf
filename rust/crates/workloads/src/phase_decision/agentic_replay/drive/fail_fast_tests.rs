@@ -723,6 +723,12 @@ fn a_turn_joining_a_pre_cascade_branch_and_a_later_branch_never_issues() {
             let stats = driver.ledger.borrow().snapshot();
             assert_eq!(stats.children_errored, 1);
             assert_eq!(stats.children_completed, 1, "C is not detached");
+            assert_eq!(stats.joins_abandoned, u64::from(fail_fast));
+            driver.release_ready_joins(0);
+            assert_eq!(
+                driver.ledger.borrow().snapshot().joins_abandoned,
+                u64::from(fail_fast)
+            );
             {
                 let book = driver.book.borrow();
                 let instance = book.lanes[0].as_ref().unwrap();

@@ -238,7 +238,7 @@ fn selected_exact_records_overlay_preserves_authoring_projection() {
     let native: Document = serde_json::from_str(&native_text).unwrap();
     assert_eq!(native.input_config.datasets[0].records.get(), RECORDS);
     let native_value: Value = serde_json::from_str(&native_text).unwrap();
-    assert_eq!(native_value["schema_version"], "1.7");
+    assert_eq!(native_value["schema_version"], "1.8");
     assert_eq!(native_value["input_config"]["runtime"]["worker_groups"], 2);
     assert_eq!(
         native_value["input_config"]["artifacts"]["raw_path"],
@@ -430,7 +430,7 @@ fn absent_and_explicit_native_keep_existing_golden_bytes() {
     config.envelope.profile_contract = ProfileArtifactContract::Native;
     assert_eq!(render_json(&report, &config).unwrap(), absent);
     let parsed: Value = serde_json::from_str(&absent).unwrap();
-    assert_eq!(parsed["schema_version"], "1.7");
+    assert_eq!(parsed["schema_version"], "1.8");
     assert!(parsed.pointer("/metadata/aiperf_native").is_none());
 }
 
@@ -1118,6 +1118,25 @@ fn selected_incomplete_and_invalid_channels_preserve_precedence_and_order() {
     );
 }
 
+#[test]
+fn selected_projection_keeps_the_pinned_branch_keys() {
+    let mut report = streaming_report();
+    report.branch_stats = Some(BranchStats {
+        joins_abandoned: 2,
+        ..Default::default()
+    });
+    let mut config = selected();
+    let pinned: Value = serde_json::from_str(&render_json(&report, &config).unwrap()).unwrap();
+    assert_eq!(pinned["schema_version"], "1.4");
+    assert!(pinned["branch_stats"].get("joins_abandoned").is_none());
+    assert_eq!(pinned["branch_stats"]["joins_suppressed"], 0);
+    assert_eq!(pinned["metadata"]["aiperf_native"]["joins_abandoned"], 2);
+    config.envelope.profile_contract = ProfileArtifactContract::Native;
+    let native: Value = serde_json::from_str(&render_json(&report, &config).unwrap()).unwrap();
+    assert_eq!(native["schema_version"], "1.8");
+    assert_eq!(native["branch_stats"]["joins_abandoned"], 2);
+}
+
 /// The 1.6 `server_metrics_error_summary` is a post-1.4 envelope key: the
 /// pinned AgentX projection declares no such root field, so it relocates into
 /// `metadata.aiperf_native` beside the other native envelope additions instead
@@ -1160,7 +1179,7 @@ fn selected_projection_relocates_the_server_metrics_error_summary() {
     config.envelope.profile_contract = ProfileArtifactContract::Native;
     let native_value: Value =
         serde_json::from_str(&render_json(&report, &config).unwrap()).unwrap();
-    assert_eq!(native_value["schema_version"], "1.7");
+    assert_eq!(native_value["schema_version"], "1.8");
     assert_eq!(
         native_value["server_metrics_error_summary"][0]["error_details"]["type"],
         "ServerMetricsIncompatibleEndpoint"
@@ -1199,7 +1218,7 @@ fn selected_projection_relocates_the_truncation_early_end_counters() {
     config.envelope.profile_contract = ProfileArtifactContract::Native;
     let native_value: Value =
         serde_json::from_str(&render_json(&report, &config).unwrap()).unwrap();
-    assert_eq!(native_value["schema_version"], "1.7");
+    assert_eq!(native_value["schema_version"], "1.8");
     assert_eq!(native_value["conversations_ended_on_truncation"], 4);
     assert_eq!(native_value["turns_skipped_on_truncation"], 9);
 }
@@ -1669,7 +1688,7 @@ fn selected_fixed_sketch_policy_residuals_reconstruct_exact_authoring() {
         config.envelope.profile_contract = ProfileArtifactContract::Native;
         let native: Value = serde_json::from_str(&render_json(&report, &config).unwrap()).unwrap();
         assert_eq!(native["input_config"], original);
-        assert_eq!(native["schema_version"], "1.7");
+        assert_eq!(native["schema_version"], "1.8");
         assert!(native["metadata"].get("aiperf_native").is_none());
     }
 }
@@ -1803,7 +1822,7 @@ fn selected_fixed_worker_group_residual_keeps_worker_policy_and_exact_placement(
             let native: Value =
                 serde_json::from_str(&render_json(&streaming_report(), &config).unwrap()).unwrap();
             assert_eq!(native["input_config"], original);
-            assert_eq!(native["schema_version"], "1.7");
+            assert_eq!(native["schema_version"], "1.8");
         }
     }
 }
@@ -1901,7 +1920,7 @@ fn selected_native_export_and_dispatch_residuals_reconstruct_exact_authoring() {
             let native: Value =
                 serde_json::from_str(&render_json(&report, &config).unwrap()).unwrap();
             assert_eq!(native["input_config"], original);
-            assert_eq!(native["schema_version"], "1.7");
+            assert_eq!(native["schema_version"], "1.8");
             assert!(native["metadata"].get("aiperf_native").is_none());
         }
     }

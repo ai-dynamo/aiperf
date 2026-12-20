@@ -21311,6 +21311,7 @@ mod tests {
             parents_resumed: base * 7,
             parents_failed_due_to_child_error: base * 8,
             joins_suppressed: base * 9,
+            joins_abandoned: base * 12,
             graphs_admitted: base * 10,
             graphs_completed_to_end: base * 11,
         };

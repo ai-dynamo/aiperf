@@ -42,7 +42,7 @@ async fn summary_json_preserves_distribution_sum_and_wall_clock_run_times() {
     ));
     assert!(r.success(), "run failed: {}", r.stderr);
     let summary = r.artifacts.json();
-    assert_eq!(summary["schema_version"], "1.7");
+    assert_eq!(summary["schema_version"], "1.8");
     assert_eq!(
         summary["runtime_submission_invalid_reasons"],
         serde_json::json!([])
@@ -431,7 +431,7 @@ async fn real_cli_sweeps_use_admitted_ttft_and_retained_response_end() {
 /// End-to-end proof of the truncation-counter bridge: a multi-turn run whose
 /// every turn is truncated at the output-token cap ends its conversations
 /// early, the counters reach `ReportSummary`, the console notice renders, and
-/// the schema-1.7 JSON carries both keys. With the option off the same run
+/// the schema-1.8 JSON carries both keys. With the option off the same run
 /// leaves both keys absent.
 ///
 /// The mock reports `finish_reason: "length"` whenever the sampled output count
@@ -511,7 +511,7 @@ benchmark:
     ));
     assert!(on.success(), "option-on run failed: {}", on.stderr);
     let summary = on.artifacts.json();
-    assert_eq!(summary["schema_version"], "1.7");
+    assert_eq!(summary["schema_version"], "1.8");
     let ended = summary["conversations_ended_on_truncation"]
         .as_u64()
         .unwrap_or_else(|| panic!("option-on summary must carry the counter: {summary}"));

@@ -541,7 +541,7 @@ fn csv_matches_oracle_exporter_bytes_modulo_documented_nonfinite_blank() {
 /// oracle's real `MetricsJsonExporter` output over identical metric inputs
 /// (live capture, exercising the exporter's real envelope assembly, registry
 /// visibility filtering, and `to_json_result` projection), modulo the documented
-/// schema-1.7 envelope differences: the `schema_version` token, the
+/// schema-1.8 envelope differences: the `schema_version` token, the
 /// `runtime_submission_invalid_reasons` field the 1.4 capture predates (it is a
 /// declared `JsonExportData` field, spliced into its 1.6 position after
 /// `was_cancelled`), and the release/config echo blocks (`aiperf_version`,
@@ -560,7 +560,7 @@ fn json_matches_live_oracle_exporter_modulo_documented_envelope() {
     bind_golden_provenance(&fixture, golden.as_bytes());
 
     // Project the live oracle document into the documented native envelope:
-    // schema 1.7 token, pinned test version, no config/run echo, and the
+    // schema 1.8 token, pinned test version, no config/run echo, and the
     // declared runtime_submission_invalid_reasons spliced into its reference
     // position after `was_cancelled` (the same projection the DTO-level
     // goldens' native_additions records).
@@ -575,7 +575,7 @@ fn json_matches_live_oracle_exporter_modulo_documented_envelope() {
         !projected.contains_key("run_info"),
         "the fixture runs without a run, so no run_info is expected"
     );
-    projected["schema_version"] = Value::String("1.7".to_owned());
+    projected["schema_version"] = Value::String("1.8".to_owned());
     projected["aiperf_version"] = Value::String("0.0.0-test".to_owned());
     assert!(
         !projected.contains_key("runtime_submission_invalid_reasons"),
@@ -1094,7 +1094,7 @@ fn export_rejects_path_traversal_stem() {
 fn empty_report_emits_only_scalar_top_level_fields() {
     let report = report_with(BTreeMap::new());
     let json = render_json(&report, &cfg(None).genai_perf).unwrap();
-    assert!(json.contains("\"schema_version\": \"1.7\""));
+    assert!(json.contains("\"schema_version\": \"1.8\""));
     assert!(json.contains("\"aiperf_version\": \"0.0.0-test\""));
     assert!(json.contains("\"was_cancelled\": false"));
     // No metric objects.
@@ -1124,7 +1124,7 @@ fn schema_1_6_keeps_declared_full_response_fields_and_runtime_reasons() {
         ("output_sequence_length".into(), scalar("tokens", 10.0)),
     ]));
     let rendered = render_json(&report, &cfg(None).genai_perf).unwrap();
-    // Pin native schema-1.7 rendering and the declared full-response field order.
+    // Pin native schema-1.8 rendering and the declared full-response field order.
     // Scalar payloads exercise layout only, not oracle statistic-shape parity.
     // The frozen 62510dc2b raw fixture predates these declared metric fields.
     assert_eq!(
@@ -2358,7 +2358,7 @@ fn branch_stats_serializes_in_oracle_field_order() {
     // struct's declaration order is that pinned order and aiperf-results
     // enables serde_json preserve_order, so the serde_json::to_value inside
     // merge_branch_stats emits keys in oracle order. Values are distinct per
-    // field (1..=11 in declaration order), so any reorder — including an
+    // field (1..=12 in declaration order), so any reorder — including an
     // adjacent swap — or drop shows up under the wrong key. Pin the exact
     // rendered object so a field-order drift fails here.
     let stats = BranchStats {
@@ -2371,8 +2371,9 @@ fn branch_stats_serializes_in_oracle_field_order() {
         parents_resumed: 7,
         parents_failed_due_to_child_error: 8,
         joins_suppressed: 9,
-        graphs_admitted: 10,
-        graphs_completed_to_end: 11,
+        joins_abandoned: 10,
+        graphs_admitted: 11,
+        graphs_completed_to_end: 12,
     };
     let mut root = Map::new();
     merge_branch_stats(&mut root, Some(&stats)).unwrap();
@@ -2381,7 +2382,7 @@ fn branch_stats_serializes_in_oracle_field_order() {
         "{\"children_spawned\":1,\"children_completed\":2,\"children_errored\":3,\
          \"children_truncated\":4,\"children_delayed\":5,\"parents_suspended\":6,\
          \"parents_resumed\":7,\"parents_failed_due_to_child_error\":8,\
-         \"joins_suppressed\":9,\"graphs_admitted\":10,\"graphs_completed_to_end\":11}"
+         \"joins_suppressed\":9,\"joins_abandoned\":10,\"graphs_admitted\":11,\"graphs_completed_to_end\":12}"
     );
 }
 
@@ -2390,7 +2391,7 @@ fn branch_stats_serializes_in_oracle_field_order() {
 /// before `warmup_metrics` — and are omitted entirely when the option is off
 /// (`MetricsJsonExporter._splice_run_level_aggregates`).
 #[test]
-fn truncation_early_end_counters_serialize_at_schema_1_7_in_oracle_position() {
+fn truncation_early_end_counters_serialize_in_oracle_position() {
     let mut report = report_with(BTreeMap::new());
     report.summary.conversations_ended_on_truncation = Some(4);
     report.summary.turns_skipped_on_truncation = Some(9);
@@ -2407,7 +2408,7 @@ fn truncation_early_end_counters_serialize_at_schema_1_7_in_oracle_position() {
     )]));
     let json = render_json(&report, &cfg(None).genai_perf).unwrap();
     let parsed: Value = serde_json::from_str(&json).unwrap();
-    assert_eq!(parsed["schema_version"], "1.7");
+    assert_eq!(parsed["schema_version"], "1.8");
     assert_eq!(parsed["conversations_ended_on_truncation"], 4);
     assert_eq!(parsed["turns_skipped_on_truncation"], 9);
     let keys: Vec<&str> = parsed
@@ -2730,7 +2731,7 @@ fn server_metrics_error_summary_precedes_error_summary_and_is_omitted_when_empty
     assert!(position("server_metrics_error_summary") < position("error_summary"));
 }
 
-/// Keep every frozen raw-oracle fixture and value. Native schema 1.7 inserts
+/// Keep every frozen raw-oracle fixture and value. The native schema inserts
 /// the declared full-response fields after per-user throughput, and the
 /// declared `runtime_submission_invalid_reasons` field, which the frozen raw
 /// dumps predate, lands between `was_cancelled` and `is_complete`; the
@@ -2755,7 +2756,7 @@ fn native_goldens_are_the_raw_oracle_dumps_plus_only_native_additions() {
         let mut expected: Map<String, Value> = serde_json::from_str(raw).unwrap();
         let native_keys: Map<String, Value> = serde_json::from_str(native).unwrap();
         assert_eq!(expected["schema_version"], "1.4");
-        expected.insert("schema_version".to_owned(), Value::from("1.7"));
+        expected.insert("schema_version".to_owned(), Value::from("1.8"));
         // The 1.4 captures predate `runtime_submission_invalid_reasons`, a
         // declared `JsonExportData` field. Splice it into its reference position
         // (immediately after `was_cancelled`) before the native-only metrics.
@@ -2863,7 +2864,7 @@ fn summary_full_response_fields_follow_per_user_throughput_in_declared_order() {
     ]));
     let rendered = render_json(&report, &cfg(None).genai_perf).unwrap();
     let json: Value = serde_json::from_str(&rendered).unwrap();
-    assert_eq!(json["schema_version"], "1.7");
+    assert_eq!(json["schema_version"], "1.8");
     assert_eq!(
         json["runtime_submission_invalid_reasons"],
         serde_json::json!([])

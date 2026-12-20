@@ -586,6 +586,9 @@ pub struct TreeInstance {
     pub fired_branches: Vec<bool>,
     /// Join-parked parent turns awaiting deadline AND child completion.
     pub parked_joins: Vec<ParkedJoin>,
+    /// Rebuilt gates with a lost registration, pending only for diagnostics.
+    /// A parent stops holding its lane open as soon as it is abandoned.
+    pub pending_abandonments: Vec<(usize, usize)>,
     /// Per-parent fail-fast cascade generation, compared across a reply
     /// preparation yield. Empty on the default path.
     fail_fast_cascades: HashMap<usize, usize>,
@@ -776,6 +779,16 @@ impl TreeInstance {
             self.members[child].state == MemberState::Terminal
                 || self.fail_fast_detached.contains(&child)
         })
+    }
+
+    /// All children at the gate have settled, irrespective of whether a
+    /// prerequisite registration was lost during a fail-fast cascade.
+    pub fn gate_drained(&self, shape: &TreeShape, parent: usize, turn: usize) -> bool {
+        shape
+            .joins
+            .iter()
+            .filter(|join| join.parent_occurrence == parent && join.turn_index == turn)
+            .all(|join| self.join_satisfied(join))
     }
 
     /// The join gate (if any) that a member's next turn must satisfy: a gate on
@@ -1370,6 +1383,7 @@ impl InstanceBook {
             members,
             fired_branches: vec![false; shape.branches.len()],
             parked_joins: Vec::new(),
+            pending_abandonments: Vec::new(),
             fail_fast_cascades: HashMap::new(),
             fail_fast_abandoned: HashSet::new(),
             fail_fast_detached: HashSet::new(),
@@ -1608,6 +1622,7 @@ fn realize_snapshot(
         members,
         fired_branches,
         parked_joins: Vec::new(),
+        pending_abandonments: Vec::new(),
         fail_fast_cascades: HashMap::new(),
         fail_fast_abandoned: HashSet::new(),
         fail_fast_detached: HashSet::new(),
@@ -1715,6 +1730,7 @@ fn resume_instance(
         members,
         fired_branches,
         parked_joins: Vec::new(),
+        pending_abandonments: Vec::new(),
         fail_fast_cascades: HashMap::new(),
         fail_fast_abandoned: HashSet::new(),
         fail_fast_detached: HashSet::new(),

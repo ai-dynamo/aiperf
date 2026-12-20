@@ -19,6 +19,7 @@ Covers the Phase 3 semantics:
 
 from __future__ import annotations
 
+import logging
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
@@ -711,6 +712,7 @@ async def test_abandoned_join_reported_once(
     caplog: pytest.LogCaptureFixture, detect_at: str
 ) -> None:
     """Recreate the missed warmup registration from #1843 at a fan-in gate."""
+    caplog.set_level(logging.ERROR, logger="aiperf.timing.branch_orchestrator")
     cs = _mk_source(_fan_in_metadata())
     _mk_start(cs)
     issuer = _mk_issuer()
@@ -742,6 +744,7 @@ async def test_abandoned_join_reported_once(
 
     assert orch.stats.joins_abandoned == 1
     await orch.expire_replay_deadlines()
+    assert orch._active_joins.get("corr-root") is pending
     assert orch.snapshot_branch_stats().stats_dict()["joins_abandoned"] == 1
     assert orch.has_pending_branch_work()
     issuer.dispatch_join_turn.assert_not_called()

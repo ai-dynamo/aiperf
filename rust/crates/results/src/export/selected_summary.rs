@@ -819,6 +819,12 @@ pub(crate) fn apply(
     if let Some(errors) = root.get("server_metrics_error_summary") {
         native.insert("server_metrics_error_summary".to_owned(), errors.clone());
     }
+    // Preserve the pinned branch counter set and its declaration order.
+    if let Some(stats) = root.get_mut("branch_stats").and_then(Value::as_object_mut)
+        && let Some(count) = stats.shift_remove("joins_abandoned")
+    {
+        native.insert("joins_abandoned".to_owned(), count);
+    }
     // The 1.7 truncation early-end counters are the same kind of post-1.4
     // envelope addition: the pinned 1.4 projection declares neither key, so
     // they move into the native metadata instead of riding a

@@ -54,6 +54,7 @@ pub(crate) fn checked_sum(
         parents_resumed: add!(parents_resumed),
         parents_failed_due_to_child_error: add!(parents_failed_due_to_child_error),
         joins_suppressed: add!(joins_suppressed),
+        joins_abandoned: add!(joins_abandoned),
         graphs_admitted: add!(graphs_admitted),
         graphs_completed_to_end: add!(graphs_completed_to_end),
     })
@@ -289,6 +290,7 @@ mod tests {
             parents_resumed: 7,
             parents_failed_due_to_child_error: 8,
             joins_suppressed: 9,
+            joins_abandoned: 12,
             graphs_admitted: 10,
             graphs_completed_to_end: 11,
         };
@@ -312,6 +314,7 @@ mod tests {
             parents_resumed: 14,
             parents_failed_due_to_child_error: 16,
             joins_suppressed: 18,
+            joins_abandoned: 24,
             graphs_admitted: 20,
             graphs_completed_to_end: 22,
         };

@@ -80,6 +80,7 @@ fn assert_branch_stats(
         ("parents_resumed", resumed),
         ("parents_failed_due_to_child_error", 0),
         ("joins_suppressed", 0),
+        ("joins_abandoned", 0),
         ("graphs_admitted", admitted),
         ("graphs_completed_to_end", completed_to_end),
     ] {
