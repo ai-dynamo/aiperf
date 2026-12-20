@@ -153,7 +153,7 @@ monoio = "0.2"
 nix = "0.29"
 num-bigint = "0.4.8"
 num_cpus = "1"
-nvml-wrapper = { version = "0.12.1", default-features = false }
+nvml-wrapper = { version = "0.13.0", default-features = false }
 nvml-wrapper-sys = "0.9.1"
 once_cell = "1"
 openssl-probe = "0.2"
