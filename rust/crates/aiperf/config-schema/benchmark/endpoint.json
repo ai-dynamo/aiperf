@@ -1,0 +1,1 @@
+{"$ref":"#/$defs/EndpointConfig","description":"Endpoint configuration for connecting to inference server(s). Includes URLs, API type, authentication, timeout, and connection settings."}

@@ -1,0 +1,35 @@
+$ aiperf kube preflight -h
+exit: Some(0)
+--- stdout
+Usage: aiperf kube preflight [OPTIONS]
+
+Options:
+  -n, --namespace <NAMESPACE>
+          Kubernetes namespace to check
+  -o, --output <OUTPUT>
+          Output format: text or json
+  -f, --config <CONFIG>
+          Planned Config-v2 or AIPerfJob input (no resources are created)
+  -i, --image <IMAGE>
+          Image to verify (no config required)
+      --mode <MODE>
+          Submission mode to check: operator or direct (default: operator)
+      --kubeconfig <KUBECONFIG>
+          Path to the kubeconfig file
+      --kube-context <KUBE_CONTEXT>
+          Kubeconfig context to use
+      --image-pull-secrets <IMAGE_PULL_SECRETS>
+          Registry pull Secret to verify (repeatable) [alias: --image-pull-secret]
+      --secrets <SECRETS>
+          Referenced Secret to verify (repeatable) [alias: --secret]
+  -e, --endpoint-url <ENDPOINT_URL>
+          Endpoint URL to test
+  -w, --workers <WORKERS>
+          Planned worker count (default 1)
+      --node-selector <NODE_SELECTOR>...
+          JSON labels or repeated key=value entries
+      --tolerations <TOLERATIONS>...
+          JSON toleration objects or arrays
+  -h, --help
+          Print help
+--- stderr

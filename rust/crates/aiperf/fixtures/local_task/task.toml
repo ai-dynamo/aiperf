@@ -1,0 +1,17 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES.
+# SPDX-License-Identifier: Apache-2.0
+schema_version = "1.0"
+artifacts = ["/work/result.txt"]
+
+[task]
+name = "example/write-result"
+
+[environment]
+workdir = "/work"
+
+[agent]
+timeout_sec = 30.0
+
+[verifier]
+environment_mode = "shared"
+timeout_sec = 10.0

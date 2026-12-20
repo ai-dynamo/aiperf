@@ -1,0 +1,13 @@
+$ aiperf cache -h
+exit: Some(0)
+--- stdout
+Usage: aiperf cache <COMMAND>
+
+Commands:
+  create   Load and materialize a Config-v2 dataset into a portable archive
+  inspect  Verify an archive and print its manifest without loading a dataset source
+  restore  Check a prepared-input archive against an execution config and report whether it can be restored
+
+Options:
+  -h, --help  Print help
+--- stderr

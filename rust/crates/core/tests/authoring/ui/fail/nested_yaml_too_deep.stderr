@@ -1,0 +1,5 @@
+error: canonical YAML key `window.steadyState.fraction` nests more than one section deep; the grammar supports flat keys and one-level `<section>.<leaf>` keys
+  --> tests/authoring/ui/fail/nested_yaml_too_deep.rs:14:26
+   |
+14 |         yaml(canonical = "window.steadyState.fraction"),
+   |                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^

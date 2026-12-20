@@ -1,0 +1,1781 @@
+{
+  "provenance": {
+    "invocation": "<oracle-root>/hf-full-file-pandas-controls-r1.json",
+    "executable": "<oracle-root>/python",
+    "python": "3.11.15 (main, Mar  3 2026, 14:59:53) [Clang 21.1.4 ]",
+    "machine": "x86_64",
+    "datasets": "5.1.0",
+    "pandas": "2.3.3",
+    "pyarrow": "26.0.0",
+    "pydantic": "2.14.1",
+    "generator": "<oracle-root>/generate_hf_full_file_pandas_controls_r1.py",
+    "generator_sha256": "58b34ac933a1ef7d7dc9330fb5804cfb3d026a437922ab4f5bb36518ed74d5d4",
+    "modules": [
+      {
+        "name": "datasets.packaged_modules.json.json",
+        "path": "<oracle-root>/json.py",
+        "sha256": "f2f8af4534e712b1a2c13de9c78a22d999f03193a0536919ea8b92fe9d02382d"
+      },
+      {
+        "name": "datasets.utils.json",
+        "path": "<oracle-root>/json.py",
+        "sha256": "672f9785287c4f3cf65c55007d2e95c1276f8b47b90be4fb8ce8dc775db41fed"
+      },
+      {
+        "name": "datasets.features.features",
+        "path": "<oracle-root>/features.py",
+        "sha256": "506b2cba5298ad26aa1076ee9f12752acf5299c1e91bc3225de067d65ae979da"
+      },
+      {
+        "name": "datasets.table",
+        "path": "<oracle-root>/table.py",
+        "sha256": "5311276789fcea7a7b7d34aa7360e607faac327da458f5bd7e70e59204a23a16"
+      },
+      {
+        "name": "pandas.io.json._json",
+        "path": "<oracle-root>/_json.py",
+        "sha256": "9f2ce737cdb56a3a427defb3fa07845aa40335a5a71ec9e7ff7b5f0d3f350e3f"
+      },
+      {
+        "name": "pandas._libs.json",
+        "path": "<oracle-root>/json.cpython-311-x86_64-linux-gnu.so",
+        "sha256": "3452ba3e867e018f7b24fad709fbeeeb7f8f427fb32c610919c429c4fd206232"
+      },
+      {
+        "name": "aiperf.dataset.loader.weka_trace_models",
+        "path": "<oracle-root>/weka_trace_models.py",
+        "sha256": "e64c1474f9148c8a53a1a54ab5f99af5b9718908ab975ebda887d19f672d19d0"
+      }
+    ],
+    "scope": "Five fabricated in-memory full-file JSON controls; actual installed Json inference/generation and WekaTrace.model_validate; no benchmark RAW, installs, source edits, builds, or remote effects. Builder inference FullReadDisallowed continues with features=None; no absent-feature decode_example call."
+  },
+  "cases": [
+    {
+      "label": "weka_pretty_columns_recovery",
+      "chunk_bytes": 1,
+      "source": "{\n  \"id\": [\n    \"pandas-recovery-control\"\n  ],\n  \"models\": [\n    [\n      \"m\"\n    ]\n  ],\n  \"block_size\": [\n    64\n  ],\n  \"hash_id_scope\": [\n    \"local\"\n  ],\n  \"requests\": [\n    [\n      {\n        \"type\": \"n\",\n        \"t\": 0.12345678901234568,\n        \"model\": \"m\",\n        \"in\": 128,\n        \"out\": 1,\n        \"hash_ids\": [\n          10,\n          11\n        ]\n      }\n    ]\n  ]\n}\n",
+      "source_sha256": "f7962b9c7eed6de31358921f86dd8ef42d24ba8596fd114826d56136e5093489",
+      "batches": [
+        {
+          "key": "(0, 0)",
+          "arrow_schema": "id: string\nmodels: list<item: string>\n  child 0, item: string\nblock_size: int64\nhash_id_scope: string\nrequests: list<item: struct<type: string, t: double, model: string, in: int64, out: int64, hash_ids: list<item (... 10 chars omitted)\n  child 0, item: struct<type: string, t: double, model: string, in: int64, out: int64, hash_ids: list<item: int64>>\n      child 0, type: string\n      child 1, t: double\n      child 2, model: string\n      child 3, in: int64\n      child 4, out: int64\n      child 5, hash_ids: list<item: int64>\n          child 0, item: int64",
+          "raw_rows": [
+            {
+              "id": "pandas-recovery-control",
+              "models": [
+                "m"
+              ],
+              "block_size": 64,
+              "hash_id_scope": "local",
+              "requests": [
+                {
+                  "type": "n",
+                  "t": 0.12345678901234501,
+                  "model": "m",
+                  "in": 128,
+                  "out": 1,
+                  "hash_ids": [
+                    10,
+                    11
+                  ]
+                }
+              ]
+            }
+          ],
+          "raw_scalar_facts": [
+            {
+              "path": [
+                0,
+                "id"
+              ],
+              "type": "str",
+              "value": "pandas-recovery-control"
+            },
+            {
+              "path": [
+                0,
+                "models",
+                0
+              ],
+              "type": "str",
+              "value": "m"
+            },
+            {
+              "path": [
+                0,
+                "block_size"
+              ],
+              "type": "int",
+              "value": 64
+            },
+            {
+              "path": [
+                0,
+                "hash_id_scope"
+              ],
+              "type": "str",
+              "value": "local"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "type"
+              ],
+              "type": "str",
+              "value": "n"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "t"
+              ],
+              "type": "float",
+              "value": 0.12345678901234501,
+              "repr": "0.12345678901234501",
+              "bits": "3fbf9add3746f62f"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "model"
+              ],
+              "type": "str",
+              "value": "m"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "in"
+              ],
+              "type": "int",
+              "value": 128
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "out"
+              ],
+              "type": "int",
+              "value": 1
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "hash_ids",
+                0
+              ],
+              "type": "int",
+              "value": 10
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "hash_ids",
+                1
+              ],
+              "type": "int",
+              "value": 11
+            }
+          ],
+          "rows": [
+            {
+              "id": "pandas-recovery-control",
+              "models": [
+                "m"
+              ],
+              "block_size": 64,
+              "hash_id_scope": "local",
+              "requests": [
+                {
+                  "type": "n",
+                  "t": 0.12345678901234501,
+                  "model": "m",
+                  "in": 128,
+                  "out": 1,
+                  "hash_ids": [
+                    10,
+                    11
+                  ]
+                }
+              ]
+            }
+          ],
+          "builder_features_absent": true,
+          "model_outcomes": [
+            {
+              "row_index": 0,
+              "status": "accepted",
+              "typed_row": {
+                "id": "pandas-recovery-control",
+                "models": [
+                  "m"
+                ],
+                "block_size": 64,
+                "hash_id_scope": "local",
+                "tool_tokens": 0,
+                "system_tokens": 0,
+                "requests": [
+                  {
+                    "t": 0.12345678901234501,
+                    "type": "n",
+                    "model": "m",
+                    "in": 128,
+                    "out": 1,
+                    "hash_ids": [
+                      10,
+                      11
+                    ],
+                    "input_types": [],
+                    "output_types": [],
+                    "stop": "",
+                    "api_time": null,
+                    "think_time": null
+                  }
+                ],
+                "totals": null
+              },
+              "scalar_facts": [
+                {
+                  "path": [
+                    "id"
+                  ],
+                  "type": "str",
+                  "value": "pandas-recovery-control"
+                },
+                {
+                  "path": [
+                    "models",
+                    0
+                  ],
+                  "type": "str",
+                  "value": "m"
+                },
+                {
+                  "path": [
+                    "block_size"
+                  ],
+                  "type": "int",
+                  "value": 64
+                },
+                {
+                  "path": [
+                    "hash_id_scope"
+                  ],
+                  "type": "str",
+                  "value": "local"
+                },
+                {
+                  "path": [
+                    "tool_tokens"
+                  ],
+                  "type": "int",
+                  "value": 0
+                },
+                {
+                  "path": [
+                    "system_tokens"
+                  ],
+                  "type": "int",
+                  "value": 0
+                },
+                {
+                  "path": [
+                    "requests",
+                    0,
+                    "t"
+                  ],
+                  "type": "float",
+                  "value": 0.12345678901234501,
+                  "repr": "0.12345678901234501",
+                  "bits": "3fbf9add3746f62f"
+                },
+                {
+                  "path": [
+                    "requests",
+                    0,
+                    "type"
+                  ],
+                  "type": "str",
+                  "value": "n"
+                },
+                {
+                  "path": [
+                    "requests",
+                    0,
+                    "model"
+                  ],
+                  "type": "str",
+                  "value": "m"
+                },
+                {
+                  "path": [
+                    "requests",
+                    0,
+                    "in"
+                  ],
+                  "type": "int",
+                  "value": 128
+                },
+                {
+                  "path": [
+                    "requests",
+                    0,
+                    "out"
+                  ],
+                  "type": "int",
+                  "value": 1
+                },
+                {
+                  "path": [
+                    "requests",
+                    0,
+                    "hash_ids",
+                    0
+                  ],
+                  "type": "int",
+                  "value": 10
+                },
+                {
+                  "path": [
+                    "requests",
+                    0,
+                    "hash_ids",
+                    1
+                  ],
+                  "type": "int",
+                  "value": 11
+                },
+                {
+                  "path": [
+                    "requests",
+                    0,
+                    "stop"
+                  ],
+                  "type": "str",
+                  "value": ""
+                },
+                {
+                  "path": [
+                    "requests",
+                    0,
+                    "api_time"
+                  ],
+                  "type": "NoneType",
+                  "value": null
+                },
+                {
+                  "path": [
+                    "requests",
+                    0,
+                    "think_time"
+                  ],
+                  "type": "NoneType",
+                  "value": null
+                },
+                {
+                  "path": [
+                    "totals"
+                  ],
+                  "type": "NoneType",
+                  "value": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "inference": {
+        "status": "full_read_disallowed",
+        "error": {
+          "type": "FullReadDisallowed",
+          "message": ""
+        },
+        "features": null
+      },
+      "inference_calls": [
+        {
+          "kind": "open",
+          "mode": "rb"
+        }
+      ],
+      "generation_status": "completed",
+      "generation_calls": [
+        {
+          "kind": "open",
+          "mode": "rb"
+        },
+        {
+          "kind": "open",
+          "mode": "r"
+        },
+        {
+          "kind": "pandas_read_json",
+          "buffer_type": "StringIO"
+        }
+      ],
+      "builder_features_after_generation": null
+    },
+    {
+      "label": "weka_same_columns_large_chunk",
+      "chunk_bytes": 380,
+      "source": "{\n  \"id\": [\n    \"pandas-recovery-control\"\n  ],\n  \"models\": [\n    [\n      \"m\"\n    ]\n  ],\n  \"block_size\": [\n    64\n  ],\n  \"hash_id_scope\": [\n    \"local\"\n  ],\n  \"requests\": [\n    [\n      {\n        \"type\": \"n\",\n        \"t\": 0.12345678901234568,\n        \"model\": \"m\",\n        \"in\": 128,\n        \"out\": 1,\n        \"hash_ids\": [\n          10,\n          11\n        ]\n      }\n    ]\n  ]\n}\n",
+      "source_sha256": "f7962b9c7eed6de31358921f86dd8ef42d24ba8596fd114826d56136e5093489",
+      "batches": [
+        {
+          "key": "(0, 0)",
+          "arrow_schema": "id: list<item: string>\n  child 0, item: string\nmodels: list<item: list<item: string>>\n  child 0, item: list<item: string>\n      child 0, item: string\nblock_size: list<item: int64>\n  child 0, item: int64\nhash_id_scope: list<item: string>\n  child 0, item: string\nrequests: list<item: list<item: struct<type: string, t: double, model: string, in: int64, out: int64, hash_ids (... 22 chars omitted)\n  child 0, item: list<item: struct<type: string, t: double, model: string, in: int64, out: int64, hash_ids: list<item (... 10 chars omitted)\n      child 0, item: struct<type: string, t: double, model: string, in: int64, out: int64, hash_ids: list<item: int64>>\n          child 0, type: string\n          child 1, t: double\n          child 2, model: string\n          child 3, in: int64\n          child 4, out: int64\n          child 5, hash_ids: list<item: int64>\n              child 0, item: int64",
+          "raw_rows": [
+            {
+              "id": [
+                "pandas-recovery-control"
+              ],
+              "models": [
+                [
+                  "m"
+                ]
+              ],
+              "block_size": [
+                64
+              ],
+              "hash_id_scope": [
+                "local"
+              ],
+              "requests": [
+                [
+                  {
+                    "type": "n",
+                    "t": 0.12345678901234568,
+                    "model": "m",
+                    "in": 128,
+                    "out": 1,
+                    "hash_ids": [
+                      10,
+                      11
+                    ]
+                  }
+                ]
+              ]
+            }
+          ],
+          "raw_scalar_facts": [
+            {
+              "path": [
+                0,
+                "id",
+                0
+              ],
+              "type": "str",
+              "value": "pandas-recovery-control"
+            },
+            {
+              "path": [
+                0,
+                "models",
+                0,
+                0
+              ],
+              "type": "str",
+              "value": "m"
+            },
+            {
+              "path": [
+                0,
+                "block_size",
+                0
+              ],
+              "type": "int",
+              "value": 64
+            },
+            {
+              "path": [
+                0,
+                "hash_id_scope",
+                0
+              ],
+              "type": "str",
+              "value": "local"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                0,
+                "type"
+              ],
+              "type": "str",
+              "value": "n"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                0,
+                "t"
+              ],
+              "type": "float",
+              "value": 0.12345678901234568,
+              "repr": "0.12345678901234568",
+              "bits": "3fbf9add3746f65f"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                0,
+                "model"
+              ],
+              "type": "str",
+              "value": "m"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                0,
+                "in"
+              ],
+              "type": "int",
+              "value": 128
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                0,
+                "out"
+              ],
+              "type": "int",
+              "value": 1
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                0,
+                "hash_ids",
+                0
+              ],
+              "type": "int",
+              "value": 10
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                0,
+                "hash_ids",
+                1
+              ],
+              "type": "int",
+              "value": 11
+            }
+          ],
+          "rows": [
+            {
+              "id": [
+                "pandas-recovery-control"
+              ],
+              "models": [
+                [
+                  "m"
+                ]
+              ],
+              "block_size": [
+                64
+              ],
+              "hash_id_scope": [
+                "local"
+              ],
+              "requests": [
+                [
+                  {
+                    "type": "n",
+                    "t": 0.12345678901234568,
+                    "model": "m",
+                    "in": 128,
+                    "out": 1,
+                    "hash_ids": [
+                      10,
+                      11
+                    ]
+                  }
+                ]
+              ]
+            }
+          ],
+          "builder_features_absent": false,
+          "model_outcomes": [
+            {
+              "row_index": 0,
+              "status": "rejected",
+              "error": {
+                "type": "ValidationError",
+                "message": "5 validation errors for WekaTrace\nid\n  Input should be a valid string [type=string_type, input_value=['pandas-recovery-control'], input_type=list]\n    For further information visit https://errors.pydantic.dev/2.14/v/string_type\nmodels.0\n  Input should be a valid string [type=string_type, input_value=['m'], input_type=list]\n    For further information visit https://errors.pydantic.dev/2.14/v/string_type\nblock_size\n  Input should be a valid integer [type=int_type, input_value=[64], input_type=list]\n    For further information visit https://errors.pydantic.dev/2.14/v/int_type\nhash_id_scope\n  Input should be 'local' [type=literal_error, input_value=['local'], input_type=list]\n    For further information visit https://errors.pydantic.dev/2.14/v/literal_error\nrequests.0\n  Input should be a valid dictionary or object to extract fields from [type=model_attributes_type, input_value=[{'type': 'n', 't': 0.123..., 'hash_ids': [10, 11]}], input_type=list]\n    For further information visit https://errors.pydantic.dev/2.14/v/model_attributes_type"
+              }
+            }
+          ]
+        }
+      ],
+      "inference": {
+        "status": "inferred",
+        "features": {
+          "id": {
+            "feature": {
+              "dtype": "string",
+              "_type": "Value"
+            },
+            "_type": "List"
+          },
+          "models": {
+            "feature": {
+              "feature": {
+                "dtype": "string",
+                "_type": "Value"
+              },
+              "_type": "List"
+            },
+            "_type": "List"
+          },
+          "block_size": {
+            "feature": {
+              "dtype": "int64",
+              "_type": "Value"
+            },
+            "_type": "List"
+          },
+          "hash_id_scope": {
+            "feature": {
+              "dtype": "string",
+              "_type": "Value"
+            },
+            "_type": "List"
+          },
+          "requests": {
+            "feature": {
+              "feature": {
+                "type": {
+                  "dtype": "string",
+                  "_type": "Value"
+                },
+                "t": {
+                  "dtype": "float64",
+                  "_type": "Value"
+                },
+                "model": {
+                  "dtype": "string",
+                  "_type": "Value"
+                },
+                "in": {
+                  "dtype": "int64",
+                  "_type": "Value"
+                },
+                "out": {
+                  "dtype": "int64",
+                  "_type": "Value"
+                },
+                "hash_ids": {
+                  "feature": {
+                    "dtype": "int64",
+                    "_type": "Value"
+                  },
+                  "_type": "List"
+                }
+              },
+              "_type": "List"
+            },
+            "_type": "List"
+          }
+        }
+      },
+      "inference_calls": [
+        {
+          "kind": "open",
+          "mode": "rb"
+        }
+      ],
+      "generation_status": "completed",
+      "generation_calls": [
+        {
+          "kind": "open",
+          "mode": "rb"
+        }
+      ],
+      "builder_features_after_generation": {
+        "id": {
+          "feature": {
+            "dtype": "string",
+            "_type": "Value"
+          },
+          "_type": "List"
+        },
+        "models": {
+          "feature": {
+            "feature": {
+              "dtype": "string",
+              "_type": "Value"
+            },
+            "_type": "List"
+          },
+          "_type": "List"
+        },
+        "block_size": {
+          "feature": {
+            "dtype": "int64",
+            "_type": "Value"
+          },
+          "_type": "List"
+        },
+        "hash_id_scope": {
+          "feature": {
+            "dtype": "string",
+            "_type": "Value"
+          },
+          "_type": "List"
+        },
+        "requests": {
+          "feature": {
+            "feature": {
+              "type": {
+                "dtype": "string",
+                "_type": "Value"
+              },
+              "t": {
+                "dtype": "float64",
+                "_type": "Value"
+              },
+              "model": {
+                "dtype": "string",
+                "_type": "Value"
+              },
+              "in": {
+                "dtype": "int64",
+                "_type": "Value"
+              },
+              "out": {
+                "dtype": "int64",
+                "_type": "Value"
+              },
+              "hash_ids": {
+                "feature": {
+                  "dtype": "int64",
+                  "_type": "Value"
+                },
+                "_type": "List"
+              }
+            },
+            "_type": "List"
+          },
+          "_type": "List"
+        }
+      }
+    },
+    {
+      "label": "weka_nested_mixed_type_rejected",
+      "chunk_bytes": 1,
+      "source": "{\n  \"id\": [\n    \"pandas-recovery-control\",\n    \"mixed-nested\"\n  ],\n  \"models\": [\n    [\n      \"m\"\n    ],\n    [\n      \"m\"\n    ]\n  ],\n  \"block_size\": [\n    64,\n    64\n  ],\n  \"hash_id_scope\": [\n    \"local\",\n    \"local\"\n  ],\n  \"requests\": [\n    [\n      {\n        \"type\": \"n\",\n        \"t\": 0.12345678901234568,\n        \"model\": \"m\",\n        \"in\": 128,\n        \"out\": 1,\n        \"hash_ids\": [\n          10,\n          11\n        ]\n      }\n    ],\n    [\n      {\n        \"type\": \"n\",\n        \"t\": \"0.12345678901234568\",\n        \"model\": \"m\",\n        \"in\": 128,\n        \"out\": 1,\n        \"hash_ids\": [\n          10,\n          11\n        ]\n      }\n    ]\n  ]\n}\n",
+      "source_sha256": "7b35a06e19eec70781eca4771faad81a582226c7dda1327abb096916b1a0b8f4",
+      "batches": [],
+      "inference": {
+        "status": "full_read_disallowed",
+        "error": {
+          "type": "FullReadDisallowed",
+          "message": ""
+        },
+        "features": null
+      },
+      "inference_calls": [
+        {
+          "kind": "open",
+          "mode": "rb"
+        }
+      ],
+      "generation_status": "rejected",
+      "generation_error": {
+        "type": "ValueError",
+        "message": "Failed to convert pandas DataFrame to Arrow Table from file fabricated-memory."
+      },
+      "generation_calls": [
+        {
+          "kind": "open",
+          "mode": "rb"
+        },
+        {
+          "kind": "open",
+          "mode": "r"
+        },
+        {
+          "kind": "pandas_read_json",
+          "buffer_type": "StringIO"
+        }
+      ],
+      "builder_features_after_generation": null
+    },
+    {
+      "label": "weka_primitive_nullable_and_uint64",
+      "chunk_bytes": 1,
+      "source": "{\n  \"id\": [\n    \"wide-primitive\",\n    \"nullable-primitive\"\n  ],\n  \"models\": [\n    [\n      \"m\"\n    ],\n    [\n      \"m\"\n    ]\n  ],\n  \"block_size\": [\n    9223372036854775808,\n    9223372036854775808\n  ],\n  \"hash_id_scope\": [\n    \"local\",\n    \"local\"\n  ],\n  \"requests\": [\n    [\n      {\n        \"type\": \"n\",\n        \"t\": 0.12345678901234568,\n        \"model\": \"m\",\n        \"in\": 128,\n        \"out\": 1,\n        \"hash_ids\": [\n          10,\n          11\n        ]\n      }\n    ],\n    [\n      {\n        \"type\": \"n\",\n        \"t\": 0.12345678901234568,\n        \"model\": \"m\",\n        \"in\": 128,\n        \"out\": 1,\n        \"hash_ids\": [\n          10,\n          11\n        ]\n      }\n    ]\n  ],\n  \"tool_tokens\": [\n    9007199254740993,\n    null\n  ]\n}\n",
+      "source_sha256": "fee363a4eaa0c9693b684dac06c397d993c0a2cf06fd7cfe9b46f0fb8395bb38",
+      "batches": [
+        {
+          "key": "(0, 0)",
+          "arrow_schema": "id: string\nmodels: list<item: string>\n  child 0, item: string\nblock_size: uint64\nhash_id_scope: string\nrequests: list<item: struct<type: string, t: double, model: string, in: int64, out: int64, hash_ids: list<item (... 10 chars omitted)\n  child 0, item: struct<type: string, t: double, model: string, in: int64, out: int64, hash_ids: list<item: int64>>\n      child 0, type: string\n      child 1, t: double\n      child 2, model: string\n      child 3, in: int64\n      child 4, out: int64\n      child 5, hash_ids: list<item: int64>\n          child 0, item: int64\ntool_tokens: int64",
+          "raw_rows": [
+            {
+              "id": "wide-primitive",
+              "models": [
+                "m"
+              ],
+              "block_size": 9223372036854775808,
+              "hash_id_scope": "local",
+              "requests": [
+                {
+                  "type": "n",
+                  "t": 0.12345678901234501,
+                  "model": "m",
+                  "in": 128,
+                  "out": 1,
+                  "hash_ids": [
+                    10,
+                    11
+                  ]
+                }
+              ],
+              "tool_tokens": 9007199254740992
+            },
+            {
+              "id": "nullable-primitive",
+              "models": [
+                "m"
+              ],
+              "block_size": 9223372036854775808,
+              "hash_id_scope": "local",
+              "requests": [
+                {
+                  "type": "n",
+                  "t": 0.12345678901234501,
+                  "model": "m",
+                  "in": 128,
+                  "out": 1,
+                  "hash_ids": [
+                    10,
+                    11
+                  ]
+                }
+              ],
+              "tool_tokens": null
+            }
+          ],
+          "raw_scalar_facts": [
+            {
+              "path": [
+                0,
+                "id"
+              ],
+              "type": "str",
+              "value": "wide-primitive"
+            },
+            {
+              "path": [
+                0,
+                "models",
+                0
+              ],
+              "type": "str",
+              "value": "m"
+            },
+            {
+              "path": [
+                0,
+                "block_size"
+              ],
+              "type": "int",
+              "value": 9223372036854775808
+            },
+            {
+              "path": [
+                0,
+                "hash_id_scope"
+              ],
+              "type": "str",
+              "value": "local"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "type"
+              ],
+              "type": "str",
+              "value": "n"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "t"
+              ],
+              "type": "float",
+              "value": 0.12345678901234501,
+              "repr": "0.12345678901234501",
+              "bits": "3fbf9add3746f62f"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "model"
+              ],
+              "type": "str",
+              "value": "m"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "in"
+              ],
+              "type": "int",
+              "value": 128
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "out"
+              ],
+              "type": "int",
+              "value": 1
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "hash_ids",
+                0
+              ],
+              "type": "int",
+              "value": 10
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "hash_ids",
+                1
+              ],
+              "type": "int",
+              "value": 11
+            },
+            {
+              "path": [
+                0,
+                "tool_tokens"
+              ],
+              "type": "int",
+              "value": 9007199254740992
+            },
+            {
+              "path": [
+                1,
+                "id"
+              ],
+              "type": "str",
+              "value": "nullable-primitive"
+            },
+            {
+              "path": [
+                1,
+                "models",
+                0
+              ],
+              "type": "str",
+              "value": "m"
+            },
+            {
+              "path": [
+                1,
+                "block_size"
+              ],
+              "type": "int",
+              "value": 9223372036854775808
+            },
+            {
+              "path": [
+                1,
+                "hash_id_scope"
+              ],
+              "type": "str",
+              "value": "local"
+            },
+            {
+              "path": [
+                1,
+                "requests",
+                0,
+                "type"
+              ],
+              "type": "str",
+              "value": "n"
+            },
+            {
+              "path": [
+                1,
+                "requests",
+                0,
+                "t"
+              ],
+              "type": "float",
+              "value": 0.12345678901234501,
+              "repr": "0.12345678901234501",
+              "bits": "3fbf9add3746f62f"
+            },
+            {
+              "path": [
+                1,
+                "requests",
+                0,
+                "model"
+              ],
+              "type": "str",
+              "value": "m"
+            },
+            {
+              "path": [
+                1,
+                "requests",
+                0,
+                "in"
+              ],
+              "type": "int",
+              "value": 128
+            },
+            {
+              "path": [
+                1,
+                "requests",
+                0,
+                "out"
+              ],
+              "type": "int",
+              "value": 1
+            },
+            {
+              "path": [
+                1,
+                "requests",
+                0,
+                "hash_ids",
+                0
+              ],
+              "type": "int",
+              "value": 10
+            },
+            {
+              "path": [
+                1,
+                "requests",
+                0,
+                "hash_ids",
+                1
+              ],
+              "type": "int",
+              "value": 11
+            },
+            {
+              "path": [
+                1,
+                "tool_tokens"
+              ],
+              "type": "NoneType",
+              "value": null
+            }
+          ],
+          "rows": [
+            {
+              "id": "wide-primitive",
+              "models": [
+                "m"
+              ],
+              "block_size": 9223372036854775808,
+              "hash_id_scope": "local",
+              "requests": [
+                {
+                  "type": "n",
+                  "t": 0.12345678901234501,
+                  "model": "m",
+                  "in": 128,
+                  "out": 1,
+                  "hash_ids": [
+                    10,
+                    11
+                  ]
+                }
+              ],
+              "tool_tokens": 9007199254740992
+            },
+            {
+              "id": "nullable-primitive",
+              "models": [
+                "m"
+              ],
+              "block_size": 9223372036854775808,
+              "hash_id_scope": "local",
+              "requests": [
+                {
+                  "type": "n",
+                  "t": 0.12345678901234501,
+                  "model": "m",
+                  "in": 128,
+                  "out": 1,
+                  "hash_ids": [
+                    10,
+                    11
+                  ]
+                }
+              ],
+              "tool_tokens": null
+            }
+          ],
+          "builder_features_absent": true,
+          "model_outcomes": [
+            {
+              "row_index": 0,
+              "status": "accepted",
+              "typed_row": {
+                "id": "wide-primitive",
+                "models": [
+                  "m"
+                ],
+                "block_size": 9223372036854775808,
+                "hash_id_scope": "local",
+                "tool_tokens": 9007199254740992,
+                "system_tokens": 0,
+                "requests": [
+                  {
+                    "t": 0.12345678901234501,
+                    "type": "n",
+                    "model": "m",
+                    "in": 128,
+                    "out": 1,
+                    "hash_ids": [
+                      10,
+                      11
+                    ],
+                    "input_types": [],
+                    "output_types": [],
+                    "stop": "",
+                    "api_time": null,
+                    "think_time": null
+                  }
+                ],
+                "totals": null
+              },
+              "scalar_facts": [
+                {
+                  "path": [
+                    "id"
+                  ],
+                  "type": "str",
+                  "value": "wide-primitive"
+                },
+                {
+                  "path": [
+                    "models",
+                    0
+                  ],
+                  "type": "str",
+                  "value": "m"
+                },
+                {
+                  "path": [
+                    "block_size"
+                  ],
+                  "type": "int",
+                  "value": 9223372036854775808
+                },
+                {
+                  "path": [
+                    "hash_id_scope"
+                  ],
+                  "type": "str",
+                  "value": "local"
+                },
+                {
+                  "path": [
+                    "tool_tokens"
+                  ],
+                  "type": "int",
+                  "value": 9007199254740992
+                },
+                {
+                  "path": [
+                    "system_tokens"
+                  ],
+                  "type": "int",
+                  "value": 0
+                },
+                {
+                  "path": [
+                    "requests",
+                    0,
+                    "t"
+                  ],
+                  "type": "float",
+                  "value": 0.12345678901234501,
+                  "repr": "0.12345678901234501",
+                  "bits": "3fbf9add3746f62f"
+                },
+                {
+                  "path": [
+                    "requests",
+                    0,
+                    "type"
+                  ],
+                  "type": "str",
+                  "value": "n"
+                },
+                {
+                  "path": [
+                    "requests",
+                    0,
+                    "model"
+                  ],
+                  "type": "str",
+                  "value": "m"
+                },
+                {
+                  "path": [
+                    "requests",
+                    0,
+                    "in"
+                  ],
+                  "type": "int",
+                  "value": 128
+                },
+                {
+                  "path": [
+                    "requests",
+                    0,
+                    "out"
+                  ],
+                  "type": "int",
+                  "value": 1
+                },
+                {
+                  "path": [
+                    "requests",
+                    0,
+                    "hash_ids",
+                    0
+                  ],
+                  "type": "int",
+                  "value": 10
+                },
+                {
+                  "path": [
+                    "requests",
+                    0,
+                    "hash_ids",
+                    1
+                  ],
+                  "type": "int",
+                  "value": 11
+                },
+                {
+                  "path": [
+                    "requests",
+                    0,
+                    "stop"
+                  ],
+                  "type": "str",
+                  "value": ""
+                },
+                {
+                  "path": [
+                    "requests",
+                    0,
+                    "api_time"
+                  ],
+                  "type": "NoneType",
+                  "value": null
+                },
+                {
+                  "path": [
+                    "requests",
+                    0,
+                    "think_time"
+                  ],
+                  "type": "NoneType",
+                  "value": null
+                },
+                {
+                  "path": [
+                    "totals"
+                  ],
+                  "type": "NoneType",
+                  "value": null
+                }
+              ]
+            },
+            {
+              "row_index": 1,
+              "status": "rejected",
+              "error": {
+                "type": "ValidationError",
+                "message": "1 validation error for WekaTrace\ntool_tokens\n  Input should be a valid integer [type=int_type, input_value=None, input_type=NoneType]\n    For further information visit https://errors.pydantic.dev/2.14/v/int_type"
+              }
+            }
+          ]
+        }
+      ],
+      "inference": {
+        "status": "full_read_disallowed",
+        "error": {
+          "type": "FullReadDisallowed",
+          "message": ""
+        },
+        "features": null
+      },
+      "inference_calls": [
+        {
+          "kind": "open",
+          "mode": "rb"
+        }
+      ],
+      "generation_status": "completed",
+      "generation_calls": [
+        {
+          "kind": "open",
+          "mode": "rb"
+        },
+        {
+          "kind": "open",
+          "mode": "r"
+        },
+        {
+          "kind": "pandas_read_json",
+          "buffer_type": "StringIO"
+        }
+      ],
+      "builder_features_after_generation": null
+    },
+    {
+      "label": "weka_numeric_string_primitive",
+      "chunk_bytes": 1,
+      "source": "{\n  \"id\": [\n    \"numeric-string-primitive\"\n  ],\n  \"models\": [\n    [\n      \"m\"\n    ]\n  ],\n  \"block_size\": [\n    \"64\"\n  ],\n  \"hash_id_scope\": [\n    \"local\"\n  ],\n  \"requests\": [\n    [\n      {\n        \"type\": \"n\",\n        \"t\": 0.12345678901234568,\n        \"model\": \"m\",\n        \"in\": 128,\n        \"out\": 1,\n        \"hash_ids\": [\n          10,\n          11\n        ]\n      }\n    ]\n  ],\n  \"tool_tokens\": [\n    \"00128\"\n  ]\n}\n",
+      "source_sha256": "e2b9bd0fc18d378619e4dce39dc387ffc6c5ef48734dfb7abf2793121f2fd78b",
+      "batches": [
+        {
+          "key": "(0, 0)",
+          "arrow_schema": "id: string\nmodels: list<item: string>\n  child 0, item: string\nblock_size: string\nhash_id_scope: string\nrequests: list<item: struct<type: string, t: double, model: string, in: int64, out: int64, hash_ids: list<item (... 10 chars omitted)\n  child 0, item: struct<type: string, t: double, model: string, in: int64, out: int64, hash_ids: list<item: int64>>\n      child 0, type: string\n      child 1, t: double\n      child 2, model: string\n      child 3, in: int64\n      child 4, out: int64\n      child 5, hash_ids: list<item: int64>\n          child 0, item: int64\ntool_tokens: string",
+          "raw_rows": [
+            {
+              "id": "numeric-string-primitive",
+              "models": [
+                "m"
+              ],
+              "block_size": "64",
+              "hash_id_scope": "local",
+              "requests": [
+                {
+                  "type": "n",
+                  "t": 0.12345678901234501,
+                  "model": "m",
+                  "in": 128,
+                  "out": 1,
+                  "hash_ids": [
+                    10,
+                    11
+                  ]
+                }
+              ],
+              "tool_tokens": "00128"
+            }
+          ],
+          "raw_scalar_facts": [
+            {
+              "path": [
+                0,
+                "id"
+              ],
+              "type": "str",
+              "value": "numeric-string-primitive"
+            },
+            {
+              "path": [
+                0,
+                "models",
+                0
+              ],
+              "type": "str",
+              "value": "m"
+            },
+            {
+              "path": [
+                0,
+                "block_size"
+              ],
+              "type": "str",
+              "value": "64"
+            },
+            {
+              "path": [
+                0,
+                "hash_id_scope"
+              ],
+              "type": "str",
+              "value": "local"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "type"
+              ],
+              "type": "str",
+              "value": "n"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "t"
+              ],
+              "type": "float",
+              "value": 0.12345678901234501,
+              "repr": "0.12345678901234501",
+              "bits": "3fbf9add3746f62f"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "model"
+              ],
+              "type": "str",
+              "value": "m"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "in"
+              ],
+              "type": "int",
+              "value": 128
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "out"
+              ],
+              "type": "int",
+              "value": 1
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "hash_ids",
+                0
+              ],
+              "type": "int",
+              "value": 10
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "hash_ids",
+                1
+              ],
+              "type": "int",
+              "value": 11
+            },
+            {
+              "path": [
+                0,
+                "tool_tokens"
+              ],
+              "type": "str",
+              "value": "00128"
+            }
+          ],
+          "rows": [
+            {
+              "id": "numeric-string-primitive",
+              "models": [
+                "m"
+              ],
+              "block_size": "64",
+              "hash_id_scope": "local",
+              "requests": [
+                {
+                  "type": "n",
+                  "t": 0.12345678901234501,
+                  "model": "m",
+                  "in": 128,
+                  "out": 1,
+                  "hash_ids": [
+                    10,
+                    11
+                  ]
+                }
+              ],
+              "tool_tokens": "00128"
+            }
+          ],
+          "builder_features_absent": true,
+          "model_outcomes": [
+            {
+              "row_index": 0,
+              "status": "accepted",
+              "typed_row": {
+                "id": "numeric-string-primitive",
+                "models": [
+                  "m"
+                ],
+                "block_size": 64,
+                "hash_id_scope": "local",
+                "tool_tokens": 128,
+                "system_tokens": 0,
+                "requests": [
+                  {
+                    "t": 0.12345678901234501,
+                    "type": "n",
+                    "model": "m",
+                    "in": 128,
+                    "out": 1,
+                    "hash_ids": [
+                      10,
+                      11
+                    ],
+                    "input_types": [],
+                    "output_types": [],
+                    "stop": "",
+                    "api_time": null,
+                    "think_time": null
+                  }
+                ],
+                "totals": null
+              },
+              "scalar_facts": [
+                {
+                  "path": [
+                    "id"
+                  ],
+                  "type": "str",
+                  "value": "numeric-string-primitive"
+                },
+                {
+                  "path": [
+                    "models",
+                    0
+                  ],
+                  "type": "str",
+                  "value": "m"
+                },
+                {
+                  "path": [
+                    "block_size"
+                  ],
+                  "type": "int",
+                  "value": 64
+                },
+                {
+                  "path": [
+                    "hash_id_scope"
+                  ],
+                  "type": "str",
+                  "value": "local"
+                },
+                {
+                  "path": [
+                    "tool_tokens"
+                  ],
+                  "type": "int",
+                  "value": 128
+                },
+                {
+                  "path": [
+                    "system_tokens"
+                  ],
+                  "type": "int",
+                  "value": 0
+                },
+                {
+                  "path": [
+                    "requests",
+                    0,
+                    "t"
+                  ],
+                  "type": "float",
+                  "value": 0.12345678901234501,
+                  "repr": "0.12345678901234501",
+                  "bits": "3fbf9add3746f62f"
+                },
+                {
+                  "path": [
+                    "requests",
+                    0,
+                    "type"
+                  ],
+                  "type": "str",
+                  "value": "n"
+                },
+                {
+                  "path": [
+                    "requests",
+                    0,
+                    "model"
+                  ],
+                  "type": "str",
+                  "value": "m"
+                },
+                {
+                  "path": [
+                    "requests",
+                    0,
+                    "in"
+                  ],
+                  "type": "int",
+                  "value": 128
+                },
+                {
+                  "path": [
+                    "requests",
+                    0,
+                    "out"
+                  ],
+                  "type": "int",
+                  "value": 1
+                },
+                {
+                  "path": [
+                    "requests",
+                    0,
+                    "hash_ids",
+                    0
+                  ],
+                  "type": "int",
+                  "value": 10
+                },
+                {
+                  "path": [
+                    "requests",
+                    0,
+                    "hash_ids",
+                    1
+                  ],
+                  "type": "int",
+                  "value": 11
+                },
+                {
+                  "path": [
+                    "requests",
+                    0,
+                    "stop"
+                  ],
+                  "type": "str",
+                  "value": ""
+                },
+                {
+                  "path": [
+                    "requests",
+                    0,
+                    "api_time"
+                  ],
+                  "type": "NoneType",
+                  "value": null
+                },
+                {
+                  "path": [
+                    "requests",
+                    0,
+                    "think_time"
+                  ],
+                  "type": "NoneType",
+                  "value": null
+                },
+                {
+                  "path": [
+                    "totals"
+                  ],
+                  "type": "NoneType",
+                  "value": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "inference": {
+        "status": "full_read_disallowed",
+        "error": {
+          "type": "FullReadDisallowed",
+          "message": ""
+        },
+        "features": null
+      },
+      "inference_calls": [
+        {
+          "kind": "open",
+          "mode": "rb"
+        }
+      ],
+      "generation_status": "completed",
+      "generation_calls": [
+        {
+          "kind": "open",
+          "mode": "rb"
+        },
+        {
+          "kind": "open",
+          "mode": "r"
+        },
+        {
+          "kind": "pandas_read_json",
+          "buffer_type": "StringIO"
+        }
+      ],
+      "builder_features_after_generation": null
+    }
+  ],
+  "assertions": "all passed"
+}

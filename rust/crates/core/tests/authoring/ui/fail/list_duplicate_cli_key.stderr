@@ -1,0 +1,5 @@
+error: duplicate cli surface key `long`
+ --> tests/authoring/ui/fail/list_duplicate_cli_key.rs:9:34
+  |
+9 |     #[option(cli(long = "cache", long = "other", help = "Cache"))]
+  |                                  ^^^^

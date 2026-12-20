@@ -1,0 +1,1 @@
+{"input_config": {"models": {"items": [{"name": "modelC"}]}, "datasets": [{"format": "speed_bench_math"}]}, "output_token_throughput": {"avg": 64.25}, "spec_decode_token_weighted_acceptance_length": {"avg": 2.75}, "spec_decode_overall_draft_acceptance_rate": {"avg": 62.5}}

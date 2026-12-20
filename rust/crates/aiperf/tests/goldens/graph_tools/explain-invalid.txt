@@ -1,0 +1,36 @@
+Input
+  source: $SOURCE
+  format: conditional_graph
+  roots: 1
+  nodes: 3
+  segments: 3
+  Adapter warnings
+    - none
+  Bundle findings
+    - none
+Traces
+Trace t-barrier-cycle
+  driver: static_graph
+  arrival offset: none
+  warmup: no
+  environment: no
+  replay: no
+  Profiling plan
+    Counts: nodes=3, llm_nodes=3, tool_nodes=0, edges=5, channels=3
+    Nodes
+      a kind=llm output=a_out inputs=- splices=- streaming=yes model=- max_tokens=- node_min_start_delay_us=-
+      b kind=llm output=b_out inputs=c_out:1 splices=- streaming=yes model=- max_tokens=- node_min_start_delay_us=-
+      c kind=llm output=c_out inputs=- splices=- streaming=yes model=- max_tokens=- node_min_start_delay_us=-
+    Channels
+      a_out type=text reducer=overwrite
+      b_out type=text reducer=overwrite
+      c_out type=text reducer=overwrite
+    Edges
+      START -> a schedule=completion completion_delay_us=- edge_min_start_delay_us=- dispatch_delay_us=- first_token_delay_us=-
+      START -> b schedule=completion completion_delay_us=- edge_min_start_delay_us=- dispatch_delay_us=- first_token_delay_us=-
+      a -> c schedule=dispatch completion_delay_us=- edge_min_start_delay_us=- dispatch_delay_us=5 first_token_delay_us=-
+      b -> c schedule=completion completion_delay_us=- edge_min_start_delay_us=- dispatch_delay_us=- first_token_delay_us=-
+      c -> END schedule=completion completion_delay_us=- edge_min_start_delay_us=- dispatch_delay_us=- first_token_delay_us=-
+    Validation issues
+      - ERROR [static-channel-readiness-deadlock]: graph cannot make static readiness progress; blocked nodes: "b", "c"; in-edge event barrier: node "c" waits for every in-edge event, including "b"
+    Illustrative readiness waves unavailable [validation-errors]: readiness waves are unavailable while validation errors remain

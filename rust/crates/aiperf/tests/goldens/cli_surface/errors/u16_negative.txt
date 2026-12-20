@@ -1,0 +1,7 @@
+$ aiperf profile --api-port -1
+exit: Some(2)
+--- stdout
+--- stderr
+error: invalid value '-1' for '--api-port <API_PORT>': -1 is not in 0..=65535
+
+For more information, try '--help'.

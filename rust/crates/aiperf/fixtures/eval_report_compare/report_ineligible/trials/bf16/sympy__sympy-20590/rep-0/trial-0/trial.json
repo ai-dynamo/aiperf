@@ -1,0 +1,16 @@
+{
+  "task_id": "sympy__sympy-20590",
+  "repetition_index": 0,
+  "trial_index": 0,
+  "stop": "submitted",
+  "counters": {
+    "model_calls": 9,
+    "tool_calls": 8,
+    "uncached_input_tokens": 900,
+    "cached_input_tokens": 0,
+    "output_tokens": 180,
+    "format_errors": 1
+  },
+  "ledger": null,
+  "trajectory": null
+}

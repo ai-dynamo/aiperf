@@ -1,0 +1,1100 @@
+{
+  "input_config_fields": [
+    "datasets.0.",
+    "datasets.0.entries",
+    "datasets.0.prompts.",
+    "datasets.0.prompts.isl",
+    "datasets.0.prompts.osl",
+    "datasets.0.type",
+    "endpoint.",
+    "endpoint.type",
+    "endpoint.urls",
+    "models.items.*.name",
+    "phases.*.kind",
+    "phases.*.name",
+    "phases.0.",
+    "phases.0.concurrency",
+    "phases.0.requests",
+    "phases.0.type",
+    "phases.@warmup.exclude_from_results",
+    "tokenizer.",
+    "tokenizer.name"
+  ],
+  "models": {
+    "strategy": "round_robin",
+    "items": [
+      {
+        "name": "mock-model"
+      }
+    ]
+  },
+  "endpoint": {
+    "urls": [
+      "http://127.0.0.1:8000"
+    ],
+    "url_strategy": "round_robin",
+    "type": "chat",
+    "streaming": false,
+    "allow_empty_content": false,
+    "use_legacy_max_tokens": false,
+    "use_server_token_count": false,
+    "per_chunk_usage": false,
+    "timeout_seconds": 21600.0,
+    "read_idle_timeout": 0.0,
+    "connection_reuse": "pooled",
+    "ssl_verify": true,
+    "connection_limit": 2500,
+    "keepalive_timeout": 300.0,
+    "http_environment_defaults": {
+      "connection_limit": true,
+      "keepalive_timeout": true,
+      "http2": true
+    },
+    "max_connect_retries": 0,
+    "connect_retry_backoff_seconds": 0.0,
+    "download_video_content": false,
+    "polling_interval_seconds": 0.1,
+    "extra": {},
+    "headers": {},
+    "http2": false,
+    "wait_for_model_timeout": 0.0,
+    "wait_for_model_interval": 5.0,
+    "wait_for_model_mode": "inference",
+    "proxy_from_env": false
+  },
+  "tokenizer": {
+    "name": "builtin",
+    "revision": "main",
+    "trust_remote_code": false,
+    "apply_chat_template": false
+  },
+  "transport": {
+    "type": "http"
+  },
+  "runtime": {
+    "workers": null,
+    "workers_min": null,
+    "worker_groups": 1,
+    "stats_interval": 5.0,
+    "ui": "dashboard"
+  },
+  "logging": {
+    "level": "INFO"
+  },
+  "metrics": {
+    "slos": {}
+  },
+  "artifacts": {
+    "trace": false,
+    "inputs_path": "inputs.json",
+    "auto_plot": false,
+    "plot_required": false,
+    "records_path": "profile_export.jsonl"
+  },
+  "datasets": [
+    {
+      "type": "synthetic",
+      "prompts": {
+        "batch_size": 1,
+        "isl": {
+          "value": 8.0
+        },
+        "osl": {
+          "value": 4.0
+        },
+        "random_corpus_style": "vllm"
+      },
+      "sampling": "sequential",
+      "turn_delay_ratio": 1.0,
+      "entries": 4
+    }
+  ],
+  "phases": [
+    {
+      "name": "profiling",
+      "kind": "profiling",
+      "exclude_from_results": false,
+      "seamless": false,
+      "requests": 2,
+      "type": "concurrency",
+      "concurrency": 1
+    }
+  ],
+  "export": {
+    "visibility": {
+      "dev_mode": false,
+      "show_internal_metrics": false,
+      "show_experimental_metrics": false
+    },
+    "genai_perf": {
+      "enabled": true,
+      "json": true,
+      "csv": true
+    },
+    "console_txt": {
+      "enabled": true,
+      "width": 140,
+      "title": "NVIDIA AIPerf | LLM Metrics",
+      "metrics": {
+        "accuracy.correct": {
+          "header": "Accuracy Correct",
+          "group": "none",
+          "internal": true
+        },
+        "accuracy.unparsed": {
+          "header": "Accuracy Unparsed",
+          "group": "none",
+          "internal": true
+        },
+        "active_decode_throughput": {
+          "header": "Active Decode Throughput",
+          "group": "active",
+          "display_order": 3100
+        },
+        "active_decode_throughput_per_user": {
+          "header": "Active Decode Throughput Per User",
+          "group": "active",
+          "display_order": 3102
+        },
+        "active_image_samples_per_second": {
+          "header": "Active Image Samples Per Second",
+          "group": "active"
+        },
+        "active_prefill_throughput": {
+          "header": "Active Prefill Throughput",
+          "group": "active",
+          "display_order": 3101
+        },
+        "active_prefill_throughput_per_user": {
+          "header": "Active Prefill Throughput Per User",
+          "group": "active",
+          "display_order": 3103
+        },
+        "active_total_throughput": {
+          "header": "Active Total Throughput",
+          "group": "active",
+          "display_order": 3104
+        },
+        "amd_average_gpu_power": {
+          "header": "Average GPU Power",
+          "group": "gpu_power_efficiency_amd",
+          "display_order": 820
+        },
+        "amd_energy_delay_product": {
+          "header": "Energy Delay Product",
+          "group": "gpu_power_efficiency_amd",
+          "display_order": 800
+        },
+        "amd_energy_per_output_token": {
+          "header": "Energy per Output Token",
+          "group": "gpu_power_efficiency_amd",
+          "display_order": 850
+        },
+        "amd_energy_per_request": {
+          "header": "Energy per Request",
+          "group": "gpu_power_efficiency_amd",
+          "display_order": 855
+        },
+        "amd_energy_per_total_token": {
+          "header": "Energy per Total Token",
+          "group": "gpu_power_efficiency_amd",
+          "display_order": 845
+        },
+        "amd_energy_per_user": {
+          "header": "Energy per User",
+          "group": "gpu_power_efficiency_amd",
+          "display_order": 865
+        },
+        "amd_goodput_per_watt": {
+          "header": "Goodput per Watt",
+          "group": "gpu_power_efficiency_amd",
+          "display_order": 814
+        },
+        "amd_output_tokens_per_joule": {
+          "header": "Output Tokens per Joule",
+          "group": "gpu_power_efficiency_amd",
+          "display_order": 860
+        },
+        "amd_output_tps_per_watt": {
+          "header": "Output Tokens per Second per Watt",
+          "group": "gpu_power_efficiency_amd",
+          "display_order": 812
+        },
+        "amd_performance_per_watt": {
+          "header": "Performance per Watt",
+          "group": "gpu_power_efficiency_amd",
+          "display_order": 810
+        },
+        "amd_total_gpu_energy": {
+          "header": "Total GPU Energy",
+          "group": "gpu_power_efficiency_amd",
+          "display_order": 830
+        },
+        "amd_total_gpu_power": {
+          "header": "Total GPU Power",
+          "group": "gpu_power_efficiency_amd",
+          "display_order": 840
+        },
+        "audio_duration": {
+          "header": "Audio Duration",
+          "group": "none",
+          "display_order": 870
+        },
+        "average_gpu_power": {
+          "header": "Average GPU Power",
+          "group": "default",
+          "display_order": 904
+        },
+        "avg_round_trip_time": {
+          "header": "Average Round Trip Time",
+          "group": "default",
+          "display_order": 230
+        },
+        "benchmark_duration": {
+          "header": "Benchmark Duration",
+          "group": "none"
+        },
+        "completed_request_count": {
+          "header": "Completed Requests (Success + Error)",
+          "group": "default",
+          "display_order": 1075
+        },
+        "context_overflow_count": {
+          "header": "Context Overflow Count",
+          "group": "default",
+          "error_only": true
+        },
+        "credit_drop_latency": {
+          "header": "Credit Drop Latency",
+          "group": "none",
+          "internal": true
+        },
+        "credit_to_start_latency": {
+          "header": "Credit-to-Start Latency",
+          "group": "none"
+        },
+        "decode_duration": {
+          "header": "Decode Duration",
+          "group": "default",
+          "display_order": 350
+        },
+        "e2e_normalized_interactivity_p75": {
+          "header": "E2E Normalized Interactivity p75",
+          "group": "none"
+        },
+        "e2e_normalized_interactivity_p90": {
+          "header": "E2E Normalized Interactivity p90",
+          "group": "none"
+        },
+        "e2e_output_token_throughput": {
+          "header": "E2E Output Token Throughput",
+          "group": "default",
+          "display_order": 510
+        },
+        "effective_concurrency": {
+          "header": "Effective Concurrency",
+          "group": "effective",
+          "display_order": 3000
+        },
+        "effective_decode_concurrency": {
+          "header": "Effective Decode Concurrency",
+          "group": "effective",
+          "display_order": 3003
+        },
+        "effective_decode_throughput": {
+          "header": "Effective Decode Throughput",
+          "group": "effective",
+          "display_order": 3001
+        },
+        "effective_decode_throughput_per_user": {
+          "header": "Effective Decode Throughput Per User",
+          "group": "effective",
+          "display_order": 3006
+        },
+        "effective_image_samples_per_second": {
+          "header": "Effective Image Samples Per Second",
+          "group": "effective"
+        },
+        "effective_image_samples_per_second_per_user": {
+          "header": "Effective Image Samples Per Second Per User",
+          "group": "effective"
+        },
+        "effective_latency": {
+          "header": "Effective Latency (CO-aware)",
+          "group": "effective",
+          "display_order": 3009
+        },
+        "effective_prefill_concurrency": {
+          "header": "Effective Prefill Concurrency",
+          "group": "effective",
+          "display_order": 3004
+        },
+        "effective_prefill_throughput": {
+          "header": "Effective Prefill Throughput",
+          "group": "effective",
+          "display_order": 3002
+        },
+        "effective_prefill_throughput_per_user": {
+          "header": "Effective Prefill Throughput Per User",
+          "group": "effective",
+          "display_order": 3007
+        },
+        "effective_total_throughput": {
+          "header": "Effective Total Throughput",
+          "group": "effective",
+          "display_order": 3005
+        },
+        "energy_delay_product": {
+          "header": "Energy Delay Product",
+          "group": "default",
+          "display_order": 905
+        },
+        "energy_per_output_token": {
+          "header": "Energy per Output Token",
+          "group": "default",
+          "display_order": 910
+        },
+        "energy_per_request": {
+          "header": "Energy per Request",
+          "group": "default",
+          "display_order": 911
+        },
+        "energy_per_total_token": {
+          "header": "Energy per Total Token",
+          "group": "default",
+          "display_order": 909
+        },
+        "energy_per_user": {
+          "header": "Energy per User",
+          "group": "default",
+          "display_order": 903
+        },
+        "error_isl": {
+          "header": "Error Input Sequence Length",
+          "group": "none",
+          "display_order": 700,
+          "error_only": true
+        },
+        "error_request_count": {
+          "header": "Error Request Count",
+          "group": "default",
+          "error_only": true
+        },
+        "full_decode_duration": {
+          "header": "Full Decode Duration",
+          "group": "default",
+          "display_order": 360
+        },
+        "full_response_inter_token_latency": {
+          "header": "Full-Response Inter Token Latency",
+          "group": "default",
+          "display_order": 410
+        },
+        "full_response_output_token_throughput_per_user": {
+          "header": "Full-Response Output Token Throughput Per User",
+          "group": "default",
+          "display_order": 520
+        },
+        "good_request_count": {
+          "header": "Good Request Count",
+          "group": "none"
+        },
+        "good_request_fraction": {
+          "header": "GoodRequestFraction",
+          "group": "none"
+        },
+        "goodput": {
+          "header": "Goodput",
+          "group": "default",
+          "display_order": 1000
+        },
+        "goodput_per_watt": {
+          "header": "Goodput per Watt",
+          "group": "default",
+          "display_order": 908
+        },
+        "http_req_blocked": {
+          "header": "HTTP Blocked",
+          "group": "none",
+          "display_order": 2000,
+          "http_trace": true
+        },
+        "http_req_chunks_received": {
+          "header": "HTTP Chunks Received",
+          "group": "none",
+          "display_order": 2100,
+          "http_trace": true
+        },
+        "http_req_chunks_sent": {
+          "header": "HTTP Chunks Sent",
+          "group": "none",
+          "display_order": 2080,
+          "http_trace": true
+        },
+        "http_req_connecting": {
+          "header": "HTTP Connecting",
+          "group": "none",
+          "display_order": 2020,
+          "http_trace": true
+        },
+        "http_req_connection_overhead": {
+          "header": "HTTP Connection Overhead",
+          "group": "none",
+          "display_order": 2110,
+          "http_trace": true
+        },
+        "http_req_connection_reused": {
+          "header": "HTTP Connection Reused",
+          "group": "none",
+          "display_order": 2060,
+          "http_trace": true
+        },
+        "http_req_data_received": {
+          "header": "HTTP Data Received",
+          "group": "none",
+          "display_order": 2090,
+          "http_trace": true
+        },
+        "http_req_data_sent": {
+          "header": "HTTP Data Sent",
+          "group": "none",
+          "display_order": 2070,
+          "http_trace": true
+        },
+        "http_req_dns_lookup": {
+          "header": "HTTP DNS Lookup",
+          "group": "none",
+          "display_order": 2010,
+          "http_trace": true
+        },
+        "http_req_duration": {
+          "header": "HTTP Duration (excl. conn)",
+          "group": "none",
+          "display_order": 2120,
+          "http_trace": true
+        },
+        "http_req_receiving": {
+          "header": "HTTP Receiving",
+          "group": "none",
+          "display_order": 2050,
+          "http_trace": true
+        },
+        "http_req_sending": {
+          "header": "HTTP Sending",
+          "group": "none",
+          "display_order": 2030,
+          "http_trace": true
+        },
+        "http_req_total": {
+          "header": "HTTP Total Time",
+          "group": "none",
+          "display_order": 2130,
+          "http_trace": true
+        },
+        "http_req_waiting": {
+          "header": "HTTP Waiting (TTFB)",
+          "group": "none",
+          "display_order": 2040,
+          "http_trace": true
+        },
+        "image_latency": {
+          "header": "Image Latency",
+          "group": "default",
+          "display_order": 861
+        },
+        "image_samples_per_second": {
+          "header": "Image Samples Per Second",
+          "group": "default"
+        },
+        "image_throughput": {
+          "header": "Image Throughput",
+          "group": "default",
+          "display_order": 860
+        },
+        "input_sequence_length": {
+          "header": "Input Sequence Length",
+          "group": "default",
+          "display_order": 700
+        },
+        "input_token_throughput": {
+          "header": "Input Token Throughput",
+          "group": "default",
+          "display_order": 805
+        },
+        "inter_chunk_latency": {
+          "header": "Inter Chunk Latency",
+          "group": "none"
+        },
+        "inter_token_latency": {
+          "header": "Inter Token Latency",
+          "group": "default",
+          "display_order": 400
+        },
+        "max_response_timestamp": {
+          "header": "Maximum Response Timestamp",
+          "group": "none",
+          "internal": true
+        },
+        "min_request_timestamp": {
+          "header": "Minimum Request Timestamp",
+          "group": "none",
+          "internal": true
+        },
+        "network_adjusted_clamped_records": {
+          "header": "Network Adjusted Clamped Records",
+          "group": "none"
+        },
+        "network_adjusted_request_latency": {
+          "header": "Network-Adjusted Request Latency",
+          "group": "default",
+          "display_order": 301
+        },
+        "network_adjusted_time_to_first_output_token": {
+          "header": "Network-Adjusted Time to First Output Token",
+          "group": "default",
+          "display_order": 211
+        },
+        "network_adjusted_time_to_first_token": {
+          "header": "Network-Adjusted Time to First Token",
+          "group": "default",
+          "display_order": 101
+        },
+        "network_rtt": {
+          "header": "Network RTT",
+          "group": "default",
+          "display_order": 305
+        },
+        "num_images": {
+          "header": "Number of Images",
+          "group": "none"
+        },
+        "nvidia_average_gpu_power": {
+          "header": "Average GPU Power",
+          "group": "gpu_power_efficiency_nvidia",
+          "display_order": 720
+        },
+        "nvidia_energy_delay_product": {
+          "header": "Energy Delay Product",
+          "group": "gpu_power_efficiency_nvidia",
+          "display_order": 700
+        },
+        "nvidia_energy_per_output_token": {
+          "header": "Energy per Output Token",
+          "group": "gpu_power_efficiency_nvidia",
+          "display_order": 750
+        },
+        "nvidia_energy_per_request": {
+          "header": "Energy per Request",
+          "group": "gpu_power_efficiency_nvidia",
+          "display_order": 755
+        },
+        "nvidia_energy_per_total_token": {
+          "header": "Energy per Total Token",
+          "group": "gpu_power_efficiency_nvidia",
+          "display_order": 745
+        },
+        "nvidia_energy_per_user": {
+          "header": "Energy per User",
+          "group": "gpu_power_efficiency_nvidia",
+          "display_order": 765
+        },
+        "nvidia_goodput_per_watt": {
+          "header": "Goodput per Watt",
+          "group": "gpu_power_efficiency_nvidia",
+          "display_order": 714
+        },
+        "nvidia_output_tokens_per_joule": {
+          "header": "Output Tokens per Joule",
+          "group": "gpu_power_efficiency_nvidia",
+          "display_order": 760
+        },
+        "nvidia_output_tps_per_watt": {
+          "header": "Output Tokens per Second per Watt",
+          "group": "gpu_power_efficiency_nvidia",
+          "display_order": 712
+        },
+        "nvidia_performance_per_watt": {
+          "header": "Performance per Watt",
+          "group": "gpu_power_efficiency_nvidia",
+          "display_order": 710
+        },
+        "nvidia_total_gpu_energy": {
+          "header": "Total GPU Energy",
+          "group": "gpu_power_efficiency_nvidia",
+          "display_order": 730
+        },
+        "nvidia_total_gpu_power": {
+          "header": "Total GPU Power",
+          "group": "gpu_power_efficiency_nvidia",
+          "display_order": 740
+        },
+        "osl_mismatch_count": {
+          "header": "OSL Mismatch Count",
+          "group": "none"
+        },
+        "osl_mismatch_diff_pct": {
+          "header": "OSL Mismatch Diff %",
+          "group": "none"
+        },
+        "output_sequence_length": {
+          "header": "Output Sequence Length",
+          "group": "default",
+          "display_order": 600
+        },
+        "output_token_count": {
+          "header": "Output Token Count",
+          "group": "none"
+        },
+        "output_token_throughput": {
+          "header": "Output Token Throughput",
+          "group": "default",
+          "display_order": 800
+        },
+        "output_token_throughput_per_user": {
+          "header": "Output Token Throughput Per User",
+          "group": "default",
+          "display_order": 500
+        },
+        "output_tokens_per_joule": {
+          "header": "Output Tokens per Joule",
+          "group": "default",
+          "display_order": 902
+        },
+        "output_tps_per_watt": {
+          "header": "Output Tokens per Second per Watt",
+          "group": "default",
+          "display_order": 907
+        },
+        "overall_thinking_efficiency": {
+          "header": "Overall Thinking Efficiency",
+          "group": "default",
+          "experimental": true
+        },
+        "overall_usage_prompt_cache_read_pct": {
+          "header": "Overall Usage Prompt Cache Read %",
+          "group": "usage",
+          "display_order": 2012
+        },
+        "performance_per_watt": {
+          "header": "Performance per Watt",
+          "group": "default",
+          "display_order": 906
+        },
+        "prefill_throughput_per_user": {
+          "header": "Prefill Throughput Per User",
+          "group": "none"
+        },
+        "reasoning_token_count": {
+          "header": "Reasoning Token Count",
+          "group": "none"
+        },
+        "replay_sched_degraded": {
+          "header": "Replay Schedule Degraded",
+          "group": "none"
+        },
+        "replay_sched_lag_p50": {
+          "header": "Replay Schedule Lag p50",
+          "group": "none"
+        },
+        "replay_sched_lag_p90": {
+          "header": "Replay Schedule Lag p90",
+          "group": "none"
+        },
+        "replay_sched_lag_p99": {
+          "header": "Replay Schedule Lag p99",
+          "group": "none"
+        },
+        "replay_send_schedule_offset": {
+          "header": "Replay Send Schedule Offset",
+          "group": "none",
+          "internal": true
+        },
+        "request_count": {
+          "header": "Request Count",
+          "group": "default",
+          "display_order": 1100
+        },
+        "request_error_rate": {
+          "header": "Request Error Rate",
+          "group": "default",
+          "display_order": 1080
+        },
+        "request_latency": {
+          "header": "Request Latency",
+          "group": "default",
+          "display_order": 300
+        },
+        "request_throughput": {
+          "header": "Request Throughput",
+          "group": "default",
+          "display_order": 900
+        },
+        "requested_osl": {
+          "header": "Requested OSL",
+          "group": "none",
+          "internal": true
+        },
+        "rtfx": {
+          "header": "Inverse Real-Time Factor (RTFx)",
+          "group": "default",
+          "display_order": 850
+        },
+        "spec_decode_acceptance_length": {
+          "header": "Acceptance Length",
+          "group": "spec_decode",
+          "display_order": 5000
+        },
+        "spec_decode_accepted_draft_tokens": {
+          "header": "Accepted Draft Tokens",
+          "group": "none",
+          "display_order": 5050
+        },
+        "spec_decode_accepted_per_verified": {
+          "header": "Accepted per Verified",
+          "group": "spec_decode",
+          "display_order": 5030
+        },
+        "spec_decode_draft_acceptance_rate": {
+          "header": "Draft Acceptance Rate",
+          "group": "spec_decode",
+          "display_order": 5020
+        },
+        "spec_decode_draft_tokens": {
+          "header": "Draft Tokens",
+          "group": "none",
+          "display_order": 5060
+        },
+        "spec_decode_overall_draft_acceptance_rate": {
+          "header": "Overall Draft Acceptance Rate",
+          "group": "spec_decode",
+          "display_order": 5025
+        },
+        "spec_decode_steps": {
+          "header": "Spec Decode Steps",
+          "group": "spec_decode",
+          "display_order": 5040
+        },
+        "spec_decode_token_weighted_acceptance_length": {
+          "header": "Token-Weighted Acceptance Length",
+          "group": "spec_decode",
+          "display_order": 5010
+        },
+        "spec_decode_zero_step_requests": {
+          "header": "Zero-Step Requests",
+          "group": "spec_decode",
+          "display_order": 5045
+        },
+        "stream_prefill_latency": {
+          "header": "Stream Prefill Latency",
+          "group": "default",
+          "experimental": true
+        },
+        "stream_setup_latency": {
+          "header": "Stream Setup Latency",
+          "group": "default",
+          "experimental": true
+        },
+        "theoretical_prefix_cache_hit": {
+          "header": "Theoretical Prefix Cache Hit",
+          "group": "default",
+          "display_order": 147
+        },
+        "thinking_efficiency": {
+          "header": "Thinking Efficiency",
+          "group": "default",
+          "experimental": true
+        },
+        "time_to_first_output_token": {
+          "header": "Time to First Output Token",
+          "group": "default",
+          "display_order": 210
+        },
+        "time_to_first_token": {
+          "header": "Time to First Token",
+          "group": "default",
+          "display_order": 100
+        },
+        "time_to_last_round_trip": {
+          "header": "Time to Last Round Trip",
+          "group": "default",
+          "display_order": 220
+        },
+        "time_to_second_token": {
+          "header": "Time to Second Token",
+          "group": "default",
+          "display_order": 200
+        },
+        "tokens_in_flight": {
+          "header": "Tokens In Flight",
+          "group": "effective",
+          "display_order": 3008
+        },
+        "tool_call_count": {
+          "header": "Tool Calls",
+          "group": "default",
+          "display_order": 145
+        },
+        "tool_payload_tokens": {
+          "header": "Tool Payload Tokens",
+          "group": "default",
+          "display_order": 146
+        },
+        "total_accepted_draft_tokens": {
+          "header": "Total Accepted Draft Tokens",
+          "group": "none",
+          "display_order": 5150
+        },
+        "total_draft_tokens": {
+          "header": "Total Draft Tokens",
+          "group": "none",
+          "display_order": 5160
+        },
+        "total_error_isl": {
+          "header": "Total Error Input Sequence Length",
+          "group": "none",
+          "error_only": true
+        },
+        "total_gpu_energy": {
+          "header": "Total GPU Energy",
+          "group": "default",
+          "display_order": 901
+        },
+        "total_gpu_power": {
+          "header": "Total GPU Power",
+          "group": "default",
+          "display_order": 900
+        },
+        "total_isl": {
+          "header": "Total Input Sequence Length",
+          "group": "none"
+        },
+        "total_num_images": {
+          "header": "Total Number of Images",
+          "group": "default"
+        },
+        "total_osl": {
+          "header": "Total Output Sequence Length",
+          "group": "none"
+        },
+        "total_output_tokens": {
+          "header": "Total Output Tokens",
+          "group": "none"
+        },
+        "total_reasoning_tokens": {
+          "header": "Total Reasoning Tokens",
+          "group": "none"
+        },
+        "total_spec_decode_steps": {
+          "header": "Total Spec Decode Steps",
+          "group": "none",
+          "display_order": 5140
+        },
+        "total_token_throughput": {
+          "header": "Total Token Throughput",
+          "group": "none"
+        },
+        "total_usage_accepted_prediction_tokens": {
+          "header": "Total Usage Accepted Prediction Tokens",
+          "group": "usage",
+          "display_order": 2130
+        },
+        "total_usage_completion_audio_tokens": {
+          "header": "Total Usage Completion Audio Tokens",
+          "group": "usage",
+          "display_order": 2120
+        },
+        "total_usage_completion_tokens": {
+          "header": "Total Usage Completion Tokens",
+          "group": "usage",
+          "display_order": 2100
+        },
+        "total_usage_prompt_audio_seconds": {
+          "header": "Total Usage Prompt Audio Seconds",
+          "group": "usage",
+          "display_order": 2040
+        },
+        "total_usage_prompt_audio_tokens": {
+          "header": "Total Usage Prompt Audio Tokens",
+          "group": "usage",
+          "display_order": 2020
+        },
+        "total_usage_prompt_cache_miss_tokens": {
+          "header": "Total Usage Prompt Cache Miss Tokens",
+          "group": "usage",
+          "display_order": 2017
+        },
+        "total_usage_prompt_cache_read_tokens": {
+          "header": "Total Usage Prompt Cache Read Tokens",
+          "group": "usage",
+          "display_order": 2010
+        },
+        "total_usage_prompt_cache_write_tokens": {
+          "header": "Total Usage Prompt Cache Write Tokens",
+          "group": "usage",
+          "display_order": 2015
+        },
+        "total_usage_prompt_tokens": {
+          "header": "Total Usage Prompt Tokens",
+          "group": "usage",
+          "display_order": 2000
+        },
+        "total_usage_reasoning_tokens": {
+          "header": "Total Usage Reasoning Tokens",
+          "group": "usage",
+          "display_order": 2110
+        },
+        "total_usage_rejected_prediction_tokens": {
+          "header": "Total Usage Rejected Prediction Tokens",
+          "group": "usage",
+          "display_order": 2140
+        },
+        "total_usage_tool_use_prompt_tokens": {
+          "header": "Total Usage Tool Use Prompt Tokens",
+          "group": "usage",
+          "display_order": 2030
+        },
+        "total_usage_total_tokens": {
+          "header": "Total Usage Total Tokens",
+          "group": "usage",
+          "display_order": 2200
+        },
+        "usage_accepted_prediction_tokens": {
+          "header": "Usage Accepted Prediction Tokens",
+          "group": "usage",
+          "display_order": 1130
+        },
+        "usage_completion_audio_tokens": {
+          "header": "Usage Completion Audio Tokens",
+          "group": "usage",
+          "display_order": 1120
+        },
+        "usage_completion_tokens": {
+          "header": "Usage Completion Tokens",
+          "group": "usage",
+          "display_order": 1100
+        },
+        "usage_completion_tokens_diff_pct": {
+          "header": "Usage Completion Diff %",
+          "group": "none"
+        },
+        "usage_discrepancy_count": {
+          "header": "Usage Discrepancy Count",
+          "group": "none"
+        },
+        "usage_prompt_audio_seconds": {
+          "header": "Usage Prompt Audio Seconds",
+          "group": "usage",
+          "display_order": 1040
+        },
+        "usage_prompt_audio_tokens": {
+          "header": "Usage Prompt Audio Tokens",
+          "group": "usage",
+          "display_order": 1020
+        },
+        "usage_prompt_cache_miss_tokens": {
+          "header": "Usage Prompt Cache Miss Tokens",
+          "group": "usage",
+          "display_order": 1017
+        },
+        "usage_prompt_cache_read_tokens": {
+          "header": "Usage Prompt Cache Read Tokens",
+          "group": "usage",
+          "display_order": 1010
+        },
+        "usage_prompt_cache_write_tokens": {
+          "header": "Usage Prompt Cache Write Tokens",
+          "group": "usage",
+          "display_order": 1015
+        },
+        "usage_prompt_tokens": {
+          "header": "Usage Prompt Tokens",
+          "group": "usage",
+          "display_order": 1000
+        },
+        "usage_prompt_tokens_diff_pct": {
+          "header": "Usage Prompt Diff %",
+          "group": "none"
+        },
+        "usage_reasoning_tokens": {
+          "header": "Usage Reasoning Tokens",
+          "group": "usage",
+          "display_order": 1110
+        },
+        "usage_reasoning_tokens_diff_pct": {
+          "header": "Usage Reasoning Diff %",
+          "group": "none"
+        },
+        "usage_rejected_prediction_tokens": {
+          "header": "Usage Rejected Prediction Tokens",
+          "group": "usage",
+          "display_order": 1140
+        },
+        "usage_tool_use_prompt_tokens": {
+          "header": "Usage Tool Use Prompt Tokens",
+          "group": "usage",
+          "display_order": 1030
+        },
+        "usage_total_tokens": {
+          "header": "Usage Total Tokens",
+          "group": "usage",
+          "display_order": 1200
+        },
+        "video_inference_time": {
+          "header": "Video Inference Time",
+          "group": "default",
+          "display_order": 310
+        },
+        "video_peak_memory": {
+          "header": "Video Peak Memory",
+          "group": "default",
+          "display_order": 311
+        }
+      },
+      "model_names": [
+        "mock-model"
+      ],
+      "gpu_telemetry": true,
+      "usage_diff_threshold_pct": 10.0,
+      "osl_mismatch_threshold_pct": 5.0,
+      "osl_mismatch_max_tokens": 50.0
+    },
+    "server_metrics": {
+      "json": true,
+      "csv": true
+    }
+  },
+  "gpu_telemetry": {
+    "enabled": true,
+    "collector": "dcgm",
+    "mode": "summary",
+    "metrics_file": null,
+    "urls": []
+  },
+  "server_metrics": {
+    "enabled": true,
+    "formats": [
+      "json",
+      "csv"
+    ],
+    "urls": [],
+    "discovery": {
+      "mode": "auto",
+      "namespace": null,
+      "label_selector": null
+    }
+  },
+  "network_latency": {
+    "enabled": false,
+    "mean_ms": null,
+    "ping_interval": 1.0
+  },
+  "accuracy": null,
+  "agent": null,
+  "endpoint_profiles": {},
+  "scenario": null,
+  "replay_engine": null,
+  "ignore_trace_delays": false,
+  "trajectory_start_max_ratio": 0.75,
+  "trajectory_start_min_ratio": 0.25,
+  "unsafe_override": false
+}

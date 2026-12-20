@@ -1,0 +1,15 @@
+{
+  "expected_sha256": "a84c3b8a93836dbf42195e9e8cb606294c84e85558005f31db28f617d7762e5f",
+  "fixture_sha256": "50797baaefed92f9592b3bc806738707158f230b7a16241aa6624f02f52f4b61",
+  "generator_sha256": "b63852b26dba1aebf71317c0fc23917653124c0a891aef51d040e648d517703f",
+  "null_list_elements_preserved": true,
+  "null_object_keys_dropped_recursively": true,
+  "oracle": {
+    "commit": "bb79be22fdc8ce7860e7b81eda1e7765474d568c",
+    "pyarrow_version": "25.0.1",
+    "record_files_sha256": "b60277fc08843ef7c0bb9a38866176e37c777dfe86a23cb704ba327e543ccb1f",
+    "repository": "ai-dynamo/aiperf",
+    "utils_sha256": "cc56a591f9d908e642de891b8a7b694eaffa40e0cb47fb7e23e23de054b67905"
+  },
+  "records": 2
+}

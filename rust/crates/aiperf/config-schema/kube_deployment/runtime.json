@@ -1,0 +1,185 @@
+{
+  "type": "object",
+  "required": [
+    "slot",
+    "preparedImagesSha256",
+    "helper"
+  ],
+  "properties": {
+    "slot": {
+      "type": "object",
+      "required": [
+        "namespace",
+        "object",
+        "sha256"
+      ],
+      "properties": {
+        "namespace": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 63
+        },
+        "object": {
+          "type": "object",
+          "required": [
+            "name",
+            "uid"
+          ],
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 63
+            },
+            "uid": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          }
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      }
+    },
+    "preparedImagesSha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "helper": {
+      "type": "object",
+      "required": [
+        "image",
+        "binary_sha256"
+      ],
+      "properties": {
+        "binary_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "image": {
+          "type": "object",
+          "required": [
+            "schema",
+            "repository",
+            "manifest_digest",
+            "config_digest",
+            "platform"
+          ],
+          "properties": {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "aiperf.eval.registry-image/1"
+              ]
+            },
+            "repository": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "manifest_digest": {
+              "type": "string",
+              "pattern": "^sha256:[a-f0-9]{64}$"
+            },
+            "config_digest": {
+              "type": "string",
+              "pattern": "^sha256:[a-f0-9]{64}$"
+            },
+            "platform": {
+              "type": "object",
+              "required": [
+                "os",
+                "architecture"
+              ],
+              "x-kubernetes-validations": [
+                {
+                  "rule": "!(self.architecture in ['x86_64', 'aarch64'])",
+                  "message": "Use canonical OCI architecture names"
+                }
+              ],
+              "properties": {
+                "os": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9_]{1,32}$"
+                },
+                "architecture": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9_]{1,32}$"
+                },
+                "variant": {
+                  "type": "string",
+                  "nullable": true,
+                  "pattern": "^[a-z0-9_]{1,32}$",
+                  "description": "Provider admission validates the supported platform variant"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "dindImage": {
+      "type": "object",
+      "required": [
+        "schema",
+        "repository",
+        "manifest_digest",
+        "config_digest",
+        "platform"
+      ],
+      "properties": {
+        "schema": {
+          "type": "string",
+          "enum": [
+            "aiperf.eval.registry-image/1"
+          ]
+        },
+        "repository": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255
+        },
+        "manifest_digest": {
+          "type": "string",
+          "pattern": "^sha256:[a-f0-9]{64}$"
+        },
+        "config_digest": {
+          "type": "string",
+          "pattern": "^sha256:[a-f0-9]{64}$"
+        },
+        "platform": {
+          "type": "object",
+          "required": [
+            "os",
+            "architecture"
+          ],
+          "x-kubernetes-validations": [
+            {
+              "rule": "!(self.architecture in ['x86_64', 'aarch64'])",
+              "message": "Use canonical OCI architecture names"
+            }
+          ],
+          "properties": {
+            "os": {
+              "type": "string",
+              "pattern": "^[a-z0-9_]{1,32}$"
+            },
+            "architecture": {
+              "type": "string",
+              "pattern": "^[a-z0-9_]{1,32}$"
+            },
+            "variant": {
+              "type": "string",
+              "nullable": true,
+              "pattern": "^[a-z0-9_]{1,32}$",
+              "description": "Provider admission validates the supported platform variant"
+            }
+          }
+        }
+      }
+    }
+  }
+}

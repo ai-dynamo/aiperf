@@ -1,0 +1,42 @@
+<!--
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+-->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>AIPerf eval observation — sign in</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 0; min-height: 100vh; display: grid; place-items: center; background: #101418; color: #e6e9ec; }
+  main { width: min(26rem, 92vw); }
+  h1 { font-size: 1.15rem; font-weight: 600; }
+  p { color: #9aa4ad; font-size: 0.9rem; line-height: 1.45; }
+  form { display: grid; gap: 0.75rem; margin-top: 1.25rem; }
+  label { font-size: 0.85rem; color: #9aa4ad; }
+  input[type="password"] { padding: 0.55rem 0.65rem; border-radius: 6px; border: 1px solid #2a323a; background: #171c21; color: #e6e9ec; font-size: 0.95rem; }
+  button { padding: 0.55rem 0.65rem; border-radius: 6px; border: 1px solid #2a6fd6; background: #1f5cbf; color: #fff; font-size: 0.95rem; cursor: pointer; }
+  button[disabled] { opacity: 0.6; cursor: progress; }
+  #error { color: #e57373; font-size: 0.85rem; min-height: 1.2em; margin-top: 0.5rem; }
+  code { background: #171c21; border-radius: 4px; padding: 0.1em 0.35em; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Eval observation sign-in</h1>
+  <p>This run's live view is restricted. Present a Kubernetes credential
+  authorized to <code>get</code> this run's <code>aiperfevals</code> resource.
+  The credential is exchanged once for a session cookie and is never stored,
+  logged, or placed in the URL.</p>
+  <form id="login" method="dialog">
+    <label for="credential">Kubernetes credential (bearer token)</label>
+    <input id="credential" name="credential" type="password" autocomplete="off" required>
+    <button id="submit" type="submit">Sign in</button>
+    <div id="error" role="alert"></div>
+  </form>
+</main>
+<script type="module" src="login.js"></script>
+</body>
+</html>

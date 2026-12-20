@@ -1,0 +1,13 @@
+$ aiperf controller -h
+exit: Some(0)
+--- stdout
+Run the distributed controller role (internal)
+
+Usage: aiperf controller [OPTIONS]
+
+Options:
+      --benchmark-run <PATH>  Mounted canonical BenchmarkRun JSON for this run
+  -h, --help                  Print help
+
+This role is launched by the Kubernetes operator or `aiperf slurm run`.
+--- stderr

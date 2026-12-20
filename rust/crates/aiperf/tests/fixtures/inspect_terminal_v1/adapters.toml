@@ -1,0 +1,9 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+
+[[adapters]]
+id = "inspect-driver"
+role = "driver"
+argv = ["environment/driver.py"]
+executable = "environment/driver.py"
+config = ["environment/inspect_task.py", "tools/inspect-version.txt"]

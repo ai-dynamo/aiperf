@@ -1,0 +1,31 @@
+$ aiperf kube logs --help
+exit: Some(0)
+--- stdout
+Usage: aiperf kube logs [OPTIONS] [JOB_ID]
+
+Arguments:
+  [JOB_ID]  Benchmark job ID (alternative to --job-id)
+
+Options:
+      --job-id <JOB_ID>              Benchmark job ID (defaults to the last Kubernetes benchmark)
+  -n, --namespace <NAMESPACE>        Kubernetes namespace of the job
+      --pod <POD>                    Pod to read logs from
+      --container <CONTAINER>        Container to read logs from
+  -f, --follow                       Stream logs as they are written; cannot be combined with --output
+      --no-follow                    Disable `--follow`
+      --tail <TAIL>                  Number of trailing lines to show
+      --previous                     Show logs of the previous container instance
+      --no-previous                  Disable `--previous`
+      --timestamps                   Prefix each line with its timestamp
+      --no-timestamps                Disable `--timestamps`
+      --prefix                       Prefix each line with its pod and container
+      --no-prefix                    Disable `--prefix`
+  -o, --output <OUTPUT>              Directory to write per-pod log files into; cannot be combined with --follow
+  -v, --variation <VARIATION>        Sweep child variation to read logs from
+  -t, --trial <TRIAL>                Sweep child trial to read logs from; requires --variation
+      --ignore-not-found             Succeed when the job or sweep child does not exist
+      --no-ignore-not-found          Disable `--ignore-not-found`
+      --kubeconfig <KUBECONFIG>      Path to the kubeconfig file
+      --kube-context <KUBE_CONTEXT>  Kubeconfig context to use
+  -h, --help                         Print help
+--- stderr

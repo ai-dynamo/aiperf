@@ -1,0 +1,1 @@
+[{"source": "/old", "destination": "artifacts/old", "type": "file", "status": "ok"}, {"source": "/bad", "destination": "artifacts/bad", "status": "ok"}]

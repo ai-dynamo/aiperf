@@ -1,0 +1,253 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+
+# One platform's tier of the native Python test harness (rust/tests): a single
+# native wheel producer feeds the Python consumers of the same platform, so the
+# release maturin build is compiled once per platform. Only rust-python-tests.yml
+# calls this workflow; every event that reaches it is a trusted push, merge group
+# or dispatch (copy-pr-bot model).
+
+name: Rust Python Tests (platform)
+
+on:
+  workflow_call:
+    inputs:
+      os:
+        description: Platform key (linux, macos, windows, windows-arm); names the wheel artifact.
+        required: true
+        type: string
+      runner:
+        description: Runner label shared by the producer and every consumer of this platform.
+        required: true
+        type: string
+      python-versions:
+        description: JSON list of consumer Python versions.
+        required: false
+        type: string
+        default: '["3.11", "3.12", "3.13"]'
+
+permissions:
+  contents: read
+
+env:
+  WHEEL_ARTIFACT: aiperf-unit-wheel-${{ inputs.os }}
+
+jobs:
+  wheel:
+    name: Build native wheel (${{ inputs.os }})
+    runs-on: ${{ inputs.runner }}
+    timeout-minutes: 180
+    env:
+      PYTHONUTF8: "1"
+    defaults:
+      run:
+        working-directory: rust
+    steps:
+    - uses: actions/checkout@v6
+      with:
+        persist-credentials: false
+    - name: Enlarge the Windows pagefile
+      uses: ./.github/actions/windows-pagefile
+    - name: Set up Python 3.12
+      uses: actions/setup-python@v6
+      with:
+        python-version: "3.12"
+    - name: Set up uv with cache
+      uses: ./.github/actions/setup-aiperf-tools
+    - name: Install the macOS command-authority target
+      if: runner.os == 'macOS'
+      run: rustup target add aarch64-unknown-linux-musl
+    - uses: swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+      with:
+        workspaces: rust -> target
+        shared-key: py-wheel-${{ runner.os }}-${{ runner.arch }}
+        save-if: ${{ github.ref == 'refs/heads/main' }}
+    - name: Build the native wheel
+      shell: bash
+      run: |
+        set -euo pipefail
+        uv build --wheel --python 3.12 -C build-args=--locked --out-dir wheel-dist
+        wheel_count="$(find wheel-dist -maxdepth 1 -type f -name 'aiperf-*.whl' -print | wc -l)"
+        if [ "${wheel_count}" -ne 1 ]; then
+          echo "expected exactly one aiperf wheel in wheel-dist, found ${wheel_count}" >&2
+          ls -la wheel-dist >&2
+          exit 1
+        fi
+        find wheel-dist -maxdepth 1 -type f -name 'aiperf-*.whl' -print
+    - name: Upload the native wheel
+      uses: actions/upload-artifact@v5
+      with:
+        name: ${{ env.WHEEL_ARTIFACT }}
+        path: rust/wheel-dist/aiperf-*.whl
+        if-no-files-found: error
+        overwrite: true
+        retention-days: 1
+
+  build:
+    name: Unit tests (${{ inputs.os }}, py${{ matrix.python-version }})
+    needs: wheel
+    runs-on: ${{ inputs.runner }}
+    timeout-minutes: 180
+    env:
+      PYTHONUTF8: "1"
+      PYTHONPATH: ${{ github.workspace }}/rust/src
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ${{ fromJSON(inputs.python-versions) }}
+
+    defaults:
+      run:
+        working-directory: rust
+    steps:
+    - uses: actions/checkout@v6
+      with:
+        persist-credentials: false
+    - name: Enlarge the Windows pagefile
+      uses: ./.github/actions/windows-pagefile
+    - name: Set up Python ${{ matrix.python-version }}
+      uses: actions/setup-python@v6
+      with:
+        python-version: ${{ matrix.python-version }}
+    - name: Set up uv with cache
+      uses: ./.github/actions/setup-aiperf-tools
+      with:
+        native-build: 'false'
+    - name: Download the native wheel
+      uses: actions/download-artifact@v5
+      with:
+        name: ${{ env.WHEEL_ARTIFACT }}
+        path: rust/wheel-dist
+    - name: Install dependencies (POSIX)
+      if: runner.os != 'Windows'
+      run: |
+        UV_PROJECT_ENVIRONMENT=.venv uv sync --locked --extra dev --no-install-project --python ${{ matrix.python-version }}
+    - name: Install dependencies (Windows)
+      if: inputs.os == 'windows'
+      env:
+        PYTHONIOENCODING: utf-8
+      shell: bash
+      run: |
+        uv venv .venv --python ${{ matrix.python-version }}
+        uv sync --locked --extra dev --no-dev --no-install-project
+    - name: Install dependencies (Windows ARM)
+      if: inputs.os == 'windows-arm'
+      shell: bash
+      run: |
+        uv venv .venv --python ${{ matrix.python-version }}
+        uv sync --locked --extra test --no-dev --no-install-project
+    - name: Install the native wheel
+      shell: bash
+      run: |
+        set -euo pipefail
+        wheel_count="$(find wheel-dist -maxdepth 1 -type f -name 'aiperf-*.whl' -print | wc -l)"
+        if [ "${wheel_count}" -ne 1 ]; then
+          echo "expected exactly one aiperf wheel in wheel-dist, found ${wheel_count}" >&2
+          ls -la wheel-dist >&2
+          exit 1
+        fi
+        wheel="$(find wheel-dist -maxdepth 1 -type f -name 'aiperf-*.whl' -print)"
+        if [ "${RUNNER_OS}" = "Windows" ]; then
+          venv_python=".venv/Scripts/python.exe"
+          native_command=".venv/Scripts/aiperf.exe"
+        else
+          venv_python=".venv/bin/python"
+          native_command=".venv/bin/aiperf"
+        fi
+        uv pip install --python "${venv_python}" --no-deps "${wheel}"
+        "${native_command}" --version
+        "${venv_python}" -c 'import os, sys; print("AIPERF_BIN=" + os.path.abspath(sys.argv[1]))' "${native_command}" >> "${GITHUB_ENV}"
+    - name: Check plot manifest schema
+      id: plot-schema
+      run: uv run --no-sync python tools/generate_plot_schema.py --check
+    - name: Set up Node.js for UI tests
+      id: ui-node
+      if: ${{ !cancelled() && steps.plot-schema.outcome != 'skipped' }}
+      uses: actions/setup-node@v6
+      with:
+        node-version: '22'
+    - name: Run unit and UI tests (POSIX)
+      id: posix-tests
+      if: ${{ !cancelled() && runner.os != 'Windows' && steps.ui-node.outcome == 'success' }}
+      env:
+        PYTEST_XDIST_AUTO_NUM_WORKERS: "4"
+      run: |
+        COV=${{ (inputs.os == 'linux' && matrix.python-version == '3.12') && '1' || '0' }}
+        set +e
+        log="${RUNNER_TEMP}/unit-tests-${{ matrix.python-version }}.log"
+        make test-ci PYTHON_VERSION=${{ matrix.python-version }} COV=$COV 2>&1 | tee "$log"
+        status=${PIPESTATUS[0]}
+        if [[ $status -ne 0 ]]; then
+          count=0
+          summary=0
+          while IFS= read -r line; do
+            if [[ "$line" =~ ^=+\ short\ test\ summary\ info\ =+$ ]]; then
+              summary=1
+              continue
+            fi
+            (( summary )) || continue
+            [[ "$line" == FAILED\ * || "$line" == ERROR\ * ]] || continue
+            kind="${line%% *}"
+            remainder="${line#* }"
+            nodeid="${remainder%% - *}"
+            [[ "$nodeid" == tests/*::* || ( "$kind" == ERROR && "$nodeid" == tests/*.py ) ]] || continue
+            printf '::error title=Pytest %s::%s\n' "$kind" "$nodeid"
+            count=$((count + 1))
+            [[ $count -lt 100 ]] || break
+          done < "$log"
+        fi
+        exit "$status"
+    - name: Prove Node.js is available for UI tests (Windows)
+      id: windows-node-proof
+      if: ${{ !cancelled() && runner.os == 'Windows' && steps.ui-node.outcome == 'success' }}
+      shell: bash
+      run: |
+        command -v node
+        node --version
+    - name: Run unit and UI tests (Windows)
+      id: windows-tests
+      if: ${{ !cancelled() && runner.os == 'Windows' && steps.windows-node-proof.outcome == 'success' }}
+      shell: bash
+      run: |
+        set +e
+        log="${RUNNER_TEMP}/windows-unit-tests-${{ matrix.python-version }}.log"
+        uv run --no-sync pytest tests/unit tests/ui -n logical --dist=worksteal --tb=short -vv -o faulthandler_timeout=120 --timeout=600 --timeout-method=thread -m 'not performance and not stress and not slow' 2>&1 | tee "$log"
+        status=${PIPESTATUS[0]}
+        if [[ $status -ne 0 ]]; then
+          count=0
+          summary=0
+          while IFS= read -r line; do
+            line="${line%$'\r'}"
+            if [[ "$line" =~ ^=+\ short\ test\ summary\ info\ =+$ ]]; then
+              summary=1
+              continue
+            fi
+            (( summary )) || continue
+            [[ "$line" == FAILED\ * || "$line" == ERROR\ * ]] || continue
+            kind="${line%% *}"
+            remainder="${line#* }"
+            nodeid="${remainder%% - *}"
+            [[ "$nodeid" == tests/*::* || ( "$kind" == ERROR && "$nodeid" == tests/*.py ) ]] || continue
+            printf '::error title=Pytest %s::%s\n' "$kind" "$nodeid"
+            count=$((count + 1))
+            [[ $count -lt 100 ]] || break
+          done < "$log"
+        fi
+        exit "$status"
+    - name: Report peak memory and pagefile use (Windows)
+      if: ${{ always() && runner.os == 'Windows' }}
+      continue-on-error: true
+      shell: pwsh
+      run: |
+        $os = Get-CimInstance Win32_OperatingSystem
+        '{0:N1} GiB RAM, commit limit {1:N1} GiB, {2:N1} GiB of it free now' -f ($os.TotalVisibleMemorySize / 1MB), ($os.TotalVirtualMemorySize / 1MB), ($os.FreeVirtualMemory / 1MB)
+        Get-CimInstance Win32_PageFileUsage | ForEach-Object { 'pagefile {0}: allocated {1} MiB, peak use {2} MiB' -f $_.Name, $_.AllocatedBaseSize, $_.PeakUsage }
+    - name: Retain bounded vLLM timeout snapshots (Windows)
+      if: ${{ always() && runner.os == 'Windows' }}
+      uses: actions/upload-artifact@v5
+      with:
+        name: windows-vllm-timeouts-${{ inputs.os }}-py${{ matrix.python-version }}
+        path: ${{ runner.temp }}/aiperf-vllm-timeouts/*.log
+        if-no-files-found: ignore
+        overwrite: true
+        retention-days: 3

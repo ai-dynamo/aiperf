@@ -1,0 +1,174 @@
+{
+  "oracle": {
+    "repository": "ai-dynamo/aiperf",
+    "revision": "62510dc2b2d86a2d7a07be1a4eacdefb03369f89",
+    "source_sha256": {
+      "src/aiperf/common/models/record_models.py": "8723a0819c9b2c57307ef23e578678b0cfa9c3c526c45e08a83c249c8000f23d",
+      "src/aiperf/metrics/base_metric.py": "579d82da5870469567baf712067449c49d935741890ba884c5c3845283161c4c",
+      "src/aiperf/metrics/base_record_metric.py": "927c3f238eaeb6fdad58b2135d0a2eeedc2bae2e410d99665716425223fac98f",
+      "src/aiperf/metrics/base_aggregate_metric.py": "0786f41943b6f3bba141ab17c66679e06e4954e885c938453a90a9401e21349e",
+      "src/aiperf/metrics/base_aggregate_counter_metric.py": "969a94adbb3cdbfa0142f92a937df5691522144cf093ddc1ebb7242b8ac0961a",
+      "src/aiperf/metrics/metric_dicts.py": "16bc2fb211c9e224e80ea563bcd9a40d6b82bdfa42e485f73a94de853269726f",
+      "src/aiperf/metrics/metric_registry.py": "a492970f12c6f00f6742de0f7b20cec09a7f5bcdf3ea59eb07c706422e71a4e4",
+      "src/aiperf/metrics/types/request_count_metric.py": "a95c091669b054dab486cbfa175476931d3d463bd5b1293001ecd7c37afb67da",
+      "src/aiperf/metrics/types/error_request_count.py": "d6e6b0278fd0e7c88603707007271ea8041e1cbb734d432d2d94631329bb90fa",
+      "src/aiperf/metrics/types/request_latency_metric.py": "c79db67c59e90650a31aaaa09cc2d65ccc8db07c085e9b200355bce7b06d610b",
+      "src/aiperf/metrics/types/ttft_metric.py": "c7387399f5bcef3e2be6b066756dee0fcface22d6d1211817ed0f3986bfaad3c",
+      "src/aiperf/post_processors/metric_record_processor.py": "72d0a18f41dd987e9ea6c14e0f296d3d866588b458f056e515a348ae41b86599",
+      "src/aiperf/transports/aiohttp_client.py": "0a3e26c6531ca05235643b0879c3c3aae5b63631bb2ffec6f1f458674928c3ea",
+      "src/aiperf/workers/worker.py": "6df9d35660b2a83f16644ba4752fec7215da2f8054c0cf68dbb73f7d3b424145"
+    },
+    "source_tree": {
+      "files": 1014,
+      "sha256": "dd7b4b50f737a4f25b2dd7dd35942d3e37c799bde0feb95a9880b6eec64c3397"
+    },
+    "packages": {
+      "numpy": "2.5.2",
+      "crick": "0.0.8",
+      "pydantic": "2.13.4"
+    }
+  },
+  "producers": {
+    "src/aiperf/transports/aiohttp_client.py": {
+      "sites": 2,
+      "all_pair_error": true,
+      "assignments": [
+        {
+          "line": 291,
+          "pairs_error": true,
+          "block": "        except asyncio.CancelledError:\n            # Task was cancelled externally (e.g., credit cancellation from router)\n            # Record the cancellation and re-raise to allow proper cleanup\n            record.end_perf_ns = time.perf_counter_ns()\n            record.cancellation_perf_ns = record.end_perf_ns\n            record.error = ErrorDetails(\n                type=\"RequestCancellationError\",\n                message=\"Request cancelled by external signal\",\n                code=499,  # Client Closed Request\n            )\n            self.debug(\"Request cancelled by external signal\")\n            raise"
+        },
+        {
+          "line": 444,
+          "pairs_error": true,
+          "block": "        except TimeoutError:\n            request_task.cancel()\n            with contextlib.suppress(asyncio.CancelledError):\n                await request_task\n\n            end_perf_ns = time.perf_counter_ns()\n            self.debug(f\"Request cancelled {timeout_s:.3f}s after being sent\")\n            return RequestRecord(\n                start_perf_ns=start_perf_ns,\n                end_perf_ns=end_perf_ns,\n                cancellation_perf_ns=end_perf_ns,\n                trace_data=trace_data,\n                error=ErrorDetails(\n                    type=\"RequestCancellationError\",\n                    message=f\"Request cancelled {timeout_s:.3f}s after being sent\",\n                    code=499,  # Client Closed Request\n                ),\n            )\n"
+        }
+      ]
+    },
+    "src/aiperf/workers/worker.py": {
+      "cancelled_credits_emit_no_record": true
+    }
+  },
+  "cases": [
+    {
+      "name": "complete",
+      "request_valid": true,
+      "parsed_valid": true,
+      "was_cancelled": false,
+      "has_error": false,
+      "error_type": null,
+      "error_code": null,
+      "routed_set": "valid",
+      "success_metrics": {
+        "request_count": {
+          "admitted": true,
+          "value": 1
+        },
+        "request_latency": {
+          "admitted": true,
+          "value": 50
+        },
+        "time_to_first_token": {
+          "admitted": true,
+          "value": 50
+        }
+      },
+      "error_metrics": {
+        "error_request_count": {
+          "admitted": false,
+          "value": null
+        }
+      }
+    },
+    {
+      "name": "canceled_with_error",
+      "request_valid": false,
+      "parsed_valid": false,
+      "was_cancelled": true,
+      "has_error": true,
+      "error_type": "RequestCancellationError",
+      "error_code": 499,
+      "routed_set": "error",
+      "success_metrics": {
+        "request_count": {
+          "admitted": false,
+          "value": null
+        },
+        "request_latency": {
+          "admitted": false,
+          "value": null
+        },
+        "time_to_first_token": {
+          "admitted": false,
+          "value": null
+        }
+      },
+      "error_metrics": {
+        "error_request_count": {
+          "admitted": true,
+          "value": 1
+        }
+      }
+    },
+    {
+      "name": "canceled_without_error",
+      "request_valid": true,
+      "parsed_valid": true,
+      "was_cancelled": true,
+      "has_error": false,
+      "error_type": null,
+      "error_code": null,
+      "routed_set": "valid",
+      "success_metrics": {
+        "request_count": {
+          "admitted": true,
+          "value": 1
+        },
+        "request_latency": {
+          "admitted": true,
+          "value": 50
+        },
+        "time_to_first_token": {
+          "admitted": true,
+          "value": 50
+        }
+      },
+      "error_metrics": {
+        "error_request_count": {
+          "admitted": false,
+          "value": null
+        }
+      }
+    },
+    {
+      "name": "canceled_without_error_no_content",
+      "request_valid": false,
+      "parsed_valid": false,
+      "was_cancelled": true,
+      "has_error": false,
+      "error_type": null,
+      "error_code": null,
+      "routed_set": "error",
+      "success_metrics": {
+        "request_count": {
+          "admitted": false,
+          "value": null
+        },
+        "request_latency": {
+          "admitted": false,
+          "value": null
+        },
+        "time_to_first_token": {
+          "admitted": false,
+          "value": null
+        }
+      },
+      "error_metrics": {
+        "error_request_count": {
+          "admitted": true,
+          "value": 1
+        }
+      }
+    }
+  ]
+}

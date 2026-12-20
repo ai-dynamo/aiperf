@@ -1,0 +1,19 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+schema_version = "1.0"
+# The probe's own report plus the collection boundary cases: a symlink, an
+# oversized file and a file the agent never writes. All are untrusted.
+artifacts = ["/work/report.json", "/work/link.txt", "/work/big.bin", "/work/absent.txt"]
+[task]
+name = "aiperf/external-keyless-probe"
+description = "Synthetic external-agent fixture for the keyless-binding proofs, not benchmark corpus content"
+[metadata]
+fixture = true
+[environment]
+workdir = "/testbed"
+network = "public"
+[agent]
+network = "public"
+timeout_sec = 120.0
+[verifier]
+timeout_sec = 60.0

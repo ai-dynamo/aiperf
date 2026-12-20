@@ -1,0 +1,116 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+
+[package]
+name = "aiperf-eval"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+description = "Agent evaluation: vocabulary, acquisition, capture, execution providers, runs, records, reporting, and cross-module integration suites."
+build = "build.rs"
+autotests = false
+
+[features]
+default = []
+# Test-only in-memory provider and constructors. Never enabled in a shipped build.
+fake-container-runtime = []
+# The Kubernetes provider's own optional client. Docker is unconditional.
+kubernetes = ["dep:kube", "dep:k8s-openapi"]
+# Dev-only helpers; no workspace feature forwards or optional dependencies.
+test-util = ["fake-container-runtime"]
+
+[dependencies]
+aiperf-core.workspace = true
+aiperf-engine.workspace = true
+aiperf-results.workspace = true
+aiperf-workloads.workspace = true
+anyhow.workspace = true
+async-trait.workspace = true
+base64.workspace = true
+blake3.workspace = true
+bytes.workspace = true
+chrono.workspace = true
+csv.workspace = true
+flate2.workspace = true
+futures.workspace = true
+hmac.workspace = true
+httpdate.workspace = true
+ignore.workspace = true
+indexmap.workspace = true
+jsonschema.workspace = true
+k8s-openapi = { workspace = true, optional = true, features = ["v1_31"] }
+kube = { workspace = true, optional = true, features = ["client", "config", "rustls-tls", "ws"] }
+libc.workspace = true
+pep440_rs.workspace = true
+percent-encoding.workspace = true
+rand.workspace = true
+reqwest = { workspace = true, features = ["rustls-tls"] }
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true, features = ["float_roundtrip", "raw_value"] }
+serde_yaml.workspace = true
+sha1.workspace = true
+sha2.workspace = true
+tar.workspace = true
+tempfile.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+toml.workspace = true
+tracing.workspace = true
+unsafe-libyaml.workspace = true
+url.workspace = true
+uuid.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { workspace = true, features = ["Win32_Foundation", "Win32_System_Pipes"] }
+
+[dev-dependencies]
+aiperf-core = { workspace = true, features = ["test-util"] }
+aiperf-engine = { workspace = true, features = ["test-util"] }
+aiperf-results.workspace = true
+aiperf-test-support.workspace = true
+# Engine's `test-util` surface (graph-cycle fixtures) reads workloads'
+# `test-util` helpers; `test-util` never forwards, so enable it here.
+aiperf-workloads = { workspace = true, features = ["test-util"] }
+anyhow.workspace = true
+async-trait.workspace = true
+bytes.workspace = true
+futures.workspace = true
+http.workspace = true
+http-body-util.workspace = true
+libc.workspace = true
+rcgen.workspace = true
+rustls.workspace = true
+serde_json.workspace = true
+serde_yaml.workspace = true
+sha1.workspace = true
+sha2.workspace = true
+tempfile.workspace = true
+tokio = { workspace = true, features = ["io-util", "macros", "net", "rt", "sync", "test-util", "time"] }
+tokio-rustls.workspace = true
+tokio-tungstenite = { workspace = true, features = ["default"] }
+tokio-util.workspace = true
+tower = { workspace = true, features = ["util"] }
+tracing-subscriber.workspace = true
+uuid.workspace = true
+wait-timeout.workspace = true
+
+# Some integration helpers are attached with `#[path]`; cargo-machete cannot see
+# every use through those attachments.
+[package.metadata.cargo-machete]
+ignored = ["futures"]
+
+# The crate's own `test-util` surface (recording sink, command-authority
+# constants, fake container runtime) is visible to its lib unit tests through
+# `cfg(test)`. The integration target is a separate crate that does not inherit
+# `cfg(test)`, so it requires the feature; a package never dev-depends on
+# itself.
+[[test]]
+name = "integration"
+path = "tests/integration.rs"
+required-features = ["test-util"]
+
+[lints]
+workspace = true

@@ -1,0 +1,7 @@
+$ aiperf profile --audio-sample-rates 1,x
+exit: Some(2)
+--- stdout
+--- stderr
+error: invalid value 'x' for '--audio-sample-rates <AUDIO_SAMPLE_RATES>...': invalid float literal
+
+For more information, try '--help'.

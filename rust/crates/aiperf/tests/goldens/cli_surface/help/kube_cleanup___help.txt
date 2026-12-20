@@ -1,0 +1,16 @@
+$ aiperf kube cleanup --help
+exit: Some(0)
+--- stdout
+Usage: aiperf kube cleanup [OPTIONS]
+
+Options:
+  -n, --namespace <NAMESPACE>        Kubernetes namespace to clean up
+      --manifest-dry-run             Print the cleanup plan without acting
+  -a, --all                          Clean up every workload, not only terminal ones
+      --no-all                       Disable `--all`
+  -f, --force                        Skip the confirmation prompt
+      --no-force                     Disable `--force`
+      --kubeconfig <KUBECONFIG>      Path to the kubeconfig file
+      --kube-context <KUBE_CONTEXT>  Kubeconfig context to use
+  -h, --help                         Print help
+--- stderr

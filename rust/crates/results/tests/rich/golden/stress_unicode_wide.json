@@ -1,0 +1,701 @@
+{
+ "schema": "aiperf.console-golden/1",
+ "oracle": "62510dc2b2d86a2d7a07be1a4eacdefb03369f89",
+ "rich": "14.1.0",
+ "scenario": "stress_unicode_wide",
+ "description": "ConsoleMetricsExporter.export with unregistered tags (DEFAULT group, sorted after registered): CJK and emoji headers/units, ':rocket:'/':b:' emoji shortcodes and '[not markup]' in a cell, huge values forcing column wrapping at 100 and a table wider than 240.",
+ "document": {
+  "schema": "aiperf.console-document/1",
+  "prints": [
+   {
+    "objects": [
+     {
+      "type": "str",
+      "markup": "\n"
+     }
+    ],
+    "sep": " ",
+    "end": "\n",
+    "style": null,
+    "justify": null,
+    "overflow": null,
+    "no_wrap": null,
+    "emoji": null,
+    "markup": null,
+    "highlight": null,
+    "width": null,
+    "height": null,
+    "crop": true,
+    "soft_wrap": null,
+    "new_line_start": false
+   },
+   {
+    "objects": [
+     {
+      "type": "table",
+      "title": {
+       "type": "str",
+       "markup": "NVIDIA AIPerf | LLM Metrics"
+      },
+      "caption": null,
+      "title_style": null,
+      "caption_style": null,
+      "title_justify": "center",
+      "caption_justify": "center",
+      "box": "HEAVY_HEAD",
+      "safe_box": null,
+      "show_header": true,
+      "show_footer": false,
+      "show_edge": true,
+      "show_lines": false,
+      "leading": 0,
+      "header_style": "table.header",
+      "footer_style": "table.footer",
+      "border_style": null,
+      "style": "none",
+      "row_styles": [],
+      "pad_edge": true,
+      "expand": false,
+      "width": null,
+      "min_width": null,
+      "padding": [
+       0,
+       1,
+       0,
+       1
+      ],
+      "collapse_padding": false,
+      "highlight": false,
+      "columns": [
+       {
+        "header": {
+         "type": "str",
+         "markup": "Metric"
+        },
+        "footer": {
+         "type": "str",
+         "markup": ""
+        },
+        "justify": "right",
+        "vertical": "top",
+        "overflow": "ellipsis",
+        "width": null,
+        "min_width": null,
+        "max_width": null,
+        "ratio": null,
+        "no_wrap": false,
+        "style": "cyan",
+        "header_style": "",
+        "footer_style": "",
+        "highlight": false
+       },
+       {
+        "header": {
+         "type": "str",
+         "markup": "avg"
+        },
+        "footer": {
+         "type": "str",
+         "markup": ""
+        },
+        "justify": "right",
+        "vertical": "top",
+        "overflow": "ellipsis",
+        "width": null,
+        "min_width": null,
+        "max_width": null,
+        "ratio": null,
+        "no_wrap": false,
+        "style": "green",
+        "header_style": "",
+        "footer_style": "",
+        "highlight": false
+       },
+       {
+        "header": {
+         "type": "str",
+         "markup": "min"
+        },
+        "footer": {
+         "type": "str",
+         "markup": ""
+        },
+        "justify": "right",
+        "vertical": "top",
+        "overflow": "ellipsis",
+        "width": null,
+        "min_width": null,
+        "max_width": null,
+        "ratio": null,
+        "no_wrap": false,
+        "style": "green",
+        "header_style": "",
+        "footer_style": "",
+        "highlight": false
+       },
+       {
+        "header": {
+         "type": "str",
+         "markup": "max"
+        },
+        "footer": {
+         "type": "str",
+         "markup": ""
+        },
+        "justify": "right",
+        "vertical": "top",
+        "overflow": "ellipsis",
+        "width": null,
+        "min_width": null,
+        "max_width": null,
+        "ratio": null,
+        "no_wrap": false,
+        "style": "green",
+        "header_style": "",
+        "footer_style": "",
+        "highlight": false
+       },
+       {
+        "header": {
+         "type": "str",
+         "markup": "p99"
+        },
+        "footer": {
+         "type": "str",
+         "markup": ""
+        },
+        "justify": "right",
+        "vertical": "top",
+        "overflow": "ellipsis",
+        "width": null,
+        "min_width": null,
+        "max_width": null,
+        "ratio": null,
+        "no_wrap": false,
+        "style": "green",
+        "header_style": "",
+        "footer_style": "",
+        "highlight": false
+       },
+       {
+        "header": {
+         "type": "str",
+         "markup": "p90"
+        },
+        "footer": {
+         "type": "str",
+         "markup": ""
+        },
+        "justify": "right",
+        "vertical": "top",
+        "overflow": "ellipsis",
+        "width": null,
+        "min_width": null,
+        "max_width": null,
+        "ratio": null,
+        "no_wrap": false,
+        "style": "green",
+        "header_style": "",
+        "footer_style": "",
+        "highlight": false
+       },
+       {
+        "header": {
+         "type": "str",
+         "markup": "p50"
+        },
+        "footer": {
+         "type": "str",
+         "markup": ""
+        },
+        "justify": "right",
+        "vertical": "top",
+        "overflow": "ellipsis",
+        "width": null,
+        "min_width": null,
+        "max_width": null,
+        "ratio": null,
+        "no_wrap": false,
+        "style": "green",
+        "header_style": "",
+        "footer_style": "",
+        "highlight": false
+       },
+       {
+        "header": {
+         "type": "str",
+         "markup": "std"
+        },
+        "footer": {
+         "type": "str",
+         "markup": ""
+        },
+        "justify": "right",
+        "vertical": "top",
+        "overflow": "ellipsis",
+        "width": null,
+        "min_width": null,
+        "max_width": null,
+        "ratio": null,
+        "no_wrap": false,
+        "style": "green",
+        "header_style": "",
+        "footer_style": "",
+        "highlight": false
+       }
+      ],
+      "rows": [
+       {
+        "cells": [
+         {
+          "type": "str",
+          "markup": "Request Latency (ms)"
+         },
+         {
+          "type": "str",
+          "markup": "2,345.68"
+         },
+         {
+          "type": "str",
+          "markup": "812.25"
+         },
+         {
+          "type": "str",
+          "markup": "14,021.50"
+         },
+         {
+          "type": "str",
+          "markup": "9,876.54"
+         },
+         {
+          "type": "str",
+          "markup": "4,321.00"
+         },
+         {
+          "type": "str",
+          "markup": "2,100.50"
+         },
+         {
+          "type": "str",
+          "markup": "1,234.57"
+         }
+        ],
+        "style": null,
+        "end_section": false
+       },
+       {
+        "cells": [
+         {
+          "type": "str",
+          "markup": "首个令牌时间（毫秒级测量） (毫秒)"
+         },
+         {
+          "type": "str",
+          "markup": "1,234.50"
+         },
+         {
+          "type": "str",
+          "markup": "1.00"
+         },
+         {
+          "type": "str",
+          "markup": "99,999.00"
+         },
+         {
+          "type": "str",
+          "markup": "98,000.00"
+         },
+         {
+          "type": "str",
+          "markup": "50,000.00"
+         },
+         {
+          "type": "str",
+          "markup": "1,000.00"
+         },
+         {
+          "type": "str",
+          "markup": "777.70"
+         }
+        ],
+        "style": null,
+        "end_section": false
+       },
+       {
+        "cells": [
+         {
+          "type": "str",
+          "markup": "Rocket 🚀 Throughput :rocket: :b: [not markup]\n(tok/s 🔥)"
+         },
+         {
+          "type": "str",
+          "markup": "12.00"
+         },
+         {
+          "type": "str",
+          "markup": "1.00"
+         },
+         {
+          "type": "str",
+          "markup": "20.00"
+         },
+         {
+          "type": "str",
+          "markup": "19.00"
+         },
+         {
+          "type": "str",
+          "markup": "18.00"
+         },
+         {
+          "type": "str",
+          "markup": "12.00"
+         },
+         {
+          "type": "str",
+          "markup": "2.00"
+         }
+        ],
+        "style": null,
+        "end_section": false
+       },
+       {
+        "cells": [
+         {
+          "type": "str",
+          "markup": "Wide Values (units)"
+         },
+         {
+          "type": "str",
+          "markup": "1,234,000,000,000,000.00"
+         },
+         {
+          "type": "str",
+          "markup": "-987,000,000,000,000.00"
+         },
+         {
+          "type": "str",
+          "markup": "999,000,000,000,000,000.00"
+         },
+         {
+          "type": "str",
+          "markup": "15,000,000,000,000,000.00"
+         },
+         {
+          "type": "str",
+          "markup": "3,300,000,000,000,000.00"
+         },
+         {
+          "type": "str",
+          "markup": "1,000,000,000,000,000.00"
+         },
+         {
+          "type": "str",
+          "markup": "220,000,000,000,000.00"
+         }
+        ],
+        "style": null,
+        "end_section": false
+       },
+       {
+        "cells": [
+         {
+          "type": "str",
+          "markup": "Tiny Values (s)"
+         },
+         {
+          "type": "str",
+          "markup": "0.00"
+         },
+         {
+          "type": "str",
+          "markup": "0.00"
+         },
+         {
+          "type": "str",
+          "markup": "0.01"
+         },
+         {
+          "type": "str",
+          "markup": "-0.00"
+         },
+         {
+          "type": "str",
+          "markup": "0.01"
+         },
+         {
+          "type": "str",
+          "markup": "0.00"
+         },
+         {
+          "type": "str",
+          "markup": "0.00"
+         }
+        ],
+        "style": null,
+        "end_section": false
+       },
+       {
+        "cells": [
+         {
+          "type": "str",
+          "markup": "A Very Long Header Name That Exceeds Thirty Characters Easily\n(requests/sec/user/gpu)"
+         },
+         {
+          "type": "str",
+          "markup": "5.00"
+         },
+         {
+          "type": "str",
+          "markup": "[dim]N/A[/dim]"
+         },
+         {
+          "type": "str",
+          "markup": "[dim]N/A[/dim]"
+         },
+         {
+          "type": "str",
+          "markup": "[dim]N/A[/dim]"
+         },
+         {
+          "type": "str",
+          "markup": "[dim]N/A[/dim]"
+         },
+         {
+          "type": "str",
+          "markup": "[dim]N/A[/dim]"
+         },
+         {
+          "type": "str",
+          "markup": "[dim]N/A[/dim]"
+         }
+        ],
+        "style": null,
+        "end_section": false
+       }
+      ]
+     }
+    ],
+    "sep": " ",
+    "end": "\n",
+    "style": null,
+    "justify": null,
+    "overflow": null,
+    "no_wrap": null,
+    "emoji": null,
+    "markup": null,
+    "highlight": null,
+    "width": null,
+    "height": null,
+    "crop": true,
+    "soft_wrap": null,
+    "new_line_start": false
+   }
+  ]
+ },
+ "renders": [
+  {
+   "width": 100,
+   "mode": "ansi",
+   "console": {
+    "force_terminal": true,
+    "width": 100,
+    "_environ": {
+     "TERM": "xterm",
+     "COLUMNS": "100"
+    }
+   },
+   "color_system": "standard",
+   "output": "\n\n\u001b[3m                                    NVIDIA AIPerf | LLM Metrics                                     \u001b[0m\n┏━━━━━━━━━━━┳━━━━━━━━━━━┳━━━━━━━━━━━━┳━━━━━━━━━━━┳━━━━━━━━━━━━┳━━━━━━━━━━━┳━━━━━━━━━━━━┳━━━━━━━━━━━┓\n┃\u001b[1m \u001b[0m\u001b[1m   Metric\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m      avg\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m       min\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m      max\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m       p99\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m      p90\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m       p50\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m      std\u001b[0m\u001b[1m \u001b[0m┃\n┡━━━━━━━━━━━╇━━━━━━━━━━━╇━━━━━━━━━━━━╇━━━━━━━━━━━╇━━━━━━━━━━━━╇━━━━━━━━━━━╇━━━━━━━━━━━━╇━━━━━━━━━━━┩\n│\u001b[36m \u001b[0m\u001b[36m  Request\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m 2,345.68\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    812.25\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m14,021.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  9,876.54\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m 4,321.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  2,100.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m 1,234.57\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m  Latency\u001b[0m\u001b[36m \u001b[0m│\u001b[32m           \u001b[0m│\u001b[32m            \u001b[0m│\u001b[32m           \u001b[0m│\u001b[32m            \u001b[0m│\u001b[32m           \u001b[0m│\u001b[32m            \u001b[0m│\u001b[32m           \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m     (ms)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m           \u001b[0m│\u001b[32m            \u001b[0m│\u001b[32m           \u001b[0m│\u001b[32m            \u001b[0m│\u001b[32m           \u001b[0m│\u001b[32m            \u001b[0m│\u001b[32m           \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m首个令牌…\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m 1,234.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m      1.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m99,999.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m 98,000.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m50,000.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  1,000.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   777.70\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m   (毫秒)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m           \u001b[0m│\u001b[32m            \u001b[0m│\u001b[32m           \u001b[0m│\u001b[32m            \u001b[0m│\u001b[32m           \u001b[0m│\u001b[32m            \u001b[0m│\u001b[32m           \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36mRocket 🚀\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    12.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m      1.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    20.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     19.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    18.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     12.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     2.00\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36mThroughp…\u001b[0m\u001b[36m \u001b[0m│\u001b[32m           \u001b[0m│\u001b[32m            \u001b[0m│\u001b[32m           \u001b[0m│\u001b[32m            \u001b[0m│\u001b[32m           \u001b[0m│\u001b[32m            \u001b[0m│\u001b[32m           \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m     🚀 🅱\u001b[0m\u001b[36m \u001b[0m│\u001b[32m           \u001b[0m│\u001b[32m            \u001b[0m│\u001b[32m           \u001b[0m│\u001b[32m            \u001b[0m│\u001b[32m           \u001b[0m│\u001b[32m            \u001b[0m│\u001b[32m           \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m   \u001b[0m\u001b[36m(tok/s\u001b[0m\u001b[36m \u001b[0m│\u001b[32m           \u001b[0m│\u001b[32m            \u001b[0m│\u001b[32m           \u001b[0m│\u001b[32m            \u001b[0m│\u001b[32m           \u001b[0m│\u001b[32m            \u001b[0m│\u001b[32m           \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m      \u001b[0m\u001b[36m🔥)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m           \u001b[0m│\u001b[32m            \u001b[0m│\u001b[32m           \u001b[0m│\u001b[32m            \u001b[0m│\u001b[32m           \u001b[0m│\u001b[32m            \u001b[0m│\u001b[32m           \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m     Wide\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m1,234,00…\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m-987,000,…\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m999,000,…\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m15,000,00…\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m3,300,00…\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m1,000,000…\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m220,000,…\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m   Values\u001b[0m\u001b[36m \u001b[0m│\u001b[32m           \u001b[0m│\u001b[32m            \u001b[0m│\u001b[32m           \u001b[0m│\u001b[32m            \u001b[0m│\u001b[32m           \u001b[0m│\u001b[32m            \u001b[0m│\u001b[32m           \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m  (units)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m           \u001b[0m│\u001b[32m            \u001b[0m│\u001b[32m           \u001b[0m│\u001b[32m            \u001b[0m│\u001b[32m           \u001b[0m│\u001b[32m            \u001b[0m│\u001b[32m           \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m     Tiny\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     0.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m      0.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     0.01\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     -0.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     0.01\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m      0.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     0.00\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m   Values\u001b[0m\u001b[36m \u001b[0m│\u001b[32m           \u001b[0m│\u001b[32m            \u001b[0m│\u001b[32m           \u001b[0m│\u001b[32m            \u001b[0m│\u001b[32m           \u001b[0m│\u001b[32m            \u001b[0m│\u001b[32m           \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m      (s)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m           \u001b[0m│\u001b[32m            \u001b[0m│\u001b[32m           \u001b[0m│\u001b[32m            \u001b[0m│\u001b[32m           \u001b[0m│\u001b[32m            \u001b[0m│\u001b[32m           \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m   A Very\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     5.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m       \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m      \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m       \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m      \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m       \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m      \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m     Long\u001b[0m\u001b[36m \u001b[0m│\u001b[32m           \u001b[0m│\u001b[32m            \u001b[0m│\u001b[32m           \u001b[0m│\u001b[32m            \u001b[0m│\u001b[32m           \u001b[0m│\u001b[32m            \u001b[0m│\u001b[32m           \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m   Header\u001b[0m\u001b[36m \u001b[0m│\u001b[32m           \u001b[0m│\u001b[32m            \u001b[0m│\u001b[32m           \u001b[0m│\u001b[32m            \u001b[0m│\u001b[32m           \u001b[0m│\u001b[32m            \u001b[0m│\u001b[32m           \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36mName That\u001b[0m\u001b[36m \u001b[0m│\u001b[32m           \u001b[0m│\u001b[32m            \u001b[0m│\u001b[32m           \u001b[0m│\u001b[32m            \u001b[0m│\u001b[32m           \u001b[0m│\u001b[32m            \u001b[0m│\u001b[32m           \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m  Exceeds\u001b[0m\u001b[36m \u001b[0m│\u001b[32m           \u001b[0m│\u001b[32m            \u001b[0m│\u001b[32m           \u001b[0m│\u001b[32m            \u001b[0m│\u001b[32m           \u001b[0m│\u001b[32m            \u001b[0m│\u001b[32m           \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m   Thirty\u001b[0m\u001b[36m \u001b[0m│\u001b[32m           \u001b[0m│\u001b[32m            \u001b[0m│\u001b[32m           \u001b[0m│\u001b[32m            \u001b[0m│\u001b[32m           \u001b[0m│\u001b[32m            \u001b[0m│\u001b[32m           \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36mCharacte…\u001b[0m\u001b[36m \u001b[0m│\u001b[32m           \u001b[0m│\u001b[32m            \u001b[0m│\u001b[32m           \u001b[0m│\u001b[32m            \u001b[0m│\u001b[32m           \u001b[0m│\u001b[32m            \u001b[0m│\u001b[32m           \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m   Easily\u001b[0m\u001b[36m \u001b[0m│\u001b[32m           \u001b[0m│\u001b[32m            \u001b[0m│\u001b[32m           \u001b[0m│\u001b[32m            \u001b[0m│\u001b[32m           \u001b[0m│\u001b[32m            \u001b[0m│\u001b[32m           \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m(request…\u001b[0m\u001b[36m \u001b[0m│\u001b[32m           \u001b[0m│\u001b[32m            \u001b[0m│\u001b[32m           \u001b[0m│\u001b[32m            \u001b[0m│\u001b[32m           \u001b[0m│\u001b[32m            \u001b[0m│\u001b[32m           \u001b[0m│\n└───────────┴───────────┴────────────┴───────────┴────────────┴───────────┴────────────┴───────────┘\n"
+  },
+  {
+   "width": 120,
+   "mode": "ansi",
+   "console": {
+    "force_terminal": true,
+    "width": 120,
+    "_environ": {
+     "TERM": "xterm",
+     "COLUMNS": "120"
+    }
+   },
+   "color_system": "standard",
+   "output": "\n\n\u001b[3m                                              NVIDIA AIPerf | LLM Metrics                                               \u001b[0m\n┏━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━┳━━━━━━━━━━━━━┓\n┃\u001b[1m \u001b[0m\u001b[1m      Metric\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m         avg\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m         min\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m         max\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m         p99\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m         p90\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m         p50\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m        std\u001b[0m\u001b[1m \u001b[0m┃\n┡━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━╇━━━━━━━━━━━━━┩\n│\u001b[36m \u001b[0m\u001b[36m     Request\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    2,345.68\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m      812.25\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   14,021.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    9,876.54\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    4,321.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    2,100.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   1,234.57\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36mLatency (ms)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m              \u001b[0m│\u001b[32m              \u001b[0m│\u001b[32m              \u001b[0m│\u001b[32m              \u001b[0m│\u001b[32m              \u001b[0m│\u001b[32m              \u001b[0m│\u001b[32m             \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m首个令牌时 …\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    1,234.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m        1.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   99,999.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   98,000.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   50,000.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    1,000.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     777.70\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m      (毫秒)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m              \u001b[0m│\u001b[32m              \u001b[0m│\u001b[32m              \u001b[0m│\u001b[32m              \u001b[0m│\u001b[32m              \u001b[0m│\u001b[32m              \u001b[0m│\u001b[32m             \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m   Rocket 🚀\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m       12.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m        1.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m       20.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m       19.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m       18.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m       12.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m       2.00\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m  Throughput\u001b[0m\u001b[36m \u001b[0m│\u001b[32m              \u001b[0m│\u001b[32m              \u001b[0m│\u001b[32m              \u001b[0m│\u001b[32m              \u001b[0m│\u001b[32m              \u001b[0m│\u001b[32m              \u001b[0m│\u001b[32m             \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m        🚀 🅱\u001b[0m\u001b[36m \u001b[0m│\u001b[32m              \u001b[0m│\u001b[32m              \u001b[0m│\u001b[32m              \u001b[0m│\u001b[32m              \u001b[0m│\u001b[32m              \u001b[0m│\u001b[32m              \u001b[0m│\u001b[32m             \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m  \u001b[0m\u001b[36m(tok/s 🔥)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m              \u001b[0m│\u001b[32m              \u001b[0m│\u001b[32m              \u001b[0m│\u001b[32m              \u001b[0m│\u001b[32m              \u001b[0m│\u001b[32m              \u001b[0m│\u001b[32m             \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m Wide Values\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m1,234,000,0…\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m-987,000,00…\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m999,000,000…\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m15,000,000,…\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m3,300,000,0…\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m1,000,000,0…\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m220,000,00…\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m     (units)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m              \u001b[0m│\u001b[32m              \u001b[0m│\u001b[32m              \u001b[0m│\u001b[32m              \u001b[0m│\u001b[32m              \u001b[0m│\u001b[32m              \u001b[0m│\u001b[32m             \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m Tiny Values\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m        0.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m        0.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m        0.01\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m       -0.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m        0.01\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m        0.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m       0.00\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m         (s)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m              \u001b[0m│\u001b[32m              \u001b[0m│\u001b[32m              \u001b[0m│\u001b[32m              \u001b[0m│\u001b[32m              \u001b[0m│\u001b[32m              \u001b[0m│\u001b[32m             \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m A Very Long\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m        5.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m         \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m         \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m         \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m         \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m         \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m        \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m Header Name\u001b[0m\u001b[36m \u001b[0m│\u001b[32m              \u001b[0m│\u001b[32m              \u001b[0m│\u001b[32m              \u001b[0m│\u001b[32m              \u001b[0m│\u001b[32m              \u001b[0m│\u001b[32m              \u001b[0m│\u001b[32m             \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36mThat Exceeds\u001b[0m\u001b[36m \u001b[0m│\u001b[32m              \u001b[0m│\u001b[32m              \u001b[0m│\u001b[32m              \u001b[0m│\u001b[32m              \u001b[0m│\u001b[32m              \u001b[0m│\u001b[32m              \u001b[0m│\u001b[32m             \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m      Thirty\u001b[0m\u001b[36m \u001b[0m│\u001b[32m              \u001b[0m│\u001b[32m              \u001b[0m│\u001b[32m              \u001b[0m│\u001b[32m              \u001b[0m│\u001b[32m              \u001b[0m│\u001b[32m              \u001b[0m│\u001b[32m             \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m  Characters\u001b[0m\u001b[36m \u001b[0m│\u001b[32m              \u001b[0m│\u001b[32m              \u001b[0m│\u001b[32m              \u001b[0m│\u001b[32m              \u001b[0m│\u001b[32m              \u001b[0m│\u001b[32m              \u001b[0m│\u001b[32m             \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m      Easily\u001b[0m\u001b[36m \u001b[0m│\u001b[32m              \u001b[0m│\u001b[32m              \u001b[0m│\u001b[32m              \u001b[0m│\u001b[32m              \u001b[0m│\u001b[32m              \u001b[0m│\u001b[32m              \u001b[0m│\u001b[32m             \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m(requests/s…\u001b[0m\u001b[36m \u001b[0m│\u001b[32m              \u001b[0m│\u001b[32m              \u001b[0m│\u001b[32m              \u001b[0m│\u001b[32m              \u001b[0m│\u001b[32m              \u001b[0m│\u001b[32m              \u001b[0m│\u001b[32m             \u001b[0m│\n└──────────────┴──────────────┴──────────────┴──────────────┴──────────────┴──────────────┴──────────────┴─────────────┘\n"
+  },
+  {
+   "width": 160,
+   "mode": "ansi",
+   "console": {
+    "force_terminal": true,
+    "width": 160,
+    "_environ": {
+     "TERM": "xterm",
+     "COLUMNS": "160"
+    }
+   },
+   "color_system": "standard",
+   "output": "\n\n\u001b[3m                                                                  NVIDIA AIPerf | LLM Metrics                                                                   \u001b[0m\n┏━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━┓\n┃\u001b[1m \u001b[0m\u001b[1m           Metric\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m              avg\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m              min\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m              max\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m              p99\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m              p90\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m             p50\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m              std\u001b[0m\u001b[1m \u001b[0m┃\n┡━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━┩\n│\u001b[36m \u001b[0m\u001b[36m  Request Latency\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m         2,345.68\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m           812.25\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m        14,021.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m         9,876.54\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m         4,321.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m        2,100.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m         1,234.57\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m             (ms)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m                   \u001b[0m│\u001b[32m                   \u001b[0m│\u001b[32m                   \u001b[0m│\u001b[32m                   \u001b[0m│\u001b[32m                   \u001b[0m│\u001b[32m                  \u001b[0m│\u001b[32m                   \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m首个令牌时间（毫…\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m         1,234.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m             1.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m        99,999.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m        98,000.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m        50,000.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m        1,000.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m           777.70\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m           (毫秒)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m                   \u001b[0m│\u001b[32m                   \u001b[0m│\u001b[32m                   \u001b[0m│\u001b[32m                   \u001b[0m│\u001b[32m                   \u001b[0m│\u001b[32m                  \u001b[0m│\u001b[32m                   \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m        Rocket 🚀\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m            12.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m             1.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m            20.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m            19.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m            18.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m           12.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m             2.00\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m  Throughput 🚀 🅱\u001b[0m\u001b[36m \u001b[0m│\u001b[32m                   \u001b[0m│\u001b[32m                   \u001b[0m│\u001b[32m                   \u001b[0m│\u001b[32m                   \u001b[0m│\u001b[32m                   \u001b[0m│\u001b[32m                  \u001b[0m│\u001b[32m                   \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m       \u001b[0m\u001b[36m(tok/s 🔥)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m                   \u001b[0m│\u001b[32m                   \u001b[0m│\u001b[32m                   \u001b[0m│\u001b[32m                   \u001b[0m│\u001b[32m                   \u001b[0m│\u001b[32m                  \u001b[0m│\u001b[32m                   \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m      Wide Values\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m1,234,000,000,00…\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m-987,000,000,000…\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m999,000,000,000,…\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m15,000,000,000,0…\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m3,300,000,000,00…\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m1,000,000,000,0…\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m220,000,000,000,…\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m          (units)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m                   \u001b[0m│\u001b[32m                   \u001b[0m│\u001b[32m                   \u001b[0m│\u001b[32m                   \u001b[0m│\u001b[32m                   \u001b[0m│\u001b[32m                  \u001b[0m│\u001b[32m                   \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m  Tiny Values (s)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m             0.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m             0.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m             0.01\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m            -0.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m             0.01\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m            0.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m             0.00\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m      A Very Long\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m             5.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m              \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m              \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m              \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m              \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m             \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m              \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m Header Name That\u001b[0m\u001b[36m \u001b[0m│\u001b[32m                   \u001b[0m│\u001b[32m                   \u001b[0m│\u001b[32m                   \u001b[0m│\u001b[32m                   \u001b[0m│\u001b[32m                   \u001b[0m│\u001b[32m                  \u001b[0m│\u001b[32m                   \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m   Exceeds Thirty\u001b[0m\u001b[36m \u001b[0m│\u001b[32m                   \u001b[0m│\u001b[32m                   \u001b[0m│\u001b[32m                   \u001b[0m│\u001b[32m                   \u001b[0m│\u001b[32m                   \u001b[0m│\u001b[32m                  \u001b[0m│\u001b[32m                   \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36mCharacters Easily\u001b[0m\u001b[36m \u001b[0m│\u001b[32m                   \u001b[0m│\u001b[32m                   \u001b[0m│\u001b[32m                   \u001b[0m│\u001b[32m                   \u001b[0m│\u001b[32m                   \u001b[0m│\u001b[32m                  \u001b[0m│\u001b[32m                   \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m(requests/sec/us…\u001b[0m\u001b[36m \u001b[0m│\u001b[32m                   \u001b[0m│\u001b[32m                   \u001b[0m│\u001b[32m                   \u001b[0m│\u001b[32m                   \u001b[0m│\u001b[32m                   \u001b[0m│\u001b[32m                  \u001b[0m│\u001b[32m                   \u001b[0m│\n└───────────────────┴───────────────────┴───────────────────┴───────────────────┴───────────────────┴───────────────────┴──────────────────┴───────────────────┘\n"
+  },
+  {
+   "width": 200,
+   "mode": "ansi",
+   "console": {
+    "force_terminal": true,
+    "width": 200,
+    "_environ": {
+     "TERM": "xterm",
+     "COLUMNS": "200"
+    }
+   },
+   "color_system": "standard",
+   "output": "\n\n\u001b[3m                                                                                      NVIDIA AIPerf | LLM Metrics                                                                                       \u001b[0m\n┏━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━┓\n┃\u001b[1m \u001b[0m\u001b[1m                Metric\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m                   avg\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m                   min\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m                   max\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m                   p99\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m                   p90\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m                   p50\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m                  std\u001b[0m\u001b[1m \u001b[0m┃\n┡━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━┩\n│\u001b[36m \u001b[0m\u001b[36m  Request Latency (ms)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m              2,345.68\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m                812.25\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m             14,021.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m              9,876.54\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m              4,321.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m              2,100.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m             1,234.57\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m首个令牌时间（毫秒级 …\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m              1,234.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m                  1.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m             99,999.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m             98,000.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m             50,000.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m              1,000.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m               777.70\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m                (毫秒)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m                        \u001b[0m│\u001b[32m                        \u001b[0m│\u001b[32m                        \u001b[0m│\u001b[32m                        \u001b[0m│\u001b[32m                        \u001b[0m│\u001b[32m                        \u001b[0m│\u001b[32m                       \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m  Rocket 🚀 Throughput\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m                 12.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m                  1.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m                 20.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m                 19.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m                 18.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m                 12.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m                 2.00\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m                  🚀 🅱\u001b[0m\u001b[36m \u001b[0m│\u001b[32m                        \u001b[0m│\u001b[32m                        \u001b[0m│\u001b[32m                        \u001b[0m│\u001b[32m                        \u001b[0m│\u001b[32m                        \u001b[0m│\u001b[32m                        \u001b[0m│\u001b[32m                       \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m            \u001b[0m\u001b[36m(tok/s 🔥)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m                        \u001b[0m│\u001b[32m                        \u001b[0m│\u001b[32m                        \u001b[0m│\u001b[32m                        \u001b[0m│\u001b[32m                        \u001b[0m│\u001b[32m                        \u001b[0m│\u001b[32m                       \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m   Wide Values (units)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m1,234,000,000,000,000…\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m-987,000,000,000,000.…\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m999,000,000,000,000,0…\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m15,000,000,000,000,00…\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m3,300,000,000,000,000…\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m1,000,000,000,000,000…\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m220,000,000,000,000.…\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m       Tiny Values (s)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m                  0.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m                  0.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m                  0.01\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m                 -0.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m                  0.01\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m                  0.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m                 0.00\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m    A Very Long Header\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m                  5.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m                   \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m                   \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m                   \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m                   \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m                   \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m                  \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m     Name That Exceeds\u001b[0m\u001b[36m \u001b[0m│\u001b[32m                        \u001b[0m│\u001b[32m                        \u001b[0m│\u001b[32m                        \u001b[0m│\u001b[32m                        \u001b[0m│\u001b[32m                        \u001b[0m│\u001b[32m                        \u001b[0m│\u001b[32m                       \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m     Thirty Characters\u001b[0m\u001b[36m \u001b[0m│\u001b[32m                        \u001b[0m│\u001b[32m                        \u001b[0m│\u001b[32m                        \u001b[0m│\u001b[32m                        \u001b[0m│\u001b[32m                        \u001b[0m│\u001b[32m                        \u001b[0m│\u001b[32m                       \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m                Easily\u001b[0m\u001b[36m \u001b[0m│\u001b[32m                        \u001b[0m│\u001b[32m                        \u001b[0m│\u001b[32m                        \u001b[0m│\u001b[32m                        \u001b[0m│\u001b[32m                        \u001b[0m│\u001b[32m                        \u001b[0m│\u001b[32m                       \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m(requests/sec/user/gp…\u001b[0m\u001b[36m \u001b[0m│\u001b[32m                        \u001b[0m│\u001b[32m                        \u001b[0m│\u001b[32m                        \u001b[0m│\u001b[32m                        \u001b[0m│\u001b[32m                        \u001b[0m│\u001b[32m                        \u001b[0m│\u001b[32m                       \u001b[0m│\n└────────────────────────┴────────────────────────┴────────────────────────┴────────────────────────┴────────────────────────┴────────────────────────┴────────────────────────┴───────────────────────┘\n"
+  },
+  {
+   "width": 240,
+   "mode": "ansi",
+   "console": {
+    "force_terminal": true,
+    "width": 240,
+    "_environ": {
+     "TERM": "xterm",
+     "COLUMNS": "240"
+    }
+   },
+   "color_system": "standard",
+   "output": "\n\n\u001b[3m                                                                                                          NVIDIA AIPerf | LLM Metrics                                                                                                           \u001b[0m\n┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━┓\n┃\u001b[1m \u001b[0m\u001b[1m                                         Metric\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m                     avg\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m                    min\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m                       max\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m                      p99\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m                     p90\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m                     p50\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m                   std\u001b[0m\u001b[1m \u001b[0m┃\n┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━┩\n│\u001b[36m \u001b[0m\u001b[36m                           Request Latency (ms)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m                2,345.68\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m                 812.25\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m                 14,021.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m                 9,876.54\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m                4,321.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m                2,100.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m              1,234.57\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m              首个令牌时间（毫秒级测量） (毫秒)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m                1,234.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m                   1.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m                 99,999.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m                98,000.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m               50,000.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m                1,000.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m                777.70\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m                      Rocket 🚀 Throughput 🚀 🅱\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m                   12.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m                   1.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m                     20.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m                    19.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m                   18.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m                   12.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m                  2.00\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m                                     \u001b[0m\u001b[36m(tok/s 🔥)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m                          \u001b[0m│\u001b[32m                         \u001b[0m│\u001b[32m                            \u001b[0m│\u001b[32m                           \u001b[0m│\u001b[32m                          \u001b[0m│\u001b[32m                          \u001b[0m│\u001b[32m                        \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m                            Wide Values (units)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m1,234,000,000,000,000.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m-987,000,000,000,000.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m999,000,000,000,000,000.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m15,000,000,000,000,000.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m3,300,000,000,000,000.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m1,000,000,000,000,000.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m220,000,000,000,000.00\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m                                Tiny Values (s)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m                    0.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m                   0.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m                      0.01\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m                    -0.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m                    0.01\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m                    0.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m                  0.00\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m    A Very Long Header Name That Exceeds Thirty\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m                    5.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m                    \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m                       \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m                      \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m                     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m                     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m                   \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m                              Characters Easily\u001b[0m\u001b[36m \u001b[0m│\u001b[32m                          \u001b[0m│\u001b[32m                         \u001b[0m│\u001b[32m                            \u001b[0m│\u001b[32m                           \u001b[0m│\u001b[32m                          \u001b[0m│\u001b[32m                          \u001b[0m│\u001b[32m                        \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m                        (requests/sec/user/gpu)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m                          \u001b[0m│\u001b[32m                         \u001b[0m│\u001b[32m                            \u001b[0m│\u001b[32m                           \u001b[0m│\u001b[32m                          \u001b[0m│\u001b[32m                          \u001b[0m│\u001b[32m                        \u001b[0m│\n└─────────────────────────────────────────────────┴──────────────────────────┴─────────────────────────┴────────────────────────────┴───────────────────────────┴──────────────────────────┴──────────────────────────┴────────────────────────┘\n"
+  },
+  {
+   "width": 80,
+   "mode": "ansi",
+   "console": {
+    "force_terminal": true,
+    "width": 80,
+    "_environ": {
+     "TERM": "xterm",
+     "COLUMNS": "80"
+    }
+   },
+   "color_system": "standard",
+   "output": "\n\n\u001b[3m                          NVIDIA AIPerf | LLM Metrics                           \u001b[0m\n┏━━━━━━━━━┳━━━━━━━━━┳━━━━━━━━━┳━━━━━━━━━┳━━━━━━━━━┳━━━━━━━━━┳━━━━━━━━┳━━━━━━━━━┓\n┃\u001b[1m \u001b[0m\u001b[1m Metric\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m    avg\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m    min\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m    max\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m    p99\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m    p90\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m   p50\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m    std\u001b[0m\u001b[1m \u001b[0m┃\n┡━━━━━━━━━╇━━━━━━━━━╇━━━━━━━━━╇━━━━━━━━━╇━━━━━━━━━╇━━━━━━━━━╇━━━━━━━━╇━━━━━━━━━┩\n│\u001b[36m \u001b[0m\u001b[36mRequest\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m2,345.…\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m 812.25\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m14,021…\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m9,876.…\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m4,321.…\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m2,100…\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m1,234.…\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36mLatency\u001b[0m\u001b[36m \u001b[0m│\u001b[32m         \u001b[0m│\u001b[32m         \u001b[0m│\u001b[32m         \u001b[0m│\u001b[32m         \u001b[0m│\u001b[32m         \u001b[0m│\u001b[32m        \u001b[0m│\u001b[32m         \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m   (ms)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m         \u001b[0m│\u001b[32m         \u001b[0m│\u001b[32m         \u001b[0m│\u001b[32m         \u001b[0m│\u001b[32m         \u001b[0m│\u001b[32m        \u001b[0m│\u001b[32m         \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m首个令…\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m1,234.…\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   1.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m99,999…\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m98,000…\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m50,000…\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m1,000…\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m 777.70\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m (毫秒)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m         \u001b[0m│\u001b[32m         \u001b[0m│\u001b[32m         \u001b[0m│\u001b[32m         \u001b[0m│\u001b[32m         \u001b[0m│\u001b[32m        \u001b[0m│\u001b[32m         \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m Rocket\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  12.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   1.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  20.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  19.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  18.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m 12.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   2.00\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m     🚀\u001b[0m\u001b[36m \u001b[0m│\u001b[32m         \u001b[0m│\u001b[32m         \u001b[0m│\u001b[32m         \u001b[0m│\u001b[32m         \u001b[0m│\u001b[32m         \u001b[0m│\u001b[32m        \u001b[0m│\u001b[32m         \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36mThroug…\u001b[0m\u001b[36m \u001b[0m│\u001b[32m         \u001b[0m│\u001b[32m         \u001b[0m│\u001b[32m         \u001b[0m│\u001b[32m         \u001b[0m│\u001b[32m         \u001b[0m│\u001b[32m        \u001b[0m│\u001b[32m         \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m   🚀 🅱\u001b[0m\u001b[36m \u001b[0m│\u001b[32m         \u001b[0m│\u001b[32m         \u001b[0m│\u001b[32m         \u001b[0m│\u001b[32m         \u001b[0m│\u001b[32m         \u001b[0m│\u001b[32m        \u001b[0m│\u001b[32m         \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m \u001b[0m\u001b[36m(tok/s\u001b[0m\u001b[36m \u001b[0m│\u001b[32m         \u001b[0m│\u001b[32m         \u001b[0m│\u001b[32m         \u001b[0m│\u001b[32m         \u001b[0m│\u001b[32m         \u001b[0m│\u001b[32m        \u001b[0m│\u001b[32m         \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m    \u001b[0m\u001b[36m🔥)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m         \u001b[0m│\u001b[32m         \u001b[0m│\u001b[32m         \u001b[0m│\u001b[32m         \u001b[0m│\u001b[32m         \u001b[0m│\u001b[32m        \u001b[0m│\u001b[32m         \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m   Wide\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m1,234,…\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m-987,0…\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m999,00…\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m15,000…\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m3,300,…\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m1,000…\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m220,00…\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m Values\u001b[0m\u001b[36m \u001b[0m│\u001b[32m         \u001b[0m│\u001b[32m         \u001b[0m│\u001b[32m         \u001b[0m│\u001b[32m         \u001b[0m│\u001b[32m         \u001b[0m│\u001b[32m        \u001b[0m│\u001b[32m         \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m(units)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m         \u001b[0m│\u001b[32m         \u001b[0m│\u001b[32m         \u001b[0m│\u001b[32m         \u001b[0m│\u001b[32m         \u001b[0m│\u001b[32m        \u001b[0m│\u001b[32m         \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m   Tiny\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   0.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   0.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   0.01\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  -0.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   0.01\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  0.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   0.00\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m Values\u001b[0m\u001b[36m \u001b[0m│\u001b[32m         \u001b[0m│\u001b[32m         \u001b[0m│\u001b[32m         \u001b[0m│\u001b[32m         \u001b[0m│\u001b[32m         \u001b[0m│\u001b[32m        \u001b[0m│\u001b[32m         \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m    (s)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m         \u001b[0m│\u001b[32m         \u001b[0m│\u001b[32m         \u001b[0m│\u001b[32m         \u001b[0m│\u001b[32m         \u001b[0m│\u001b[32m        \u001b[0m│\u001b[32m         \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m A Very\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   5.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m   Long\u001b[0m\u001b[36m \u001b[0m│\u001b[32m         \u001b[0m│\u001b[32m         \u001b[0m│\u001b[32m         \u001b[0m│\u001b[32m         \u001b[0m│\u001b[32m         \u001b[0m│\u001b[32m        \u001b[0m│\u001b[32m         \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m Header\u001b[0m\u001b[36m \u001b[0m│\u001b[32m         \u001b[0m│\u001b[32m         \u001b[0m│\u001b[32m         \u001b[0m│\u001b[32m         \u001b[0m│\u001b[32m         \u001b[0m│\u001b[32m        \u001b[0m│\u001b[32m         \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m   Name\u001b[0m\u001b[36m \u001b[0m│\u001b[32m         \u001b[0m│\u001b[32m         \u001b[0m│\u001b[32m         \u001b[0m│\u001b[32m         \u001b[0m│\u001b[32m         \u001b[0m│\u001b[32m        \u001b[0m│\u001b[32m         \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m   That\u001b[0m\u001b[36m \u001b[0m│\u001b[32m         \u001b[0m│\u001b[32m         \u001b[0m│\u001b[32m         \u001b[0m│\u001b[32m         \u001b[0m│\u001b[32m         \u001b[0m│\u001b[32m        \u001b[0m│\u001b[32m         \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36mExceeds\u001b[0m\u001b[36m \u001b[0m│\u001b[32m         \u001b[0m│\u001b[32m         \u001b[0m│\u001b[32m         \u001b[0m│\u001b[32m         \u001b[0m│\u001b[32m         \u001b[0m│\u001b[32m        \u001b[0m│\u001b[32m         \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m Thirty\u001b[0m\u001b[36m \u001b[0m│\u001b[32m         \u001b[0m│\u001b[32m         \u001b[0m│\u001b[32m         \u001b[0m│\u001b[32m         \u001b[0m│\u001b[32m         \u001b[0m│\u001b[32m        \u001b[0m│\u001b[32m         \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36mCharac…\u001b[0m\u001b[36m \u001b[0m│\u001b[32m         \u001b[0m│\u001b[32m         \u001b[0m│\u001b[32m         \u001b[0m│\u001b[32m         \u001b[0m│\u001b[32m         \u001b[0m│\u001b[32m        \u001b[0m│\u001b[32m         \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m Easily\u001b[0m\u001b[36m \u001b[0m│\u001b[32m         \u001b[0m│\u001b[32m         \u001b[0m│\u001b[32m         \u001b[0m│\u001b[32m         \u001b[0m│\u001b[32m         \u001b[0m│\u001b[32m        \u001b[0m│\u001b[32m         \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m(reque…\u001b[0m\u001b[36m \u001b[0m│\u001b[32m         \u001b[0m│\u001b[32m         \u001b[0m│\u001b[32m         \u001b[0m│\u001b[32m         \u001b[0m│\u001b[32m         \u001b[0m│\u001b[32m        \u001b[0m│\u001b[32m         \u001b[0m│\n└─────────┴─────────┴─────────┴─────────┴─────────┴─────────┴────────┴─────────┘\n"
+  },
+  {
+   "width": 300,
+   "mode": "ansi",
+   "console": {
+    "force_terminal": true,
+    "width": 300,
+    "_environ": {
+     "TERM": "xterm",
+     "COLUMNS": "300"
+    }
+   },
+   "color_system": "standard",
+   "output": "\n\n\u001b[3m                                                                                                                 NVIDIA AIPerf | LLM Metrics                                                                                                                  \u001b[0m\n┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━┓\n┃\u001b[1m \u001b[0m\u001b[1m                                                       Metric\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m                     avg\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m                    min\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m                       max\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m                      p99\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m                     p90\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m                     p50\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m                   std\u001b[0m\u001b[1m \u001b[0m┃\n┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━┩\n│\u001b[36m \u001b[0m\u001b[36m                                         Request Latency (ms)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m                2,345.68\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m                 812.25\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m                 14,021.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m                 9,876.54\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m                4,321.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m                2,100.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m              1,234.57\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m                            首个令牌时间（毫秒级测量） (毫秒)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m                1,234.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m                   1.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m                 99,999.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m                98,000.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m               50,000.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m                1,000.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m                777.70\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m                                    Rocket 🚀 Throughput 🚀 🅱\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m                   12.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m                   1.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m                     20.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m                    19.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m                   18.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m                   12.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m                  2.00\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m                                                   \u001b[0m\u001b[36m(tok/s 🔥)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m                          \u001b[0m│\u001b[32m                         \u001b[0m│\u001b[32m                            \u001b[0m│\u001b[32m                           \u001b[0m│\u001b[32m                          \u001b[0m│\u001b[32m                          \u001b[0m│\u001b[32m                        \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m                                          Wide Values (units)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m1,234,000,000,000,000.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m-987,000,000,000,000.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m999,000,000,000,000,000.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m15,000,000,000,000,000.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m3,300,000,000,000,000.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m1,000,000,000,000,000.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m220,000,000,000,000.00\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m                                              Tiny Values (s)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m                    0.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m                   0.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m                      0.01\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m                    -0.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m                    0.01\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m                    0.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m                  0.00\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36mA Very Long Header Name That Exceeds Thirty Characters Easily\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m                    5.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m                    \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m                       \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m                      \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m                     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m                     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m                   \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m                                      (requests/sec/user/gpu)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m                          \u001b[0m│\u001b[32m                         \u001b[0m│\u001b[32m                            \u001b[0m│\u001b[32m                           \u001b[0m│\u001b[32m                          \u001b[0m│\u001b[32m                          \u001b[0m│\u001b[32m                        \u001b[0m│\n└───────────────────────────────────────────────────────────────┴──────────────────────────┴─────────────────────────┴────────────────────────────┴───────────────────────────┴──────────────────────────┴──────────────────────────┴────────────────────────┘\n"
+  },
+  {
+   "width": 100,
+   "mode": "plain",
+   "console": {
+    "record": true,
+    "force_terminal": true,
+    "width": 100,
+    "_environ": {
+     "TERM": "xterm",
+     "COLUMNS": "100"
+    }
+   },
+   "color_system": "standard",
+   "output": "\n\n                                    NVIDIA AIPerf | LLM Metrics                                     \n┏━━━━━━━━━━━┳━━━━━━━━━━━┳━━━━━━━━━━━━┳━━━━━━━━━━━┳━━━━━━━━━━━━┳━━━━━━━━━━━┳━━━━━━━━━━━━┳━━━━━━━━━━━┓\n┃    Metric ┃       avg ┃        min ┃       max ┃        p99 ┃       p90 ┃        p50 ┃       std ┃\n┡━━━━━━━━━━━╇━━━━━━━━━━━╇━━━━━━━━━━━━╇━━━━━━━━━━━╇━━━━━━━━━━━━╇━━━━━━━━━━━╇━━━━━━━━━━━━╇━━━━━━━━━━━┩\n│   Request │  2,345.68 │     812.25 │ 14,021.50 │   9,876.54 │  4,321.00 │   2,100.50 │  1,234.57 │\n│   Latency │           │            │           │            │           │            │           │\n│      (ms) │           │            │           │            │           │            │           │\n│ 首个令牌… │  1,234.50 │       1.00 │ 99,999.00 │  98,000.00 │ 50,000.00 │   1,000.00 │    777.70 │\n│    (毫秒) │           │            │           │            │           │            │           │\n│ Rocket 🚀 │     12.00 │       1.00 │     20.00 │      19.00 │     18.00 │      12.00 │      2.00 │\n│ Throughp… │           │            │           │            │           │            │           │\n│      🚀 🅱 │           │            │           │            │           │            │           │\n│    (tok/s │           │            │           │            │           │            │           │\n│       🔥) │           │            │           │            │           │            │           │\n│      Wide │ 1,234,00… │ -987,000,… │ 999,000,… │ 15,000,00… │ 3,300,00… │ 1,000,000… │ 220,000,… │\n│    Values │           │            │           │            │           │            │           │\n│   (units) │           │            │           │            │           │            │           │\n│      Tiny │      0.00 │       0.00 │      0.01 │      -0.00 │      0.01 │       0.00 │      0.00 │\n│    Values │           │            │           │            │           │            │           │\n│       (s) │           │            │           │            │           │            │           │\n│    A Very │      5.00 │        N/A │       N/A │        N/A │       N/A │        N/A │       N/A │\n│      Long │           │            │           │            │           │            │           │\n│    Header │           │            │           │            │           │            │           │\n│ Name That │           │            │           │            │           │            │           │\n│   Exceeds │           │            │           │            │           │            │           │\n│    Thirty │           │            │           │            │           │            │           │\n│ Characte… │           │            │           │            │           │            │           │\n│    Easily │           │            │           │            │           │            │           │\n│ (request… │           │            │           │            │           │            │           │\n└───────────┴───────────┴────────────┴───────────┴────────────┴───────────┴────────────┴───────────┘\n"
+  },
+  {
+   "width": 120,
+   "mode": "plain",
+   "console": {
+    "record": true,
+    "force_terminal": true,
+    "width": 120,
+    "_environ": {
+     "TERM": "xterm",
+     "COLUMNS": "120"
+    }
+   },
+   "color_system": "standard",
+   "output": "\n\n                                              NVIDIA AIPerf | LLM Metrics                                               \n┏━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━┳━━━━━━━━━━━━━┓\n┃       Metric ┃          avg ┃          min ┃          max ┃          p99 ┃          p90 ┃          p50 ┃         std ┃\n┡━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━╇━━━━━━━━━━━━━┩\n│      Request │     2,345.68 │       812.25 │    14,021.50 │     9,876.54 │     4,321.00 │     2,100.50 │    1,234.57 │\n│ Latency (ms) │              │              │              │              │              │              │             │\n│ 首个令牌时 … │     1,234.50 │         1.00 │    99,999.00 │    98,000.00 │    50,000.00 │     1,000.00 │      777.70 │\n│       (毫秒) │              │              │              │              │              │              │             │\n│    Rocket 🚀 │        12.00 │         1.00 │        20.00 │        19.00 │        18.00 │        12.00 │        2.00 │\n│   Throughput │              │              │              │              │              │              │             │\n│         🚀 🅱 │              │              │              │              │              │              │             │\n│   (tok/s 🔥) │              │              │              │              │              │              │             │\n│  Wide Values │ 1,234,000,0… │ -987,000,00… │ 999,000,000… │ 15,000,000,… │ 3,300,000,0… │ 1,000,000,0… │ 220,000,00… │\n│      (units) │              │              │              │              │              │              │             │\n│  Tiny Values │         0.00 │         0.00 │         0.01 │        -0.00 │         0.01 │         0.00 │        0.00 │\n│          (s) │              │              │              │              │              │              │             │\n│  A Very Long │         5.00 │          N/A │          N/A │          N/A │          N/A │          N/A │         N/A │\n│  Header Name │              │              │              │              │              │              │             │\n│ That Exceeds │              │              │              │              │              │              │             │\n│       Thirty │              │              │              │              │              │              │             │\n│   Characters │              │              │              │              │              │              │             │\n│       Easily │              │              │              │              │              │              │             │\n│ (requests/s… │              │              │              │              │              │              │             │\n└──────────────┴──────────────┴──────────────┴──────────────┴──────────────┴──────────────┴──────────────┴─────────────┘\n"
+  },
+  {
+   "width": 160,
+   "mode": "plain",
+   "console": {
+    "record": true,
+    "force_terminal": true,
+    "width": 160,
+    "_environ": {
+     "TERM": "xterm",
+     "COLUMNS": "160"
+    }
+   },
+   "color_system": "standard",
+   "output": "\n\n                                                                  NVIDIA AIPerf | LLM Metrics                                                                   \n┏━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━┓\n┃            Metric ┃               avg ┃               min ┃               max ┃               p99 ┃               p90 ┃              p50 ┃               std ┃\n┡━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━┩\n│   Request Latency │          2,345.68 │            812.25 │         14,021.50 │          9,876.54 │          4,321.00 │         2,100.50 │          1,234.57 │\n│              (ms) │                   │                   │                   │                   │                   │                  │                   │\n│ 首个令牌时间（毫… │          1,234.50 │              1.00 │         99,999.00 │         98,000.00 │         50,000.00 │         1,000.00 │            777.70 │\n│            (毫秒) │                   │                   │                   │                   │                   │                  │                   │\n│         Rocket 🚀 │             12.00 │              1.00 │             20.00 │             19.00 │             18.00 │            12.00 │              2.00 │\n│   Throughput 🚀 🅱 │                   │                   │                   │                   │                   │                  │                   │\n│        (tok/s 🔥) │                   │                   │                   │                   │                   │                  │                   │\n│       Wide Values │ 1,234,000,000,00… │ -987,000,000,000… │ 999,000,000,000,… │ 15,000,000,000,0… │ 3,300,000,000,00… │ 1,000,000,000,0… │ 220,000,000,000,… │\n│           (units) │                   │                   │                   │                   │                   │                  │                   │\n│   Tiny Values (s) │              0.00 │              0.00 │              0.01 │             -0.00 │              0.01 │             0.00 │              0.00 │\n│       A Very Long │              5.00 │               N/A │               N/A │               N/A │               N/A │              N/A │               N/A │\n│  Header Name That │                   │                   │                   │                   │                   │                  │                   │\n│    Exceeds Thirty │                   │                   │                   │                   │                   │                  │                   │\n│ Characters Easily │                   │                   │                   │                   │                   │                  │                   │\n│ (requests/sec/us… │                   │                   │                   │                   │                   │                  │                   │\n└───────────────────┴───────────────────┴───────────────────┴───────────────────┴───────────────────┴───────────────────┴──────────────────┴───────────────────┘\n"
+  },
+  {
+   "width": 200,
+   "mode": "plain",
+   "console": {
+    "record": true,
+    "force_terminal": true,
+    "width": 200,
+    "_environ": {
+     "TERM": "xterm",
+     "COLUMNS": "200"
+    }
+   },
+   "color_system": "standard",
+   "output": "\n\n                                                                                      NVIDIA AIPerf | LLM Metrics                                                                                       \n┏━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━┓\n┃                 Metric ┃                    avg ┃                    min ┃                    max ┃                    p99 ┃                    p90 ┃                    p50 ┃                   std ┃\n┡━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━┩\n│   Request Latency (ms) │               2,345.68 │                 812.25 │              14,021.50 │               9,876.54 │               4,321.00 │               2,100.50 │              1,234.57 │\n│ 首个令牌时间（毫秒级 … │               1,234.50 │                   1.00 │              99,999.00 │              98,000.00 │              50,000.00 │               1,000.00 │                777.70 │\n│                 (毫秒) │                        │                        │                        │                        │                        │                        │                       │\n│   Rocket 🚀 Throughput │                  12.00 │                   1.00 │                  20.00 │                  19.00 │                  18.00 │                  12.00 │                  2.00 │\n│                   🚀 🅱 │                        │                        │                        │                        │                        │                        │                       │\n│             (tok/s 🔥) │                        │                        │                        │                        │                        │                        │                       │\n│    Wide Values (units) │ 1,234,000,000,000,000… │ -987,000,000,000,000.… │ 999,000,000,000,000,0… │ 15,000,000,000,000,00… │ 3,300,000,000,000,000… │ 1,000,000,000,000,000… │ 220,000,000,000,000.… │\n│        Tiny Values (s) │                   0.00 │                   0.00 │                   0.01 │                  -0.00 │                   0.01 │                   0.00 │                  0.00 │\n│     A Very Long Header │                   5.00 │                    N/A │                    N/A │                    N/A │                    N/A │                    N/A │                   N/A │\n│      Name That Exceeds │                        │                        │                        │                        │                        │                        │                       │\n│      Thirty Characters │                        │                        │                        │                        │                        │                        │                       │\n│                 Easily │                        │                        │                        │                        │                        │                        │                       │\n│ (requests/sec/user/gp… │                        │                        │                        │                        │                        │                        │                       │\n└────────────────────────┴────────────────────────┴────────────────────────┴────────────────────────┴────────────────────────┴────────────────────────┴────────────────────────┴───────────────────────┘\n"
+  },
+  {
+   "width": 240,
+   "mode": "plain",
+   "console": {
+    "record": true,
+    "force_terminal": true,
+    "width": 240,
+    "_environ": {
+     "TERM": "xterm",
+     "COLUMNS": "240"
+    }
+   },
+   "color_system": "standard",
+   "output": "\n\n                                                                                                          NVIDIA AIPerf | LLM Metrics                                                                                                           \n┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━┓\n┃                                          Metric ┃                      avg ┃                     min ┃                        max ┃                       p99 ┃                      p90 ┃                      p50 ┃                    std ┃\n┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━┩\n│                            Request Latency (ms) │                 2,345.68 │                  812.25 │                  14,021.50 │                  9,876.54 │                 4,321.00 │                 2,100.50 │               1,234.57 │\n│               首个令牌时间（毫秒级测量） (毫秒) │                 1,234.50 │                    1.00 │                  99,999.00 │                 98,000.00 │                50,000.00 │                 1,000.00 │                 777.70 │\n│                       Rocket 🚀 Throughput 🚀 🅱 │                    12.00 │                    1.00 │                      20.00 │                     19.00 │                    18.00 │                    12.00 │                   2.00 │\n│                                      (tok/s 🔥) │                          │                         │                            │                           │                          │                          │                        │\n│                             Wide Values (units) │ 1,234,000,000,000,000.00 │ -987,000,000,000,000.00 │ 999,000,000,000,000,000.00 │ 15,000,000,000,000,000.00 │ 3,300,000,000,000,000.00 │ 1,000,000,000,000,000.00 │ 220,000,000,000,000.00 │\n│                                 Tiny Values (s) │                     0.00 │                    0.00 │                       0.01 │                     -0.00 │                     0.01 │                     0.00 │                   0.00 │\n│     A Very Long Header Name That Exceeds Thirty │                     5.00 │                     N/A │                        N/A │                       N/A │                      N/A │                      N/A │                    N/A │\n│                               Characters Easily │                          │                         │                            │                           │                          │                          │                        │\n│                         (requests/sec/user/gpu) │                          │                         │                            │                           │                          │                          │                        │\n└─────────────────────────────────────────────────┴──────────────────────────┴─────────────────────────┴────────────────────────────┴───────────────────────────┴──────────────────────────┴──────────────────────────┴────────────────────────┘\n"
+  },
+  {
+   "width": 80,
+   "mode": "plain",
+   "console": {
+    "record": true,
+    "force_terminal": true,
+    "width": 80,
+    "_environ": {
+     "TERM": "xterm",
+     "COLUMNS": "80"
+    }
+   },
+   "color_system": "standard",
+   "output": "\n\n                          NVIDIA AIPerf | LLM Metrics                           \n┏━━━━━━━━━┳━━━━━━━━━┳━━━━━━━━━┳━━━━━━━━━┳━━━━━━━━━┳━━━━━━━━━┳━━━━━━━━┳━━━━━━━━━┓\n┃  Metric ┃     avg ┃     min ┃     max ┃     p99 ┃     p90 ┃    p50 ┃     std ┃\n┡━━━━━━━━━╇━━━━━━━━━╇━━━━━━━━━╇━━━━━━━━━╇━━━━━━━━━╇━━━━━━━━━╇━━━━━━━━╇━━━━━━━━━┩\n│ Request │ 2,345.… │  812.25 │ 14,021… │ 9,876.… │ 4,321.… │ 2,100… │ 1,234.… │\n│ Latency │         │         │         │         │         │        │         │\n│    (ms) │         │         │         │         │         │        │         │\n│ 首个令… │ 1,234.… │    1.00 │ 99,999… │ 98,000… │ 50,000… │ 1,000… │  777.70 │\n│  (毫秒) │         │         │         │         │         │        │         │\n│  Rocket │   12.00 │    1.00 │   20.00 │   19.00 │   18.00 │  12.00 │    2.00 │\n│      🚀 │         │         │         │         │         │        │         │\n│ Throug… │         │         │         │         │         │        │         │\n│    🚀 🅱 │         │         │         │         │         │        │         │\n│  (tok/s │         │         │         │         │         │        │         │\n│     🔥) │         │         │         │         │         │        │         │\n│    Wide │ 1,234,… │ -987,0… │ 999,00… │ 15,000… │ 3,300,… │ 1,000… │ 220,00… │\n│  Values │         │         │         │         │         │        │         │\n│ (units) │         │         │         │         │         │        │         │\n│    Tiny │    0.00 │    0.00 │    0.01 │   -0.00 │    0.01 │   0.00 │    0.00 │\n│  Values │         │         │         │         │         │        │         │\n│     (s) │         │         │         │         │         │        │         │\n│  A Very │    5.00 │     N/A │     N/A │     N/A │     N/A │    N/A │     N/A │\n│    Long │         │         │         │         │         │        │         │\n│  Header │         │         │         │         │         │        │         │\n│    Name │         │         │         │         │         │        │         │\n│    That │         │         │         │         │         │        │         │\n│ Exceeds │         │         │         │         │         │        │         │\n│  Thirty │         │         │         │         │         │        │         │\n│ Charac… │         │         │         │         │         │        │         │\n│  Easily │         │         │         │         │         │        │         │\n│ (reque… │         │         │         │         │         │        │         │\n└─────────┴─────────┴─────────┴─────────┴─────────┴─────────┴────────┴─────────┘\n"
+  },
+  {
+   "width": 300,
+   "mode": "plain",
+   "console": {
+    "record": true,
+    "force_terminal": true,
+    "width": 300,
+    "_environ": {
+     "TERM": "xterm",
+     "COLUMNS": "300"
+    }
+   },
+   "color_system": "standard",
+   "output": "\n\n                                                                                                                 NVIDIA AIPerf | LLM Metrics                                                                                                                  \n┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━┓\n┃                                                        Metric ┃                      avg ┃                     min ┃                        max ┃                       p99 ┃                      p90 ┃                      p50 ┃                    std ┃\n┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━┩\n│                                          Request Latency (ms) │                 2,345.68 │                  812.25 │                  14,021.50 │                  9,876.54 │                 4,321.00 │                 2,100.50 │               1,234.57 │\n│                             首个令牌时间（毫秒级测量） (毫秒) │                 1,234.50 │                    1.00 │                  99,999.00 │                 98,000.00 │                50,000.00 │                 1,000.00 │                 777.70 │\n│                                     Rocket 🚀 Throughput 🚀 🅱 │                    12.00 │                    1.00 │                      20.00 │                     19.00 │                    18.00 │                    12.00 │                   2.00 │\n│                                                    (tok/s 🔥) │                          │                         │                            │                           │                          │                          │                        │\n│                                           Wide Values (units) │ 1,234,000,000,000,000.00 │ -987,000,000,000,000.00 │ 999,000,000,000,000,000.00 │ 15,000,000,000,000,000.00 │ 3,300,000,000,000,000.00 │ 1,000,000,000,000,000.00 │ 220,000,000,000,000.00 │\n│                                               Tiny Values (s) │                     0.00 │                    0.00 │                       0.01 │                     -0.00 │                     0.01 │                     0.00 │                   0.00 │\n│ A Very Long Header Name That Exceeds Thirty Characters Easily │                     5.00 │                     N/A │                        N/A │                       N/A │                      N/A │                      N/A │                    N/A │\n│                                       (requests/sec/user/gpu) │                          │                         │                            │                           │                          │                          │                        │\n└───────────────────────────────────────────────────────────────┴──────────────────────────┴─────────────────────────┴────────────────────────────┴───────────────────────────┴──────────────────────────┴──────────────────────────┴────────────────────────┘\n"
+  }
+ ]
+}

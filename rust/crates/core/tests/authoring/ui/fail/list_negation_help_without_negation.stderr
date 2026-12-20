@@ -1,0 +1,5 @@
+error: cli `negation_help` requires a `negation`
+ --> tests/authoring/ui/fail/list_negation_help_without_negation.rs:9:66
+  |
+9 |     #[option(cli(long = "cache", shape = switch, negation_help = "No cache", help = "Cache"))]
+  |                                                                  ^^^^^^^^^^

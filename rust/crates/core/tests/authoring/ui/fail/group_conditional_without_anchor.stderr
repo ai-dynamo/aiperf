@@ -1,0 +1,5 @@
+error: the `conditional_nonempty` policy is defined relative to the group anchor; declare `anchor = <field>`
+  --> tests/authoring/ui/fail/group_conditional_without_anchor.rs:15:13
+   |
+15 |             name,
+   |             ^^^^

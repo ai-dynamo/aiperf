@@ -1,0 +1,196 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+
+# Native Kubernetes suite (rust/tests/kubernetes) on a Kind cluster built from the
+# native operator and mock-server images.
+# Manual dispatch only: the suite needs a dedicated Kind cluster for hours.
+
+name: Rust Kubernetes Audit Tests
+
+on:
+  workflow_dispatch:
+    inputs:
+      pytest_args:
+        description: "Extra pytest arguments, such as -k test_operator_index_matches_disk"
+        type: string
+        default: ""
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref == 'refs/heads/main' && github.run_id || github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+permissions:
+  contents: read
+
+jobs:
+  kubernetes-audit-tests:
+    name: Rust Kubernetes Audit Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 420
+    env:
+      K8S_TEST_CLUSTER: aiperf-audit-${{ github.run_id }}-${{ github.run_attempt }}
+      KUBECONFIG: /tmp/aiperf-audit-kubeconfig-${{ github.run_id }}-${{ github.run_attempt }}
+
+    defaults:
+      run:
+        working-directory: rust
+    steps:
+      - name: Free disk space
+        working-directory: .
+        shell: bash
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL 2>/dev/null || true
+          sudo apt-get -y clean
+          docker system prune -af || true
+          df -h
+
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Create isolated kubeconfig
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$(dirname "${KUBECONFIG}")"
+          touch "${KUBECONFIG}"
+          chmod 600 "${KUBECONFIG}"
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Set up uv with cache
+        uses: ./.github/actions/setup-aiperf-tools
+        with:
+          native-build: 'false'
+
+      - name: Install kubectl
+        uses: azure/setup-kubectl@v4
+
+      - name: Install Helm
+        uses: azure/setup-helm@v4
+
+      - name: Install Kind
+        uses: helm/kind-action@v1
+        with:
+          install_only: true
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build AIPerf wheel artifact
+        uses: docker/build-push-action@v6
+        with:
+          context: rust
+          file: rust/Dockerfile
+          target: wheel-artifact
+          platforms: linux/amd64
+          outputs: type=local,dest=./rust/wheel-raw
+          cache-from: type=gha,scope=aiperf-kubernetes
+          cache-to: type=gha,scope=aiperf-kubernetes,mode=max,ignore-error=true
+        timeout-minutes: 120
+
+      - name: Install dependencies
+        run: make ci-install-wheel PYTHON_VERSION=3.12
+        timeout-minutes: 75
+
+      - name: Report pre-test disk and tool versions
+        shell: bash
+        run: |
+          df -h
+          docker version
+          kind version
+          kubectl version --client
+          helm version
+
+      - name: Build AIPerf image
+        uses: docker/build-push-action@v6
+        with:
+          context: rust
+          file: rust/Dockerfile
+          target: runtime
+          build-args: ENABLE_FFMPEG=0
+          platforms: linux/amd64
+          load: true
+          tags: aiperf:local
+          cache-from: type=gha,scope=aiperf-kubernetes
+          cache-to: type=gha,scope=aiperf-kubernetes,mode=max,ignore-error=true
+        timeout-minutes: 120
+
+      - name: Build mock server image
+        uses: docker/build-push-action@v6
+        with:
+          context: rust
+          file: rust/dev/deploy/Dockerfile.mock-server
+          target: runtime
+          platforms: linux/amd64
+          load: true
+          tags: aiperf-mock-server:latest
+          cache-from: type=gha,scope=aiperf-mock-server-kubernetes
+          cache-to: type=gha,scope=aiperf-mock-server-kubernetes,mode=max,ignore-error=true
+        timeout-minutes: 40
+
+      - name: Run Kubernetes audit tests
+        id: pytest
+        shell: bash
+        env:
+          PYTEST_ARGS: ${{ inputs.pytest_args }}
+        run: make kubernetes-audit-tests-ci args="--k8s-skip-build ${PYTEST_ARGS}"
+        timeout-minutes: 165
+
+      - name: Collect cluster diagnostics on failure
+        if: failure()
+        shell: bash
+        run: |
+          mkdir -p k8s-audit-logs
+          kind export logs k8s-audit-logs/kind --name "${K8S_TEST_CLUSTER}" || true
+          kubectl get all -A > k8s-audit-logs/all-resources.txt 2>&1 || true
+          kubectl get events -A --sort-by=.lastTimestamp > k8s-audit-logs/events.txt 2>&1 || true
+          kubectl describe nodes > k8s-audit-logs/describe-nodes.txt 2>&1 || true
+          kubectl describe pods -A > k8s-audit-logs/describe-pods.txt 2>&1 || true
+          kubectl get aiperfjobs -A -o yaml > k8s-audit-logs/aiperfjobs.yaml 2>&1 || true
+          kubectl get aiperfsweeps -A -o yaml > k8s-audit-logs/aiperfsweeps.yaml 2>&1 || true
+          kubectl get jobsets -A -o yaml > k8s-audit-logs/jobsets.yaml 2>&1 || true
+          kubectl get pods -A -o yaml > k8s-audit-logs/pods.yaml 2>&1 || true
+          while read -r namespace pod; do
+            kubectl logs -n "${namespace}" "${pod}" --all-containers --prefix --tail=-1 > "k8s-audit-logs/logs-${namespace}-${pod}.txt" 2>&1 || true
+          done < <(kubectl get pods -A -o jsonpath='{range .items[*]}{.metadata.namespace}{" "}{.metadata.name}{"\n"}{end}' 2>/dev/null)
+          docker ps -a > k8s-audit-logs/docker-ps.txt 2>&1 || true
+          docker images > k8s-audit-logs/docker-images.txt 2>&1 || true
+          df -h > k8s-audit-logs/disk-usage.txt 2>&1 || true
+          free -h > k8s-audit-logs/memory.txt 2>&1 || true
+          dmesg | tail -500 > k8s-audit-logs/dmesg.txt 2>&1 || true
+
+      - name: Upload cluster diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v5
+        with:
+          name: k8s-audit-logs-${{ github.run_id }}-${{ github.run_attempt }}
+          path: rust/k8s-audit-logs/
+          retention-days: 7
+
+      - name: Write job summary
+        if: always()
+        shell: bash
+        run: |
+          {
+            echo "## Kubernetes audit tests"
+            echo ""
+            echo "Result: **${{ steps.pytest.outcome }}**"
+            if [[ "${{ steps.pytest.outcome }}" != "success" ]]; then
+              echo ""
+              echo "Diagnostics artifact: \`k8s-audit-logs-${{ github.run_id }}-${{ github.run_attempt }}\` (7 day retention)"
+            fi
+            echo ""
+            echo "- Runner: \`ubuntu-latest\`"
+            echo "- Python: \`3.12\`"
+            echo "- Cluster: \`${K8S_TEST_CLUSTER}\`"
+            echo "- Command: \`make kubernetes-audit-tests-ci args=--k8s-skip-build\`"
+          } >> "${GITHUB_STEP_SUMMARY}"
+
+      - name: Teardown Kind cluster
+        if: always()
+        shell: bash
+        run: kind delete cluster --name "${K8S_TEST_CLUSTER}" || true

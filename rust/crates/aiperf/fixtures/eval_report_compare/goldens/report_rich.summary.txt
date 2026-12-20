@@ -1,0 +1,52 @@
+╭────────────────────────────────────────────────────────────── aiperf eval ───────────────────────────────────────────────────────────────╮
+│ jobs/example                                                                                                                             │
+│ ✗ incomplete                                                                                                                             │
+│ 9 repetitions · 6 scored · 3 passed · 1 infrastructure-failed                                                                            │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+
+                                Profile bf16 · incomplete                                
+╭─────────────┬───────────────┬────────────────────────┬─────────────┬────────┬─────────╮
+│ Repetitions │ Infra/harness │ Scored-repetition mean │      Pass@1 │ Pass@2 │ Not run │
+├─────────────┼───────────────┼────────────────────────┼─────────────┼────────┼─────────┤
+│           9 │           1/0 │                  0.500 │ 0.500±0.289 │  0.667 │       0 │
+╰─────────────┴───────────────┴────────────────────────┴─────────────┴────────┴─────────╯
+estimator bases: scored-repetition mean n=6 repetitions · Pass@1 n=3 tasks · Pass@2 n=3 tasks
+                                    Task accounting                                    
+ Passed   Eligible   Ineligible   Excluded   Unscored   Infra-failed   Harness-faulted 
+───────────────────────────────────────────────────────────────────────────────────────
+      2          6            1          1          1              1                 0 
+tasks pass when their pass fraction reaches 0.5 · never-run tasks count as infrastructure failures (the report's task rule) · eligibility from eligibility.json
+Rewards  1.000 ×3 ████████████████████ · 0.000 ×3 ████████████████████
+Exceptions  excluded cancelled ×1 · infrastructure_failed container_lost ×1 · unscored verifier_not_applicable ×1
+           Repository breakdown           
+ Repository       Tasks   Passed   Pass@1 
+──────────────────────────────────────────
+ django__django       2        2    0.750 
+ sympy__sympy         1        0    0.000 
+ Task                               Repetitions   Reward   Outcome                                
+──────────────────────────────────────────────────────────────────────────────────────────────────
+ astropy__astropy-7606              ·                  —   ineligible (oracle_failed)             
+ astropy__astropy-8872              !                  —   infrastructure_failed (container_lost) 
+ django__django-15815               ✗✓             0.500                                          
+ django__django-16379               ✓✓             1.000                                          
+ pallets__flask-3001                –                  —   excluded (cancelled)                   
+ scikit-learn__scikit-learn-14710   ?                  —   unscored (verifier_not_applicable)     
+ sympy__sympy-20590                 ✗✗             0.000                                          
+✓ passed · ✗ failed · ~ partial · ! infrastructure · ⚠ harness fault · – excluded · ? unscored/unknown · · not run
+timing and usage: unknown (no usable eval run metrics artifact)
+
+───────────────────────────────────────────────────────────────── Caveats ──────────────────────────────────────────────────────────────────
+⚠ contamination: training-data contamination of the model under test is not ruled out by this tool; treat absolute scores with care
+⚠ relative evidence: scores are relative A/B evidence under the recorded task and agent policy, not leaderboard-comparable results
+⚠ fidelity: verification is fresh_verify (a new container plus git apply --index, stronger isolation than Harbor's default SHARED verifier topology); whole-run/leaderboard comparability is not claimed
+⚠ usage: records preserve absent usage as unknown; trajectory usage counters are known-only/incomplete
+⚠ billing: crash billing is incomplete; unjournaled or unpublished calls may be missing; no dollar cost
+⚠ timing: client plane at run concurrency; co-tenancy unmeasured; no runner-overhead claim
+⚠ environment: phase networks and unenforced requests unrecorded; absence does not establish enforcement
+⚠ verifier Compose cache: observation not recorded; absence does not establish cache eligibility or Harbor equivalence
+⚠ runtime: backend, budget policy and startup profile/identity unrecorded; absence is unknown
+
+──────────────────────────────────────────────────────────────── Artifacts ─────────────────────────────────────────────────────────────────
+report    jobs/example/report.md
+metrics   jobs/example/metrics
+inspect   aiperf eval inspect 'jobs/example' --trial 'PROFILE/TASK/rep-N[/trial-M]'
