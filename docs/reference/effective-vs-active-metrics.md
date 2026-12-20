@@ -112,7 +112,7 @@ effective_latency = end_ns − credit_issued_ns
 
 Compare to the classical `request_latency = end_ns − start_ns`. The difference, `start_ns − credit_issued_ns`, is the time the request spent waiting in AIPerf's credit queue — invisible to the server but real to the user.
 
-This metric is only emitted when at least one record carries a `credit_issued_ns` timestamp. Every AIPerf load mode dispatches requests through the credit issuer, which stamps each credit with `issued_at_ns` — the worker then records it as `credit_issued_ns` — so `effective_latency` is available for closed-loop (`--concurrency`) and open-loop (`--request-rate`, trace replay) runs alike. It is suppressed only when no record in the run carries a `credit_issued_ns` timestamp. Comparing `effective_latency` against `request_latency` tells you how much of perceived latency is queue-induced (load-generator backpressure) versus server-induced (the model itself):
+AIPerf reports `effective_latency` when at least one successful request has both `credit_issued_ns` and `end_ns`. Comparing `effective_latency` against `request_latency` tells you how much of perceived latency is queue-induced (load-generator backpressure) versus server-induced (the model itself):
 
 - If they are essentially equal — as in the worked example above, where both averaged ~2,081 ms — your load is not saturating; queue wait is negligible.
 - If `effective_latency` is materially larger than `request_latency`, you have crossed into a saturating regime. The "real" tail latency users observe is the `effective_latency` distribution, not the server-side one.
@@ -123,7 +123,16 @@ This is AIPerf's answer to the coordinated-omission problem made famous by Gil T
 
 `effective_latency` is drawn from **successful records only**, the same population every other latency metric uses. `RequestRecord.valid` is `not has_error and …`, so a failed request is already absent from `request_latency`, TTFT, ITL and the rest; excluding it here keeps a failure's time-to-error from being averaged into the success distribution at full weight.
 
-The failure-aware view is `adj_effective_latency`, rendered as **Effective Latency (CO-aware) (error-adjusted)**. It applies the same treatment the [`PERCENTILE_INCLUDES_FAILED_REQUESTS`](../metrics-reference.md#metric-flags-reference) flag gives the registry latency metrics: the success-only distribution plus one `+inf` sample per errored record. `avg` and `sum` become `inf` once any request fails, and a percentile becomes `inf` when failed samples occupy its rank (p50 flips at a 50% failure rate, p99 at 1%) — that is the intended reading, not a defect. `std` is undefined over a distribution containing `inf`. Non-finite values are omitted from the JSON export, rendered as empty cells in CSV, and shown as `N/A` on the console, matching `adj_request_latency`. The metric is omitted on a clean run (nothing to inflate) and on a total-failure run (no distribution to inflate).
+AIPerf reports `adj_effective_latency`, shown as **Effective Latency (CO-aware) (error-adjusted)**, only when it has at least one successful latency sample and at least one failed request with `credit_issued_ns`. Requests without `credit_issued_ns` contribute to neither group. For example, if every failure lacks that timestamp, AIPerf omits the adjusted metric even on a run with mixed outcomes.
+
+As with metrics that carry the [`PERCENTILE_INCLUDES_FAILED_REQUESTS`](../metrics-reference.md#metric-flags-reference) flag, each qualifying error adds one `+inf` sample after the sorted successful latencies.
+
+The Python implementation selects the sample nearest to zero-based index `(n - 1) * p / 100` for percentile `p` across `n` samples, rounding ties to the even index. The percentile is infinite if that index lands on a failed request.
+
+- With 100 samples, p99 selects index 98. One failure leaves p99 finite. Two failures make it infinite.
+- With 50% failures, p50 can be finite or infinite. For 100 samples, index 49.5 rounds to 50, the first failure. For 102 samples, index 50.5 rounds to 50, the last success.
+
+In the adjusted metric, `avg` and `sum` are infinite and `std` is undefined. For an infinite statistic, the Python JSON exporter keeps the field and writes `null`, while the CSV exporter and console display `inf`. The console shows `N/A` for `std`. For example, with two failures in 100 samples, the JSON report contains `"p99": null` under `adj_effective_latency`.
 
 > **The sweep-line Effective metrics behave differently.** `effective_concurrency` and the throughput/`tokens_in_flight` curves are built from `[start_ns, end_ns)` intervals and **do** include failed requests. This is deliberate: a request that hung for two minutes before returning a 504 genuinely occupied a slot for those two minutes, and dropping it would under-report the load the server was actually carrying. So on a run with slow failures, expect `effective_concurrency` to exceed the concurrency implied by the successful requests alone. The token-weighted curves are unaffected in practice, since an errored record has no `input_sequence_length` / `output_sequence_length` to weight by, and the decode-phase curves exclude it too because it never reached first-token.
 
