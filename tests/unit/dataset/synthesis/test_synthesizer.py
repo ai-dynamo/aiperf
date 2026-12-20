@@ -602,6 +602,42 @@ class TestSynthesizeGroupedTraces:
         assert result["session-1"][0]["timestamp"] == 500
         assert result["session-1"][1]["timestamp"] == 1000
 
+    @pytest.mark.parametrize(
+        ("ratio", "timestamp", "first_delay", "second_delay"),
+        [
+            (2.0, 5000, 2000, 0.25),
+            (0.5, 20000, 8000, 1),
+        ],
+    )
+    def test_speedup_ratio_scales_inter_turn_delays(
+        self, ratio: float, timestamp: int, first_delay: float, second_delay: float
+    ) -> None:
+        traces = [
+            {
+                "input_length": 600,
+                "output_length": 5,
+                "hash_ids": [1, 2],
+                "timestamp": 10000,
+            },
+            {
+                "input_length": 700,
+                "output_length": 5,
+                "hash_ids": [1, 3],
+                "delay": 4000,
+            },
+            {"input_length": 700, "output_length": 5, "hash_ids": [1, 3], "delay": 0.5},
+        ]
+        synthesized = Synthesizer(
+            SynthesisParams(speedup_ratio=ratio)
+        ).synthesize_grouped_traces({"session": traces})["session"]
+
+        assert synthesized[0]["timestamp"] == timestamp
+        assert "delay" not in synthesized[0]
+        assert synthesized[1]["delay"] == first_delay
+        assert synthesized[2]["delay"] == second_delay
+        assert [trace["input_length"] for trace in synthesized] == [600, 700, 700]
+        assert len({trace["hash_ids"][0] for trace in synthesized}) == 1
+
     def test_prefix_multiplier_applied(self) -> None:
         """Test that prefix_len_multiplier is applied to grouped traces."""
         # Need multiple traces with shared prefixes
