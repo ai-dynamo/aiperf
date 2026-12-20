@@ -136,7 +136,7 @@ class PromptGenerator(BaseGenerator):
         self._corpus_size = 0
         self._allowed_tokens: list[int] = []
         self._random_request_index: int = 0
-        self._prefix_prompts: list[str] = []
+        self._prefix_prompts: list[str | None] = []
         self._topup_tokens: list[int] = []
         self._warned_offsets_exhausted = False
         self._prefix_prompt_tokens: list[list[int]] = []
@@ -410,7 +410,7 @@ class PromptGenerator(BaseGenerator):
         return []
 
     def initialize_prefix_pool(self) -> None:
-        """Build the pool of prefix prompts, as token IDs and decoded text.
+        """Build the token ID pool and reset the lazy prefix text cache.
 
         Must be called after :meth:`preseed` for the RANDOM corpus so the prefix
         draws land at vLLM's stream position (after ISLs, OSLs and offsets). A
@@ -435,9 +435,7 @@ class PromptGenerator(BaseGenerator):
         self._prefix_prompt_tokens = [
             self._create_prefix_tokens(length) for _ in range(pool_size)
         ]
-        self._prefix_prompts = [
-            self.tokenizer.decode(tokens) for tokens in self._prefix_prompt_tokens
-        ]
+        self._prefix_prompts = [None] * pool_size
         self.debug(
             lambda: (
                 f"Initialized prefix prompts pool with {len(self._prefix_prompts)} prompts"
@@ -464,7 +462,10 @@ class PromptGenerator(BaseGenerator):
         else:
             tokens = self._sample_tokens(length)
 
-        text = self._decode_to_exact_len(tokens, length)
+        text, verified = self._decode_to_exact_len(tokens, length)
+        if verified is not None:
+            return verified
+        # The last adjustment after exhausting retries has not been re-encoded.
         return self.tokenizer.encode(text, add_special_tokens=False)
 
     def generate(
@@ -525,7 +526,7 @@ class PromptGenerator(BaseGenerator):
 
     def _decode_to_exact_len(
         self, tokens: list[int], target: int, *, _max_retries: int = 10
-    ) -> str:
+    ) -> tuple[str, list[int] | None]:
         """Decode `tokens` to text whose re-encoded length is exactly `target`.
 
         Decodes, re-encodes to verify the round-trip token count, and trims or
@@ -538,7 +539,8 @@ class PromptGenerator(BaseGenerator):
             _max_retries: Maximum adjustment iterations before accepting mismatch.
 
         Returns:
-            The decoded prompt text.
+            The text and its verified token IDs, or None for the IDs when
+            retries run out before the final text can be checked.
         """
         for _ in range(_max_retries):
             text = self.tokenizer.decode(tokens)
@@ -548,12 +550,12 @@ class PromptGenerator(BaseGenerator):
             # (not the original) is what produces identical prompts for the same seed.
             tokens = self.tokenizer.encode(text, add_special_tokens=False)
             if len(tokens) == target:
-                return text
+                return text, tokens
             if len(tokens) > target:
                 tokens = tokens[:target]
             else:
                 tokens = tokens + self._sample_topup_tokens(target - len(tokens))
-        return self.tokenizer.decode(tokens)
+        return self.tokenizer.decode(tokens), None
 
     def generate_prompt(
         self,
@@ -587,7 +589,8 @@ class PromptGenerator(BaseGenerator):
         if prefix_tokens:
             tokens = list(prefix_tokens) + tokens
             target += len(prefix_tokens)
-        return self._decode_to_exact_len(tokens, target, _max_retries=_max_retries)
+        text, _ = self._decode_to_exact_len(tokens, target, _max_retries=_max_retries)
+        return text
 
     def _generate_cached_prompt(
         self,
@@ -823,7 +826,12 @@ class PromptGenerator(BaseGenerator):
         Raises:
             InvalidStateError: If the prefix prompts pool is empty.
         """
-        return self._prefix_prompts[self._random_prefix_index()]
+        index = self._random_prefix_index()
+        text = self._prefix_prompts[index]
+        if text is None:
+            text = self.tokenizer.decode(self._prefix_prompt_tokens[index])
+            self._prefix_prompts[index] = text
+        return text
 
     def get_random_prefix_prompt_tokens(self) -> list[int]:
         """
