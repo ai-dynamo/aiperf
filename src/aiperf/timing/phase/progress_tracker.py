@@ -42,13 +42,17 @@ class PhaseProgressTracker:
     read and write). This is enforced by CreditCounter.
     """
 
-    def __init__(self, config: CreditPhaseConfig) -> None:
+    def __init__(
+        self, config: CreditPhaseConfig, *, scheduled_root_sessions: int | None = None
+    ) -> None:
         """Initialize progress tracker.
 
         Args:
             config: Phase configuration with stop thresholds.
+            scheduled_root_sessions: Filtered fixed-schedule workload size, independent of stop thresholds.
         """
         self._config = config
+        self._scheduled_root_sessions = scheduled_root_sessions
         self._counter = CreditCounter(config)
         self._last_streaming_content_ns: int | None = None
 
@@ -283,6 +287,7 @@ class PhaseProgressTracker:
             requests_cancelled=self._counter.requests_cancelled,
             request_errors=self._counter.request_errors,
             sent_sessions=self._counter.sent_sessions,
+            scheduled_root_sessions=self._scheduled_root_sessions,
             completed_sessions=self._counter.completed_sessions,
             cancelled_sessions=self._counter.cancelled_sessions,
             total_session_turns=self._counter.total_session_turns,
