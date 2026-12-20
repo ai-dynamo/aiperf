@@ -363,3 +363,196 @@ navigation:
     contents:
       - page: Sweep & Adaptive Search Errors
         path: ../pages-dev/troubleshooting/sweeps.md
+  - section: Native AIPerf (Experimental)
+    collapsed: true
+    contents:
+      - page: Native AIPerf Overview
+        path: ../pages-dev/rust/index.md
+      - page: Differences from the Python Guides
+        path: ../pages-dev/rust/differences.md
+      - section: Reference
+        contents:
+          - page: Command Line Options
+            path: ../pages-dev/rust/cli-options.md
+          - page: Config v2 Options
+            path: ../pages-dev/rust/config-v2-options.md
+          - page: Environment Variables
+            path: ../pages-dev/rust/environment-variables.md
+          - page: Exit Codes
+            path: ../pages-dev/rust/reference/cli-exit-codes.md
+          - page: HTTP API Endpoints
+            path: ../pages-dev/rust/reference/api-endpoints.md
+          - page: Cache-Bust Targets
+            path: ../pages-dev/rust/reference/cache-bust.md
+          - page: Load Generator Options Reference
+            path: ../pages-dev/rust/benchmark-modes/timing-modes-reference.md
+          - page: Random Number Generation and Reproducibility
+            path: ../pages-dev/rust/reproducibility.md
+      - section: Tutorials
+        contents:
+          - page: User Interface
+            path: ../pages-dev/rust/tutorials/ui-types.md
+          - page: Parameter Sweeps and Multi-Run Statistics
+            path: ../pages-dev/rust/tutorials/sweeps.md
+          - page: Auto-Plot
+            path: ../pages-dev/rust/tutorials/auto-plot.md
+          - page: Native gRPC Transport
+            path: ../pages-dev/rust/tutorials/grpc-transport.md
+          - page: Profile KServe Endpoints
+            path: ../pages-dev/rust/tutorials/kserve.md
+          - page: Benchmarking an AWS SageMaker Endpoint
+            path: ../pages-dev/rust/tutorials/aws-sagemaker.md
+          - page: Benchmarking AWS Endpoints (SigV4)
+            path: ../pages-dev/rust/tutorials/aws-sigv4-auth.md
+          - page: Multi-URL Load Balancing
+            path: ../pages-dev/rust/tutorials/multi-url-load-balancing.md
+          - page: Generic Hugging Face Datasets
+            path: ../pages-dev/rust/tutorials/generic-huggingface-datasets.md
+          - page: Serve Synthetic Multimodal Content over HTTP
+            path: ../pages-dev/rust/tutorials/content-server.md
+          - page: Prefix Data Synthesis
+            path: ../pages-dev/rust/tutorials/prefix-synthesis.md
+          - page: Replaying Weka Agentic Coding Traces
+            path: ../pages-dev/rust/tutorials/weka-trace.md
+          - page: Generated Agent Workloads
+            path: ../pages-dev/rust/tutorials/generated-agent.md
+          - page: AgentPerf v2
+            path: ../pages-dev/rust/tutorials/agentperf-v2.md
+          - page: GPU Telemetry
+            path: ../pages-dev/rust/tutorials/gpu-telemetry.md
+          - page: OTel and MLflow Telemetry
+            path: ../pages-dev/rust/tutorials/otel-mlflow.md
+          - page: Weights & Biases Export
+            path: ../pages-dev/rust/tutorials/wandb.md
+      - section: Evaluations
+        contents:
+          - page: Accuracy Benchmarking
+            path: ../pages-dev/rust/accuracy/accuracy-benchmarking.md
+          - page: Agentic Evaluations
+            path: ../pages-dev/rust/accuracy/agentic-evals.md
+          - page: Foreground Evals on Docker and Kubernetes
+            path: ../pages-dev/rust/accuracy/foreground-eval-runtimes.md
+          - page: Detached Kubernetes Evals
+            path: ../pages-dev/rust/accuracy/detached-evals.md
+          - page: Eval Live Web Viewer
+            path: ../pages-dev/rust/eval-web-viewer.md
+          - page: Eval CLI Reference
+            path: ../pages-dev/rust/reference/eval-cli.md
+          - page: SWE-bench Verified Getting Started
+            path: ../pages-dev/rust/tutorials/swebench-verified-one-command.md
+          - page: SWE-bench Pro Getting Started
+            path: ../pages-dev/rust/tutorials/swebench-pro-getting-started.md
+          - page: Agentic Eval Quantization A/B
+            path: ../pages-dev/rust/tutorials/agentic-eval-quantization-ab.md
+          - page: Agentic Eval Trace Replay
+            path: ../pages-dev/rust/tutorials/agentic-trace-replay.md
+      - section: Kubernetes
+        contents:
+          - page: End-to-End Workflow
+            path: ../pages-dev/rust/kubernetes/workflow.md
+          - page: Source Checkout Deployment
+            path: ../pages-dev/rust/kubernetes/source-checkout-deploy.md
+          - page: Kubernetes Configuration
+            path: ../pages-dev/rust/kubernetes/configuration.md
+          - page: Config Init and Manifest Generation
+            path: ../pages-dev/rust/kubernetes/init-and-generate.md
+          - page: Preflight Checks
+            path: ../pages-dev/rust/kubernetes/preflight.md
+          - page: Direct Mode (No Operator)
+            path: ../pages-dev/rust/kubernetes/direct-mode.md
+          - page: Attach to a Running Benchmark
+            path: ../pages-dev/rust/kubernetes/attach.md
+          - page: Logs
+            path: ../pages-dev/rust/kubernetes/logs.md
+          - page: Debug Command
+            path: ../pages-dev/rust/kubernetes/debug-command.md
+          - page: Monitoring and Troubleshooting
+            path: ../pages-dev/rust/kubernetes/monitoring.md
+          - page: Web Dashboard
+            path: ../pages-dev/rust/kubernetes/dashboard-ui.md
+          - page: Results Server API Reference
+            path: ../pages-dev/rust/kubernetes/results-api.md
+          - page: Controller Pod Sidecar
+            path: ../pages-dev/rust/kubernetes/sidecars.md
+          - page: GPU Telemetry on Kubernetes
+            path: ../pages-dev/rust/kubernetes/gpu-telemetry.md
+          - page: CRD Validation Rules
+            path: ../pages-dev/rust/kubernetes/crd-validation.md
+          - page: RBAC and Security
+            path: ../pages-dev/rust/kubernetes/rbac-security.md
+          - page: Production Deployments
+            path: ../pages-dev/rust/kubernetes/production.md
+          - page: AI Agent Debugging Guide
+            path: ../pages-dev/rust/kubernetes/ai-debugging-guide.md
+      - section: Plot Plugins
+        contents:
+          - page: Plot Plugin System
+            path: ../pages-dev/rust/plugins/plugin-system.md
+          - page: Creating a Plot Plugin
+            path: ../pages-dev/rust/plugins/creating-your-first-plugin.md
+      - section: Architecture
+        contents:
+          - page: Architecture Overview
+            path: ../pages-dev/rust/architecture.md
+          - page: Rust Architecture
+            path: ../pages-dev/rust/rust-architecture.md
+          - page: Module Organization
+            path: ../pages-dev/rust/module-organization.md
+          - page: Runtime Invariants
+            path: ../pages-dev/rust/invariants.md
+          - page: Kubernetes Architecture Flow
+            path: ../pages-dev/rust/dev/kubernetes-flow.md
+          - page: Internals Diagram Atlas
+            path: ../pages-dev/rust/diagrams/rust-internals.md
+          - page: High-Level Architecture
+            path: ../pages-dev/rust/diagrams/rust-high-level-architecture.md
+          - page: CLI Process and Command Surface
+            path: ../pages-dev/rust/diagrams/rust-cli-surface.md
+          - page: Configuration and Sweeps
+            path: ../pages-dev/rust/diagrams/rust-config-and-sweeps.md
+          - page: Dataset Pipeline
+            path: ../pages-dev/rust/diagrams/rust-dataset-pipeline.md
+          - page: Graph Engine
+            path: ../pages-dev/rust/diagrams/rust-graph-engine.md
+          - page: Scheduling and Admission
+            path: ../pages-dev/rust/diagrams/rust-scheduling.md
+          - page: Phase Orchestration
+            path: ../pages-dev/rust/diagrams/rust-phase-orchestration.md
+          - page: Endpoint Dialects
+            path: ../pages-dev/rust/diagrams/rust-endpoints.md
+          - page: Endpoint and Transport
+            path: ../pages-dev/rust/diagrams/rust-transport.md
+          - page: Segment Store and Content-to-Wire
+            path: ../pages-dev/rust/diagrams/rust-segment-store.md
+          - page: Tokenizers
+            path: ../pages-dev/rust/diagrams/rust-tokenizers.md
+          - page: Metrics Engine
+            path: ../pages-dev/rust/diagrams/rust-metrics-engine.md
+          - page: Records and Exporters
+            path: ../pages-dev/rust/diagrams/rust-records-and-exporters.md
+          - page: Measurement and Output
+            path: ../pages-dev/rust/diagrams/rust-observability.md
+          - page: Telemetry and Ancillary Services
+            path: ../pages-dev/rust/diagrams/rust-telemetry.md
+          - page: Live View
+            path: ../pages-dev/rust/diagrams/rust-live-view.md
+          - page: Adaptive Control
+            path: ../pages-dev/rust/diagrams/rust-adaptive.md
+          - page: Streaming Shadow Replay
+            path: ../pages-dev/rust/diagrams/rust-streaming.md
+          - page: Distributed Execution
+            path: ../pages-dev/rust/diagrams/rust-distributed.md
+          - page: SLURM Distributed Topology
+            path: ../pages-dev/rust/diagrams/rust-slurm.md
+          - page: Determinism and Reproducibility
+            path: ../pages-dev/rust/diagrams/rust-determinism.md
+          - page: Virtual Time
+            path: ../pages-dev/rust/diagrams/rust-simulation.md
+          - page: Extension Registry
+            path: ../pages-dev/rust/diagrams/rust-extension-registry.md
+          - page: Accuracy Evaluation
+            path: ../pages-dev/rust/diagrams/rust-accuracy.md
+          - page: Eval and Agentic Benchmarking
+            path: ../pages-dev/rust/diagrams/rust-eval.md
+          - page: Test and Mock Targets
+            path: ../pages-dev/rust/diagrams/rust-testing.md
