@@ -69,6 +69,7 @@ def expand_qmc_sweep(
 
     from aiperf.config.sweep import SweepVariation
     from aiperf.config.sweep.expand import (
+        _promote_prompt_shorthand_means,
         _set_nested_value,
         _validate_dataset_path_collisions,
     )
@@ -116,6 +117,7 @@ def expand_qmc_sweep(
         }
         variant = copy.deepcopy(base)
         body = variant.setdefault("benchmark", {})
+        _promote_prompt_shorthand_means(body, values)
         for path, value in sorted(values.items()):
             # Mirror the grid-sweep convention: dotted paths are body-rooted
             # under `benchmark:`. The single envelope-level escape is
