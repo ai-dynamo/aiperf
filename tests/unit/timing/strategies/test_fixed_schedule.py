@@ -360,6 +360,126 @@ class TestFixedScheduleEdgeCases:
         assert len(strategy._absolute_schedule) == 1
         assert strategy._absolute_schedule[0][0] == 0
 
+    def _make_strategy_from_metadata(
+        self, conversations: list[ConversationMetadata]
+    ) -> FixedScheduleStrategy:
+        scheduler, stop_checker, issuer, lifecycle = (
+            MagicMock(),
+            MagicMock(),
+            MagicMock(),
+            MagicMock(),
+        )
+        stop_checker.can_send_any_turn = MagicMock(return_value=True)
+        stop_checker.can_start_new_session = MagicMock(return_value=True)
+        issuer.issue_credit = lambda *a, **k: True
+        lifecycle.started_at_perf_ns = 1_000_000_000
+        ds = DatasetMetadata(
+            conversations=conversations,
+            sampling_strategy=DatasetSamplingStrategy.SEQUENTIAL,
+        )
+        sampler = make_sampler(
+            [c.conversation_id for c in conversations],
+            DatasetSamplingStrategy.SEQUENTIAL,
+        )
+        src = ConversationSource(ds, sampler)
+        cfg = CreditPhaseConfig(
+            phase=CreditPhase.PROFILING,
+            timing_mode=TimingMode.FIXED_SCHEDULE,
+            total_expected_requests=sum(len(c.turns) for c in conversations),
+            auto_offset_timestamps=True,
+        )
+        return FixedScheduleStrategy(
+            config=cfg,
+            conversation_source=src,
+            scheduler=scheduler,
+            stop_checker=stop_checker,
+            credit_issuer=issuer,
+            lifecycle=lifecycle,
+        )
+
+    async def test_untimed_later_turn_raises(self) -> None:
+        """Verify setup_phase rejects a root turn missing both timestamp and delay."""
+        strategy = self._make_strategy_from_metadata(
+            [
+                ConversationMetadata(
+                    conversation_id="A",
+                    turns=[
+                        TurnMetadata(timestamp_ms=0),
+                        TurnMetadata(timestamp_ms=1000),
+                    ],
+                ),
+                ConversationMetadata(
+                    conversation_id="B",
+                    turns=[
+                        TurnMetadata(timestamp_ms=500),
+                        TurnMetadata(delay_ms=100),
+                        TurnMetadata(timestamp_ms=None, delay_ms=None),
+                    ],
+                ),
+            ]
+        )
+        with pytest.raises(ValueError, match=r"Conversation 'B' turn 2.*neither"):
+            await strategy.setup_phase()
+        assert strategy._absolute_schedule == []
+        assert strategy._conversation_source._cache_bust_markers == {}
+
+    async def test_later_turns_with_timestamp_or_delay_accepted(self) -> None:
+        """Verify mixed timestamp and delay (including 0) on later turns pass."""
+        strategy = self._make_strategy_from_metadata(
+            [
+                ConversationMetadata(
+                    conversation_id="c1",
+                    turns=[
+                        TurnMetadata(timestamp_ms=0),
+                        TurnMetadata(delay_ms=0),
+                        TurnMetadata(timestamp_ms=500),
+                        TurnMetadata(delay_ms=100),
+                    ],
+                ),
+            ]
+        )
+        await strategy.setup_phase()
+        assert len(strategy._absolute_schedule) == 1
+
+    async def test_untimed_dag_child_turns_allowed(self) -> None:
+        """Verify DAG child conversations (is_root=False) are not rejected."""
+        strategy = self._make_strategy_from_metadata(
+            [
+                ConversationMetadata(
+                    conversation_id="root",
+                    turns=[TurnMetadata(timestamp_ms=0)],
+                    is_root=True,
+                ),
+                ConversationMetadata(
+                    conversation_id="root::child",
+                    turns=[
+                        TurnMetadata(timestamp_ms=None, delay_ms=None),
+                        TurnMetadata(timestamp_ms=None, delay_ms=None),
+                    ],
+                    is_root=False,
+                ),
+            ]
+        )
+        await strategy.setup_phase()
+        assert [e.turn.conversation_id for e in strategy._absolute_schedule] == ["root"]
+
+    async def test_untimed_virtual_no_request_later_turn_allowed(self) -> None:
+        """Verify virtual no_request later turns do not require timing."""
+        strategy = self._make_strategy_from_metadata(
+            [
+                ConversationMetadata(
+                    conversation_id="root",
+                    turns=[
+                        TurnMetadata(timestamp_ms=0),
+                        TurnMetadata(no_request=True),
+                        TurnMetadata(delay_ms=100),
+                    ],
+                ),
+            ]
+        )
+        await strategy.setup_phase()
+        assert len(strategy._absolute_schedule) == 1
+
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize(

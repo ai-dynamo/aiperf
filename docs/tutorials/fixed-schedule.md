@@ -36,6 +36,12 @@ Fixed schedule files use JSONL format with timestamp-based entries:
 - `output_length`: Maximum number of tokens in the response (optional)
 - `hash_ids`: Hash block identifiers to simulate text reuse with 512-token blocks (optional)
 
+In multi-turn fixed-schedule datasets, the first turn of every root conversation
+must specify `timestamp`, and each subsequent turn must specify either
+`timestamp` or `delay` (for example `delay: 0` for immediate dispatch). If any
+turn lacks timing fields, AIPerf fails at dataset load time naming the
+offending conversation and turn index.
+
 ## Basic Fixed Schedule Execution
 
 ### Setting Up the Server

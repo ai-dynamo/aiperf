@@ -242,3 +242,55 @@ class TestMooncakeTraceIntegration:
         assert result.request_count == request_count
         assert result.has_all_outputs_except_inputs
         assert result.inputs is None, "trace datasets skip inputs.json"
+
+    async def test_mooncake_trace_fixed_schedule_rejects_untimed_later_turn(
+        self,
+        cli: AIPerfCLI,
+        aiperf_mock_server: AIPerfMockServer,
+        tmp_path: Path,
+    ) -> None:
+        """Fixed schedule fails fast when a later turn lacks both timestamp and delay."""
+        traces = [
+            {"session_id": "A", "timestamp": 0, "text_input": "a1", "output_length": 5},
+            {"session_id": "A", "timestamp": 1000, "text_input": "a2", "output_length": 5},
+            {"session_id": "B", "timestamp": 500, "text_input": "b1", "output_length": 5},
+            {"session_id": "B", "text_input": "b2", "output_length": 5},
+        ]  # fmt: skip
+        trace_file = create_mooncake_trace_file(tmp_path, traces)
+
+        failed = await cli.run(
+            f"""
+            aiperf profile \
+                --model {defaults.model} \
+                --url {aiperf_mock_server.url} \
+                --endpoint-type chat \
+                --input-file {trace_file} \
+                --custom-dataset-type mooncake_trace \
+                --fixed-schedule \
+                --workers-max 1 \
+                --ui {defaults.ui}
+            """,
+            assert_success=False,
+        )
+        assert failed.exit_code != 0
+        assert not failed.jsonl
+        output = (failed.stdout or "") + (failed.stderr or "") + (failed.log or "")
+        assert "Conversation 'B' turn 1" in output
+        assert "neither timestamp nor delay" in output
+
+        # Opting out of fixed schedule allows untimed later turns to run normally.
+        passed = await cli.run(
+            f"""
+            aiperf profile \
+                --model {defaults.model} \
+                --url {aiperf_mock_server.url} \
+                --endpoint-type chat \
+                --input-file {trace_file} \
+                --custom-dataset-type mooncake_trace \
+                --no-fixed-schedule \
+                --request-count {len(traces)} \
+                --workers-max 1 \
+                --ui {defaults.ui}
+            """
+        )
+        assert passed.request_count == len(traces)

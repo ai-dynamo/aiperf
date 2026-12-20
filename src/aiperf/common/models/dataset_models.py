@@ -1,10 +1,11 @@
 # SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 
+from collections.abc import Sequence
 from functools import cached_property
 from graphlib import TopologicalSorter
 from pathlib import Path
-from typing import Any, ClassVar
+from typing import Any, ClassVar, Protocol
 
 from pydantic import Field, field_validator, model_validator
 
@@ -901,3 +902,84 @@ class InputsFile(AIPerfBaseModel):
     data: list[SessionPayloads] = Field(
         default=[], description="List of all dataset sessions."
     )
+
+
+class _FixedScheduleTurnProtocol(Protocol):
+    """Structural shape for turn metadata duck-typed in tests."""
+
+    @property
+    def timestamp_ms(self) -> int | float | None: ...
+
+
+class _FixedScheduleConversationProtocol(Protocol):
+    """Structural shape for conversation metadata duck-typed in tests."""
+
+    @property
+    def conversation_id(self) -> str: ...
+
+    @property
+    def turns(self) -> Sequence[_FixedScheduleTurnProtocol]: ...
+
+
+def _turn_has_fixed_schedule_timing(turn: Turn | _FixedScheduleTurnProtocol) -> bool:
+    if isinstance(turn, Turn):
+        return turn.timestamp is not None or turn.delay is not None
+    return turn.timestamp_ms is not None or getattr(turn, "delay_ms", None) is not None
+
+
+def validate_fixed_schedule_conversation_timing(
+    conv: Conversation | ConversationMetadata | _FixedScheduleConversationProtocol,
+) -> int | float | None:
+    """Validate that a root conversation has timing on every non-virtual turn.
+
+    Returns turn 0's timestamp (in ms) for valid root conversations, or ``None``
+    for empty conversations and DAG children (``is_root=False``) which are
+    dispatched by ``BranchOrchestrator`` rather than the fixed schedule.
+
+    Raises:
+        ValueError: If turn 0 lacks a timestamp or any later non-virtual turn
+            lacks both timestamp and delay.
+
+    Example:
+        ```python
+        for conv in dataset_metadata.conversations:
+            first_ts = validate_fixed_schedule_conversation_timing(conv)
+            if first_ts is None:
+                continue  # empty conversation or DAG child (is_root=False)
+            schedule.append(ScheduleEntry(timestamp_ms=first_ts, ...))
+        ```
+    """
+    if not conv.turns or not getattr(conv, "is_root", True):
+        return None
+
+    if isinstance(conv, Conversation):
+        conv_id = conv.session_id
+        first_ts = conv.turns[0].timestamp
+        later_turns: Sequence[Turn | _FixedScheduleTurnProtocol] = conv.turns[1:]
+    else:
+        conv_id = conv.conversation_id
+        first_ts = conv.turns[0].timestamp_ms
+        later_turns = conv.turns[1:]
+
+    if first_ts is None:
+        raise ValueError(
+            f"First turn of conversation '{conv_id}' is missing "
+            f"timestamp_ms (required for fixed_schedule mode). Add a "
+            f"'timestamp' to the first turn of every root conversation, "
+            f"or disable fixed-schedule mode (remove --fixed-schedule or "
+            f"pass --no-fixed-schedule)."
+        )
+
+    for turn_index, turn in enumerate(later_turns, start=1):
+        if getattr(turn, "no_request", False):
+            continue
+        if not _turn_has_fixed_schedule_timing(turn):
+            raise ValueError(
+                f"Conversation '{conv_id}' turn {turn_index} has neither "
+                f"timestamp nor delay (required for fixed_schedule mode). "
+                f"Add a 'timestamp' or 'delay' to every turn, or disable "
+                f"fixed-schedule mode (remove --fixed-schedule or pass "
+                f"--no-fixed-schedule)."
+            )
+
+    return first_ts
