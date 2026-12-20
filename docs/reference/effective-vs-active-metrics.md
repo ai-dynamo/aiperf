@@ -112,7 +112,7 @@ effective_latency = end_ns − credit_issued_ns
 
 Compare to the classical `request_latency = end_ns − start_ns`. The difference, `start_ns − credit_issued_ns`, is the time the request spent waiting in AIPerf's credit queue — invisible to the server but real to the user.
 
-This metric is only emitted when at least one record carries a `credit_issued_ns` timestamp. Every AIPerf load mode dispatches requests through the credit issuer, which stamps each credit with `issued_at_ns` — the worker then records it as `credit_issued_ns` — so `effective_latency` is available for closed-loop (`--concurrency`) and open-loop (`--request-rate`, trace replay) runs alike. It is suppressed only when no record in the run carries a `credit_issued_ns` timestamp. Comparing `effective_latency` against `request_latency` tells you how much of perceived latency is queue-induced (load-generator backpressure) versus server-induced (the model itself):
+AIPerf reports `effective_latency` when at least one successful request has both `credit_issued_ns` and `end_ns`. Comparing `effective_latency` against `request_latency` tells you how much of perceived latency is queue-induced (load-generator backpressure) versus server-induced (the model itself):
 
 - If they are essentially equal — as in the worked example above, where both averaged ~2,081 ms — your load is not saturating; queue wait is negligible.
 - If `effective_latency` is materially larger than `request_latency`, you have crossed into a saturating regime. The "real" tail latency users observe is the `effective_latency` distribution, not the server-side one.
@@ -123,7 +123,9 @@ This is AIPerf's answer to the coordinated-omission problem made famous by Gil T
 
 `effective_latency` is drawn from **successful records only**, the same population every other latency metric uses. `RequestRecord.valid` is `not has_error and …`, so a failed request is already absent from `request_latency`, TTFT, ITL and the rest; excluding it here keeps a failure's time-to-error from being averaged into the success distribution at full weight.
 
-For runs with both successes and failures, AIPerf also reports `adj_effective_latency`, shown as **Effective Latency (CO-aware) (error-adjusted)**. As with metrics that carry the [`PERCENTILE_INCLUDES_FAILED_REQUESTS`](../metrics-reference.md#metric-flags-reference) flag, each error adds one `+inf` sample after the sorted successful latencies. AIPerf omits the adjusted metric if all requests succeed or all fail.
+AIPerf reports `adj_effective_latency`, shown as **Effective Latency (CO-aware) (error-adjusted)**, only when it has at least one successful latency sample and at least one failed request with `credit_issued_ns`. Requests without `credit_issued_ns` contribute to neither group. For example, if every failure lacks that timestamp, AIPerf omits the adjusted metric even on a run with mixed outcomes.
+
+As with metrics that carry the [`PERCENTILE_INCLUDES_FAILED_REQUESTS`](../metrics-reference.md#metric-flags-reference) flag, each qualifying error adds one `+inf` sample after the sorted successful latencies.
 
 The Python implementation selects the sample nearest to zero-based index `(n - 1) * p / 100` for percentile `p` across `n` samples, rounding ties to the even index. The percentile is infinite if that index lands on a failed request.
 
