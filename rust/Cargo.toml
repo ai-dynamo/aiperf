@@ -131,7 +131,7 @@ json-patch = "3"
 json5 = "0.4"
 jsonpath-rust = "0.7"
 jsonschema = { version = "0.49", default-features = false }
-k8s-openapi = "0.24"
+k8s-openapi = "0.27"
 kube = { version = "0.98", default-features = false }
 lazy_static = "1.4"
 libc = "0.2"
