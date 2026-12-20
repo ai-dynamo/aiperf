@@ -116,6 +116,20 @@ time, like the heartbeat watchdog's confirmation ticks.
 """
 
 
+def _writes_to_tty(console: Console) -> bool:
+    """Whether `console` writes to a real terminal.
+
+    Rich also reports a terminal when FORCE_COLOR or TTY_COMPATIBLE=1 is set,
+    even if the output is a pipe or a file.
+    """
+    if not console.is_terminal:
+        return False
+    try:
+        return console.file.isatty()
+    except (AttributeError, OSError, ValueError):
+        return False
+
+
 class SystemController(
     PodStateTrackerMixin,
     SignalHandlerMixin,
@@ -2920,7 +2934,9 @@ class SystemController(
             return
 
         console = Console()
-        if console.width < 100:
+        # Keep paths and commands readable in redirected logs. A wider console
+        # on a TTY would make the terminal wrap the live tables mid-row.
+        if not _writes_to_tty(console) and console.width < 100:
             console.width = 100
 
         self._inject_accuracy_results_into_records()

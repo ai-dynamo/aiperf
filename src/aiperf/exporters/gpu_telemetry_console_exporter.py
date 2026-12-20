@@ -1,11 +1,15 @@
 # SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 
+from collections.abc import Sequence
+from functools import partial
+
 from rich.console import Console, Group, RenderableType
 from rich.table import Table
 from rich.text import Text
 
 from aiperf.common.mixins import AIPerfLoggerMixin
+from aiperf.exporters.console_table_fit import build_tables_to_fit
 from aiperf.exporters.exporter_config import ExporterConfig
 from aiperf.exporters.utils import normalize_endpoint_display
 from aiperf.gpu_telemetry.constants import get_gpu_telemetry_metrics_config
@@ -43,7 +47,7 @@ class GPUTelemetryConsoleExporter(AIPerfLoggerMixin):
         if not self._telemetry_results:
             return
 
-        self._print_renderable(console, self.get_renderable())
+        self._print_renderable(console, self.get_renderable(console))
 
     def _print_renderable(self, console: Console, renderable: RenderableType) -> None:
         """Print the renderable to the console with formatting.
@@ -58,7 +62,7 @@ class GPUTelemetryConsoleExporter(AIPerfLoggerMixin):
         console.print(renderable)
         console.file.flush()
 
-    def get_renderable(self) -> RenderableType:
+    def get_renderable(self, console: Console | None = None) -> RenderableType:
         """Create Rich tables showing GPU telemetry metrics with consolidated single-table format.
 
         Generates formatted output with:
@@ -66,6 +70,10 @@ class GPUTelemetryConsoleExporter(AIPerfLoggerMixin):
         - Per-GPU tables with metrics (power, utilization, temperature, etc.)
         - Statistical summaries (avg, min, max, p99, p90, p75, std) for each metric
         - Error summary if no data was collected
+
+        Args:
+            console: When given, a table wider than this console is split into
+                stacked tables by stat column instead of being truncated.
 
         Returns:
             RenderableType: Rich Group containing multiple Tables, or Text message if no data
@@ -93,10 +101,25 @@ class GPUTelemetryConsoleExporter(AIPerfLoggerMixin):
                     renderables.append(Text(""))
                     table_title = table_title_base
 
-                metrics_table = self._create_gpu_metrics_table(
-                    table_title, gpu_summary, gpu_index
-                )
-                renderables.append(metrics_table)
+                if console is None:
+                    renderables.append(
+                        self._create_gpu_metrics_table(
+                            table_title, gpu_summary, gpu_index
+                        )
+                    )
+                else:
+                    renderables.extend(
+                        build_tables_to_fit(
+                            console,
+                            self.STAT_COLUMN_KEYS,
+                            partial(
+                                self._create_gpu_metrics_table,
+                                table_title,
+                                gpu_summary,
+                                gpu_index,
+                            ),
+                        )
+                    )
 
         if not renderables:
             return self._create_no_data_message()
@@ -166,7 +189,11 @@ class GPUTelemetryConsoleExporter(AIPerfLoggerMixin):
         return f"{value:,.2f}"
 
     def _create_gpu_metrics_table(
-        self, table_title: str, gpu_summary, gpu_index: int
+        self,
+        table_title: str,
+        gpu_summary,
+        gpu_index: int,
+        stat_keys: Sequence[str] | None = None,
     ) -> Table:
         """Create a metrics table for a single GPU.
 
@@ -174,14 +201,17 @@ class GPUTelemetryConsoleExporter(AIPerfLoggerMixin):
             table_title: Title for the table
             gpu_summary: GpuSummary containing pre-computed metrics
             gpu_index: Index of the GPU
+            stat_keys: Stat columns to show; defaults to all of STAT_COLUMN_KEYS
 
         Returns:
             Rich Table with GPU metrics
         """
+        if stat_keys is None:
+            stat_keys = self.STAT_COLUMN_KEYS
         metrics_table = Table(show_header=True, title=table_title, title_style="italic")
         metrics_table.add_column("Metric", justify="right", style="cyan")
-        for stat in self.STAT_COLUMN_KEYS:
-            metrics_table.add_column(stat, justify="right", style="green")
+        for stat in stat_keys:
+            metrics_table.add_column(stat, justify="right", style="green", no_wrap=True)
 
         metrics_config = get_gpu_telemetry_metrics_config()
 
@@ -195,7 +225,7 @@ class GPUTelemetryConsoleExporter(AIPerfLoggerMixin):
                 metric_result = gpu_summary.metrics[metric_key]
 
                 row = [f"{metric_display} ({unit})"]
-                for stat in self.STAT_COLUMN_KEYS:
+                for stat in stat_keys:
                     value = getattr(metric_result, stat, None)
                     row.append(self._format_number(value))
 

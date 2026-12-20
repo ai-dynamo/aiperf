@@ -334,7 +334,9 @@ Accuracy flows on a dedicated `accuracy` record-type channel (alongside the
 response is routed to two sinks: an accumulator that produces the per-task
 summary, and a per-record JSONL writer.
 
-Accuracy results are displayed in the console and exported to CSV. The console
+Accuracy results are displayed in the console and exported to CSV. On narrow
+terminals, the results split into stacked tables. Each repeats the task names
+so you can match the counts and percentages to their tasks. The console
 table and the CSV both carry a per-task `Unparsed` count (responses where the
 grader needed a regex fallback because the model output did not match the
 expected format):
