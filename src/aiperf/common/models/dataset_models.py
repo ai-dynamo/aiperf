@@ -667,7 +667,7 @@ class DatasetMetadata(AIPerfBaseModel):
     )
     source_sha256: str | None = Field(
         default=None,
-        description="SHA-256 of validated public Weka source rows, retained with decoded mmap data.",
+        description="SHA-256 of validated raw public Weka source rows, retained with decoded mmap data.",
     )
     source_hf_commit: str | None = Field(
         default=None,

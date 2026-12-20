@@ -222,6 +222,7 @@ class TestConstructorWiring:
         with (
             patch("huggingface_hub.HfApi") as api,
             patch.object(BaseHFDatasetLoader, "_load_hf_dataset") as load,
+            patch.object(loader, "warning") as warning,
         ):
             api.return_value.dataset_info.return_value.sha = "b" * 40
 
@@ -236,6 +237,10 @@ class TestConstructorWiring:
 
         assert loader.hf_revision == "b" * 40
         assert loader.source_hf_commit is None
+        warning.assert_called_once_with(
+            f"Hub commit not confirmed for {loader.hf_dataset_name}; "
+            "recording row digest only"
+        )
         api.return_value.dataset_info.assert_called_once_with(
             loader.hf_dataset_name, revision=None, timeout=10
         )
@@ -287,15 +292,19 @@ class TestLoadDatasetRowValidation:
         self, loader: SemiAnalysisCCTracesWekaLoader
     ) -> None:
         rows = [_make_trace_dict("a"), _make_trace_dict("b")]
-        loader._validate_rows(rows)
+        dataset = loader.run.cfg.get_default_dataset()
+        dataset.entries = 1
+        # The shared Weka fixture uses FileDataset; add the public-only cap marker.
+        object.__setattr__(dataset, "entries_explicit", True)
+        assert list(loader._validate_rows(rows)) == ["a"]
         original = loader.source_sha256
         assert original is not None and len(original) == 64
 
-        loader._validate_rows(rows)
+        assert list(loader._validate_rows(rows)) == ["a"]
         assert loader.source_sha256 == original
 
         rows[1]["requests"][0]["in"] = 11
-        loader._validate_rows(rows)
+        assert list(loader._validate_rows(rows)) == ["a"]
         assert loader.source_sha256 != original
 
     async def test_empty_dataset_returns_empty_dict(

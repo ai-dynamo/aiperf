@@ -76,7 +76,8 @@ class SemiAnalysisCCTracesWekaLoader(BaseHFDatasetLoader):
     def _load_hf_dataset(self) -> Any:
         self.source_hf_commit = None
         resolved_commit = None
-        if not Path(self.hf_dataset_name).exists():
+        is_hub_source = not Path(self.hf_dataset_name).exists()
+        if is_hub_source:
             try:
                 from huggingface_hub import HfApi
 
@@ -102,6 +103,11 @@ class SemiAnalysisCCTracesWekaLoader(BaseHFDatasetLoader):
             )
         ):
             self.source_hf_commit = resolved_commit
+        if is_hub_source and self.source_hf_commit is None:
+            self.warning(
+                f"Hub commit not confirmed for {self.hf_dataset_name}; "
+                "recording row digest only"
+            )
         return dataset
 
     def __init__(
@@ -168,9 +174,7 @@ class SemiAnalysisCCTracesWekaLoader(BaseHFDatasetLoader):
                     f"Duplicate trace id '{trace.id}' at row {i} of "
                     f"{self.hf_dataset_name}"
                 )
-            source_hash.update(
-                orjson.dumps(trace.model_dump(mode="json"), option=orjson.OPT_SORT_KEYS)
-            )
+            source_hash.update(orjson.dumps(row, option=orjson.OPT_SORT_KEYS))
             source_hash.update(b"\n")
             out[trace.id] = [trace]
             source_by_trace[trace.id] = f"row {i} of {self.hf_dataset_name}"

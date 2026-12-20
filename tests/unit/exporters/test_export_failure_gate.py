@@ -308,7 +308,12 @@ class TestPhaseArtifactCoroutinesAreNotAbandoned:
         mgr = _manager()
         mgr._run = MagicMock()
         mgr._results = MagicMock(
-            start_ns=0, end_ns=1, is_complete=True, incomplete_reason=None
+            start_ns=0,
+            end_ns=1,
+            is_complete=True,
+            incomplete_reason=None,
+            dataset_source_sha256=None,
+            dataset_source_hf_commit=None,
         )
         started: list[str] = []
 

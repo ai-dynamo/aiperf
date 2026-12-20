@@ -55,6 +55,8 @@ def _finalize_manager(finalize_error: Exception) -> MagicMock:
     mgr._process_results_lock = asyncio.Lock()
     mgr._processed_results = {}
     mgr._incomplete_reason = None
+    mgr._dataset_source_sha256 = None
+    mgr._dataset_source_hf_commit = None
 
     stats = PhaseRecordsStats(
         phase=CreditPhase.PROFILING,

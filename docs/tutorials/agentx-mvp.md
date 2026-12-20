@@ -957,11 +957,14 @@ whose key includes the random seed, so pin `--random-seed` and later runs
 restore it in seconds.
 The per-run and per-phase `profile_export_aiperf.json` files record
 `metadata.dataset.source_sha256`,
-the SHA-256 of the validated Weka source rows. A cache hit retains the digest
+the SHA-256 of the validated raw Weka source rows. A cache hit retains the digest
 of the rows used to build its decoded dataset, even if the configured Hub
 repository or local fixture has since changed. When the loaded dataset cache
 files confirm the resolved immutable Hub commit, it is recorded as
 `metadata.dataset.source_hf_commit`; otherwise only the row digest is recorded.
+For multi-run benchmarks, check each trial's profile export for these fields;
+the confidence aggregate's `metadata.dataset` describes the configured source
+but does not include the loaded row digest or confirmed Hub commit.
 
 **On Kubernetes**, each `AIPerfJob` starts with empty per-pod HuggingFace and
 dataset directories, so every job downloads and rebuilds the corpus even with
