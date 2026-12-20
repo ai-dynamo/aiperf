@@ -77,13 +77,17 @@ def _profiling_samples(artifacts_path: Path, metric_tag: str) -> list[float]:
     caller's existence check) propagates so the caller can fall back instead
     of pooling a truncated prefix.
     """
+    from aiperf.orchestrator.jsonl_loader import list_metric_samples
+
     out: list[float] = []
     for metrics in iter_profiling_records(artifacts_path, raise_on_read_error=True):
         metric = metrics.get(metric_tag)
         if not isinstance(metric, dict):
             continue
         value = metric.get("value")
-        if isinstance(value, int | float):
+        if isinstance(value, list):
+            out.extend(list_metric_samples(metric_tag, value))
+        elif isinstance(value, int | float):
             out.append(float(value))
     return out
 
@@ -98,8 +102,11 @@ def pooled_percentile_from_results(
     The JSONL row shape (per ``MetricRecordInfo``) is::
 
         {"metadata": {...},
-         "metrics": {"<metric_tag>": {"value": <num>, "unit": "<str>"}, ...},
+         "metrics": {"<metric_tag>": {"value": <num or list>, "unit": "<str>"}, ...},
          "trace_data": ..., "error": ...}
+
+    Each element of a list-valued metric contributes one sample, such as
+    each gap between consecutive chunks for ``inter_chunk_latency``.
 
     Only successful profiling-phase rows are pooled, matching the summary
     percentiles the ``mean`` path averages.

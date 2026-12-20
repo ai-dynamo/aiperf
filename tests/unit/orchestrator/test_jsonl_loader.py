@@ -230,6 +230,28 @@ class TestIterProfilingRecords:
         assert result == [{"ttft": {"value": 42.0}}]
 
 
+def test_loaders_expand_only_registered_list_metrics(
+    artifacts_dir: Path, jsonl_path: Path
+) -> None:
+    metric = "inter_chunk_latency"
+    _write_jsonl(
+        jsonl_path,
+        [
+            _record(
+                metrics={
+                    metric: {"value": [0, None, True, "3", [4], 1.5]},
+                    "time_to_first_token": {"value": [7.0]},
+                    "unknown": {"value": [8.0]},
+                }
+            ),
+            _record(metrics={metric: {"value": [2.5]}}),
+        ],
+    )
+
+    assert load_single_metric(artifacts_dir, metric) == [0.0, 1.5, 2.5]
+    assert load_all_metrics(artifacts_dir) == {metric: [0.0, 1.5, 2.5]}
+
+
 class TestLoadSingleMetric:
     def test_extracts_named_metric(self, artifacts_dir: Path, jsonl_path: Path) -> None:
         _write_jsonl(

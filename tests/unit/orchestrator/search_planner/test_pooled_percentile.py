@@ -67,6 +67,17 @@ def test_pooled_percentile_two_trials_pools_all_samples(tmp_path: Path) -> None:
     assert pooled_percentile_from_results(results, TTFT, 50.0) == 2.5
 
 
+def test_pooled_percentile_counts_each_inter_chunk_gap(tmp_path: Path) -> None:
+    metric = "inter_chunk_latency"
+    results = [
+        _trial(tmp_path, "t0", [_row("profiling", [0.0, 1.5, 2.5], metric=metric)]),
+        _trial(tmp_path, "t1", [_row("profiling", [100.0], metric=metric)]),
+    ]
+
+    # The pooled median of four gaps differs from the mean of the two medians.
+    assert pooled_percentile_from_results(results, metric, 50.0) == 2.0
+
+
 def test_pooled_percentile_warmup_rows_excluded_from_pool(tmp_path: Path) -> None:
     rows = [_row("warmup", 5000.0)] * 2 + [_row("profiling", 100.0)] * 8
     results = [_trial(tmp_path, "t0", rows)]
