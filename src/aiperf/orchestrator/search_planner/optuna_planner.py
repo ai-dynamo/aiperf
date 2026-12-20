@@ -504,6 +504,18 @@ class OptunaSearchPlanner(SearchPlanner):
             values.append(float(stat_value))
         return values, non_finite_dropped
 
+    def _profile_export_jsonl_filename(self) -> str:
+        """Per-request JSONL name the run's artifacts config writes.
+
+        Honors ``--profile-export-prefix``: the name is ``<prefix>.jsonl``
+        when a prefix is set, otherwise the ``profile_export.jsonl`` default.
+        """
+        artifacts = self._base.artifacts
+        jsonl_file = artifacts.profile_export_jsonl_file
+        if jsonl_file.is_relative_to(artifacts.dir):
+            return jsonl_file.relative_to(artifacts.dir).as_posix()
+        return jsonl_file.name
+
     def _extract_objective_vector(self, results: list[RunResult]) -> list[float] | None:
         """Project benchmark results onto the configured objective vector.
 
@@ -525,7 +537,12 @@ class OptunaSearchPlanner(SearchPlanner):
             if self._cfg.objective_pooling == "pooled":
                 pct = percentile_from_stat(obj.stat)
                 if pct is not None:
-                    pooled = pooled_percentile_from_results(results, obj.metric, pct)
+                    pooled = pooled_percentile_from_results(
+                        results,
+                        obj.metric,
+                        pct,
+                        jsonl_filename=self._profile_export_jsonl_filename(),
+                    )
                     if pooled is not None:
                         out.append(float(pooled))
                         continue
