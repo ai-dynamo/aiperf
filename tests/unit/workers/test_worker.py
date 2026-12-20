@@ -332,6 +332,22 @@ class TestWorkerRequestLatency:
         assert mock_worker._request_latency_ns_for_record(record) == 150
         endpoint.extract_response_data.assert_called_once_with(record)
 
+    async def test_credit_return_carries_rate_limit_wait(
+        self,
+        mock_worker: Worker,
+        sample_credit_context: CreditContext,
+    ) -> None:
+        record = RequestRecord(start_perf_ns=100, rate_limit_wait_ns=50)
+        responses = [ParsedResponse(perf_ns=150, data=TextResponseData(text="ok"))]
+        mock_worker.credit_return_push_client.send = AsyncMock()
+
+        mock_worker._populate_response_metrics(sample_credit_context, record, responses)
+        await mock_worker._send_ordered_credit_return(sample_credit_context)
+
+        returned = mock_worker.credit_return_push_client.send.call_args.args[0]
+        assert returned.request_latency_ns == 50
+        assert returned.rate_limit_wait_ns == 50
+
     async def test_request_latency_is_none_without_content_response(
         self: "TestWorkerRequestLatency",
         monkeypatch: pytest.MonkeyPatch,

@@ -660,7 +660,16 @@ def test_goodput_requires_quality_filter(tmp_path) -> None:
 
 
 @pytest.mark.asyncio
-async def test_handle_credit_result_records_itl_and_quality_sample(tmp_path) -> None:
+@pytest.mark.parametrize(
+    "retry_wait_ns,expected_wait_ns",
+    [
+        param(None, 0, id="no-retry"),
+        param(900_000_000, 900_000_000, id="served-after-retry"),
+    ],
+)  # fmt: skip
+async def test_handle_credit_result_records_itl_and_quality_sample(
+    tmp_path: Path, retry_wait_ns: int | None, expected_wait_ns: int
+) -> None:
     strategy = _strategy(tmp_path)
     credit = Credit(
         id=1,
@@ -679,17 +688,20 @@ async def test_handle_credit_result_records_itl_and_quality_sample(tmp_path) -> 
         CreditReturn(
             credit=credit,
             request_latency_ns=100_000_000,
+            rate_limit_wait_ns=retry_wait_ns,
             inter_token_latency_ns=10_000_000,
             output_sequence_length=64,
         )
     )
     stats = await strategy._take_window()
 
+    assert stats.samples == [100_000_000 + expected_wait_ns]
+    assert stats.errors == 0
     assert stats.itls == [10_000_000]
     assert stats.requests == [
         WindowRequestSample(
-            request_latency_ns=100_000_000,
-            ttft_ns=20_000_000,
+            request_latency_ns=100_000_000 + expected_wait_ns,
+            ttft_ns=20_000_000 + expected_wait_ns,
             inter_token_latency_ns=10_000_000,
             output_sequence_length=64,
         )

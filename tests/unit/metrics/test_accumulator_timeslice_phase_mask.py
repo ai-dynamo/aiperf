@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import asyncio
 
+import pytest
+
 from aiperf.common.accumulator_protocols import ExportContext
 from aiperf.common.enums import CreditPhase
 from aiperf.common.messages import MetricRecordsData
@@ -85,3 +87,27 @@ async def _run_export_without_timeslices_keeps_run_level_results() -> None:
 
     assert with_slices.timeslices and without.timeslices is None
     assert without.results == with_slices.results
+
+
+@pytest.mark.asyncio
+async def test_retried_request_is_sliced_by_its_first_attempt() -> None:
+    acc = MetricsAccumulator(
+        make_benchmark_run(extra={"artifacts": {"slice_duration": 10}})
+    )
+    phase = CreditPhase.PROFILING
+    retry = _record(0, 12, phase)
+    retry.metadata.rate_limit_wait_ns = 12 * NS_PER_S
+    retry.metrics["min_request_timestamp"] = T0
+    await acc.process_record(retry)
+    await acc.process_record(_record(1, 15, phase))
+
+    summary = await acc.export_results(
+        ExportContext(start_ns=T0, end_ns=T0 + 16 * NS_PER_S, phase=phase)
+    )
+
+    assert [sl.start_ns for sl in summary.timeslices] == [T0, T0 + 10 * NS_PER_S]
+    assert [sl.metric_results["request_count"].avg for sl in summary.timeslices] == [
+        1,
+        1,
+    ]
+    assert summary.results["benchmark_duration"].avg == 16.0
