@@ -153,7 +153,8 @@ class SageMakerDataCaptureLoader(
         output_data = _decode_payload(
             record["captureData"].get("endpointOutput", {}), event_id
         )
-        usage = output_data.get("usage", {}) if isinstance(output_data, dict) else {}
+        usage = output_data.get("usage") if isinstance(output_data, dict) else None
+        usage = usage or {}
 
         max_tokens = input_data.get("max_tokens")
         if max_tokens is None:

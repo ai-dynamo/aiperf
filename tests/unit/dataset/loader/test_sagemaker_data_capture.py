@@ -271,6 +271,42 @@ class TestLoadDataset:
         data = loader.load_dataset()
         assert len(data) == 2
 
+    @pytest.mark.parametrize("output_encoding", ["JSON", "BASE64"])
+    def test_load_null_usage_preserves_records(
+        self, tmp_path: Path, output_encoding: str
+    ) -> None:
+        record = orjson.loads(
+            _make_capture_record(
+                inference_time="2026-04-29T00:00:02Z",
+                output_encoding=output_encoding,
+            )
+        )
+        endpoint_output = record["captureData"]["endpointOutput"]
+        data = endpoint_output["data"]
+        output = orjson.loads(
+            data if output_encoding == "JSON" else base64.b64decode(data)
+        )
+        output["usage"] = None
+        encoded = orjson.dumps(output)
+        endpoint_output["data"] = (
+            encoded.decode()
+            if output_encoding == "JSON"
+            else base64.b64encode(encoded).decode()
+        )
+
+        path = tmp_path / "capture.jsonl"
+        path.write_text(
+            _make_capture_record(inference_time="2026-04-29T00:00:01Z")
+            + "\n"
+            + orjson.dumps(record).decode()
+            + "\n"
+        )
+        groups = self._make_loader(path).load_dataset()
+        traces = [group[0] for group in groups.values()]
+        assert len(traces) == 2
+        assert [trace.input_length for trace in traces] == [28, None]
+        assert [trace.output_length for trace in traces] == [50, 50]
+
     def test_load_directory_globs_recursively(self, tmp_path: Path) -> None:
         hour1 = tmp_path / "2026" / "04" / "29" / "00"
         hour2 = tmp_path / "2026" / "04" / "29" / "01"
