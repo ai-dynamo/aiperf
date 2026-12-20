@@ -1,6 +1,7 @@
 # SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 import logging
+from collections.abc import Callable
 from unittest.mock import Mock, patch
 
 import pytest
@@ -201,6 +202,48 @@ class TestBailianTraceDatasetLoader:
         session = list(dataset.values())[0]
         assert len(session) == 3
         assert [t.turn for t in session] == [1, 2, 3]
+
+    @pytest.mark.parametrize(
+        "parent, start_offset, max_isl, expected",
+        [
+            param(100, 1500, None, [101, 102], id="filtered-root"),
+            param(101, None, 64, [100, 102], id="filtered-middle"),
+        ],
+    )  # fmt: skip
+    def test_filtered_ancestor_preserves_session(
+        self,
+        create_jsonl_file: Callable[[list[str]], str],
+        mock_prompt_generator: Mock,
+        parent: int,
+        start_offset: int | None,
+        max_isl: int | None,
+        expected: list[int],
+    ) -> None:
+        # A child may precede its parent in the input file.
+        filename = create_jsonl_file(
+            [
+                f'{{"chat_id":102,"parent_chat_id":{parent},"timestamp":3,"input_length":48,"output_length":4,"turn":3}}',
+                '{"chat_id":100,"parent_chat_id":-1,"timestamp":1,"input_length":16,"output_length":4,"turn":1}',
+                '{"chat_id":101,"parent_chat_id":100,"timestamp":2,"input_length":96,"output_length":4,"turn":2}',
+            ]
+        )
+        cfg = CLIConfig(
+            model_names=["test-model"],
+            input_file=filename,
+            fixed_schedule=True,
+            fixed_schedule_start_offset=start_offset,
+            synthesis_max_isl=max_isl,
+        )
+        loader = BailianTraceDatasetLoader(
+            filename=filename,
+            run=make_run_from_cli(cfg),
+            prompt_generator=mock_prompt_generator,
+        )
+
+        sessions = loader.load_dataset()
+
+        assert list(sessions) == ["100"]
+        assert [t.chat_id for t in sessions["100"]] == expected
 
     def test_separate_sessions(
         self, create_jsonl_file, mock_prompt_generator, default_cfg

@@ -52,6 +52,8 @@ Example entries:
 
 Entries with the same root `chat_id` form a session and are replayed in `turn` order. Each entry is a complete request as the service received it: a follow-up's `input_length` counts the history the service retained plus the new text, and its `hash_ids` cover that whole span. Sessions therefore run in [`message_array_with_responses`](../reference/conversation-context-mode.md) mode and every turn is sent as its own generated prompt, rather than accumulating earlier turns and live responses in front of it.
 
+A fixed-schedule time window or an input-length limit can exclude the first or an intermediate turn. The remaining turns still share their original session. For example, if the window starts at 62 seconds in the trace above, request 160 keeps session ID `159` and its original timestamp of 62.5 seconds.
+
 ---
 
 ## Download and Profile

@@ -62,11 +62,20 @@ class BailianTraceDatasetLoader(BaseTraceDatasetLoader[BailianTrace]):
     # Template-method hooks (see BaseTraceDatasetLoader.load_dataset)
     # ------------------------------------------------------------------
 
+    def load_dataset(self) -> dict[str, list[BailianTrace]]:
+        # Only the parent links of excluded rows are needed for grouping.
+        self._parent_by_id: dict[int, int] = {}
+        try:
+            return super().load_dataset()
+        finally:
+            self._parent_by_id.clear()
+
     def _parse_trace(self, record: dict) -> BailianTrace:
         return BailianTrace.model_validate(record)
 
     def _preprocess_trace(self, trace: BailianTrace) -> None:
-        """Convert timestamp from seconds to milliseconds."""
+        """Record ancestry before filtering and convert seconds to milliseconds."""
+        self._parent_by_id[trace.chat_id] = trace.parent_chat_id
         trace.timestamp = trace.timestamp * 1000.0
 
     def _group_traces(self, items: list[BailianTrace]) -> dict[str, list[BailianTrace]]:
@@ -97,8 +106,8 @@ class BailianTraceDatasetLoader(BaseTraceDatasetLoader[BailianTrace]):
         if not items:
             return {}
 
-        # Build lookup: chat_id → trace
-        by_chat_id: dict[int, BailianTrace] = {t.chat_id: t for t in items}
+        # A retained turn may reach its root through several excluded turns.
+        parent_by_id = self._parent_by_id
 
         # Find root chat_id for each entry by walking parent links
         root_cache: dict[int, int] = {}
@@ -110,12 +119,12 @@ class BailianTraceDatasetLoader(BaseTraceDatasetLoader[BailianTrace]):
             path: list[int] = []
             seen: set[int] = set()
             current = chat_id
-            while current in by_chat_id and by_chat_id[current].parent_chat_id != -1:
+            while parent_by_id[current] != -1:
                 if current in seen:
                     break
                 seen.add(current)
-                parent = by_chat_id[current].parent_chat_id
-                if parent == current or parent not in by_chat_id:
+                parent = parent_by_id[current]
+                if parent == current or parent not in parent_by_id:
                     break
                 path.append(current)
                 current = parent
