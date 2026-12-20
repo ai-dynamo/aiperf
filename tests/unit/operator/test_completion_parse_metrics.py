@@ -90,6 +90,40 @@ class TestParseMetricsHappyPath:
         assert result is not None
         assert result["request_throughput"]["avg"] == 100.0
 
+    def test_prefers_root_export_over_nested_phase_export(self, tmp_path: Path) -> None:
+        _setup_result_file(tmp_path, "ns", "job-1", VALID_METRICS)
+        phase_metrics = {
+            "request_throughput": {
+                **VALID_METRICS["request_throughput"],
+                "avg": 3.0,
+            }
+        }
+        phase_path = (
+            tmp_path
+            / "ns"
+            / "job-1"
+            / FIXTURE_EPOCH
+            / "phases"
+            / "profiling"
+            / "profile_export_aiperf.json"
+        )
+        phase_path.parent.mkdir(parents=True)
+        phase_path.write_bytes(orjson.dumps(phase_metrics))
+
+        with _patch_results_dir(tmp_path):
+            result = _parse_metrics_from_files(
+                [
+                    "phases/profiling/profile_export_aiperf.json",
+                    "profile_export_aiperf.json",
+                ],
+                "ns",
+                "job-1",
+                epoch=FIXTURE_EPOCH,
+            )
+
+        assert result is not None
+        assert result["request_throughput"]["avg"] == 100.0
+
     def test_parse_from_zst_file(self, tmp_path: Path) -> None:
         _setup_result_file(tmp_path, "ns", "job-1", VALID_METRICS, compress=True)
 

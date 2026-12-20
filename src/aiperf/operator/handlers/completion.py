@@ -2094,9 +2094,9 @@ def _parse_metrics_from_files(
 
     Per-candidate failures (non-JSON .zst siblings such as
     ``profile_export.jsonl.zst`` or ``server_metrics_export.parquet.zst``)
-    are caught and skipped — the candidate sort puts ``.zst`` first, so a
-    bail-out on the first unparsable file would silently swallow the
-    valid ``profile_export_aiperf.json`` that follows it.
+    are caught and skipped — top-level ``.zst`` candidates are tried before
+    plain JSON, so a bail-out on the first unparsable file would silently
+    swallow the valid ``profile_export_aiperf.json`` that follows it.
     """
     dest_dir = run_dir(OperatorEnvironment.RESULTS.DIR, namespace, job_id, epoch)
 
@@ -2132,11 +2132,13 @@ def _metric_file_candidates(
     *,
     json_name: str = DEFAULT_KEY_EXPORT_NAMES.json_name,
 ) -> list[Path]:
-    """Return a de-duplicated, existence-checked, .zst-first candidate list.
+    """Return a de-duplicated, existence-checked candidate list.
 
     Only plain .json and .json.zst files from ``downloaded`` are included;
     large binary or JSONL archives (.jsonl.zst, .parquet.zst, etc.) are
     excluded before any I/O to prevent operator OOMKill when decompressing.
+    Top-level exports are tried before nested phase artifacts so a phase
+    summary cannot override the run-wide root export.
     """
     candidates: list[Path] = [
         dest_dir / name
@@ -2144,7 +2146,21 @@ def _metric_file_candidates(
         if name.endswith(".json") or name.endswith(".json.zst")
     ]
     candidates.extend([dest_dir / f"{json_name}.zst", dest_dir / json_name])
-    candidates.sort(key=lambda p: 0 if p.suffix == ".zst" else 1)
+    root_export_paths = {dest_dir / f"{json_name}.zst", dest_dir / json_name}
+
+    def _sort_key(path: Path) -> int:
+        is_zst = path.suffix == ".zst"
+        if path in root_export_paths and is_zst:
+            return 0
+        if path.parent == dest_dir and is_zst:
+            return 1
+        if path in root_export_paths:
+            return 2
+        if path.parent == dest_dir:
+            return 3
+        return 4 if is_zst else 5
+
+    candidates.sort(key=_sort_key)
 
     seen: set[Path] = set()
     unique: list[Path] = []
