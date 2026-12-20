@@ -36,7 +36,7 @@ Use the CRD path whenever you need horizontal scale or restart durability;
 otherwise the in-process path is simpler.
 """
 
-from typing import Any, NamedTuple
+from typing import Any, NamedTuple, TypeVar
 
 from aiperf.common.enums import OptimizationDirection
 
@@ -92,6 +92,23 @@ class ParameterCombination(NamedTuple):
     def __hash__(self) -> int:
         """Hash by sorted (key, value) pairs so dict ordering doesn't matter."""
         return hash(tuple(sorted(self.parameters.items())))
+
+
+class _SweepCell(NamedTuple):
+    """Internal key for one sampled cell, even when parameter values repeat."""
+
+    combination: ParameterCombination
+    label: str
+
+    @property
+    def parameters(self) -> dict[str, Any]:
+        return self.combination.parameters
+
+    def to_dict(self) -> dict[str, Any]:
+        return self.combination.to_dict()
+
+
+_CombinationT = TypeVar("_CombinationT", bound=ParameterCombination | _SweepCell)
 
 
 # Default objectives for the common throughput-vs-latency Pareto frontier.
@@ -156,9 +173,9 @@ def _dominates(
 
 
 def identify_pareto_optimal(
-    per_combination_stats: dict[ParameterCombination, dict],
+    per_combination_stats: dict[_CombinationT, dict],
     objectives: list[ParetoObjective] | None = None,
-) -> list[ParameterCombination]:
+) -> list[_CombinationT]:
     """Identify Pareto-optimal combinations across N objectives.
 
     A combination is Pareto-optimal if no other combination strictly
@@ -193,7 +210,7 @@ def identify_pareto_optimal(
     if objectives is None:
         objectives = DEFAULT_PARETO_OBJECTIVES
 
-    pareto_optimal: list[ParameterCombination] = []
+    pareto_optimal: list[_CombinationT] = []
     for combo1, stats1 in per_combination_stats.items():
         values1 = [stats1[obj.metric_key]["mean"] for obj in objectives]
         is_dominated = False
@@ -219,7 +236,7 @@ class SweepAnalyzer:
 
     @staticmethod
     def _resolve_latency_key(
-        per_combination_stats: dict[ParameterCombination, dict],
+        per_combination_stats: dict[_CombinationT, dict],
     ) -> str | None:
         """Pick the best latency metric key present in every combination.
 
@@ -258,7 +275,7 @@ class SweepAnalyzer:
 
     @staticmethod
     def _build_per_combination_block(
-        per_combination_stats: dict[ParameterCombination, dict],
+        per_combination_stats: dict[_CombinationT, dict],
     ) -> list[dict[str, Any]]:
         """Structure the ``per_combination_metrics`` list (input order).
 
@@ -276,7 +293,7 @@ class SweepAnalyzer:
 
     @staticmethod
     def _compute_best_configurations(
-        per_combination_stats: dict[ParameterCombination, dict],
+        per_combination_stats: dict[_CombinationT, dict],
     ) -> dict[str, Any]:
         """Pick per-objective single best combination (throughput, latency).
 
@@ -328,7 +345,7 @@ class SweepAnalyzer:
 
     @staticmethod
     def _compute_pareto(
-        per_combination_stats: dict[ParameterCombination, dict],
+        per_combination_stats: dict[_CombinationT, dict],
     ) -> list[dict[str, Any]]:
         """Compute the throughput-vs-best-latency Pareto frontier.
 
@@ -365,7 +382,7 @@ class SweepAnalyzer:
 
     @staticmethod
     def compute(
-        per_combination_stats: dict[ParameterCombination, dict],
+        per_combination_stats: dict[_CombinationT, dict],
         sweep_parameters: list[dict[str, Any]],
         sla_filters: list[Any] | None = None,
     ) -> dict[str, Any]:
@@ -417,7 +434,7 @@ class SweepAnalyzer:
             per_combination_stats
         )
 
-        feasible_stats: dict[ParameterCombination, dict] | None = None
+        feasible_stats: dict[_CombinationT, dict] | None = None
         if sla_filters:
             from aiperf.orchestrator.aggregation.sweep_sla_filter import (
                 filter_feasible,

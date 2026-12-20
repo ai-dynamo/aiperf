@@ -11,11 +11,10 @@ the feasible subset; the analyzer calls it once and routes
 from __future__ import annotations
 
 from collections.abc import Callable
-from typing import TYPE_CHECKING, Any, TypeAlias
+from typing import TYPE_CHECKING, Any, TypeAlias, TypeVar
 
 if TYPE_CHECKING:
     from aiperf.config.sweep.adaptive import SLAFilter
-    from aiperf.orchestrator.aggregation.sweep import ParameterCombination
 
 
 __all__ = [
@@ -35,6 +34,9 @@ __all__ = [
 SLAFilterInput: TypeAlias = "SLAFilter | dict[str, Any]"
 
 
+_CombinationT = TypeVar("_CombinationT")
+
+
 OP_TO_FN: dict[str, Callable[[float, float], bool]] = {
     "lt": lambda a, b: a < b,
     "le": lambda a, b: a <= b,
@@ -44,9 +46,9 @@ OP_TO_FN: dict[str, Callable[[float, float], bool]] = {
 
 
 def filter_feasible(
-    per_combination_stats: dict[ParameterCombination, dict],
+    per_combination_stats: dict[_CombinationT, dict],
     sla_filters: list[SLAFilterInput],
-) -> dict[ParameterCombination, dict]:
+) -> dict[_CombinationT, dict]:
     """Return the subset of combinations satisfying every SLA filter.
 
     A combination passes when, for every filter, ``stat(metric_tag) op threshold``
@@ -54,7 +56,7 @@ def filter_feasible(
     referenced metric are treated as infeasible -- silent skip would mask a
     misconfigured filter, which is worse than emitting an empty feasible set.
     """
-    feasible: dict[ParameterCombination, dict] = {}
+    feasible: dict[_CombinationT, dict] = {}
     for combo, stats in per_combination_stats.items():
         if all(passes_filter(stats, f) for f in sla_filters):
             feasible[combo] = stats
