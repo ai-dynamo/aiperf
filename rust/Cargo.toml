@@ -197,7 +197,7 @@ sha1 = "0.10"
 sha2 = "0.10"
 simd-adler32 = "0.3"
 smallvec = { version = "1", features = ["serde"] }
-socket2 = "0.5"
+socket2 = "0.6"
 strsim = "0.11"
 symcas = "0.1.1"
 syn = { version = "2", features = ["full"] }
