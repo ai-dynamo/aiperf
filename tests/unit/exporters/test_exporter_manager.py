@@ -203,6 +203,12 @@ class TestExporterManager:
                 ),
             ),
         ]
+        mock_cfg = CLIConfig.model_validate(
+            {
+                **mock_cfg.model_dump(exclude_unset=True),
+                "public_dataset": "semianalysis_cc_traces_weka_with_subagents",
+            }
+        )
         manager = ExporterManager(
             results=ProfileResults(
                 records=[],
@@ -212,6 +218,8 @@ class TestExporterManager:
                 was_cancelled=False,
                 error_summary=[],
                 phase_records=phase_records,
+                dataset_source_sha256="a" * 64,
+                dataset_source_hf_commit="b" * 40,
             ),
             run=make_run_from_cli(mock_cfg),
             telemetry_results=None,
@@ -246,6 +254,8 @@ class TestExporterManager:
         )
         assert storm_json["error_summary"][0]["count"] == 2
         assert storm_json["branch_stats"]["children_spawned"] == 4
+        assert storm_json["metadata"]["dataset"]["source_sha256"] == "a" * 64
+        assert storm_json["metadata"]["dataset"]["source_hf_commit"] == "b" * 40
         assert (
             output_config / "phases" / "storm" / "profile_export_aiperf.csv"
         ).exists()

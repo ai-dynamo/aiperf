@@ -148,6 +148,8 @@ def _make_manager_mock(
     mgr._latest_branch_stats = None
     # No stall-watchdog degradation by default.
     mgr._incomplete_reason = None
+    mgr._dataset_source_sha256 = None
+    mgr._dataset_source_hf_commit = None
 
     # Records tracker — drives the time window via PROFILING phase stats.
     phase_stats = PhaseRecordsStats(

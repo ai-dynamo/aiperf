@@ -1936,6 +1936,8 @@ class TestRecordsManagerAnalyzerMetrics:
         manager.service_id = "records-manager-test"
         manager._latest_branch_stats = None
         manager._incomplete_reason = None
+        manager._dataset_source_sha256 = None
+        manager._dataset_source_hf_commit = None
         manager.publish = AsyncMock()
         manager._skipped_context_overflow_counts_by_phase = {
             CreditPhase.WARMUP: 0,
@@ -2149,7 +2151,9 @@ class TestRecordsManagerDatasetConfiguredBarrier:
         manager._accumulators = {AccumulatorType.METRIC_RESULTS: acc}
         manager._stream_exporters = {MagicMock(): exp}
         message = MagicMock()
-        message.metadata = {"task": "accuracy"}
+        message.metadata = SimpleNamespace(
+            task="accuracy", source_sha256=None, source_hf_commit=None
+        )
 
         await manager._on_dataset_configured(message)
 

@@ -594,7 +594,11 @@ class DatasetManager(ReplyClientMixin, BaseComponentService):
     async def _load_public_dataset(
         self,
     ) -> tuple[
-        list[Conversation], ConversationContextMode | None, CustomDatasetType | None
+        list[Conversation],
+        ConversationContextMode | None,
+        CustomDatasetType | None,
+        str | None,
+        str | None,
     ]:
         ComposerClass = plugins.get_class(
             PluginType.DATASET_COMPOSER, ComposerType.PUBLIC
@@ -612,7 +616,13 @@ class DatasetManager(ReplyClientMixin, BaseComponentService):
             raise
         if self.stop_requested:
             raise asyncio.CancelledError
-        return conversations, composer.get_default_context_mode(), None
+        return (
+            conversations,
+            composer.get_default_context_mode(),
+            None,
+            getattr(composer, "source_sha256", None),
+            getattr(composer, "source_hf_commit", None),
+        )
 
     async def _load_composed_dataset(
         self, composer_type: ComposerType
@@ -1105,6 +1115,8 @@ class DatasetManager(ReplyClientMixin, BaseComponentService):
         self.dataset_configured.clear()
         context_mode = None
         detected_type = None
+        source_sha256 = None
+        source_hf_commit = None
 
         accuracy_cfg = self.run.cfg.accuracy
         accuracy_enabled = accuracy_cfg.enabled if accuracy_cfg else False
@@ -1117,6 +1129,8 @@ class DatasetManager(ReplyClientMixin, BaseComponentService):
                 conversations,
                 context_mode,
                 detected_type,
+                source_sha256,
+                source_hf_commit,
             ) = await self._load_public_dataset()
         elif isinstance(default_dataset, FileDataset) or (
             getattr(default_dataset, "path", None) is not None
@@ -1198,6 +1212,8 @@ class DatasetManager(ReplyClientMixin, BaseComponentService):
                 ],
                 sampling_strategy=sampling_strategy,
                 default_context_mode=context_mode,
+                source_sha256=source_sha256,
+                source_hf_commit=source_hf_commit,
             )
             self.info(
                 f"sampling strategy: {dataset_metadata.sampling_strategy}, "
