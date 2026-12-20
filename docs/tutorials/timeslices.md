@@ -194,9 +194,10 @@ To be announced...
 
 > [!WARNING]
 > **Timeslice Boundaries:**
-> - Timeslices are calculated based on absolute wall clock time divisions
-> - The first timeslice may be shorter if requests don't start exactly at a timeslice boundary
-> - The last timeslice may be shorter if the benchmark ends mid-slice
+> - Timeslices are not aligned to wall clock boundaries: the first slice starts when the first profiling request starts (warmup requests are ignored), and each next slice starts `--slice-duration` seconds later
+> - A request is counted in the slice where it starts. Slices are half-open (`[start, end)`), so a request that starts exactly on a boundary goes into the later slice
+> - Slices in which no request starts are not exported, so two consecutive slice indexes can be more than `--slice-duration` apart. Use each slice's `start_ns` / `end_ns` (`Start_NS` / `End_NS` in the CSV) to line slices up across runs or with other telemetry
+> - The slices stop at the latest request end, so the last slice can be shorter than `--slice-duration`. A shortened slice has `"is_complete": false` in the JSON export
 
 > [!WARNING]
 > **Statistical Considerations:**
