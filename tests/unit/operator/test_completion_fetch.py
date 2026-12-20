@@ -37,6 +37,7 @@ from pytest import param
 from aiperf.common.results_markers import CHECKPOINTS_DIR_NAME
 from aiperf.kubernetes.crd_models import ControllerFetchResult
 from aiperf.kubernetes.environment import K8sEnvironment
+from aiperf.operator.environment import OperatorEnvironment
 from aiperf.operator.handlers import _completion_fetch as cf
 from aiperf.operator.handlers._completion_fetch import (
     _download_final_and_sidecar,
@@ -789,20 +790,26 @@ class TestDownloadFinalAndSidecar:
         assert state["checkpoints"] == [f"{CHECKPOINTS_DIR_NAME}/cp1.json"]
 
     @pytest.mark.asyncio
-    async def test_skips_sidecar_when_key_file_present(
+    async def test_merges_phase_scoped_results_from_sidecar_when_key_file_present(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         from aiperf.operator.environment import OperatorEnvironment
 
         monkeypatch.setattr(OperatorEnvironment.RESULTS, "DIR", tmp_path)
-        # Distinct ports so the would-be-sidecar branch is the only thing
-        # gating the second client open.
         monkeypatch.setattr(K8sEnvironment.PORTS, "RESULTS_SIDECAR", 9999)
         monkeypatch.setattr(K8sEnvironment.PORTS, "API_SERVICE", 1234)
 
-        # Sidecar client must NOT be opened. Patch ProgressClient on the
-        # _completion_fetch module so we can detect any sidecar instantiation.
-        sidecar_factory = MagicMock()
+        sidecar_instance = MagicMock()
+        sidecar_instance.download_all_results = AsyncMock(
+            return_value=[
+                "phases/profiling/adaptive_scale_summary.json",
+                "phases/profiling/adaptive_scale_events.jsonl",
+            ]
+        )
+        sidecar_cm = MagicMock()
+        sidecar_cm.__aenter__ = AsyncMock(return_value=sidecar_instance)
+        sidecar_cm.__aexit__ = AsyncMock(return_value=None)
+        sidecar_factory = MagicMock(return_value=sidecar_cm)
         monkeypatch.setattr(cf, "ProgressClient", sidecar_factory)
 
         client = MagicMock()
@@ -822,8 +829,69 @@ class TestDownloadFinalAndSidecar:
             state=state,
         )
 
-        assert state["downloaded"] == ["profile_export_aiperf.json"]
-        sidecar_factory.assert_not_called()
+        sidecar_factory.assert_called_once_with(port=9999)
+        sidecar_instance.download_all_results.assert_awaited_once_with(
+            "host",
+            tmp_path,
+            skip_existing=["profile_export_aiperf.json"],
+        )
+        assert state["downloaded"] == [
+            "phases/profiling/adaptive_scale_events.jsonl",
+            "phases/profiling/adaptive_scale_summary.json",
+            "profile_export_aiperf.json",
+        ]
+        assert state["checkpoints"] is None
+
+    @pytest.mark.asyncio
+    async def test_sidecar_skips_primary_checkpoints_when_fetching_phase_results(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setattr(OperatorEnvironment.RESULTS, "DIR", tmp_path)
+        monkeypatch.setattr(K8sEnvironment.PORTS, "RESULTS_SIDECAR", 9999)
+        monkeypatch.setattr(K8sEnvironment.PORTS, "API_SERVICE", 1234)
+
+        sidecar_instance = MagicMock()
+        sidecar_instance.download_all_results = AsyncMock(
+            return_value=["phases/profiling/adaptive_scale_summary.json"]
+        )
+        sidecar_cm = MagicMock()
+        sidecar_cm.__aenter__ = AsyncMock(return_value=sidecar_instance)
+        sidecar_cm.__aexit__ = AsyncMock(return_value=None)
+        monkeypatch.setattr(cf, "ProgressClient", MagicMock(return_value=sidecar_cm))
+
+        client = MagicMock()
+        client.download_all_results = AsyncMock(
+            return_value=[
+                f"{CHECKPOINTS_DIR_NAME}/cp1.json",
+                "profile_export_aiperf.json",
+            ]
+        )
+        state: dict[str, Any] = {
+            "downloaded": None,
+            "checkpoints": None,
+            "metrics": None,
+        }
+
+        await _download_final_and_sidecar(
+            progress_client=client,
+            controller_host="host",
+            dest_dir=tmp_path,
+            state=state,
+        )
+
+        sidecar_instance.download_all_results.assert_awaited_once_with(
+            "host",
+            tmp_path,
+            skip_existing=[
+                f"{CHECKPOINTS_DIR_NAME}/cp1.json",
+                "profile_export_aiperf.json",
+            ],
+        )
+        assert state["downloaded"] == [
+            "phases/profiling/adaptive_scale_summary.json",
+            "profile_export_aiperf.json",
+        ]
+        assert state["checkpoints"] == [f"{CHECKPOINTS_DIR_NAME}/cp1.json"]
 
     @pytest.mark.asyncio
     async def test_skips_sidecar_when_port_collides_with_api_service(
@@ -900,6 +968,11 @@ class TestDownloadFinalAndSidecar:
 
         # ProgressClient was instantiated with the sidecar port.
         sidecar_factory.assert_called_once_with(port=7777)
+        sidecar_instance.download_all_results.assert_awaited_once_with(
+            "host",
+            tmp_path,
+            skip_existing=["misc.txt"],
+        )
         assert state["downloaded"] == ["misc.txt", "profile_export_aiperf.json"]
         assert state["checkpoints"] == [f"{CHECKPOINTS_DIR_NAME}/late.json"]
 

@@ -9,6 +9,7 @@ benchmark result files.
 
 import asyncio
 import logging
+from collections.abc import Collection
 from pathlib import Path
 from types import TracebackType
 from typing import Any
@@ -752,6 +753,7 @@ class ProgressClient:
         controller_host: str,
         dest_dir: Path,
         max_concurrent: int | None = None,
+        skip_existing: Collection[str] | None = None,
     ) -> list[str]:
         """Download all available result files from the controller pod.
 
@@ -766,6 +768,8 @@ class ProgressClient:
                 relative path from the server is preserved beneath it.
             max_concurrent: Maximum concurrent downloads. Defaults to
                 ``OperatorEnvironment.RESULTS.DOWNLOAD_MAX_CONCURRENCY``.
+            skip_existing: Relative filenames already present on disk. They
+                remain listed by the server but are not downloaded again.
 
         Returns:
             List of successfully downloaded filenames (server-side relative
@@ -785,6 +789,12 @@ class ProgressClient:
         available = await self.get_results_list(controller_host)
         if not available:
             return []
+
+        if skip_existing:
+            skipped = set(skip_existing)
+            available = [f for f in available if f["name"] not in skipped]
+            if not available:
+                return []
 
         dest_dir.mkdir(parents=True, exist_ok=True)
         concurrency = (

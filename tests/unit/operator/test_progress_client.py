@@ -1680,6 +1680,59 @@ class TestDownloadAllResults:
             assert "records.jsonl" in downloaded_filenames
 
     @pytest.mark.asyncio
+    async def test_download_all_results_skips_existing_files(
+        self, tmp_path: Path
+    ) -> None:
+        """Download only files absent from skip_existing, including nested paths."""
+        downloaded_filenames: list[str] = []
+        available_files = [
+            {"name": "profile_export_aiperf.json", "size": 100},
+            {"name": "phases/profiling/adaptive_scale_summary.json", "size": 200},
+        ]
+
+        async def iter_chunked(chunk_size: int):
+            yield b'{"data": "test"}'
+
+        def create_response(url: str, **kwargs):
+            if "/api/results/list" in url:
+                mock_response = AsyncMock()
+                mock_response.status = 200
+                mock_response.raise_for_status = MagicMock()
+                mock_response.json = AsyncMock(return_value={"files": available_files})
+                return AsyncMock(__aenter__=AsyncMock(return_value=mock_response))
+
+            filename = url.split("/api/results/files/")[-1]
+            downloaded_filenames.append(filename)
+
+            mock_response = AsyncMock()
+            mock_response.status = 200
+            mock_response.raise_for_status = MagicMock()
+            mock_response.headers = {"Content-Encoding": "identity"}
+            mock_response.content.iter_chunked = iter_chunked
+
+            return AsyncMock(__aenter__=AsyncMock(return_value=mock_response))
+
+        with patch("aiohttp.ClientSession") as mock_session_class:
+            mock_session = AsyncMock()
+            mock_session.get = MagicMock(side_effect=create_response)
+            mock_session.__aenter__ = AsyncMock(return_value=mock_session)
+            mock_session_class.return_value = mock_session
+
+            dest_dir = tmp_path / "results"
+            client = ProgressClient()
+            async with client:
+                downloaded = await client.download_all_results(
+                    "controller.host",
+                    dest_dir,
+                    skip_existing=["profile_export_aiperf.json"],
+                )
+
+            assert downloaded == ["phases/profiling/adaptive_scale_summary.json"]
+            assert downloaded_filenames == [
+                "phases/profiling/adaptive_scale_summary.json"
+            ]
+
+    @pytest.mark.asyncio
     async def test_download_all_results_returns_empty_when_list_fails(
         self, tmp_path: Path
     ) -> None:

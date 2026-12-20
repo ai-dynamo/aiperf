@@ -341,12 +341,16 @@ async def _download_final_and_sidecar(
     controller_host: str,
     dest_dir: Path,
     state: dict[str, Any],
-    key_files: frozenset[str] = _KEY_FILES,
     is_cancelled: Callable[[], bool] | None = None,
     cancellation_event: asyncio.Event | None = None,
 ) -> None:
-    """Download results via the primary client and, if key files are still
-    missing, fall back to the sidecar port. Mutates ``state`` in place.
+    """Download results from the primary client, then fetch any files only
+    listed by the recursive results sidecar. Mutates ``state`` in place.
+
+    The primary API lists only top-level results, while the sidecar walks
+    ``/results`` recursively and exposes phase-scoped artifacts such as
+    adaptive-scale summaries. Files the primary already downloaded, including
+    checkpoints, are skipped so secondary fetches do not duplicate exports.
     """
     if not OperatorEnvironment.RESULTS.DIR.exists():
         # Returning silently here is fatal and invisible: nothing creates this
@@ -370,13 +374,19 @@ async def _download_final_and_sidecar(
 
     _raise_if_cancelled(is_cancelled)
     sidecar_port = K8sEnvironment.PORTS.RESULTS_SIDECAR
-    has_key_file = bool(key_files & set(state["downloaded"] or []))
-    if has_key_file or sidecar_port == K8sEnvironment.PORTS.API_SERVICE:
+    if sidecar_port == K8sEnvironment.PORTS.API_SERVICE:
         return
 
+    skip_existing = sorted(
+        set(state["downloaded"] or []) | set(state["checkpoints"] or [])
+    )
     async with ProgressClient(port=sidecar_port) as sidecar_client:
         sidecar_downloaded = await _await_or_cancel(
-            sidecar_client.download_all_results(controller_host, dest_dir),
+            sidecar_client.download_all_results(
+                controller_host,
+                dest_dir,
+                skip_existing=skip_existing,
+            ),
             cancellation_event,
         )
     if sidecar_downloaded:
@@ -565,7 +575,6 @@ async def _fetch_once_into_state(
         controller_host=controller_host,
         dest_dir=dest_dir,
         state=state,
-        key_files=key_files,
         is_cancelled=lambda: is_cancellation_requested(key),
         cancellation_event=cancellation_event,
     )

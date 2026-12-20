@@ -485,6 +485,8 @@ flowchart LR
 
 In operator mode, results are served by the `results-server` container inside the operator deployment (port 8081), which reads from the operator PVC. In direct mode (no operator) or when the operator PVC is unavailable, results can be copied from the controller pod's `results-sidecar` or via `kubectl cp`.
 
+During completion, the operator first downloads results from the controller's primary Controller API (port 9090), which lists top-level export files. It then queries the results sidecar (port 9091) for the recursive `/results` listing and downloads only paths missing from operator storage, including nested `phases/<phase_name>/` artifacts. Files already fetched from the primary API, including `checkpoints/`, are skipped so the merge does not transfer them twice. The sidecar query is best-effort: primary results still persist when it is unavailable or shares the primary service port. Metric parsing prefers the configured root export over nested phase exports, so phase summaries cannot override the run-wide metrics or throughput.
+
 The same `results-server` container also hosts every `/api/v1/*` router for the operator (jobs, sweeps, results, config, admin, analytics, dashboard_proxy) — there is no separate FastAPI app in the operator container, which only runs kopf (`/healthz` on port 8080 and the Prometheus `/metrics` endpoint on port 9090). The sweep-controller's empty-summary fallback (`K8sChildJobExecutor._fetch_summary_from_operator`) targets this container too via `AIPERF_OPERATOR_BASE_URL` (default `http://aiperf-operator.aiperf-system:8081`); it does not point at the operator container's port 8080.
 
 ### Retrieval Methods
