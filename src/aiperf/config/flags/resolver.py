@@ -216,7 +216,15 @@ def _resolve_config_envelopes(
         if pre_overrides
         else copy.deepcopy(yaml_dict)
     )
+    cli_extra = (
+        _coerce_cli_extra_inputs(cli_config.extra_inputs)
+        if "extra_inputs" in cli_config.model_fields_set
+        else None
+    )
     _replace_profiler_start_body(pre_merged, _wrap_under_envelope(pre_overrides))
+    _apply_endpoint_template_overrides(
+        pre_merged, cli_extra, had_base_extra=_endpoint_has_extra(yaml_dict)
+    )
     base_config = AIPerfConfig.model_validate(pre_merged)
     base_dataset = base_config.benchmark.datasets[0]
 
@@ -258,6 +266,20 @@ def _resolve_config_envelopes(
         _apply_parameter_sweep_overrides(envelope, cli_config)
         _apply_convergence_overrides(envelope, cli_config)
         _bind_recipe_selectors(envelope)
+    varies_endpoint_type = _sweep_varies_endpoint_type(
+        merged.envelope
+    ) or _sweep_varies_endpoint_type(raw_merged.envelope)
+    if varies_endpoint_type:
+        _preserve_endpoint_extras_for_sweep(merged.envelope, cli_extra, yaml_dict)
+        _preserve_endpoint_extras_for_sweep(
+            raw_merged.envelope, cli_extra, raw_yaml_dict
+        )
+    elif _has_expandable_sweep(
+        raw_merged.envelope
+    ) and _envelope_defers_endpoint_template(raw_merged.envelope):
+        _preserve_endpoint_extras_for_sweep(
+            raw_merged.envelope, cli_extra, raw_yaml_dict
+        )
     _retarget_run_names(raw_merged.envelope, merged.envelope)
     _use_raw_recipe_post_process(merged.envelope, raw_merged.envelope)
 
@@ -740,6 +762,7 @@ def _merge_overrides_into_envelope(
     identity = phase_identity or _PhaseIdentityDecision()
     envelope = normalize_gpu_telemetry_base_for_override(envelope, overrides)
     envelope = normalize_server_metrics_base_for_override(envelope, overrides)
+    had_base_extra = _endpoint_has_extra(envelope)
     merged = deep_merge(envelope, overrides) if overrides else envelope
     if scenario_decision is None:
         scenario_decision = _ScenarioDecision()
@@ -748,6 +771,13 @@ def _merge_overrides_into_envelope(
         scenario_decision.decided = True
     _apply_control_hook_enable_overrides(merged, cli_config)
     _replace_profiler_start_body(merged, overrides)
+    _apply_endpoint_template_overrides(
+        merged,
+        _coerce_cli_extra_inputs(cli_config.extra_inputs)
+        if "extra_inputs" in cli_config.model_fields_set
+        else None,
+        had_base_extra=had_base_extra,
+    )
     _apply_dataset_overrides(
         merged,
         cli_config,
@@ -1414,9 +1444,437 @@ def _apply_input_overrides(out: dict[str, Any], cli: CLIConfig) -> None:
     if "headers" in inp_set:
         endpoint["headers"] = dict(cli.headers)
     if "extra_inputs" in inp_set:
-        endpoint["extra"] = dict(cli.extra_inputs)
+        endpoint["extra"] = _coerce_cli_extra_inputs(cli.extra_inputs)
     if not endpoint:
         out.pop("endpoint", None)
+
+
+def _coerce_cli_extra_inputs(value: Any) -> dict[str, Any]:
+    from aiperf.config.loader.parsing import parse_str_or_dict_as_tuple_list
+
+    if isinstance(value, dict):
+        return dict(value)
+    tuples = parse_str_or_dict_as_tuple_list(value)
+    return dict(tuples) if tuples else {}
+
+
+def _endpoint_has_extra(envelope: dict[str, Any]) -> bool:
+    benchmark = envelope.get("benchmark")
+    endpoint = benchmark.get("endpoint") if isinstance(benchmark, dict) else None
+    return isinstance(endpoint, dict) and "extra" in endpoint
+
+
+def _is_jinja_string(value: Any) -> bool:
+    return isinstance(value, str) and ("{{" in value or "{%" in value)
+
+
+def _scenario_run_endpoint(run: Any) -> dict[str, Any] | None:
+    if not isinstance(run, dict):
+        return None
+    bench = run.get("benchmark")
+    endpoint = bench.get("endpoint") if isinstance(bench, dict) else None
+    return endpoint if isinstance(endpoint, dict) else None
+
+
+_UNSET = object()
+
+
+def _has_expandable_sweep(envelope: dict[str, Any]) -> bool:
+    sweep = envelope.get("sweep")
+    return isinstance(sweep, dict) and sweep.get("type", "grid") != "adaptive_search"
+
+
+def _sweep_varies_endpoint_type(envelope: dict[str, Any]) -> bool:
+    if not _has_expandable_sweep(envelope):
+        return False
+    sweep = envelope["sweep"]
+    params = sweep.get("parameters")
+    if isinstance(params, dict):
+        if "endpoint.type" in params or "benchmark.endpoint.type" in params:
+            return True
+        for whole_key in ("endpoint", "benchmark.endpoint"):
+            values = params.get(whole_key)
+            if isinstance(values, list) and any(
+                isinstance(item, dict) and "type" in item for item in values
+            ):
+                return True
+    runs = sweep.get("runs")
+    return isinstance(runs, list) and any(
+        (ep := _scenario_run_endpoint(run)) is not None and "type" in ep for run in runs
+    )
+
+
+def _envelope_defers_endpoint_template(envelope: dict[str, Any]) -> bool:
+    benchmark = envelope.get("benchmark")
+    endpoint = benchmark.get("endpoint") if isinstance(benchmark, dict) else None
+    return isinstance(endpoint, dict) and _is_jinja_string(endpoint.get("type"))
+
+
+def _template_response_field(template: Any) -> Any:
+    if not isinstance(template, dict):
+        return None
+    if "response_field" in template:
+        return template["response_field"]
+    return template.get("responseField")
+
+
+def _carried_endpoint_extras(
+    envelope: dict[str, Any], sweep_dict: dict[str, Any] | None = None
+) -> dict[str, Any]:
+    benchmark = envelope.get("benchmark")
+    endpoint = benchmark.get("endpoint") if isinstance(benchmark, dict) else None
+    if not isinstance(endpoint, dict):
+        return {}
+    extra = endpoint.get("extra")
+    if not isinstance(extra, dict):
+        return {}
+    varies = sweep_dict is not None and _sweep_varies_endpoint_type(
+        {"sweep": sweep_dict}
+    )
+    if _is_jinja_string(endpoint.get("type")) or (
+        varies and not _is_template_endpoint_dict(endpoint, extra)
+    ):
+        return {
+            key: extra[key]
+            for key in ("response_field", "payload_template")
+            if key in extra
+        }
+    tpl = endpoint.get("template")
+    if (
+        isinstance(tpl, dict)
+        and "response_field" in extra
+        and extra["response_field"] == _template_response_field(tpl)
+    ):
+        return {"response_field": extra["response_field"]}
+    return {}
+
+
+def _pre_promotion_extra_response_field(
+    yaml_envelope: dict[str, Any], cli_extra: dict[str, Any] | None
+) -> Any:
+    if cli_extra is not None:
+        if "response_field" in cli_extra:
+            return cli_extra["response_field"]
+        if not cli_extra:
+            return _UNSET
+    benchmark = yaml_envelope.get("benchmark")
+    endpoint = benchmark.get("endpoint") if isinstance(benchmark, dict) else None
+    extra = endpoint.get("extra") if isinstance(endpoint, dict) else None
+    extra_dict = (
+        extra
+        if isinstance(extra, dict)
+        else dict(extra)
+        if isinstance(extra, list)
+        else None
+    )
+    if extra_dict is not None and "response_field" in extra_dict:
+        return extra_dict["response_field"]
+    return _UNSET
+
+
+def _preserve_endpoint_extras_for_sweep(
+    envelope: dict[str, Any],
+    cli_extra: dict[str, Any] | None,
+    base_yaml_envelope: dict[str, Any],
+) -> None:
+    benchmark = envelope.get("benchmark")
+    endpoint = benchmark.get("endpoint") if isinstance(benchmark, dict) else None
+    if not isinstance(endpoint, dict):
+        return
+    preserved_rf = _pre_promotion_extra_response_field(base_yaml_envelope, cli_extra)
+    if not cli_extra and preserved_rf is _UNSET:
+        return
+    if cli_extra and isinstance(endpoint.get("template"), dict):
+        template = _resolve_template_body(endpoint, None, None, cli_extra)
+        if template is not None:
+            template = dict(template)
+            if "responseField" in template and "response_field" in template:
+                template["response_field"] = template.pop("responseField")
+            _sync_template_response_field(template, None, None, cli_extra)
+            endpoint["template"] = template
+    extra = dict(endpoint["extra"]) if isinstance(endpoint.get("extra"), dict) else {}
+    if cli_extra and "response_field" in cli_extra:
+        extra["response_field"] = cli_extra["response_field"]
+    elif preserved_rf is not _UNSET and "response_field" not in extra:
+        extra["response_field"] = preserved_rf
+    if (
+        cli_extra
+        and "payload_template" in cli_extra
+        and not isinstance(endpoint.get("template"), dict)
+    ):
+        extra["payload_template"] = cli_extra["payload_template"]
+    if extra:
+        endpoint["extra"] = extra
+
+
+def _is_template_endpoint_dict(
+    endpoint: dict[str, Any], extra_dict: dict[str, Any] | None
+) -> bool:
+    from aiperf.plugin.enums import EndpointType
+
+    ep_type = endpoint.get("type")
+    if ep_type == EndpointType.TEMPLATE:
+        return True
+    if isinstance(ep_type, str):
+        return ep_type.lower() == EndpointType.TEMPLATE
+    if ep_type is not None:
+        return False
+    return isinstance(endpoint.get("template"), dict) or (
+        extra_dict is not None and "payload_template" in extra_dict
+    )
+
+
+def _resolve_template_body(
+    endpoint: dict[str, Any],
+    extra: Any,
+    extra_dict: dict[str, Any] | None,
+    cli_extra: dict[str, Any] | None,
+    *,
+    carried_extra: dict[str, Any] | None = None,
+) -> dict[str, Any] | None:
+    from aiperf.common.path_safety import safe_read_template_path
+
+    template = endpoint.get("template")
+    has_body = isinstance(template, dict) and "body" in template
+    body_source = None
+    if cli_extra is not None and "payload_template" in cli_extra:
+        body_source = cli_extra["payload_template"]
+        if isinstance(extra, dict):
+            extra.pop("payload_template", None)
+    elif not has_body and extra_dict is not None and "payload_template" in extra_dict:
+        body_source = extra_dict.get("payload_template")
+        if body_source is not None and isinstance(extra, dict):
+            extra.pop("payload_template", None)
+    elif not has_body and carried_extra is not None:
+        body_source = carried_extra.get("payload_template")
+
+    if body_source is not None:
+        loaded = (
+            safe_read_template_path(body_source)
+            if isinstance(body_source, str)
+            else None
+        )
+        resolved = body_source if loaded is None else loaded
+        if isinstance(template, dict):
+            template = dict(template)
+            template["body"] = resolved
+        else:
+            template = {"body": resolved}
+        endpoint["template"] = template
+    return template if isinstance(template, dict) else None
+
+
+def _sync_template_response_field(
+    template: dict[str, Any],
+    extra: Any,
+    extra_dict: dict[str, Any] | None,
+    cli_extra: dict[str, Any] | None,
+    *,
+    carried_extra: dict[str, Any] | None = None,
+) -> None:
+    if cli_extra is not None and "response_field" in cli_extra:
+        if isinstance(extra, dict):
+            extra.pop("response_field", None)
+        target_key = (
+            "responseField"
+            if "responseField" in template and "response_field" not in template
+            else "response_field"
+        )
+        _pop_config_value(template, "response_field")
+        template[target_key] = cli_extra["response_field"]
+    elif (
+        "response_field" not in template
+        and "responseField" not in template
+        and extra_dict is not None
+        and "response_field" in extra_dict
+    ):
+        template["response_field"] = (
+            extra.pop("response_field")
+            if isinstance(extra, dict)
+            else extra_dict["response_field"]
+        )
+    elif (
+        "response_field" not in template
+        and "responseField" not in template
+        and carried_extra is not None
+        and "response_field" in carried_extra
+    ):
+        template["response_field"] = carried_extra["response_field"]
+
+
+def _apply_endpoint_template_overrides(
+    envelope: dict[str, Any],
+    cli_extra: dict[str, Any] | None = None,
+    *,
+    had_base_extra: bool = True,
+    carried_extra: dict[str, Any] | None = None,
+) -> None:
+    benchmark = envelope.get("benchmark")
+    endpoint = benchmark.get("endpoint") if isinstance(benchmark, dict) else None
+    if not isinstance(endpoint, dict) or _is_jinja_string(endpoint.get("type")):
+        return
+    extra = endpoint.get("extra")
+    extra_dict = (
+        extra
+        if isinstance(extra, dict)
+        else dict(extra)
+        if isinstance(extra, list)
+        else None
+    )
+    tpl = endpoint.get("template")
+    if isinstance(tpl, dict) and "responseField" in tpl and "response_field" in tpl:
+        deduped = dict(tpl)
+        deduped["response_field"] = deduped.pop("responseField")
+        endpoint["template"] = deduped
+    if not _is_template_endpoint_dict(endpoint, extra_dict):
+        return
+    if isinstance(extra, dict):
+        extra = dict(extra)
+        extra_dict = extra
+        endpoint["extra"] = extra
+    template = _resolve_template_body(
+        endpoint, extra, extra_dict, cli_extra, carried_extra=carried_extra
+    )
+    if template is None:
+        return
+    template = dict(template)
+    endpoint["template"] = template
+    _sync_template_response_field(
+        template, extra, extra_dict, cli_extra, carried_extra=carried_extra
+    )
+    if carried_extra and isinstance(extra, dict):
+        for key, value in carried_extra.items():
+            if extra.get(key) == value:
+                extra.pop(key, None)
+    if (
+        isinstance(extra, dict)
+        and not extra
+        and not had_base_extra
+        and (cli_extra or carried_extra)
+    ):
+        endpoint.pop("extra", None)
+
+
+def _dedupe_variation_template_response_field(
+    variation_dict: dict[str, Any],
+    sweep_dict: dict[str, Any],
+    run_ep: dict[str, Any] | None,
+) -> None:
+    var_ep = _scenario_run_endpoint(variation_dict)
+    var_tpl = var_ep.get("template") if var_ep is not None else None
+    if not (
+        isinstance(var_tpl, dict)
+        and "responseField" in var_tpl
+        and "response_field" in var_tpl
+    ):
+        return
+    params = sweep_dict.get("parameters")
+    swept_snake = isinstance(params, dict) and (
+        "endpoint.template.response_field" in params
+        or "benchmark.endpoint.template.response_field" in params
+    )
+    swept_camel = isinstance(params, dict) and (
+        "endpoint.template.responseField" in params
+        or "benchmark.endpoint.template.responseField" in params
+    )
+    run_tpl = run_ep.get("template") if run_ep is not None else None
+    scenario_snake = (
+        isinstance(run_tpl, dict)
+        and "response_field" in run_tpl
+        and "responseField" not in run_tpl
+    )
+    deduped = dict(var_tpl)
+    if (swept_snake and not swept_camel) or scenario_snake:
+        deduped.pop("responseField", None)
+    else:
+        deduped["response_field"] = deduped.pop("responseField")
+    if var_ep is not None:
+        var_ep["template"] = deduped
+
+
+def _extract_swept_extra_overrides(
+    sweep_dict: dict[str, Any],
+    var_ep: dict[str, Any] | None,
+    var_extra: dict[str, Any] | None,
+) -> dict[str, Any]:
+    params = sweep_dict.get("parameters")
+    if not isinstance(params, dict) or var_extra is None:
+        return {}
+    whole_extra_swept = (
+        "endpoint.extra" in params or "benchmark.endpoint.extra" in params
+    )
+    whole_endpoint_swept = "endpoint" in params or "benchmark.endpoint" in params
+    var_tpl = (
+        var_ep.get("template")
+        if whole_endpoint_swept
+        and var_ep is not None
+        and isinstance(var_ep.get("template"), dict)
+        else {}
+    )
+    overrides: dict[str, Any] = {}
+    if (
+        whole_extra_swept
+        or (
+            whole_endpoint_swept
+            and "response_field" not in var_tpl
+            and "responseField" not in var_tpl
+        )
+        or "endpoint.extra.response_field" in params
+        or "benchmark.endpoint.extra.response_field" in params
+    ) and "response_field" in var_extra:
+        overrides["response_field"] = var_extra["response_field"]
+    if (
+        whole_extra_swept
+        or (whole_endpoint_swept and "body" not in var_tpl)
+        or "endpoint.extra.payload_template" in params
+        or "benchmark.endpoint.extra.payload_template" in params
+    ) and "payload_template" in var_extra:
+        overrides["payload_template"] = var_extra["payload_template"]
+    return overrides
+
+
+def _prepare_variation_endpoint_overrides(
+    variation_dict: dict[str, Any],
+    sweep_dict: dict[str, Any] | None,
+    variation_index: int,
+) -> dict[str, Any] | None:
+    if not isinstance(sweep_dict, dict):
+        return None
+    var_ep = _scenario_run_endpoint(variation_dict)
+    var_extra = (
+        var_ep.get("extra")
+        if var_ep is not None and isinstance(var_ep.get("extra"), dict)
+        else None
+    )
+    overrides = _extract_swept_extra_overrides(sweep_dict, var_ep, var_extra)
+    runs = sweep_dict.get("runs") if sweep_dict.get("type") == "scenarios" else None
+    run_ep = (
+        _scenario_run_endpoint(runs[variation_index])
+        if isinstance(runs, list) and 0 <= variation_index < len(runs)
+        else None
+    )
+    _dedupe_variation_template_response_field(variation_dict, sweep_dict, run_ep)
+    if run_ep is None:
+        return overrides or None
+    run_extra = run_ep.get("extra") if isinstance(run_ep.get("extra"), dict) else {}
+    run_tpl = run_ep.get("template") if isinstance(run_ep.get("template"), dict) else {}
+    if (
+        "response_field" in run_extra
+        and "response_field" not in run_tpl
+        and "responseField" not in run_tpl
+    ):
+        overrides["response_field"] = (
+            var_extra["response_field"]
+            if var_extra is not None and "response_field" in var_extra
+            else run_extra["response_field"]
+        )
+    if "payload_template" in run_extra and "body" not in run_tpl:
+        overrides["payload_template"] = (
+            var_extra["payload_template"]
+            if var_extra is not None and "payload_template" in var_extra
+            else run_extra["payload_template"]
+        )
+    return overrides or None
 
 
 def _locate_yaml_dataset(merged: dict[str, Any]) -> dict[str, Any] | None:
