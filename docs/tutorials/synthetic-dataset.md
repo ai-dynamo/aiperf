@@ -58,6 +58,19 @@ aiperf profile \
 - `--seq-dist`: Distribution of (ISL, OSL) pairs for mixed workload simulation (default: None). See [Sequence Length Distributions](sequence-distributions.md) for format details.
 - `--random-seed`: Seed for reproducible prompt generation (default: None)
 
+### Special Tokens and Reported ISL
+
+`--synthetic-input-tokens-mean` (`--isl`) is the prompt length the server sees, including the special tokens its tokenizer adds. The generated prompt text is that value minus the special-token count, on every corpus. `--seq-dist` pairs are the exception: their ISL is generated as given, so on a BOS tokenizer the server sees one token more than the pair's ISL. The reported Input Sequence Length counts only the generated text (`add_special_tokens=False`), so on a tokenizer that adds a BOS token it reads one lower than requested. For `--isl 128` with `meta-llama/Llama-3.1-8B-Instruct`:
+
+| Stage | Tokens |
+|-------|--------|
+| Requested `--isl` | 128 |
+| Generated prompt text | 127 |
+| Server-side prompt (BOS + text) | 128 |
+| Reported Input Sequence Length | 127 |
+
+`Qwen/Qwen3-0.6B` adds no special tokens, so the same run generates and reports 128.
+
 ### Advanced: Prefix Synthesis
 
 For shared-prefix benchmarking (e.g., RAG scenarios):
