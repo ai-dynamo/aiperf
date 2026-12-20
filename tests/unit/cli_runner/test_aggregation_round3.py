@@ -19,10 +19,12 @@ aggregation correctness:
 
 from __future__ import annotations
 
+import csv
 from pathlib import Path
 from typing import Any
 from unittest.mock import MagicMock
 
+import orjson
 import pytest
 from pydantic import ValidationError
 from pytest import param
@@ -30,9 +32,12 @@ from pytest import param
 from aiperf.cli_runner._sweep_aggregate import (
     _aggregate_group_to_stats,
     _group_results_by_variation,
+    aggregate_sweep_and_export,
 )
+from aiperf.common.aiperf_logger import AIPerfLogger
 from aiperf.common.environment import _CLIRunnerSettings
 from aiperf.common.models.export_models import JsonMetricResult
+from aiperf.config.loader.plan import load_benchmark_plan
 from aiperf.config.sweep.multi_run import MultiRunConfig
 from aiperf.orchestrator.models import RunResult
 
@@ -95,6 +100,78 @@ def test_qmc_collision_cells_get_distinct_aggregate_dirs() -> None:
     )
     for group in groups.values():
         assert len(group) == 1
+
+
+_SOBOL_COLLISION_YAML = """random_seed: 42
+sweep:
+  type: sobol
+  samples: 8
+  seed: 42
+  dimensions:
+    - {path: phases.profiling.concurrency, lo: 1, hi: 4, scale: linear, kind: int}
+benchmark:
+  models:
+    - test-model
+  endpoint:
+    urls:
+      - http://localhost:8000/v1/chat/completions
+  datasets:
+    - name: profiling
+      type: synthetic
+      entries: 100
+      prompts:
+        isl: 64
+        osl: 16
+  phases:
+    - name: profiling
+      type: concurrency
+      requests: 10
+      concurrency: 1
+"""
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("reverse", [False, True])
+async def test_qmc_collision_cells_survive_sweep_export(
+    tmp_path: Path, reverse: bool
+) -> None:
+    """Keep colliding sample cells in both exported tables regardless of order."""
+    config_path = tmp_path / "sweep.yaml"
+    config_path.write_text(_SOBOL_COLLISION_YAML)
+    plan = load_benchmark_plan(config_path)
+    assert len(plan.variations) == 8
+    assert len({tuple(v.values.items()) for v in plan.variations}) == 4
+
+    results = [
+        _result(
+            f"{variation.label}-trial0",
+            variation_label=variation.label,
+            variation_values=variation.values,
+            metrics={
+                "request_throughput_avg": JsonMetricResult(
+                    unit="requests/sec", avg=100.0 if i == 0 else 60.0
+                ),
+                "time_to_first_token_p99": JsonMetricResult(
+                    unit="ms", avg=10.0 if i == 0 else 20.0
+                ),
+            },
+        )
+        for i, variation in enumerate(plan.variations)
+    ]
+    if reverse:
+        results.reverse()
+
+    out = await aggregate_sweep_and_export(
+        results, plan, tmp_path, AIPerfLogger("test-qmc-export")
+    )
+    assert out is not None
+    payload = orjson.loads((out / "profile_export_aiperf_sweep.json").read_bytes())
+    assert len(payload["per_combination_metrics"]) == len(plan.variations)
+    assert payload["best_configurations"]["best_throughput"]["metric"] == 100.0
+    assert payload["pareto_optimal"] == [{"concurrency": 2}]
+    csv_text = (out / "profile_export_aiperf_sweep.csv").read_text()
+    table = csv_text.split("\n\n", 1)[0]
+    assert len(list(csv.DictReader(table.splitlines()))) == len(plan.variations)
 
 
 def test_grid_sweep_distinct_values_still_group_per_label() -> None:

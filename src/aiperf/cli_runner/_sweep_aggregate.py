@@ -325,14 +325,17 @@ def _build_per_combination_stats(
 ) -> dict[Any, dict[str, Any]]:
     """Build the ``per_combination_stats`` dict consumed by SweepAnalyzer.compute.
 
-    Keys are :class:`ParameterCombination` (hashable, knows ``to_dict``);
-    values are per-metric stats dicts as produced by
+    Keys retain the variation label and display parameters so equal-valued
+    sample cells remain separate. Values are per-metric stats dicts produced by
     :func:`_aggregate_group_to_stats`.
 
     Groups with no usable metrics are dropped, which keeps SweepAnalyzer
     from producing rows of nans downstream.
     """
-    from aiperf.orchestrator.aggregation.sweep import ParameterCombination
+    from aiperf.orchestrator.aggregation.sweep import (
+        ParameterCombination,
+        _SweepCell,
+    )
 
     display_names = _parameter_display_names(groups)
     per_combination_stats: dict[Any, dict[str, Any]] = {}
@@ -343,7 +346,7 @@ def _build_per_combination_stats(
         combo = ParameterCombination(
             _short_values_dict(_key_values(key), display_names)
         )
-        per_combination_stats[combo] = stats
+        per_combination_stats[_SweepCell(combo, _key_label(key))] = stats
     return per_combination_stats
 
 
