@@ -133,6 +133,7 @@ async def test_5_level_spawn_chain_each_intercept_dispatches_grandchild():
             agent_depth=i,
             parent_correlation_id=(f"corr-L{i - 1}" if i > 0 else None),
             branch_mode=ConversationBranchMode.SPAWN,
+            finite_replay=False,
         )
         await orch.intercept(credit)
 
@@ -167,6 +168,7 @@ async def test_10_level_chain_no_recursion_depth_error():
             agent_depth=i,
             parent_correlation_id=(f"corr-L{i - 1}" if i > 0 else None),
             branch_mode=ConversationBranchMode.SPAWN,
+            finite_replay=False,
         )
         # Bounded by wait_for so a hang surfaces as a test failure, not a
         # session hang.
@@ -203,6 +205,7 @@ async def test_fork_background_at_depth_3_dispatches_child_no_gate():
         agent_depth=3,
         parent_correlation_id="corr-L2",
         branch_mode=ConversationBranchMode.FORK,
+        finite_replay=False,
     )
     suspended = await orch.intercept(credit)
     # No gate -> parent's next turn must not suspend.
@@ -901,6 +904,7 @@ async def test_nested_spawn_with_join_at_depth_3():
         agent_depth=3,
         parent_correlation_id="corr-L2",
         branch_mode=ConversationBranchMode.SPAWN,
+        finite_replay=False,
     )
     suspended = await orch.intercept(credit)
     assert suspended is True

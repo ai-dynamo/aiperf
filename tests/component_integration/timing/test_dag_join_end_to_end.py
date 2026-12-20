@@ -32,6 +32,7 @@ def _mk_credit(
     c.turn_index = turn_index
     c.agent_depth = agent_depth
     c.parent_correlation_id = None
+    c.finite_replay = False
     return c
 
 
