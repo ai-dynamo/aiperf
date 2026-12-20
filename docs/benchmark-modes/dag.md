@@ -440,7 +440,7 @@ Every DAG-shaped run publishes a `BranchStats` snapshot per credit phase, export
 }
 ```
 
-A nonzero `joins_abandoned` indicates an incomplete replay. A blocked parent has no outstanding children, yet a prerequisite from an earlier turn was never registered. The error log identifies the parent and gated turn. Python also lists the missing prerequisite keys. Each such join is counted once. A live child, a replay timer or a request cap alone does not trigger this counter.
+A nonzero `joins_abandoned` indicates an incomplete replay. A blocked parent has no outstanding children, yet a prerequisite from an earlier turn was never registered. The error log identifies the parent session, gated turn and missing prerequisite keys. Each such join is counted once. Native replay also checks these joins when the phase cutoff truncates the last registered child. A live child, a replay timer or a request cap alone does not trigger this counter.
 
 Detection leaves the parent blocked. The phase can still wait out `--benchmark-grace-period`, or wait indefinitely with `inf`. Check this counter before using the results, even if the command exits successfully.
 
