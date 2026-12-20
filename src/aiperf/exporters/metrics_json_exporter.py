@@ -115,8 +115,9 @@ class MetricsJsonExporter(MetricsBaseExporter):
                 for coverage in metric_duration_coverage
             ]
 
-        # ProfileResults.context_overflow_count is the AGENTIC_REPLAY skip-path
-        # side channel only (not in error_request_count / ContextOverflowCountMetric).
+        # ProfileResults.context_overflow_count is the context-overflow skip-path
+        # side channel only (not in error_request_count / ContextOverflowCountMetric):
+        # later-turn overflows, and every overflow under AGENTIC_REPLAY.
         # Metric-path overflows are already in error_request_count (ERROR_ONLY).
         skipped_context_overflow_count = int(
             getattr(self._results, "context_overflow_count", 0) or 0

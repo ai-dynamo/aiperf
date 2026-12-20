@@ -410,6 +410,12 @@ def record_error(endpoint: str, error: Exception) -> None:
     ERRORS_TOTAL.labels(endpoint=endpoint, error_type=type(error).__name__).inc()
 
 
+def record_rejection(endpoint: str, status: str, error_type: str) -> None:
+    """Record a request the server refused before generating anything."""
+    REQUESTS_TOTAL.labels(endpoint=endpoint, method="POST", status=status).inc()
+    ERRORS_TOTAL.labels(endpoint=endpoint, error_type=error_type).inc()
+
+
 def record_ttft(endpoint: str, model: str, ttft: float) -> None:
     """Record time-to-first-token metrics across all backends."""
     TIME_TO_FIRST_TOKEN_SECONDS.labels(endpoint=endpoint).observe(ttft)

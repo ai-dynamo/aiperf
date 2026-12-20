@@ -232,7 +232,9 @@ class CreditCounter:
         self._sent_sessions += 1
         self._total_session_turns += session_turns
 
-    def end_session_early(self, skipped_turns: int) -> bool:
+    def end_session_early(
+        self, skipped_turns: int, *, on_truncation: bool = True
+    ) -> bool:
         """Account for a root session that ends before its authored final turn.
 
         The session's unsent turns are removed from ``_total_session_turns`` so
@@ -246,7 +248,9 @@ class CreditCounter:
         under a request cap the skipped turns are capped at the remaining request
         budget, net of budget already claimed by earlier truncations that no send
         has consumed yet. Turns the stop condition would never have sent are not
-        a cost of truncation, so counting them would overstate it.
+        a cost of truncation, so counting them would overstate it. A session
+        ended for another reason (``on_truncation=False``, a context-overflow
+        rejection) only gives back its unsent turns.
 
         Lock-free: no async calls.
 
@@ -257,14 +261,15 @@ class CreditCounter:
             sending complete itself.
         """
         request_cap = self._config.total_expected_requests
-        attributable_turns = (
-            skipped_turns
-            if request_cap is None
-            else min(
+        if not on_truncation:
+            attributable_turns = 0
+        elif request_cap is None:
+            attributable_turns = skipped_turns
+        else:
+            attributable_turns = min(
                 skipped_turns,
                 request_cap - self._requests_sent - self._truncation_reserved_requests,
             )
-        )
         if self._final_requests_sent is None and attributable_turns > 0:
             self._sessions_ended_on_truncation += 1
             self._turns_skipped_on_truncation += attributable_turns

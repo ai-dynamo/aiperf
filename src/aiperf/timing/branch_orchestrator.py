@@ -217,6 +217,12 @@ class PendingBranchJoin:
     """
     replay_deadline_armed: bool = False
     """Whether a replay-deadline timer has already been registered."""
+    parent_ended: bool = False
+    """Whether the parent conversation ended before reaching the gated turn.
+
+    Set when a context-overflow rejection ends the parent early. The gated turn
+    can never be sent, so the join is dropped once its in-flight children drain.
+    """
 
     @property
     def is_satisfied(self) -> bool:
@@ -1829,11 +1835,27 @@ class BranchOrchestrator:
             self._discard_undispatchable_future_joins(parent_corr)
         self._notify_drain()
 
+    def on_conversation_ended_early(self, parent_corr: str) -> None:
+        """Drop the gated turns of a conversation that ended before reaching them.
+
+        A context-overflow rejection ends a root or child conversation early, so
+        none of its gated turns can be sent. A gate with no children in flight is
+        dropped now. A gate with children in flight stays until they drain, so
+        their completions still find it.
+        """
+        for pending in self._future_joins.get(parent_corr, {}).values():
+            pending.parent_ended = True
+        self._discard_undispatchable_future_joins(parent_corr)
+        self._notify_drain()
+
+    def _join_undispatchable(self, pending: PendingBranchJoin) -> bool:
+        return pending.parent_ended or not self._issuer.can_dispatch_join(
+            pending.parent_agent_depth
+        )
+
     def _discard_undispatchable_future_joins(self, parent_corr: str) -> None:
         for gated_idx, pending in list(self._future_joins.get(parent_corr, {}).items()):
-            if pending.total_outstanding == 0 and not self._issuer.can_dispatch_join(
-                pending.parent_agent_depth
-            ):
+            if pending.total_outstanding == 0 and self._join_undispatchable(pending):
                 self._pop_future_join(parent_corr, gated_idx)
         self._release_parent_slot_if_drained(parent_corr)
 
@@ -1878,9 +1900,7 @@ class BranchOrchestrator:
             return self._active_joins.pop(parent_corr, None)
         if pending.is_blocked:
             return None
-        if pending.total_outstanding == 0 and not self._issuer.can_dispatch_join(
-            pending.parent_agent_depth
-        ):
+        if pending.total_outstanding == 0 and self._join_undispatchable(pending):
             self._pop_future_join(parent_corr, gated_idx)
             return None
         if not pending.is_satisfied:
