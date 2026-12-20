@@ -174,7 +174,7 @@ protox = "0.9.1"
 quote = "1"
 rand = "0.9"
 rand_distr = "0.5"
-rand_pcg = "0.9"
+rand_pcg = "0.10"
 ratatui = { version = "0.30.2", default-features = false, features = ["crossterm_0_29"] }
 rayon = "1"
 rcgen = { version = "0.13", default-features = false, features = ["crypto", "aws_lc_rs", "pem", "x509-parser"] }
