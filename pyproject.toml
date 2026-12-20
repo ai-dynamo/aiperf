@@ -49,14 +49,14 @@ dependencies = [
   "nvidia-ml-py", # Note: No version specified to be most compatible with CUDA version
   "optuna>=3.6",
   "orjson~=3.11.7",
-  "pandas~=2.3.3",
+  "pandas~=3.1",
   "pillow~=13.0.0",
   "plotly~=6.4.0",
   "dash~=3.1.0",
   "dash-bootstrap-components~=2.0.0",
   "prometheus_client~=0.23.1",
   "protobuf>=4", # Loose on purpose: required by some HF tokenizers (e.g. T5/LLaMA SentencePiece converters); let it co-resolve with transformers/grpc/etc.
-  "psutil~=7.0.0",
+  "psutil~=7.2",
   # pyarrow ships no Windows-on-ARM wheel (apache/arrow#47195) and source-builds
   # fail there, so it's excluded on win_arm64; the parquet exporter self-disables
   # when it's absent. Required on every platform that has wheels.
