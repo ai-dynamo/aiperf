@@ -340,15 +340,17 @@ def _compute_counter_stats(
 
     # Detect counter resets (common during server restarts)
     # Prometheus counters should be monotonically increasing, but resets cause negative deltas
-    # Check for multiple resets by examining all deltas
     deltas = np.diff(filtered_values)
     reset_count = np.sum(deltas < 0)
+    # The aggregate also spans the gap from the reference to the first scrape.
+    if reference_idx is not None and filtered_values[0] < reference_value:
+        reset_count += 1
 
     if reset_count > 0:
         metric_label = "counter metric" + (f" with labels {labels}" if labels else "")
         _logger.warning(
             f"Detected {reset_count} counter reset(s) in {metric_label}. "
-            f"This typically indicates server restart(s) during profiling. "
+            f"This may indicate a server restart between scrapes. "
             f"Statistics may be inaccurate. Raw delta: {raw_delta:.2f}"
         )
 

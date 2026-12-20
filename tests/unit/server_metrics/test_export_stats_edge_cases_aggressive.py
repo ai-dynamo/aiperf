@@ -7,6 +7,8 @@ These tests focus on boundary conditions, empty data, warmup exclusion,
 type consistency, and other edge cases that could cause runtime errors.
 """
 
+from unittest.mock import patch
+
 import numpy as np
 import pytest
 
@@ -718,6 +720,36 @@ class TestTimesliceEdgeCases:
 
 class TestCounterResetDetection:
     """Test counter reset detection and handling."""
+
+    @pytest.mark.parametrize(
+        ("values", "resets", "total"),
+        [
+            ([1.0, 7.0, 12.0], 0, 11.0),
+            ([100.0, 7.0, 12.0], 1, 0.0),
+            ([100.0, 7.0, 2.0], 2, 0.0),
+        ],
+    )
+    def test_resets_include_pre_window_reference(
+        self, values: list[float], resets: int, total: float
+    ) -> None:
+        ts = ServerMetricsTimeSeries()
+        add_counter_samples(ts, "requests", values)
+
+        with patch("aiperf.server_metrics.export_stats._logger.warning") as warning:
+            result = _compute_counter_stats(
+                get_counter(ts, "requests"),
+                time_filter=make_time_filter(
+                    start_ns=NANOS_PER_SECOND, end_ns=2 * NANOS_PER_SECOND
+                ),
+            )
+
+        assert result is not None and result.stats is not None
+        assert result.stats.total == total
+        if resets:
+            warning.assert_called_once()
+            assert f"Detected {resets} counter reset" in warning.call_args.args[0]
+        else:
+            warning.assert_not_called()
 
     def test_counter_reset_clamps_to_zero(self) -> None:
         """Test counter reset results in clamped zero delta."""
