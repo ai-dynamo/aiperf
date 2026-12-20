@@ -20,6 +20,7 @@ class BranchStatsDict(TypedDict):
     parents_resumed: int
     parents_failed_due_to_child_error: int
     joins_suppressed: int
+    joins_abandoned: int
     graphs_admitted: int
     graphs_completed_to_end: int
 
@@ -80,6 +81,12 @@ class BranchStats(AIPerfBaseModel):
         description="Number of joins released without firing because a stop "
         "condition (typically the --request-count cap) blocked the gated child "
         "from dispatching. Counts each join once. Reportable but not a failure.",
+    )
+    joins_abandoned: int = Field(
+        default=0,
+        ge=0,
+        description="Number of blocked joins with no outstanding children and "
+        "only unregistered prerequisites from earlier turns. Counted once per join.",
     )
     graphs_admitted: int = Field(
         default=0,

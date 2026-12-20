@@ -840,7 +840,7 @@ async fn selected_real_cli_shards_and_retention_paths_preserve_contracts() {
             assert!(native.success(), "{}", native.output());
             assert_native_boundary(&native, workers, exact);
             let native_summary = native.artifacts.json();
-            assert_eq!(native_summary["schema_version"], "1.7");
+            assert_eq!(native_summary["schema_version"], "1.8");
             assert!(native_summary.pointer("/metadata/aiperf_native").is_none());
             let ordinary = read_outputs(&native);
             assert_eq!(ordinary["schema_version"], "1.1");
@@ -893,7 +893,7 @@ async fn explicit_native_real_cli_keeps_independent_native_contract() {
     for result in [&absent, &explicit] {
         assert_native_boundary(result, 1, true);
         let summary = result.artifacts.json();
-        assert_eq!(summary["schema_version"], "1.7");
+        assert_eq!(summary["schema_version"], "1.8");
         assert!(summary.pointer("/metadata/aiperf_native").is_none());
         assert_eq!(read_outputs(result)["schema_version"], "1.1");
         assert!(result.artifacts.csv().starts_with("Metric,"));

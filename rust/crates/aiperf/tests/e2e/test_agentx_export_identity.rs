@@ -2060,9 +2060,8 @@ async fn trajectory_authored_phase_identity_reaches_jsonl_csv_and_parquet() {
     }
 }
 
-/// The 11 `BranchStats` keys in oracle field order (AgentX 1.1
-/// `common/models/branch_stats.py:14-24` at `0ed3616cc`).
-const BRANCH_STATS_KEYS: [&str; 11] = [
+/// Native branch counters in summary field order.
+const BRANCH_STATS_KEYS: [&str; 12] = [
     "children_spawned",
     "children_completed",
     "children_errored",
@@ -2072,6 +2071,7 @@ const BRANCH_STATS_KEYS: [&str; 11] = [
     "parents_resumed",
     "parents_failed_due_to_child_error",
     "joins_suppressed",
+    "joins_abandoned",
     "graphs_admitted",
     "graphs_completed_to_end",
 ];

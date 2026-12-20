@@ -95,7 +95,7 @@ import time
 from collections import defaultdict
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, cast
 
 from aiperf.common import random_generator as _rng
 from aiperf.common.enums import (
@@ -217,6 +217,9 @@ class PendingBranchJoin:
     """
     replay_deadline_armed: bool = False
     """Whether a replay-deadline timer has already been registered."""
+
+    abandonment_reported: bool = False
+    """Avoid double-counting a stuck join when the phase stops sending."""
 
     @property
     def is_satisfied(self) -> bool:
@@ -1257,6 +1260,7 @@ class BranchOrchestrator:
                 # delivered completion (unlikely but possible under
                 # aggressive reordering) doesn't revert is_done.
                 state.expected = max(len(state.completed), state.expected - 1)
+                self._report_abandoned_join(pending)
         if (
             child_mode == ConversationBranchMode.FORK
             and self._sticky_router is not None
@@ -1612,6 +1616,41 @@ class BranchOrchestrator:
         self._pop_future_join(parent_corr, next_idx)
         return future
 
+    def _report_abandoned_join(self, pending: PendingBranchJoin) -> None:
+        """Diagnose a blocked join that no remaining spawn can satisfy.
+
+        Callers pass joins already indexed by their gated turn.
+        """
+        if not pending.is_blocked or pending.abandonment_reported:
+            return
+        gated_idx = cast(int, pending.gated_turn_index)
+
+        missing = []
+        for key, state in pending.outstanding.items():
+            if state.expected > len(state.completed):
+                return
+            if state.registered:
+                continue
+            spawn = self._prereq_spawning_turn.get(
+                (pending.parent_conversation_id, gated_idx, key)
+            )
+            if spawn is None or spawn >= gated_idx:
+                return
+            missing.append(key)
+        if not missing:
+            # A satisfied gate can still be waiting for its replay timestamp.
+            return
+
+        pending.abandonment_reported = True
+        self.stats.joins_abandoned += 1
+        logger.error(
+            "Blocked join cannot release: parent=%s gated_turn_index=%d "
+            "unregistered prerequisites=%s",
+            pending.parent_x_correlation_id,
+            gated_idx,
+            sorted(missing),
+        )
+
     def _maybe_suspend_parent(self, credit) -> bool:
         """Suspend the parent iff its NEXT turn is a gated turn.
 
@@ -1641,6 +1680,7 @@ class BranchOrchestrator:
         # Promote to active.
         future.is_blocked = True
         self._active_joins[parent_corr] = future
+        self._report_abandoned_join(future)
         # Remove from future layer; active and future for the same gate
         # would otherwise double-count in cleanup diagnostics.
         self._pop_future_join(parent_corr, next_idx)
@@ -1823,6 +1863,8 @@ class BranchOrchestrator:
                 self._active_joins.pop(parent_corr, None)
                 self._release_parent_slot_if_drained(parent_corr)
                 releasable.append(pending)
+            else:
+                self._report_abandoned_join(pending)
         for pending in releasable:
             await self._release_blocked_join(pending)
         for parent_corr in list(self._future_joins):
@@ -1877,6 +1919,7 @@ class BranchOrchestrator:
         if pending.is_blocked and pending.can_release:
             return self._active_joins.pop(parent_corr, None)
         if pending.is_blocked:
+            self._report_abandoned_join(pending)
             return None
         if pending.total_outstanding == 0 and not self._issuer.can_dispatch_join(
             pending.parent_agent_depth
@@ -2348,7 +2391,7 @@ class BranchOrchestrator:
         logger.info(
             "BranchOrchestrator stats: spawned=%d completed=%d errored=%d "
             "suspended=%d resumed=%d parents_failed_due_to_child_error=%d "
-            "joins_suppressed=%d delayed=%d",
+            "joins_suppressed=%d joins_abandoned=%d delayed=%d",
             s.children_spawned,
             s.children_completed,
             s.children_errored,
@@ -2356,6 +2399,7 @@ class BranchOrchestrator:
             s.parents_resumed,
             s.parents_failed_due_to_child_error,
             s.joins_suppressed,
+            s.joins_abandoned,
             s.children_delayed,
         )
         leaked = self._iter_pending_joins()

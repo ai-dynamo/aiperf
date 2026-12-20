@@ -3,7 +3,7 @@
 
 //! AIPerf v1 summary sink.
 //!
-//! Emits Native JSON schema 1.7 (selected AgentX schema 1.4) and the CSV summary, named
+//! Emits Native JSON schema 1.8 (selected AgentX schema 1.4) and the CSV summary, named
 //! `profile_export_aiperf.{json,csv}` when no stem is authored and
 //! `<stem>.{json,csv}` under an authored stem. JSON uses
 //! two-space indentation, shortest-round-trip floats, insertion-ordered fields,
@@ -84,7 +84,8 @@ use aiperf_core::model::report::export_config::MetricVisibility;
 /// `end_conversation_on_truncation` counters
 /// (`conversations_ended_on_truncation` / `turns_skipped_on_truncation`), which
 /// the run-level report summary supplies only when the option is on.
-const JSON_SCHEMA_VERSION: &str = "1.7";
+/// 1.8 adds the drained-join diagnostic to branch_stats.
+const JSON_SCHEMA_VERSION: &str = "1.8";
 
 /// The default stem used only when no stem is authored: the summary files
 /// carry the `_aiperf` infix (`profile_export_aiperf.{json,csv}`). An authored

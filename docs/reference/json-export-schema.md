@@ -31,7 +31,7 @@ A run with 20 requests against a streaming chat endpoint produces entries shaped
 
 ```json
 {
-  "schema_version": "1.7",
+  "schema_version": "1.8",
   "request_latency": {
     "unit": "ms",
     "avg": 2620.71,
@@ -63,6 +63,7 @@ In addition to the per-metric stats blocks, `profile_export_aiperf.json` include
 | Field | Type | Notes |
 |---|---|---|
 | `schema_version` | string | This document's schema version. |
+| `branch_stats` | object | Branch counters on DAG runs. Schema 1.8 adds `joins_abandoned` (integer). The pinned AgentX 1.4 projection keeps this count under `metadata.aiperf_native.joins_abandoned`. |
 | `aiperf_version` | string | AIPerf version that produced this export. |
 | `benchmark_id` | string | Per-run unique identifier. |
 | `start_time`, `end_time` | datetime | UTC. |
@@ -151,6 +152,7 @@ The current schema version is exported as the top-level `schema_version` field o
 | `1.5` | Added per-GPU telemetry `platform` and renamed built-in NVIDIA GPU telemetry metrics to `nvidia_*`. AMD telemetry remains under `amd_*`. This is a telemetry metric-name breaking change for consumers of `telemetry_data`. Also added the full-response metric blocks `full_decode_duration`, `full_response_inter_token_latency`, and `full_response_output_token_throughput_per_user` (emitted only when the corresponding metrics were computed), and the top-level `runtime_submission_invalid_reasons` array. Additive and backward-compatible apart from the telemetry rename. |
 | `1.6` | Added `server_metrics_error_summary` for optional collection and producer failures, independently of inference request errors. Additive and backward-compatible. |
 | `1.7` | Added top-level `conversations_ended_on_truncation` and `turns_skipped_on_truncation`, present only when `--end-conversation-on-truncation` is enabled. Additive and backward-compatible. |
+| `1.8` | Added `branch_stats.joins_abandoned` for blocked joins whose children have all settled but a prerequisite registration is missing. A zero count means none were detected. |
 
 ### Other JSON exports use independent schema versions
 

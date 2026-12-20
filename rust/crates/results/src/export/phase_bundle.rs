@@ -666,7 +666,7 @@ mod tests {
                         .unwrap();
                         assert_eq!(
                             summary["schema_version"],
-                            if contract.is_native() { "1.7" } else { "1.4" }
+                            if contract.is_native() { "1.8" } else { "1.4" }
                         );
                     }
                     assert!(dir.path().join(&csv_path).is_file());
@@ -1088,6 +1088,7 @@ mod tests {
                 "parents_resumed": 0,
                 "parents_failed_due_to_child_error": 0,
                 "joins_suppressed": 0,
+                "joins_abandoned": 0,
                 "graphs_admitted": 0,
                 "graphs_completed_to_end": 0,
             })

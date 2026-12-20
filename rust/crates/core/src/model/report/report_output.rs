@@ -675,6 +675,9 @@ pub struct BranchStats {
     pub parents_failed_due_to_child_error: u64,
     /// Joins released without firing because a stop condition ended the run.
     pub joins_suppressed: u64,
+    /// Drained joins blocked by missing registrations from past turns.
+    #[serde(default)]
+    pub joins_abandoned: u64,
     /// Request-free orchestrator graph instances admitted at turn zero.
     pub graphs_admitted: u64,
     /// Request-free orchestrator graph instances that reached their END gate.

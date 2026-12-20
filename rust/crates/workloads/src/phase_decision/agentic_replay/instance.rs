@@ -548,6 +548,14 @@ pub struct ParkedJoin {
     pub deadline_elapsed: Rc<Cell<bool>>,
 }
 
+/// A permanently blocked gate. Snapshot the missing keys when the gate
+/// parks, before a later child error can advance the cascade generation.
+pub(super) struct PendingAbandonment {
+    pub parent: usize,
+    pub turn: usize,
+    pub missing: Vec<String>,
+}
+
 /// One realized tree instance on a lane.
 pub struct TreeInstance {
     /// Run/phase identity custody; live session ids survive handoff unchanged.
@@ -586,6 +594,9 @@ pub struct TreeInstance {
     pub fired_branches: Vec<bool>,
     /// Join-parked parent turns awaiting deadline AND child completion.
     pub parked_joins: Vec<ParkedJoin>,
+    /// Rebuilt gates with a lost registration, pending only for diagnostics.
+    /// A parent stops holding its lane open as soon as it is abandoned.
+    pub(super) pending_abandonments: Vec<PendingAbandonment>,
     /// Per-parent fail-fast cascade generation, compared across a reply
     /// preparation yield. Empty on the default path.
     fail_fast_cascades: HashMap<usize, usize>,
@@ -778,6 +789,16 @@ impl TreeInstance {
         })
     }
 
+    /// All children at the gate have settled, irrespective of whether a
+    /// prerequisite registration was lost during a fail-fast cascade.
+    pub fn gate_drained(&self, shape: &TreeShape, parent: usize, turn: usize) -> bool {
+        shape
+            .joins
+            .iter()
+            .filter(|join| join.parent_occurrence == parent && join.turn_index == turn)
+            .all(|join| self.join_satisfied(join))
+    }
+
     /// The join gate (if any) that a member's next turn must satisfy: a gate on
     /// this occurrence at exactly its current original cursor with at least one
     /// required child not yet terminal. A gate whose children all completed
@@ -822,6 +843,37 @@ impl TreeInstance {
         parent: usize,
         turn_index: usize,
     ) -> bool {
+        self.inspect_fail_fast_gate(shape, parent, turn_index, |_| {})
+    }
+
+    /// Keep the ordinary cursor check allocation-free. Only a parked
+    /// gate needs the names for the eventual diagnostic.
+    pub(super) fn pending_abandonment(
+        &self,
+        shape: &TreeShape,
+        parent: usize,
+        turn: usize,
+    ) -> Option<PendingAbandonment> {
+        let mut missing = Vec::new();
+        if !self.inspect_fail_fast_gate(shape, parent, turn, |branch| {
+            missing.push(format!("SPAWN_JOIN:{branch}"));
+        }) {
+            return None;
+        }
+        Some(PendingAbandonment {
+            parent,
+            turn,
+            missing,
+        })
+    }
+
+    fn inspect_fail_fast_gate(
+        &self,
+        shape: &TreeShape,
+        parent: usize,
+        turn_index: usize,
+        mut on_missing: impl FnMut(&str),
+    ) -> bool {
         let generation = self.fail_fast_cascade_count(parent);
         if generation == 0 {
             return false;
@@ -845,6 +897,7 @@ impl TreeInstance {
             if fired_since_cascade(join_index) {
                 rebuilt = true;
             } else {
+                on_missing(&join.branch_id);
                 unregistered = true;
             }
         }
@@ -1370,6 +1423,7 @@ impl InstanceBook {
             members,
             fired_branches: vec![false; shape.branches.len()],
             parked_joins: Vec::new(),
+            pending_abandonments: Vec::new(),
             fail_fast_cascades: HashMap::new(),
             fail_fast_abandoned: HashSet::new(),
             fail_fast_detached: HashSet::new(),
@@ -1608,6 +1662,7 @@ fn realize_snapshot(
         members,
         fired_branches,
         parked_joins: Vec::new(),
+        pending_abandonments: Vec::new(),
         fail_fast_cascades: HashMap::new(),
         fail_fast_abandoned: HashSet::new(),
         fail_fast_detached: HashSet::new(),
@@ -1715,6 +1770,7 @@ fn resume_instance(
         members,
         fired_branches,
         parked_joins: Vec::new(),
+        pending_abandonments: Vec::new(),
         fail_fast_cascades: HashMap::new(),
         fail_fast_abandoned: HashSet::new(),
         fail_fast_detached: HashSet::new(),

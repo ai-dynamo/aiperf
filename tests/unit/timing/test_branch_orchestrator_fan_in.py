@@ -19,6 +19,7 @@ Covers the Phase 3 semantics:
 
 from __future__ import annotations
 
+import logging
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
@@ -702,6 +703,56 @@ async def test_future_join_after_warmup(live_child: bool) -> None:
     issuer.dispatch_join_turn.assert_awaited_once()
     assert "corr-root" not in orch._active_joins
     assert not orch.has_pending_branch_work()
+    assert orch.stats.joins_abandoned == 0
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("detect_at", ["suspension", "completion", "deadline"])
+async def test_abandoned_join_reported_once(
+    caplog: pytest.LogCaptureFixture, detect_at: str
+) -> None:
+    """Recreate the missed warmup registration from #1843 at a fan-in gate."""
+    caplog.set_level(logging.ERROR, logger="aiperf.timing.branch_orchestrator")
+    cs = _mk_source(_fan_in_metadata())
+    _mk_start(cs)
+    issuer = _mk_issuer()
+    orch = BranchOrchestrator(conversation_source=cs, credit_issuer=issuer)
+    for turn in (1, 2, 3):
+        assert not await orch.intercept(_mk_credit("root", "corr-root", turn))
+    pending = orch._future_joins["corr-root"][5]
+    # Simulate losing the registration for A, which finished before handoff.
+    earlier = pending.outstanding["SPAWN_JOIN:root:0:A"]
+    assert earlier.is_done
+    if detect_at != "deadline":
+        earlier.registered = False
+    if detect_at == "suspension":
+        for child in ("corr-b1", "corr-b2", "corr-b3"):
+            await orch.on_child_leaf_reached(child)
+        assert orch.stats.joins_abandoned == 0  # still a future join
+    assert await orch.intercept(_mk_credit("root", "corr-root", 4))
+    if detect_at != "suspension":
+        for child in ("corr-b1", "corr-b2"):
+            await orch.on_child_leaf_reached(child)
+        assert orch.stats.joins_abandoned == 0  # B still has a live child
+        if detect_at == "deadline":
+            # Model a stale active join first observed during phase drain.
+            earlier.registered = False
+            pending.outstanding["SPAWN_JOIN:root:2:B"].completed.add("corr-b3")
+            await orch.expire_replay_deadlines()
+        else:
+            await orch.on_child_leaf_reached("corr-b3")
+
+    assert orch.stats.joins_abandoned == 1
+    await orch.expire_replay_deadlines()
+    assert orch._active_joins.get("corr-root") is pending
+    assert orch.snapshot_branch_stats().stats_dict()["joins_abandoned"] == 1
+    assert orch.has_pending_branch_work()
+    issuer.dispatch_join_turn.assert_not_called()
+    errors = [r.getMessage() for r in caplog.records if r.levelname == "ERROR"]
+    assert len(errors) == 1
+    assert "corr-root" in errors[0]
+    assert "gated_turn_index=5" in errors[0]
+    assert "SPAWN_JOIN:root:0:A" in errors[0]
 
 
 def _three_branch_fan_in_metadata() -> list[ConversationMetadata]:

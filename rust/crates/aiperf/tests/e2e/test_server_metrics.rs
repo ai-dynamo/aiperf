@@ -1323,7 +1323,7 @@ async fn non_prometheus_endpoint_is_reported_as_a_telemetry_failure() {
     assert!(r.success(), "profile failed: {}", r.stderr);
 
     let summary = r.artifacts.json();
-    assert_eq!(summary["schema_version"], "1.7");
+    assert_eq!(summary["schema_version"], "1.8");
     assert_eq!(
         summary["is_complete"], true,
         "a telemetry failure does not invalidate inference results"

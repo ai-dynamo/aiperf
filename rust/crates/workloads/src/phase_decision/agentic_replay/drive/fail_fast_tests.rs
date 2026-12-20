@@ -650,6 +650,93 @@ fn a_parent_in_flight_at_the_cascade_still_waits_on_a_branch_it_fires_later() {
 }
 
 #[test]
+fn terminal_cutoff_reports_a_drained_nested_join_without_issuing_it() {
+    if aiperf_test_support::isolation::ran_in_child(
+        concat!(
+            module_path!(),
+            "::terminal_cutoff_reports_a_drained_nested_join_without_issuing_it"
+        ),
+        &[],
+    ) {
+        return;
+    }
+    let clock = Rc::new(SimClock::new());
+    let runtime_clock: Rc<dyn Clock> = clock.clone();
+    let result = drive_sim(clock, move |_| async move {
+        let mut root = conversation("root", "root", None, &[0.0]);
+        spawn(&mut root.turns[0], "outer", 0, &["p"]);
+        let mut p = conversation("root", "p", Some("root"), &[0.0, 10.0, 20.0]);
+        spawn(&mut p.turns[0], "early", 0, &["a"]);
+        spawn_overlap(&mut p.turns[1], "late", "c", 10.0);
+        p.turns[1].spawn_branch[0].source_order = 1;
+        join(&mut p.turns[2], "early", &["a"]);
+        join(&mut p.turns[2], "late", &["c"]);
+        let rows = vec![
+            root,
+            p,
+            conversation("root", "a", Some("p"), &[0.0]),
+            conversation("root", "c", Some("p"), &[10.0]),
+        ];
+        let driver = setup_policy(
+            runtime_clock,
+            &rows,
+            0.0,
+            AgenticPhase::Profiling,
+            false,
+            StopConfig::default(),
+            CompletionError::Absent,
+            true,
+            false,
+            true,
+        );
+        let parent = occurrence_of(&driver, "p");
+        let a = occurrence_of(&driver, "a");
+        let c = occurrence_of(&driver, "c");
+        // Rebuild p's gate after the cascade. Only the late branch registers.
+        let parent_id = {
+            let mut book = driver.book.borrow_mut();
+            let tree = book.lanes[0].as_mut().unwrap();
+            let shape = &driver.shapes[tree.shape_index];
+            tree.mark_terminal(a);
+            tree.fail_fast_abort_parent(shape, parent);
+            let late = shape.members[c].incoming_branch.unwrap();
+            assert_eq!(tree.fire_branch(shape, late).unwrap(), [c]);
+            tree.members[c].first_disposition = FirstDisposition::Issued;
+            tree.members[parent].next_index = 2;
+            tree.members[parent].session_id.clone().unwrap()
+        };
+        driver.park_join(
+            0,
+            parent,
+            ParkedTurn::Unbuilt {
+                conversation_id: "p".into(),
+                turn_index: 2,
+            },
+            20 * MS,
+        );
+        assert_eq!(driver.ledger.borrow().snapshot().joins_abandoned, 0);
+        let (_, logs) = aiperf_test_support::tracing_capture::capture_logs(|| {
+            driver.finalize_cutoff();
+            driver.finalize_cutoff();
+        });
+        assert_eq!(driver.ledger.borrow().snapshot().joins_abandoned, 1);
+        assert_eq!(driver.runtime.admission_state().requests_sent, 0);
+        assert_eq!(
+            logs.matches("Blocked join cannot release").count(),
+            1,
+            "{logs}"
+        );
+        assert!(logs.contains(&parent_id), "{logs}");
+        assert!(logs.contains("turn=2"), "{logs}");
+        assert!(logs.contains("SPAWN_JOIN:early"), "{logs}");
+        assert!(!logs.contains("SPAWN_JOIN:late"), "{logs}");
+        driver.close_leases();
+        assert!(!driver.runtime.has_fatal_error());
+    });
+    assert!(!result.deadlocked);
+}
+
+#[test]
 fn a_turn_joining_a_pre_cascade_branch_and_a_later_branch_never_issues() {
     // R's turn-0 branch b0=[A] and turn-2 branch b2=[C] BOTH join at turn 4.
     // A errors before R reaches turn 2. The oracle's cascade pops R's joins;
@@ -723,6 +810,12 @@ fn a_turn_joining_a_pre_cascade_branch_and_a_later_branch_never_issues() {
             let stats = driver.ledger.borrow().snapshot();
             assert_eq!(stats.children_errored, 1);
             assert_eq!(stats.children_completed, 1, "C is not detached");
+            assert_eq!(stats.joins_abandoned, u64::from(fail_fast));
+            driver.release_ready_joins(0);
+            assert_eq!(
+                driver.ledger.borrow().snapshot().joins_abandoned,
+                u64::from(fail_fast)
+            );
             {
                 let book = driver.book.borrow();
                 let instance = book.lanes[0].as_ref().unwrap();

@@ -936,6 +936,9 @@ impl Driver {
                         .child_truncated(origin, disposition);
                 }
             }
+            // Truncation can settle the last registered child, but must
+            // never release a parked turn past the drain barrier.
+            self.report_drained_abandonments(instance);
         }
     }
 
@@ -1843,7 +1846,9 @@ impl Driver {
                 return;
             };
             let shape = &self.shapes[instance.shape_index];
-            if instance.fail_fast_gate_unsatisfiable(shape, occurrence, turn.turn_index()) {
+            if let Some(pending) =
+                instance.pending_abandonment(shape, occurrence, turn.turn_index())
+            {
                 // The oracle's rebuilt join can never release (see
                 // `TreeInstance::fail_fast_gate_unsatisfiable`): the parent is
                 // suspended and never issues this turn. Abandon it as the
@@ -1851,6 +1856,7 @@ impl Driver {
                 // tree open; its post-cascade children keep ordinary
                 // accounting.
                 instance.abandon_fail_fast_parent(occurrence);
+                instance.pending_abandonments.push(pending);
                 true
             } else {
                 instance.parked_joins.push(super::instance::ParkedJoin {
@@ -1924,6 +1930,30 @@ impl Driver {
         }
     }
 
+    /// Report each irrecoverable gate once, independently of turn dispatch.
+    fn report_drained_abandonments(&self, instance: &mut TreeInstance) {
+        let shape = &self.shapes[instance.shape_index];
+        let mut index = 0;
+        while index < instance.pending_abandonments.len() {
+            let pending = &instance.pending_abandonments[index];
+            if !instance.gate_drained(shape, pending.parent, pending.turn) {
+                index += 1;
+                continue;
+            }
+            let pending = instance.pending_abandonments.swap_remove(index);
+            let parent = &instance.members[pending.parent];
+            self.ledger.borrow_mut().join_abandoned();
+            tracing::error!(
+                root = %instance.root_uuid(),
+                parent = pending.parent,
+                parent_session_id = parent.session_id.as_deref(),
+                turn = pending.turn,
+                missing_prerequisites = ?pending.missing,
+                "Blocked join cannot release: missing prerequisite registration"
+            );
+        }
+    }
+
     /// Release every parked join whose deadline elapsed AND whose required
     /// children are all terminal, dispatching at the release instant (the
     /// later of the two conditions by construction).
@@ -1935,18 +1965,13 @@ impl Driver {
                     return;
                 };
                 let shape = &self.shapes[instance.shape_index];
+                self.report_drained_abandonments(instance);
                 let mut index = 0;
                 let mut ready = None;
                 while index < instance.parked_joins.len() {
                     let parked = &instance.parked_joins[index];
-                    let join_ready = shape
-                        .joins
-                        .iter()
-                        .filter(|join| {
-                            join.parent_occurrence == parked.member
-                                && join.turn_index == parked.turn.turn_index()
-                        })
-                        .all(|join| instance.join_satisfied(join));
+                    let join_ready =
+                        instance.gate_drained(shape, parked.member, parked.turn.turn_index());
                     if parked.deadline_elapsed.get() && join_ready {
                         ready = Some(instance.parked_joins.remove(index));
                         break;
