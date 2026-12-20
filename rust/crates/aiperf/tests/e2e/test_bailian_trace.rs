@@ -285,6 +285,29 @@ fn lax_scalar_twin(row: &Value) -> Value {
     })
 }
 
+#[tokio::test]
+async fn bailian_filtered_root_keeps_siblings_in_one_replay_session() {
+    let h = AIPerfHarness::new().await;
+    let mut rows = three_turn_session();
+    rows[2]["parent_chat_id"] = json!(1001);
+    let input = write_jsonl(h.artifact_path(), "filtered_root.jsonl", &rows);
+    let result = h.run(&format!(
+        "--model {DEFAULT_MODEL} --url {} --endpoint-type chat --streaming \
+         --input-file {} --custom-dataset-type bailian_trace \
+         --fixed-schedule --fixed-schedule-start-offset 500 --request-count 2 \
+         --workers-max 1 --random-seed 42 --tokenizer builtin --export-level raw --ui simple",
+        h.mock.url,
+        input.display()
+    ));
+    assert!(result.success(), "{}", result.stderr);
+    let records = raw_records_by_turn(&result);
+    assert_eq!(records.len(), 2);
+    for (index, record) in records.iter().enumerate() {
+        assert_eq!(record["metadata"]["conversation_id"], "1001");
+        assert_eq!(record["metadata"]["turn_index"], index);
+    }
+}
+
 /// Drive the 3-turn session from one trace file and return the raw records
 /// in turn order.
 async fn run_bailian_session(file_name: &str, rows: &[Value]) -> Vec<Value> {
