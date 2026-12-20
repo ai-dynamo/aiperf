@@ -12,6 +12,7 @@ from aiperf.common.enums import CreditPhase, MetricValueTypeT
 from aiperf.common.environment import Environment
 from aiperf.common.exceptions import PostProcessorDisabled
 from aiperf.common.mixins import BufferedJSONLWriterMixin
+from aiperf.common.models import TextResponseData
 from aiperf.common.models.base_models import AIPerfBaseModel
 from aiperf.config.artifacts import OutputDefaults
 from aiperf.config.resolution.plan import BenchmarkRun
@@ -116,12 +117,15 @@ class OutputsJsonRecordProcessor(BufferedJSONLWriterMixin[OutputFragment]):
         metadata = ctx.metadata
 
         parts: list[str] = []
+        has_empty_transcript = False
         for resp in record.content_responses:
             if resp.data:
                 text = resp.data.get_text()
                 if text:
                     parts.append(text)
-        response_text = "".join(parts) or None
+                elif isinstance(resp.data, TextResponseData):
+                    has_empty_transcript = True
+        response_text = "".join(parts) if parts or has_empty_transcript else None
 
         # Capture the allowlisted metrics straight off the producer output, in the
         # same display units the records JSONL export uses (see RecordExportJSONLWriter).
