@@ -63,7 +63,6 @@ class BailianTraceDatasetLoader(BaseTraceDatasetLoader[BailianTrace]):
     # ------------------------------------------------------------------
 
     def load_dataset(self) -> dict[str, list[BailianTrace]]:
-        # Only the parent links of excluded rows are needed for grouping.
         self._parent_by_id: dict[int, int] = {}
         try:
             return super().load_dataset()
@@ -79,7 +78,10 @@ class BailianTraceDatasetLoader(BaseTraceDatasetLoader[BailianTrace]):
         trace.timestamp = trace.timestamp * 1000.0
 
     def _group_traces(self, items: list[BailianTrace]) -> dict[str, list[BailianTrace]]:
-        return self._group_into_sessions(items)
+        sessions = self._group_into_sessions(items)
+        # Release the full trace's links before synthesizing the retained rows.
+        self._parent_by_id.clear()
+        return sessions
 
     def _infer_context_mode(
         self, traces: list[BailianTrace]
@@ -99,7 +101,7 @@ class BailianTraceDatasetLoader(BaseTraceDatasetLoader[BailianTrace]):
     ) -> dict[str, list[BailianTrace]]:
         """Group flat trace entries into sessions using parent-child links.
 
-        Builds a union-find over `chat_id` → `parent_chat_id` to identify
+        Follows `chat_id` → `parent_chat_id` links with path compression to find
         session roots, then groups entries by root and sorts each session by
         `turn`.  Root requests have `parent_chat_id == -1`.
         """
@@ -113,27 +115,21 @@ class BailianTraceDatasetLoader(BaseTraceDatasetLoader[BailianTrace]):
         root_cache: dict[int, int] = {}
 
         def find_root(chat_id: int) -> int:
-            if chat_id in root_cache:
-                return root_cache[chat_id]
-
-            path: list[int] = []
-            seen: set[int] = set()
+            # Siblings can share a long chain of filtered ancestors. Stop
+            # at the first resolved ancestor, even if it was filtered out.
+            path: set[int] = set()
             current = chat_id
-            while parent_by_id[current] != -1:
-                if current in seen:
-                    break
-                seen.add(current)
+            while current not in root_cache and current not in path:
+                path.add(current)
                 parent = parent_by_id[current]
-                if parent == current or parent not in parent_by_id:
+                if parent == -1 or parent not in parent_by_id:
                     break
-                path.append(current)
                 current = parent
 
-            # Path compression
+            root = root_cache.get(current, current)
             for node in path:
-                root_cache[node] = current
-            root_cache[chat_id] = current
-            return current
+                root_cache[node] = root
+            return root
 
         groups: dict[str, list[BailianTrace]] = defaultdict(list)
         for trace in items:

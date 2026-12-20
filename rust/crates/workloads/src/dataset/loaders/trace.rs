@@ -2814,6 +2814,21 @@ impl DatasetLoader for BailianTraceDatasetLoader {
         let mut rows = Vec::new();
         // Oracle `_filter_and_cap_trace` ordering: offset window first.
         let mut accounting = TraceRowAccounting::default();
+        // A retained turn may precede a filtered ancestor in the file.
+        // Keep only the parent links of excluded rows until all roots are known.
+        let mut parents = HashMap::new();
+        let mut record = |parsed: BailianRow, origin| {
+            if retain_trace_row(
+                parsed.timestamp * 1000.0,
+                Some(parsed.input_length),
+                config,
+                &mut accounting,
+            ) {
+                rows.push(bailian_typed_row(parsed, origin));
+            } else {
+                parents.insert(parsed.chat_id, parsed.parent_chat_id);
+            }
+        };
         // Local JSONL is parsed from the same read that produces the digest;
         // Parquet stays `None` and the composer hashes the file itself.
         let mut source_digest: Option<[u8; 32]> = None;
@@ -2841,14 +2856,7 @@ impl DatasetLoader for BailianTraceDatasetLoader {
                         crate::dataset::loader::trim_jsonl_line(&line_buffer),
                         &origin,
                     )?;
-                    if retain_trace_row(
-                        parsed.timestamp * 1000.0,
-                        Some(parsed.input_length),
-                        config,
-                        &mut accounting,
-                    ) {
-                        rows.push(bailian_typed_row(parsed, origin));
-                    }
+                    record(parsed, origin);
                 }
                 source_digest = Some(digest.finalize());
             }
@@ -2857,14 +2865,7 @@ impl DatasetLoader for BailianTraceDatasetLoader {
             _ => {
                 for row in crate::dataset::loaders::streamed_jsonl_rows(&config.source)? {
                     let parsed = BailianRow::parse_ref(&row.value, &row.origin)?;
-                    if retain_trace_row(
-                        parsed.timestamp * 1000.0,
-                        Some(parsed.input_length),
-                        config,
-                        &mut accounting,
-                    ) {
-                        rows.push(bailian_typed_row(parsed, row.origin));
-                    }
+                    record(parsed, row.origin);
                 }
             }
         }
@@ -2889,6 +2890,29 @@ impl DatasetLoader for BailianTraceDatasetLoader {
             ));
         }
         accounting.log_filtering(config);
+        if !parents.is_empty() {
+            // Only retained children of filtered rows need a grouping hint.
+            // Resolve them against the full trace before discarding the links.
+            let mut affected = Vec::new();
+            for (index, row) in rows.iter().enumerate() {
+                if let Some(TypedRowPayload::Bailian(parsed)) = &row.typed
+                    && parents.contains_key(&parsed.parent_chat_id)
+                {
+                    affected.push((index, parsed.chat_id));
+                }
+            }
+            parents.extend(rows.iter().filter_map(|row| match &row.typed {
+                Some(TypedRowPayload::Bailian(parsed)) => {
+                    Some((parsed.chat_id, parsed.parent_chat_id))
+                }
+                _ => None,
+            }));
+            let mut roots = HashMap::new();
+            for (index, chat_id) in affected {
+                rows[index].group_key =
+                    Some(bailian_root(chat_id, &parents, &mut roots).to_string());
+            }
+        }
         if let Some(digest) = source_digest {
             attach_source_scope(&mut rows, &digest);
         }
@@ -2994,10 +3018,22 @@ impl Composer for BailianTraceComposer {
         let trace_scope = TraceScope::of_rows(&rows);
         // Each row is parsed once: the streaming loader's typed channel is
         // consumed here, and foreign rows take the generic value parse.
+        let mut root_cache = HashMap::new();
         let mut parsed = rows
             .into_iter()
             .map(|row| match row.typed {
-                Some(TypedRowPayload::Bailian(typed)) => Ok(*typed),
+                Some(TypedRowPayload::Bailian(typed)) => {
+                    if let Some(key) = row.group_key {
+                        let root = key.parse::<i64>().map_err(|_| {
+                            DatasetError::Validation(format!(
+                                "{}: invalid Bailian session root {key}",
+                                row.origin
+                            ))
+                        })?;
+                        root_cache.insert(typed.chat_id, root);
+                    }
+                    Ok(*typed)
+                }
                 Some(TypedRowPayload::Mooncake(_))
                 | Some(TypedRowPayload::RawPayload(_))
                 | Some(TypedRowPayload::Sharegpt(_))
@@ -3019,7 +3055,6 @@ impl Composer for BailianTraceComposer {
             .iter()
             .map(|row| (row.chat_id, row.parent_chat_id))
             .collect::<HashMap<_, _>>();
-        let mut root_cache = HashMap::new();
         let mut groups = Vec::<(i64, Vec<BailianRow>)>::new();
         let mut group_index = HashMap::new();
         for row in parsed.drain(..) {
@@ -3312,27 +3347,21 @@ fn flush_bailian_batch(
 }
 
 fn bailian_root(chat_id: i64, lookup: &HashMap<i64, i64>, cache: &mut HashMap<i64, i64>) -> i64 {
-    if let Some(root) = cache.get(&chat_id) {
-        return *root;
-    }
     let mut current = chat_id;
-    let mut path = Vec::new();
-    let mut seen = HashSet::new();
-    while let Some(parent) = lookup.get(&current).copied() {
-        if parent == -1
-            || parent == current
-            || !lookup.contains_key(&parent)
-            || !seen.insert(current)
-        {
+    let mut path = HashSet::new();
+    while let Some(&parent) = lookup.get(&current) {
+        if let Some(&root) = cache.get(&current) {
+            current = root;
             break;
         }
-        path.push(current);
+        if parent == -1 || !lookup.contains_key(&parent) || !path.insert(current) {
+            break;
+        }
         current = parent;
     }
     for id in path {
         cache.insert(id, current);
     }
-    cache.insert(chat_id, current);
     current
 }
 
@@ -10474,6 +10503,37 @@ mod tests {
             dataset.conversations()[0].turns[0].timestamp_ms,
             Some(1000.0)
         );
+    }
+
+    #[tokio::test]
+    async fn bailian_retains_session_across_filtered_ancestors() {
+        let registry = LoaderRegistry::with_core_formats().unwrap();
+        let mut load = LoadConfig::new(DatasetSource::Inline(json!([
+            {"chat_id":104,"parent_chat_id":103,"timestamp":5,"input_length":48,"output_length":4,"turn":5},
+            {"chat_id":103,"parent_chat_id":101,"timestamp":4,"input_length":48,"output_length":4,"turn":4},
+            {"chat_id":101,"parent_chat_id":100,"timestamp":2,"input_length":96,"output_length":4,"turn":2},
+            {"chat_id":102,"parent_chat_id":101,"timestamp":3,"input_length":48,"output_length":4,"turn":3},
+            {"chat_id":100,"parent_chat_id":-1,"timestamp":1,"input_length":16,"output_length":4,"turn":1}
+        ])));
+        load.start_offset_ms = Some(1500.0);
+        load.max_input_tokens = Some(64);
+        let dataset = registry
+            .build_dataset(
+                Some("bailian_trace"),
+                &load,
+                &ComposeConfig::new("model", RngRoot::new(Some(42))),
+                &TiktokenTokenizer::builtin(),
+            )
+            .await
+            .unwrap();
+        let [session] = dataset.conversations() else {
+            panic!("the retained siblings must share one session");
+        };
+        assert_eq!(session.session_id.as_str(), "100");
+        assert_eq!(session.turns.len(), 3);
+        assert_eq!(session.turns[0].timestamp_ms, Some(3000.0));
+        assert_eq!(session.turns[1].timestamp_ms, Some(4000.0));
+        assert_eq!(session.turns[2].timestamp_ms, Some(5000.0));
     }
 
     fn bailian_fixture(name: &str) -> PathBuf {

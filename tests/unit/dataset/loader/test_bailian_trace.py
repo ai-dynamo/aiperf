@@ -206,8 +206,9 @@ class TestBailianTraceDatasetLoader:
     @pytest.mark.parametrize(
         "parent, start_offset, max_isl, expected",
         [
-            param(100, 1500, None, [101, 102], id="filtered-root"),
-            param(101, None, 64, [100, 102], id="filtered-middle"),
+            param(100, 1500, None, [101, 102, 103], id="filtered-root"),
+            param(101, None, 64, [100, 102, 103], id="filtered-middle"),
+            param(101, 1500, 64, [102, 103], id="shared-filtered-chain"),
         ],
     )  # fmt: skip
     def test_filtered_ancestor_preserves_session(
@@ -225,6 +226,7 @@ class TestBailianTraceDatasetLoader:
                 f'{{"chat_id":102,"parent_chat_id":{parent},"timestamp":3,"input_length":48,"output_length":4,"turn":3}}',
                 '{"chat_id":100,"parent_chat_id":-1,"timestamp":1,"input_length":16,"output_length":4,"turn":1}',
                 '{"chat_id":101,"parent_chat_id":100,"timestamp":2,"input_length":96,"output_length":4,"turn":2}',
+                '{"chat_id":103,"parent_chat_id":101,"timestamp":4,"input_length":48,"output_length":4,"turn":4}',
             ]
         )
         cfg = CLIConfig(
