@@ -1815,7 +1815,7 @@ Deprecated and ignored. The bayesian preset and the optuna expert mode both use 
 
 #### `--variant`, `--sweep-variant` `<list>`
 
-Repeatable: each occurrence describes one sweep variation. Format: '[name:] key=value, key=value, ...'. Keys are CLI flag names with the leading '--' stripped, in either kebab-case or snake_case (isl, osl, concurrency, request-rate / request_rate, request-count / request_count, benchmark-duration / benchmark_duration, ...). Multi-occurrence emits a ScenarioSweep. Mutually exclusive with magic-list flags, --search-recipe, and YAML-declared sweeps. Single-occurrence is rejected -- use the standalone --isl / --osl / --concurrency flags for a one-off.
+Repeatable: each occurrence describes one sweep variation. Format: '[name:] key=value, key=value, ...'. Keys are CLI flag names with the leading '--' stripped, in either kebab-case or snake_case (isl, osl, concurrency, request-rate / request_rate, request-count / request_count, benchmark-duration / benchmark_duration, ...). Enclose comma-containing values in single or double quotes. Use the other quote style for values containing a quote, such as an apostrophe. The variant parser treats backslashes literally and reads quoted numbers as strings. Quote the entire argument for your shell so it passes the inner quotes through. Multi-occurrence emits a ScenarioSweep. Mutually exclusive with magic-list flags, --search-recipe, and YAML-declared sweeps. Single-occurrence is rejected -- use the standalone --isl / --osl / --concurrency flags for a one-off.
 
 #### `--search-sla` `<list>`
 
@@ -3522,7 +3522,7 @@ Deprecated and ignored. The bayesian preset and the optuna expert mode both use 
 
 #### `--variant`, `--sweep-variant` `<list>`
 
-Repeatable: each occurrence describes one sweep variation. Format: '[name:] key=value, key=value, ...'. Keys are CLI flag names with the leading '--' stripped, in either kebab-case or snake_case (isl, osl, concurrency, request-rate / request_rate, request-count / request_count, benchmark-duration / benchmark_duration, ...). Multi-occurrence emits a ScenarioSweep. Mutually exclusive with magic-list flags, --search-recipe, and YAML-declared sweeps. Single-occurrence is rejected -- use the standalone --isl / --osl / --concurrency flags for a one-off.
+Repeatable: each occurrence describes one sweep variation. Format: '[name:] key=value, key=value, ...'. Keys are CLI flag names with the leading '--' stripped, in either kebab-case or snake_case (isl, osl, concurrency, request-rate / request_rate, request-count / request_count, benchmark-duration / benchmark_duration, ...). Enclose comma-containing values in single or double quotes. Use the other quote style for values containing a quote, such as an apostrophe. The variant parser treats backslashes literally and reads quoted numbers as strings. Quote the entire argument for your shell so it passes the inner quotes through. Multi-occurrence emits a ScenarioSweep. Mutually exclusive with magic-list flags, --search-recipe, and YAML-declared sweeps. Single-occurrence is rejected -- use the standalone --isl / --osl / --concurrency flags for a one-off.
 
 #### `--search-sla` `<list>`
 
@@ -5224,7 +5224,7 @@ Deprecated and ignored. The bayesian preset and the optuna expert mode both use 
 
 #### `--variant`, `--sweep-variant` `<list>`
 
-Repeatable: each occurrence describes one sweep variation. Format: '[name:] key=value, key=value, ...'. Keys are CLI flag names with the leading '--' stripped, in either kebab-case or snake_case (isl, osl, concurrency, request-rate / request_rate, request-count / request_count, benchmark-duration / benchmark_duration, ...). Multi-occurrence emits a ScenarioSweep. Mutually exclusive with magic-list flags, --search-recipe, and YAML-declared sweeps. Single-occurrence is rejected -- use the standalone --isl / --osl / --concurrency flags for a one-off.
+Repeatable: each occurrence describes one sweep variation. Format: '[name:] key=value, key=value, ...'. Keys are CLI flag names with the leading '--' stripped, in either kebab-case or snake_case (isl, osl, concurrency, request-rate / request_rate, request-count / request_count, benchmark-duration / benchmark_duration, ...). Enclose comma-containing values in single or double quotes. Use the other quote style for values containing a quote, such as an apostrophe. The variant parser treats backslashes literally and reads quoted numbers as strings. Quote the entire argument for your shell so it passes the inner quotes through. Multi-occurrence emits a ScenarioSweep. Mutually exclusive with magic-list flags, --search-recipe, and YAML-declared sweeps. Single-occurrence is rejected -- use the standalone --isl / --osl / --concurrency flags for a one-off.
 
 #### `--search-sla` `<list>`
 
@@ -7433,7 +7433,7 @@ Deprecated and ignored. The bayesian preset and the optuna expert mode both use 
 
 #### `--variant`, `--sweep-variant` `<list>`
 
-Repeatable: each occurrence describes one sweep variation. Format: '[name:] key=value, key=value, ...'. Keys are CLI flag names with the leading '--' stripped, in either kebab-case or snake_case (isl, osl, concurrency, request-rate / request_rate, request-count / request_count, benchmark-duration / benchmark_duration, ...). Multi-occurrence emits a ScenarioSweep. Mutually exclusive with magic-list flags, --search-recipe, and YAML-declared sweeps. Single-occurrence is rejected -- use the standalone --isl / --osl / --concurrency flags for a one-off.
+Repeatable: each occurrence describes one sweep variation. Format: '[name:] key=value, key=value, ...'. Keys are CLI flag names with the leading '--' stripped, in either kebab-case or snake_case (isl, osl, concurrency, request-rate / request_rate, request-count / request_count, benchmark-duration / benchmark_duration, ...). Enclose comma-containing values in single or double quotes. Use the other quote style for values containing a quote, such as an apostrophe. The variant parser treats backslashes literally and reads quoted numbers as strings. Quote the entire argument for your shell so it passes the inner quotes through. Multi-occurrence emits a ScenarioSweep. Mutually exclusive with magic-list flags, --search-recipe, and YAML-declared sweeps. Single-occurrence is rejected -- use the standalone --isl / --osl / --concurrency flags for a one-off.
 
 #### `--search-sla` `<list>`
 

@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import types
 import typing
+from collections.abc import Iterator
 from typing import Any, get_args, get_origin
 
 from cyclopts import Parameter
@@ -31,10 +32,11 @@ def parse_variant(s: str) -> tuple[str | None, dict[str, Any]]:
 
     Returns `(None, kvpairs)` when no `name:` prefix is present. Coerces
     each value to int, then float, then strips quotes and returns str.
-    Booleans `true`/`false` are preserved as Python bools.
+    Quoted values may contain commas. Unquoted `true`/`false` are coerced to bools.
 
     Raises:
-        ValueError: on malformed input (no `=`, empty body, duplicate key).
+        ValueError: on malformed input such as a missing `=`, empty body,
+            duplicate key, or unterminated quoted value.
     """
     raw = s.strip()
     if not raw:
@@ -54,7 +56,7 @@ def parse_variant(s: str) -> tuple[str | None, dict[str, Any]]:
         raise ValueError(f"variant {s!r}: empty body")
 
     pairs: dict[str, Any] = {}
-    for chunk in body.split(","):
+    for chunk in _split_pairs(body, variant=s):
         chunk = chunk.strip()
         if not chunk:
             continue
@@ -74,6 +76,35 @@ def parse_variant(s: str) -> tuple[str | None, dict[str, Any]]:
     if not pairs:
         raise ValueError(f"variant {s!r}: no key=value pairs")
     return name, pairs
+
+
+def _split_pairs(body: str, *, variant: str) -> Iterator[str]:
+    """Split assignments on commas outside single- or double-quoted values."""
+    start = 0
+    quote = None
+    seen_equals = False
+    expecting_value = False
+    for index, char in enumerate(body):
+        if quote is not None:
+            if char == quote:
+                quote = None
+            continue
+        if char == ",":
+            yield body[start:index]
+            start = index + 1
+            seen_equals = False
+            expecting_value = False
+        elif not seen_equals and char == "=":
+            seen_equals = True
+            expecting_value = True
+        elif expecting_value and not char.isspace():
+            if char in ("'", '"'):
+                quote = char
+            expecting_value = False
+
+    if quote is not None:
+        raise ValueError(f"variant {variant!r}: unterminated quoted value")
+    yield body[start:]
 
 
 def _coerce(value: str) -> Any:

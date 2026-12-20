@@ -45,6 +45,35 @@ from aiperf.config.sweep import ScenarioSweep
             id="quoted-and-bare-strings",
         ),
         param(
+            "preview: model='org/model,preview', concurrency=2",
+            "preview",
+            {"model": "org/model,preview", "concurrency": 2},
+            id="single-quoted-comma",
+        ),
+        param(
+            'model = "org/model,preview=2", enabled=false',
+            None,
+            {"model": "org/model,preview=2", "enabled": False},
+            id="double-quoted-comma-and-equals",
+        ),
+        param(
+            'concurrency=2, model=\'org/model,preview\', system-prompt="Don\'t ramble, be brief", seed=\'2\'',
+            None,
+            {
+                "concurrency": 2,
+                "model": "org/model,preview",
+                "system-prompt": "Don't ramble, be brief",
+                "seed": "2",
+            },
+            id="quoted-values-after-first-assignment",
+        ),
+        param(
+            "model=org/reader's-model, concurrency=2",
+            None,
+            {"model": "org/reader's-model", "concurrency": 2},
+            id="apostrophe-in-bare-value",
+        ),
+        param(
             "name : a=1 ,  b = 2",
             "name",
             {"a": 1, "b": 2},
@@ -75,6 +104,13 @@ def test_parse_variant_happy_paths(
 def test_parse_variant_rejects_malformed(raw: str) -> None:
     with pytest.raises(ValueError):
         parse_variant(raw)
+
+
+def test_unterminated_quoted_value_identifies_named_variant() -> None:
+    raw = "chat: model='org/model,preview, concurrency=2"
+    with pytest.raises(ValueError, match="unterminated quoted value") as error:
+        parse_variant(raw)
+    assert repr(raw) in str(error.value)
 
 
 # --- alias discovery ------------------------------------------------------
@@ -135,6 +171,20 @@ def test_two_variants_emit_scenario_sweep() -> None:
     main = next(d for d in bench["datasets"] if d["name"] == "main")
     assert main["prompts"]["isl"]["mean"] == 128
     assert main["prompts"]["osl"]["mean"] == 64
+
+
+def test_quoted_system_prompt_reaches_benchmark_plan() -> None:
+    user = _user(
+        variants=[
+            "helpful: system-prompt='Be concise, clear, and helpful', concurrency=2",
+            'direct: system-prompt="Answer directly, in one sentence", concurrency=3',
+        ]
+    )
+    plan = build_benchmark_plan(convert_cli_to_aiperf(user))
+    assert [cfg.datasets[0].system_prompt for cfg in plan.configs] == [
+        "Be concise, clear, and helpful",
+        "Answer directly, in one sentence",
+    ]
 
 
 def test_named_variant_carries_label_through() -> None:
