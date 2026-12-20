@@ -287,8 +287,8 @@ aiperf profile \
     --auth-type sigv4 \
     --aws-region us-west-2 \
     --aws-service sagemaker \
-    --dataset prompts.jsonl \
-    --dataset-type single_turn
+    --input-file prompts.jsonl \
+    --custom-dataset-type single_turn
 ```
 
 ## Troubleshooting
