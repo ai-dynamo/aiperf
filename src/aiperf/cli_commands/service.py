@@ -82,6 +82,7 @@ def service(
             drop_injected_dataset_urls,
         )
         from aiperf.common.environment import Environment
+        from aiperf.common.scenario import get_scenario
         from aiperf.config.resolution.plan import BenchmarkRun
         from aiperf.kubernetes.serialized_run import read_serialized_run_json
         from aiperf.kubernetes.user_files import (
@@ -113,20 +114,6 @@ def service(
         if service_type == ServiceType.SYSTEM_CONTROLLER:
             materialize_serialized_run_user_files(run)
 
-        # DatasetManager composes the dataset inside its configure step, which
-        # is bounded by AIPERF_DATASET_CONFIGURATION_TIMEOUT. A gated-repo
-        # rejection or a multi-GB resolution download has to happen before the
-        # handshake, exactly as run_benchmark does it for the CLI path.
-        if service_type == ServiceType.DATASET_MANAGER:
-            from aiperf.kubernetes.dataset_startup import prepare_dataset_manager_run
-
-            prepare_dataset_manager_run(
-                run,
-                endpoint_secrets=credential_values(
-                    credentials=credentials, endpoint=run.cfg.endpoint
-                ),
-            )
-
         if health_host is not None:
             # CLI argument takes precedence over environment variable
             Environment.SERVICE.HEALTH_ENABLED = True
@@ -141,9 +128,29 @@ def service(
         if api_port is not None:
             extra["api_port"] = api_port
 
-        bootstrap_and_run_service(
-            service_type=service_type,
-            run=run,
-            service_id=service_id,
-            **extra,
-        )
+        scenario = run.cfg.scenario
+        defaults = get_scenario(scenario).environment_defaults if scenario else {}
+
+        with Environment.defaults(defaults):
+            # DatasetManager composes the dataset inside its configure step, which
+            # is bounded by AIPERF_DATASET_CONFIGURATION_TIMEOUT. A gated-repo
+            # rejection or a multi-GB resolution download has to happen before the
+            # handshake, exactly as run_benchmark does it for the CLI path.
+            if service_type == ServiceType.DATASET_MANAGER:
+                from aiperf.kubernetes.dataset_startup import (
+                    prepare_dataset_manager_run,
+                )
+
+                prepare_dataset_manager_run(
+                    run,
+                    endpoint_secrets=credential_values(
+                        credentials=credentials, endpoint=run.cfg.endpoint
+                    ),
+                )
+
+            bootstrap_and_run_service(
+                service_type=service_type,
+                run=run,
+                service_id=service_id,
+                **extra,
+            )
