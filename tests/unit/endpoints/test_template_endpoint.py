@@ -4,9 +4,17 @@
 from pathlib import Path
 
 import pytest
+from pytest import param
 
 from aiperf.common.exceptions import InvalidStateError
-from aiperf.common.models import Image, Text, Turn
+from aiperf.common.models import (
+    AwsEventStreamMessage,
+    Image,
+    SSEMessage,
+    Text,
+    TextResponse,
+    Turn,
+)
 from aiperf.common.models.record_models import TextResponseData
 from aiperf.endpoints.template_endpoint import TemplateEndpoint
 from aiperf.plugin import plugins
@@ -446,6 +454,51 @@ class TestTemplateEndpointParseResponse:
         )
 
         assert parsed is None
+
+    @pytest.mark.parametrize(
+        "response",
+        [
+            param(SSEMessage.parse("data: [DONE]", perf_ns=1), id="sse"),
+            param(
+                AwsEventStreamMessage(
+                    perf_ns=1, line="[DONE]", raw_line=b"data: [DONE]"
+                ),
+                id="aws_eventstream",
+            ),
+        ],
+    )  # fmt: skip
+    def test_parse_response_stream_done_terminator_returns_none(
+        self, endpoint: TemplateEndpoint, response: SSEMessage | AwsEventStreamMessage
+    ) -> None:
+        """The ``[DONE]`` terminator of a stream is not generated text."""
+        assert endpoint.parse_response(response) is None
+
+    @pytest.mark.parametrize(
+        "response",
+        [
+            param(SSEMessage.parse("data: Hello", perf_ns=1), id="sse"),
+            param(
+                AwsEventStreamMessage(perf_ns=1, line="Hello", raw_line=b"Hello"),
+                id="aws_eventstream",
+            ),
+        ],
+    )  # fmt: skip
+    def test_parse_response_stream_plain_text_falls_back_to_text(
+        self, endpoint: TemplateEndpoint, response: SSEMessage | AwsEventStreamMessage
+    ) -> None:
+        """Other non-JSON stream data is still returned as text."""
+        parsed = endpoint.parse_response(response)
+        assert parsed is not None
+        assert parsed.data == TextResponseData(text="Hello")
+
+    def test_parse_response_non_sse_done_text_is_kept(
+        self, endpoint: TemplateEndpoint
+    ) -> None:
+        """A non-streaming body that reads ``[DONE]`` is content, not a terminator."""
+        parsed = endpoint.parse_response(TextResponse(perf_ns=1, text="[DONE]"))
+
+        assert parsed is not None
+        assert parsed.data.text == "[DONE]"
 
 
 def test_metadata():
