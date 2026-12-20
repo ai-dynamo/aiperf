@@ -368,7 +368,7 @@ Each line is a serialized `AccuracyRecordsData`
 
 | Field | Type | Meaning |
 |---|---|---|
-| `session_num` | int | Conversation/session index this response came from |
+| `session_num` | int | Per-phase request number; use `conversation_id` to identify the problem |
 | `conversation_id` | str \| null | Stable id of the benchmark problem/conversation; the key to look up the full prompt in `inputs.json` |
 | `x_request_id` | str \| null | Unique per-request `X-Request-ID` for tracing this exact graded response back to the raw records |
 | `worker_id` | str | Record processor that produced this record |
