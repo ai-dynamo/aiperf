@@ -372,6 +372,15 @@ class TimingResolver:
             )
         has_timing = timing_map.get(dataset_name)
         if has_timing is not True:
+            from aiperf.plugin.enums import CustomDatasetType
+
+            dataset_type = (run.resolved.dataset_types or {}).get(dataset_name)
+            if dataset_type == CustomDatasetType.MULTI_TURN:
+                raise ValueError(
+                    f"Phase '{phase_name}' uses fixed_schedule which requires "
+                    f"a timestamp on the first turn of each session, but the "
+                    f"first session in dataset '{dataset_name}' has none"
+                )
             raise ValueError(
                 f"Phase '{phase_name}' uses fixed_schedule which requires "
                 f"timestamp or delay fields in the dataset, but dataset "
