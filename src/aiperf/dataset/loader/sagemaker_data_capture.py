@@ -228,7 +228,12 @@ class SageMakerDataCaptureLoader(
             result.append(
                 SageMakerDataCaptureTrace(
                     timestamp=synth_dict.get("timestamp", original.timestamp),
-                    input_length=synth_dict.get("input_length", original.input_length),
+                    # Synthesis falls back to the block size for unknown lengths.
+                    input_length=(
+                        synth_dict.get("input_length", original.input_length)
+                        if original.input_length is not None
+                        else None
+                    ),
                     output_length=synth_dict.get(
                         "output_length", original.output_length
                     ),

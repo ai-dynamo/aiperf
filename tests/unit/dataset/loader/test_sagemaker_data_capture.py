@@ -29,6 +29,7 @@ def _make_capture_record(
     event_id: str = "e4378ff2-2b43-4031-a21f-401bb3c3e038",
     input_encoding: str = "JSON",
     output_encoding: str = "JSON",
+    null_usage: bool = False,
 ) -> str:
     """Build a SageMaker Data Capture JSONL line for testing."""
     if messages is None:
@@ -41,7 +42,9 @@ def _make_capture_record(
     output_payload = {
         "id": "chatcmpl-test",
         "choices": [{"message": {"role": "assistant", "content": "Hi"}}],
-        "usage": {
+        "usage": None
+        if null_usage
+        else {
             "prompt_tokens": prompt_tokens,
             "completion_tokens": completion_tokens,
             "total_tokens": prompt_tokens + completion_tokens,
@@ -271,39 +274,31 @@ class TestLoadDataset:
         data = loader.load_dataset()
         assert len(data) == 2
 
-    @pytest.mark.parametrize("output_encoding", ["JSON", "BASE64"])
+    @pytest.mark.parametrize(
+        ("output_encoding", "speedup"), [("JSON", 1.0), ("BASE64", 2.0)]
+    )
     def test_load_null_usage_preserves_records(
-        self, tmp_path: Path, output_encoding: str
+        self, tmp_path: Path, output_encoding: str, speedup: float
     ) -> None:
-        record = orjson.loads(
-            _make_capture_record(
-                inference_time="2026-04-29T00:00:02Z",
-                output_encoding=output_encoding,
-            )
-        )
-        endpoint_output = record["captureData"]["endpointOutput"]
-        data = endpoint_output["data"]
-        output = orjson.loads(
-            data if output_encoding == "JSON" else base64.b64decode(data)
-        )
-        output["usage"] = None
-        encoded = orjson.dumps(output)
-        endpoint_output["data"] = (
-            encoded.decode()
-            if output_encoding == "JSON"
-            else base64.b64encode(encoded).decode()
-        )
-
         path = tmp_path / "capture.jsonl"
         path.write_text(
             _make_capture_record(inference_time="2026-04-29T00:00:01Z")
             + "\n"
-            + orjson.dumps(record).decode()
+            + _make_capture_record(
+                inference_time="2026-04-29T00:00:02Z",
+                output_encoding=output_encoding,
+                null_usage=True,
+            )
             + "\n"
         )
-        groups = self._make_loader(path).load_dataset()
+        config = CLIConfig(
+            model_names=["test-model"],
+            input_file=str(path),
+            synthesis_speedup_ratio=speedup,
+        )
+        groups = self._make_loader(path, config).load_dataset()
         traces = [group[0] for group in groups.values()]
-        assert len(traces) == 2
+        assert [trace.timestamp for trace in traces] == [0, 1000 / speedup]
         assert [trace.input_length for trace in traces] == [28, None]
         assert [trace.output_length for trace in traces] == [50, 50]
 
