@@ -95,7 +95,7 @@ dynamo-protocols = "10.0.0"
 # accounting read. Chat templates are rendered by `aiperf_core::tokenizers`, not
 # `dynamo-renderer`: input accounting must render strictly as transformers does,
 # and that formatter rewrites message shapes a strict template rejects.
-dynamo-tokenizers = "=4.1.1"
+dynamo-tokenizers = "=5.0.0"
 encoding_rs = "0.8.41"
 fancy-regex = "0.17"
 filetime = "0.2"
