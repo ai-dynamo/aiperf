@@ -433,11 +433,16 @@ Every DAG-shaped run publishes a `BranchStats` snapshot per credit phase, export
     "parents_suspended":                   3,  // parents that paused awaiting a join
     "parents_resumed":                     3,  // parents that resumed after all children drained
     "parents_failed_due_to_child_error":   0,  // parents aborted under AIPERF_DAG_FAIL_FAST=1
+    "joins_abandoned":                     0,  // blocked joins missing a past registration
     "joins_suppressed":                    0   // joins released without firing because the
                                                // gated child was blocked by a stop condition
   }
 }
 ```
+
+A nonzero `joins_abandoned` indicates an incomplete replay. A blocked parent has no outstanding children, yet a prerequisite from an earlier turn was never registered. The error log identifies the parent, gated turn and missing prerequisites. Each such join is counted once. A live child, a replay timer or a request cap alone does not trigger this counter.
+
+Detection leaves the parent blocked. The phase can still wait out `--benchmark-grace-period`, or wait indefinitely with `inf`. Check this counter before using the results, even if the command exits successfully.
 
 Counters are mode-agnostic (the same shape applies to FORK-only, SPAWN-only, and mixed runs). Use `children_truncated` and `joins_suppressed` to detect when a `--request-count` cap interrupted the DAG mid-tree; they tally separately from `children_completed` so observability stays accurate. `children_delayed` counts SPAWN children whose turn-0 dispatch waited on a delay gate. A delayed child whose dispatch time falls after the phase stops sending (for example, recorded past the `--benchmark-duration` cutoff) never issues a request: it is rolled back at the cutoff and counted in `children_truncated`. The same applies to a child that has already sent some turns but whose next turn is still waiting on its think time when sending stops: it is stopped at the cutoff and counted in `children_truncated`. In both cases the phase completes once in-flight requests drain instead of waiting out `--benchmark-grace-period`. A between-round think-time on a request-free orchestrator-spine gate is also cut short when sending stops and the gated turn it precedes would be refused (duration, cancellation or `--request-count`): it is counted in `joins_suppressed` without waiting out the think-time. When `--num-conversations` stops sending, a nested spine's remaining rounds still run, so their think-time is kept. Under fixed schedule a gated turn additionally waits for its own recorded timestamp (see above); that hold follows the stricter rule and is released as soon as the turn would be refused, because a recorded instant on a timeline the phase has stopped replaying can no longer be dispatched at -- holding for it would only stretch the window throughput is divided by. Children restored from an agentic warmup snapshot at the start of profiling follow the same rule: one whose dispatch is refused is counted in `children_truncated` and releases its parent's join. Linear (non-DAG) runs leave `branch_stats` unset on `ProfileResults`.
 

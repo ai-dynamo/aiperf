@@ -394,6 +394,7 @@ async def test_dispatch_join_turn_returns_false_increments_joins_suppressed():
     await orch.on_child_leaf_reached("corr-c0")
     issuer.dispatch_join_turn.assert_awaited_once()
     assert orch.stats.joins_suppressed == 1
+    assert orch.stats.joins_abandoned == 0
     assert orch.stats.parents_resumed == 0
     assert "corr-root" not in orch._active_joins
     assert "corr-root" not in orch._future_joins
