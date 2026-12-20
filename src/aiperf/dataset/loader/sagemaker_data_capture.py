@@ -153,7 +153,8 @@ class SageMakerDataCaptureLoader(
         output_data = _decode_payload(
             record["captureData"].get("endpointOutput", {}), event_id
         )
-        usage = output_data.get("usage", {}) if isinstance(output_data, dict) else {}
+        usage = output_data.get("usage") if isinstance(output_data, dict) else None
+        usage = usage or {}
 
         max_tokens = input_data.get("max_tokens")
         if max_tokens is None:
@@ -227,7 +228,12 @@ class SageMakerDataCaptureLoader(
             result.append(
                 SageMakerDataCaptureTrace(
                     timestamp=synth_dict.get("timestamp", original.timestamp),
-                    input_length=synth_dict.get("input_length", original.input_length),
+                    # Synthesis falls back to the block size for unknown lengths.
+                    input_length=(
+                        synth_dict.get("input_length", original.input_length)
+                        if original.input_length is not None
+                        else None
+                    ),
                     output_length=synth_dict.get(
                         "output_length", original.output_length
                     ),

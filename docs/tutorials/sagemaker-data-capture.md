@@ -53,6 +53,9 @@ Each JSONL line contains the full request and response payloads with timing meta
 }
 ```
 
+If the response omits `usage` or sets it to `null`, replay still loads the record;
+the captured prompt token count is unknown.
+
 ---
 
 ## Download and Replay
