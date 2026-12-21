@@ -272,7 +272,7 @@ second means the probe failed — typically DNS, NetworkPolicy, or the exporter
 not listening on the expected path. DCGM Exporter serves `/metrics` by
 default; verify the path suffix matches.
 
-### Counter metrics look wrong (energy, XID, violations)
+### Counter metrics look wrong (energy, violations)
 
 Counter-style DCGM metrics are reported as a single delta: the last valid
 in-window sample minus the last valid sample strictly *before* the profiling
@@ -287,6 +287,11 @@ collection interval of warmup tail leaks into the value.
 `Baseline capture failed for phase '<name>' <kind>: ...` at WARN level
 when that happens — grep the `gpu-telemetry-manager` container logs for
 `Baseline capture failed`.
+
+XID is not a counter. `DCGM_FI_DEV_XID_ERRORS` holds the code of the last XID
+error, so `nvidia_xid_errors` is reported with gauge statistics (min, max,
+avg, ...) over the window, with no baseline subtraction. A value of `79`
+means the last error was XID 79, not that 79 errors occurred.
 
 ### Memory estimator shows `disabled (no DCGM URLs)`
 
