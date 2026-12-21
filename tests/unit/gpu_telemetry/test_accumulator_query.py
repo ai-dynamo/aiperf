@@ -10,7 +10,7 @@ from unittest.mock import AsyncMock, Mock
 import numpy as np
 import pytest
 
-from aiperf.common.accumulator_protocols import AccumulatorProtocol
+from aiperf.common.accumulator_protocols import AccumulatorProtocol, ExportContext
 from aiperf.config.flags.cli_config import CLIConfig
 from aiperf.gpu_telemetry.accumulator import GPUTelemetryAccumulator
 from aiperf.plugin.enums import EndpointType
@@ -112,3 +112,30 @@ class TestQueryTimeRange:
         await accumulator.process_record(make_telemetry_record(timestamp_ns=100))
         mask = accumulator.query_time_range(100, 100)
         assert mask.sum() == 0
+
+
+class TestExportGpuKeys:
+    @pytest.mark.asyncio
+    async def test_same_index_on_two_hosts_keeps_both_gpus(
+        self, accumulator: GPUTelemetryAccumulator
+    ) -> None:
+        # One URL in front of two nodes (a Service that load-balances across
+        # the dcgm-exporter pods) yields two GPUs with index 0.
+        for ts, uuid, host in (
+            (1_000, "GPU-aaa", "node1"),
+            (2_000, "GPU-bbb", "node2"),
+        ):
+            await accumulator.process_record(
+                make_telemetry_record(
+                    timestamp_ns=ts, gpu_index=0, gpu_uuid=uuid, hostname=host
+                )
+            )
+
+        data = await accumulator.export_results(ExportContext())
+        assert data is not None
+        (endpoint,) = data.endpoints.values()
+        assert sorted(g.gpu_uuid for g in endpoint.gpus.values()) == [
+            "GPU-aaa",
+            "GPU-bbb",
+        ]
+        assert "gpu_0" in endpoint.gpus

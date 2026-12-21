@@ -411,7 +411,12 @@ class GPUTelemetryAccumulator(BaseMetricsProcessor):
                         metrics=metrics_dict,
                     )
 
-                    gpus_dict[f"gpu_{gpu_data.metadata.gpu_index}"] = gpu_summary
+                    # One URL can front several hosts (a load-balanced
+                    # Service), so the index alone may repeat.
+                    gpu_key = f"gpu_{gpu_data.metadata.gpu_index}"
+                    if gpu_key in gpus_dict:
+                        gpu_key = f"{gpu_key}_{gpu_uuid}"
+                    gpus_dict[gpu_key] = gpu_summary
 
                 endpoints[endpoint_display] = EndpointData(gpus=gpus_dict)
 
