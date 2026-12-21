@@ -1,0 +1,11 @@
+error[E0425]: cannot find value `reset_kv_cache_section_default` in this scope
+  --> tests/authoring/ui/fail/missing_grouped_function.rs:80:31
+   |
+80 |             absence = grouped(reset_kv_cache_section_default),
+   |                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ not found in this scope
+
+error[E0425]: cannot find value `reset_kv_cache_section_default` in this scope
+  --> tests/authoring/ui/fail/missing_grouped_function.rs:95:31
+   |
+95 |             absence = grouped(reset_kv_cache_section_default),
+   |                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ not found in this scope

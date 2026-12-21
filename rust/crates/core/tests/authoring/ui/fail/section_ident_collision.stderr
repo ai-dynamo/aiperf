@@ -1,0 +1,5 @@
+error: canonical YAML section key `steady_state` derives fragment field `steady_state`, which collides with the section key `steadyState`
+  --> tests/authoring/ui/fail/section_ident_collision.rs:27:26
+   |
+27 |         yaml(canonical = "steady_state.fraction"),
+   |                          ^^^^^^^^^^^^^^^^^^^^^^^

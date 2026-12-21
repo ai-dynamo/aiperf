@@ -1,0 +1,7 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+
+interface:
+  display_name: "AIPerf Delivery"
+  short_description: "Deliver a feature or defect correction"
+  default_prompt: "Use $aiperf-delivery for this AIPerf feature or bugfix outcome."

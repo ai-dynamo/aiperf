@@ -1,0 +1,31 @@
+$ aiperf compare --help
+exit: Some(0)
+--- stdout
+Compare two AIPerf result summaries metric by metric
+
+Usage: aiperf compare [OPTIONS] [SUMMARY]...
+
+Arguments:
+  [SUMMARY]...  AIPerf summary export files (profile_export_aiperf.json) or run artifact directories containing one
+
+Options:
+      --stat <STAT>  Summary stat key to diff (for example avg, min, max, p90, p99) [default: avg]
+  -h, --help         Print help
+
+Verdicts follow each metric's catalog direction (larger- or
+smaller-is-better). A performance verdict is emitted only when the two
+summaries establish equivalent work. Proved workload differences report
+"workload mismatch"; missing, sparse, or content-unbound evidence reports
+"workload unknown". Directional "better"/"worse" rows become
+"run incomplete" for cancelled, incomplete, or unverifiable runs, or
+"run invalid" when runtime submission-invalid reasons are declared. "same",
+neutral (blank), "not comparable", "unavailable", and "unit mismatch" rows
+survive unchanged. Run status and metrics that cannot be compared are disclosed
+after the table. Raw values, deltas, and percent changes remain visible.
+Run-level bookkeeping metrics (durations, request counts, token/energy
+totals, concurrency) and the run-volume stats (--stat sum, --stat count)
+report "not comparable": their magnitudes reflect the run's load, not its
+quality. Workload-shape metrics (images per request, audio duration, input
+sequence length, byte and chunk counts, GPU power) report no verdict: they
+describe what the run asked for, not how well it was served.
+--- stderr

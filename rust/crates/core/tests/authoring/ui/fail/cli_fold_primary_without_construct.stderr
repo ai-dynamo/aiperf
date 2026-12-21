@@ -1,0 +1,5 @@
+error: canonical option `dry_run_ttft_ms` declares `cli_fold = dry_run`, but `dry_run` does not declare cli `construct`; the fold constructor's primary owns the shared overlay segment
+  --> tests/authoring/ui/fail/cli_fold_primary_without_construct.rs:27:20
+   |
+27 |         cli_fold = dry_run,
+   |                    ^^^^^^^

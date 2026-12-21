@@ -16,7 +16,7 @@ dense ``list[int]`` (index j -> step count, length num_spec_tokens + 1).
 """
 
 from collections.abc import Callable
-from typing import Any
+from typing import Any, ClassVar
 
 import pytest
 from pydantic import ValidationError
@@ -344,6 +344,14 @@ class TestVLLMSpecDecodeAdapter:
                 id="histogram_longer_than_num_spec_tokens",
             ),
             param(
+                {**SUMMARY_PAYLOAD, "mean_acceptance_length": None},
+                id="null_mean_acceptance_length",
+            ),
+            param(
+                {**SUMMARY_PAYLOAD, "num_spec_steps": None},
+                id="null_num_spec_steps",
+            ),
+            param(
                 {**SUMMARY_PAYLOAD, "acceptance_histogram": [39, 1, 3]},
                 id="histogram_shorter_than_num_spec_tokens",
             ),
@@ -458,6 +466,51 @@ class TestRecordConstraints:
     ) -> None:
         with pytest.raises(ValidationError):
             SpecDecodeAcceptanceRecord(**{**self._valid_kwargs(), **kwargs})
+
+    @pytest.mark.parametrize(
+        "missing",
+        [
+            param(("mean_acceptance_length",), id="no_length"),
+            param(("acceptance_histogram",), id="no_histogram"),
+            param(("num_spec_steps",), id="no_steps"),
+            param(("mean_acceptance_length", "acceptance_histogram"), id="steps_only"),
+            param(("mean_acceptance_length", "num_spec_steps"), id="histogram_only"),
+            param(("acceptance_histogram", "num_spec_steps"), id="length_only"),
+        ],
+    )  # fmt: skip
+    def test_record_rejects_partial_step_fields(self, missing: tuple[str, ...]) -> None:
+        kwargs = self._valid_kwargs() | dict.fromkeys(missing)
+        named = ", ".join(name for name in self._AGGREGATE_ONLY if name in missing)
+        with pytest.raises(
+            ValidationError, match=f"must be all set or all None; missing: {named}"
+        ):
+            SpecDecodeAcceptanceRecord(**kwargs)
+
+    _AGGREGATE_ONLY: ClassVar[dict[str, None]] = dict.fromkeys(
+        ("num_spec_steps", "mean_acceptance_length", "acceptance_histogram")
+    )
+
+    @pytest.mark.parametrize("verified", [None, 1])
+    def test_record_accepts_aggregate_only(self, verified: int | None) -> None:
+        record = SpecDecodeAcceptanceRecord(
+            **{**self._valid_kwargs(), **self._AGGREGATE_ONLY},
+            num_verified_draft_tokens=verified,
+        )
+        assert record.num_spec_steps is None
+        assert record.num_verified_draft_tokens == verified
+
+    @pytest.mark.parametrize(
+        "field", ["per_step_accepted", "per_step_verified", "per_step_drafted"]
+    )
+    def test_record_rejects_per_step_array_without_steps(self, field: str) -> None:
+        kwargs = {
+            **self._valid_kwargs(),
+            **self._AGGREGATE_ONLY,
+            "num_verified_draft_tokens": 0,
+            field: [0] if field != "per_step_drafted" else [1],
+        }
+        with pytest.raises(ValidationError, match="require num_spec_steps"):
+            SpecDecodeAcceptanceRecord(**kwargs)
 
     def _valid_detailed_kwargs(self) -> dict[str, Any]:
         # 4 steps; accepted [0,1,3,0] -> histogram {0:2,1:1,3:1}, 4 accepted;

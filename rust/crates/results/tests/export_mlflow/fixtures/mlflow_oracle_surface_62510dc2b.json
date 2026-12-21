@@ -1,0 +1,72 @@
+{
+  "_provenance": {
+    "oracle_pin": "62510dc2b2d86a2d7a07be1a4eacdefb03369f89",
+    "captured_by": "tools/parity execution of the pinned oracle's pure payload builders (capture_mlflow_oracle_surface.py), <capture-host>, 2026-10-23",
+    "note": "Oracle outputs for fixed synthetic inputs; NaN rendered as the string \"NaN\" for JSON legality. The native side's known tightening: non-finite stats are omitted (oracle emits them)."
+  },
+  "artifact_destinations": {
+    "deep/plots/w.html": "plots/deep/plots",
+    "exports/y.json": "exports",
+    "plots/lat.png": "plots",
+    "profile_export_aiperf.json": "exports",
+    "sub/x.csv": "exports/sub",
+    "sub/z.gif": "plots/sub",
+    "w.webp": "plots"
+  },
+  "default_artifact_globs": [
+    "*.json",
+    "*.csv",
+    "*.jsonl",
+    "*.parquet",
+    "*_timeslices.*",
+    "**/*.png",
+    "**/*.jpg",
+    "**/*.jpeg",
+    "**/*.svg",
+    "**/*.html"
+  ],
+  "duplicate_key_error": "Duplicate MLflow metric key 'system/http_req_waiting' after namespace normalization from 'http_req_waiting.avg' and 'system/http_req_waiting.avg'.",
+  "metadata_file_appended_as": "mlflow_export.json",
+  "metric_payload": {
+    "aiperf.completed_requests": 3.0,
+    "aiperf.total_expected_requests": 5.0,
+    "nan_metric": "NaN",
+    "nan_metric.count": 2.0,
+    "request_latency": 10.0,
+    "request_latency.count": 4.0,
+    "request_latency.max": 20.0,
+    "request_latency.min": 1.0,
+    "request_latency.p50": 9.0,
+    "request_latency.p99": 19.0,
+    "request_latency.std": 2.0,
+    "system/http_req_waiting": 1.5,
+    "system/http_req_waiting.p99": 3.0
+  },
+  "params": {
+    "aiperf.cli_command": "aiperf profile --model m1 --api-key '<redacted>'",
+    "endpoint.models": "m1,m2",
+    "endpoint.type": "chat",
+    "endpoint.urls": "http://<redacted>@host:8000/v1?api_key=<redacted>&region=us",
+    "loadgen.concurrency": "4",
+    "loadgen.request_count": "10",
+    "output.artifact_directory": "/art",
+    "timing.mode": "concurrency"
+  },
+  "plot_suffixes": [".gif", ".html", ".jpeg", ".jpg", ".png", ".svg", ".webp"],
+  "stat_fields": ["avg", "p1", "p5", "p10", "p25", "p50", "p75", "p90", "p95", "p99", "min", "max", "std", "count", "sum"],
+  "tags": {
+    "aiperf.version": "user-override",
+    "aiperf.was_cancelled": "false",
+    "benchmark_id": "bench-123",
+    "owner": "ci"
+  },
+  "uploaded_artifact_names": [
+    "profile_export_aiperf.json",
+    "plots/lat.png",
+    "sub/x.csv",
+    "exports/y.json",
+    "sub/z.gif",
+    "w.webp",
+    "deep/plots/w.html"
+  ]
+}

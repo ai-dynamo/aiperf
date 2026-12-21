@@ -1,0 +1,5 @@
+error: canonical option `gpu_telemetry` declares `auto = detect("gpu_telemetry_enabled")` on a `switch` CLI surface, which authors no value token to map to provenance `Auto`
+  --> tests/authoring/ui/fail/detect_on_switch.rs:15:20
+   |
+15 |             long = "gpu-telemetry",
+   |                    ^^^^^^^^^^^^^^^

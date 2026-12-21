@@ -1,0 +1,804 @@
+$ aiperf kube generate -h
+exit: Some(0)
+--- stdout
+The Kubernetes benchmark command surface shared by `kube profile` and `kube generate`: Python AIPerf's `KubeCLIConfig` (the full profile surface minus `--workers-max`) plus `KubeOptions` and the kube leaf switches. The profile surface is mounted whole; options the Kubernetes surfaces exclude parse and are then rejected by name in [`parse_kube_benchmark_args`]
+
+Usage: aiperf kube generate [OPTIONS]
+
+Options:
+  -h, --help  Print help
+
+Endpoint:
+      --request-timeout-seconds <REQUEST_TIMEOUT_SECONDS>
+          Maximum time in seconds to wait for a single request to complete
+      --read-idle-timeout-seconds <READ_IDLE_TIMEOUT_SECONDS>
+          HTTP response-body idle limit in seconds; also bounds the streaming response-head wait (HTTP/2: fixed elapsed-time ceiling including upload, even while bytes move). Non-streaming time to first byte uses only the total timeout; the total deadline can always expire first (0 disables this idle/head bound)
+      --wait-for-model-timeout <WAIT_FOR_MODEL_TIMEOUT>
+          Maximum time in seconds to wait for the model to become ready (0 disables the readiness probe)
+      --wait-for-model-interval <WAIT_FOR_MODEL_INTERVAL>
+          Interval in seconds between model readiness checks
+      --streaming [<STREAMING>]
+          Request server-sent-events streaming; automatically disabled with a warning when the endpoint does not support it [possible values: true, false]
+      --allow-empty-content
+          Retain explicitly empty content or reasoning strings as timed responses for streaming OpenAI Chat Completions. This changes TTFT and all metrics using the shared response timeline, but TTFO still requires non-empty output and empty strings add no tokens.
+      --use-server-token-count [<USE_SERVER_TOKEN_COUNT>]
+          Trust the server's reported token counts over local tokenization [possible values: true, false]
+      --use-legacy-max-tokens
+          Emit max_tokens instead of max_completion_tokens
+      --download-video-content
+          Download video content referenced by responses
+      --session-header <SESSION_HEADER>
+          Session-affinity header name
+      --api-key <API_KEY>
+          Authenticate requests with this bearer API key
+      --custom-endpoint <CUSTOM_ENDPOINT>
+          URL path override applied to every request [aliases: --endpoint, --endpoint-path]
+      --url-strategy <URL_STRATEGY>
+          URL-selection policy across the configured endpoint URLs
+      --connection-reuse-strategy <CONNECTION_REUSE_STRATEGY>
+          Connection-reuse policy: pooled, never, or sticky-user-sessions
+      --request-content-type <REQUEST_CONTENT_TYPE>
+          Request body content type: application/json or multipart/form-data
+      --wait-for-model-mode <WAIT_FOR_MODEL_MODE>
+          Readiness-probe mode: models, inference, or both
+      --auth-type <AUTH_TYPE>
+          Request signing method: sigv4 signs every request with AWS credentials (credential scope from --aws-service)
+      --per-chunk-usage
+          Request cumulative server usage on every streamed chat content chunk
+      --uuid-and-strip
+          Ask single-turn dataset composition to retain the first image payload for each UUID in a session and emit UUID-only references thereafter
+      --aws-region <AWS_REGION>
+          AWS region for SigV4-signed requests (e.g. `us-east-1`). Required when `--auth-type sigv4` (the `--auth-type` surface itself is a canonical option declared in `crate::canonical_options::endpoint`).
+      --aws-profile <AWS_PROFILE>
+          Named AWS credentials profile. Unset uses the AWS SDK's default credential chain (environment variables, instance role, `~/.aws` default profile).
+      --aws-service <AWS_SERVICE>
+          SigV4 signing name — the credential scope the signature is bound to, which is not always the API id (the `sagemaker-runtime` API signs as `sagemaker`). Required when `--auth-type sigv4`.
+      --sagemaker-endpoint-name <SAGEMAKER_ENDPOINT_NAME>
+          Name of the SageMaker endpoint to invoke. Usually the only AWS flag needed besides `--aws-region`: it selects the SageMaker transport, turns on SigV4 signing, and derives the runtime URL. Note that the endpoint type's usual path (e.g. `/v1/chat/completions`) is NOT used -- SageMaker routes on the request body, so every endpoint type is invoked through `/endpoints/{name}/invocations`.
+      --sagemaker-target-model <SAGEMAKER_TARGET_MODEL>
+          SageMaker `TargetModel` value, for multi-model endpoints only: SageMaker rejects requests that carry it on a single-model endpoint. Sent only when set, never derived from `-m`, since it is a relative model-artifact path. Not sent on streaming requests -- the streaming operation does not accept it.
+      --sagemaker-inference-component-name <SAGEMAKER_INFERENCE_COMPONENT_NAME>
+          SageMaker `InferenceComponentName` to target, for endpoints hosting multiple inference components.
+      --sagemaker-target-variant <SAGEMAKER_TARGET_VARIANT>
+          SageMaker production variant to pin every request to, bypassing the endpoint's traffic split. Use to benchmark one variant of an A/B deployment in isolation.
+      --reset-kv-cache
+          Reset the endpoint's KV cache before the run
+      --reset-kv-cache-timeout-seconds <RESET_KV_CACHE_TIMEOUT_SECONDS>
+          Timeout in seconds for each KV-cache reset request
+      --reset-kv-cache-path <RESET_KV_CACHE_PATH>
+          Origin-relative path override for the KV-cache reset request
+      --server-profiler
+          Run the server-profiler start/stop hooks around the benchmark
+      --server-profiler-url <SERVER_PROFILER_URLS>...
+          Profiler control server URL(s), separate from inference URLs; repeat or use multiple values. Defaults to inference origins
+      --server-profiler-start-body <SERVER_PROFILER_START_BODY>
+          JSON object sent with profiler start requests. Defaults to an empty request body
+      --server-profiler-timeout-seconds <SERVER_PROFILER_TIMEOUT_SECONDS>
+          Timeout in seconds for each server-profiler request
+      --server-profiler-start-path <SERVER_PROFILER_START_PATH>
+          Origin-relative path override for the server-profiler start request
+      --server-profiler-stop-path <SERVER_PROFILER_STOP_PATH>
+          Origin-relative path override for the server-profiler stop request
+      --dry-run
+          Exercise the full benchmark pipeline without network I/O to the benchmarked endpoint: synthetic responses from an analytic latency model
+      --dry-run-clock <DRY_RUN_CLOCK>
+          Clock driver for --dry-run: `sim` (deterministic virtual time, default) or `real` (wall clock; required for live OTLP and MLflow streaming, which a virtual clock cannot drive)
+      --dry-run-ttft-ms <DRY_RUN_TTFT_MS>
+          Synthetic time-to-first-token floor for --dry-run, in milliseconds
+      --dry-run-itl-ms <DRY_RUN_ITL_MS>
+          Synthetic inter-token latency floor for --dry-run, in milliseconds
+      --endpoint-type <ENDPOINT_TYPE>
+          The API endpoint type to benchmark; determines request/response format and supported features (for example `chat`, `completions`, `embeddings`, `rankings`)
+  -u, --url <URL>...
+          Base URL(s) of the API server(s) to benchmark; repeatable, multi-token, and comma-separated for load balancing across multiple instances (`auto` resolves to the default endpoint, http://127.0.0.1:8000) [alias: --endpoint-url]
+  -H, --header <HEADER>
+          Custom HTTP headers to include with every request
+      --extra-inputs <EXTRA_INPUTS>...
+          Additional input parameters to include in every API request payload
+  -m, --model <MODEL>
+          Model name(s) to benchmark; a comma-separated list, repeatable (appends). Omitted or `auto` queries the endpoint's model listing and adopts the single served model
+      --model-names <MODEL_NAMES>
+          Model name(s) to benchmark; a comma-separated list, repeatable (appends) — same list surface as --model, including the `auto` discovery spelling
+      --tokenizer <TOKENIZER>
+          HuggingFace tokenizer identifier, local path, or `builtin` for token counting in prompts and responses (defaults to the primary model name; `auto` forces that derivation; a placeholder-looking model name keeps `builtin` with a warning)
+      --tokenizer-revision <TOKENIZER_REVISION>
+          Tokenizer version to load from HuggingFace Hub: a branch, tag, or full commit hash [default: main]
+      --tokenizer-trust-remote-code
+          Allow execution of custom code from HuggingFace Hub tokenizer repositories; only enable for trusted repositories
+      --apply-chat-template
+          Apply the tokenizer's chat template when counting input tokens
+      --transport <TRANSPORT>
+          Transport protocol for API requests (`http` or `sagemaker`); when no transport is authored, a `grpc://`/`grpcs://`/`ws://`/`wss://` endpoint URL selects gRPC/WebSocket (docs/rust/tutorials/grpc-transport.md) [alias: --transport-type]
+      --model-selection-strategy <MODEL_SELECTION_STRATEGY>
+          Policy for assigning a model to each prompt when multiple models are specified: round_robin, random, or weighted
+
+Load:
+      --request-count <REQUEST_COUNT>
+          The maximum number of requests to send; also the row cap for a streaming public dataset. Without a stop, suite datasets default to one full pass (docs/benchmark-modes/timing-modes-reference.md) [alias: --num-requests]
+      --concurrency <CONCURRENCY>
+          Number of concurrent requests to maintain
+      --warmup-request-count <WARMUP_REQUEST_COUNT>
+          The maximum number of warmup requests to send before benchmarking [alias: --num-warmup-requests]
+      --warmup-duration <WARMUP_DURATION>
+          The maximum duration in seconds for the warmup phase
+      --warmup-requests-per-lane <WARMUP_REQUESTS_PER_LANE>
+          Number of warmup requests issued per concurrency lane
+      --num-warmup-sessions <NUM_WARMUP_SESSIONS>
+          The number of sessions to use for the warmup phase
+      --warmup-concurrency <WARMUP_CONCURRENCY>
+          The concurrency value to use for the warmup phase
+      --warmup-prefill-concurrency <WARMUP_PREFILL_CONCURRENCY>
+          The prefill concurrency value to use for the warmup phase
+      --warmup-request-rate <WARMUP_REQUEST_RATE>
+          The request rate to use for the warmup phase
+      --warmup-arrival-pattern <WARMUP_ARRIVAL_PATTERN>
+          Warmup arrival pattern: poisson, gamma, constant, concurrency_burst, neyman_scott, bartlett_lewis, or cox. Case-insensitive; dashes and underscores are equivalent. With a rate, concurrency_burst selects Poisson, not burst scheduling
+      --warmup-grace-period <WARMUP_GRACE_PERIOD>
+          The grace period in seconds to wait for responses after warmup phase ends
+      --warmup-concurrency-ramp-duration <WARMUP_CONCURRENCY_RAMP_DURATION>
+          Duration in seconds to ramp warmup session concurrency from 1 to target
+      --warmup-prefill-concurrency-ramp-duration <WARMUP_PREFILL_CONCURRENCY_RAMP_DURATION>
+          Duration in seconds to ramp warmup prefill concurrency from 1 to target
+      --warmup-request-rate-ramp-duration <WARMUP_REQUEST_RATE_RAMP_DURATION>
+          Duration in seconds to ramp warmup request rate from a proportional minimum to target
+      --agentic-cache-warmup-duration <AGENTIC_CACHE_WARMUP_DURATION>
+          Additional agentic replay warmup duration in seconds
+      --agentic-warmup-grace-period <AGENTIC_WARMUP_GRACE_PERIOD>
+          AGENTIC_REPLAY only: grace period in seconds the auto-synthesized warmup barrier waits for in-flight priming requests after the warmup burst sends
+      --request-rate <REQUEST_RATE>
+          Target request rate in requests per second
+      --request-rate-series <REQUEST_RATE_SERIES>
+          JSON file containing request-rate points for piecewise-linear request-rate control
+      --arrival-pattern <ARRIVAL_PATTERN>
+          Sets the arrival pattern for the load generated by AIPerf [alias: --request-rate-mode]
+      --arrival-smoothness <ARRIVAL_SMOOTHNESS>
+          Smoothness parameter for gamma distribution arrivals (--arrival-pattern gamma) [alias: --vllm-burstiness]
+      --user-centric-rate <USER_CENTRIC_RATE>
+          Enable user-centric rate limiting mode with the specified request rate (QPS)
+      --num-users <NUM_USERS>
+          The number of initial users to use for --user-centric-rate mode
+      --prefill-concurrency <PREFILL_CONCURRENCY>
+          Max concurrent requests waiting for first token (prefill phase)
+      --concurrency-ramp-duration <CONCURRENCY_RAMP_DURATION>
+          Duration in seconds to ramp session concurrency from 1 to target
+      --prefill-concurrency-ramp-duration <PREFILL_CONCURRENCY_RAMP_DURATION>
+          Duration in seconds to ramp prefill concurrency from 1 to target
+      --request-rate-ramp-duration <REQUEST_RATE_RAMP_DURATION>
+          Duration in seconds to ramp request rate from a proportional minimum to target
+      --failed-request-threshold <FAILED_REQUEST_THRESHOLD>
+          Abort early when failed_records / total_records exceeds this ratio (0..=1, e.g. 0.1). Opt in to fail a mixed-success run after a server outage; otherwise connect failures back off and the existing exit policy is retained
+      --benchmark-duration <BENCHMARK_DURATION>
+          Maximum benchmark runtime in seconds; on a streaming public dataset it removes the implied request-count row cap
+      --benchmark-grace-period <BENCHMARK_GRACE_PERIOD>
+          The grace period in seconds to wait for responses after benchmark duration ends
+      --request-cancellation-rate <REQUEST_CANCELLATION_RATE>
+          Percentage (0-100) of requests to cancel for testing cancellation handling
+      --request-cancellation-delay <REQUEST_CANCELLATION_DELAY>
+          Seconds to wait after the request is fully sent before cancelling
+      --fixed-schedule
+          Run requests according to timestamps specified in the input dataset
+      --no-fixed-schedule
+          Suppress the automatic switch to fixed-schedule mode for trace datasets that carry per-record timestamps; weka_trace is promoted by type instead, since its timing is nested per request and its input is usually a directory. For weka_trace and tracelab, --ignore-trace-delays and --use-think-time-only also suppress promotion. Not supported with --config; author the phase type in YAML instead
+      --fixed-schedule-auto-offset [<FIXED_SCHEDULE_AUTO_OFFSET>]
+          Automatically normalize timestamps in fixed schedule by shifting all timestamps so the first timestamp becomes 0 [possible values: true, false]
+      --fixed-schedule-start-offset <FIXED_SCHEDULE_START_OFFSET>
+          Start offset in milliseconds for fixed schedule replay
+      --fixed-schedule-end-offset <FIXED_SCHEDULE_END_OFFSET>
+          End offset in milliseconds for fixed schedule replay
+      --arrival-cluster-size <ARRIVAL_CLUSTER_SIZE>
+          Mean cluster size for neyman_scott or bartlett_lewis arrivals (default 10)
+      --warmup-arrival-cluster-size <WARMUP_ARRIVAL_CLUSTER_SIZE>
+          Warmup mean cluster size for neyman_scott or bartlett_lewis arrivals
+      --arrival-cluster-span <ARRIVAL_CLUSTER_SPAN>
+          Cluster span in seconds for neyman_scott or bartlett_lewis arrivals (default 1)
+      --warmup-arrival-cluster-span <WARMUP_ARRIVAL_CLUSTER_SPAN>
+          Warmup cluster span in seconds
+      --arrival-intensity-shape <ARRIVAL_INTENSITY_SHAPE>
+          Cox intensity gamma shape (default 1)
+      --warmup-arrival-intensity-shape <WARMUP_ARRIVAL_INTENSITY_SHAPE>
+          Warmup Cox intensity gamma shape
+      --arrival-intensity-interval <ARRIVAL_INTENSITY_INTERVAL>
+          Cox intensity redraw interval in seconds (default 1)
+      --warmup-arrival-intensity-interval <WARMUP_ARRIVAL_INTENSITY_INTERVAL>
+          Warmup Cox intensity redraw interval in seconds
+      --goodput <GOODPUT>...
+          Service-level objectives for goodput as space-separated KEY:VALUE pairs (metric tag and threshold in the metric's display unit)
+
+Input:
+  -f, --config <CONFIG>
+          Config-v2 file (YAML or JSON) to drive the benchmark; CLI flags override file values
+      --dataset-cache-archive <DATASET_CACHE_ARCHIVE>
+          Restore prepared content from an archive created by `aiperf cache create`, without local dataset loading/recomposition; existing untyped local files may still be probed for format. Ordinary scheduled remote sources are independently resolved and may be downloaded; offline mode uses verified remote caches. Diagnostic `aiperf cache restore` performs no remote acquisition or dataset recomposition, but may probe local formats. Single-process execution only
+      --num-conversations <NUM_CONVERSATIONS>
+          The total number of conversations to issue during benchmarking, including from ordinary file datasets. When --num-dataset-entries is not explicitly set, also sizes synthetic and random_pool datasets and limits file-backed Weka source selection; --num-dataset-entries takes precedence over this fallback. Generated conversations can be reused until benchmarking is complete. Pass a comma-separated list (e.g. --num-conversations 50,100,200) to sweep over session-bounded run lengths; the list becomes a sweep on phases.profiling.sessions [aliases: --num-sessions, --conversation-num]
+      --synthetic-input-tokens-mean <SYNTHETIC_INPUT_TOKENS_MEAN>
+          Mean number of tokens for synthetically generated input prompts. The value counts the special tokens the `--tokenizer` adds (e.g. BOS) and any prompt-budget overhead (chat-template wrapping under `--apply-chat-template`, cache-bust markers), so prompt text is generated around this value minus both. The server sees this length only when it uses the same tokenizer and adds nothing outside the budget (a chat endpoint wraps messages in its own template unless `--apply-chat-template` budgets that wrapping). `--seq-dist` pairs skip the special-token subtraction but still lose the overhead. Pass a comma-separated list (e.g. --isl 128,512,2048) to sweep over multiple input lengths; the list becomes a sweep on datasets.main.prompts.isl.mean [aliases: --prompt-input-tokens-mean, --isl]
+      --synthetic-input-tokens-stddev <SYNTHETIC_INPUT_TOKENS_STDDEV>
+          Standard deviation for synthetic input prompt token lengths. Pass a comma-separated list (e.g. --isl-stddev 10,50,200) to sweep over multiple stddev values; the list becomes a sweep on datasets.main.prompts.isl.stddev. Pair with a zip-mode --isl sweep to model realistic small/medium/large traffic shapes [aliases: --prompt-input-tokens-stddev, --isl-stddev]
+      --prompt-corpus <PROMPT_CORPUS>
+          Source corpus for synthetic prompt text: 'sonnet' (Shakespeare sonnets) or 'coding' (code, shell output, JSON, tracebacks, diffs)
+      --output-tokens-mean <OUTPUT_TOKENS_MEAN>
+          Mean number of tokens to request in model outputs via `max_completion_tokens` field. Controls response length for synthetic and some custom datasets; ordinary single_turn and multi_turn files use it as a fallback when a turn has no authored output_length. When not set, the model determines output length unless the dataset supplies it. Pass a comma-separated list (e.g. --osl 64,128,256) to sweep over multiple output lengths; the list becomes a sweep on datasets.main.prompts.osl.mean [aliases: --prompt-output-tokens-mean, --osl]
+      --output-tokens-stddev <OUTPUT_TOKENS_STDDEV>
+          Standard deviation for output token length requests. Pass a comma-separated list (e.g. --osl-stddev 10,50) to sweep over multiple stddev values; the list becomes a sweep on datasets.main.prompts.osl.stddev [aliases: --prompt-output-tokens-stddev, --osl-stddev]
+      --audio-length-mean <AUDIO_LENGTH_MEAN>
+          Mean duration in seconds for synthetically generated audio files
+      --audio-length-stddev <AUDIO_LENGTH_STDDEV>
+          Standard deviation for synthetic audio duration in seconds
+      --audio-format <AUDIO_FORMAT>
+          File format for generated audio files
+      --audio-batch-size <AUDIO_BATCH_SIZE>
+          The number of audio inputs to include in each request [alias: --batch-size-audio]
+      --audio-depths <AUDIO_DEPTHS>...
+          List of audio bit depths in bits to randomly select from when generating audio files
+      --audio-sample-rates <AUDIO_SAMPLE_RATES>...
+          A list of audio sample rates to randomly select from in kHz
+      --audio-num-channels <AUDIO_NUM_CHANNELS>
+          Number of audio channels for synthetic audio generation
+      --rankings-passages-mean <RANKINGS_PASSAGES_MEAN>
+          Mean number of passages to include per ranking request
+      --rankings-passages-stddev <RANKINGS_PASSAGES_STDDEV>
+          Standard deviation for number of passages per ranking request
+      --rankings-passages-prompt-token-mean <RANKINGS_PASSAGES_PROMPT_TOKEN_MEAN>
+          Mean token length for each passage in ranking requests
+      --rankings-passages-prompt-token-stddev <RANKINGS_PASSAGES_PROMPT_TOKEN_STDDEV>
+          Standard deviation for passage token lengths in ranking requests
+      --rankings-query-prompt-token-mean <RANKINGS_QUERY_PROMPT_TOKEN_MEAN>
+          Mean token length for query text in ranking requests
+      --rankings-query-prompt-token-stddev <RANKINGS_QUERY_PROMPT_TOKEN_STDDEV>
+          Standard deviation for query token lengths in ranking requests
+      --video-width <VIDEO_WIDTH>
+          Video frame width in pixels
+      --video-height <VIDEO_HEIGHT>
+          Video frame height in pixels
+      --video-duration <VIDEO_DURATION>
+          Duration in seconds for each synthetically generated video clip
+      --video-fps <VIDEO_FPS>
+          Frames per second for generated video
+      --video-format <VIDEO_FORMAT>
+          Container format for generated video files
+      --video-codec <VIDEO_CODEC>
+          Video codec for generated video files
+      --video-synth-type <VIDEO_SYNTH_TYPE>
+          Algorithm for generating synthetic video content
+      --video-audio-num-channels <VIDEO_AUDIO_NUM_CHANNELS>
+          Number of audio channels to embed in generated video files. 0 = disabled (no audio track, default), 1 = mono, 2 = stereo
+      --video-audio-sample-rate <VIDEO_AUDIO_SAMPLE_RATE>
+          Audio sample rate in Hz or kHz for the embedded audio track
+      --video-audio-codec <VIDEO_AUDIO_CODEC>
+          Audio codec for the embedded audio track
+      --video-batch-size <VIDEO_BATCH_SIZE>
+          Number of video files to include in each multimodal request [alias: --batch-size-video]
+      --video-audio-depth <VIDEO_AUDIO_DEPTH>
+          Audio bit depth for the embedded audio track
+      --image-width-mean <IMAGE_WIDTH_MEAN>
+          Mean width in pixels for synthetically generated images
+      --image-width-stddev <IMAGE_WIDTH_STDDEV>
+          Standard deviation for synthetic image widths in pixels
+      --image-height-mean <IMAGE_HEIGHT_MEAN>
+          Mean height in pixels for synthetically generated images
+      --image-height-stddev <IMAGE_HEIGHT_STDDEV>
+          Standard deviation for synthetic image heights in pixels
+      --image-batch-size <IMAGE_BATCH_SIZE>
+          Number of images to include in each multimodal request [alias: --batch-size-image]
+      --image-format <IMAGE_FORMAT>
+          Image file format for generated images
+      --image-source <IMAGE_SOURCE>
+          Source image generation mode (default `noise`)
+      --image-source-sampling <IMAGE_SOURCE_SAMPLING>
+          How source images are selected from finite image sources selected by `--image-source assets` or `--image-source <directory>`
+  -b, --prompt-batch-size <PROMPT_BATCH_SIZE>
+          Number of text inputs to include in each request for batch processing endpoints [aliases: --batch-size-text, --batch-size]
+      --prompt-prefix-pool-size <PROMPT_PREFIX_POOL_SIZE>
+          Number of distinct prefix prompts to generate for K-V cache testing [aliases: --prefix-prompt-pool-size, --num-prefix-prompts]
+      --prompt-prefix-length <PROMPT_PREFIX_LENGTH>
+          Token length of each generated prefix prompt [alias: --prefix-prompt-length]
+      --shared-system-prompt-length <PROMPT_PREFIX_SHARED_SYSTEM_LENGTH>
+          Token length of the shared system-prompt prefix prepended to every prompt
+      --user-context-prompt-length <PROMPT_PREFIX_USER_CONTEXT_LENGTH>
+          Token length of the per-user context suffix appended after the shared system prompt
+      --random-range-ratio <PROMPT_RANDOM_RANGE_RATIO>
+          Sample ISL and OSL uniformly from a ratio-defined integer window around the configured means
+      --random-corpus-style <PROMPT_RANDOM_CORPUS_STYLE>
+          Benchmark style for RANDOM corpus generation
+      --num-dataset-entries <NUM_DATASET_ENTRIES>
+          Total number of unique entries to generate for the dataset. For random_pool files, sizes generated conversations without limiting pool rows. Does not cap source records in single_turn, multi_turn, raw_payload, or most trace files. For weka_trace files, selects only the first eligible traces up to this limit; use --num-conversations to limit conversations issued from ordinary files. On a streaming public-dataset key that is not entries-first this does not raise the implied request-count cap — use --request-count or --num-conversations (docs/benchmark-datasets.md) [alias: --num-prompts]
+      --session-turns-mean <SESSION_TURNS_MEAN>
+          Mean number of request-response turns per conversation. Pass a comma-separated list (e.g. --conversation-turn-mean 1,3,8) to sweep over multiple turn-mean values; the list becomes a sweep on datasets.main.turns.mean [alias: --conversation-turn-mean]
+      --session-turns-stddev <SESSION_TURNS_STDDEV>
+          Standard deviation for number of turns per conversation [alias: --conversation-turn-stddev]
+      --session-turn-delay-mean <SESSION_TURN_DELAY_MEAN>
+          Mean delay in milliseconds between consecutive turns within a multi-turn conversation [alias: --conversation-turn-delay-mean]
+      --session-turn-delay-stddev <SESSION_TURN_DELAY_STDDEV>
+          Standard deviation for turn delays in milliseconds [alias: --conversation-turn-delay-stddev]
+      --session-delay-ratio <SESSION_DELAY_RATIO>
+          Multiplier for scaling all turn delays within conversations [alias: --conversation-turn-delay-ratio]
+      --sequence-distribution <SEQUENCE_DISTRIBUTION>
+          Distribution of (ISL, OSL) pairs with probabilities for mixed workload simulation [alias: --seq-dist]
+      --context-mode <CONTEXT_MODE>
+          Context construction mode for replayed turns: deltas_without_responses, deltas_with_responses, message_array_with_responses, or message_array_without_responses
+      --input-file <INPUT_FILE>
+          Path to file or directory containing benchmark dataset, or a remote reference: hf://[datasets/]<org>/<repo>[@<rev>][/<path>], an https:// / http:// URL, or an s3://<bucket>/<key>[?versionId=<id>] reference downloaded into a local cache before the run
+      --public-dataset <PUBLIC_DATASET>
+          Pre-configured public dataset to download and use for benchmarking (e.g., `sharegpt`); a bare run on a streaming catalog key loads at most the implied profiling request count (10 at the default concurrency), so set an explicit corpus bound (docs/benchmark-datasets.md)
+      --hf-dataset <HF_DATASET>
+          Hugging Face dataset repository ID to load directly, bypassing the public dataset catalog
+      --hf-subset <HF_DATASET_SUBSET>
+          Hugging Face dataset subset/config name to override the default (for example 'sharegpt4o')
+      --hf-split <HF_DATASET_SPLIT>
+          Hugging Face dataset split to load (for example `train`)
+      --hf-revision <HF_DATASET_REVISION>
+          Hugging Face dataset revision: a branch, tag, or commit hash
+      --hf-text-column <HF_TEXT_COLUMN>
+          Name of the input text column in the Hugging Face dataset
+      --hf-output-column <HF_OUTPUT_COLUMN>
+          Name of the output (response) column in the Hugging Face dataset
+      --hf-output-len <HF_OUTPUT_LEN>
+          Synthetic output length for generated responses; only supported by --hf-format hf
+      --hf-format <HF_DATASET_FORMAT>
+          Hugging Face dataset row format: hf, hf_conversation, or hf_instruction_response [default: hf]
+      --hf-weka-dataset <HF_WEKA_DATASET>
+          Hugging Face dataset repo for the generic Weka loader (for example semianalysisai/cc-traces-weka-formatted); requires --public-dataset weka_hf
+      --dataset-filter <DATASET_FILTER>
+          Dataset-specific filter in key=value form; repeat for multiple filters; requires a public dataset whose loader declares filter support (h_cua_perf, exgentic, exgentic_v2, mooncake_hf), the generic --hf-dataset source, or a file dataset (--input-file), where keys pass through as loader options
+      --custom-dataset-type <CUSTOM_DATASET_TYPE>
+          Format specification for custom dataset provided via `--input-file`
+      --graph-format <GRAPH_FORMAT>
+          Graph input format for `--input-file`; accepts any built-in graph format
+      --graph-recording-source <GRAPH_RECORDING_SOURCE>
+          Recorded-agent source decoder (the producer format of the recording)
+      --graph-include-subagents [<GRAPH_INCLUDE_SUBAGENTS>]
+          Whether direct subagent sessions participate in replay [possible values: true, false]
+      --graph-replay-root <GRAPH_REPLAY_ROOT>
+          Root directory for manifest-relative recordings and task assets
+      --graph-execute-tools
+          Execute recorded tool commands rather than retaining recorded gaps
+      --graph-tool-image <GRAPH_TOOL_IMAGE>
+          Fallback image for a low-level tool recipe without an adapter image
+      --graph-pinch-image <GRAPH_PINCH_IMAGE>
+          PinchBench environment image
+      --graph-tool-command-timeout <GRAPH_TOOL_COMMAND_TIMEOUT>
+          Per-command deadline in seconds
+      --graph-tool-container-stop-timeout <GRAPH_TOOL_CONTAINER_STOP_TIMEOUT>
+          Container stop/removal deadline in seconds
+      --graph-tool-session-close-grace <GRAPH_TOOL_SESSION_CLOSE_GRACE>
+          Session-shell graceful shutdown deadline in seconds
+      --hf-mooncake-dataset <HF_MOONCAKE_DATASET>
+          Hugging Face dataset repo for the generic Mooncake trajectory loader (for example org/trajectory-dataset); auto-selects --public-dataset mooncake_hf
+      --graph-emit-warmup
+          Emit one excluded warmup plan before each trace
+      --graph-resume
+          Resume an interrupted manifest run
+      --graph-playback-output <GRAPH_PLAYBACK_OUTPUT>
+          Opt-in Playback Bundle v1 output directory for recorded-agent replay; one execution subdirectory is written per completed replay trace this invocation actually dispatches
+      --graph-atif-aggregated-steps <GRAPH_ATIF_AGGREGATED_STEPS>
+          Policy for Harbor ATIF steps with `llm_call_count > 1`: `refuse` (default) refuses the whole trajectory; `reconstruct` lowers each aggregated step to one reconstructed call labeled `aggregated_step` (lossy; never counts toward the acceptance bar). Only valid with `--graph-recording-source harbor_atif`
+      --system-prompt <SYSTEM_PROMPT>
+          System prompt text prepended to requests
+      --system-prompt-file <SYSTEM_PROMPT_FILE>
+          Path to a file whose contents are used as the system prompt
+      --dataset-sampling-strategy <DATASET_SAMPLING_STRATEGY>
+          Strategy for selecting dataset entries during benchmarking: sequential, shuffle, or random
+      --isl-block-size <ISL_BLOCK_SIZE>
+          Token block size for hash-based prompt synthesis when dataset entries carry hash_ids [aliases: --prompt-input-tokens-block-size, --synthetic-input-tokens-block-size]
+      --ignore-trace-delays
+          Ignore relative scheduled inter-turn delays or graph edge delays; trajectory WEKA replay also drops per-turn timestamps and API times. Under a fixed schedule the recorded timestamps drive dispatch, so this flag has no effect there; for weka_trace and tracelab it therefore suppresses fixed-schedule auto-promotion, and an explicit --fixed-schedule wins and the flag is ignored
+      --use-think-time-only
+          For weka_trace and tracelab inputs, schedule turns using only the recorded per-request think_time instead of the full inter-arrival delta. For dynamo_trace/aiperf_trace recorded replay, true is reported as ineffective and recorded timing is preserved. Under a fixed schedule the recorded timestamps drive dispatch, so this flag has no effect there; for weka_trace and tracelab it therefore suppresses fixed-schedule auto-promotion, and an explicit --fixed-schedule wins and the flag is ignored.
+      --synthesis-speedup-ratio <SYNTHESIS_SPEEDUP_RATIO>
+          Multiplier for timestamp scaling in synthesized traces
+      --synthesis-prefix-len-multiplier <SYNTHESIS_PREFIX_LEN_MULTIPLIER>
+          Multiplier for core prefix branch lengths in radix tree
+      --synthesis-prefix-root-multiplier <SYNTHESIS_PREFIX_ROOT_MULTIPLIER>
+          Number of independent radix trees to distribute traces across
+      --synthesis-prompt-len-multiplier <SYNTHESIS_PROMPT_LEN_MULTIPLIER>
+          Multiplier for leaf path (unique prompt) lengths
+      --synthesis-output-len-multiplier <SYNTHESIS_OUTPUT_LEN_MULTIPLIER>
+          Multiplier for output lengths in synthesized traces
+      --synthesis-max-isl <SYNTHESIS_MAX_ISL>
+          Maximum input sequence length for filtering
+      --synthesis-max-osl <SYNTHESIS_MAX_OSL>
+          Maximum output sequence length for filtering. For recorded graph replay, output capping applies only to weka_trace/tracelab; dynamo_trace/aiperf_trace preserve recorded output budgets and report this control as ineffective.
+      --trace-idle-gap-cap-seconds <TRACE_IDLE_GAP_CAP_SECONDS>
+          Hard ceiling (seconds) for idle gaps within each individual trace
+      --max-context-length <MAX_CONTEXT_LENGTH>
+          Maximum context length in tokens for trace synthesis and replay
+      --trace-session-sample-ratio <TRACE_SESSION_SAMPLE_RATIO>
+          Fraction of trace sessions to keep for replay, sampled whole-session to preserve multi-turn integrity; deterministic when `--random-seed` is set
+      --inter-turn-delay-cap-seconds <INTER_TURN_DELAY_CAP_SECONDS>
+          Clamp per-turn replay delays to at most this many seconds (authored graphs: dag_jsonl only; conditional_graph uses edge anchors)
+      --max-idle-gap-cap-seconds <MAX_IDLE_GAP_CAP_SECONDS>
+          Collapse idle gaps between consecutive requests across all sessions to at most this many seconds
+      --replay-speedup <REPLAY_SPEEDUP>
+          Trace replay wall-clock compression (10 = 10x faster than recorded)
+      --open-loop-replay [<OPEN_LOOP_REPLAY>]
+          Open-loop replay (default): each session starts at its absolute recorded timestamp, scaled by --replay-speedup [possible values: true, false]
+      --no-open-loop-replay
+          Disable `--open-loop-replay`
+      --hf-mooncake-split <HF_MOONCAKE_SPLIT>
+          Hugging Face split for mooncake_hf (for example train or test) [default: test]
+      --open-loop-strict
+          In open-loop replay, fire every trace row at its absolute recorded timestamp as an independent single-turn session, trading away multi-turn grouping and session metrics
+      --omit-kv-hints
+          Drop recorded KV-cache hints (hash_ids, block_size) from replayed request bodies, for strict frontends that reject unknown parameters
+      --force-min-tokens [<FORCE_MIN_TOKENS>]
+          Pin min_tokens to the recorded output length so replayed generations match recorded lengths [possible values: true, false]
+      --no-force-min-tokens
+          Disable `--force-min-tokens`
+      --mooncake-trace-to-hf-mapping <MOONCAKE_TRACE_TO_HF_MAPPING>
+          Mooncake target field to dotted source column path for mooncake_hf (target=source); targets are session_id, messages, tools, output_length, extra, or extra.PARAMETER
+      --prefetch-media-urls
+          Download remote image URLs before the run starts
+      --allow-dataset-wrap [<ALLOW_DATASET_WRAP>]
+          Allow weka/agentic replay and authored dag_jsonl/conditional_graph inputs to wrap (reuse distinct eligible traces across concurrency lanes) when concurrency exceeds the loaded pool; recorded replay defaults to false, authored graphs to true [possible values: true, false]
+      --no-allow-dataset-wrap
+          Disable `--allow-dataset-wrap`
+      --cache-bust <CACHE_BUST>
+          Strategy for defeating prefix-cache reuse between requests: none, system_prefix, system_suffix, first_turn_prefix, first_turn_suffix, warmup_isolation_system, or warmup_isolation_first_turn
+      --cache-bust-media-uuids
+          Append the trajectory's RID digest to every media uuid; requires a RID --cache-bust target and --endpoint-type chat
+      --prefix-reuse-fraction <PREFIX_REUSE_FRACTION>
+          Fraction of synthetic prompts that reuse a shared leading prefix (0-1)
+      --prefix-reuse-ratio <PREFIX_REUSE_RATIO>
+          Shared-prefix fraction of each reusing prompt's length (0-1)
+      --weka-nested-timestamp-basis <WEKA_NESTED_TIMESTAMP_BASIS>
+          Interpretation of timestamps inside Weka subagent entries: `absolute` treats them as root-trace timestamps, `relative` adds the subagent marker timestamp, and `auto` selects relative for the entire corpus if any child precedes its marker by more than 1 microsecond, otherwise absolute. Full-input validation always runs; auto is a heuristic and cannot detect every mixed or malformed convention. Use an explicit basis when the producer convention is known [possible values: auto, absolute, relative]
+      --end-conversation-on-truncation [<END_CONVERSATION_ON_TRUNCATION>]
+          End a multi-turn conversation as soon as a turn is truncated by the output-token cap (finish_reason=length, Anthropic stop_reason=max_tokens, or an incomplete Responses reply), skipping its remaining turns; the truncated turn is still measured. Default: on for the SPEED-Bench qualitative public datasets (and their per-category splits), spec_al_mtbench, and file datasets with format speed_bench_qualitative, off otherwise. Rejected for DAG datasets and agentic replay. The ended-conversation and skipped-turn counts are recorded in the phase statistics and exported as conversations_ended_on_truncation and turns_skipped_on_truncation on scheduled runs, including controller-routed distributed runs; independent distributed reports omit them [possible values: true, false]
+      --no-end-conversation-on-truncation
+          Disable `--end-conversation-on-truncation`
+      --agent-harness-headers <AGENT_HARNESS_HEADERS>
+          Harness header dialect a generated_agent run stamps on every request: `none` (default), `claude-code` or `codex` [possible values: none, claude-code, codex]
+      --dynamo-session-final
+          Mark the last request of each generated_agent session so Dynamo can release its session state
+      --agent-arrival-rate-scale <AGENT_ARRIVAL_RATE_SCALE>
+          Multiplier applied to a generated_agent arrival schedule's rates; refused for a streams profile
+      --plan-fidelity-gate
+          Fail a generated_agent run (exit 1) unless every planned request succeeded with completion usage equal to its planned output budget and every planned abort aborted
+      --agent-salt <AGENT_SALT>
+          Salt for a generated_agent run's block labels past the shared prefix: `run` (default) derives it from the run's execution nonce, `none` sends unsalted labels, and `fixed:<u64>` (ASCII decimal digits) replays a recorded salt so two runs send identical token content
+      --agent-execution-nonce <AGENT_EXECUTION_NONCE>
+          Execution nonce (a UUID) for a generated_agent run, replaying an earlier run's identity: its harness wire session IDs and, with the default `run` salt, its block-label salt. The plan-context artifact labels the run as a replayed identity. Omit it and every run mints a fresh nonce
+      --replay-engine <REPLAY_ENGINE>
+          Replay engine: trajectory (trajectory replay: each lane enters a recorded session tree at a point in time, primes its history, replays and recycles; the agentic replay engine, default for weka_trace (except when a profiling `fixed_schedule` phase is authored, which resolves to graph) and for dag_jsonl under timing_mode agentic_replay) or graph (the graph engine: the dataset compiled to one graph plan; default for other runs)
+      --scenario <SCENARIO>
+          Lock all benchmark invariants for a named scenario ('agentx', 'inferencex-agentx-mvp', 'recorded-agent-default' or 'agentperf-v2'); conflicts fail at startup unless --unsafe-override is passed
+      --trajectory-start-min-ratio <TRAJECTORY_START_MIN_RATIO>
+          AGENTIC_REPLAY only: lower bound on the random start position within each trajectory, as a fraction of the trace's total turn count
+      --trajectory-start-max-ratio <TRAJECTORY_START_MAX_RATIO>
+          AGENTIC_REPLAY only: upper bound on the random start position within each trajectory, as a fraction of the trace's total turn count
+      --burst-phase-starts
+          AGENTIC_REPLAY and the AgentPerf v2 loop (either engine): collapse warmup-start and profiling-start dispatches into synchronized bursts instead of spreading them by recorded offsets
+      --finite-replay
+          AGENTIC_REPLAY only: run each selected root once at its recorded turn 0 and drain its descendants without recycling lanes; selects at most --concurrency roots, so raise concurrency to cover the dataset
+      --content-server
+          Enable the run-owned content server that publishes generated media files over HTTP for the endpoint to fetch
+      --no-content-server
+          Disable the run-owned content server
+      --content-server-dir <CONTENT_SERVER_DIR>
+          Existing directory of media files to publish; setting it activates file publishing
+      --content-server-host <CONTENT_SERVER_HOST>
+          Interface to bind (loopback by default); also the host embedded in generated media URLs, so set an address a remote inference server can reach
+      --content-server-port <CONTENT_SERVER_PORT>
+          Listener port for the content server
+      --content-server-max-tracked-records <CONTENT_SERVER_MAX_TRACKED_RECORDS>
+          Recent completed transfers retained in memory
+      --system-idle-gap-cap-seconds <SYSTEM_IDLE_GAP_CAP_SECONDS>
+          AGENTIC_REPLAY only: maximum time in seconds the replay may remain globally idle while future requests are scheduled
+
+Output:
+      --export-outputs-json
+          Export per-request model outputs to the run's outputs JSON file
+      --no-export-outputs-json
+          Disable `--export-outputs-json`
+      --plot-required
+          Make an auto-plot failure determine the profile exit status
+      --auto-plot [<AUTO_PLOT>]
+          Invoke the supported aiperf plot utility after a successful profile [possible values: true, false]
+      --no-auto-plot
+          Disable `--auto-plot`
+      --export-http-trace
+          Export the raw HTTP request/response trace for the run
+      --show-trace-timing
+          Native summaries always retain computed HTTP timing metrics. This flag requests their console presentation; it also enables the raw trace export, because the timing presentation folds into `trace`.
+      --export-level <EXPORT_LEVEL>
+          Which output files to generate: `summary` (aggregate metrics only), `records` (adds per-request metrics), or `raw` (adds raw request/response data) [alias: --profile-export-level]
+      --profile-export-prefix <PROFILE_EXPORT_PREFIX>
+          Base filename for all exported files (for example `foo.csv`, `foo.jsonl`); an empty value authors the literal stem `.` (files like `..jsonl`) [alias: --profile-export-file]
+      --profile-artifact-contract <PROFILE_ARTIFACT_CONTRACT>
+          Profile artifact contract: `native` (the default) or `agentx-1.0.12`
+      --ui <UI>
+          UI mode: simple (progress rows), none, or dashboard (an interactive full-screen dashboard on a TTY, falling back to simple otherwise); it also selects the live-statistics cadence. Defaults to dashboard on an interactive terminal and none when stdout is not a TTY. `none` disables live progress only — log verbosity is controlled by --log-level [alias: --ui-type]
+      --artifact-dir <ARTIFACT_DIR>
+          Output directory for all benchmark artifacts [alias: --output-artifact-dir]
+
+Telemetry:
+      --sketch-metrics
+          Enable bounded-memory sketch retention for per-record metrics
+      --usage-diff-threshold-pct <USAGE_DIFF_THRESHOLD_PCT>
+          Warn when client and server token counts differ by more than this percentage (0..100)
+      --osl-mismatch-threshold-pct <OSL_MISMATCH_THRESHOLD_PCT>
+          Output-length mismatch percentage allowance (0..100), capped by --osl-mismatch-max-tokens
+      --osl-mismatch-max-tokens <OSL_MISMATCH_MAX_TOKENS>
+          Absolute cap on the output-length mismatch allowance (at least 1 token)
+      --steady-state
+          Enable closed-loop steady-state windowing for concurrency-target runs
+      --slice-duration <SLICE_DURATION>
+          Divide the benchmark timeline into fixed-length windows of this many seconds and compute metrics per window
+      --server-metrics <SERVER_METRICS>...
+          Enable server-metrics collection and scrape these URLs
+      --server-metrics-formats <SERVER_METRICS_FORMATS>...
+          Server-metrics output formats (space- or comma-separated)
+      --no-server-metrics
+          Disable server metrics collection entirely
+      --otel-url <OTEL_URL>
+          OTLP metrics endpoint URL (the exporter appends /v1/metrics)
+      --gen-ai-provider <GEN_AI_PROVIDER>
+          GenAI provider label attached to OTLP records
+      --otel-buffer-capacity <OTEL_BUFFER_CAPACITY>
+          Bounded native OTLP queue capacity
+      --otel-max-batch-records <OTEL_MAX_BATCH_RECORDS>
+          Maximum records per native OTLP export batch
+      --otel-flush-interval-seconds <OTEL_FLUSH_INTERVAL_SECONDS>
+          Maximum interval between native OTLP exports, in seconds
+      --stream <STREAM>...
+          Stream terminal request metric records to the live OTLP sink
+      --otel-resource-attributes <OTEL_RESOURCE_ATTRIBUTES>
+          Additional OpenTelemetry resource attributes (key=value) attached to exported records
+      --wandb-entity <WANDB_ENTITY>
+          W&B entity (user or team) owning the run
+      --wandb-project <WANDB_PROJECT>
+          W&B project
+      --wandb-run-name <WANDB_RUN_NAME>
+          W&B run name
+      --wandb-tag <WANDB_TAG>
+          W&B run tag (repeatable)
+      --wandb-sync-url <WANDB_SYNC_URL>
+          AIPerf datastore receiver URL for W&B run sync
+      --wandb-online
+          Upload W&B runs online (requires a nonempty --wandb-project; cannot be combined with --wandb-sync-url)
+      --mlflow-tracking-uri <MLFLOW_TRACKING_URI>
+          MLflow tracking URI
+      --mlflow-experiment <MLFLOW_EXPERIMENT>
+          MLflow experiment name
+      --mlflow-run-name <MLFLOW_RUN_NAME>
+          MLflow run name
+      --mlflow-parent-run-id <MLFLOW_PARENT_RUN_ID>
+          MLflow parent run id for nested runs
+      --mlflow-artifact-glob <MLFLOW_ARTIFACT_GLOB>...
+          Glob(s) of local files to upload to the MLflow run as artifacts
+      --mlflow-tag <MLFLOW_TAG>
+          MLflow run tag (key=value); repeatable
+      --no-gpu-telemetry
+          Disable GPU telemetry collection entirely
+      --gpu-telemetry [<GPU_TELEMETRY>...]
+          Collect GPU telemetry; values are DCGM endpoint URLs, a local collector (`pynvml`, `amdsmi`), `dashboard`, or a `.csv` metrics file. With no value, enable collection from the default DCGM endpoints, or from the sources a --config file sets
+      --stats-interval <STATS_INTERVAL>
+          Real-time statistics interval in seconds; 0 disables the per-tick log block
+
+Sweeps and Search:
+      --num-profile-runs <NUM_PROFILE_RUNS>
+          Number of times to repeat the profile (trials per sweep coordinate)
+      --profile-run-cooldown-seconds <PROFILE_RUN_COOLDOWN_SECONDS>
+          Cooldown in seconds between repeated profile trials
+      --confidence-level <CONFIDENCE_LEVEL>
+          Confidence level for convergence confidence intervals
+      --profile-run-disable-warmup-after-first
+          Disable warmup runs after the first trial so later trials measure steady state
+      --no-profile-run-disable-warmup-after-first
+          Disable `--profile-run-disable-warmup-after-first`
+      --set-consistent-seed
+          Use one consistent seed across trials (a multi-run group without an authored seed is pinned to 42)
+      --no-set-consistent-seed
+          Disable `--set-consistent-seed`
+      --vary-seed-per-trial
+          Vary the seed per trial to capture input- and runtime-noise variance
+      --no-vary-seed-per-trial
+          Disable `--vary-seed-per-trial`
+      --convergence-metric <CONVERGENCE_METRIC>
+          Metric that drives adaptive early-stop convergence
+      --convergence-threshold <CONVERGENCE_THRESHOLD>
+          Relative convergence threshold for adaptive early-stop
+      --convergence-stat <CONVERGENCE_STAT>
+          Summary statistic the convergence criterion evaluates (avg, min, max, sum, p1, p5, p10, p25, p50, p75, p90, p95, p99, std)
+      --convergence-mode <CONVERGENCE_MODE>
+          Convergence criterion for adaptive early-stop: ci_width, cv, or distribution
+      --sweep-type <SWEEP_TYPE>
+          Topology used when multiple CLI magic-list flags (--concurrency, --request-rate, --isl, --osl, ...) are passed together. 'grid' (default) takes the Cartesian product of all lists; 'zip' pairs them element-wise (all lists must have equal length, like the YAML `sweep: {type: zip}` block). Ignored when only one magic-list flag is set. With --config, rejected when the config file declares its own sweep or no magic-list flag is passed
+      --parameter-sweep-cooldown-seconds <PARAMETER_SWEEP_COOLDOWN_SECONDS>
+          Cooldown seconds between sweep variations (e.g. between --concurrency 10 and --concurrency 20)
+      --parameter-sweep-mode <PARAMETER_SWEEP_MODE>
+          Execution order for sweep and multi-trial composition: repeated (trials outer, default) or independent
+      --parameter-sweep-same-seed
+          Reuse the same random seed for every sweep variation
+      --no-parameter-sweep-same-seed
+          Disable `--parameter-sweep-same-seed`
+      --search-space <PATH:LO,HI[:KIND]>
+          Search dimension as PATH:LO,HI[:KIND]; repeatable
+      --search-metric <SEARCH_METRIC>
+          Metric the adaptive search optimizes
+      --search-stat <SEARCH_STAT>
+          Statistic of the search metric to optimize (for example avg, p99)
+      --search-direction <SEARCH_DIRECTION>
+          Optimization direction: minimize or maximize
+      --search-max-iterations <SEARCH_MAX_ITERATIONS>
+          Maximum number of adaptive-search trials
+      --search-initial-points <SEARCH_INITIAL_POINTS>
+          Number of initial random trials before model-based search
+      --search-random-seed <SEARCH_RANDOM_SEED>
+          Random seed for the adaptive search planner
+      --search-planner <SEARCH_PLANNER>
+          Adaptive search planner implementation
+      --optuna-sampler <OPTUNA_SAMPLER>
+          Optuna sampler for the search planner
+      --optuna-acquisition <OPTUNA_ACQUISITION>
+          Optuna acquisition function
+      --optuna-terminator <OPTUNA_TERMINATOR>
+          Optuna terminator policy
+      --search-percentile-pooling <SEARCH_PERCENTILE_POOLING>
+          Pooling policy for percentile stats across repeated trials
+      --bo-constraint-mode <BO_CONSTRAINT_MODE>
+          Constraint handling mode for Bayesian optimization
+      --search-sla <METRIC:STAT:OP:THRESHOLD>
+          SLA constraint as METRIC:STAT:OP:THRESHOLD; repeatable
+      --search-sla-tier <[LABEL:]FILTER[,FILTER...]>
+          Named SLA tier as [LABEL:]FILTER[,FILTER...]; repeatable
+      --search-recipe <SEARCH_RECIPE>
+          Compose typed static coordinates from a named search recipe
+      --ttft-sla-ms <TTFT_SLA_MS>
+          Time-to-first-token SLA threshold in milliseconds
+      --itl-sla-ms <ITL_SLA_MS>
+          Inter-token latency SLA threshold in milliseconds
+      --tpot-sla-ms <TPOT_SLA_MS>
+          Time-per-output-token SLA threshold in milliseconds
+      --e2e-sla-ms <E2E_SLA_MS>
+          End-to-end request latency SLA threshold in milliseconds
+      --error-rate-sla <ERROR_RATE_SLA>
+          Maximum allowed request error rate (0-1)
+      --slo-attainment-fraction <SLO_ATTAINMENT_FRACTION>
+          Required fraction of requests meeting the SLO thresholds
+      --search-style <SEARCH_STYLE>
+          Search execution style [default: smooth_isotonic]
+      --degradation-threshold <DEGRADATION_THRESHOLD>
+          Stop the adaptive search when the objective degrades beyond this fraction [default: 0.20]
+      --degradation-metric-tag <DEGRADATION_METRIC_TAG>
+          Metric tag watched for degradation early-stopping
+      --degradation-stat <DEGRADATION_STAT>
+          Statistic of the degradation metric to watch
+      --isl-osl-pairs <ISL_OSL_PAIRS>
+          Comma-separated ISL:OSL pairs to sweep over
+      --isl-min <ISL_MIN>
+          Lower bound of the input-length sweep range
+      --isl-max <ISL_MAX>
+          Upper bound of the input-length sweep range
+      --isl-steps <ISL_STEPS>
+          Number of steps in the input-length sweep range
+      --concurrency-min <CONCURRENCY_MIN>
+          Lower bound of the concurrency sweep range
+      --concurrency-max <CONCURRENCY_MAX>
+          Upper bound of the concurrency sweep range
+      --concurrency-steps <CONCURRENCY_STEPS>
+          Number of steps in the concurrency sweep range
+      --osl-min <OSL_MIN>
+          Lower bound of the output-length sweep range
+      --osl-max <OSL_MAX>
+          Upper bound of the output-length sweep range
+      --osl-steps <OSL_STEPS>
+          Number of steps in the output-length sweep range
+      --variant <[NAME:]KEY=VALUE,...>
+          Sweep variation as [NAME:]KEY=VALUE,...; repeatable
+      --sweep-variant <[NAME:]KEY=VALUE,...>
+          Additional sweep variation as [NAME:]KEY=VALUE,...; repeatable
+      --no-sweep-table
+          Suppress the per-cell streaming sweep table during multi-variation sweeps. Auto-suppressed when stdout is non-interactive or for single-cell sweeps; under the dashboard UI the table is held and printed once the dashboard closes
+
+Advanced:
+      --accuracy-benchmark <ACCURACY_BENCHMARK>
+          Accuracy benchmark to run (for example `mmlu`)
+      --accuracy-grader <ACCURACY_GRADER>
+          Grader id for the accuracy benchmark
+      --accuracy-grader-engine <ACCURACY_GRADER_ENGINE>
+          Accuracy grading engine: python (comparable with Python AIPerf) or native (not comparable with Python AIPerf); omitted selects per grader, native where the Rust grader is proven equivalent to Python AIPerf's or the python engine cannot serve it (code_execution, extension graders), otherwise python
+      --accuracy-n-shots <ACCURACY_N_SHOTS>
+          Few-shot examples prepended to each problem
+      --accuracy-system-prompt <ACCURACY_SYSTEM_PROMPT>
+          System prompt prepended to every accuracy request
+      --accuracy-verbose
+          Log every accuracy grading decision; the grader's reason and extracted answer stay in the per-record artifacts
+      --accuracy-tasks <ACCURACY_TASKS>
+          Accuracy task ids to run (comma-separated or repeated)
+      --accuracy-enable-cot
+          Enable chain-of-thought reasoning for the accuracy grader
+      --accuracy-no-enable-cot
+          Disable `--accuracy-enable-cot`
+      --unsafe-override
+          Bypass the scenario safety locks (single all-or-nothing override)
+      --network-latency-automatic [<NETWORK_LATENCY_AUTOMATIC>]
+          Measure the endpoint round-trip time for network-adjusted latency metrics; bare or true clears a fixed mean, false disables calibration and preserves fixed settings
+      --network-latency-mean <NETWORK_LATENCY_MEAN>
+          Fixed mean round-trip network latency in milliseconds used for network-adjusted latency metrics
+      --network-latency-ping-interval <NETWORK_LATENCY_PING_INTERVAL>
+          Seconds between RTT calibration probes; requires --network-latency-automatic
+      --agentx-fast
+          Use InferenceX's diagnostic AgentX policy: one cache-pressure warmup request per active lane and a 1,200-second profiling window
+      --workers-max <WORKERS_MAX>
+          Maximum number of worker threads sending requests. Unset defaults to max(1, min(int(cpu_count * 0.75) - 1, 32)), where cpu_count is the CPUs the process may use after its affinity mask and cgroup CPU quota (factor and cap overridable via AIPERF_WORKER_CPU_UTILIZATION_FACTOR and AIPERF_WORKER_MAX_WORKERS_CAP); the authored or default count is then capped at the maximum profiling-phase concurrency and floored at --workers-min (or 1) [alias: --max-workers]
+      --worker-groups <WORKER_GROUPS>
+          Distributed (multi-process) worker group count; 1 is the single-process path
+      --dispatch <DISPATCH>
+          Admission strategy for multi-worker scheduled execution: independent or centralized (default: centralized, one issuer routing each credit to a worker, in single-process and distributed runs)
+      --show-env
+          Print the resolved value and precedence source (cli/env/yaml/default) of every Config-v2 environment overlay field after static admission, then exit without running the benchmark
+      --record-processors <RECORD_PROCESSORS>
+          Accepted and ignored: record-processor thread count is selected by the native runtime, so this value has no effect [alias: --record-processor-service-count]
+  -v, --verbose...
+          Increase log verbosity to DEBUG
+      --extra-verbose
+          Increase log verbosity to TRACE
+      --vv
+          Increase log verbosity to TRACE (alias of --extra-verbose)
+      --log-level <LOG_LEVEL>
+          Set the logging verbosity level: trace, debug, info, notice, warning, success, error, or critical (case-insensitive) [possible values: trace, debug, info, notice, warning, success, error, critical]
+      --random-seed <RANDOM_SEED>
+          Seed the run's authored random decisions for reproducible replay (dataset, timing, and sweep streams); the native RNG backend's draws differ from Python AIPerf's — docs/rust/reproducibility.md scopes the AIPERF_RNG_BACKEND=python compatibility surface
+
+Service:
+      --api-port <API_PORT>  Read-only live-observation HTTP/WebSocket port for the local web surface (1-65535); unset disables the web surface
+      --api-host <API_HOST>  Read-only live-observation bind host for the local web surface; requires an effective --api-port (or AIPERF_API_SERVER_PORT); unset binds loopback
+
+Kubernetes:
+      --name <NAME>
+          Human-readable name for the benchmark job (DNS label, max 40 chars)
+  -i, --image <IMAGE>
+          AIPerf container image to use for Kubernetes deployment
+      --image-pull-policy <IMAGE_PULL_POLICY>
+          Image pull policy (Always, IfNotPresent, Never). Use 'Never' for minikube (or local clusters) with locally loaded images
+      --total-workers <TOTAL_WORKERS>
+          Total number of workers, distributed across pods at the fixed 10-workers-per-pod packing factor; stamped onto the benchmark as runtime.workers
+      --ttl-seconds <TTL_SECONDS>
+          Seconds to keep pods after completion
+  -n, --namespace <NAMESPACE>
+          Kubernetes namespace
+      --kubeconfig <KUBECONFIG>
+          Path to the kubeconfig file for this invocation
+      --kube-context <KUBE_CONTEXT>
+          Kubeconfig context to use for this invocation
+      --operator[=<OPERATOR>]
+          Output or submit an AIPerfJob CR for the operator without probing the cluster for the CRD
+      --no-operator[=<NO_OPERATOR>]
+          Render direct-mode manifests (JobSet, ConfigMap, RBAC) instead of an operator CR
+      --manifest-dry-run[=<MANIFEST_DRY_RUN>]
+          Print the rendered manifests instead of submitting them
+      --detach[=<DETACH>]
+          Return after submission (default when stdout is not a terminal)
+      --no-detach
+          Follow benchmark completion and collect results
+      --operator-namespace <OPERATOR_NAMESPACE>
+          Operator results Service namespace for foreground collection
+
+Kubernetes Node Placement:
+      --node-selector <NODE_SELECTOR>...
+          Node selector labels (JSON object or repeated key=value)
+      --tolerations <TOLERATIONS>...
+          Pod tolerations as JSON object/array or repeated JSON values
+
+Kubernetes Scheduling:
+      --queue-name <QUEUE_NAME>          Kueue LocalQueue name for gang-scheduling
+      --priority-class <PRIORITY_CLASS>  Kueue WorkloadPriorityClass name for scheduling priority
+
+Kubernetes Metadata:
+      --annotations <ANNOTATIONS>...  Additional pod annotations (KEY=VALUE, JSON object, or --annotations.KEY VALUE)
+      --labels <LABELS>...            Additional pod labels (KEY=VALUE, JSON object, or --labels.KEY VALUE)
+
+Kubernetes Secrets:
+      --image-pull-secrets <IMAGE_PULL_SECRETS>
+          Image pull secret names
+      --env-vars <ENV_VARS>...
+          Extra environment variables (NAME=value, JSON object, or --env-vars.NAME value)
+      --env-from-secrets <ENV_FROM_SECRETS>...
+          Environment variables from secrets (ENV_NAME=secret_name/key, JSON object, or --env-from-secrets.ENV_NAME secret_name/key)
+      --secret-mounts <SECRET_MOUNTS>...
+          Secret volume mounts as JSON object/array or repeated JSON values
+      --service-account <SERVICE_ACCOUNT>
+          Service account name for pods
+--- stderr

@@ -1,0 +1,24 @@
+$ aiperf synthesize -h
+exit: Some(0)
+--- stdout
+Synthesize an agentic session dataset
+
+Usage: aiperf synthesize [OPTIONS] [DATASET]
+
+Arguments:
+  [DATASET]  Dataset to synthesize (agentic-code)
+
+Options:
+      --num-sessions <N>  Number of sessions to synthesize [default: 1000]
+      --output <PATH>     Output directory [default: .]
+      --config <PATH>     Session distribution config or manifest JSON file (default: built-in)
+      --seed <SEED>       Random seed [default: 42]
+      --max-isl <N>       Maximum input sequence length
+      --max-osl <N>       Maximum output sequence length
+      --no-report         Skip the quality, cache-structure, and comparison report files
+      --no-render-html    Skip the HTML renderings (report.html, cache_explorer.html, simulation.html)
+  -h, --help              Print help
+
+Datasets:
+  agentic-code  Multi-session agentic coding workload
+--- stderr

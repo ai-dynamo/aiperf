@@ -1,0 +1,5 @@
+error: option `concurrency` is missing `validate = fn`
+  --> tests/authoring/ui/fail/list_item_missing_validate.rs:12:5
+   |
+12 |     concurrency: u32;
+   |     ^^^^^^^^^^^

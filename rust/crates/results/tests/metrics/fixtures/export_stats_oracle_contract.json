@@ -1,0 +1,407 @@
+{
+  "csv_sections": {
+    "error_request_count": "system_metrics",
+    "good_request_count": "system_metrics",
+    "inter_chunk_latency": "request_metrics",
+    "network_rtt": "request_metrics",
+    "output_token_count": "request_metrics",
+    "request_error_rate": "system_metrics",
+    "request_latency": "request_metrics",
+    "total_isl": "system_metrics"
+  },
+  "error_details": {
+    "from_exception_count": {
+      "count": 2,
+      "error_details": {
+        "cause": "ValueError('inner api_token=sk-inner-secret')",
+        "cause_chain": [
+          "RuntimeError",
+          "ValueError"
+        ],
+        "message": "RuntimeError('outer failure')",
+        "type": "RuntimeError"
+      }
+    },
+    "manual_http": {
+      "code": 500,
+      "message": "api_key=sk-fixture-credential status 500",
+      "type": "FixtureHTTPError"
+    }
+  },
+  "mlflow_projection": {
+    "error_request_count": {
+      "error_request_count": 1.0,
+      "error_request_count.count": 1.0
+    },
+    "good_request_count": {
+      "good_request_count": 3.0,
+      "good_request_count.count": 1.0
+    },
+    "inter_chunk_latency": {
+      "inter_chunk_latency": 30.0,
+      "inter_chunk_latency.count": 6.0,
+      "inter_chunk_latency.max": 50.0,
+      "inter_chunk_latency.min": 10.0,
+      "inter_chunk_latency.p1": 10.5,
+      "inter_chunk_latency.p10": 15.0,
+      "inter_chunk_latency.p25": 22.5,
+      "inter_chunk_latency.p5": 12.5,
+      "inter_chunk_latency.p50": 30.0,
+      "inter_chunk_latency.p75": 37.5,
+      "inter_chunk_latency.p90": 45.0,
+      "inter_chunk_latency.p95": 47.5,
+      "inter_chunk_latency.p99": 49.5,
+      "inter_chunk_latency.std": 12.909944487358056,
+      "inter_chunk_latency.sum": 180.0
+    },
+    "network_rtt": {
+      "network_rtt": 5.0,
+      "network_rtt.count": 1.0,
+      "network_rtt.max": 5.0,
+      "network_rtt.min": 5.0,
+      "network_rtt.p1": 5.0,
+      "network_rtt.p10": 5.0,
+      "network_rtt.p25": 5.0,
+      "network_rtt.p5": 5.0,
+      "network_rtt.p50": 5.0,
+      "network_rtt.p75": 5.0,
+      "network_rtt.p90": 5.0,
+      "network_rtt.p95": 5.0,
+      "network_rtt.p99": 5.0,
+      "network_rtt.std": 0.0,
+      "network_rtt.sum": 5.0
+    },
+    "output_token_count": {
+      "output_token_count": 2.0,
+      "output_token_count.count": 3.0,
+      "output_token_count.max": 2.0,
+      "output_token_count.min": 2.0,
+      "output_token_count.p1": 2.0,
+      "output_token_count.p10": 2.0,
+      "output_token_count.p25": 2.0,
+      "output_token_count.p5": 2.0,
+      "output_token_count.p50": 2.0,
+      "output_token_count.p75": 2.0,
+      "output_token_count.p90": 2.0,
+      "output_token_count.p95": 2.0,
+      "output_token_count.p99": 2.0,
+      "output_token_count.std": 0.0,
+      "output_token_count.sum": 6.0
+    },
+    "request_error_rate": {
+      "request_error_rate": 25.0,
+      "request_error_rate.count": 1.0
+    },
+    "request_latency": {
+      "request_latency": 136.66666666666666,
+      "request_latency.count": 3.0,
+      "request_latency.max": 200.0,
+      "request_latency.min": 90.0,
+      "request_latency.p1": 90.6,
+      "request_latency.p10": 96.0,
+      "request_latency.p25": 105.0,
+      "request_latency.p5": 93.0,
+      "request_latency.p50": 120.0,
+      "request_latency.p75": 160.0,
+      "request_latency.p90": 184.0,
+      "request_latency.p95": 192.0,
+      "request_latency.p99": 198.39999999999998,
+      "request_latency.std": 46.427960923947055,
+      "request_latency.sum": 410.0
+    },
+    "total_isl": {
+      "total_isl": 24.0,
+      "total_isl.count": 1.0
+    }
+  },
+  "oracle_pin": "62510dc2b2d86a2d7a07be1a4eacdefb03369f89",
+  "per_record_display_dict": {
+    "good_request_count": {
+      "unit": "requests",
+      "value": 1.0
+    },
+    "input_sequence_length": {
+      "unit": "tokens",
+      "value": 8.0
+    },
+    "inter_chunk_latency": {
+      "unit": "ms",
+      "value": [
+        30.0,
+        40.0
+      ]
+    },
+    "output_sequence_length": {
+      "unit": "tokens",
+      "value": 2.0
+    },
+    "output_token_count": {
+      "unit": "tokens",
+      "value": 2.0
+    },
+    "request_latency": {
+      "unit": "ms",
+      "value": 120.0
+    },
+    "time_to_first_output_token": {
+      "unit": "ms",
+      "value": 20.0
+    },
+    "time_to_first_token": {
+      "unit": "ms",
+      "value": 20.0
+    }
+  },
+  "phase_manifest": {
+    "entries": [
+      {
+        "end_ns": 1900000000,
+        "error_request_count": 0,
+        "error_summary": [],
+        "metrics_csv": "phases/warmup/profile_export_aiperf.csv",
+        "metrics_json": "phases/warmup/profile_export_aiperf.json",
+        "phase_index": 0,
+        "phase_kind": "warmup",
+        "phase_name": "warmup",
+        "profiling_index": null,
+        "start_ns": 1000000000,
+        "successful_request_count": 2,
+        "total_request_count": 2,
+        "was_cancelled": false
+      },
+      {
+        "end_ns": 2500000000,
+        "error_request_count": 2,
+        "error_summary": [
+          {
+            "count": 2,
+            "error_details": {
+              "cause": null,
+              "cause_chain": null,
+              "code": 500,
+              "details": null,
+              "message": "api_key=sk-fixture-credential status 500",
+              "type": "FixtureHTTPError"
+            }
+          }
+        ],
+        "metrics_csv": "phases/profiling/profile_export_aiperf.csv",
+        "metrics_json": "phases/profiling/profile_export_aiperf.json",
+        "phase_index": 1,
+        "phase_kind": "profiling",
+        "phase_name": "profiling",
+        "profiling_index": 0,
+        "start_ns": 1900000000,
+        "successful_request_count": 3,
+        "total_request_count": 5,
+        "was_cancelled": false
+      }
+    ],
+    "file_text": "{\n  \"phases\": [\n    {\n      \"end_ns\": 1900000000,\n      \"error_request_count\": 0,\n      \"error_summary\": [],\n      \"metrics_csv\": \"phases/warmup/profile_export_aiperf.csv\",\n      \"metrics_json\": \"phases/warmup/profile_export_aiperf.json\",\n      \"phase_index\": 0,\n      \"phase_kind\": \"warmup\",\n      \"phase_name\": \"warmup\",\n      \"profiling_index\": null,\n      \"start_ns\": 1000000000,\n      \"successful_request_count\": 2,\n      \"total_request_count\": 2,\n      \"was_cancelled\": false\n    },\n    {\n      \"end_ns\": 2500000000,\n      \"error_request_count\": 2,\n      \"error_summary\": [\n        {\n          \"count\": 2,\n          \"error_details\": {\n            \"cause\": null,\n            \"cause_chain\": null,\n            \"code\": 500,\n            \"details\": null,\n            \"message\": \"api_key=sk-fixture-credential status 500\",\n            \"type\": \"FixtureHTTPError\"\n          }\n        }\n      ],\n      \"metrics_csv\": \"phases/profiling/profile_export_aiperf.csv\",\n      \"metrics_json\": \"phases/profiling/profile_export_aiperf.json\",\n      \"phase_index\": 1,\n      \"phase_kind\": \"profiling\",\n      \"phase_name\": \"profiling\",\n      \"profiling_index\": 0,\n      \"start_ns\": 1900000000,\n      \"successful_request_count\": 3,\n      \"total_request_count\": 5,\n      \"was_cancelled\": false\n    }\n  ],\n  \"schema_version\": 1\n}\n"
+  },
+  "provenance": {
+    "common/constants.py": "7cee34ee3aa33aef0af6404790c7d1f67bfdad11b0d482a569c29f932c636556",
+    "common/models/error_models.py": "8fec071551ebb00c725345dc7fbb51133fa6de9ef76a6570bd3951479c8b59a5",
+    "common/models/export_models.py": "9a9180ba973d1f9f6a13d0c9613baf6788e92677f6150f50717068f7a8028ccd",
+    "common/models/record_models.py": "8723a0819c9b2c57307ef23e578678b0cfa9c3c526c45e08a83c249c8000f23d",
+    "common/redact.py": "4f548c263fa121ba880f1c207b8ad617c37e1ad76c0f4e2839c7fe1685e3f78c",
+    "config/resolution/plan.py": "bc6bcf9e64a392ed95e7946b48e4a4c2040601ea1c4d6cd0d029374197831494",
+    "exporters/exporter_manager.py": "da16040196be952b53c8c4be523640a898636142cafdeb4148a07aff518438d7",
+    "exporters/metrics_csv_exporter.py": "d9181bca4b5ce232972801765e2b78c5426bd813ca50079b0c99d3b1fe22d522",
+    "exporters/metrics_json_exporter.py": "47ebe72b91c0c352e120abf2e1ca312a9ed67af42e4e76ffdddc6b75ffabbabb",
+    "exporters/mlflow_data_exporter.py": "9a67d009cbea3eb7fab9dd7a9ff2a594ed219fb70829ad8636ff8e9550966f80",
+    "exporters/timeslice_metrics_csv_exporter.py": "1b64577bbe68a966e2a7d1ec3318fa4d896c41a0901e18072ea1042b3179a86f",
+    "metrics/accumulator.py": "4653b4a640ec641bdd829492b2b995f35f685cbe69fd9d5e64286fb1fe5d2b1b",
+    "metrics/metric_dicts.py": "16bc2fb211c9e224e80ea563bcd9a40d6b82bdfa42e485f73a94de853269726f",
+    "metrics/metric_registry.py": "a492970f12c6f00f6742de0f7b20cec09a7f5bcdf3ea59eb07c706422e71a4e4",
+    "metrics/network_adjusted_analyzer.py": "9f027c5f976aba88f23753d4158a29fb0102846e41b26e423f3bed5d8f14d236",
+    "post_processors/record_export_jsonl_writer.py": "2b60b24882511990837fce450b435d6b562cdcc62b42158ef2bd2937a4efc1ea",
+    "records/error_tracker.py": "098caf2b1692fd1a0079ceb61f7f6cc5d3e9ca870fb8a659cd620f80543fe0c8"
+  },
+  "runner": "oracle-venv-python",
+  "summary_json": {
+    "error_request_count": {
+      "avg": 1.0,
+      "unit": "requests"
+    },
+    "good_request_count": {
+      "avg": 3.0,
+      "unit": "requests"
+    },
+    "inter_chunk_latency": {
+      "avg": 30.0,
+      "count": 6,
+      "max": 50.0,
+      "min": 10.0,
+      "p1": 10.5,
+      "p10": 15.0,
+      "p25": 22.5,
+      "p5": 12.5,
+      "p50": 30.0,
+      "p75": 37.5,
+      "p90": 45.0,
+      "p95": 47.5,
+      "p99": 49.5,
+      "std": 12.909944487358056,
+      "sum": 180.0,
+      "unit": "ms"
+    },
+    "network_rtt": {
+      "avg": 5.0,
+      "max": 5.0,
+      "min": 5.0,
+      "p1": 5.0,
+      "p10": 5.0,
+      "p25": 5.0,
+      "p5": 5.0,
+      "p50": 5.0,
+      "p75": 5.0,
+      "p90": 5.0,
+      "p95": 5.0,
+      "p99": 5.0,
+      "std": 0.0,
+      "sum": 5.0,
+      "unit": "ms"
+    },
+    "output_token_count": {
+      "avg": 2.0,
+      "count": 3,
+      "max": 2.0,
+      "min": 2.0,
+      "p1": 2.0,
+      "p10": 2.0,
+      "p25": 2.0,
+      "p5": 2.0,
+      "p50": 2.0,
+      "p75": 2.0,
+      "p90": 2.0,
+      "p95": 2.0,
+      "p99": 2.0,
+      "std": 0.0,
+      "sum": 6.0,
+      "unit": "tokens"
+    },
+    "request_error_rate": {
+      "avg": 25.0,
+      "unit": "%"
+    },
+    "request_latency": {
+      "avg": 136.66666666666666,
+      "count": 3,
+      "max": 200.0,
+      "min": 90.0,
+      "p1": 90.6,
+      "p10": 96.0,
+      "p25": 105.0,
+      "p5": 93.0,
+      "p50": 120.0,
+      "p75": 160.0,
+      "p90": 184.0,
+      "p95": 192.0,
+      "p99": 198.39999999999998,
+      "std": 46.427960923947055,
+      "sum": 410.0,
+      "unit": "ms"
+    },
+    "total_isl": {
+      "avg": 24.0,
+      "unit": "tokens"
+    }
+  },
+  "timeslices": [
+    {
+      "end_ns": 1840000000,
+      "is_complete": false,
+      "metrics": {
+        "error_request_count": {
+          "avg": 1.0,
+          "unit": "requests"
+        },
+        "good_request_count": {
+          "avg": 3.0,
+          "unit": "requests"
+        },
+        "inter_chunk_latency": {
+          "avg": 30.0,
+          "count": 6,
+          "max": 50.0,
+          "min": 10.0,
+          "p1": 10.5,
+          "p10": 15.0,
+          "p25": 22.5,
+          "p5": 12.5,
+          "p50": 30.0,
+          "p75": 37.5,
+          "p90": 45.0,
+          "p95": 47.5,
+          "p99": 49.5,
+          "std": 12.909944487358056,
+          "sum": 180.0,
+          "unit": "ms"
+        },
+        "network_rtt": {
+          "avg": 5.0,
+          "max": 5.0,
+          "min": 5.0,
+          "p1": 5.0,
+          "p10": 5.0,
+          "p25": 5.0,
+          "p5": 5.0,
+          "p50": 5.0,
+          "p75": 5.0,
+          "p90": 5.0,
+          "p95": 5.0,
+          "p99": 5.0,
+          "std": 0.0,
+          "sum": 5.0,
+          "unit": "ms"
+        },
+        "output_token_count": {
+          "avg": 2.0,
+          "count": 3,
+          "max": 2.0,
+          "min": 2.0,
+          "p1": 2.0,
+          "p10": 2.0,
+          "p25": 2.0,
+          "p5": 2.0,
+          "p50": 2.0,
+          "p75": 2.0,
+          "p90": 2.0,
+          "p95": 2.0,
+          "p99": 2.0,
+          "std": 0.0,
+          "sum": 6.0,
+          "unit": "tokens"
+        },
+        "request_error_rate": {
+          "avg": 25.0,
+          "unit": "%"
+        },
+        "request_latency": {
+          "avg": 136.66666666666666,
+          "count": 3,
+          "max": 200.0,
+          "min": 90.0,
+          "p1": 90.6,
+          "p10": 96.0,
+          "p25": 105.0,
+          "p5": 93.0,
+          "p50": 120.0,
+          "p75": 160.0,
+          "p90": 184.0,
+          "p95": 192.0,
+          "p99": 198.39999999999998,
+          "std": 46.427960923947055,
+          "sum": 410.0,
+          "unit": "ms"
+        },
+        "total_isl": {
+          "avg": 24.0,
+          "unit": "tokens"
+        }
+      },
+      "start_ns": 1000000000
+    }
+  ]
+}

@@ -1,0 +1,73 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+#
+# Unattended Docker acceptance cases, selected with libtest --exact --ignored.
+# Fixture regeneration, private corpora and explicitly manual/authorized-window
+# tests are not ordinary CI. Run those explicitly through test-e2e with their
+# documented opt-ins; do not widen these lists with module-name substrings.
+
+eval_docker_cases := \
+	e2e::test_eval_run_external_agent::the_keyless_probe_runs_external_and_keeps_its_artifacts_untrusted \
+	e2e::test_eval_run_external_agent::the_claude_provider_runs_and_captures_the_transcript \
+	e2e::test_eval_run_external_agent::the_inspect_terminal_fixture_runs_as_an_external_agent \
+	e2e::test_eval_run_external_agent::an_external_agent_at_its_wall_is_a_verified_wall_limit_with_the_container_kept \
+	e2e::test_eval_run_harbor::eval_run_harbor_hard_proof_2 \
+	e2e::test_eval_run_harbor::eval_run_explicit_one_step_sigint_before_verification_releases_resources \
+	e2e::test_eval_run_harbor::eval_run_explicit_one_step_sigint_after_verification_releases_resources \
+	e2e::test_eval_run_harbor_network::eval_run_public_task_phases_reach_pypi_without_proxy_or_ca_overrides \
+	e2e::test_eval_run_local::local_git_and_installed_agents_match_recorded_rewards \
+	e2e::test_eval_run_local::the_documented_first_run_executes_verbatim
+
+# No workflow calls `make test-e2e-rust-eval-replay-docker`: the canonical
+# `aiperf-recorded-agent-pinchbench:v1` image (and, for the mini-SWE cases, the
+# recorded SWE-bench images) is operator-provisioned, with no build recipe in
+# this repository, so a hosted runner cannot obtain it. Run the target where the
+# image is resident (for example a self-hosted Docker-in-Docker host).
+# AIPERF_E2E_DOCKER_TMP has a default, which must be a path the Docker daemon
+# can see.
+replay_docker_cases := \
+	e2e::test_eval_replay::resume_into_the_same_output_replays_only_unfinished_attempts \
+	e2e::test_eval_replay::attempts_exceeding_concurrency_all_replay_in_one_pass \
+	e2e::test_eval_replay::eval_run_trial_replays_end_to_end_in_docker \
+	e2e::test_eval_replay::eval_run_containment_reports_both_denominators_on_container_failure \
+	e2e::test_eval_replay::mini_swe_recording_replays_with_docker_tools \
+	e2e::test_eval_replay::atif_shell_trajectory_replays_with_docker_tools \
+	e2e::test_recorded_agent_replay::recorded_agent_mini_swe_replays_through_docker_tools_and_mock_server \
+	e2e::test_recorded_agent_distributed::recorded_agent_default_canonical_corpus_is_comparable_without_override \
+	e2e::test_recorded_agent_distributed::recorded_agent_default_scenario_executes_across_the_distributed_boundary \
+	e2e::test_recorded_agent_distributed::recorded_agent_default_incomplete_replay_scopes_runtime_invalidation_to_scenarios \
+	e2e::test_recorded_agent_distributed::recorded_agent_default_two_worker_groups_require_the_explicit_override
+
+harbor_docker_cases := \
+	e2e::test_harbor_benchmark_execution::eval_run_resolves_image_workdir_and_preserves_authored_precedence \
+	e2e::test_harbor_benchmark_execution::request_recorder_drop_does_not_wait_for_a_silent_client \
+	e2e::test_harbor_benchmark_execution::imported_compose_multi_step_snapshot_survives_origin_mutation_and_removal \
+	e2e::test_harbor_benchmark_execution::standard_task_execution_preserves_image_workdir_without_a_cli_override \
+	e2e::test_harbor_benchmark_execution::eval_run_labels_unenforced_requests_on_the_summary \
+	e2e::test_harbor_benchmark_execution::failing_harbor_tests_with_written_zero_produce_a_scored_attempt \
+	e2e::test_harbor_benchmark_execution::verifier_without_authored_timeout_scores_zero_despite_spoofed_daemon_stderr \
+	e2e::test_harbor_benchmark_execution::standard_task_enforces_phase_network_user_environment_artifact_and_verifier_isolation \
+	e2e::test_harbor_benchmark_execution::source_built_task_and_verifier_report_unverified_local_image \
+	e2e::test_harbor_benchmark_execution::standard_task_default_public_agent_connects_to_the_controlled_host \
+	e2e::test_harbor_benchmark_execution::standard_task_retries_readiness_before_starting_the_agent \
+	e2e::test_harbor_benchmark_execution::exhausted_readiness_prevents_agent_and_verifier_network_sentinels \
+	e2e::test_harbor_benchmark_execution::agent_timeout_cleans_up_the_docker_task_container_before_verifier_startup \
+	e2e::test_harbor_benchmark_execution::separate_verifier_timeout_removes_every_task_container_before_returning \
+	e2e::test_harbor_benchmark_execution::multi_step_mean_execution_preserves_boundaries_and_reports_every_step \
+	e2e::test_harbor_benchmark_execution::multi_step_final_execution_reports_the_final_reward_unchanged \
+	e2e::test_harbor_benchmark_execution::first_multi_step_verifier_failure_stops_successors_and_cleans_every_container \
+	e2e::test_harbor_benchmark_execution::harbor_verifier_shell_parity_scores_bash_and_sh_only_images \
+	e2e::test_harbor_benchmark_execution::compose_sidecar_evaluation_keeps_verifier_isolated_and_cleans_up \
+	e2e::test_harbor_benchmark_execution::compose_sidecar_readiness_dns_and_final_evidence_preserve_verifier_isolation \
+	e2e::test_harbor_benchmark_execution::compose_unhealthy_start_prevents_agent_and_verifier_and_cleans_the_project \
+	e2e::test_harbor_benchmark_execution::compose_multi_step_execution_retains_the_main_project_workspace_until_the_final_step \
+	e2e::test_harbor_lifecycle_e2e::pinned_eval_run_fresh_verification_withholds_agent_environment_and_never_invokes_harbor \
+	e2e::test_harbor_ordinary_live_docker::ordinary_live_cli_preserves_package_and_verifier_owned_one_and_zero_lineage \
+	e2e::test_harbor_ordinary_live_no_network_docker::ordinary_live_no_network_shared_scores_one_and_legitimate_zero \
+	e2e::test_harbor_ordinary_live_no_network_docker::ordinary_live_no_network_separate_scores_declared_artifact \
+	e2e::test_harbor_ordinary_live_no_network_docker::ordinary_live_no_network_missing_reward_never_publishes_score \
+	e2e::test_harbor_ordinary_live_no_network_docker::ordinary_live_no_network_malformed_reward_never_publishes_score \
+	e2e::test_harbor_ordinary_live_no_network_docker::f3_ordinary_budget_verifies_workspace_without_model_terminal \
+	e2e::test_harbor_ordinary_live_no_network_docker::ordinary_live_readiness_runs_before_agent_and_fresh_verifier \
+	e2e::test_harbor_ordinary_live_no_network_docker::ordinary_budget_nonzero_verifier_exit_is_scoreless \
+	e2e::test_harbor_p0::native_coordinator_executes_installed_and_external_agents_with_score_lineage_and_pairing

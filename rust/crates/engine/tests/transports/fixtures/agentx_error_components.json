@@ -1,0 +1,200 @@
+{
+  "schema": "agentx-error-components-v1",
+  "scope": "strict-server-count-component-controls-not-live-or-cli-proof",
+  "cases": [
+    {
+      "id": "success-usage",
+      "streaming": false,
+      "status": 200,
+      "frames": [
+        "{\"object\":\"chat.completion\",\"choices\":[{\"message\":{\"role\":\"assistant\",\"content\":\"Hello world\"},\"finish_reason\":\"stop\",\"index\":0}],\"usage\":{\"prompt_tokens\":5,\"completion_tokens\":7,\"total_tokens\":12}}"
+      ],
+      "error": null,
+      "cancelled": false,
+      "native_success": true,
+      "native_error_isl": null
+    },
+    {
+      "id": "success-missing-usage",
+      "streaming": false,
+      "status": 200,
+      "frames": [
+        "{\"object\":\"chat.completion\",\"choices\":[{\"message\":{\"role\":\"assistant\",\"content\":\"Hello world\"},\"finish_reason\":\"stop\",\"index\":0}]}"
+      ],
+      "error": null,
+      "cancelled": false,
+      "native_success": true,
+      "native_error_isl": null
+    },
+    {
+      "id": "http-500-with-usage",
+      "streaming": false,
+      "status": 500,
+      "frames": [],
+      "error": "http",
+      "cancelled": false,
+      "native_success": false,
+      "native_error_isl": null,
+      "http_error_body": "{\"object\":\"chat.completion\",\"choices\":[{\"message\":{\"role\":\"assistant\",\"content\":\"Hello world\"},\"finish_reason\":\"stop\",\"index\":0}],\"usage\":{\"prompt_tokens\":5,\"completion_tokens\":7,\"total_tokens\":12}}"
+    },
+    {
+      "id": "usage-only-five",
+      "streaming": true,
+      "status": 200,
+      "frames": [
+        "data: {\"object\":\"chat.completion.chunk\",\"choices\":[],\"usage\":{\"prompt_tokens\":5,\"completion_tokens\":7}}",
+        "data: [DONE]"
+      ],
+      "error": null,
+      "cancelled": false,
+      "native_success": false,
+      "native_error_isl": 5
+    },
+    {
+      "id": "usage-only-zero",
+      "streaming": true,
+      "status": 200,
+      "frames": [
+        "data: {\"object\":\"chat.completion.chunk\",\"choices\":[],\"usage\":{\"prompt_tokens\":0,\"completion_tokens\":7}}",
+        "data: [DONE]"
+      ],
+      "error": null,
+      "cancelled": false,
+      "native_success": false,
+      "native_error_isl": 0
+    },
+    {
+      "id": "usage-only-no-prompt",
+      "streaming": true,
+      "status": 200,
+      "frames": [
+        "data: {\"object\":\"chat.completion.chunk\",\"choices\":[],\"usage\":{\"completion_tokens\":7}}",
+        "data: [DONE]"
+      ],
+      "error": null,
+      "cancelled": false,
+      "native_success": false,
+      "native_error_isl": null
+    },
+    {
+      "id": "done-only",
+      "streaming": true,
+      "status": 200,
+      "frames": [
+        "data: [DONE]"
+      ],
+      "error": null,
+      "cancelled": false,
+      "native_success": false,
+      "native_error_isl": null
+    },
+    {
+      "id": "empty-200",
+      "streaming": false,
+      "status": 200,
+      "frames": [],
+      "error": null,
+      "cancelled": false,
+      "native_success": false,
+      "native_error_isl": null
+    },
+    {
+      "id": "parser-exception",
+      "streaming": true,
+      "status": 200,
+      "frames": [
+        "data: {\"choices\":[1],\"usage\":{\"prompt_tokens\":5,\"completion_tokens\":7},\"object\":\"chat.completion.chunk\"}"
+      ],
+      "error": null,
+      "cancelled": false,
+      "native_success": false,
+      "native_error_isl": null
+    },
+    {
+      "id": "decode-error-after-usage",
+      "streaming": true,
+      "status": 200,
+      "frames": [
+        "data: {\"choices\":[],\"usage\":{\"prompt_tokens\":5,\"completion_tokens\":7},\"object\":\"chat.completion.chunk\"}"
+      ],
+      "error": "decode",
+      "cancelled": false,
+      "native_success": false,
+      "native_error_isl": null
+    },
+    {
+      "id": "cancel-before-response",
+      "streaming": true,
+      "status": 200,
+      "frames": [],
+      "error": "cancelled",
+      "cancelled": true,
+      "native_success": false,
+      "native_error_isl": null
+    },
+    {
+      "id": "cancel-after-content-error",
+      "streaming": true,
+      "status": 200,
+      "frames": [
+        "data: {\"choices\":[{\"index\":0,\"delta\":{\"content\":\"Hello world\"}}],\"usage\":{\"prompt_tokens\":5,\"completion_tokens\":7},\"object\":\"chat.completion.chunk\"}"
+      ],
+      "error": "cancelled",
+      "cancelled": true,
+      "native_success": false,
+      "native_error_isl": null
+    },
+    {
+      "id": "cancel-after-content-no-error",
+      "streaming": true,
+      "status": 200,
+      "frames": [
+        "data: {\"choices\":[{\"index\":0,\"delta\":{\"content\":\"Hello world\"}}],\"usage\":{\"prompt_tokens\":5,\"completion_tokens\":7},\"object\":\"chat.completion.chunk\"}",
+        "data: [DONE]"
+      ],
+      "error": null,
+      "cancelled": true,
+      "native_success": null,
+      "native_error_isl": null
+    },
+    {
+      "id": "cancel-after-usage-no-error",
+      "streaming": true,
+      "status": 200,
+      "frames": [
+        "data: {\"choices\":[],\"usage\":{\"prompt_tokens\":5,\"completion_tokens\":7},\"object\":\"chat.completion.chunk\"}",
+        "data: [DONE]"
+      ],
+      "error": null,
+      "cancelled": true,
+      "native_success": null,
+      "native_error_isl": null
+    }
+  ],
+  "populations": {
+    "success-only": [
+      "success-usage",
+      "success-missing-usage"
+    ],
+    "mixed-no-error-input": [
+      "success-usage",
+      "decode-error-after-usage",
+      "cancel-before-response"
+    ],
+    "mixed-error-input": [
+      "success-usage",
+      "usage-only-five",
+      "usage-only-zero",
+      "usage-only-no-prompt"
+    ],
+    "all-error-input": [
+      "usage-only-five",
+      "usage-only-zero"
+    ],
+    "cancellation-validity": [
+      "success-usage",
+      "cancel-after-content-no-error",
+      "cancel-after-usage-no-error"
+    ]
+  }
+}

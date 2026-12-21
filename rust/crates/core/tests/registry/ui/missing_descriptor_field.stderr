@@ -1,0 +1,5 @@
+error[E0063]: missing field `live_only` in initializer of `PluginDescriptor`
+ --> tests/registry/ui/missing_descriptor_field.rs:6:35
+  |
+6 | aiperf_core::register_descriptor!(PluginDescriptor {
+  |                                   ^^^^^^^^^^^^^^^^ missing `live_only`

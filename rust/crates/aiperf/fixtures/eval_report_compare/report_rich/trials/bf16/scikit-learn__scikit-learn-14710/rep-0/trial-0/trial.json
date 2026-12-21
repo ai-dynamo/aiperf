@@ -1,0 +1,16 @@
+{
+  "task_id": "scikit-learn__scikit-learn-14710",
+  "repetition_index": 0,
+  "trial_index": 0,
+  "stop": "submitted",
+  "counters": {
+    "model_calls": 3,
+    "tool_calls": 2,
+    "uncached_input_tokens": 300,
+    "cached_input_tokens": 0,
+    "output_tokens": 60,
+    "format_errors": 0
+  },
+  "ledger": null,
+  "trajectory": null
+}

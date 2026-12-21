@@ -1,0 +1,1 @@
+{"anyOf":[{"$ref":"#/$defs/ShadowReplayConfig"},{"type":"null"}],"default":null,"description":"Native shadow-replay policy paired with dataset_streams."}

@@ -1,0 +1,17 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+schema_version = "1.0"
+[task]
+name = "aiperf/s5b-swe-split-verifier-fixture"
+description = "Synthetic SWE-shaped fixture whose separate verifier environment authors no network while the agent runs Harbor public, not benchmark corpus content"
+[metadata]
+fixture = true
+[environment]
+workdir = "/testbed"
+[agent]
+timeout_sec = 300.0
+[verifier]
+timeout_sec = 120.0
+environment_mode = "separate"
+[verifier.environment]
+network_mode = "no-network"

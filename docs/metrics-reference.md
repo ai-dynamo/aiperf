@@ -843,8 +843,11 @@ total_reasoning_tokens = sum(r.reasoning_token_count for r in records if r.valid
 > [!NOTE]
 > All metrics in this section read only the engine-neutral per-request
 > [`SpecDecodeAcceptanceRecord`](reference/spec-decode-acceptance.md) attached to
-> each record. They are fully engine-agnostic: any engine whose adapter fills the
-> record lights them up unchanged, and none of them branch on the engine. When
+> each record. They are fully engine-agnostic: none of them branch on the engine,
+> only on which fields its adapter could fill. An **aggregate-only** engine
+> (llama.cpp) reports draft totals but no verify-step count, so its requests feed
+> the draft acceptance rates and token counts, while every metric that needs steps
+> skips them and is absent when no request in the run has steps. When
 > spec decode is off (or a request had no verify steps) the record is absent and
 > every metric here drops out cleanly -- nothing is shown or exported. The one
 > exception is [Zero-Step Requests](#zero-step-requests), which counts the
@@ -877,6 +880,7 @@ spec_decode_acceptance_length = 1 + num_accepted_draft_tokens / num_spec_steps
 
 **Notes:**
 - Averages per-request means equally. Compare against [Token-Weighted Acceptance Length](#token-weighted-acceptance-length), which weights by verify steps. The two can diverge when requests differ in how many verify steps they run and that step count correlates with per-request acceptance -- e.g. a few long, high-acceptance requests pull the token-weighted value above the equal-per-request mean. They coincide when every request runs a similar number of steps.
+- Not reported for aggregate-only (llama.cpp) requests, which have no step count.
 
 ---
 
@@ -888,10 +892,11 @@ Run-level acceptance length weighting every verify step equally rather than ever
 
 **Formula:**
 ```python
-spec_decode_token_weighted_acceptance_length = 1 + sum(num_accepted_draft_tokens) / sum(num_spec_steps)
+spec_decode_token_weighted_acceptance_length = 1 + sum(stepped_accepted_draft_tokens) / sum(num_spec_steps)
 ```
 
 **Notes:**
+- The numerator is `total_stepped_accepted_draft_tokens` (internal), which counts only records that report a step count. Aggregate-only engines (llama.cpp) add accepted tokens without steps, so including them would inflate the length. Those requests still count toward the overall draft acceptance rate.
 - Reported **alongside** the per-request-mean acceptance length and clearly labeled, because the two answer different questions (per-request vs per-step weighting).
 
 ---
@@ -939,6 +944,9 @@ spec_decode_accepted_per_verified = (num_accepted_draft_tokens + num_spec_steps)
 For a step with four drafts, two verified and one accepted, this ratio is
 `2 / 3`. Draft Acceptance Rate still uses all four proposals and reports 25%.
 
+**Notes:**
+- Not reported for aggregate-only (llama.cpp) requests, which have no step count.
+
 ---
 
 ### Spec Decode Steps
@@ -946,6 +954,9 @@ For a step with four drafts, two verified and one accepted, this ratio is
 **Type:** [Record Metric](#record-metrics) · **Unit:** count
 
 Per-request number of speculative verification steps (`num_spec_steps`). Equals the sum of the request's acceptance-histogram counts. The run-level `total_spec_decode_steps` is its sum across requests.
+
+**Notes:**
+- Not reported for aggregate-only (llama.cpp) requests, which have no step count.
 
 ---
 
@@ -971,7 +982,7 @@ spec_decode_zero_step_requests = sum(1 for r in records if r.spec_decode_zero_st
 
 **Type:** [Record Metrics](#record-metrics) · **Unit:** tokens · `console_group = NONE`
 
-`spec_decode_accepted_draft_tokens` (`num_accepted_draft_tokens`) and `spec_decode_draft_tokens` (`num_draft_tokens`) travel per request and sum into `total_accepted_draft_tokens` / `total_draft_tokens`. They are exported to JSON/CSV/JSONL but hidden from the console to keep the section compact.
+`spec_decode_accepted_draft_tokens` (`num_accepted_draft_tokens`) and `spec_decode_draft_tokens` (`num_draft_tokens`) travel per request and sum into `total_accepted_draft_tokens` / `total_draft_tokens`. They are exported to JSON/CSV/JSONL but hidden from the console to keep the section compact. Both totals include aggregate-only (llama.cpp) requests.
 
 ---
 

@@ -1,0 +1,10 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+
+# Single pin for local builds and CI: the Rust workflows install `channel` and
+# `components` from this file. A new stable release can add clippy lints that
+# fail main, so it is adopted by a deliberate bump of this file, never
+# implicitly.
+[toolchain]
+channel = "1.100.0"
+components = ["clippy", "rustfmt"]

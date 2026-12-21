@@ -1,0 +1,5 @@
+error: duplicate YAML key `timeoutSeconds` in the `endpoint` owner block
+  --> tests/authoring/ui/fail/section_member_alias_shadows_sibling.rs:32:68
+   |
+32 |         yaml(canonical = "resetKvCache.requestSeconds", aliases = ["timeoutSeconds"]),
+   |                                                                    ^^^^^^^^^^^^^^^^

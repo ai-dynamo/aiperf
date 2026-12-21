@@ -1,0 +1,7 @@
+{
+  "protocol_version": 2,
+  "command_id": "cmd-fixture-1",
+  "command": {
+    "type": "cancel"
+  }
+}

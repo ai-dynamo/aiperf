@@ -1,0 +1,2455 @@
+{
+  "schema_version": "2.0",
+  "aiperf_version": "<version>",
+  "run": {
+    "mode": "online",
+    "model": "openai/gpt-oss-120b",
+    "requested_workers": 1,
+    "executed_workers": 1,
+    "distribution_id": "<distribution-id>",
+    "transport": "dry_run",
+    "workload": "scheduled",
+    "extensions": [],
+    "endpoint_profiles": [
+      {
+        "profile_id": "default",
+        "endpoint_id": "chat"
+      }
+    ],
+    "random_seed": 1234,
+    "random_seed_replay_scope": "fresh_materialization"
+  },
+  "summary": {
+    "start_time": 0,
+    "end_time": 64000000,
+    "duration_s": 0.064,
+    "was_cancelled": false,
+    "endpoints_configured": [
+      "http://dry-run.invalid"
+    ]
+  },
+  "metrics": {
+    "active_decode_throughput": {
+      "type": "distribution",
+      "unit": "tokens/sec",
+      "group": "active",
+      "higher_is_better": true,
+      "series": [
+        {
+          "labels": null,
+          "stats": {
+            "avg": 1000.0,
+            "min": 1000.0,
+            "max": 1000.0,
+            "std": 0.0,
+            "percentiles": {
+              "p50": 1000.0,
+              "p90": 1000.0,
+              "p95": 1000.0,
+              "p99": 1000.0
+            }
+          }
+        },
+        {
+          "labels": {
+            "model": "openai/gpt-oss-120b"
+          },
+          "stats": {
+            "avg": 1000.0,
+            "min": 1000.0,
+            "max": 1000.0,
+            "std": 0.0,
+            "percentiles": {
+              "p50": 1000.0,
+              "p90": 1000.0,
+              "p95": 1000.0,
+              "p99": 1000.0
+            }
+          }
+        }
+      ]
+    },
+    "active_decode_throughput_per_user": {
+      "type": "distribution",
+      "unit": "tokens/sec/user",
+      "group": "active",
+      "higher_is_better": true,
+      "series": [
+        {
+          "labels": null,
+          "stats": {
+            "avg": 500.0,
+            "min": 500.0,
+            "max": 500.0,
+            "std": 0.0,
+            "percentiles": {
+              "p50": 500.0,
+              "p90": 500.0,
+              "p95": 500.0,
+              "p99": 500.0
+            }
+          }
+        },
+        {
+          "labels": {
+            "model": "openai/gpt-oss-120b"
+          },
+          "stats": {
+            "avg": 500.0,
+            "min": 500.0,
+            "max": 500.0,
+            "std": 0.0,
+            "percentiles": {
+              "p50": 500.0,
+              "p90": 500.0,
+              "p95": 500.0,
+              "p99": 500.0
+            }
+          }
+        }
+      ]
+    },
+    "active_prefill_throughput": {
+      "type": "distribution",
+      "unit": "tokens/sec",
+      "group": "active",
+      "higher_is_better": true,
+      "series": [
+        {
+          "labels": null,
+          "stats": {
+            "avg": 4000.0,
+            "min": 4000.0,
+            "max": 4000.0,
+            "std": 0.0,
+            "percentiles": {
+              "p50": 4000.0,
+              "p90": 4000.0,
+              "p95": 4000.0,
+              "p99": 4000.0
+            }
+          }
+        },
+        {
+          "labels": {
+            "model": "openai/gpt-oss-120b"
+          },
+          "stats": {
+            "avg": 4000.0,
+            "min": 4000.0,
+            "max": 4000.0,
+            "std": 0.0,
+            "percentiles": {
+              "p50": 4000.0,
+              "p90": 4000.0,
+              "p95": 4000.0,
+              "p99": 4000.0
+            }
+          }
+        }
+      ]
+    },
+    "active_prefill_throughput_per_user": {
+      "type": "distribution",
+      "unit": "tokens/sec/user",
+      "group": "active",
+      "higher_is_better": true,
+      "series": [
+        {
+          "labels": null,
+          "stats": {
+            "avg": 2000.0,
+            "min": 2000.0,
+            "max": 2000.0,
+            "std": 0.0,
+            "percentiles": {
+              "p50": 2000.0,
+              "p90": 2000.0,
+              "p95": 2000.0,
+              "p99": 2000.0
+            }
+          }
+        },
+        {
+          "labels": {
+            "model": "openai/gpt-oss-120b"
+          },
+          "stats": {
+            "avg": 2000.0,
+            "min": 2000.0,
+            "max": 2000.0,
+            "std": 0.0,
+            "percentiles": {
+              "p50": 2000.0,
+              "p90": 2000.0,
+              "p95": 2000.0,
+              "p99": 2000.0
+            }
+          }
+        }
+      ]
+    },
+    "active_total_throughput": {
+      "type": "distribution",
+      "unit": "tokens/sec",
+      "group": "active",
+      "higher_is_better": true,
+      "series": [
+        {
+          "labels": null,
+          "stats": {
+            "avg": 2875.0,
+            "min": 1000.0,
+            "max": 4000.0,
+            "std": 1452.3687548277815,
+            "percentiles": {
+              "p50": 4000.0,
+              "p90": 4000.0,
+              "p95": 4000.0,
+              "p99": 4000.0
+            }
+          }
+        },
+        {
+          "labels": {
+            "model": "openai/gpt-oss-120b"
+          },
+          "stats": {
+            "avg": 2875.0,
+            "min": 1000.0,
+            "max": 4000.0,
+            "std": 1452.3687548277815,
+            "percentiles": {
+              "p50": 4000.0,
+              "p90": 4000.0,
+              "p95": 4000.0,
+              "p99": 4000.0
+            }
+          }
+        }
+      ]
+    },
+    "benchmark_duration": {
+      "type": "scalar",
+      "unit": "sec",
+      "group": "none",
+      "higher_is_better": false,
+      "series": [
+        {
+          "labels": null,
+          "stats": {
+            "value": 0.064
+          }
+        },
+        {
+          "labels": {
+            "model": "openai/gpt-oss-120b"
+          },
+          "stats": {
+            "value": 0.064
+          }
+        }
+      ]
+    },
+    "completed_request_count": {
+      "type": "scalar",
+      "unit": "requests",
+      "group": "default",
+      "higher_is_better": false,
+      "series": [
+        {
+          "labels": null,
+          "stats": {
+            "value": 8.0
+          }
+        },
+        {
+          "labels": {
+            "model": "openai/gpt-oss-120b"
+          },
+          "stats": {
+            "value": 8.0
+          }
+        }
+      ]
+    },
+    "credit_to_start_latency": {
+      "type": "distribution",
+      "unit": "ms",
+      "group": "none",
+      "higher_is_better": false,
+      "series": [
+        {
+          "labels": null,
+          "stats": {
+            "count": 8,
+            "avg": 0.0,
+            "min": 0.0,
+            "max": 0.0,
+            "std": 0.0,
+            "sum": 0.0,
+            "percentiles": {
+              "p1": 0.0,
+              "p10": 0.0,
+              "p25": 0.0,
+              "p5": 0.0,
+              "p50": 0.0,
+              "p75": 0.0,
+              "p90": 0.0,
+              "p95": 0.0,
+              "p99": 0.0
+            }
+          }
+        },
+        {
+          "labels": {
+            "model": "openai/gpt-oss-120b"
+          },
+          "stats": {
+            "count": 8,
+            "avg": 0.0,
+            "min": 0.0,
+            "max": 0.0,
+            "std": 0.0,
+            "sum": 0.0,
+            "percentiles": {
+              "p1": 0.0,
+              "p10": 0.0,
+              "p25": 0.0,
+              "p5": 0.0,
+              "p50": 0.0,
+              "p75": 0.0,
+              "p90": 0.0,
+              "p95": 0.0,
+              "p99": 0.0
+            }
+          }
+        }
+      ]
+    },
+    "decode_duration": {
+      "type": "distribution",
+      "unit": "ms",
+      "group": "default",
+      "higher_is_better": false,
+      "series": [
+        {
+          "labels": null,
+          "stats": {
+            "count": 8,
+            "avg": 6.0,
+            "min": 6.0,
+            "max": 6.0,
+            "std": 0.0,
+            "sum": 48.0,
+            "percentiles": {
+              "p1": 6.0,
+              "p10": 6.0,
+              "p25": 6.0,
+              "p5": 6.0,
+              "p50": 6.0,
+              "p75": 6.0,
+              "p90": 6.0,
+              "p95": 6.0,
+              "p99": 6.0
+            }
+          }
+        },
+        {
+          "labels": {
+            "model": "openai/gpt-oss-120b"
+          },
+          "stats": {
+            "count": 8,
+            "avg": 6.0,
+            "min": 6.0,
+            "max": 6.0,
+            "std": 0.0,
+            "sum": 48.0,
+            "percentiles": {
+              "p1": 6.0,
+              "p10": 6.0,
+              "p25": 6.0,
+              "p5": 6.0,
+              "p50": 6.0,
+              "p75": 6.0,
+              "p90": 6.0,
+              "p95": 6.0,
+              "p99": 6.0
+            }
+          }
+        }
+      ]
+    },
+    "e2e_normalized_interactivity_p75": {
+      "type": "scalar",
+      "unit": "tokens/sec/user",
+      "group": "none",
+      "higher_is_better": true,
+      "series": [
+        {
+          "labels": null,
+          "stats": {
+            "value": 250.0
+          }
+        }
+      ]
+    },
+    "e2e_normalized_interactivity_p90": {
+      "type": "scalar",
+      "unit": "tokens/sec/user",
+      "group": "none",
+      "higher_is_better": true,
+      "series": [
+        {
+          "labels": null,
+          "stats": {
+            "value": 250.0
+          }
+        }
+      ]
+    },
+    "e2e_output_token_throughput": {
+      "type": "distribution",
+      "unit": "tokens/sec/user",
+      "group": "default",
+      "higher_is_better": true,
+      "series": [
+        {
+          "labels": null,
+          "stats": {
+            "count": 8,
+            "avg": 250.0,
+            "min": 250.0,
+            "max": 250.0,
+            "std": 0.0,
+            "sum": 2000.0,
+            "percentiles": {
+              "p1": 250.0,
+              "p10": 250.0,
+              "p25": 250.0,
+              "p5": 250.0,
+              "p50": 250.0,
+              "p75": 250.0,
+              "p90": 250.0,
+              "p95": 250.0,
+              "p99": 250.0
+            }
+          }
+        },
+        {
+          "labels": {
+            "model": "openai/gpt-oss-120b"
+          },
+          "stats": {
+            "count": 8,
+            "avg": 250.0,
+            "min": 250.0,
+            "max": 250.0,
+            "std": 0.0,
+            "sum": 2000.0,
+            "percentiles": {
+              "p1": 250.0,
+              "p10": 250.0,
+              "p25": 250.0,
+              "p5": 250.0,
+              "p50": 250.0,
+              "p75": 250.0,
+              "p90": 250.0,
+              "p95": 250.0,
+              "p99": 250.0
+            }
+          }
+        }
+      ]
+    },
+    "effective_concurrency": {
+      "type": "distribution",
+      "unit": "requests",
+      "group": "effective",
+      "higher_is_better": false,
+      "series": [
+        {
+          "labels": null,
+          "stats": {
+            "avg": 2.0,
+            "min": 2.0,
+            "max": 2.0,
+            "std": 0.0,
+            "percentiles": {
+              "p50": 2.0,
+              "p90": 2.0,
+              "p95": 2.0,
+              "p99": 2.0
+            }
+          }
+        },
+        {
+          "labels": {
+            "model": "openai/gpt-oss-120b"
+          },
+          "stats": {
+            "avg": 2.0,
+            "min": 2.0,
+            "max": 2.0,
+            "std": 0.0,
+            "percentiles": {
+              "p50": 2.0,
+              "p90": 2.0,
+              "p95": 2.0,
+              "p99": 2.0
+            }
+          }
+        }
+      ]
+    },
+    "effective_decode_concurrency": {
+      "type": "distribution",
+      "unit": "requests",
+      "group": "effective",
+      "higher_is_better": false,
+      "series": [
+        {
+          "labels": null,
+          "stats": {
+            "avg": 0.75,
+            "min": 0.0,
+            "max": 2.0,
+            "std": 0.9682458365518543,
+            "percentiles": {
+              "p50": 0.0,
+              "p90": 2.0,
+              "p95": 2.0,
+              "p99": 2.0
+            }
+          }
+        },
+        {
+          "labels": {
+            "model": "openai/gpt-oss-120b"
+          },
+          "stats": {
+            "avg": 0.75,
+            "min": 0.0,
+            "max": 2.0,
+            "std": 0.9682458365518543,
+            "percentiles": {
+              "p50": 0.0,
+              "p90": 2.0,
+              "p95": 2.0,
+              "p99": 2.0
+            }
+          }
+        }
+      ]
+    },
+    "effective_decode_throughput": {
+      "type": "distribution",
+      "unit": "tokens/sec",
+      "group": "effective",
+      "higher_is_better": true,
+      "series": [
+        {
+          "labels": null,
+          "stats": {
+            "avg": 375.0,
+            "min": 0.0,
+            "max": 1000.0,
+            "std": 484.1229182759272,
+            "percentiles": {
+              "p50": 0.0,
+              "p90": 1000.0,
+              "p95": 1000.0,
+              "p99": 1000.0
+            }
+          }
+        },
+        {
+          "labels": {
+            "model": "openai/gpt-oss-120b"
+          },
+          "stats": {
+            "avg": 375.0,
+            "min": 0.0,
+            "max": 1000.0,
+            "std": 484.1229182759272,
+            "percentiles": {
+              "p50": 0.0,
+              "p90": 1000.0,
+              "p95": 1000.0,
+              "p99": 1000.0
+            }
+          }
+        }
+      ]
+    },
+    "effective_decode_throughput_per_user": {
+      "type": "distribution",
+      "unit": "tokens/sec/user",
+      "group": "effective",
+      "higher_is_better": true,
+      "series": [
+        {
+          "labels": null,
+          "stats": {
+            "avg": 187.5,
+            "min": 0.0,
+            "max": 500.0,
+            "std": 242.0614591379636,
+            "percentiles": {
+              "p50": 0.0,
+              "p90": 500.0,
+              "p95": 500.0,
+              "p99": 500.0
+            }
+          }
+        },
+        {
+          "labels": {
+            "model": "openai/gpt-oss-120b"
+          },
+          "stats": {
+            "avg": 187.5,
+            "min": 0.0,
+            "max": 500.0,
+            "std": 242.0614591379636,
+            "percentiles": {
+              "p50": 0.0,
+              "p90": 500.0,
+              "p95": 500.0,
+              "p99": 500.0
+            }
+          }
+        }
+      ]
+    },
+    "effective_latency": {
+      "type": "distribution",
+      "unit": "ms",
+      "group": "effective",
+      "higher_is_better": false,
+      "series": [
+        {
+          "labels": null,
+          "stats": {
+            "count": 8,
+            "avg": 16.0,
+            "min": 16.0,
+            "max": 16.0,
+            "std": 0.0,
+            "sum": 128.0,
+            "percentiles": {
+              "p1": 16.0,
+              "p10": 16.0,
+              "p25": 16.0,
+              "p5": 16.0,
+              "p50": 16.0,
+              "p75": 16.0,
+              "p90": 16.0,
+              "p95": 16.0,
+              "p99": 16.0
+            }
+          }
+        },
+        {
+          "labels": {
+            "model": "openai/gpt-oss-120b"
+          },
+          "stats": {
+            "count": 8,
+            "avg": 16.0,
+            "min": 16.0,
+            "max": 16.0,
+            "std": 0.0,
+            "sum": 128.0,
+            "percentiles": {
+              "p1": 16.0,
+              "p10": 16.0,
+              "p25": 16.0,
+              "p5": 16.0,
+              "p50": 16.0,
+              "p75": 16.0,
+              "p90": 16.0,
+              "p95": 16.0,
+              "p99": 16.0
+            }
+          }
+        }
+      ]
+    },
+    "effective_prefill_concurrency": {
+      "type": "distribution",
+      "unit": "requests",
+      "group": "effective",
+      "higher_is_better": false,
+      "series": [
+        {
+          "labels": null,
+          "stats": {
+            "avg": 1.25,
+            "min": 0.0,
+            "max": 2.0,
+            "std": 0.9682458365518543,
+            "percentiles": {
+              "p50": 2.0,
+              "p90": 2.0,
+              "p95": 2.0,
+              "p99": 2.0
+            }
+          }
+        },
+        {
+          "labels": {
+            "model": "openai/gpt-oss-120b"
+          },
+          "stats": {
+            "avg": 1.25,
+            "min": 0.0,
+            "max": 2.0,
+            "std": 0.9682458365518543,
+            "percentiles": {
+              "p50": 2.0,
+              "p90": 2.0,
+              "p95": 2.0,
+              "p99": 2.0
+            }
+          }
+        }
+      ]
+    },
+    "effective_prefill_throughput": {
+      "type": "distribution",
+      "unit": "tokens/sec",
+      "group": "effective",
+      "higher_is_better": true,
+      "series": [
+        {
+          "labels": null,
+          "stats": {
+            "avg": 2500.0,
+            "min": 0.0,
+            "max": 4000.0,
+            "std": 1936.4916731037083,
+            "percentiles": {
+              "p50": 4000.0,
+              "p90": 4000.0,
+              "p95": 4000.0,
+              "p99": 4000.0
+            }
+          }
+        },
+        {
+          "labels": {
+            "model": "openai/gpt-oss-120b"
+          },
+          "stats": {
+            "avg": 2500.0,
+            "min": 0.0,
+            "max": 4000.0,
+            "std": 1936.4916731037083,
+            "percentiles": {
+              "p50": 4000.0,
+              "p90": 4000.0,
+              "p95": 4000.0,
+              "p99": 4000.0
+            }
+          }
+        }
+      ]
+    },
+    "effective_prefill_throughput_per_user": {
+      "type": "distribution",
+      "unit": "tokens/sec/user",
+      "group": "effective",
+      "higher_is_better": true,
+      "series": [
+        {
+          "labels": null,
+          "stats": {
+            "avg": 1250.0,
+            "min": 0.0,
+            "max": 2000.0,
+            "std": 968.2458365518542,
+            "percentiles": {
+              "p50": 2000.0,
+              "p90": 2000.0,
+              "p95": 2000.0,
+              "p99": 2000.0
+            }
+          }
+        },
+        {
+          "labels": {
+            "model": "openai/gpt-oss-120b"
+          },
+          "stats": {
+            "avg": 1250.0,
+            "min": 0.0,
+            "max": 2000.0,
+            "std": 968.2458365518542,
+            "percentiles": {
+              "p50": 2000.0,
+              "p90": 2000.0,
+              "p95": 2000.0,
+              "p99": 2000.0
+            }
+          }
+        }
+      ]
+    },
+    "effective_total_throughput": {
+      "type": "distribution",
+      "unit": "tokens/sec",
+      "group": "effective",
+      "higher_is_better": true,
+      "series": [
+        {
+          "labels": null,
+          "stats": {
+            "avg": 2875.0,
+            "min": 1000.0,
+            "max": 4000.0,
+            "std": 1452.3687548277815,
+            "percentiles": {
+              "p50": 4000.0,
+              "p90": 4000.0,
+              "p95": 4000.0,
+              "p99": 4000.0
+            }
+          }
+        },
+        {
+          "labels": {
+            "model": "openai/gpt-oss-120b"
+          },
+          "stats": {
+            "avg": 2875.0,
+            "min": 1000.0,
+            "max": 4000.0,
+            "std": 1452.3687548277815,
+            "percentiles": {
+              "p50": 4000.0,
+              "p90": 4000.0,
+              "p95": 4000.0,
+              "p99": 4000.0
+            }
+          }
+        }
+      ]
+    },
+    "full_decode_duration": {
+      "type": "distribution",
+      "unit": "ms",
+      "group": "default",
+      "higher_is_better": false,
+      "series": [
+        {
+          "labels": null,
+          "stats": {
+            "count": 8,
+            "avg": 6.0,
+            "min": 6.0,
+            "max": 6.0,
+            "std": 0.0,
+            "sum": 48.0,
+            "percentiles": {
+              "p1": 6.0,
+              "p10": 6.0,
+              "p25": 6.0,
+              "p5": 6.0,
+              "p50": 6.0,
+              "p75": 6.0,
+              "p90": 6.0,
+              "p95": 6.0,
+              "p99": 6.0
+            }
+          }
+        },
+        {
+          "labels": {
+            "model": "openai/gpt-oss-120b"
+          },
+          "stats": {
+            "count": 8,
+            "avg": 6.0,
+            "min": 6.0,
+            "max": 6.0,
+            "std": 0.0,
+            "sum": 48.0,
+            "percentiles": {
+              "p1": 6.0,
+              "p10": 6.0,
+              "p25": 6.0,
+              "p5": 6.0,
+              "p50": 6.0,
+              "p75": 6.0,
+              "p90": 6.0,
+              "p95": 6.0,
+              "p99": 6.0
+            }
+          }
+        }
+      ]
+    },
+    "full_response_inter_token_latency": {
+      "type": "distribution",
+      "unit": "ms",
+      "group": "default",
+      "higher_is_better": false,
+      "series": [
+        {
+          "labels": null,
+          "stats": {
+            "count": 8,
+            "avg": 2.0,
+            "min": 2.0,
+            "max": 2.0,
+            "std": 0.0,
+            "sum": 16.0,
+            "percentiles": {
+              "p1": 2.0,
+              "p10": 2.0,
+              "p25": 2.0,
+              "p5": 2.0,
+              "p50": 2.0,
+              "p75": 2.0,
+              "p90": 2.0,
+              "p95": 2.0,
+              "p99": 2.0
+            }
+          }
+        },
+        {
+          "labels": {
+            "model": "openai/gpt-oss-120b"
+          },
+          "stats": {
+            "count": 8,
+            "avg": 2.0,
+            "min": 2.0,
+            "max": 2.0,
+            "std": 0.0,
+            "sum": 16.0,
+            "percentiles": {
+              "p1": 2.0,
+              "p10": 2.0,
+              "p25": 2.0,
+              "p5": 2.0,
+              "p50": 2.0,
+              "p75": 2.0,
+              "p90": 2.0,
+              "p95": 2.0,
+              "p99": 2.0
+            }
+          }
+        }
+      ]
+    },
+    "full_response_output_token_throughput_per_user": {
+      "type": "distribution",
+      "unit": "tokens/sec/user",
+      "group": "default",
+      "higher_is_better": true,
+      "series": [
+        {
+          "labels": null,
+          "stats": {
+            "count": 8,
+            "avg": 500.0,
+            "min": 500.0,
+            "max": 500.0,
+            "std": 0.0,
+            "sum": 4000.0,
+            "percentiles": {
+              "p1": 500.0,
+              "p10": 500.0,
+              "p25": 500.0,
+              "p5": 500.0,
+              "p50": 500.0,
+              "p75": 500.0,
+              "p90": 500.0,
+              "p95": 500.0,
+              "p99": 500.0
+            }
+          }
+        },
+        {
+          "labels": {
+            "model": "openai/gpt-oss-120b"
+          },
+          "stats": {
+            "count": 8,
+            "avg": 500.0,
+            "min": 500.0,
+            "max": 500.0,
+            "std": 0.0,
+            "sum": 4000.0,
+            "percentiles": {
+              "p1": 500.0,
+              "p10": 500.0,
+              "p25": 500.0,
+              "p5": 500.0,
+              "p50": 500.0,
+              "p75": 500.0,
+              "p90": 500.0,
+              "p95": 500.0,
+              "p99": 500.0
+            }
+          }
+        }
+      ]
+    },
+    "input_sequence_length": {
+      "type": "distribution",
+      "unit": "tokens",
+      "group": "default",
+      "higher_is_better": true,
+      "series": [
+        {
+          "labels": null,
+          "stats": {
+            "count": 8,
+            "avg": 20.0,
+            "min": 20.0,
+            "max": 20.0,
+            "std": 0.0,
+            "sum": 160.0,
+            "percentiles": {
+              "p1": 20.0,
+              "p10": 20.0,
+              "p25": 20.0,
+              "p5": 20.0,
+              "p50": 20.0,
+              "p75": 20.0,
+              "p90": 20.0,
+              "p95": 20.0,
+              "p99": 20.0
+            }
+          }
+        },
+        {
+          "labels": {
+            "model": "openai/gpt-oss-120b"
+          },
+          "stats": {
+            "count": 8,
+            "avg": 20.0,
+            "min": 20.0,
+            "max": 20.0,
+            "std": 0.0,
+            "sum": 160.0,
+            "percentiles": {
+              "p1": 20.0,
+              "p10": 20.0,
+              "p25": 20.0,
+              "p5": 20.0,
+              "p50": 20.0,
+              "p75": 20.0,
+              "p90": 20.0,
+              "p95": 20.0,
+              "p99": 20.0
+            }
+          }
+        }
+      ]
+    },
+    "input_token_throughput": {
+      "type": "scalar",
+      "unit": "tokens/sec",
+      "group": "default",
+      "higher_is_better": true,
+      "series": [
+        {
+          "labels": null,
+          "stats": {
+            "value": 2500.0
+          }
+        },
+        {
+          "labels": {
+            "model": "openai/gpt-oss-120b"
+          },
+          "stats": {
+            "value": 2500.0
+          }
+        }
+      ]
+    },
+    "inter_chunk_latency": {
+      "type": "distribution",
+      "unit": "ms",
+      "group": "none",
+      "higher_is_better": false,
+      "series": [
+        {
+          "labels": null,
+          "stats": {
+            "count": 24,
+            "avg": 2.0,
+            "min": 2.0,
+            "max": 2.0,
+            "std": 0.0,
+            "sum": 48.0,
+            "percentiles": {
+              "p1": 2.0,
+              "p10": 2.0,
+              "p25": 2.0,
+              "p5": 2.0,
+              "p50": 2.0,
+              "p75": 2.0,
+              "p90": 2.0,
+              "p95": 2.0,
+              "p99": 2.0
+            }
+          }
+        },
+        {
+          "labels": {
+            "model": "openai/gpt-oss-120b"
+          },
+          "stats": {
+            "count": 24,
+            "avg": 2.0,
+            "min": 2.0,
+            "max": 2.0,
+            "std": 0.0,
+            "sum": 48.0,
+            "percentiles": {
+              "p1": 2.0,
+              "p10": 2.0,
+              "p25": 2.0,
+              "p5": 2.0,
+              "p50": 2.0,
+              "p75": 2.0,
+              "p90": 2.0,
+              "p95": 2.0,
+              "p99": 2.0
+            }
+          }
+        }
+      ]
+    },
+    "inter_token_latency": {
+      "type": "distribution",
+      "unit": "ms",
+      "group": "default",
+      "higher_is_better": false,
+      "series": [
+        {
+          "labels": null,
+          "stats": {
+            "count": 8,
+            "avg": 2.0,
+            "min": 2.0,
+            "max": 2.0,
+            "std": 0.0,
+            "sum": 16.0,
+            "percentiles": {
+              "p1": 2.0,
+              "p10": 2.0,
+              "p25": 2.0,
+              "p5": 2.0,
+              "p50": 2.0,
+              "p75": 2.0,
+              "p90": 2.0,
+              "p95": 2.0,
+              "p99": 2.0
+            }
+          }
+        },
+        {
+          "labels": {
+            "model": "openai/gpt-oss-120b"
+          },
+          "stats": {
+            "count": 8,
+            "avg": 2.0,
+            "min": 2.0,
+            "max": 2.0,
+            "std": 0.0,
+            "sum": 16.0,
+            "percentiles": {
+              "p1": 2.0,
+              "p10": 2.0,
+              "p25": 2.0,
+              "p5": 2.0,
+              "p50": 2.0,
+              "p75": 2.0,
+              "p90": 2.0,
+              "p95": 2.0,
+              "p99": 2.0
+            }
+          }
+        }
+      ]
+    },
+    "max_response_timestamp": {
+      "type": "scalar",
+      "unit": "ns",
+      "group": "none",
+      "higher_is_better": false,
+      "series": [
+        {
+          "labels": null,
+          "stats": {
+            "value": 64000000.0
+          }
+        },
+        {
+          "labels": {
+            "model": "openai/gpt-oss-120b"
+          },
+          "stats": {
+            "value": 64000000.0
+          }
+        }
+      ]
+    },
+    "min_request_timestamp": {
+      "type": "scalar",
+      "unit": "ns",
+      "group": "none",
+      "higher_is_better": false,
+      "series": [
+        {
+          "labels": null,
+          "stats": {
+            "value": 0.0
+          }
+        },
+        {
+          "labels": {
+            "model": "openai/gpt-oss-120b"
+          },
+          "stats": {
+            "value": 0.0
+          }
+        }
+      ]
+    },
+    "osl_mismatch_count": {
+      "type": "counter",
+      "unit": "requests",
+      "group": "none",
+      "higher_is_better": false,
+      "series": [
+        {
+          "labels": null,
+          "stats": {
+            "total": 0.0
+          }
+        },
+        {
+          "labels": {
+            "model": "openai/gpt-oss-120b"
+          },
+          "stats": {
+            "total": 0.0
+          }
+        }
+      ]
+    },
+    "osl_mismatch_diff_pct": {
+      "type": "distribution",
+      "unit": "%",
+      "group": "none",
+      "higher_is_better": false,
+      "series": [
+        {
+          "labels": null,
+          "stats": {
+            "count": 8,
+            "avg": 0.0,
+            "min": 0.0,
+            "max": 0.0,
+            "std": 0.0,
+            "sum": 0.0,
+            "percentiles": {
+              "p1": 0.0,
+              "p10": 0.0,
+              "p25": 0.0,
+              "p5": 0.0,
+              "p50": 0.0,
+              "p75": 0.0,
+              "p90": 0.0,
+              "p95": 0.0,
+              "p99": 0.0
+            }
+          }
+        },
+        {
+          "labels": {
+            "model": "openai/gpt-oss-120b"
+          },
+          "stats": {
+            "count": 8,
+            "avg": 0.0,
+            "min": 0.0,
+            "max": 0.0,
+            "std": 0.0,
+            "sum": 0.0,
+            "percentiles": {
+              "p1": 0.0,
+              "p10": 0.0,
+              "p25": 0.0,
+              "p5": 0.0,
+              "p50": 0.0,
+              "p75": 0.0,
+              "p90": 0.0,
+              "p95": 0.0,
+              "p99": 0.0
+            }
+          }
+        }
+      ]
+    },
+    "output_sequence_length": {
+      "type": "distribution",
+      "unit": "tokens",
+      "group": "default",
+      "higher_is_better": true,
+      "series": [
+        {
+          "labels": null,
+          "stats": {
+            "count": 8,
+            "avg": 4.0,
+            "min": 4.0,
+            "max": 4.0,
+            "std": 0.0,
+            "sum": 32.0,
+            "percentiles": {
+              "p1": 4.0,
+              "p10": 4.0,
+              "p25": 4.0,
+              "p5": 4.0,
+              "p50": 4.0,
+              "p75": 4.0,
+              "p90": 4.0,
+              "p95": 4.0,
+              "p99": 4.0
+            }
+          }
+        },
+        {
+          "labels": {
+            "model": "openai/gpt-oss-120b"
+          },
+          "stats": {
+            "count": 8,
+            "avg": 4.0,
+            "min": 4.0,
+            "max": 4.0,
+            "std": 0.0,
+            "sum": 32.0,
+            "percentiles": {
+              "p1": 4.0,
+              "p10": 4.0,
+              "p25": 4.0,
+              "p5": 4.0,
+              "p50": 4.0,
+              "p75": 4.0,
+              "p90": 4.0,
+              "p95": 4.0,
+              "p99": 4.0
+            }
+          }
+        }
+      ]
+    },
+    "output_token_count": {
+      "type": "distribution",
+      "unit": "tokens",
+      "group": "none",
+      "higher_is_better": true,
+      "series": [
+        {
+          "labels": null,
+          "stats": {
+            "count": 8,
+            "avg": 4.0,
+            "min": 4.0,
+            "max": 4.0,
+            "std": 0.0,
+            "sum": 32.0,
+            "percentiles": {
+              "p1": 4.0,
+              "p10": 4.0,
+              "p25": 4.0,
+              "p5": 4.0,
+              "p50": 4.0,
+              "p75": 4.0,
+              "p90": 4.0,
+              "p95": 4.0,
+              "p99": 4.0
+            }
+          }
+        },
+        {
+          "labels": {
+            "model": "openai/gpt-oss-120b"
+          },
+          "stats": {
+            "count": 8,
+            "avg": 4.0,
+            "min": 4.0,
+            "max": 4.0,
+            "std": 0.0,
+            "sum": 32.0,
+            "percentiles": {
+              "p1": 4.0,
+              "p10": 4.0,
+              "p25": 4.0,
+              "p5": 4.0,
+              "p50": 4.0,
+              "p75": 4.0,
+              "p90": 4.0,
+              "p95": 4.0,
+              "p99": 4.0
+            }
+          }
+        }
+      ]
+    },
+    "output_token_throughput": {
+      "type": "scalar",
+      "unit": "tokens/sec",
+      "group": "default",
+      "higher_is_better": true,
+      "series": [
+        {
+          "labels": null,
+          "stats": {
+            "value": 500.0
+          }
+        },
+        {
+          "labels": {
+            "model": "openai/gpt-oss-120b"
+          },
+          "stats": {
+            "value": 500.0
+          }
+        }
+      ]
+    },
+    "output_token_throughput_per_user": {
+      "type": "distribution",
+      "unit": "tokens/sec/user",
+      "group": "default",
+      "higher_is_better": true,
+      "series": [
+        {
+          "labels": null,
+          "stats": {
+            "count": 8,
+            "avg": 500.0,
+            "min": 500.0,
+            "max": 500.0,
+            "std": 0.0,
+            "sum": 4000.0,
+            "percentiles": {
+              "p1": 500.0,
+              "p10": 500.0,
+              "p25": 500.0,
+              "p5": 500.0,
+              "p50": 500.0,
+              "p75": 500.0,
+              "p90": 500.0,
+              "p95": 500.0,
+              "p99": 500.0
+            }
+          }
+        },
+        {
+          "labels": {
+            "model": "openai/gpt-oss-120b"
+          },
+          "stats": {
+            "count": 8,
+            "avg": 500.0,
+            "min": 500.0,
+            "max": 500.0,
+            "std": 0.0,
+            "sum": 4000.0,
+            "percentiles": {
+              "p1": 500.0,
+              "p10": 500.0,
+              "p25": 500.0,
+              "p5": 500.0,
+              "p50": 500.0,
+              "p75": 500.0,
+              "p90": 500.0,
+              "p95": 500.0,
+              "p99": 500.0
+            }
+          }
+        }
+      ]
+    },
+    "prefill_throughput_per_user": {
+      "type": "distribution",
+      "unit": "tokens/sec/user",
+      "group": "none",
+      "higher_is_better": true,
+      "series": [
+        {
+          "labels": null,
+          "stats": {
+            "count": 8,
+            "avg": 2000.0,
+            "min": 2000.0,
+            "max": 2000.0,
+            "std": 0.0,
+            "sum": 16000.0,
+            "percentiles": {
+              "p1": 2000.0,
+              "p10": 2000.0,
+              "p25": 2000.0,
+              "p5": 2000.0,
+              "p50": 2000.0,
+              "p75": 2000.0,
+              "p90": 2000.0,
+              "p95": 2000.0,
+              "p99": 2000.0
+            }
+          }
+        },
+        {
+          "labels": {
+            "model": "openai/gpt-oss-120b"
+          },
+          "stats": {
+            "count": 8,
+            "avg": 2000.0,
+            "min": 2000.0,
+            "max": 2000.0,
+            "std": 0.0,
+            "sum": 16000.0,
+            "percentiles": {
+              "p1": 2000.0,
+              "p10": 2000.0,
+              "p25": 2000.0,
+              "p5": 2000.0,
+              "p50": 2000.0,
+              "p75": 2000.0,
+              "p90": 2000.0,
+              "p95": 2000.0,
+              "p99": 2000.0
+            }
+          }
+        }
+      ]
+    },
+    "request_count": {
+      "type": "counter",
+      "unit": "requests",
+      "group": "default",
+      "higher_is_better": true,
+      "series": [
+        {
+          "labels": null,
+          "stats": {
+            "total": 8.0,
+            "rate": 125.0
+          }
+        },
+        {
+          "labels": {
+            "model": "openai/gpt-oss-120b"
+          },
+          "stats": {
+            "total": 8.0,
+            "rate": 125.0
+          }
+        }
+      ]
+    },
+    "request_error_rate": {
+      "type": "scalar",
+      "unit": "%",
+      "group": "default",
+      "higher_is_better": false,
+      "series": [
+        {
+          "labels": null,
+          "stats": {
+            "value": 0.0
+          }
+        },
+        {
+          "labels": {
+            "model": "openai/gpt-oss-120b"
+          },
+          "stats": {
+            "value": 0.0
+          }
+        }
+      ]
+    },
+    "request_latency": {
+      "type": "distribution",
+      "unit": "ms",
+      "group": "default",
+      "higher_is_better": false,
+      "series": [
+        {
+          "labels": null,
+          "stats": {
+            "count": 8,
+            "avg": 16.0,
+            "min": 16.0,
+            "max": 16.0,
+            "std": 0.0,
+            "sum": 128.0,
+            "percentiles": {
+              "p1": 16.0,
+              "p10": 16.0,
+              "p25": 16.0,
+              "p5": 16.0,
+              "p50": 16.0,
+              "p75": 16.0,
+              "p90": 16.0,
+              "p95": 16.0,
+              "p99": 16.0
+            }
+          }
+        },
+        {
+          "labels": {
+            "model": "openai/gpt-oss-120b"
+          },
+          "stats": {
+            "count": 8,
+            "avg": 16.0,
+            "min": 16.0,
+            "max": 16.0,
+            "std": 0.0,
+            "sum": 128.0,
+            "percentiles": {
+              "p1": 16.0,
+              "p10": 16.0,
+              "p25": 16.0,
+              "p5": 16.0,
+              "p50": 16.0,
+              "p75": 16.0,
+              "p90": 16.0,
+              "p95": 16.0,
+              "p99": 16.0
+            }
+          }
+        }
+      ]
+    },
+    "request_throughput": {
+      "type": "scalar",
+      "unit": "requests/sec",
+      "group": "default",
+      "higher_is_better": true,
+      "series": [
+        {
+          "labels": null,
+          "stats": {
+            "value": 125.0
+          }
+        },
+        {
+          "labels": {
+            "model": "openai/gpt-oss-120b"
+          },
+          "stats": {
+            "value": 125.0
+          }
+        }
+      ]
+    },
+    "requested_osl": {
+      "type": "distribution",
+      "unit": "tokens",
+      "group": "none",
+      "higher_is_better": false,
+      "series": [
+        {
+          "labels": null,
+          "stats": {
+            "count": 8,
+            "avg": 4.0,
+            "min": 4.0,
+            "max": 4.0,
+            "std": 0.0,
+            "sum": 32.0,
+            "percentiles": {
+              "p1": 4.0,
+              "p10": 4.0,
+              "p25": 4.0,
+              "p5": 4.0,
+              "p50": 4.0,
+              "p75": 4.0,
+              "p90": 4.0,
+              "p95": 4.0,
+              "p99": 4.0
+            }
+          }
+        },
+        {
+          "labels": {
+            "model": "openai/gpt-oss-120b"
+          },
+          "stats": {
+            "count": 8,
+            "avg": 4.0,
+            "min": 4.0,
+            "max": 4.0,
+            "std": 0.0,
+            "sum": 32.0,
+            "percentiles": {
+              "p1": 4.0,
+              "p10": 4.0,
+              "p25": 4.0,
+              "p5": 4.0,
+              "p50": 4.0,
+              "p75": 4.0,
+              "p90": 4.0,
+              "p95": 4.0,
+              "p99": 4.0
+            }
+          }
+        }
+      ]
+    },
+    "time_to_first_output_token": {
+      "type": "distribution",
+      "unit": "ms",
+      "group": "default",
+      "higher_is_better": false,
+      "series": [
+        {
+          "labels": null,
+          "stats": {
+            "count": 8,
+            "avg": 10.0,
+            "min": 10.0,
+            "max": 10.0,
+            "std": 0.0,
+            "sum": 80.0,
+            "percentiles": {
+              "p1": 10.0,
+              "p10": 10.0,
+              "p25": 10.0,
+              "p5": 10.0,
+              "p50": 10.0,
+              "p75": 10.0,
+              "p90": 10.0,
+              "p95": 10.0,
+              "p99": 10.0
+            }
+          }
+        },
+        {
+          "labels": {
+            "model": "openai/gpt-oss-120b"
+          },
+          "stats": {
+            "count": 8,
+            "avg": 10.0,
+            "min": 10.0,
+            "max": 10.0,
+            "std": 0.0,
+            "sum": 80.0,
+            "percentiles": {
+              "p1": 10.0,
+              "p10": 10.0,
+              "p25": 10.0,
+              "p5": 10.0,
+              "p50": 10.0,
+              "p75": 10.0,
+              "p90": 10.0,
+              "p95": 10.0,
+              "p99": 10.0
+            }
+          }
+        }
+      ]
+    },
+    "time_to_first_token": {
+      "type": "distribution",
+      "unit": "ms",
+      "group": "default",
+      "higher_is_better": false,
+      "series": [
+        {
+          "labels": null,
+          "stats": {
+            "count": 8,
+            "avg": 10.0,
+            "min": 10.0,
+            "max": 10.0,
+            "std": 0.0,
+            "sum": 80.0,
+            "percentiles": {
+              "p1": 10.0,
+              "p10": 10.0,
+              "p25": 10.0,
+              "p5": 10.0,
+              "p50": 10.0,
+              "p75": 10.0,
+              "p90": 10.0,
+              "p95": 10.0,
+              "p99": 10.0
+            }
+          }
+        },
+        {
+          "labels": {
+            "model": "openai/gpt-oss-120b"
+          },
+          "stats": {
+            "count": 8,
+            "avg": 10.0,
+            "min": 10.0,
+            "max": 10.0,
+            "std": 0.0,
+            "sum": 80.0,
+            "percentiles": {
+              "p1": 10.0,
+              "p10": 10.0,
+              "p25": 10.0,
+              "p5": 10.0,
+              "p50": 10.0,
+              "p75": 10.0,
+              "p90": 10.0,
+              "p95": 10.0,
+              "p99": 10.0
+            }
+          }
+        }
+      ]
+    },
+    "time_to_second_token": {
+      "type": "distribution",
+      "unit": "ms",
+      "group": "default",
+      "higher_is_better": false,
+      "series": [
+        {
+          "labels": null,
+          "stats": {
+            "count": 8,
+            "avg": 2.0,
+            "min": 2.0,
+            "max": 2.0,
+            "std": 0.0,
+            "sum": 16.0,
+            "percentiles": {
+              "p1": 2.0,
+              "p10": 2.0,
+              "p25": 2.0,
+              "p5": 2.0,
+              "p50": 2.0,
+              "p75": 2.0,
+              "p90": 2.0,
+              "p95": 2.0,
+              "p99": 2.0
+            }
+          }
+        },
+        {
+          "labels": {
+            "model": "openai/gpt-oss-120b"
+          },
+          "stats": {
+            "count": 8,
+            "avg": 2.0,
+            "min": 2.0,
+            "max": 2.0,
+            "std": 0.0,
+            "sum": 16.0,
+            "percentiles": {
+              "p1": 2.0,
+              "p10": 2.0,
+              "p25": 2.0,
+              "p5": 2.0,
+              "p50": 2.0,
+              "p75": 2.0,
+              "p90": 2.0,
+              "p95": 2.0,
+              "p99": 2.0
+            }
+          }
+        }
+      ]
+    },
+    "tokens_in_flight": {
+      "type": "distribution",
+      "unit": "tokens",
+      "group": "effective",
+      "higher_is_better": false,
+      "series": [
+        {
+          "labels": null,
+          "stats": {
+            "avg": 41.5,
+            "min": 40.0,
+            "max": 48.0,
+            "std": 2.1794494717703383,
+            "percentiles": {
+              "p50": 40.0,
+              "p90": 46.0,
+              "p95": 46.0,
+              "p99": 46.0
+            }
+          }
+        },
+        {
+          "labels": {
+            "model": "openai/gpt-oss-120b"
+          },
+          "stats": {
+            "avg": 41.5,
+            "min": 40.0,
+            "max": 48.0,
+            "std": 2.1794494717703383,
+            "percentiles": {
+              "p50": 40.0,
+              "p90": 46.0,
+              "p95": 46.0,
+              "p99": 46.0
+            }
+          }
+        }
+      ]
+    },
+    "total_isl": {
+      "type": "scalar",
+      "unit": "tokens",
+      "group": "none",
+      "higher_is_better": true,
+      "series": [
+        {
+          "labels": null,
+          "stats": {
+            "value": 160.0
+          }
+        },
+        {
+          "labels": {
+            "model": "openai/gpt-oss-120b"
+          },
+          "stats": {
+            "value": 160.0
+          }
+        }
+      ]
+    },
+    "total_osl": {
+      "type": "scalar",
+      "unit": "tokens",
+      "group": "none",
+      "higher_is_better": true,
+      "series": [
+        {
+          "labels": null,
+          "stats": {
+            "value": 32.0
+          }
+        },
+        {
+          "labels": {
+            "model": "openai/gpt-oss-120b"
+          },
+          "stats": {
+            "value": 32.0
+          }
+        }
+      ]
+    },
+    "total_output_tokens": {
+      "type": "scalar",
+      "unit": "tokens",
+      "group": "none",
+      "higher_is_better": true,
+      "series": [
+        {
+          "labels": null,
+          "stats": {
+            "value": 32.0
+          }
+        },
+        {
+          "labels": {
+            "model": "openai/gpt-oss-120b"
+          },
+          "stats": {
+            "value": 32.0
+          }
+        }
+      ]
+    },
+    "total_token_throughput": {
+      "type": "scalar",
+      "unit": "tokens/sec",
+      "group": "none",
+      "higher_is_better": true,
+      "series": [
+        {
+          "labels": null,
+          "stats": {
+            "value": 3000.0
+          }
+        },
+        {
+          "labels": {
+            "model": "openai/gpt-oss-120b"
+          },
+          "stats": {
+            "value": 3000.0
+          }
+        }
+      ]
+    },
+    "total_usage_completion_tokens": {
+      "type": "scalar",
+      "unit": "tokens",
+      "group": "usage",
+      "higher_is_better": true,
+      "series": [
+        {
+          "labels": null,
+          "stats": {
+            "value": 32.0
+          }
+        },
+        {
+          "labels": {
+            "model": "openai/gpt-oss-120b"
+          },
+          "stats": {
+            "value": 32.0
+          }
+        }
+      ]
+    },
+    "total_usage_prompt_tokens": {
+      "type": "scalar",
+      "unit": "tokens",
+      "group": "usage",
+      "higher_is_better": true,
+      "series": [
+        {
+          "labels": null,
+          "stats": {
+            "value": 160.0
+          }
+        },
+        {
+          "labels": {
+            "model": "openai/gpt-oss-120b"
+          },
+          "stats": {
+            "value": 160.0
+          }
+        }
+      ]
+    },
+    "total_usage_total_tokens": {
+      "type": "scalar",
+      "unit": "tokens",
+      "group": "usage",
+      "higher_is_better": true,
+      "series": [
+        {
+          "labels": null,
+          "stats": {
+            "value": 192.0
+          }
+        },
+        {
+          "labels": {
+            "model": "openai/gpt-oss-120b"
+          },
+          "stats": {
+            "value": 192.0
+          }
+        }
+      ]
+    },
+    "usage_completion_tokens": {
+      "type": "distribution",
+      "unit": "tokens",
+      "group": "usage",
+      "higher_is_better": true,
+      "series": [
+        {
+          "labels": null,
+          "stats": {
+            "count": 8,
+            "avg": 4.0,
+            "min": 4.0,
+            "max": 4.0,
+            "std": 0.0,
+            "sum": 32.0,
+            "percentiles": {
+              "p1": 4.0,
+              "p10": 4.0,
+              "p25": 4.0,
+              "p5": 4.0,
+              "p50": 4.0,
+              "p75": 4.0,
+              "p90": 4.0,
+              "p95": 4.0,
+              "p99": 4.0
+            }
+          }
+        },
+        {
+          "labels": {
+            "model": "openai/gpt-oss-120b"
+          },
+          "stats": {
+            "count": 8,
+            "avg": 4.0,
+            "min": 4.0,
+            "max": 4.0,
+            "std": 0.0,
+            "sum": 32.0,
+            "percentiles": {
+              "p1": 4.0,
+              "p10": 4.0,
+              "p25": 4.0,
+              "p5": 4.0,
+              "p50": 4.0,
+              "p75": 4.0,
+              "p90": 4.0,
+              "p95": 4.0,
+              "p99": 4.0
+            }
+          }
+        }
+      ]
+    },
+    "usage_completion_tokens_diff_pct": {
+      "type": "distribution",
+      "unit": "%",
+      "group": "none",
+      "higher_is_better": false,
+      "series": [
+        {
+          "labels": null,
+          "stats": {
+            "count": 8,
+            "avg": 0.0,
+            "min": 0.0,
+            "max": 0.0,
+            "std": 0.0,
+            "sum": 0.0,
+            "percentiles": {
+              "p1": 0.0,
+              "p10": 0.0,
+              "p25": 0.0,
+              "p5": 0.0,
+              "p50": 0.0,
+              "p75": 0.0,
+              "p90": 0.0,
+              "p95": 0.0,
+              "p99": 0.0
+            }
+          }
+        },
+        {
+          "labels": {
+            "model": "openai/gpt-oss-120b"
+          },
+          "stats": {
+            "count": 8,
+            "avg": 0.0,
+            "min": 0.0,
+            "max": 0.0,
+            "std": 0.0,
+            "sum": 0.0,
+            "percentiles": {
+              "p1": 0.0,
+              "p10": 0.0,
+              "p25": 0.0,
+              "p5": 0.0,
+              "p50": 0.0,
+              "p75": 0.0,
+              "p90": 0.0,
+              "p95": 0.0,
+              "p99": 0.0
+            }
+          }
+        }
+      ]
+    },
+    "usage_discrepancy_count": {
+      "type": "counter",
+      "unit": "requests",
+      "group": "none",
+      "higher_is_better": false,
+      "series": [
+        {
+          "labels": null,
+          "stats": {
+            "total": 0.0
+          }
+        },
+        {
+          "labels": {
+            "model": "openai/gpt-oss-120b"
+          },
+          "stats": {
+            "total": 0.0
+          }
+        }
+      ]
+    },
+    "usage_prompt_tokens": {
+      "type": "distribution",
+      "unit": "tokens",
+      "group": "usage",
+      "higher_is_better": true,
+      "series": [
+        {
+          "labels": null,
+          "stats": {
+            "count": 8,
+            "avg": 20.0,
+            "min": 20.0,
+            "max": 20.0,
+            "std": 0.0,
+            "sum": 160.0,
+            "percentiles": {
+              "p1": 20.0,
+              "p10": 20.0,
+              "p25": 20.0,
+              "p5": 20.0,
+              "p50": 20.0,
+              "p75": 20.0,
+              "p90": 20.0,
+              "p95": 20.0,
+              "p99": 20.0
+            }
+          }
+        },
+        {
+          "labels": {
+            "model": "openai/gpt-oss-120b"
+          },
+          "stats": {
+            "count": 8,
+            "avg": 20.0,
+            "min": 20.0,
+            "max": 20.0,
+            "std": 0.0,
+            "sum": 160.0,
+            "percentiles": {
+              "p1": 20.0,
+              "p10": 20.0,
+              "p25": 20.0,
+              "p5": 20.0,
+              "p50": 20.0,
+              "p75": 20.0,
+              "p90": 20.0,
+              "p95": 20.0,
+              "p99": 20.0
+            }
+          }
+        }
+      ]
+    },
+    "usage_prompt_tokens_diff_pct": {
+      "type": "distribution",
+      "unit": "%",
+      "group": "none",
+      "higher_is_better": false,
+      "series": [
+        {
+          "labels": null,
+          "stats": {
+            "count": 8,
+            "avg": 0.0,
+            "min": 0.0,
+            "max": 0.0,
+            "std": 0.0,
+            "sum": 0.0,
+            "percentiles": {
+              "p1": 0.0,
+              "p10": 0.0,
+              "p25": 0.0,
+              "p5": 0.0,
+              "p50": 0.0,
+              "p75": 0.0,
+              "p90": 0.0,
+              "p95": 0.0,
+              "p99": 0.0
+            }
+          }
+        },
+        {
+          "labels": {
+            "model": "openai/gpt-oss-120b"
+          },
+          "stats": {
+            "count": 8,
+            "avg": 0.0,
+            "min": 0.0,
+            "max": 0.0,
+            "std": 0.0,
+            "sum": 0.0,
+            "percentiles": {
+              "p1": 0.0,
+              "p10": 0.0,
+              "p25": 0.0,
+              "p5": 0.0,
+              "p50": 0.0,
+              "p75": 0.0,
+              "p90": 0.0,
+              "p95": 0.0,
+              "p99": 0.0
+            }
+          }
+        }
+      ]
+    },
+    "usage_total_tokens": {
+      "type": "distribution",
+      "unit": "tokens",
+      "group": "usage",
+      "higher_is_better": true,
+      "series": [
+        {
+          "labels": null,
+          "stats": {
+            "count": 8,
+            "avg": 24.0,
+            "min": 24.0,
+            "max": 24.0,
+            "std": 0.0,
+            "sum": 192.0,
+            "percentiles": {
+              "p1": 24.0,
+              "p10": 24.0,
+              "p25": 24.0,
+              "p5": 24.0,
+              "p50": 24.0,
+              "p75": 24.0,
+              "p90": 24.0,
+              "p95": 24.0,
+              "p99": 24.0
+            }
+          }
+        },
+        {
+          "labels": {
+            "model": "openai/gpt-oss-120b"
+          },
+          "stats": {
+            "count": 8,
+            "avg": 24.0,
+            "min": 24.0,
+            "max": 24.0,
+            "std": 0.0,
+            "sum": 192.0,
+            "percentiles": {
+              "p1": 24.0,
+              "p10": 24.0,
+              "p25": 24.0,
+              "p5": 24.0,
+              "p50": 24.0,
+              "p75": 24.0,
+              "p90": 24.0,
+              "p95": 24.0,
+              "p99": 24.0
+            }
+          }
+        }
+      ]
+    }
+  },
+  "diagnostics": [
+    {
+      "metric": "total_draft_tokens",
+      "reason": "dependency_absent"
+    },
+    {
+      "metric": "total_spec_decode_steps",
+      "reason": "dependency_absent"
+    },
+    {
+      "metric": "total_accepted_draft_tokens",
+      "reason": "dependency_absent"
+    },
+    {
+      "metric": "spec_decode_overall_draft_acceptance_rate",
+      "reason": "dependency_absent"
+    },
+    {
+      "metric": "spec_decode_token_weighted_acceptance_length",
+      "reason": "dependency_absent"
+    },
+    {
+      "metric": "total_num_images",
+      "reason": "dependency_absent"
+    },
+    {
+      "metric": "total_usage_prompt_audio_seconds",
+      "reason": "dependency_absent"
+    },
+    {
+      "metric": "total_usage_tool_use_prompt_tokens",
+      "reason": "dependency_absent"
+    },
+    {
+      "metric": "total_usage_prompt_cache_miss_tokens",
+      "reason": "dependency_absent"
+    },
+    {
+      "metric": "total_usage_prompt_cache_write_tokens",
+      "reason": "dependency_absent"
+    },
+    {
+      "metric": "total_usage_prompt_cache_read_tokens",
+      "reason": "dependency_absent"
+    },
+    {
+      "metric": "total_usage_rejected_prediction_tokens",
+      "reason": "dependency_absent"
+    },
+    {
+      "metric": "total_usage_accepted_prediction_tokens",
+      "reason": "dependency_absent"
+    },
+    {
+      "metric": "total_usage_completion_audio_tokens",
+      "reason": "dependency_absent"
+    },
+    {
+      "metric": "total_usage_prompt_audio_tokens",
+      "reason": "dependency_absent"
+    },
+    {
+      "metric": "total_usage_reasoning_tokens",
+      "reason": "dependency_absent"
+    },
+    {
+      "metric": "overall_usage_prompt_cache_read_pct",
+      "reason": "dependency_absent"
+    },
+    {
+      "metric": "total_reasoning_tokens",
+      "reason": "dependency_absent"
+    },
+    {
+      "metric": "overall_thinking_efficiency",
+      "reason": "dependency_absent"
+    },
+    {
+      "metric": "total_error_isl",
+      "reason": "dependency_absent"
+    },
+    {
+      "metric": "image_samples_per_second",
+      "reason": "dependency_absent"
+    }
+  ]
+}

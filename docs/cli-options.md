@@ -735,7 +735,7 @@ Dataset-specific filter in key=value form. Repeat for multiple filters. Only sup
 
 #### `--custom-dataset-type` `<str>`
 
-Format specification for custom dataset provided via `--input-file`. Determines parsing logic and expected file structure. Options: `single_turn` (JSONL with single exchanges), `multi_turn` (JSONL with conversation history), `tracelab` (TraceLab agentic-coding corpus, JSONL or gzipped JSONL), `mooncake_trace`/`bailian_trace`/`baseten_trace` (timestamped trace files), `random_pool` (directory of reusable prompts; when using `random_pool`, `--conversation-num` defaults to 100 if not specified; batch sizes > 1 sample each modality independently from a flat pool and do not preserve per-entry associations - use `single_turn` if paired modalities must stay together). Requires `--input-file`. Mutually exclusive with `--public-dataset`.
+Format specification for custom dataset provided via `--input-file`. Determines parsing logic and expected file structure. Options: `single_turn` (JSONL with single exchanges), `multi_turn` (JSONL with conversation history), `tracelab` (TraceLab agentic-coding corpus, JSONL or gzipped JSONL), `mooncake_trace`/`bailian_trace`/`baseten_trace` (timestamped trace files), `random_pool` (reusable input pool; `--num-dataset-entries` sizes generated conversations without trimming source rows; batch sizes > 1 sample each modality independently from a flat pool and do not preserve per-entry associations - use `single_turn` if paired modalities must stay together). Requires `--input-file`. Mutually exclusive with `--public-dataset`.
 <br/>_Choices: [`burst_gpt_trace`, `bailian_trace`, `baseten_trace`, `mooncake_trace`, `h_cua_perf`, `raw_payload`, `inputs_json`, `dag_jsonl`, `sagemaker_data_capture`, `multi_turn`, `random_pool`, `single_turn`, `speed_bench_qualitative`, `speed_bench_throughput_1k`, `speed_bench_throughput_2k`, `speed_bench_throughput_8k`, `speed_bench_throughput_16k`, `speed_bench_throughput_32k`, `speed_bench_throughput_100k`, `tracelab`, `weka_trace`]_
 
 #### `--ignore-trace-delays`
@@ -812,11 +812,11 @@ Specify service level objectives (SLOs) for goodput as space-separated 'KEY:VALU
 
 #### `--conversation-num`, `--num-conversations`, `--num-sessions` `<str>`
 
-The total number of unique conversations to generate. Each conversation represents a single request session between client and server. Supported on synthetic mode and the custom random_pool dataset. The number of conversations will be used to determine the number of entries in both the custom random_pool and synthetic datasets and will be reused until benchmarking is complete. Pass a comma-separated list (e.g. `--num-conversations 50,100,200`) to sweep over session-bounded run lengths; the converter promotes the list to a sweep on phases.profiling.sessions before AIPerfConfig validation. The synthetic dataset pool is sized to max(list) so every variation has its full unique-session set.
+Conversations to issue outside fixed-schedule replay, including from ordinary files; comma-separated values create a sweep. See https://github.com/ai-dynamo/aiperf/blob/main/docs/tutorials/custom-dataset.md#dataset-size-and-reuse for dataset sizing and count precedence.
 
 #### `--num-dataset-entries`, `--num-prompts` `<int>`
 
-Total number of unique entries to generate for the dataset. Each entry represents one user message that can be used as a turn in conversations. Entries are reused across conversations and turns according to `--dataset-sampling-strategy`. Higher values provide more diversity.
+Size of synthetic datasets and generated random_pool conversations; ordinary file rows are not capped (except file-backed Weka and TraceLab traces). See https://github.com/ai-dynamo/aiperf/blob/main/docs/tutorials/custom-dataset.md#dataset-size-and-reuse for sizing defaults and count precedence.
 <br/>_Constraints: ≥ 1_
 <br/>_Default: `100`_
 
@@ -1361,6 +1361,18 @@ AGENTIC_REPLAY only: lower bound (inclusive) on the random start position within
 AGENTIC_REPLAY only: upper bound (inclusive) on the random start position within each trajectory, expressed as a fraction of the trace's total turn count. The effective per-trace ceiling is min(int(max_ratio * n), n - 2) so at least one profile turn remains after warmup.
 <br/>_Constraints: ≥ 0.0, ≤ 1.0_
 <br/>_Default: `0.75`_
+
+#### `--trajectory-start-weighting` `<str>`
+
+AGENTIC_REPLAY only: how the lanes the run starts with weight the traces they draw. 'none' (default) takes the next trace from the dataset sampler, whatever its length. 'request-count' draws each trace in proportion to its eligible start turns. 'output-tokens' draws each trace in proportion to the recorded output tokens of those turns, an estimate of the time lanes spend on it, so traces that take longer to replay hold more of the starting lanes, as in a long run. Both draw with replacement and need a cache-bust target or --allow-dataset-wrap. The start turn inside the trace stays uniform. Lanes started later always take the next trace from the sampler, from its first turn.
+
+**Choices:**
+
+| | | |
+|-------|:-------:|-------------|
+| `none` | _default_ | No weighting: each starting lane takes the next trace from the dataset sampler, whatever its length. |
+| `request-count` |  | Each starting lane draws a trace with probability proportional to its eligible start turns (about its request count), with replacement: every eligible start turn of the dataset is equally likely. Exact when every turn takes as long. Needs no recorded output length. |
+| `output-tokens` |  | Each starting lane draws a trace with probability proportional to the recorded output tokens of its eligible start turns, with replacement. Output length stands for the time a turn holds its lane, so traces whose turns generate more hold more of the starting lanes, as in a long run. Needs a recorded output length on every turn. |
 
 #### `--burst-phase-starts`
 
@@ -2430,7 +2442,7 @@ Dataset-specific filter in key=value form. Repeat for multiple filters. Only sup
 
 #### `--custom-dataset-type` `<str>`
 
-Format specification for custom dataset provided via `--input-file`. Determines parsing logic and expected file structure. Options: `single_turn` (JSONL with single exchanges), `multi_turn` (JSONL with conversation history), `tracelab` (TraceLab agentic-coding corpus, JSONL or gzipped JSONL), `mooncake_trace`/`bailian_trace`/`baseten_trace` (timestamped trace files), `random_pool` (directory of reusable prompts; when using `random_pool`, `--conversation-num` defaults to 100 if not specified; batch sizes > 1 sample each modality independently from a flat pool and do not preserve per-entry associations - use `single_turn` if paired modalities must stay together). Requires `--input-file`. Mutually exclusive with `--public-dataset`.
+Format specification for custom dataset provided via `--input-file`. Determines parsing logic and expected file structure. Options: `single_turn` (JSONL with single exchanges), `multi_turn` (JSONL with conversation history), `tracelab` (TraceLab agentic-coding corpus, JSONL or gzipped JSONL), `mooncake_trace`/`bailian_trace`/`baseten_trace` (timestamped trace files), `random_pool` (reusable input pool; `--num-dataset-entries` sizes generated conversations without trimming source rows; batch sizes > 1 sample each modality independently from a flat pool and do not preserve per-entry associations - use `single_turn` if paired modalities must stay together). Requires `--input-file`. Mutually exclusive with `--public-dataset`.
 <br/>_Choices: [`burst_gpt_trace`, `bailian_trace`, `baseten_trace`, `mooncake_trace`, `h_cua_perf`, `raw_payload`, `inputs_json`, `dag_jsonl`, `sagemaker_data_capture`, `multi_turn`, `random_pool`, `single_turn`, `speed_bench_qualitative`, `speed_bench_throughput_1k`, `speed_bench_throughput_2k`, `speed_bench_throughput_8k`, `speed_bench_throughput_16k`, `speed_bench_throughput_32k`, `speed_bench_throughput_100k`, `tracelab`, `weka_trace`]_
 
 #### `--ignore-trace-delays`
@@ -2507,11 +2519,11 @@ Specify service level objectives (SLOs) for goodput as space-separated 'KEY:VALU
 
 #### `--conversation-num`, `--num-conversations`, `--num-sessions` `<str>`
 
-The total number of unique conversations to generate. Each conversation represents a single request session between client and server. Supported on synthetic mode and the custom random_pool dataset. The number of conversations will be used to determine the number of entries in both the custom random_pool and synthetic datasets and will be reused until benchmarking is complete. Pass a comma-separated list (e.g. `--num-conversations 50,100,200`) to sweep over session-bounded run lengths; the converter promotes the list to a sweep on phases.profiling.sessions before AIPerfConfig validation. The synthetic dataset pool is sized to max(list) so every variation has its full unique-session set.
+Conversations to issue outside fixed-schedule replay, including from ordinary files; comma-separated values create a sweep. See https://github.com/ai-dynamo/aiperf/blob/main/docs/tutorials/custom-dataset.md#dataset-size-and-reuse for dataset sizing and count precedence.
 
 #### `--num-dataset-entries`, `--num-prompts` `<int>`
 
-Total number of unique entries to generate for the dataset. Each entry represents one user message that can be used as a turn in conversations. Entries are reused across conversations and turns according to `--dataset-sampling-strategy`. Higher values provide more diversity.
+Size of synthetic datasets and generated random_pool conversations; ordinary file rows are not capped (except file-backed Weka and TraceLab traces). See https://github.com/ai-dynamo/aiperf/blob/main/docs/tutorials/custom-dataset.md#dataset-size-and-reuse for sizing defaults and count precedence.
 <br/>_Constraints: ≥ 1_
 <br/>_Default: `100`_
 
@@ -3056,6 +3068,18 @@ AGENTIC_REPLAY only: lower bound (inclusive) on the random start position within
 AGENTIC_REPLAY only: upper bound (inclusive) on the random start position within each trajectory, expressed as a fraction of the trace's total turn count. The effective per-trace ceiling is min(int(max_ratio * n), n - 2) so at least one profile turn remains after warmup.
 <br/>_Constraints: ≥ 0.0, ≤ 1.0_
 <br/>_Default: `0.75`_
+
+#### `--trajectory-start-weighting` `<str>`
+
+AGENTIC_REPLAY only: how the lanes the run starts with weight the traces they draw. 'none' (default) takes the next trace from the dataset sampler, whatever its length. 'request-count' draws each trace in proportion to its eligible start turns. 'output-tokens' draws each trace in proportion to the recorded output tokens of those turns, an estimate of the time lanes spend on it, so traces that take longer to replay hold more of the starting lanes, as in a long run. Both draw with replacement and need a cache-bust target or --allow-dataset-wrap. The start turn inside the trace stays uniform. Lanes started later always take the next trace from the sampler, from its first turn.
+
+**Choices:**
+
+| | | |
+|-------|:-------:|-------------|
+| `none` | _default_ | No weighting: each starting lane takes the next trace from the dataset sampler, whatever its length. |
+| `request-count` |  | Each starting lane draws a trace with probability proportional to its eligible start turns (about its request count), with replacement: every eligible start turn of the dataset is equally likely. Exact when every turn takes as long. Needs no recorded output length. |
+| `output-tokens` |  | Each starting lane draws a trace with probability proportional to the recorded output tokens of its eligible start turns, with replacement. Output length stands for the time a turn holds its lane, so traces whose turns generate more hold more of the starting lanes, as in a long run. Needs a recorded output length on every turn. |
 
 #### `--burst-phase-starts`
 
@@ -4120,7 +4144,7 @@ Dataset-specific filter in key=value form. Repeat for multiple filters. Only sup
 
 #### `--custom-dataset-type` `<str>`
 
-Format specification for custom dataset provided via `--input-file`. Determines parsing logic and expected file structure. Options: `single_turn` (JSONL with single exchanges), `multi_turn` (JSONL with conversation history), `tracelab` (TraceLab agentic-coding corpus, JSONL or gzipped JSONL), `mooncake_trace`/`bailian_trace`/`baseten_trace` (timestamped trace files), `random_pool` (directory of reusable prompts; when using `random_pool`, `--conversation-num` defaults to 100 if not specified; batch sizes > 1 sample each modality independently from a flat pool and do not preserve per-entry associations - use `single_turn` if paired modalities must stay together). Requires `--input-file`. Mutually exclusive with `--public-dataset`.
+Format specification for custom dataset provided via `--input-file`. Determines parsing logic and expected file structure. Options: `single_turn` (JSONL with single exchanges), `multi_turn` (JSONL with conversation history), `tracelab` (TraceLab agentic-coding corpus, JSONL or gzipped JSONL), `mooncake_trace`/`bailian_trace`/`baseten_trace` (timestamped trace files), `random_pool` (reusable input pool; `--num-dataset-entries` sizes generated conversations without trimming source rows; batch sizes > 1 sample each modality independently from a flat pool and do not preserve per-entry associations - use `single_turn` if paired modalities must stay together). Requires `--input-file`. Mutually exclusive with `--public-dataset`.
 <br/>_Choices: [`burst_gpt_trace`, `bailian_trace`, `baseten_trace`, `mooncake_trace`, `h_cua_perf`, `raw_payload`, `inputs_json`, `dag_jsonl`, `sagemaker_data_capture`, `multi_turn`, `random_pool`, `single_turn`, `speed_bench_qualitative`, `speed_bench_throughput_1k`, `speed_bench_throughput_2k`, `speed_bench_throughput_8k`, `speed_bench_throughput_16k`, `speed_bench_throughput_32k`, `speed_bench_throughput_100k`, `tracelab`, `weka_trace`]_
 
 #### `--ignore-trace-delays`
@@ -4197,11 +4221,11 @@ Specify service level objectives (SLOs) for goodput as space-separated 'KEY:VALU
 
 #### `--conversation-num`, `--num-conversations`, `--num-sessions` `<str>`
 
-The total number of unique conversations to generate. Each conversation represents a single request session between client and server. Supported on synthetic mode and the custom random_pool dataset. The number of conversations will be used to determine the number of entries in both the custom random_pool and synthetic datasets and will be reused until benchmarking is complete. Pass a comma-separated list (e.g. `--num-conversations 50,100,200`) to sweep over session-bounded run lengths; the converter promotes the list to a sweep on phases.profiling.sessions before AIPerfConfig validation. The synthetic dataset pool is sized to max(list) so every variation has its full unique-session set.
+Conversations to issue outside fixed-schedule replay, including from ordinary files; comma-separated values create a sweep. See https://github.com/ai-dynamo/aiperf/blob/main/docs/tutorials/custom-dataset.md#dataset-size-and-reuse for dataset sizing and count precedence.
 
 #### `--num-dataset-entries`, `--num-prompts` `<int>`
 
-Total number of unique entries to generate for the dataset. Each entry represents one user message that can be used as a turn in conversations. Entries are reused across conversations and turns according to `--dataset-sampling-strategy`. Higher values provide more diversity.
+Size of synthetic datasets and generated random_pool conversations; ordinary file rows are not capped (except file-backed Weka and TraceLab traces). See https://github.com/ai-dynamo/aiperf/blob/main/docs/tutorials/custom-dataset.md#dataset-size-and-reuse for sizing defaults and count precedence.
 <br/>_Constraints: ≥ 1_
 <br/>_Default: `100`_
 
@@ -4746,6 +4770,18 @@ AGENTIC_REPLAY only: lower bound (inclusive) on the random start position within
 AGENTIC_REPLAY only: upper bound (inclusive) on the random start position within each trajectory, expressed as a fraction of the trace's total turn count. The effective per-trace ceiling is min(int(max_ratio * n), n - 2) so at least one profile turn remains after warmup.
 <br/>_Constraints: ≥ 0.0, ≤ 1.0_
 <br/>_Default: `0.75`_
+
+#### `--trajectory-start-weighting` `<str>`
+
+AGENTIC_REPLAY only: how the lanes the run starts with weight the traces they draw. 'none' (default) takes the next trace from the dataset sampler, whatever its length. 'request-count' draws each trace in proportion to its eligible start turns. 'output-tokens' draws each trace in proportion to the recorded output tokens of those turns, an estimate of the time lanes spend on it, so traces that take longer to replay hold more of the starting lanes, as in a long run. Both draw with replacement and need a cache-bust target or --allow-dataset-wrap. The start turn inside the trace stays uniform. Lanes started later always take the next trace from the sampler, from its first turn.
+
+**Choices:**
+
+| | | |
+|-------|:-------:|-------------|
+| `none` | _default_ | No weighting: each starting lane takes the next trace from the dataset sampler, whatever its length. |
+| `request-count` |  | Each starting lane draws a trace with probability proportional to its eligible start turns (about its request count), with replacement: every eligible start turn of the dataset is equally likely. Exact when every turn takes as long. Needs no recorded output length. |
+| `output-tokens` |  | Each starting lane draws a trace with probability proportional to the recorded output tokens of its eligible start turns, with replacement. Output length stands for the time a turn holds its lane, so traces whose turns generate more hold more of the starting lanes, as in a long run. Needs a recorded output length on every turn. |
 
 #### `--burst-phase-starts`
 
@@ -6317,7 +6353,7 @@ Dataset-specific filter in key=value form. Repeat for multiple filters. Only sup
 
 #### `--custom-dataset-type` `<str>`
 
-Format specification for custom dataset provided via `--input-file`. Determines parsing logic and expected file structure. Options: `single_turn` (JSONL with single exchanges), `multi_turn` (JSONL with conversation history), `tracelab` (TraceLab agentic-coding corpus, JSONL or gzipped JSONL), `mooncake_trace`/`bailian_trace`/`baseten_trace` (timestamped trace files), `random_pool` (directory of reusable prompts; when using `random_pool`, `--conversation-num` defaults to 100 if not specified; batch sizes > 1 sample each modality independently from a flat pool and do not preserve per-entry associations - use `single_turn` if paired modalities must stay together). Requires `--input-file`. Mutually exclusive with `--public-dataset`.
+Format specification for custom dataset provided via `--input-file`. Determines parsing logic and expected file structure. Options: `single_turn` (JSONL with single exchanges), `multi_turn` (JSONL with conversation history), `tracelab` (TraceLab agentic-coding corpus, JSONL or gzipped JSONL), `mooncake_trace`/`bailian_trace`/`baseten_trace` (timestamped trace files), `random_pool` (reusable input pool; `--num-dataset-entries` sizes generated conversations without trimming source rows; batch sizes > 1 sample each modality independently from a flat pool and do not preserve per-entry associations - use `single_turn` if paired modalities must stay together). Requires `--input-file`. Mutually exclusive with `--public-dataset`.
 <br/>_Choices: [`burst_gpt_trace`, `bailian_trace`, `baseten_trace`, `mooncake_trace`, `h_cua_perf`, `raw_payload`, `inputs_json`, `dag_jsonl`, `sagemaker_data_capture`, `multi_turn`, `random_pool`, `single_turn`, `speed_bench_qualitative`, `speed_bench_throughput_1k`, `speed_bench_throughput_2k`, `speed_bench_throughput_8k`, `speed_bench_throughput_16k`, `speed_bench_throughput_32k`, `speed_bench_throughput_100k`, `tracelab`, `weka_trace`]_
 
 #### `--ignore-trace-delays`
@@ -6394,11 +6430,11 @@ Specify service level objectives (SLOs) for goodput as space-separated 'KEY:VALU
 
 #### `--conversation-num`, `--num-conversations`, `--num-sessions` `<str>`
 
-The total number of unique conversations to generate. Each conversation represents a single request session between client and server. Supported on synthetic mode and the custom random_pool dataset. The number of conversations will be used to determine the number of entries in both the custom random_pool and synthetic datasets and will be reused until benchmarking is complete. Pass a comma-separated list (e.g. `--num-conversations 50,100,200`) to sweep over session-bounded run lengths; the converter promotes the list to a sweep on phases.profiling.sessions before AIPerfConfig validation. The synthetic dataset pool is sized to max(list) so every variation has its full unique-session set.
+Conversations to issue outside fixed-schedule replay, including from ordinary files; comma-separated values create a sweep. See https://github.com/ai-dynamo/aiperf/blob/main/docs/tutorials/custom-dataset.md#dataset-size-and-reuse for dataset sizing and count precedence.
 
 #### `--num-dataset-entries`, `--num-prompts` `<int>`
 
-Total number of unique entries to generate for the dataset. Each entry represents one user message that can be used as a turn in conversations. Entries are reused across conversations and turns according to `--dataset-sampling-strategy`. Higher values provide more diversity.
+Size of synthetic datasets and generated random_pool conversations; ordinary file rows are not capped (except file-backed Weka and TraceLab traces). See https://github.com/ai-dynamo/aiperf/blob/main/docs/tutorials/custom-dataset.md#dataset-size-and-reuse for sizing defaults and count precedence.
 <br/>_Constraints: ≥ 1_
 <br/>_Default: `100`_
 
@@ -6943,6 +6979,18 @@ AGENTIC_REPLAY only: lower bound (inclusive) on the random start position within
 AGENTIC_REPLAY only: upper bound (inclusive) on the random start position within each trajectory, expressed as a fraction of the trace's total turn count. The effective per-trace ceiling is min(int(max_ratio * n), n - 2) so at least one profile turn remains after warmup.
 <br/>_Constraints: ≥ 0.0, ≤ 1.0_
 <br/>_Default: `0.75`_
+
+#### `--trajectory-start-weighting` `<str>`
+
+AGENTIC_REPLAY only: how the lanes the run starts with weight the traces they draw. 'none' (default) takes the next trace from the dataset sampler, whatever its length. 'request-count' draws each trace in proportion to its eligible start turns. 'output-tokens' draws each trace in proportion to the recorded output tokens of those turns, an estimate of the time lanes spend on it, so traces that take longer to replay hold more of the starting lanes, as in a long run. Both draw with replacement and need a cache-bust target or --allow-dataset-wrap. The start turn inside the trace stays uniform. Lanes started later always take the next trace from the sampler, from its first turn.
+
+**Choices:**
+
+| | | |
+|-------|:-------:|-------------|
+| `none` | _default_ | No weighting: each starting lane takes the next trace from the dataset sampler, whatever its length. |
+| `request-count` |  | Each starting lane draws a trace with probability proportional to its eligible start turns (about its request count), with replacement: every eligible start turn of the dataset is equally likely. Exact when every turn takes as long. Needs no recorded output length. |
+| `output-tokens` |  | Each starting lane draws a trace with probability proportional to the recorded output tokens of its eligible start turns, with replacement. Output length stands for the time a turn holds its lane, so traces whose turns generate more hold more of the starting lanes, as in a long run. Needs a recorded output length on every turn. |
 
 #### `--burst-phase-starts`
 

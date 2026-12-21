@@ -1,0 +1,626 @@
+{
+  "apiVersion": "jobset.x-k8s.io/v1alpha2",
+  "kind": "JobSet",
+  "metadata": {
+    "name": "aiperf-bench",
+    "namespace": "bench",
+    "labels": {
+      "app": "aiperf",
+      "aiperf.nvidia.com/job-id": "bench"
+    }
+  },
+  "spec": {
+    "network": {
+      "enableDNSHostnames": true
+    },
+    "successPolicy": {
+      "operator": "All",
+      "targetReplicatedJobs": [
+        "controller"
+      ]
+    },
+    "replicatedJobs": [
+      {
+        "name": "controller",
+        "replicas": 1,
+        "template": {
+          "spec": {
+            "parallelism": 1,
+            "completions": 1,
+            "completionMode": "Indexed",
+            "backoffLimit": 0,
+            "template": {
+              "spec": {
+                "restartPolicy": "Never",
+                "containers": [
+                  {
+                    "name": "controller",
+                    "image": "img:1",
+                    "command": [
+                      "aiperf"
+                    ],
+                    "args": [
+                      "controller",
+                      "--benchmark-run",
+                      "/etc/aiperf/run_config.json"
+                    ],
+                    "env": [
+                      {
+                        "name": "AIPERF_JOB_ID",
+                        "value": "bench"
+                      },
+                      {
+                        "name": "AIPERF_NAMESPACE",
+                        "value": "bench"
+                      },
+                      {
+                        "name": "AIPERF_DISTRIBUTED_LAUNCHER",
+                        "value": "k8s"
+                      },
+                      {
+                        "name": "AIPERF_CONTROLLER_PORT",
+                        "value": "9500"
+                      },
+                      {
+                        "name": "AIPERF_K8S_PORT_API_SERVICE",
+                        "value": "9090"
+                      },
+                      {
+                        "name": "AIPERF_PRIVATE_BOOTSTRAP_FILE",
+                        "value": "/run/aiperf/bootstrap"
+                      },
+                      {
+                        "name": "HF_HOME",
+                        "value": "/tmp/aiperf/hf_home"
+                      },
+                      {
+                        "name": "AIPERF_CACHE_DIR",
+                        "value": "/tmp/aiperf/cache"
+                      },
+                      {
+                        "name": "AIPERF_DATASET_CACHE_DIR",
+                        "value": "/tmp/aiperf/datasets"
+                      },
+                      {
+                        "name": "AIPERF_DATASET_REMOTE_CACHE_DIR",
+                        "value": "/run/aiperf/remote-cache"
+                      }
+                    ],
+                    "resources": {
+                      "requests": {
+                        "cpu": "75m",
+                        "memory": "192Mi"
+                      }
+                    },
+                    "volumeMounts": [
+                      {
+                        "name": "config",
+                        "mountPath": "/etc/aiperf",
+                        "readOnly": true
+                      },
+                      {
+                        "name": "results",
+                        "mountPath": "/results"
+                      },
+                      {
+                        "name": "tmp",
+                        "mountPath": "/tmp"
+                      },
+                      {
+                        "name": "remote-cache",
+                        "mountPath": "/run/aiperf/remote-cache",
+                        "subPath": "private"
+                      },
+                      {
+                        "name": "bootstrap-controller-private",
+                        "mountPath": "/run/aiperf/bootstrap",
+                        "subPath": "bootstrap",
+                        "readOnly": true
+                      }
+                    ],
+                    "startupProbe": {
+                      "httpGet": {
+                        "path": "/healthz",
+                        "port": 9090
+                      },
+                      "initialDelaySeconds": 0,
+                      "periodSeconds": 5,
+                      "timeoutSeconds": 5,
+                      "failureThreshold": 30
+                    },
+                    "livenessProbe": {
+                      "httpGet": {
+                        "path": "/healthz",
+                        "port": 9090
+                      },
+                      "initialDelaySeconds": 5,
+                      "periodSeconds": 10,
+                      "timeoutSeconds": 5,
+                      "failureThreshold": 10,
+                      "successThreshold": 1
+                    },
+                    "securityContext": {
+                      "runAsNonRoot": true,
+                      "runAsUser": 1000,
+                      "runAsGroup": 1000,
+                      "allowPrivilegeEscalation": false,
+                      "readOnlyRootFilesystem": true,
+                      "capabilities": {
+                        "drop": [
+                          "ALL"
+                        ]
+                      },
+                      "seccompProfile": {
+                        "type": "RuntimeDefault"
+                      }
+                    }
+                  },
+                  {
+                    "name": "results-sidecar",
+                    "image": "img:1",
+                    "command": [
+                      "aiperf",
+                      "--kube-results-sidecar"
+                    ],
+                    "env": [
+                      {
+                        "name": "AIPERF_RESULTS_DIR",
+                        "value": "/results"
+                      },
+                      {
+                        "name": "AIPERF_RESULTS_SIDECAR_PORT",
+                        "value": "9091"
+                      },
+                      {
+                        "name": "AIPERF_RESULTS_SIDECAR_LOG_LEVEL",
+                        "value": "info"
+                      }
+                    ],
+                    "resources": {
+                      "requests": {
+                        "cpu": "25m",
+                        "memory": "192Mi"
+                      }
+                    },
+                    "volumeMounts": [
+                      {
+                        "name": "results",
+                        "mountPath": "/results",
+                        "readOnly": true
+                      },
+                      {
+                        "name": "tmp",
+                        "mountPath": "/tmp"
+                      }
+                    ],
+                    "ports": [
+                      {
+                        "containerPort": 9091,
+                        "name": "results"
+                      }
+                    ],
+                    "startupProbe": {
+                      "httpGet": {
+                        "path": "/healthz",
+                        "port": 9091
+                      },
+                      "initialDelaySeconds": 0,
+                      "periodSeconds": 5,
+                      "timeoutSeconds": 5,
+                      "failureThreshold": 30
+                    },
+                    "livenessProbe": {
+                      "httpGet": {
+                        "path": "/healthz",
+                        "port": 9091
+                      },
+                      "initialDelaySeconds": 5,
+                      "periodSeconds": 10,
+                      "timeoutSeconds": 5,
+                      "failureThreshold": 10,
+                      "successThreshold": 1
+                    },
+                    "readinessProbe": {
+                      "httpGet": {
+                        "path": "/healthz",
+                        "port": 9091
+                      },
+                      "initialDelaySeconds": 5,
+                      "periodSeconds": 10,
+                      "timeoutSeconds": 5,
+                      "failureThreshold": 10,
+                      "successThreshold": 1
+                    },
+                    "securityContext": {
+                      "runAsNonRoot": true,
+                      "runAsUser": 1000,
+                      "runAsGroup": 1000,
+                      "allowPrivilegeEscalation": false,
+                      "readOnlyRootFilesystem": true,
+                      "capabilities": {
+                        "drop": [
+                          "ALL"
+                        ]
+                      },
+                      "seccompProfile": {
+                        "type": "RuntimeDefault"
+                      }
+                    }
+                  }
+                ],
+                "volumes": [
+                  {
+                    "name": "config",
+                    "configMap": {
+                      "name": "aiperf-bench-config"
+                    }
+                  },
+                  {
+                    "name": "results",
+                    "emptyDir": {}
+                  },
+                  {
+                    "name": "tmp",
+                    "emptyDir": {}
+                  },
+                  {
+                    "name": "remote-cache",
+                    "emptyDir": {}
+                  },
+                  {
+                    "name": "bootstrap-controller",
+                    "secret": {
+                      "secretName": "aiperf-bench.bootstrap.uid",
+                      "defaultMode": 292,
+                      "items": [
+                        {
+                          "key": "controller",
+                          "path": "bootstrap"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "name": "bootstrap-controller-private",
+                    "emptyDir": {}
+                  }
+                ],
+                "securityContext": {
+                  "runAsNonRoot": true,
+                  "runAsUser": 1000,
+                  "runAsGroup": 1000,
+                  "fsGroup": 1000,
+                  "seccompProfile": {
+                    "type": "RuntimeDefault"
+                  }
+                },
+                "initContainers": [
+                  {
+                    "name": "remote-cache-init",
+                    "image": "img:1",
+                    "command": [
+                      "sh",
+                      "-c",
+                      "umask 077; test ! -L \"$1\" && (mkdir -m 700 \"$1\" || test -d \"$1\") && test -O \"$1\" && chmod 700 \"$1\"",
+                      "remote-cache-init",
+                      "/cache/private"
+                    ],
+                    "securityContext": {
+                      "runAsNonRoot": true,
+                      "runAsUser": 1000,
+                      "runAsGroup": 1000,
+                      "allowPrivilegeEscalation": false,
+                      "readOnlyRootFilesystem": true,
+                      "capabilities": {
+                        "drop": [
+                          "ALL"
+                        ]
+                      },
+                      "seccompProfile": {
+                        "type": "RuntimeDefault"
+                      }
+                    },
+                    "volumeMounts": [
+                      {
+                        "name": "remote-cache",
+                        "mountPath": "/cache"
+                      }
+                    ]
+                  },
+                  {
+                    "name": "bootstrap-controller-copy",
+                    "image": "img:1",
+                    "command": [
+                      "sh",
+                      "-c",
+                      "install -m 600 /run/aiperf/bootstrap-secret-src /run/aiperf/bootstrap-private/bootstrap"
+                    ],
+                    "env": [],
+                    "securityContext": {
+                      "runAsNonRoot": true,
+                      "runAsUser": 1000,
+                      "runAsGroup": 1000,
+                      "allowPrivilegeEscalation": false,
+                      "capabilities": {
+                        "drop": [
+                          "ALL"
+                        ]
+                      },
+                      "seccompProfile": {
+                        "type": "RuntimeDefault"
+                      }
+                    },
+                    "volumeMounts": [
+                      {
+                        "name": "bootstrap-controller",
+                        "mountPath": "/run/aiperf/bootstrap-secret-src",
+                        "readOnly": true,
+                        "subPath": "bootstrap"
+                      },
+                      {
+                        "name": "bootstrap-controller-private",
+                        "mountPath": "/run/aiperf/bootstrap-private",
+                        "readOnly": false
+                      }
+                    ]
+                  }
+                ]
+              },
+              "metadata": {
+                "labels": {
+                  "app": "aiperf",
+                  "aiperf.nvidia.com/job-id": "bench"
+                },
+                "annotations": {
+                  "prometheus.io/scrape": "true",
+                  "prometheus.io/port": "9090",
+                  "prometheus.io/path": "/metrics"
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "name": "workers",
+        "replicas": 1,
+        "template": {
+          "spec": {
+            "parallelism": 1,
+            "completions": 1,
+            "completionMode": "Indexed",
+            "backoffLimit": 20,
+            "template": {
+              "spec": {
+                "restartPolicy": "OnFailure",
+                "containers": [
+                  {
+                    "name": "worker-group",
+                    "image": "img:1",
+                    "command": [
+                      "aiperf"
+                    ],
+                    "args": [
+                      "worker-group"
+                    ],
+                    "env": [
+                      {
+                        "name": "AIPERF_JOB_ID",
+                        "value": "bench"
+                      },
+                      {
+                        "name": "AIPERF_NAMESPACE",
+                        "value": "bench"
+                      },
+                      {
+                        "name": "AIPERF_DISTRIBUTED_LAUNCHER",
+                        "value": "k8s"
+                      },
+                      {
+                        "name": "AIPERF_WORKER_GROUP_ID",
+                        "valueFrom": {
+                          "fieldRef": {
+                            "fieldPath": "metadata.labels['jobset.sigs.k8s.io/job-index']"
+                          }
+                        }
+                      },
+                      {
+                        "name": "AIPERF_WORKER_GROUP_COUNT",
+                        "value": "1"
+                      },
+                      {
+                        "name": "AIPERF_DISTRIBUTED_CONTROLLER_ADDR",
+                        "value": "tcp://aiperf-bench-controller-0-0.aiperf-bench.bench.svc.cluster.local:9500"
+                      },
+                      {
+                        "name": "AIPERF_PRIVATE_BOOTSTRAP_FILE",
+                        "value": "/run/aiperf/bootstrap"
+                      },
+                      {
+                        "name": "HF_HOME",
+                        "value": "/tmp/aiperf/hf_home"
+                      },
+                      {
+                        "name": "AIPERF_CACHE_DIR",
+                        "value": "/tmp/aiperf/cache"
+                      },
+                      {
+                        "name": "AIPERF_DATASET_CACHE_DIR",
+                        "value": "/tmp/aiperf/datasets"
+                      },
+                      {
+                        "name": "AIPERF_DATASET_REMOTE_CACHE_DIR",
+                        "value": "/run/aiperf/remote-cache"
+                      }
+                    ],
+                    "resources": {
+                      "requests": {
+                        "cpu": "3350m",
+                        "memory": "6Gi"
+                      }
+                    },
+                    "volumeMounts": [
+                      {
+                        "name": "results",
+                        "mountPath": "/results"
+                      },
+                      {
+                        "name": "tmp",
+                        "mountPath": "/tmp"
+                      },
+                      {
+                        "name": "remote-cache",
+                        "mountPath": "/run/aiperf/remote-cache",
+                        "subPath": "private"
+                      },
+                      {
+                        "name": "bootstrap-worker-group-private",
+                        "mountPath": "/run/aiperf/bootstrap",
+                        "subPath": "bootstrap",
+                        "readOnly": true
+                      }
+                    ],
+                    "securityContext": {
+                      "runAsNonRoot": true,
+                      "runAsUser": 1000,
+                      "runAsGroup": 1000,
+                      "allowPrivilegeEscalation": false,
+                      "readOnlyRootFilesystem": true,
+                      "capabilities": {
+                        "drop": [
+                          "ALL"
+                        ]
+                      },
+                      "seccompProfile": {
+                        "type": "RuntimeDefault"
+                      }
+                    }
+                  }
+                ],
+                "volumes": [
+                  {
+                    "name": "results",
+                    "emptyDir": {}
+                  },
+                  {
+                    "name": "tmp",
+                    "emptyDir": {}
+                  },
+                  {
+                    "name": "remote-cache",
+                    "emptyDir": {}
+                  },
+                  {
+                    "name": "bootstrap-worker-group",
+                    "secret": {
+                      "secretName": "aiperf-bench.bootstrap.uid",
+                      "defaultMode": 292,
+                      "items": [
+                        {
+                          "key": "worker",
+                          "path": "bootstrap"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "name": "bootstrap-worker-group-private",
+                    "emptyDir": {}
+                  }
+                ],
+                "securityContext": {
+                  "runAsNonRoot": true,
+                  "runAsUser": 1000,
+                  "runAsGroup": 1000,
+                  "fsGroup": 1000,
+                  "seccompProfile": {
+                    "type": "RuntimeDefault"
+                  }
+                },
+                "initContainers": [
+                  {
+                    "name": "remote-cache-init",
+                    "image": "img:1",
+                    "command": [
+                      "sh",
+                      "-c",
+                      "umask 077; test ! -L \"$1\" && (mkdir -m 700 \"$1\" || test -d \"$1\") && test -O \"$1\" && chmod 700 \"$1\"",
+                      "remote-cache-init",
+                      "/cache/private"
+                    ],
+                    "securityContext": {
+                      "runAsNonRoot": true,
+                      "runAsUser": 1000,
+                      "runAsGroup": 1000,
+                      "allowPrivilegeEscalation": false,
+                      "readOnlyRootFilesystem": true,
+                      "capabilities": {
+                        "drop": [
+                          "ALL"
+                        ]
+                      },
+                      "seccompProfile": {
+                        "type": "RuntimeDefault"
+                      }
+                    },
+                    "volumeMounts": [
+                      {
+                        "name": "remote-cache",
+                        "mountPath": "/cache"
+                      }
+                    ]
+                  },
+                  {
+                    "name": "bootstrap-worker-group-copy",
+                    "image": "img:1",
+                    "command": [
+                      "sh",
+                      "-c",
+                      "install -m 600 /run/aiperf/bootstrap-secret-src /run/aiperf/bootstrap-private/bootstrap"
+                    ],
+                    "env": [],
+                    "securityContext": {
+                      "runAsNonRoot": true,
+                      "runAsUser": 1000,
+                      "runAsGroup": 1000,
+                      "allowPrivilegeEscalation": false,
+                      "capabilities": {
+                        "drop": [
+                          "ALL"
+                        ]
+                      },
+                      "seccompProfile": {
+                        "type": "RuntimeDefault"
+                      }
+                    },
+                    "volumeMounts": [
+                      {
+                        "name": "bootstrap-worker-group",
+                        "mountPath": "/run/aiperf/bootstrap-secret-src",
+                        "readOnly": true,
+                        "subPath": "bootstrap"
+                      },
+                      {
+                        "name": "bootstrap-worker-group-private",
+                        "mountPath": "/run/aiperf/bootstrap-private",
+                        "readOnly": false
+                      }
+                    ]
+                  }
+                ]
+              },
+              "metadata": {
+                "labels": {
+                  "app": "aiperf",
+                  "aiperf.nvidia.com/job-id": "bench"
+                }
+              }
+            },
+            "ttlSecondsAfterFinished": 0
+          }
+        }
+      }
+    ],
+    "ttlSecondsAfterFinished": 300
+  }
+}

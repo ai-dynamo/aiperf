@@ -55,6 +55,7 @@ from aiperf.common.enums import (
     RequestContentType,
     ServerMetricsFormat,
     SweepMode,
+    TrajectoryStartWeighting,
     VideoAudioCodec,
     VideoFormat,
     VideoSynthType,
@@ -879,8 +880,8 @@ class CLIConfig(BaseConfig):
             description="Format specification for custom dataset provided via `--input-file`. Determines parsing logic and expected file structure. "
             "Options: `single_turn` (JSONL with single exchanges), `multi_turn` (JSONL with conversation history), "
             "`tracelab` (TraceLab agentic-coding corpus, JSONL or gzipped JSONL), "
-            "`mooncake_trace`/`bailian_trace`/`baseten_trace` (timestamped trace files), `random_pool` (directory of reusable prompts; "
-            "when using `random_pool`, `--conversation-num` defaults to 100 if not specified; "
+            "`mooncake_trace`/`bailian_trace`/`baseten_trace` (timestamped trace files), `random_pool` (reusable input pool; "
+            "`--num-dataset-entries` sizes generated conversations without trimming source rows; "
             "batch sizes > 1 sample each modality independently from a flat pool and do not preserve "
             "per-entry associations - use `single_turn` if paired modalities must stay together). "
             "Requires `--input-file`. Mutually exclusive with `--public-dataset`.",
@@ -1126,15 +1127,10 @@ class CLIConfig(BaseConfig):
     conversation_num: Annotated[
         Any,
         Field(
-            description="The total number of unique conversations to generate.\n"
-            "Each conversation represents a single request session between client and server.\n"
-            "Supported on synthetic mode and the custom random_pool dataset. The number of conversations \n"
-            "will be used to determine the number of entries in both the custom random_pool and synthetic \n"
-            "datasets and will be reused until benchmarking is complete. "
-            "Pass a comma-separated list (e.g. `--num-conversations 50,100,200`) to sweep over "
-            "session-bounded run lengths; the converter promotes the list to a sweep on "
-            "phases.profiling.sessions before AIPerfConfig validation. The synthetic dataset "
-            "pool is sized to max(list) so every variation has its full unique-session set.",
+            description="Conversations to issue outside fixed-schedule replay, including from ordinary files; "
+            "comma-separated values create a sweep.\n"
+            "See https://github.com/ai-dynamo/aiperf/blob/main/docs/tutorials/custom-dataset.md#dataset-size-and-reuse "
+            "for dataset sizing and count precedence.",
         ),
         BeforeValidator(parse_int_or_int_list),
         CLIParameter(
@@ -1151,9 +1147,10 @@ class CLIConfig(BaseConfig):
         int,
         Field(
             ge=1,
-            description="Total number of unique entries to generate for the dataset. Each entry represents one user message that can be "
-            "used as a turn in conversations. Entries are reused across conversations and turns according to `--dataset-sampling-strategy`. "
-            "Higher values provide more diversity.",
+            description="Size of synthetic datasets and generated random_pool conversations; ordinary file rows "
+            "are not capped (except file-backed Weka and TraceLab traces).\n"
+            "See https://github.com/ai-dynamo/aiperf/blob/main/docs/tutorials/custom-dataset.md#dataset-size-and-reuse "
+            "for sizing defaults and count precedence.",
         ),
         CLIParameter(
             name=(
@@ -2631,6 +2628,26 @@ class CLIConfig(BaseConfig):
             group=Groups.LOAD_GENERATOR,
         ),
     ] = 0.75
+
+    trajectory_start_weighting: Annotated[
+        TrajectoryStartWeighting,
+        Field(
+            description="AGENTIC_REPLAY only: how the lanes the run starts with weight "
+            "the traces they draw. 'none' (default) takes the next trace from the "
+            "dataset sampler, whatever its length. 'request-count' draws each trace in "
+            "proportion to its eligible start turns. 'output-tokens' draws each trace in "
+            "proportion to the recorded output tokens of those turns, an estimate of "
+            "the time lanes spend on it, so traces that take longer to replay hold more "
+            "of the starting lanes, as in a long run. Both draw with replacement and "
+            "need a cache-bust target or --allow-dataset-wrap. The "
+            "start turn inside the trace stays uniform. Lanes started later always "
+            "take the next trace from the sampler, from its first turn.",
+        ),
+        CLIParameter(
+            name=("--trajectory-start-weighting",),
+            group=Groups.LOAD_GENERATOR,
+        ),
+    ] = TrajectoryStartWeighting.NONE
 
     burst_phase_starts: Annotated[
         bool,

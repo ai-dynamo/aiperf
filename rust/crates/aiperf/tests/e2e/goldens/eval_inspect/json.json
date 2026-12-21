@@ -1,0 +1,140 @@
+{
+  "format": "aiperf.eval.inspect/1",
+  "header": {
+    "sensitivity": "sensitive",
+    "identity": "attempt",
+    "trajectory_sha256": "691ab4c3c7ad1d5a04184411cedbd9b272f2a6177551b0417117bf20a8126c61",
+    "record_count": 6,
+    "sealed": false,
+    "sessions": 1,
+    "model_calls_completed": 1,
+    "model_calls_failed": 0,
+    "format_errors": 0,
+    "tool_calls_completed": 1,
+    "uncached_input_tokens": 6,
+    "cached_input_tokens": 4,
+    "output_tokens": 5,
+    "stop": "submitted",
+    "wall_time_ns": 5000
+  },
+  "rows": [
+    {
+      "seq": 0,
+      "offset_ns": 0,
+      "path": "[]",
+      "kind": "started",
+      "summary": "session CANARYSESSION-d6e7f809-never-share started; program aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa; model-call limit 4",
+      "payloads": []
+    },
+    {
+      "seq": 1,
+      "offset_ns": 1000,
+      "path": "[]",
+      "kind": "model_call_planned",
+      "summary": "call 0 planned: 1 new messages, max 16 output tokens",
+      "payloads": [
+        {
+          "role": "appended[0]",
+          "payload": {
+            "full": {
+              "bytes": 46,
+              "text": "user prompt: CANARYPROMPT-7f6e5d4c-never-share"
+            }
+          }
+        },
+        {
+          "role": "sampling",
+          "payload": {
+            "full": {
+              "bytes": 19,
+              "text": "{\"temperature\":0.7}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "seq": 2,
+      "offset_ns": 2000,
+      "path": "[]",
+      "kind": "model_call_completed",
+      "summary": "call 0 completed: tool_calls; 10 in (4 cached) / 5 out tokens, 1 tool calls",
+      "payloads": [
+        {
+          "role": "message",
+          "payload": {
+            "full": {
+              "bytes": 51,
+              "text": "assistant reply: CANARYMESSAGE-1a2b3c4d-never-share"
+            }
+          }
+        },
+        {
+          "role": "tool_calls[0].args",
+          "payload": {
+            "full": {
+              "bytes": 41,
+              "text": "{\"text\":\"CANARYARG-5e6f7081-never-share\"}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "seq": 3,
+      "offset_ns": 3000,
+      "path": "[]",
+      "kind": "tool_call_planned",
+      "summary": "tool CANARYTOOL-a1b2c3d4-never-share (call-fixture-1) planned",
+      "payloads": [
+        {
+          "role": "args",
+          "payload": {
+            "full": {
+              "bytes": 41,
+              "text": "{\"text\":\"CANARYARG-5e6f7081-never-share\"}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "seq": 4,
+      "offset_ns": 4000,
+      "path": "[]",
+      "kind": "tool_call_completed",
+      "summary": "tool (call-fixture-1) {\"exited\":{\"code\":0}} in 1000 ns; 20 raw bytes",
+      "payloads": [
+        {
+          "role": "output",
+          "payload": {
+            "full": {
+              "bytes": 46,
+              "text": "tool output: CANARYRESULT-92a3b4c5-never-share"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "seq": 5,
+      "offset_ns": 5000,
+      "path": "[]",
+      "kind": "stopped",
+      "summary": "stopped: submitted; wall 5000 ns; 10 in (4 cached) / 5 out tokens",
+      "payloads": []
+    }
+  ],
+  "model_call_timing": [
+    {
+      "path": "[]",
+      "call": 0,
+      "clock": "trajectory_clock",
+      "fidelity": "event_settlement_not_request_latency",
+      "event_settlement_ns": 1000,
+      "tool_call_ids": [
+        "call-fixture-1"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+$ aiperf config validate --help
+exit: Some(0)
+--- stdout
+Validate a Config-v2 file
+
+Usage: aiperf config validate [OPTIONS] [CONFIG_FILE]
+
+Arguments:
+  [CONFIG_FILE]  Config-v2 YAML or JSON file
+
+Options:
+      --show-env  Print the resolved value and precedence source of every environment overlay field
+  -h, --help      Print help
+--- stderr

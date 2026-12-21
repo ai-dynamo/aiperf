@@ -1,0 +1,5 @@
+error: canonical option `limiter` declares `allow_hyphen_values` on a `switch` CLI surface, which authors no values
+  --> tests/authoring/ui/fail/hyphen_on_switch.rs:18:35
+   |
+18 |             allow_hyphen_values = true,
+   |                                   ^^^^
