@@ -1,0 +1,1013 @@
+{
+  "oracle_revision": "62510dc2b2d86a2d7a07be1a4eacdefb03369f89",
+  "python_version": "3.13.12 (main, Mar  3 2026, 15:01:51) [Clang 21.1.4 ]",
+  "dependency_versions": {
+    "orjson": "3.11.9",
+    "pydantic": "2.13.4",
+    "aiohttp": "3.14.3"
+  },
+  "url_cases": [
+    {
+      "input": "localhost:8000",
+      "expect": {
+        "status": "ok",
+        "url": "http://localhost:8000/v1/chat/completions"
+      }
+    },
+    {
+      "input": "http://localhost:8000",
+      "expect": {
+        "status": "ok",
+        "url": "http://localhost:8000/v1/chat/completions"
+      }
+    },
+    {
+      "input": "http://localhost:8000/",
+      "expect": {
+        "status": "ok",
+        "url": "http://localhost:8000/v1/chat/completions"
+      }
+    },
+    {
+      "input": "http://localhost:8000/v1",
+      "expect": {
+        "status": "ok",
+        "url": "http://localhost:8000/v1/chat/completions"
+      }
+    },
+    {
+      "input": "http://localhost:8000/v1/",
+      "expect": {
+        "status": "ok",
+        "url": "http://localhost:8000/v1/chat/completions"
+      }
+    },
+    {
+      "input": "http://localhost:8000/v1/chat/completions",
+      "expect": {
+        "status": "ok",
+        "url": "http://localhost:8000/v1/chat/completions"
+      }
+    },
+    {
+      "input": "http://localhost:8000/v1/chat/completions/",
+      "expect": {
+        "status": "ok",
+        "url": "http://localhost:8000/v1/chat/completions"
+      }
+    },
+    {
+      "input": "https://api.example.com",
+      "expect": {
+        "status": "ok",
+        "url": "https://api.example.com/v1/chat/completions"
+      }
+    },
+    {
+      "input": "http://localhost:8000/openai",
+      "expect": {
+        "status": "ok",
+        "url": "http://localhost:8000/openai/v1/chat/completions"
+      }
+    },
+    {
+      "input": "http://localhost:8000/openai/v1",
+      "expect": {
+        "status": "ok",
+        "url": "http://localhost:8000/openai/v1/chat/completions"
+      }
+    },
+    {
+      "input": "data:8000",
+      "expect": {
+        "status": "ok",
+        "url": "data:8000/v1/chat/completions"
+      }
+    },
+    {
+      "input": "ws:8000",
+      "expect": {
+        "status": "ok",
+        "url": "ws:8000/v1/chat/completions"
+      }
+    },
+    {
+      "input": "wss:8000",
+      "expect": {
+        "status": "ok",
+        "url": "wss:8000/v1/chat/completions"
+      }
+    },
+    {
+      "input": "mailto:user@example.test",
+      "expect": {
+        "status": "ok",
+        "url": "mailto:user@example.test/v1/chat/completions"
+      }
+    },
+    {
+      "input": "ftp://h:8000",
+      "expect": {
+        "status": "ok",
+        "url": "ftp://h:8000/v1/chat/completions"
+      }
+    },
+    {
+      "input": "ws://h:8000",
+      "expect": {
+        "status": "ok",
+        "url": "ws://h:8000/v1/chat/completions"
+      }
+    }
+  ],
+  "message_cases": [
+    {
+      "name": "no-system-empty-history",
+      "system": null,
+      "history": [],
+      "user": "hello",
+      "expect": {
+        "status": "ok",
+        "messages": [
+          {
+            "role": "user",
+            "content": "hello"
+          }
+        ]
+      }
+    },
+    {
+      "name": "system-and-history",
+      "system": "You are terse.",
+      "history": [
+        {
+          "role": "user",
+          "content": "first"
+        },
+        {
+          "role": "assistant",
+          "content": "answer"
+        }
+      ],
+      "user": "second",
+      "expect": {
+        "status": "ok",
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are terse."
+          },
+          {
+            "role": "user",
+            "content": "first"
+          },
+          {
+            "role": "assistant",
+            "content": "answer"
+          },
+          {
+            "role": "user",
+            "content": "second"
+          }
+        ]
+      }
+    },
+    {
+      "name": "no-system-with-history",
+      "system": null,
+      "history": [
+        {
+          "role": "user",
+          "content": "first"
+        },
+        {
+          "role": "assistant",
+          "content": ""
+        }
+      ],
+      "user": "second",
+      "expect": {
+        "status": "ok",
+        "messages": [
+          {
+            "role": "user",
+            "content": "first"
+          },
+          {
+            "role": "assistant",
+            "content": ""
+          },
+          {
+            "role": "user",
+            "content": "second"
+          }
+        ]
+      }
+    }
+  ],
+  "delta_cases": [
+    {
+      "name": "content-only",
+      "delta": {
+        "content": "Hello"
+      },
+      "expect": {
+        "status": "ok",
+        "content": "Hello",
+        "reasoning": null,
+        "response": {
+          "kind": "TextResponseData",
+          "text": "Hello",
+          "content": null,
+          "reasoning": null
+        }
+      }
+    },
+    {
+      "name": "reasoning-content",
+      "delta": {
+        "reasoning_content": "thinking"
+      },
+      "expect": {
+        "status": "ok",
+        "content": null,
+        "reasoning": "thinking",
+        "response": {
+          "kind": "ReasoningResponseData",
+          "text": null,
+          "content": null,
+          "reasoning": "thinking"
+        }
+      }
+    },
+    {
+      "name": "reasoning-legacy-key",
+      "delta": {
+        "reasoning": "thinking"
+      },
+      "expect": {
+        "status": "ok",
+        "content": null,
+        "reasoning": "thinking",
+        "response": {
+          "kind": "ReasoningResponseData",
+          "text": null,
+          "content": null,
+          "reasoning": "thinking"
+        }
+      }
+    },
+    {
+      "name": "falsy-null-reasoning-content",
+      "delta": {
+        "reasoning_content": null,
+        "reasoning": "thinking"
+      },
+      "expect": {
+        "status": "ok",
+        "content": null,
+        "reasoning": "thinking",
+        "response": {
+          "kind": "ReasoningResponseData",
+          "text": null,
+          "content": null,
+          "reasoning": "thinking"
+        }
+      }
+    },
+    {
+      "name": "falsy-empty-reasoning-content",
+      "delta": {
+        "reasoning_content": "",
+        "reasoning": "thinking"
+      },
+      "expect": {
+        "status": "ok",
+        "content": null,
+        "reasoning": "thinking",
+        "response": {
+          "kind": "ReasoningResponseData",
+          "text": null,
+          "content": null,
+          "reasoning": "thinking"
+        }
+      }
+    },
+    {
+      "name": "both-content-and-reasoning",
+      "delta": {
+        "content": "Hello",
+        "reasoning_content": "thinking"
+      },
+      "expect": {
+        "status": "ok",
+        "content": "Hello",
+        "reasoning": "thinking",
+        "response": {
+          "kind": "ReasoningResponseData",
+          "text": null,
+          "content": "Hello",
+          "reasoning": "thinking"
+        }
+      }
+    },
+    {
+      "name": "empty-content",
+      "delta": {
+        "content": ""
+      },
+      "expect": {
+        "status": "ok",
+        "content": "",
+        "reasoning": null,
+        "response": null
+      }
+    },
+    {
+      "name": "empty-delta",
+      "delta": {},
+      "expect": {
+        "status": "ok",
+        "content": null,
+        "reasoning": null,
+        "response": null
+      }
+    },
+    {
+      "name": "null-content",
+      "delta": {
+        "content": null
+      },
+      "expect": {
+        "status": "ok",
+        "content": null,
+        "reasoning": null,
+        "response": null
+      }
+    },
+    {
+      "name": "nonstring-content",
+      "delta": {
+        "content": 123
+      },
+      "expect": {
+        "status": "ok",
+        "content": 123,
+        "reasoning": null,
+        "response": {
+          "kind": "TextResponseData",
+          "text": 123,
+          "content": null,
+          "reasoning": null
+        }
+      },
+      "native": {
+        "declared": true,
+        "reference": "declared divergence: native treats a non-string content delta as empty text instead of raising",
+        "expect": {
+          "status": "ok",
+          "content": "",
+          "reasoning": "",
+          "records": false
+        }
+      }
+    },
+    {
+      "name": "empty-role-delta",
+      "delta": {
+        "role": "assistant"
+      },
+      "expect": {
+        "status": "ok",
+        "content": null,
+        "reasoning": null,
+        "response": null
+      }
+    }
+  ],
+  "timeout_cases": [
+    {
+      "name": "defaults",
+      "env": {},
+      "expect": {
+        "status": "ok",
+        "connect_s": 10.0,
+        "read_s": 300.0
+      }
+    },
+    {
+      "name": "fractional",
+      "env": {
+        "AIPERF_CHAT_CONNECT_TIMEOUT": "0.5"
+      },
+      "expect": {
+        "status": "ok",
+        "connect_s": 0.5,
+        "read_s": 300.0
+      }
+    },
+    {
+      "name": "invalid-string",
+      "env": {
+        "AIPERF_CHAT_CONNECT_TIMEOUT": "abc"
+      },
+      "expect": {
+        "status": "error",
+        "error_class": "ValidationError",
+        "error_message": "1 validation error for _ChatSettings\nCONNECT_TIMEOUT\n  Input should be a valid number, unable to parse string as a number [type=float_parsing, input_value='abc', input_type=str]\n    For further information visit https://errors.pydantic.dev/2.13/v/float_parsing"
+      }
+    },
+    {
+      "name": "zero",
+      "env": {
+        "AIPERF_CHAT_READ_TIMEOUT": "0"
+      },
+      "expect": {
+        "status": "error",
+        "error_class": "ValidationError",
+        "error_message": "1 validation error for _ChatSettings\nREAD_TIMEOUT\n  Input should be greater than 0 [type=greater_than, input_value='0', input_type=str]\n    For further information visit https://errors.pydantic.dev/2.13/v/greater_than"
+      }
+    },
+    {
+      "name": "negative",
+      "env": {
+        "AIPERF_CHAT_READ_TIMEOUT": "-5"
+      },
+      "expect": {
+        "status": "error",
+        "error_class": "ValidationError",
+        "error_message": "1 validation error for _ChatSettings\nREAD_TIMEOUT\n  Input should be greater than 0 [type=greater_than, input_value='-5', input_type=str]\n    For further information visit https://errors.pydantic.dev/2.13/v/greater_than"
+      }
+    },
+    {
+      "name": "huge",
+      "env": {
+        "AIPERF_CHAT_READ_TIMEOUT": "1e30"
+      },
+      "expect": {
+        "status": "ok",
+        "connect_s": 10.0,
+        "read_s": 1e+30
+      },
+      "native": {
+        "declared": true,
+        "reference": "declared divergence: native refuses a read timeout too large to represent as a duration",
+        "expect": {
+          "status": "error"
+        }
+      }
+    }
+  ],
+  "stats_cases": [
+    {
+      "name": "basic-three-chunks",
+      "events": [
+        {
+          "perf_ns": 50000000,
+          "delta": {
+            "content": "Hello"
+          }
+        },
+        {
+          "perf_ns": 60000000,
+          "delta": {
+            "content": " world"
+          }
+        },
+        {
+          "perf_ns": 70000000,
+          "delta": {
+            "content": "!"
+          }
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 12,
+        "completion_tokens": 3,
+        "total_tokens": 15
+      },
+      "end_offset_ns": 80000000,
+      "expect": {
+        "status": "ok",
+        "metrics": {
+          "input_sequence_length": 12,
+          "inter_token_latency": 10000000.0,
+          "output_sequence_length": 3,
+          "request_latency": 70000000,
+          "time_to_first_token": 50000000
+        },
+        "block": "TTFT: 50.00 ms\nTPS:  42.86 tokens/s (3 tokens in 0.07s)\nITL:  10.00 ms/token (decode 100.00 tokens/s)",
+        "assistant_text": "Hello world!",
+        "input_tokens": 12,
+        "output_tokens": 3,
+        "reasoning_tokens": null
+      }
+    },
+    {
+      "name": "reasoning-then-content",
+      "events": [
+        {
+          "perf_ns": 40000000,
+          "delta": {
+            "reasoning_content": "ponder"
+          }
+        },
+        {
+          "perf_ns": 60000000,
+          "delta": {
+            "content": "Answer"
+          }
+        },
+        {
+          "perf_ns": 80000000,
+          "delta": {
+            "content": " done"
+          }
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 20,
+        "completion_tokens": 5
+      },
+      "end_offset_ns": 90000000,
+      "expect": {
+        "status": "ok",
+        "metrics": {
+          "input_sequence_length": 20,
+          "inter_token_latency": 20000000.0,
+          "output_sequence_length": 3,
+          "request_latency": 80000000,
+          "time_to_first_token": 40000000
+        },
+        "block": "TTFT: 40.00 ms\nTPS:  37.50 tokens/s (3 tokens, 1 reasoning in 0.08s)\nITL:  20.00 ms/token (decode 50.00 tokens/s)",
+        "assistant_text": "Answer done",
+        "input_tokens": 20,
+        "output_tokens": 2,
+        "reasoning_tokens": 1
+      }
+    },
+    {
+      "name": "reasoning-only-reply",
+      "events": [
+        {
+          "perf_ns": 40000000,
+          "delta": {
+            "reasoning_content": "only thinking"
+          }
+        },
+        {
+          "perf_ns": 60000000,
+          "delta": {
+            "reasoning_content": " more"
+          }
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 5,
+        "completion_tokens": 2
+      },
+      "end_offset_ns": 70000000,
+      "expect": {
+        "status": "ok",
+        "metrics": {
+          "input_sequence_length": 5,
+          "inter_token_latency": 10000000.0,
+          "output_sequence_length": 3,
+          "request_latency": 60000000,
+          "time_to_first_token": 40000000
+        },
+        "block": "TTFT: 40.00 ms\nTPS:  50.00 tokens/s (3 tokens, 3 reasoning in 0.06s)\nITL:  10.00 ms/token (decode 100.00 tokens/s)",
+        "assistant_text": "only thinking more",
+        "input_tokens": 5,
+        "output_tokens": null,
+        "reasoning_tokens": 3
+      }
+    },
+    {
+      "name": "empty-deltas-skipped",
+      "events": [
+        {
+          "perf_ns": 10000000,
+          "delta": {
+            "role": "assistant"
+          }
+        },
+        {
+          "perf_ns": 50000000,
+          "delta": {
+            "content": "Hello"
+          }
+        },
+        {
+          "perf_ns": 60000000,
+          "delta": {}
+        },
+        {
+          "perf_ns": 70000000,
+          "delta": {
+            "content": ""
+          }
+        },
+        {
+          "perf_ns": 80000000,
+          "delta": {
+            "content": " there"
+          }
+        }
+      ],
+      "usage": null,
+      "end_offset_ns": 90000000,
+      "expect": {
+        "status": "ok",
+        "metrics": {
+          "inter_token_latency": 30000000.0,
+          "output_sequence_length": 2,
+          "request_latency": 80000000,
+          "time_to_first_token": 50000000
+        },
+        "block": "TTFT: 50.00 ms\nTPS:  25.00 tokens/s (2 tokens in 0.08s)\nITL:  30.00 ms/token (decode 33.33 tokens/s)",
+        "assistant_text": "Hello there",
+        "input_tokens": null,
+        "output_tokens": 2,
+        "reasoning_tokens": null
+      }
+    },
+    {
+      "name": "single-token-no-itl",
+      "events": [
+        {
+          "perf_ns": 50000000,
+          "delta": {
+            "content": "Hi"
+          }
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 4
+      },
+      "end_offset_ns": 55000000,
+      "expect": {
+        "status": "ok",
+        "metrics": {
+          "input_sequence_length": 4,
+          "output_sequence_length": 1,
+          "request_latency": 50000000,
+          "time_to_first_token": 50000000
+        },
+        "block": "TTFT: 50.00 ms\nTPS:  20.00 tokens/s (1 tokens in 0.05s)",
+        "assistant_text": "Hi",
+        "input_tokens": 4,
+        "output_tokens": 1,
+        "reasoning_tokens": null
+      }
+    },
+    {
+      "name": "no-tokens-received",
+      "events": [
+        {
+          "perf_ns": 10000000,
+          "delta": {}
+        }
+      ],
+      "usage": null,
+      "end_offset_ns": 20000000,
+      "expect": {
+        "status": "ok",
+        "metrics": {},
+        "block": "(no tokens received)",
+        "assistant_text": "",
+        "input_tokens": null,
+        "output_tokens": null,
+        "reasoning_tokens": null
+      }
+    },
+    {
+      "name": "usage-openai-cached",
+      "events": [
+        {
+          "perf_ns": 50000000,
+          "delta": {
+            "content": "a"
+          }
+        },
+        {
+          "perf_ns": 60000000,
+          "delta": {
+            "content": "b"
+          }
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 100,
+        "completion_tokens": 2,
+        "prompt_tokens_details": {
+          "cached_tokens": 25
+        }
+      },
+      "end_offset_ns": 70000000,
+      "expect": {
+        "status": "ok",
+        "metrics": {
+          "input_sequence_length": 100,
+          "output_sequence_length": 1,
+          "request_latency": 60000000,
+          "time_to_first_token": 50000000,
+          "usage_prompt_cache_read_tokens": 25
+        },
+        "block": "TTFT: 50.00 ms\nTPS:  16.67 tokens/s (1 tokens in 0.06s)\nCache: 25/100 prompt tokens cached (25.0%)",
+        "assistant_text": "ab",
+        "input_tokens": 100,
+        "output_tokens": 1,
+        "reasoning_tokens": null
+      }
+    },
+    {
+      "name": "usage-gemini-camel",
+      "events": [
+        {
+          "perf_ns": 50000000,
+          "delta": {
+            "content": "a"
+          }
+        },
+        {
+          "perf_ns": 60000000,
+          "delta": {
+            "content": "b"
+          }
+        }
+      ],
+      "usage": {
+        "promptTokenCount": 100,
+        "cachedContentTokenCount": 25
+      },
+      "end_offset_ns": 70000000,
+      "expect": {
+        "status": "ok",
+        "metrics": {
+          "input_sequence_length": 100,
+          "output_sequence_length": 1,
+          "request_latency": 60000000,
+          "time_to_first_token": 50000000,
+          "usage_prompt_cache_read_tokens": 25
+        },
+        "block": "TTFT: 50.00 ms\nTPS:  16.67 tokens/s (1 tokens in 0.06s)\nCache: 25/100 prompt tokens cached (25.0%)",
+        "assistant_text": "ab",
+        "input_tokens": 100,
+        "output_tokens": 1,
+        "reasoning_tokens": null
+      }
+    },
+    {
+      "name": "usage-bedrock",
+      "events": [
+        {
+          "perf_ns": 50000000,
+          "delta": {
+            "content": "a"
+          }
+        },
+        {
+          "perf_ns": 60000000,
+          "delta": {
+            "content": "b"
+          }
+        }
+      ],
+      "usage": {
+        "inputTokens": 100,
+        "cacheReadInputTokens": 25
+      },
+      "end_offset_ns": 70000000,
+      "expect": {
+        "status": "ok",
+        "metrics": {
+          "input_sequence_length": 125,
+          "output_sequence_length": 1,
+          "request_latency": 60000000,
+          "time_to_first_token": 50000000,
+          "usage_prompt_cache_read_tokens": 25
+        },
+        "block": "TTFT: 50.00 ms\nTPS:  16.67 tokens/s (1 tokens in 0.06s)\nCache: 25/125 prompt tokens cached (20.0%)",
+        "assistant_text": "ab",
+        "input_tokens": 125,
+        "output_tokens": 1,
+        "reasoning_tokens": null
+      }
+    },
+    {
+      "name": "usage-watsonx",
+      "events": [
+        {
+          "perf_ns": 50000000,
+          "delta": {
+            "content": "a"
+          }
+        },
+        {
+          "perf_ns": 60000000,
+          "delta": {
+            "content": "b"
+          }
+        }
+      ],
+      "usage": {
+        "input_token_count": 100
+      },
+      "end_offset_ns": 70000000,
+      "expect": {
+        "status": "ok",
+        "metrics": {
+          "input_sequence_length": 100,
+          "output_sequence_length": 1,
+          "request_latency": 60000000,
+          "time_to_first_token": 50000000
+        },
+        "block": "TTFT: 50.00 ms\nTPS:  16.67 tokens/s (1 tokens in 0.06s)",
+        "assistant_text": "ab",
+        "input_tokens": 100,
+        "output_tokens": 1,
+        "reasoning_tokens": null
+      }
+    },
+    {
+      "name": "usage-openai-flat-cache-key",
+      "events": [
+        {
+          "perf_ns": 50000000,
+          "delta": {
+            "content": "a"
+          }
+        },
+        {
+          "perf_ns": 60000000,
+          "delta": {
+            "content": "b"
+          }
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 100,
+        "prompt_cache_read_tokens": 25
+      },
+      "end_offset_ns": 70000000,
+      "expect": {
+        "status": "ok",
+        "metrics": {
+          "input_sequence_length": 100,
+          "output_sequence_length": 1,
+          "request_latency": 60000000,
+          "time_to_first_token": 50000000
+        },
+        "block": "TTFT: 50.00 ms\nTPS:  16.67 tokens/s (1 tokens in 0.06s)",
+        "assistant_text": "ab",
+        "input_tokens": 100,
+        "output_tokens": 1,
+        "reasoning_tokens": null
+      }
+    },
+    {
+      "name": "usage-anthropic-flat-cache-key",
+      "events": [
+        {
+          "perf_ns": 50000000,
+          "delta": {
+            "content": "a"
+          }
+        },
+        {
+          "perf_ns": 60000000,
+          "delta": {
+            "content": "b"
+          }
+        }
+      ],
+      "usage": {
+        "input_tokens": 100,
+        "cache_read_input_tokens": 25
+      },
+      "end_offset_ns": 70000000,
+      "expect": {
+        "status": "ok",
+        "metrics": {
+          "input_sequence_length": 125,
+          "output_sequence_length": 1,
+          "request_latency": 60000000,
+          "time_to_first_token": 50000000,
+          "usage_prompt_cache_read_tokens": 25
+        },
+        "block": "TTFT: 50.00 ms\nTPS:  16.67 tokens/s (1 tokens in 0.06s)\nCache: 25/125 prompt tokens cached (20.0%)",
+        "assistant_text": "ab",
+        "input_tokens": 125,
+        "output_tokens": 1,
+        "reasoning_tokens": null
+      }
+    },
+    {
+      "name": "usage-cohere-v2",
+      "events": [
+        {
+          "perf_ns": 50000000,
+          "delta": {
+            "content": "a"
+          }
+        },
+        {
+          "perf_ns": 60000000,
+          "delta": {
+            "content": "b"
+          }
+        }
+      ],
+      "usage": {
+        "tokens": {
+          "input_tokens": 100,
+          "output_tokens": 20
+        },
+        "cached_tokens": 25
+      },
+      "end_offset_ns": 70000000,
+      "expect": {
+        "status": "ok",
+        "metrics": {
+          "input_sequence_length": 100,
+          "output_sequence_length": 1,
+          "request_latency": 60000000,
+          "time_to_first_token": 50000000,
+          "usage_prompt_cache_read_tokens": 25
+        },
+        "block": "TTFT: 50.00 ms\nTPS:  16.67 tokens/s (1 tokens in 0.06s)\nCache: 25/100 prompt tokens cached (25.0%)",
+        "assistant_text": "ab",
+        "input_tokens": 100,
+        "output_tokens": 1,
+        "reasoning_tokens": null
+      }
+    },
+    {
+      "name": "trailing-usage-gap",
+      "events": [
+        {
+          "perf_ns": 50000000,
+          "delta": {
+            "content": "a"
+          }
+        },
+        {
+          "perf_ns": 60000000,
+          "delta": {
+            "content": "b"
+          }
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 10,
+        "completion_tokens": 2
+      },
+      "end_offset_ns": 500000000,
+      "expect": {
+        "status": "ok",
+        "metrics": {
+          "input_sequence_length": 10,
+          "output_sequence_length": 1,
+          "request_latency": 60000000,
+          "time_to_first_token": 50000000
+        },
+        "block": "TTFT: 50.00 ms\nTPS:  16.67 tokens/s (1 tokens in 0.06s)",
+        "assistant_text": "ab",
+        "input_tokens": 10,
+        "output_tokens": 1,
+        "reasoning_tokens": null
+      }
+    },
+    {
+      "name": "zero-osl-all-empty",
+      "events": [
+        {
+          "perf_ns": 10000000,
+          "delta": {
+            "role": "assistant"
+          }
+        },
+        {
+          "perf_ns": 20000000,
+          "delta": {
+            "content": ""
+          }
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 3
+      },
+      "end_offset_ns": 25000000,
+      "expect": {
+        "status": "ok",
+        "metrics": {},
+        "block": "(no tokens received)",
+        "assistant_text": "",
+        "input_tokens": 3,
+        "output_tokens": null,
+        "reasoning_tokens": null
+      }
+    }
+  ]
+}

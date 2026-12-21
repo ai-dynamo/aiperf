@@ -8,6 +8,65 @@ sidebar-title: Custom Dataset Guide
 
 Benchmark LLMs with your own data using single-turn requests, multi-turn conversations, random sampling, or production trace replay.
 
+### Dataset size and reuse
+
+`--num-dataset-entries` does not limit source records in `single_turn`,
+`multi_turn`, `raw_payload`, or most trace files. For `weka_trace` and `tracelab`
+files, the effective entry count selects only the first eligible traces for
+reconstruction: a limit of 2 with
+five eligible traces loads two; the others cannot participate in replay.
+For CLI-created trace datasets, that count can also come from
+`--num-conversations` or `--request-count`, following the precedence below.
+For `random_pool`, it controls the
+number of generated conversations sampled from the complete pool; it does not
+trim the pool. Outside fixed-schedule mode, use `--num-conversations N` to limit
+conversations issued from an ordinary custom file. A conversation includes all
+turns grouped under its session ID, so this is a conversation limit, not a row or
+turn limit. Fixed-schedule replay derives its default request total from loaded,
+filtered request metadata; an explicit `--request-count` caps wire requests.
+See [trace replay](../benchmark-modes/trace-replay.md#automatic-fixed-schedule-promotion).
+
+Pool sizing and file-backed Weka and TraceLab trace selection use these count rules:
+
+| Invocation | Dataset size or Weka/TraceLab source limit |
+|---|---|
+| CLI-created dataset | Explicit `--num-dataset-entries`, then `--num-conversations`, then `--request-count`. With none set, synthetic and `random_pool` datasets generate 100 entries; file-backed Weka and TraceLab sources have no entry-count cap. |
+| With `--config` | Explicit `--num-dataset-entries`, then `--num-conversations`, then the configured entries or the format's default. `--request-count` does not override dataset entries. |
+
+These sizing rules do not trim ordinary authored-file rows. Generated pools may
+be reused during benchmarking. A list such as `--num-conversations 50,100,200`
+creates a session-count sweep; its dataset-size fallback uses 200 unless
+`--num-dataset-entries` is explicit.
+
+For example, to issue two conversations from a five-row single-turn file:
+
+```bash
+aiperf profile --model MODEL --input-file prompts.jsonl --num-conversations 2
+```
+
+### Compatibility changes for authored datasets
+
+These validation changes intentionally reject two cases that previously ran
+without reporting ignored input:
+
+- Unknown row fields in `single_turn`, `multi_turn` (including nested turns),
+  and `random_pool` now cause a load error naming the fields and their source.
+  This also applies to inline records. For `single_turn` and `multi_turn`
+  Parquet input, unknown fields with non-null values are rejected; the reader
+  removes null-valued fields before validation. Remove unused metadata fields
+  such as `id` or `category`, or project the source to the format's supported
+  fields before loading it.
+- Explicit `--no-allow-dataset-wrap` (`synthesis.allow_dataset_wrap: false`)
+  is rejected for these three formats before requests are sent, even when the
+  requested count fits the file. Their conversations may be reused; remove the
+  flag or choose a trace replay format that supports disabling reuse.
+
+There is no warning-only compatibility mode for unknown row fields. Use
+`output_length` on a single-turn row or nested multi-turn turn to set its output
+token limit. For `random_pool`, use `--osl` for a global output token cap;
+`output_length` is not a supported pool-row field. Request-body extensions belong
+inside `extra` on a single-turn row or nested multi-turn turn.
+
 ## Overview
 
 AIPerf supports these custom dataset types for benchmarking with your own data:
@@ -230,7 +289,64 @@ The field is supported in `single_turn` and `multi_turn` datasets. In a `multi_t
 {"session_id": "call_1", "turns": [{"audios": ["/path/to/part1_30s.wav"], "audio_duration_seconds": 30.0}, {"audios": ["/path/to/part2_45s.wav"], "audio_duration_seconds": 45.0}]}
 ```
 
-The `random_pool` dataset type does not support `audio_duration_seconds`: the field is ignored there and RTFx is not reported.
+The `random_pool` dataset type rejects `audio_duration_seconds` as an unknown row field. Use `single_turn` or `multi_turn` when per-clip durations and RTFx are needed.
+
+### Multiple Messages and Tool Calling in One Request
+
+To send several messages of different roles in one request (for example a system prompt plus a user message), author them as a `raw_messages` array in OpenAI chat format. AIPerf sends the array verbatim as the request's `messages`. On that row, the `text`, `image`, `audio`, and `video` fields must not be set. Tool definitions go in a `raw_tools` array on the same row and are sent as the request's `tools`:
+
+<!-- aiperf-run-vllm-default-openai-endpoint-server -->
+```bash
+cat > system_and_user.jsonl << 'EOF'
+{"raw_messages": [{"role": "system", "content": "Answer in one sentence."}, {"role": "user", "content": "What is machine learning?"}]}
+{"raw_messages": [{"role": "system", "content": "Answer in one sentence."}, {"role": "user", "content": "What is a transformer?"}]}
+EOF
+
+cat > tool_calling.jsonl << 'EOF'
+{"raw_messages": [{"role": "system", "content": "Use tools when needed."}, {"role": "user", "content": "What is the weather in Paris?"}, {"role": "assistant", "content": null, "tool_calls": [{"id": "call_1", "type": "function", "function": {"name": "get_weather", "arguments": "{\"city\": \"Paris\"}"}}]}, {"role": "tool", "tool_call_id": "call_1", "content": "18C and sunny"}], "raw_tools": [{"type": "function", "function": {"name": "get_weather", "description": "Get the current weather for a city", "parameters": {"type": "object", "properties": {"city": {"type": "string"}}, "required": ["city"]}}}]}
+EOF
+
+aiperf profile \
+    --model Qwen/Qwen3-0.6B \
+    --endpoint-type chat \
+    --input-file system_and_user.jsonl \
+    --custom-dataset-type single_turn \
+    --streaming \
+    --url localhost:8000 \
+    --concurrency 2 \
+    --request-count 2
+```
+<!-- /aiperf-run-vllm-default-openai-endpoint-server -->
+
+The tool-calling file runs the same way. Both examples use the OpenAI chat shape, so keep `--endpoint-type chat`: `raw_tools` is sent verbatim as the request's `tools`.
+
+```bash
+aiperf profile \
+    --model Qwen/Qwen3-0.6B \
+    --endpoint-type chat \
+    --input-file tool_calling.jsonl \
+    --custom-dataset-type single_turn \
+    --streaming \
+    --url localhost:8000 \
+    --concurrency 1 \
+    --request-count 1
+```
+
+Validation rules, checked when the dataset is loaded:
+
+- `raw_messages` must be a non-empty list, and every entry must have a `role` key whose value is a non-empty string.
+- `raw_messages` cannot be combined with `text`, `texts`, `image`, `images`, `audio`, `audios`, `video`, or `videos` on the same row. The endpoint would silently drop that content, so the row is rejected instead. Put the full message array in `raw_messages`.
+- `raw_tools` requires `raw_messages` on the same row, and must be a non-empty list when set.
+
+Only chat-style endpoints can send `raw_messages`: `--endpoint-type chat`, `chat_embeddings`, `responses`, and `messages`. The endpoints below build their payloads from `text` or the media fields alone, so a row with `raw_messages` raises an error that names the endpoint and `raw_messages` instead of sending a request without the authored messages. They include `completions`, `embeddings`, the rankings types, `huggingface_generate`, `solido_rag`, the image, video, and audio endpoints, and `template`. Author those as `text`.
+
+`mooncake_trace` uses the shorter keys `messages` and `tools`. `single_turn` rejects an unsupported `messages` field, so author `raw_messages` instead. It does not read `messages` as an alias, because a row with a bare `messages` key would then also match the Mooncake format during automatic format detection.
+
+In a `multi_turn` conversation, each turn accepts `raw_messages` and `raw_tools`. Messages from earlier turns stay in the conversation history sent with later turns:
+
+```json
+{"session_id": "chat_1", "turns": [{"raw_messages": [{"role": "system", "content": "Be terse."}, {"role": "user", "content": "Hi"}]}, {"raw_messages": [{"role": "user", "content": "Tell me more."}]}]}
+```
 
 ---
 

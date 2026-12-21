@@ -1,0 +1,253 @@
+{
+  "_copyright": "SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.",
+  "_license": "SPDX-License-Identifier: Apache-2.0",
+  "fixture_kind": "native-identity-golden",
+  "profiling": [
+    {
+      "conversation_id": "a",
+      "dispatch_ms": 0.0,
+      "max_output_tokens": 4,
+      "parent_id": null,
+      "request_body": {
+        "max_completion_tokens": 4,
+        "messages": [
+          {
+            "content": "[rid:cfc3f8e4da9f]\n\na q0",
+            "role": "user"
+          },
+          {
+            "content": "a q1",
+            "role": "user"
+          }
+        ],
+        "model": "test-model",
+        "stream": true,
+        "stream_options": {
+          "include_usage": true
+        }
+      },
+      "request_id": "9fcf3aa2-c712-8cc0-907c-473da99fb777",
+      "root_id": "06b3ecd1-67ef-83eb-a7da-b318d7f8a0f0",
+      "session_id": "06b3ecd1-67ef-83eb-a7da-b318d7f8a0f0",
+      "turn_index": 1
+    },
+    {
+      "conversation_id": "a",
+      "dispatch_ms": 100.0,
+      "max_output_tokens": 4,
+      "parent_id": null,
+      "request_body": {
+        "max_completion_tokens": 4,
+        "messages": [
+          {
+            "content": "[rid:05e9459d8b47]\n\na q0",
+            "role": "user"
+          },
+          {
+            "content": "a q1",
+            "role": "user"
+          },
+          {
+            "content": "a q2",
+            "role": "user"
+          }
+        ],
+        "model": "test-model",
+        "stream": true,
+        "stream_options": {
+          "include_usage": true
+        }
+      },
+      "request_id": "2e22d03e-5d9e-8d66-bcab-4b7f2242a65c",
+      "root_id": "90f984a8-4101-87ba-8320-e3dde46768d7",
+      "session_id": "90f984a8-4101-87ba-8320-e3dde46768d7",
+      "turn_index": 2
+    },
+    {
+      "conversation_id": "b",
+      "dispatch_ms": 100.0,
+      "max_output_tokens": 4,
+      "parent_id": null,
+      "request_body": {
+        "max_completion_tokens": 4,
+        "messages": [
+          {
+            "content": "[rid:08483c4e9dd4]\n\nb q0",
+            "role": "user"
+          },
+          {
+            "content": "b q1",
+            "role": "user"
+          },
+          {
+            "content": "b q2",
+            "role": "user"
+          }
+        ],
+        "model": "test-model",
+        "stream": true,
+        "stream_options": {
+          "include_usage": true
+        }
+      },
+      "request_id": "eaa7e999-6c6d-8d27-992b-148cc8098d60",
+      "root_id": "f4acbcab-f2bc-8870-a020-4278d9fc373b",
+      "session_id": "f4acbcab-f2bc-8870-a020-4278d9fc373b",
+      "turn_index": 2
+    }
+  ],
+  "warmup": [
+    {
+      "conversation_id": "a",
+      "dispatch_ms": 0.0,
+      "max_output_tokens": 1,
+      "parent_id": null,
+      "request_body": {
+        "max_completion_tokens": 1,
+        "messages": [
+          {
+            "content": "[rid:05e9459d8b47]\n\na q0",
+            "role": "user"
+          }
+        ],
+        "model": "test-model",
+        "stream": true,
+        "stream_options": {
+          "include_usage": true
+        }
+      },
+      "request_id": "5e823cde-841b-8ccc-9018-9299babdbe5d",
+      "root_id": "90f984a8-4101-87ba-8320-e3dde46768d7",
+      "session_id": "90f984a8-4101-87ba-8320-e3dde46768d7",
+      "turn_index": 0
+    },
+    {
+      "conversation_id": "b",
+      "dispatch_ms": 0.0,
+      "max_output_tokens": 1,
+      "parent_id": null,
+      "request_body": {
+        "max_completion_tokens": 1,
+        "messages": [
+          {
+            "content": "[rid:08483c4e9dd4]\n\nb q0",
+            "role": "user"
+          }
+        ],
+        "model": "test-model",
+        "stream": true,
+        "stream_options": {
+          "include_usage": true
+        }
+      },
+      "request_id": "3ee00409-2edc-8b17-873b-13e05a8f0edf",
+      "root_id": "f4acbcab-f2bc-8870-a020-4278d9fc373b",
+      "session_id": "f4acbcab-f2bc-8870-a020-4278d9fc373b",
+      "turn_index": 0
+    },
+    {
+      "conversation_id": "c",
+      "dispatch_ms": 0.0,
+      "max_output_tokens": 1,
+      "parent_id": null,
+      "request_body": {
+        "max_completion_tokens": 1,
+        "messages": [
+          {
+            "content": "[rid:387faf3394c3]\n\nc q0",
+            "role": "user"
+          }
+        ],
+        "model": "test-model",
+        "stream": true,
+        "stream_options": {
+          "include_usage": true
+        }
+      },
+      "request_id": "6830e634-af97-8f4c-8ebb-692faf393a59",
+      "root_id": "be6b0d93-2fb2-871f-a73b-fa07666c4589",
+      "session_id": "be6b0d93-2fb2-871f-a73b-fa07666c4589",
+      "turn_index": 0
+    },
+    {
+      "conversation_id": "a",
+      "dispatch_ms": 10.0,
+      "max_output_tokens": 1,
+      "parent_id": null,
+      "request_body": {
+        "max_completion_tokens": 1,
+        "messages": [
+          {
+            "content": "[rid:05e9459d8b47]\n\na q0",
+            "role": "user"
+          },
+          {
+            "content": "a q1",
+            "role": "user"
+          }
+        ],
+        "model": "test-model",
+        "stream": true,
+        "stream_options": {
+          "include_usage": true
+        }
+      },
+      "request_id": "be3964d4-6685-8f1e-8c1f-164c7e35c311",
+      "root_id": "90f984a8-4101-87ba-8320-e3dde46768d7",
+      "session_id": "90f984a8-4101-87ba-8320-e3dde46768d7",
+      "turn_index": 1
+    },
+    {
+      "conversation_id": "b",
+      "dispatch_ms": 10.0,
+      "max_output_tokens": 1,
+      "parent_id": null,
+      "request_body": {
+        "max_completion_tokens": 1,
+        "messages": [
+          {
+            "content": "[rid:08483c4e9dd4]\n\nb q0",
+            "role": "user"
+          },
+          {
+            "content": "b q1",
+            "role": "user"
+          }
+        ],
+        "model": "test-model",
+        "stream": true,
+        "stream_options": {
+          "include_usage": true
+        }
+      },
+      "request_id": "81e776a0-5505-8578-9352-99b2632de042",
+      "root_id": "f4acbcab-f2bc-8870-a020-4278d9fc373b",
+      "session_id": "f4acbcab-f2bc-8870-a020-4278d9fc373b",
+      "turn_index": 1
+    },
+    {
+      "conversation_id": "a",
+      "dispatch_ms": 10.0,
+      "max_output_tokens": 1,
+      "parent_id": null,
+      "request_body": {
+        "max_completion_tokens": 1,
+        "messages": [
+          {
+            "content": "[rid:cfc3f8e4da9f]\n\na q0",
+            "role": "user"
+          }
+        ],
+        "model": "test-model",
+        "stream": true,
+        "stream_options": {
+          "include_usage": true
+        }
+      },
+      "request_id": "78275fc6-34f6-8b01-82f0-8be6443989a1",
+      "root_id": "06b3ecd1-67ef-83eb-a7da-b318d7f8a0f0",
+      "session_id": "06b3ecd1-67ef-83eb-a7da-b318d7f8a0f0",
+      "turn_index": 0
+    }
+  ]
+}

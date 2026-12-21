@@ -1,0 +1,13 @@
+$ aiperf metrics describe --help
+exit: Some(0)
+--- stdout
+Print one metric definition's fields
+
+Usage: aiperf metrics describe [ID]
+
+Arguments:
+  [ID]  Metric id to describe: a namespaced id (for example aiperf.time_to_first_token or analyzer.isl), a bare aiperf id (request_latency), or a row name the dataset-analysis CSV emits (isl, turn0_isl, conv[a]_osl), with or without the analyzer. prefix
+
+Options:
+  -h, --help  Print help
+--- stderr

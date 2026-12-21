@@ -63,3 +63,9 @@ tests/scripts/.chaos_runs/
 # Kubernetes audit suite output (operator vs bare-pod artifact trees)
 tests/_artifacts/
 dev/ui-verify/node_modules
+
+# Native Rust build (rust/)
+rust/target/
+rust/dist/
+rust/wheel-raw/
+.venv-native/

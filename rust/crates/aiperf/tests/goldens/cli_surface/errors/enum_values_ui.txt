@@ -1,0 +1,7 @@
+$ aiperf profile --ui bogus
+exit: Some(2)
+--- stdout
+--- stderr
+error: invalid value 'bogus' for '--ui <UI>': --ui must be one of: simple, none, dashboard
+
+For more information, try '--help'.

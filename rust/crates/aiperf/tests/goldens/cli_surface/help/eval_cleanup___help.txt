@@ -1,0 +1,21 @@
+$ aiperf eval cleanup --help
+exit: Some(0)
+--- stdout
+Reconcile retained custody after a direct native Kubernetes eval crash, using the original config and existing output; never reruns the task or model and never force-removes a finalizer
+
+Usage: aiperf eval cleanup --output <OUTPUT> <CONFIG>
+
+Arguments:
+  <CONFIG>
+          Original run config, unchanged; relative paths resolve against its directory
+
+Options:
+  -o, --output <OUTPUT>
+          Original existing output directory; never created by cleanup
+
+  -h, --help
+          Print help (see a summary with '-h')
+
+Example: aiperf eval cleanup eval.yaml -o jobs/my-direct-run
+Runs recover through aiperf eval resume. Unresolved exact custody is retained and reported as an error; retry cleanup after restoring the original context/namespace.
+--- stderr

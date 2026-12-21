@@ -1,0 +1,7 @@
+$ aiperf profile --fixed-schedule-start-offset abc
+exit: Some(2)
+--- stdout
+--- stderr
+error: invalid value 'abc' for '--fixed-schedule-start-offset <FIXED_SCHEDULE_START_OFFSET>': invalid digit found in string
+
+For more information, try '--help'.

@@ -1,0 +1,1151 @@
+{
+  "oracle_revision": "62510dc2b2d86a2d7a07be1a4eacdefb03369f89",
+  "capture": "convert_cli_to_aiperf(CLIConfig(**base, **flags)) -> BenchmarkConfig.sweep / multi_run model_dump(mode=json); error cases record the exception class and message",
+  "python_executable": "<oracle-root>/python",
+  "python_version": "3.12.14 (main, Aug 25 2026, 03:41:50) [GCC 12.2.0]",
+  "cases": {
+    "ttft-default": {
+      "flags": {
+        "search_recipe": "max-throughput-ttft-sla",
+        "streaming": true,
+        "ttft_sla_ms": 200.0
+      },
+      "argv": [
+        "--search-recipe",
+        "max-throughput-ttft-sla",
+        "--streaming",
+        "--ttft-sla-ms",
+        "200.0"
+      ],
+      "sweep": {
+        "cooldown_seconds": 0.0,
+        "sla_filters": [
+          {
+            "metric_tag": "time_to_first_token",
+            "stat": "p95",
+            "op": "lt",
+            "threshold": 200.0
+          }
+        ],
+        "post_process": null,
+        "recipe_name": "max-throughput-ttft-sla",
+        "type": "adaptive_search",
+        "planner": "bayesian",
+        "search_space": [
+          {
+            "path": "phases.profiling.concurrency",
+            "lo": 1.0,
+            "hi": 1000.0,
+            "kind": "int",
+            "prior": "log-uniform"
+          }
+        ],
+        "objectives": [
+          {
+            "metric": "output_token_throughput",
+            "stat": "avg",
+            "direction": "maximize",
+            "threshold": null
+          }
+        ],
+        "outcome_constraints": [],
+        "max_iterations": 30,
+        "n_initial_points": 5,
+        "plateau_window": 8,
+        "plateau_threshold": 0.01,
+        "improvement_patience": 10,
+        "random_seed": null,
+        "optuna_sampler": "botorch",
+        "optuna_acquisition": null,
+        "optuna_terminator": "none",
+        "objective_pooling": "mean",
+        "monotonic_stability_trials": 2,
+        "sla_replicates": 0,
+        "sla_precision": "normal",
+        "sla_warmup_seconds": null,
+        "constraint_mode": "penalty",
+        "sla_tiers": []
+      },
+      "multi_run": {
+        "num_runs": 1,
+        "cooldown_seconds": 0.0,
+        "confidence_level": 0.95,
+        "set_consistent_seed": true,
+        "vary_seed_per_trial": false,
+        "disable_warmup_after_first": true,
+        "convergence": null
+      }
+    },
+    "ttft-override-bounds": {
+      "flags": {
+        "search_recipe": "max-throughput-ttft-sla",
+        "streaming": true,
+        "ttft_sla_ms": 150.0,
+        "concurrency_min": 2,
+        "concurrency_max": 256,
+        "search_max_iterations": 12,
+        "search_initial_points": 3,
+        "search_random_seed": 7
+      },
+      "argv": [
+        "--search-recipe",
+        "max-throughput-ttft-sla",
+        "--streaming",
+        "--ttft-sla-ms",
+        "150.0",
+        "--concurrency-min",
+        "2",
+        "--concurrency-max",
+        "256",
+        "--search-max-iterations",
+        "12",
+        "--search-initial-points",
+        "3",
+        "--search-random-seed",
+        "7"
+      ],
+      "sweep": {
+        "cooldown_seconds": 0.0,
+        "sla_filters": [
+          {
+            "metric_tag": "time_to_first_token",
+            "stat": "p95",
+            "op": "lt",
+            "threshold": 150.0
+          }
+        ],
+        "post_process": null,
+        "recipe_name": "max-throughput-ttft-sla",
+        "type": "adaptive_search",
+        "planner": "bayesian",
+        "search_space": [
+          {
+            "path": "phases.profiling.concurrency",
+            "lo": 2.0,
+            "hi": 256.0,
+            "kind": "int",
+            "prior": "log-uniform"
+          }
+        ],
+        "objectives": [
+          {
+            "metric": "output_token_throughput",
+            "stat": "avg",
+            "direction": "maximize",
+            "threshold": null
+          }
+        ],
+        "outcome_constraints": [],
+        "max_iterations": 12,
+        "n_initial_points": 3,
+        "plateau_window": 8,
+        "plateau_threshold": 0.01,
+        "improvement_patience": 10,
+        "random_seed": 7,
+        "optuna_sampler": "botorch",
+        "optuna_acquisition": null,
+        "optuna_terminator": "none",
+        "objective_pooling": "mean",
+        "monotonic_stability_trials": 2,
+        "sla_replicates": 0,
+        "sla_precision": "normal",
+        "sla_warmup_seconds": null,
+        "constraint_mode": "penalty",
+        "sla_tiers": []
+      },
+      "multi_run": {
+        "num_runs": 1,
+        "cooldown_seconds": 0.0,
+        "confidence_level": 0.95,
+        "set_consistent_seed": true,
+        "vary_seed_per_trial": false,
+        "disable_warmup_after_first": true,
+        "convergence": null
+      }
+    },
+    "ttft-missing-sla": {
+      "flags": {
+        "search_recipe": "max-throughput-ttft-sla",
+        "streaming": true
+      },
+      "argv": [
+        "--search-recipe",
+        "max-throughput-ttft-sla",
+        "--streaming"
+      ],
+      "error": {
+        "class": "ValueError",
+        "message": "recipe 'max-throughput-ttft-sla' requires --ttft-sla-ms (TTFT SLA threshold in milliseconds); pass it on the CLI alongside --search-recipe."
+      }
+    },
+    "ttft-non-streaming": {
+      "flags": {
+        "search_recipe": "max-throughput-ttft-sla",
+        "streaming": false,
+        "ttft_sla_ms": 200.0
+      },
+      "argv": [
+        "--search-recipe",
+        "max-throughput-ttft-sla",
+        "--streaming",
+        "false",
+        "--ttft-sla-ms",
+        "200.0"
+      ],
+      "error": {
+        "class": "ValueError",
+        "message": "recipe 'max-throughput-ttft-sla' requires --streaming (TTFT is a streaming-only metric); enable streaming on the endpoint or pick a different recipe."
+      }
+    },
+    "itl-default": {
+      "flags": {
+        "search_recipe": "max-throughput-itl-sla",
+        "streaming": true,
+        "itl_sla_ms": 50.0
+      },
+      "argv": [
+        "--search-recipe",
+        "max-throughput-itl-sla",
+        "--streaming",
+        "--itl-sla-ms",
+        "50.0"
+      ],
+      "sweep": {
+        "cooldown_seconds": 0.0,
+        "sla_filters": [
+          {
+            "metric_tag": "inter_token_latency",
+            "stat": "p95",
+            "op": "lt",
+            "threshold": 50.0
+          }
+        ],
+        "post_process": null,
+        "recipe_name": "max-throughput-itl-sla",
+        "type": "adaptive_search",
+        "planner": "bayesian",
+        "search_space": [
+          {
+            "path": "phases.profiling.concurrency",
+            "lo": 1.0,
+            "hi": 1000.0,
+            "kind": "int",
+            "prior": "log-uniform"
+          }
+        ],
+        "objectives": [
+          {
+            "metric": "output_token_throughput",
+            "stat": "avg",
+            "direction": "maximize",
+            "threshold": null
+          }
+        ],
+        "outcome_constraints": [],
+        "max_iterations": 30,
+        "n_initial_points": 5,
+        "plateau_window": 8,
+        "plateau_threshold": 0.01,
+        "improvement_patience": 10,
+        "random_seed": null,
+        "optuna_sampler": "botorch",
+        "optuna_acquisition": null,
+        "optuna_terminator": "none",
+        "objective_pooling": "mean",
+        "monotonic_stability_trials": 2,
+        "sla_replicates": 0,
+        "sla_precision": "normal",
+        "sla_warmup_seconds": null,
+        "constraint_mode": "penalty",
+        "sla_tiers": []
+      },
+      "multi_run": {
+        "num_runs": 1,
+        "cooldown_seconds": 0.0,
+        "confidence_level": 0.95,
+        "set_consistent_seed": true,
+        "vary_seed_per_trial": false,
+        "disable_warmup_after_first": true,
+        "convergence": null
+      }
+    },
+    "maxconc-default": {
+      "flags": {
+        "search_recipe": "max-concurrency-under-sla",
+        "streaming": true,
+        "ttft_sla_ms": 200.0
+      },
+      "argv": [
+        "--search-recipe",
+        "max-concurrency-under-sla",
+        "--streaming",
+        "--ttft-sla-ms",
+        "200.0"
+      ],
+      "sweep": {
+        "cooldown_seconds": 0.0,
+        "sla_filters": [
+          {
+            "metric_tag": "time_to_first_token",
+            "stat": "p95",
+            "op": "lt",
+            "threshold": 200.0
+          }
+        ],
+        "post_process": null,
+        "recipe_name": "max-concurrency-under-sla",
+        "type": "adaptive_search",
+        "planner": "smooth_isotonic",
+        "search_space": [
+          {
+            "path": "phases.profiling.concurrency",
+            "lo": 1.0,
+            "hi": 1000.0,
+            "kind": "int",
+            "prior": "uniform"
+          }
+        ],
+        "objectives": [
+          {
+            "metric": "output_token_throughput",
+            "stat": "avg",
+            "direction": "maximize",
+            "threshold": null
+          }
+        ],
+        "outcome_constraints": [],
+        "max_iterations": 30,
+        "n_initial_points": 1,
+        "plateau_window": 8,
+        "plateau_threshold": 0.01,
+        "improvement_patience": 10,
+        "random_seed": null,
+        "optuna_sampler": "botorch",
+        "optuna_acquisition": null,
+        "optuna_terminator": "none",
+        "objective_pooling": "mean",
+        "monotonic_stability_trials": 2,
+        "sla_replicates": 0,
+        "sla_precision": "normal",
+        "sla_warmup_seconds": null,
+        "constraint_mode": "penalty",
+        "sla_tiers": []
+      },
+      "multi_run": {
+        "num_runs": 1,
+        "cooldown_seconds": 0.0,
+        "confidence_level": 0.95,
+        "set_consistent_seed": true,
+        "vary_seed_per_trial": false,
+        "disable_warmup_after_first": true,
+        "convergence": null
+      }
+    },
+    "maxconc-grid": {
+      "flags": {
+        "search_recipe": "max-concurrency-under-sla",
+        "search_style": "grid",
+        "streaming": true,
+        "ttft_sla_ms": 200.0,
+        "search_sla": [
+          "request_latency:p99:lt:500"
+        ]
+      },
+      "argv": [
+        "--search-recipe",
+        "max-concurrency-under-sla",
+        "--search-style",
+        "grid",
+        "--streaming",
+        "--ttft-sla-ms",
+        "200.0",
+        "--search-sla",
+        "request_latency:p99:lt:500"
+      ],
+      "sweep": {
+        "cooldown_seconds": 0.0,
+        "sla_filters": [
+          {
+            "metric_tag": "time_to_first_token",
+            "stat": "p95",
+            "op": "lt",
+            "threshold": 200.0
+          },
+          {
+            "metric_tag": "request_latency",
+            "stat": "p99",
+            "op": "lt",
+            "threshold": 500.0
+          }
+        ],
+        "post_process": {
+          "handler": "sla_breach_knee",
+          "params": {
+            "sla_filters": [
+              {
+                "metric_tag": "time_to_first_token",
+                "stat": "p95",
+                "op": "lt",
+                "threshold": 200.0
+              }
+            ],
+            "swept_param": "phases.profiling.concurrency"
+          },
+          "output_filename": "sla_breach.json"
+        },
+        "recipe_name": "max-concurrency-under-sla",
+        "iteration_order": "repeated",
+        "same_seed": false,
+        "type": "grid",
+        "parameters": {
+          "phases.profiling.concurrency": [
+            1,
+            3,
+            7,
+            19,
+            52,
+            139,
+            373,
+            1000
+          ]
+        }
+      },
+      "multi_run": {
+        "num_runs": 1,
+        "cooldown_seconds": 0.0,
+        "confidence_level": 0.95,
+        "set_consistent_seed": true,
+        "vary_seed_per_trial": false,
+        "disable_warmup_after_first": true,
+        "convergence": null
+      }
+    },
+    "maxconc-monotonic": {
+      "flags": {
+        "search_recipe": "max-concurrency-under-sla",
+        "search_style": "monotonic",
+        "streaming": true,
+        "ttft_sla_ms": 200.0
+      },
+      "argv": [
+        "--search-recipe",
+        "max-concurrency-under-sla",
+        "--search-style",
+        "monotonic",
+        "--streaming",
+        "--ttft-sla-ms",
+        "200.0"
+      ],
+      "sweep": {
+        "cooldown_seconds": 0.0,
+        "sla_filters": [
+          {
+            "metric_tag": "time_to_first_token",
+            "stat": "p95",
+            "op": "lt",
+            "threshold": 200.0
+          }
+        ],
+        "post_process": null,
+        "recipe_name": "max-concurrency-under-sla",
+        "type": "adaptive_search",
+        "planner": "monotonic_sla",
+        "search_space": [
+          {
+            "path": "phases.profiling.concurrency",
+            "lo": 1.0,
+            "hi": 1000.0,
+            "kind": "int",
+            "prior": "uniform"
+          }
+        ],
+        "objectives": [
+          {
+            "metric": "output_token_throughput",
+            "stat": "avg",
+            "direction": "maximize",
+            "threshold": null
+          }
+        ],
+        "outcome_constraints": [],
+        "max_iterations": 20,
+        "n_initial_points": 1,
+        "plateau_window": 8,
+        "plateau_threshold": 0.01,
+        "improvement_patience": 10,
+        "random_seed": null,
+        "optuna_sampler": "botorch",
+        "optuna_acquisition": null,
+        "optuna_terminator": "none",
+        "objective_pooling": "mean",
+        "monotonic_stability_trials": 2,
+        "sla_replicates": 0,
+        "sla_precision": "normal",
+        "sla_warmup_seconds": null,
+        "constraint_mode": "penalty",
+        "sla_tiers": []
+      },
+      "multi_run": {
+        "num_runs": 1,
+        "cooldown_seconds": 0.0,
+        "confidence_level": 0.95,
+        "set_consistent_seed": true,
+        "vary_seed_per_trial": false,
+        "disable_warmup_after_first": true,
+        "convergence": null
+      }
+    },
+    "maxconc-bo": {
+      "flags": {
+        "search_recipe": "max-concurrency-under-sla",
+        "search_style": "bo",
+        "streaming": true,
+        "ttft_sla_ms": 200.0
+      },
+      "argv": [
+        "--search-recipe",
+        "max-concurrency-under-sla",
+        "--search-style",
+        "bo",
+        "--streaming",
+        "--ttft-sla-ms",
+        "200.0"
+      ],
+      "sweep": {
+        "cooldown_seconds": 0.0,
+        "sla_filters": [
+          {
+            "metric_tag": "time_to_first_token",
+            "stat": "p95",
+            "op": "lt",
+            "threshold": 200.0
+          }
+        ],
+        "post_process": null,
+        "recipe_name": "max-concurrency-under-sla",
+        "type": "adaptive_search",
+        "planner": "bayesian",
+        "search_space": [
+          {
+            "path": "phases.profiling.concurrency",
+            "lo": 1.0,
+            "hi": 1000.0,
+            "kind": "int",
+            "prior": "log-uniform"
+          }
+        ],
+        "objectives": [
+          {
+            "metric": "output_token_throughput",
+            "stat": "avg",
+            "direction": "maximize",
+            "threshold": null
+          }
+        ],
+        "outcome_constraints": [],
+        "max_iterations": 30,
+        "n_initial_points": 5,
+        "plateau_window": 8,
+        "plateau_threshold": 0.01,
+        "improvement_patience": 10,
+        "random_seed": null,
+        "optuna_sampler": "botorch",
+        "optuna_acquisition": null,
+        "optuna_terminator": "none",
+        "objective_pooling": "mean",
+        "monotonic_stability_trials": 2,
+        "sla_replicates": 0,
+        "sla_precision": "normal",
+        "sla_warmup_seconds": null,
+        "constraint_mode": "penalty",
+        "sla_tiers": []
+      },
+      "multi_run": {
+        "num_runs": 1,
+        "cooldown_seconds": 0.0,
+        "confidence_level": 0.95,
+        "set_consistent_seed": true,
+        "vary_seed_per_trial": false,
+        "disable_warmup_after_first": true,
+        "convergence": null
+      }
+    },
+    "maxconc-optuna": {
+      "flags": {
+        "search_recipe": "max-concurrency-under-sla",
+        "search_style": "optuna",
+        "streaming": true,
+        "ttft_sla_ms": 200.0
+      },
+      "argv": [
+        "--search-recipe",
+        "max-concurrency-under-sla",
+        "--search-style",
+        "optuna",
+        "--streaming",
+        "--ttft-sla-ms",
+        "200.0"
+      ],
+      "sweep": {
+        "cooldown_seconds": 0.0,
+        "sla_filters": [
+          {
+            "metric_tag": "time_to_first_token",
+            "stat": "p95",
+            "op": "lt",
+            "threshold": 200.0
+          }
+        ],
+        "post_process": null,
+        "recipe_name": "max-concurrency-under-sla",
+        "type": "adaptive_search",
+        "planner": "optuna",
+        "search_space": [
+          {
+            "path": "phases.profiling.concurrency",
+            "lo": 1.0,
+            "hi": 1000.0,
+            "kind": "int",
+            "prior": "log-uniform"
+          }
+        ],
+        "objectives": [
+          {
+            "metric": "output_token_throughput",
+            "stat": "avg",
+            "direction": "maximize",
+            "threshold": null
+          }
+        ],
+        "outcome_constraints": [],
+        "max_iterations": 30,
+        "n_initial_points": 5,
+        "plateau_window": 8,
+        "plateau_threshold": 0.01,
+        "improvement_patience": 10,
+        "random_seed": null,
+        "optuna_sampler": "botorch",
+        "optuna_acquisition": null,
+        "optuna_terminator": "none",
+        "objective_pooling": "mean",
+        "monotonic_stability_trials": 2,
+        "sla_replicates": 0,
+        "sla_precision": "normal",
+        "sla_warmup_seconds": null,
+        "constraint_mode": "penalty",
+        "sla_tiers": []
+      },
+      "multi_run": {
+        "num_runs": 1,
+        "cooldown_seconds": 0.0,
+        "confidence_level": 0.95,
+        "set_consistent_seed": true,
+        "vary_seed_per_trial": false,
+        "disable_warmup_after_first": true,
+        "convergence": null
+      }
+    },
+    "maxconc-missing-sla": {
+      "flags": {
+        "search_recipe": "max-concurrency-under-sla"
+      },
+      "argv": [
+        "--search-recipe",
+        "max-concurrency-under-sla"
+      ],
+      "error": {
+        "class": "ValueError",
+        "message": "recipe 'max-concurrency-under-sla' requires at least one of --ttft-sla-ms / --tpot-sla-ms / --itl-sla-ms / --e2e-sla-ms / --error-rate-sla; pass at least one on the CLI alongside --search-recipe."
+      }
+    },
+    "goodput-default": {
+      "flags": {
+        "search_recipe": "max-goodput-under-slo",
+        "streaming": true,
+        "ttft_sla_ms": 200.0,
+        "tpot_sla_ms": 50.0,
+        "e2e_sla_ms": 2000.0
+      },
+      "argv": [
+        "--search-recipe",
+        "max-goodput-under-slo",
+        "--streaming",
+        "--ttft-sla-ms",
+        "200.0",
+        "--tpot-sla-ms",
+        "50.0",
+        "--e2e-sla-ms",
+        "2000.0"
+      ],
+      "sweep": {
+        "cooldown_seconds": 0.0,
+        "sla_filters": [
+          {
+            "metric_tag": "good_request_fraction",
+            "stat": "avg",
+            "op": "ge",
+            "threshold": 0.95
+          }
+        ],
+        "post_process": null,
+        "recipe_name": "max-goodput-under-slo",
+        "type": "adaptive_search",
+        "planner": "bayesian",
+        "search_space": [
+          {
+            "path": "phases.profiling.concurrency",
+            "lo": 1.0,
+            "hi": 1000.0,
+            "kind": "int",
+            "prior": "log-uniform"
+          }
+        ],
+        "objectives": [
+          {
+            "metric": "goodput",
+            "stat": "avg",
+            "direction": "maximize",
+            "threshold": null
+          }
+        ],
+        "outcome_constraints": [],
+        "max_iterations": 30,
+        "n_initial_points": 5,
+        "plateau_window": 8,
+        "plateau_threshold": 0.01,
+        "improvement_patience": 10,
+        "random_seed": null,
+        "optuna_sampler": "botorch",
+        "optuna_acquisition": null,
+        "optuna_terminator": "none",
+        "objective_pooling": "mean",
+        "monotonic_stability_trials": 2,
+        "sla_replicates": 0,
+        "sla_precision": "normal",
+        "sla_warmup_seconds": null,
+        "constraint_mode": "penalty",
+        "sla_tiers": []
+      },
+      "multi_run": {
+        "num_runs": 1,
+        "cooldown_seconds": 0.0,
+        "confidence_level": 0.95,
+        "set_consistent_seed": true,
+        "vary_seed_per_trial": false,
+        "disable_warmup_after_first": true,
+        "convergence": null
+      }
+    },
+    "goodput-missing-sla": {
+      "flags": {
+        "search_recipe": "max-goodput-under-slo",
+        "streaming": true,
+        "ttft_sla_ms": 200.0
+      },
+      "argv": [
+        "--search-recipe",
+        "max-goodput-under-slo",
+        "--streaming",
+        "--ttft-sla-ms",
+        "200.0"
+      ],
+      "error": {
+        "class": "ValueError",
+        "message": "recipe 'max-goodput-under-slo' requires --tpot-sla-ms, --e2e-sla-ms; all three (--ttft-sla-ms, --tpot-sla-ms / --itl-sla-ms, --e2e-sla-ms) define what 'good' means per request for the goodput formula. Pass them on the CLI alongside --search-recipe max-goodput-under-slo."
+      }
+    },
+    "goodput-missing-e2e": {
+      "flags": {
+        "search_recipe": "max-goodput-under-slo",
+        "streaming": true,
+        "ttft_sla_ms": 200.0,
+        "tpot_sla_ms": 50.0
+      },
+      "argv": [
+        "--search-recipe",
+        "max-goodput-under-slo",
+        "--streaming",
+        "--ttft-sla-ms",
+        "200.0",
+        "--tpot-sla-ms",
+        "50.0"
+      ],
+      "error": {
+        "class": "ValueError",
+        "message": "recipe 'max-goodput-under-slo' requires --e2e-sla-ms; all three (--ttft-sla-ms, --tpot-sla-ms / --itl-sla-ms, --e2e-sla-ms) define what 'good' means per request for the goodput formula. Pass them on the CLI alongside --search-recipe max-goodput-under-slo."
+      }
+    },
+    "ramp-default": {
+      "flags": {
+        "search_recipe": "concurrency-ramp"
+      },
+      "argv": [
+        "--search-recipe",
+        "concurrency-ramp"
+      ],
+      "sweep": {
+        "cooldown_seconds": 0.0,
+        "sla_filters": [],
+        "post_process": {
+          "handler": "degradation_knee_detect",
+          "params": {
+            "threshold_pct": 0.2,
+            "metric_tag": "request_latency",
+            "stat": "p99",
+            "swept_param": "phases.profiling.concurrency"
+          },
+          "output_filename": "degradation_knee.json"
+        },
+        "recipe_name": "concurrency-ramp",
+        "iteration_order": "repeated",
+        "same_seed": false,
+        "type": "grid",
+        "parameters": {
+          "phases.profiling.concurrency": [
+            1,
+            3,
+            7,
+            19,
+            52,
+            139,
+            373,
+            1000
+          ]
+        }
+      },
+      "multi_run": {
+        "num_runs": 1,
+        "cooldown_seconds": 0.0,
+        "confidence_level": 0.95,
+        "set_consistent_seed": true,
+        "vary_seed_per_trial": false,
+        "disable_warmup_after_first": true,
+        "convergence": null
+      }
+    },
+    "ramp-override": {
+      "flags": {
+        "search_recipe": "concurrency-ramp",
+        "streaming": true,
+        "concurrency_min": 2,
+        "concurrency_max": 128,
+        "concurrency_steps": 5,
+        "degradation_threshold": 0.3,
+        "degradation_metric_tag": "time_to_first_token",
+        "degradation_stat": "p95"
+      },
+      "argv": [
+        "--search-recipe",
+        "concurrency-ramp",
+        "--streaming",
+        "--concurrency-min",
+        "2",
+        "--concurrency-max",
+        "128",
+        "--concurrency-steps",
+        "5",
+        "--degradation-threshold",
+        "0.3",
+        "--degradation-metric-tag",
+        "time_to_first_token",
+        "--degradation-stat",
+        "p95"
+      ],
+      "sweep": {
+        "cooldown_seconds": 0.0,
+        "sla_filters": [],
+        "post_process": {
+          "handler": "degradation_knee_detect",
+          "params": {
+            "threshold_pct": 0.3,
+            "metric_tag": "time_to_first_token",
+            "stat": "p95",
+            "swept_param": "phases.profiling.concurrency"
+          },
+          "output_filename": "degradation_knee.json"
+        },
+        "recipe_name": "concurrency-ramp",
+        "iteration_order": "repeated",
+        "same_seed": false,
+        "type": "grid",
+        "parameters": {
+          "phases.profiling.concurrency": [
+            2,
+            6,
+            16,
+            45,
+            128
+          ]
+        }
+      },
+      "multi_run": {
+        "num_runs": 1,
+        "cooldown_seconds": 0.0,
+        "confidence_level": 0.95,
+        "set_consistent_seed": true,
+        "vary_seed_per_trial": false,
+        "disable_warmup_after_first": true,
+        "convergence": null
+      }
+    },
+    "prefill-default": {
+      "flags": {
+        "search_recipe": "prefill-ttft-curve",
+        "streaming": true
+      },
+      "argv": [
+        "--search-recipe",
+        "prefill-ttft-curve",
+        "--streaming"
+      ],
+      "sweep": {
+        "cooldown_seconds": 0.0,
+        "sla_filters": [],
+        "post_process": {
+          "handler": "ttft_curve_fit",
+          "params": {
+            "metric_tag": "time_to_first_token",
+            "stat": "avg",
+            "swept_param": "datasets.main.prompts.isl"
+          },
+          "output_filename": "prefill_curve.json"
+        },
+        "recipe_name": "prefill-ttft-curve",
+        "iteration_order": "repeated",
+        "same_seed": false,
+        "type": "grid",
+        "parameters": {
+          "datasets.main.prompts.isl": [
+            256,
+            512,
+            1024,
+            2048,
+            4096,
+            8192,
+            16384,
+            32768
+          ],
+          "phases.profiling.concurrency": [
+            1
+          ]
+        }
+      },
+      "multi_run": {
+        "num_runs": 1,
+        "cooldown_seconds": 0.0,
+        "confidence_level": 0.95,
+        "set_consistent_seed": true,
+        "vary_seed_per_trial": false,
+        "disable_warmup_after_first": true,
+        "convergence": null
+      }
+    },
+    "decode-default": {
+      "flags": {
+        "search_recipe": "decode-itl-curve",
+        "streaming": true
+      },
+      "argv": [
+        "--search-recipe",
+        "decode-itl-curve",
+        "--streaming"
+      ],
+      "sweep": {
+        "cooldown_seconds": 0.0,
+        "sla_filters": [],
+        "post_process": {
+          "handler": "itl_surface_fit",
+          "params": {
+            "metric_tag": "inter_token_latency",
+            "stat": "avg",
+            "concurrency_param": "phases.profiling.concurrency",
+            "osl_param": "datasets.main.prompts.osl"
+          },
+          "output_filename": "decode_itl_surface.json"
+        },
+        "recipe_name": "decode-itl-curve",
+        "iteration_order": "repeated",
+        "same_seed": false,
+        "type": "grid",
+        "parameters": {
+          "phases.profiling.concurrency": [
+            1,
+            3,
+            8,
+            24,
+            69,
+            200
+          ],
+          "datasets.main.prompts.osl": [
+            64,
+            161,
+            406,
+            1024
+          ]
+        }
+      },
+      "multi_run": {
+        "num_runs": 1,
+        "cooldown_seconds": 0.0,
+        "confidence_level": 0.95,
+        "set_consistent_seed": true,
+        "vary_seed_per_trial": false,
+        "disable_warmup_after_first": true,
+        "convergence": null
+      }
+    },
+    "pareto-default": {
+      "flags": {
+        "search_recipe": "pareto-sweep",
+        "streaming": true,
+        "isl_osl_pairs": "128/32,256/64",
+        "concurrency": [
+          1,
+          2
+        ]
+      },
+      "argv": [
+        "--search-recipe",
+        "pareto-sweep",
+        "--streaming",
+        "--isl-osl-pairs",
+        "128/32,256/64",
+        "--concurrency",
+        "1,2"
+      ],
+      "sweep": {
+        "cooldown_seconds": 0.0,
+        "sla_filters": [],
+        "post_process": null,
+        "recipe_name": "pareto-sweep",
+        "iteration_order": "repeated",
+        "same_seed": false,
+        "type": "scenarios",
+        "runs": [
+          {
+            "name": "shape_128_32_c1",
+            "values": {
+              "isl": 128,
+              "osl": 32,
+              "concurrency": 1
+            },
+            "benchmark": {
+              "datasets": [
+                {
+                  "name": "main",
+                  "prompts": {
+                    "isl": 128,
+                    "osl": 32
+                  }
+                }
+              ],
+              "phases": [
+                {
+                  "name": "profiling",
+                  "concurrency": 1
+                }
+              ]
+            }
+          },
+          {
+            "name": "shape_128_32_c2",
+            "values": {
+              "isl": 128,
+              "osl": 32,
+              "concurrency": 2
+            },
+            "benchmark": {
+              "datasets": [
+                {
+                  "name": "main",
+                  "prompts": {
+                    "isl": 128,
+                    "osl": 32
+                  }
+                }
+              ],
+              "phases": [
+                {
+                  "name": "profiling",
+                  "concurrency": 2
+                }
+              ]
+            }
+          },
+          {
+            "name": "shape_256_64_c1",
+            "values": {
+              "isl": 256,
+              "osl": 64,
+              "concurrency": 1
+            },
+            "benchmark": {
+              "datasets": [
+                {
+                  "name": "main",
+                  "prompts": {
+                    "isl": 256,
+                    "osl": 64
+                  }
+                }
+              ],
+              "phases": [
+                {
+                  "name": "profiling",
+                  "concurrency": 1
+                }
+              ]
+            }
+          },
+          {
+            "name": "shape_256_64_c2",
+            "values": {
+              "isl": 256,
+              "osl": 64,
+              "concurrency": 2
+            },
+            "benchmark": {
+              "datasets": [
+                {
+                  "name": "main",
+                  "prompts": {
+                    "isl": 256,
+                    "osl": 64
+                  }
+                }
+              ],
+              "phases": [
+                {
+                  "name": "profiling",
+                  "concurrency": 2
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "multi_run": {
+        "num_runs": 1,
+        "cooldown_seconds": 0.0,
+        "confidence_level": 0.95,
+        "set_consistent_seed": true,
+        "vary_seed_per_trial": false,
+        "disable_warmup_after_first": true,
+        "convergence": null
+      }
+    },
+    "unknown-recipe": {
+      "flags": {
+        "search_recipe": "no-such-recipe"
+      },
+      "argv": [
+        "--search-recipe",
+        "no-such-recipe"
+      ],
+      "error": {
+        "class": "TypeNotFoundError",
+        "message": "Type 'no_such_recipe' not found for category 'search_recipe'.\nAvailable types:\n  • concurrency-ramp\n  • decode-itl-curve\n  • max-concurrency-under-sla\n  • max-goodput-under-slo\n  • max-throughput-itl-sla\n  • max-throughput-ttft-sla\n  • pareto-sweep\n  • prefill-ttft-curve"
+      }
+    }
+  }
+}

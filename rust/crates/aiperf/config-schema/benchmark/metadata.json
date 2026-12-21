@@ -1,0 +1,1 @@
+{"anyOf":[{"$ref":"#/$defs/RunMetadataConfig"},{"type":"null"}],"default":null,"description":"User-authored endpoint environment provenance."}

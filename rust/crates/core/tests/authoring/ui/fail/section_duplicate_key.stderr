@@ -1,0 +1,11 @@
+error: duplicate section key `alpha` in the block
+  --> tests/authoring/ui/fail/section_duplicate_key.rs:14:19
+   |
+14 |     section(key = "alpha");
+   |                   ^^^^^^^
+
+error: first section item with this key is declared here
+  --> tests/authoring/ui/fail/section_duplicate_key.rs:13:19
+   |
+13 |     section(key = "alpha");
+   |                   ^^^^^^^

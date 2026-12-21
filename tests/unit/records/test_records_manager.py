@@ -57,6 +57,39 @@ from aiperf.timing.config import CreditPhaseConfig
 # Helper functions
 
 
+@pytest.mark.parametrize(
+    "timestamps,expected",
+    [
+        param((100, 300), 300, id="latest-second"),
+        param((300, 100), 300, id="latest-first"),
+        param((None, 300), 300, id="missing-first"),
+        param((None, None), None, id="no-content"),
+    ],
+)  # fmt: skip
+def test_aggregate_stats_keep_latest_streaming_content(
+    timestamps: tuple[int | None, int | None],
+    expected: int | None,
+) -> None:
+    tracker = RecordsTracker()
+    for phase_index, timestamp in enumerate(timestamps):
+        tracker.update_phase_info(
+            CreditPhaseStats(
+                phase=CreditPhase.PROFILING,
+                phase_index=phase_index,
+                last_streaming_content_ns=timestamp,
+            )
+        )
+    tracker.update_phase_info(
+        CreditPhaseStats(
+            phase=CreditPhase.WARMUP, phase_index=2, last_streaming_content_ns=900
+        )
+    )
+
+    aggregate = tracker.create_aggregate_stats_for_phase(CreditPhase.PROFILING)
+
+    assert aggregate.last_streaming_content_ns == expected
+
+
 def test_orphan_phase_tracker_does_not_block_aggregate_completion() -> None:
     tracker = RecordsTracker()
     tracker.update_phase_info(
@@ -479,6 +512,38 @@ class TestRecordsManagerMetricRecordDispatchErrors:
 
         assert results is not None
         assert [r.phase_name for r in results] == ["warmup", "load"]
+
+    def test_phase_scoped_export_skips_timeslices(self) -> None:
+        """Per-phase breakdowns only keep run-level results."""
+        manager = RecordsManager.__new__(RecordsManager)
+        manager._error_tracker = ErrorTracker()
+        stats = PhaseRecordsStats(
+            phase=CreditPhase.PROFILING,
+            phase_index=1,
+            profiling_index=0,
+            phase_name="load",
+            phase_kind="profiling",
+            start_ns=3_000,
+            requests_end_ns=4_000,
+        )
+
+        ctx = RecordsManager._phase_metric_export_context(
+            manager, stats, cancelled=False
+        )
+
+        assert ctx.include_timeslices is False
+        assert (ctx.start_ns, ctx.end_ns, ctx.phase_index) == (3_000, 4_000, 1)
+
+    @pytest.mark.asyncio
+    async def test_warmup_summary_skips_timeslices(self) -> None:
+        base = [MetricResult(tag="request_latency", header="h", unit="ms", avg=1.0)]
+        manager = self._warmup_summary_manager(warmup_overflow=0, base_metrics=base)
+
+        await RecordsManager._summarize_warmup_metric_records(manager)
+
+        manager._summarize_metric_record_accumulators.assert_awaited_once_with(
+            CreditPhase.WARMUP, False, include_timeslices=False
+        )
 
     @staticmethod
     def _warmup_summary_manager(

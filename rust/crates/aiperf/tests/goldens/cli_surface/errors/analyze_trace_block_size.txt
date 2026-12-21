@@ -1,0 +1,7 @@
+$ aiperf analyze-trace --block-size x
+exit: Some(2)
+--- stdout
+--- stderr
+aiperf: error: invalid value 'x' for '--block-size <N>': expected an integer
+
+For more information, try '--help'.

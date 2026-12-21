@@ -1,0 +1,15 @@
+{
+  "schema_version": "1.4",
+  "aiperf_version": "0.0.0-test",
+  "output_token_throughput_per_user": {
+    "unit": "tokens/sec",
+    "avg": 2.0
+  },
+  "output_sequence_length": {
+    "unit": "tokens",
+    "avg": 10.0
+  },
+  "was_cancelled": false,
+  "is_complete": true,
+  "error_summary": []
+}

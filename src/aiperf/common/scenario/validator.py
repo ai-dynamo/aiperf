@@ -19,11 +19,13 @@ validator that mutated a v1 ``UserConfig``. It is invoked from the
 
 from __future__ import annotations
 
+import math
 import secrets
 from typing import TYPE_CHECKING, Any
 
 from aiperf.common.aiperf_logger import AIPerfLogger
 from aiperf.common.constants import DEFAULT_BENCHMARK_GRACE_PERIOD_SECONDS
+from aiperf.common.environment import Environment
 from aiperf.common.scenario.base import (
     ScenarioLockError,
     ScenarioOutcome,
@@ -34,6 +36,7 @@ from aiperf.common.scenario.registry import get_scenario
 from aiperf.plugin.enums import PhaseType, TimingMode
 
 if TYPE_CHECKING:
+    from aiperf.config.phases import BasePhaseConfig
     from aiperf.config.resolution.plan import BenchmarkRun
 
 _logger = AIPerfLogger(__name__)
@@ -68,9 +71,10 @@ def apply_scenario(run: BenchmarkRun) -> ScenarioOutcome:
     default and validates each hard invariant, collecting violations. Raises
     :class:`ScenarioLockError` on a hard conflict unless ``run.cfg.unsafe_override``
     is set (which downgrades violations to warnings and stamps
-    ``submission_valid=False``). One exception: a synthetic default dataset
-    under ``require_loader`` always raises, even with ``unsafe_override``,
-    because continuing would silently build unusable 1-turn sessions.
+    ``submission_valid=False``). Exceptions: a synthetic default dataset under
+    ``require_loader`` and a profiling phase that could run forever always
+    raise, even with ``unsafe_override`` (see
+    :func:`_non_overridable_violations`).
     The result is stored on ``run.resolved.scenario_outcome`` and also returned.
     """
     scenario_name = getattr(run.cfg, "scenario", None)
@@ -98,10 +102,10 @@ def apply_scenario(run: BenchmarkRun) -> ScenarioOutcome:
     _apply_system_idle_gap_cap(run, spec, violations, applied)
     _apply_random_seed(run, spec, applied)
 
-    # Synthetic (CLI default when no --public-dataset/--input-file) under a
-    # require_loader scenario is never a meaningful override — it silently
-    # builds 1-turn Shakespeare sessions that empty the AgentX trajectory
-    # pool. Fail hard even with --unsafe-override.
+    # Some violations are never a meaningful override: a synthetic default
+    # dataset under require_loader silently builds 1-turn Shakespeare sessions
+    # that empty the AgentX trajectory pool, and an unbounded profiling phase
+    # can run forever. Fail hard even with --unsafe-override.
     hard = _non_overridable_violations(run, violations)
     if hard:
         raise ScenarioLockError(violations, bypassable=False)
@@ -137,19 +141,25 @@ def _non_overridable_violations(
     run: BenchmarkRun,
     violations: list[ScenarioViolation],
 ) -> list[ScenarioViolation]:
-    """Return loader violations that ``--unsafe-override`` must not downgrade.
+    """Return violations that ``--unsafe-override`` must not downgrade.
 
     Explicit wrong loaders (e.g. ``sharegpt``) stay overridable for ablations.
     A synthetic default dataset means the user omitted a weka source entirely;
     continuing would look like a corpus load while producing unusable 1-turn
     sessions.
+
+    An unbounded profiling phase (see :func:`_unbounded_phase_violation`) is
+    a hang risk, not a comparability trade: it would hold the run, and its
+    GPUs, until someone kills it. Those violations are built with
+    ``overridable=False``.
     """
     from aiperf.config.dataset import SyntheticDataset
 
+    hard = [v for v in violations if not v.overridable]
     dataset = run.cfg.get_default_dataset()
-    if not isinstance(dataset, SyntheticDataset):
-        return []
-    return [v for v in violations if v.flag == "--input-file (loader)"]
+    if isinstance(dataset, SyntheticDataset):
+        hard += [v for v in violations if v.flag == "--input-file (loader)"]
+    return hard
 
 
 def _is_falsy_extra_input(value: Any) -> bool:
@@ -634,6 +644,53 @@ def _apply_duration(
         for phase in profiling_phases
     ):
         applied.append("min_benchmark_duration")
+
+    with Environment.defaults(spec.environment_defaults):
+        stall_watchdog_off = Environment.RECORD.PROGRESS_STALL_TIMEOUT <= 0
+    for phase in profiling_phases:
+        violation = _unbounded_phase_violation(phase, stall_watchdog_off)
+        if violation is not None:
+            violations.append(violation)
+
+
+def _unbounded_phase_violation(
+    phase: BasePhaseConfig, stall_watchdog_off: bool
+) -> ScenarioViolation | None:
+    """Reject a profiling phase that nothing would end.
+
+    The phase deadline is duration plus grace; when it passes, outstanding
+    credits are cancelled and the phase is forced complete. A non-finite
+    duration removes that deadline outright, and the default steady-state
+    replay recycles traces, so even a healthy run never ends. A non-finite grace period does
+    the same once a credit is lost, unless the stall watchdog is on to catch
+    it. Neither is a comparability trade, so ``--unsafe-override`` cannot
+    downgrade them.
+    """
+    if phase.duration is not None and not math.isfinite(phase.duration):
+        return ScenarioViolation(
+            flag="--benchmark-duration",
+            current_value=phase.duration,
+            required_value="finite",
+            message=(
+                "a non-finite duration leaves the profiling phase without a "
+                "deadline, so the run never ends; pass a finite "
+                "--benchmark-duration"
+            ),
+            overridable=False,
+        )
+    if stall_watchdog_off and not math.isfinite(phase.grace_period or 0.0):
+        return ScenarioViolation(
+            flag="--benchmark-grace-period",
+            current_value=phase.grace_period,
+            required_value="finite",
+            message=(
+                "an infinite grace period needs the progress stall "
+                "watchdog; set AIPERF_RECORD_PROGRESS_STALL_TIMEOUT > 0 "
+                "or use a finite --benchmark-grace-period"
+            ),
+            overridable=False,
+        )
+    return None
 
 
 def _apply_trajectory_ratios(

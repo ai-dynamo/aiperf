@@ -7,7 +7,7 @@ import pytest
 from pydantic import ValidationError
 from pytest import param
 
-from aiperf.common.enums import CreditPhase
+from aiperf.common.enums import CreditPhase, TrajectoryStartWeighting
 from aiperf.config.flags.cli_config import CLIConfig
 from aiperf.config.phases import ConcurrencyPhase, ConstantPhase
 from aiperf.plugin.enums import ArrivalPattern, PhaseType, TimingMode
@@ -59,6 +59,7 @@ _LOADGEN_FIELDS: frozenset[str] = frozenset(
         "request_rate_ramp_duration",
         "request_rate_series",
         "arrival_smoothness",
+        "trajectory_start_weighting",
     }
 )
 _INPUT_FIELDS: frozenset[str] = frozenset(
@@ -256,6 +257,17 @@ class TestTimingConfigFromCLIConfig:
             p.request_rate,
             p.total_expected_requests,
         ) == (8, 4, 50.0, 500)
+
+    def test_maps_trajectory_start_weighting(self) -> None:
+        assert _make_timing_config().trajectory_start_weighting == (
+            TrajectoryStartWeighting.NONE
+        )
+        cfg = _make_timing_config(
+            trajectory_start_weighting=TrajectoryStartWeighting.OUTPUT_TOKENS,
+        )
+        assert cfg.trajectory_start_weighting == (
+            TrajectoryStartWeighting.OUTPUT_TOKENS
+        )
 
     def test_maps_request_rate_series(self, tmp_path: Path) -> None:
         json_path = tmp_path / "rate.json"

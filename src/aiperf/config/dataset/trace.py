@@ -100,12 +100,12 @@ class SynthesisConfig(BaseConfig):
     ]
 
     allow_dataset_wrap: Annotated[
-        bool,
+        bool | None,
         Field(
-            default=False,
+            default=None,
             description="Allow the finite weka/agentic trace pool to wrap (reuse "
             "distinct roots across concurrency lanes) when concurrency exceeds "
-            "the number of eligible traces. Defaults to False: over-subscription "
+            "the number of eligible traces. When omitted, recorded replay disables reuse: over-subscription "
             "fails unless this is explicitly enabled or an active cache-bust "
             "target already keeps repeated-trace traffic distinct.",
         ),

@@ -1,0 +1,52 @@
+[36m╭─[0m[36m─────────────────────────────────────────────────────────────[0m[36m [0m[1;36maiperf eval[0m[36m [0m[36m──────────────────────────────────────────────────────────────[0m[36m─╮[0m
+[36m│[0m [36mjobs/example[0m                                                                                                                             [36m│[0m
+[36m│[0m [1;31m✗ incomplete[0m                                                                                                                             [36m│[0m
+[36m│[0m [1m9[0m repetitions · [32m6[0m scored · [32m3[0m passed · [31m1 infrastructure-failed[0m                                                                            [36m│[0m
+[36m╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯[0m
+
+[3m                                [0m[1;3mProfile bf16[0m[3m · [0m[3;31mincomplete[0m[3m                                [0m
+[36m╭─────────────┬───────────────┬────────────────────────┬─────────────┬────────┬─────────╮[0m
+[36m│[0m[1;36m [0m[1;36mRepetitions[0m[1;36m [0m[36m│[0m[1;36m [0m[1;36mInfra/harness[0m[1;36m [0m[36m│[0m[1;36m [0m[1;36mScored-repetition mean[0m[1;36m [0m[36m│[0m[1;36m [0m[1;36m     Pass@1[0m[1;36m [0m[36m│[0m[1;36m [0m[1;36mPass@2[0m[1;36m [0m[36m│[0m[1;36m [0m[1;36mNot run[0m[1;36m [0m[36m│[0m
+[36m├─────────────┼───────────────┼────────────────────────┼─────────────┼────────┼─────────┤[0m
+[36m│[0m           9 [36m│[0m           [31m1/0[0m [36m│[0m                  0.500 [36m│[0m 0.500±0.289 [36m│[0m  0.667 [36m│[0m       0 [36m│[0m
+[36m╰─────────────┴───────────────┴────────────────────────┴─────────────┴────────┴─────────╯[0m
+[2mestimator bases: scored-repetition mean n=6 repetitions · Pass@1 n=3 tasks · Pass@2 n=3 tasks[0m
+[3m                                    [0m[1;3mTask accounting[0m[3m                                    [0m
+[2m [0m[2mPassed[0m[2m [0m [2m [0m[2mEligible[0m[2m [0m [2m [0m[2mIneligible[0m[2m [0m [2m [0m[2mExcluded[0m[2m [0m [2m [0m[2mUnscored[0m[2m [0m [2m [0m[2mInfra-failed[0m[2m [0m [2m [0m[2mHarness-faulted[0m[2m [0m
+───────────────────────────────────────────────────────────────────────────────────────
+      [32m2[0m          6            [2m1[0m          [33m1[0m          [33m1[0m              [31m1[0m                 0 
+[2mtasks pass when their pass fraction reaches 0.5 · never-run tasks count as infrastructure failures (the report's task rule) · eligibility from eligibility.json[0m
+[1mRewards[0m  [32m1.000[0m ×3 [32m████████████████████[0m · [31m0.000[0m ×3 [31m████████████████████[0m
+[1mExceptions[0m  [33mexcluded[0m cancelled ×1 · [31minfrastructure_failed[0m container_lost ×1 · [33munscored[0m verifier_not_applicable ×1
+[3m           [0m[1;3mRepository breakdown[0m[3m           [0m
+[2m [0m[2mRepository[0m[2m    [0m[2m [0m [2m [0m[2mTasks[0m[2m [0m [2m [0m[2mPassed[0m[2m [0m [2m [0m[2mPass@1[0m[2m [0m
+──────────────────────────────────────────
+ django__django       2        [32m2[0m    0.750 
+ sympy__sympy         1        0    0.000 
+[2m [0m[2mTask[0m[2m                            [0m[2m [0m [2m [0m[2mRepetitions[0m[2m [0m [2m [0m[2mReward[0m[2m [0m [2m [0m[2mOutcome[0m[2m                               [0m[2m [0m
+──────────────────────────────────────────────────────────────────────────────────────────────────
+[2m [0m[2mastropy__astropy-7606[0m[2m           [0m[2m [0m [2m [0m[2m·[0m[2m          [0m[2m [0m [2m [0m[2m     [0m[2m—[0m[2m [0m [2m [0m[2mineligible (oracle_failed)[0m[2m            [0m[2m [0m
+ astropy__astropy-8872              [31m![0m                  [2m—[0m   [31minfrastructure_failed[0m [2m(container_lost)[0m 
+ django__django-15815               [31m✗[0m[32m✓[0m             0.500                                          
+ django__django-16379               [32m✓[0m[32m✓[0m             1.000                                          
+ pallets__flask-3001                [2m–[0m                  [2m—[0m   [33mexcluded[0m [2m(cancelled)[0m                   
+ scikit-learn__scikit-learn-14710   [2m?[0m                  [2m—[0m   [33munscored[0m [2m(verifier_not_applicable)[0m     
+ sympy__sympy-20590                 [31m✗[0m[31m✗[0m             0.000                                          
+[2m✓ passed · ✗ failed · ~ partial · ! infrastructure · ⚠ harness fault · – excluded · ? unscored/unknown · · not run[0m
+[33mtiming and usage: unknown (no usable eval run metrics artifact)[0m
+
+[2m───────────────────────────────────────────────────────────────── [0m[1mCaveats[0m[2m ──────────────────────────────────────────────────────────────────[0m
+[33m⚠[0m [1;2mcontamination:[0m [2mtraining-data contamination of the model under test is not ruled out by this tool; treat absolute scores with care[0m
+[33m⚠[0m [1;2mrelative evidence:[0m [2mscores are relative A/B evidence under the recorded task and agent policy, not leaderboard-comparable results[0m
+[33m⚠[0m [1;2mfidelity:[0m [2mverification is fresh_verify (a new container plus git apply --index, stronger isolation than Harbor's default SHARED verifier topology); whole-run/leaderboard comparability is not claimed[0m
+[33m⚠[0m [1;2musage:[0m [2mrecords preserve absent usage as unknown; trajectory usage counters are known-only/incomplete[0m
+[33m⚠[0m [1;2mbilling:[0m [2mcrash billing is incomplete; unjournaled or unpublished calls may be missing; no dollar cost[0m
+[33m⚠[0m [1;2mtiming:[0m [2mclient plane at run concurrency; co-tenancy unmeasured; no runner-overhead claim[0m
+[33m⚠[0m [1;2menvironment:[0m [2mphase networks and unenforced requests unrecorded; absence does not establish enforcement[0m
+[33m⚠[0m [1;2mverifier Compose cache:[0m [2mobservation not recorded; absence does not establish cache eligibility or Harbor equivalence[0m
+[33m⚠[0m [1;2mruntime:[0m [2mbackend, budget policy and startup profile/identity unrecorded; absence is unknown[0m
+
+[2m──────────────────────────────────────────────────────────────── [0m[1mArtifacts[0m[2m ─────────────────────────────────────────────────────────────────[0m
+[1mreport[0m    [36mjobs/example/report.md[0m
+[1mmetrics[0m   [36mjobs/example/metrics[0m
+[1minspect[0m   [36maiperf eval inspect 'jobs/example'[0m [2m--trial 'PROFILE/TASK/rep-N[/trial-M]'[0m

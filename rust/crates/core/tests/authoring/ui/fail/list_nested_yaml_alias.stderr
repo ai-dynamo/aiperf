@@ -1,0 +1,5 @@
+error: a list item's yaml key is flat; declare nested values as typed fields
+ --> tests/authoring/ui/fail/list_nested_yaml_alias.rs:9:31
+  |
+9 |     #[option(yaml(canonical = "count", aliases = ["sec.count"]), validate = accept, absence = derived(lower), auto = forbidden)]
+  |                               ^^^^^^^

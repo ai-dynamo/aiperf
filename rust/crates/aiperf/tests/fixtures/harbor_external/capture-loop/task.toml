@@ -1,0 +1,24 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+schema_version = "1.0"
+# The loop's own call log is an untrusted declared artifact: AIPerf keeps it
+# as evidence and never lets it author the reward.
+artifacts = ["/work/calls.jsonl"]
+
+[task]
+name = "aiperf/external-capture-loop"
+description = "Synthetic external-agent fixture for the capture-plane proofs, not benchmark corpus content"
+
+[metadata]
+fixture = true
+
+[environment]
+workdir = "/testbed"
+network = "public"
+
+[agent]
+network = "public"
+timeout_sec = 120.0
+
+[verifier]
+timeout_sec = 60.0

@@ -1,0 +1,186 @@
+{
+  "schema": "aiperf.sglang-runtime-v1.raw-artifact-golden.v1",
+  "rpc": "TextGenerate",
+  "cases": [
+    {
+      "name": "completed",
+      "terminal": "completed",
+      "artifact": {
+        "metadata": {
+          "session_num": 0,
+          "x_request_id": "00000000-0000-0000-0000-00000000000b",
+          "x_correlation_id": "sglang-golden-completed",
+          "turn_index": 0,
+          "worker_id": "rust-0",
+          "record_processor_id": "rust-0",
+          "benchmark_phase": "profiling",
+          "was_cancelled": false,
+          "context_overflow_skip": false,
+          "is_prewarm": false,
+          "agent_depth": 0,
+          "root_correlation_id": "sglang-golden-completed",
+          "request_start_monotonic_ns": "<timestamp>",
+          "request_end_monotonic_ns": "<timestamp>"
+        },
+        "start_perf_ns": "<timestamp>",
+        "request_headers": {
+          "user-agent": "aiperf-transport-grpc/0",
+          "x-correlation-id": "c",
+          "x-request-id": "00000000-0000-0000-0000-00005a1a0001"
+        },
+        "status": 200,
+        "responses": [
+          {
+            "perf_ns": "<timestamp>",
+            "text": "{\"text\":\"hello\",\"meta_info\":{},\"finished\":false}",
+            "content_type": "application/json"
+          },
+          {
+            "perf_ns": "<timestamp>",
+            "text": "{\"text\":\"\",\"meta_info\":{},\"finished\":true}",
+            "content_type": "application/json"
+          }
+        ],
+        "payload": {
+          "text": "prompt",
+          "sampling_params": {},
+          "stream": true
+        }
+      }
+    },
+    {
+      "name": "empty-terminal",
+      "terminal": "completed",
+      "artifact": {
+        "metadata": {
+          "session_num": 0,
+          "x_request_id": "00000000-0000-0000-0000-00000000000c",
+          "x_correlation_id": "sglang-golden-empty-terminal",
+          "turn_index": 0,
+          "worker_id": "rust-0",
+          "record_processor_id": "rust-0",
+          "benchmark_phase": "profiling",
+          "was_cancelled": false,
+          "context_overflow_skip": false,
+          "is_prewarm": false,
+          "agent_depth": 0,
+          "root_correlation_id": "sglang-golden-empty-terminal",
+          "request_start_monotonic_ns": "<timestamp>",
+          "request_end_monotonic_ns": "<timestamp>"
+        },
+        "start_perf_ns": "<timestamp>",
+        "request_headers": {
+          "user-agent": "aiperf-transport-grpc/0",
+          "x-correlation-id": "c",
+          "x-request-id": "00000000-0000-0000-0000-00005a1a0001"
+        },
+        "status": 200,
+        "responses": [
+          {
+            "perf_ns": "<timestamp>",
+            "text": "{\"text\":\"\",\"meta_info\":{},\"finished\":true}",
+            "content_type": "application/json"
+          }
+        ],
+        "payload": {
+          "text": "prompt",
+          "sampling_params": {},
+          "stream": true
+        }
+      }
+    },
+    {
+      "name": "failed",
+      "terminal": "failed",
+      "artifact": {
+        "metadata": {
+          "session_num": 0,
+          "x_request_id": "00000000-0000-0000-0000-00000000000d",
+          "x_correlation_id": "sglang-golden-failed",
+          "turn_index": 0,
+          "worker_id": "rust-0",
+          "record_processor_id": "rust-0",
+          "benchmark_phase": "profiling",
+          "was_cancelled": false,
+          "context_overflow_skip": false,
+          "is_prewarm": false,
+          "agent_depth": 0,
+          "root_correlation_id": "sglang-golden-failed",
+          "request_start_monotonic_ns": "<timestamp>",
+          "request_end_monotonic_ns": "<timestamp>"
+        },
+        "start_perf_ns": "<timestamp>",
+        "request_headers": {
+          "user-agent": "aiperf-transport-grpc/0",
+          "x-correlation-id": "c",
+          "x-request-id": "00000000-0000-0000-0000-00005a1a0001"
+        },
+        "status": 500,
+        "responses": [
+          {
+            "perf_ns": "<timestamp>",
+            "text": "{\"text\":\"hello\",\"meta_info\":{},\"finished\":false}",
+            "content_type": "application/json"
+          }
+        ],
+        "error": {
+          "type": "HttpError",
+          "message": "scripted SGLang TextGenerate stream failure",
+          "code": 500
+        },
+        "payload": {
+          "text": "prompt",
+          "sampling_params": {},
+          "stream": true
+        }
+      }
+    },
+    {
+      "name": "canceled",
+      "terminal": "canceled",
+      "artifact": {
+        "metadata": {
+          "session_num": 0,
+          "x_request_id": "00000000-0000-0000-0000-00000000000e",
+          "x_correlation_id": "sglang-golden-canceled",
+          "turn_index": 0,
+          "worker_id": "rust-0",
+          "record_processor_id": "rust-0",
+          "benchmark_phase": "profiling",
+          "was_cancelled": true,
+          "context_overflow_skip": false,
+          "is_prewarm": false,
+          "agent_depth": 0,
+          "root_correlation_id": "sglang-golden-canceled",
+          "request_start_monotonic_ns": "<timestamp>",
+          "request_end_monotonic_ns": "<timestamp>",
+          "cancellation_time_monotonic_ns": "<timestamp>"
+        },
+        "start_perf_ns": "<timestamp>",
+        "request_headers": {
+          "user-agent": "aiperf-transport-grpc/0",
+          "x-correlation-id": "c",
+          "x-request-id": "00000000-0000-0000-0000-00005a1a0001"
+        },
+        "status": 499,
+        "responses": [
+          {
+            "perf_ns": "<timestamp>",
+            "text": "{\"text\":\"hello\",\"meta_info\":{},\"finished\":false}",
+            "content_type": "application/json"
+          }
+        ],
+        "error": {
+          "type": "RequestCancellationError",
+          "message": "gRPC request cancelled after it was sent",
+          "code": 499
+        },
+        "payload": {
+          "text": "prompt",
+          "sampling_params": {},
+          "stream": true
+        }
+      }
+    }
+  ]
+}

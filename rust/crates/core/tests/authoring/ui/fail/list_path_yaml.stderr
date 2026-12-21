@@ -1,0 +1,5 @@
+error: `path` is only valid without a YAML surface
+ --> tests/authoring/ui/fail/list_path_yaml.rs:9:48
+  |
+9 |     #[option(yaml(canonical = "count"), path = "other", validate = accept, absence = derived(lower), auto = forbidden)]
+  |                                                ^^^^^^^

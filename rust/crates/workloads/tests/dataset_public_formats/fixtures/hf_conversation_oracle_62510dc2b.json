@@ -1,0 +1,1027 @@
+{
+  "cases": [
+    {
+      "config": {
+        "conversation_column": "messages",
+        "image_column": null,
+        "message_content_key": "content",
+        "multi_turn": false,
+        "tokenizer": false,
+        "with_osl": false
+      },
+      "conversation_count": 1,
+      "conversations": [
+        {
+          "turns": [
+            {
+              "image_count": 0,
+              "max_tokens": null,
+              "texts": [
+                [
+                  "hello world"
+                ]
+              ]
+            }
+          ]
+        }
+      ],
+      "name": "single_first_user_role",
+      "rows": [
+        {
+          "messages": [
+            {
+              "content": "hello world",
+              "role": "user"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "config": {
+        "conversation_column": "messages",
+        "image_column": null,
+        "message_content_key": "value",
+        "multi_turn": false,
+        "tokenizer": false,
+        "with_osl": false
+      },
+      "conversation_count": 1,
+      "conversations": [
+        {
+          "turns": [
+            {
+              "image_count": 0,
+              "max_tokens": null,
+              "texts": [
+                [
+                  "hi there"
+                ]
+              ]
+            }
+          ]
+        }
+      ],
+      "name": "single_first_human_from",
+      "rows": [
+        {
+          "messages": [
+            {
+              "from": "human",
+              "value": "hi there"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "config": {
+        "conversation_column": "messages",
+        "image_column": null,
+        "message_content_key": "content",
+        "multi_turn": false,
+        "tokenizer": false,
+        "with_osl": false
+      },
+      "conversation_count": 1,
+      "conversations": [
+        {
+          "turns": [
+            {
+              "image_count": 0,
+              "max_tokens": null,
+              "texts": [
+                [
+                  "first"
+                ]
+              ]
+            }
+          ]
+        }
+      ],
+      "name": "single_no_role_fallback_first",
+      "rows": [
+        {
+          "messages": [
+            {
+              "content": "first"
+            },
+            {
+              "content": "second"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "config": {
+        "conversation_column": "messages",
+        "image_column": null,
+        "message_content_key": "value",
+        "multi_turn": false,
+        "tokenizer": false,
+        "with_osl": false
+      },
+      "conversation_count": 1,
+      "conversations": [
+        {
+          "turns": [
+            {
+              "image_count": 0,
+              "max_tokens": null,
+              "texts": [
+                [
+                  "hi"
+                ]
+              ]
+            }
+          ]
+        }
+      ],
+      "name": "single_empty_role_falls_through_to_from",
+      "rows": [
+        {
+          "messages": [
+            {
+              "from": "human",
+              "role": "",
+              "value": "hi"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "config": {
+        "conversation_column": "messages",
+        "image_column": null,
+        "message_content_key": "content",
+        "multi_turn": false,
+        "tokenizer": false,
+        "with_osl": false
+      },
+      "conversation_count": 1,
+      "conversations": [
+        {
+          "turns": [
+            {
+              "image_count": 0,
+              "max_tokens": null,
+              "texts": [
+                [
+                  "wrapped"
+                ]
+              ]
+            }
+          ]
+        }
+      ],
+      "name": "single_list_of_lists_wrapped",
+      "rows": [
+        {
+          "messages": [
+            [
+              {
+                "content": "wrapped",
+                "role": "user"
+              }
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "config": {
+        "conversation_column": "messages",
+        "image_column": null,
+        "message_content_key": "content",
+        "multi_turn": false,
+        "tokenizer": false,
+        "with_osl": false
+      },
+      "conversation_count": 1,
+      "conversations": [
+        {
+          "turns": [
+            {
+              "image_count": 0,
+              "max_tokens": null,
+              "texts": [
+                [
+                  "describe this"
+                ]
+              ]
+            }
+          ]
+        }
+      ],
+      "name": "single_image_token_stripped",
+      "rows": [
+        {
+          "messages": [
+            {
+              "content": "<image> describe this",
+              "role": "user"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "config": {
+        "conversation_column": "messages",
+        "image_column": null,
+        "message_content_key": "content",
+        "multi_turn": false,
+        "tokenizer": false,
+        "with_osl": false
+      },
+      "conversation_count": 0,
+      "conversations": [],
+      "name": "single_image_only_content_row_skipped",
+      "rows": [
+        {
+          "messages": [
+            {
+              "content": "<image>",
+              "role": "user"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "config": {
+        "conversation_column": "messages",
+        "image_column": null,
+        "message_content_key": "content",
+        "multi_turn": false,
+        "tokenizer": false,
+        "with_osl": false
+      },
+      "conversation_count": 0,
+      "conversations": [],
+      "name": "single_nonstring_content_row_skipped",
+      "rows": [
+        {
+          "messages": [
+            {
+              "content": 42,
+              "role": "user"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "config": {
+        "conversation_column": "messages",
+        "image_column": null,
+        "message_content_key": "content",
+        "multi_turn": false,
+        "tokenizer": false,
+        "with_osl": false
+      },
+      "conversation_count": 0,
+      "conversations": [],
+      "name": "single_empty_messages_row_skipped",
+      "rows": [
+        {
+          "messages": []
+        }
+      ]
+    },
+    {
+      "config": {
+        "conversation_column": "messages",
+        "image_column": null,
+        "message_content_key": "content",
+        "multi_turn": false,
+        "tokenizer": false,
+        "with_osl": false
+      },
+      "conversation_count": 0,
+      "conversations": [],
+      "name": "single_missing_column_row_skipped",
+      "rows": [
+        {
+          "other": []
+        }
+      ]
+    },
+    {
+      "config": {
+        "conversation_column": "messages",
+        "image_column": null,
+        "message_content_key": "content",
+        "multi_turn": false,
+        "tokenizer": false,
+        "with_osl": false
+      },
+      "conversation_count": 1,
+      "conversations": [
+        {
+          "turns": [
+            {
+              "image_count": 0,
+              "max_tokens": null,
+              "texts": [
+                [
+                  "real q"
+                ]
+              ]
+            }
+          ]
+        }
+      ],
+      "name": "single_system_then_user",
+      "rows": [
+        {
+          "messages": [
+            {
+              "content": "instr",
+              "role": "system"
+            },
+            {
+              "content": "real q",
+              "role": "user"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "config": {
+        "conversation_column": "messages",
+        "image_column": null,
+        "message_content_key": "content",
+        "multi_turn": false,
+        "tokenizer": false,
+        "with_osl": false
+      },
+      "conversation_count": 1,
+      "conversations": [
+        {
+          "turns": [
+            {
+              "image_count": 0,
+              "max_tokens": null,
+              "texts": [
+                [
+                  "u"
+                ]
+              ]
+            }
+          ]
+        }
+      ],
+      "name": "single_assistant_first_picks_user",
+      "rows": [
+        {
+          "messages": [
+            {
+              "content": "a",
+              "role": "assistant"
+            },
+            {
+              "content": "u",
+              "role": "user"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "config": {
+        "conversation_column": "messages",
+        "image_column": null,
+        "message_content_key": "content",
+        "multi_turn": false,
+        "tokenizer": false,
+        "with_osl": false
+      },
+      "conversation_count": 1,
+      "conversations": [
+        {
+          "turns": [
+            {
+              "image_count": 0,
+              "max_tokens": null,
+              "texts": [
+                [
+                  "real user"
+                ]
+              ]
+            }
+          ]
+        }
+      ],
+      "name": "single_empty_role_decoy_precedes",
+      "rows": [
+        {
+          "messages": [
+            {
+              "content": "decoy",
+              "role": "assistant"
+            },
+            {
+              "content": "real user",
+              "from": "human",
+              "role": ""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "config": {
+        "conversation_column": "messages",
+        "image_column": "images",
+        "message_content_key": "content",
+        "multi_turn": false,
+        "tokenizer": false,
+        "with_osl": false
+      },
+      "conversation_count": 1,
+      "conversations": [
+        {
+          "turns": [
+            {
+              "image_count": 1,
+              "max_tokens": null,
+              "texts": [
+                [
+                  "describe this"
+                ]
+              ]
+            }
+          ]
+        }
+      ],
+      "name": "single_image_attached_first_turn",
+      "rows": [
+        {
+          "images": {
+            "bytes": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+            "path": "pixel.png"
+          },
+          "messages": [
+            {
+              "content": "describe this",
+              "role": "user"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "config": {
+        "conversation_column": "messages",
+        "image_column": "images",
+        "message_content_key": "content",
+        "multi_turn": true,
+        "tokenizer": true,
+        "with_osl": true
+      },
+      "conversation_count": 1,
+      "conversations": [
+        {
+          "turns": [
+            {
+              "image_count": 1,
+              "max_tokens": 4,
+              "texts": [
+                [
+                  "user turn one here"
+                ]
+              ]
+            },
+            {
+              "image_count": 0,
+              "max_tokens": 4,
+              "texts": [
+                [
+                  "user turn two here"
+                ]
+              ]
+            }
+          ]
+        }
+      ],
+      "name": "multi_image_first_turn_only",
+      "rows": [
+        {
+          "images": {
+            "bytes": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+            "path": "pixel.png"
+          },
+          "messages": [
+            {
+              "content": "user turn one here",
+              "role": "user"
+            },
+            {
+              "content": "answer one here now",
+              "role": "assistant"
+            },
+            {
+              "content": "user turn two here",
+              "role": "user"
+            },
+            {
+              "content": "answer two here now",
+              "role": "assistant"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "config": {
+        "conversation_column": "messages",
+        "image_column": null,
+        "message_content_key": "content",
+        "multi_turn": true,
+        "tokenizer": true,
+        "with_osl": true
+      },
+      "conversation_count": 1,
+      "conversations": [
+        {
+          "turns": [
+            {
+              "image_count": 0,
+              "max_tokens": 4,
+              "texts": [
+                [
+                  "user turn one here"
+                ]
+              ]
+            },
+            {
+              "image_count": 0,
+              "max_tokens": 4,
+              "texts": [
+                [
+                  "user turn two here"
+                ]
+              ]
+            }
+          ]
+        }
+      ],
+      "name": "multi_openai_two_pairs",
+      "rows": [
+        {
+          "messages": [
+            {
+              "content": "user turn one here",
+              "role": "user"
+            },
+            {
+              "content": "answer one here now",
+              "role": "assistant"
+            },
+            {
+              "content": "user turn two here",
+              "role": "user"
+            },
+            {
+              "content": "answer two here now",
+              "role": "assistant"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "config": {
+        "conversation_column": "messages",
+        "image_column": null,
+        "message_content_key": "value",
+        "multi_turn": true,
+        "tokenizer": true,
+        "with_osl": true
+      },
+      "conversation_count": 1,
+      "conversations": [
+        {
+          "turns": [
+            {
+              "image_count": 0,
+              "max_tokens": 4,
+              "texts": [
+                [
+                  "human turn one here"
+                ]
+              ]
+            },
+            {
+              "image_count": 0,
+              "max_tokens": 4,
+              "texts": [
+                [
+                  "human turn two here"
+                ]
+              ]
+            }
+          ]
+        }
+      ],
+      "name": "multi_sharegpt_two_pairs",
+      "rows": [
+        {
+          "messages": [
+            {
+              "from": "human",
+              "value": "human turn one here"
+            },
+            {
+              "from": "gpt",
+              "value": "gpt answer one here"
+            },
+            {
+              "from": "human",
+              "value": "human turn two here"
+            },
+            {
+              "from": "gpt",
+              "value": "gpt answer two here"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "config": {
+        "conversation_column": "messages",
+        "image_column": null,
+        "message_content_key": "value",
+        "multi_turn": true,
+        "tokenizer": true,
+        "with_osl": true
+      },
+      "conversation_count": 1,
+      "conversations": [
+        {
+          "turns": [
+            {
+              "image_count": 0,
+              "max_tokens": 4,
+              "texts": [
+                [
+                  "human question one here"
+                ]
+              ]
+            }
+          ]
+        }
+      ],
+      "name": "multi_sharegpt_stranger_between_pairs",
+      "rows": [
+        {
+          "messages": [
+            {
+              "from": "human",
+              "value": "human question one here"
+            },
+            {
+              "from": "tool",
+              "value": "noise from tool"
+            },
+            {
+              "from": "gpt",
+              "value": "gpt answer one here"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "config": {
+        "conversation_column": "messages",
+        "image_column": null,
+        "message_content_key": "content",
+        "multi_turn": true,
+        "tokenizer": true,
+        "with_osl": true
+      },
+      "conversation_count": 1,
+      "conversations": [
+        {
+          "turns": [
+            {
+              "image_count": 0,
+              "max_tokens": 4,
+              "texts": [
+                [
+                  "user question one here"
+                ]
+              ]
+            }
+          ]
+        }
+      ],
+      "name": "multi_openai_system_between_pairs",
+      "rows": [
+        {
+          "messages": [
+            {
+              "content": "user question one here",
+              "role": "user"
+            },
+            {
+              "content": "system instruction here",
+              "role": "system"
+            },
+            {
+              "content": "assistant answer one here",
+              "role": "assistant"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "config": {
+        "conversation_column": "messages",
+        "image_column": null,
+        "message_content_key": "content",
+        "multi_turn": true,
+        "tokenizer": true,
+        "with_osl": true
+      },
+      "conversation_count": 1,
+      "conversations": [
+        {
+          "turns": [
+            {
+              "image_count": 0,
+              "max_tokens": 4,
+              "texts": [
+                [
+                  "user turn one here"
+                ]
+              ]
+            }
+          ]
+        }
+      ],
+      "name": "multi_odd_trailing_dropped",
+      "rows": [
+        {
+          "messages": [
+            {
+              "content": "user turn one here",
+              "role": "user"
+            },
+            {
+              "content": "answer one here now",
+              "role": "assistant"
+            },
+            {
+              "content": "user turn two here",
+              "role": "user"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "config": {
+        "conversation_column": "messages",
+        "image_column": null,
+        "message_content_key": "content",
+        "multi_turn": true,
+        "tokenizer": true,
+        "with_osl": true
+      },
+      "conversation_count": 0,
+      "conversations": [],
+      "name": "multi_empty_text_pair_row_skipped",
+      "rows": [
+        {
+          "messages": [
+            {
+              "content": "",
+              "role": "user"
+            },
+            {
+              "content": "answer one here now",
+              "role": "assistant"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "config": {
+        "conversation_column": "messages",
+        "image_column": null,
+        "message_content_key": "content",
+        "multi_turn": true,
+        "tokenizer": true,
+        "with_osl": true
+      },
+      "conversation_count": 0,
+      "conversations": [],
+      "name": "multi_no_pairs_row_skipped",
+      "rows": [
+        {
+          "messages": [
+            {
+              "content": "answer one here now",
+              "role": "assistant"
+            },
+            {
+              "content": "answer two here now",
+              "role": "assistant"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "config": {
+        "conversation_column": "messages",
+        "image_column": null,
+        "message_content_key": "content",
+        "multi_turn": true,
+        "tokenizer": true,
+        "with_osl": true
+      },
+      "conversation_count": 0,
+      "conversations": [],
+      "name": "multi_tok_short_prompt_row_skipped",
+      "rows": [
+        {
+          "messages": [
+            {
+              "content": "one two",
+              "role": "user"
+            },
+            {
+              "content": "three four five six",
+              "role": "assistant"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "config": {
+        "conversation_column": "messages",
+        "image_column": null,
+        "message_content_key": "content",
+        "multi_turn": true,
+        "tokenizer": true,
+        "with_osl": true
+      },
+      "conversation_count": 1,
+      "conversations": [
+        {
+          "turns": [
+            {
+              "image_count": 0,
+              "max_tokens": 5,
+              "texts": [
+                [
+                  "one two three four"
+                ]
+              ]
+            }
+          ]
+        }
+      ],
+      "name": "multi_tok_valid_pair_max_tokens",
+      "rows": [
+        {
+          "messages": [
+            {
+              "content": "one two three four",
+              "role": "user"
+            },
+            {
+              "content": "five six seven eight nine",
+              "role": "assistant"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "config": {
+        "conversation_column": "messages",
+        "image_column": null,
+        "message_content_key": "content",
+        "multi_turn": true,
+        "tokenizer": true,
+        "with_osl": false
+      },
+      "conversation_count": 0,
+      "conversations": [],
+      "name": "multi_tok_no_osl_short_completion_row_skipped",
+      "rows": [
+        {
+          "messages": [
+            {
+              "content": "one two three four",
+              "role": "user"
+            },
+            {
+              "content": "five six",
+              "role": "assistant"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "config": {
+        "conversation_column": "messages",
+        "image_column": null,
+        "message_content_key": "content",
+        "multi_turn": true,
+        "tokenizer": true,
+        "with_osl": true
+      },
+      "conversation_count": 1,
+      "conversations": [
+        {
+          "turns": [
+            {
+              "image_count": 0,
+              "max_tokens": 2,
+              "texts": [
+                [
+                  "one two three four"
+                ]
+              ]
+            }
+          ]
+        }
+      ],
+      "name": "multi_tok_osl_set_short_completion_admitted",
+      "rows": [
+        {
+          "messages": [
+            {
+              "content": "one two three four",
+              "role": "user"
+            },
+            {
+              "content": "five six",
+              "role": "assistant"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "config": {
+        "conversation_column": "messages",
+        "image_column": null,
+        "message_content_key": "content",
+        "multi_turn": true,
+        "tokenizer": false,
+        "with_osl": false
+      },
+      "conversation_count": 1,
+      "conversations": [
+        {
+          "turns": [
+            {
+              "image_count": 0,
+              "max_tokens": null,
+              "texts": [
+                [
+                  "one two"
+                ]
+              ]
+            }
+          ]
+        }
+      ],
+      "name": "multi_no_tokenizer_skips_validation",
+      "rows": [
+        {
+          "messages": [
+            {
+              "content": "one two",
+              "role": "user"
+            },
+            {
+              "content": "three",
+              "role": "assistant"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "oracle": {
+    "repository": "ai-dynamo/aiperf",
+    "revision": "62510dc2b2d86a2d7a07be1a4eacdefb03369f89",
+    "runner": "Real HFConversationDatasetLoader over literal rows; whitespace-stub tokenizer; session ids normalized to ordinals"
+  }
+}

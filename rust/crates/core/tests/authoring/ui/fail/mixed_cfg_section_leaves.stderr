@@ -1,0 +1,5 @@
+error: all leaves of one nested YAML section must carry identical `#[cfg]` gates; `steady_state_fraction` differs from `steady_state_enabled`
+  --> tests/authoring/ui/fail/mixed_cfg_section_leaves.rs:37:5
+   |
+37 |     steady_state_fraction: f64;
+   |     ^^^^^^^^^^^^^^^^^^^^^

@@ -1,0 +1,558 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  name: aiperfevals.aiperf.nvidia.com
+  labels:
+    {{- include "aiperf-operator.labels" . | nindent 4 }}
+  annotations:
+    helm.sh/resource-policy: keep
+spec:
+  group: aiperf.nvidia.com
+  names:
+    kind: AIPerfEval
+    listKind: AIPerfEvalList
+    plural: aiperfevals
+    singular: aiperfeval
+    shortNames: [ape]
+    categories: [all, aiperf]
+  scope: Namespaced
+  versions:
+    - name: v1alpha1
+      served: true
+      storage: true
+      subresources:
+        status: {}
+      additionalPrinterColumns:
+        - name: Phase
+          type: string
+          jsonPath: .status.phase
+        - name: Epoch
+          type: integer
+          jsonPath: .status.writerEpoch
+        - name: Sealed
+          type: boolean
+          jsonPath: .status.resultsSealed
+        - name: Released
+          type: boolean
+          jsonPath: .status.resourcesReleased
+        - name: Age
+          type: date
+          jsonPath: .metadata.creationTimestamp
+      schema:
+        openAPIV3Schema:
+          type: object
+          required: [apiVersion, kind, metadata, spec]
+          properties:
+            apiVersion:
+              type: string
+              enum: [aiperf.nvidia.com/v1alpha1]
+            kind:
+              type: string
+              enum: [AIPerfEval]
+            metadata:
+              type: object
+            spec:
+              type: object
+              required: [input, runtime, storage, execution]
+              # Live slot/PVC/namespace identity, capacity and credential admission
+              # belongs to the native materializer, not CEL or the Python grader.
+              x-kubernetes-validations:
+                - rule: self.input == oldSelf.input
+                  message: Immutable eval input requires a new AIPerfEval
+                - rule: self.runtime == oldSelf.runtime
+                  message: Immutable eval runtime requires a new AIPerfEval
+                - rule: self.storage == oldSelf.storage
+                  message: Immutable eval storage requires a new AIPerfEval
+                - rule: self.execution == oldSelf.execution
+                  message: Immutable eval execution policy requires a new AIPerfEval
+                - rule: "(has(self.credentials) ? self.credentials : []) == (has(oldSelf.credentials) ? oldSelf.credentials : [])"
+                  message: Credential references are immutable
+                - rule: "(has(self.registryAccess) ? [self.registryAccess] : []) == (has(oldSelf.registryAccess) ? [oldSelf.registryAccess] : [])"
+                  message: Registry access is immutable
+                - rule: "!has(oldSelf.cancel) || !oldSelf.cancel || (has(self.cancel) && self.cancel)"
+                  message: Cancellation cannot be cleared
+              properties:
+                input:
+                  type: object
+                  required: [repository, manifestDigest, inputManifestSha256, maxCompressedBytes, maxExpandedBytes, maxEntries]
+                  properties:
+                    repository:
+                      type: string
+                      minLength: 1
+                      maxLength: 255
+                      description: Explicit OCI registry host/repository, without tag or credentials
+                    manifestDigest:
+                      type: string
+                      pattern: '^sha256:[a-f0-9]{64}$'
+                    inputManifestSha256:
+                      type: string
+                      pattern: '^[a-f0-9]{64}$'
+                    maxCompressedBytes:
+                      type: integer
+                      format: int64
+                      minimum: 1
+                    maxExpandedBytes:
+                      type: integer
+                      format: int64
+                      minimum: 1
+                    maxEntries:
+                      type: integer
+                      format: int64
+                      minimum: 1
+                      maximum: 4294967295
+                runtime:
+                  type: object
+                  required:
+                  - slot
+                  - preparedImagesSha256
+                  - helper
+                  properties:
+                    slot:
+                      type: object
+                      required:
+                      - namespace
+                      - object
+                      - sha256
+                      properties:
+                        namespace:
+                          type: string
+                          minLength: 1
+                          maxLength: 63
+                        object:
+                          type: object
+                          required:
+                          - name
+                          - uid
+                          properties:
+                            name:
+                              type: string
+                              minLength: 1
+                              maxLength: 63
+                            uid:
+                              type: string
+                              minLength: 1
+                              maxLength: 128
+                        sha256:
+                          type: string
+                          pattern: ^[a-f0-9]{64}$
+                    preparedImagesSha256:
+                      type: string
+                      pattern: ^[a-f0-9]{64}$
+                    helper:
+                      type: object
+                      required:
+                      - image
+                      - binary_sha256
+                      properties:
+                        binary_sha256:
+                          type: string
+                          pattern: ^[a-f0-9]{64}$
+                        image:
+                          type: object
+                          required:
+                          - schema
+                          - repository
+                          - manifest_digest
+                          - config_digest
+                          - platform
+                          properties:
+                            schema:
+                              type: string
+                              enum:
+                              - aiperf.eval.registry-image/1
+                            repository:
+                              type: string
+                              minLength: 1
+                              maxLength: 255
+                            manifest_digest:
+                              type: string
+                              pattern: ^sha256:[a-f0-9]{64}$
+                            config_digest:
+                              type: string
+                              pattern: ^sha256:[a-f0-9]{64}$
+                            platform:
+                              type: object
+                              required:
+                              - os
+                              - architecture
+                              x-kubernetes-validations:
+                              - rule: '!(self.architecture in [''x86_64'', ''aarch64''])'
+                                message: Use canonical OCI architecture names
+                              properties:
+                                os:
+                                  type: string
+                                  pattern: ^[a-z0-9_]{1,32}$
+                                architecture:
+                                  type: string
+                                  pattern: ^[a-z0-9_]{1,32}$
+                                variant:
+                                  type: string
+                                  nullable: true
+                                  pattern: ^[a-z0-9_]{1,32}$
+                                  description: Provider admission validates the supported platform variant
+                    dindImage:
+                      type: object
+                      required:
+                      - schema
+                      - repository
+                      - manifest_digest
+                      - config_digest
+                      - platform
+                      properties:
+                        schema:
+                          type: string
+                          enum:
+                          - aiperf.eval.registry-image/1
+                        repository:
+                          type: string
+                          minLength: 1
+                          maxLength: 255
+                        manifest_digest:
+                          type: string
+                          pattern: ^sha256:[a-f0-9]{64}$
+                        config_digest:
+                          type: string
+                          pattern: ^sha256:[a-f0-9]{64}$
+                        platform:
+                          type: object
+                          required:
+                          - os
+                          - architecture
+                          x-kubernetes-validations:
+                          - rule: '!(self.architecture in [''x86_64'', ''aarch64''])'
+                            message: Use canonical OCI architecture names
+                          properties:
+                            os:
+                              type: string
+                              pattern: ^[a-z0-9_]{1,32}$
+                            architecture:
+                              type: string
+                              pattern: ^[a-z0-9_]{1,32}$
+                            variant:
+                              type: string
+                              nullable: true
+                              pattern: ^[a-z0-9_]{1,32}$
+                              description: Provider admission validates the supported platform variant
+                storage:
+                  type: object
+                  required: [pvc]
+                  properties:
+                    pvc:
+                      type: object
+                      required: [name, uid]
+                      properties:
+                        name:
+                          type: string
+                          minLength: 1
+                          maxLength: 63
+                        uid:
+                          type: string
+                          minLength: 1
+                          maxLength: 128
+                execution:
+                  type: object
+                  required: [topology, controllerResources, taskCapacity, policySha256]
+                  properties:
+                    topology:
+                      type: string
+                      enum: [controller_only]
+                    controllerResources:
+                      type: object
+                      required: [cpuMillis, memoryBytes]
+                      properties:
+                        cpuMillis:
+                          type: integer
+                          format: int64
+                          minimum: 1
+                        memoryBytes:
+                          type: integer
+                          format: int64
+                          minimum: 1
+                    taskCapacity:
+                      type: object
+                      required: [pods, cpuMillis, memoryBytes, storageBytes]
+                      properties:
+                        pods:
+                          type: integer
+                          minimum: 1
+                          maximum: 10000
+                        cpuMillis:
+                          type: integer
+                          format: int64
+                          minimum: 1
+                        memoryBytes:
+                          type: integer
+                          format: int64
+                          minimum: 1
+                        storageBytes:
+                          type: integer
+                          format: int64
+                          minimum: 1
+                          description: Reservation accounting, not a claim of disk quota enforcement
+                    policySha256:
+                      type: string
+                      pattern: '^[a-f0-9]{64}$'
+                credentials:
+                  type: array
+                  maxItems: 64
+                  items:
+                    type: object
+                    required: [environment, secretName, secretKey, origins]
+                    properties:
+                      environment:
+                        type: string
+                        minLength: 1
+                        maxLength: 128
+                        pattern: '^[A-Za-z_][A-Za-z0-9_]*$'
+                      origins:
+                        type: array
+                        minItems: 1
+                        maxItems: 32
+                        x-kubernetes-list-type: set
+                        items:
+                          type: string
+                          minLength: 1
+                          maxLength: 2048
+                          pattern: '^https?://[^/?#@\s]+$'
+                      secretName:
+                        type: string
+                        minLength: 1
+                        maxLength: 63
+                      secretKey:
+                        type: string
+                        minLength: 1
+                        maxLength: 253
+                        pattern: '^[A-Za-z0-9._-]+$'
+                # registryAccess selects one entry from the admitted slot's
+                # allowlist; semantic origin/credential admission is native.
+                registryAccess:
+                  type: object
+                  required: [registryOrigin]
+                  properties:
+                    registryOrigin:
+                      type: string
+                      minLength: 1
+                      maxLength: 2048
+                      pattern: '^https://[^/?#@\s]+/?$'
+                    credentials:
+                      type: object
+                      required: [secretName, secretKey]
+                      properties:
+                        secretName:
+                          type: string
+                          minLength: 1
+                          maxLength: 63
+                          pattern: '^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$'
+                        secretKey:
+                          type: string
+                          minLength: 1
+                          maxLength: 253
+                          pattern: '^[A-Za-z0-9._-]+$'
+                    tokenOrigins:
+                      type: array
+                      maxItems: 32
+                      x-kubernetes-list-type: set
+                      items:
+                        type: string
+                        minLength: 1
+                        maxLength: 2048
+                        pattern: '^https://[^/?#@\s]+/?$'
+                    ca:
+                      type: object
+                      required: [secretName, secretKey]
+                      properties:
+                        secretName:
+                          type: string
+                          minLength: 1
+                          maxLength: 63
+                          pattern: '^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$'
+                        secretKey:
+                          type: string
+                          minLength: 1
+                          maxLength: 253
+                          pattern: '^[A-Za-z0-9._-]+$'
+                # taskEnvironment selects slot-admitted Secret keys resolved by
+                # the trusted controller for authored task phases; values are
+                # projected controller-only files, never task Pod credentials.
+                # No CEL immutability rule: OS-valid names are unbounded and the
+                # apiserver cost model cannot price them. The spec-update handler
+                # rejects changes through native validate_update; reconcile also
+                # verifies the retained semantic digest, including after restart.
+                # This is operator refusal, not API rejection of the stored edit.
+                taskEnvironment:
+                  type: array
+                  items:
+                    type: object
+                    required: [environment, secretName, secretKey]
+                    properties:
+                      environment:
+                        type: string
+                        minLength: 1
+                        pattern: '^[^=\x00]+$'
+                      secretName:
+                        type: string
+                        minLength: 1
+                        maxLength: 63
+                        pattern: '^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$'
+                      secretKey:
+                        type: string
+                        minLength: 1
+                        maxLength: 253
+                        pattern: '^[A-Za-z0-9._-]+$'
+                cancel:
+                  type: boolean
+                  description: Monotonic request only; a validated result receipt establishes cancellation
+                resumeEpoch:
+                  type: integer
+                  format: int64
+                  minimum: 0
+                  maximum: 0
+                  description: Reserved; recovery is unsupported in the controller-only MVP
+            status:
+              type: object
+              x-kubernetes-preserve-unknown-fields: true
+              properties:
+                phase:
+                  type: string
+                  enum: [Pending, AdmissionBlocked, Initializing, Running, Draining, ResumeRequired, Completed, Failed, Cancelled]
+                writerEpoch:
+                  type: integer
+                  format: int64
+                  minimum: 0
+                resultsSealed:
+                  type: boolean
+                  description: Canonical; set only from a validated result receipt
+                resourcesReleased:
+                  type: boolean
+                  description: Canonical; set only from a validated release or no-execution receipt
+                writer:
+                  type: object
+                  description: Current native writer identity for receipt/egress admission
+                  properties:
+                    role:
+                      type: string
+                      enum: [controller]
+                    epoch:
+                      type: integer
+                      format: int64
+                      minimum: 1
+                    podUid:
+                      type: string
+                    pod:
+                      type: object
+                      properties:
+                        name:
+                          type: string
+                        namespace:
+                          type: string
+                        uid:
+                          type: string
+                controlCreatesDispatched:
+                  type: object
+                  description: Acknowledged single-POST reservations; missing UID remains an unresolved create
+                  properties:
+                    bootstrap:
+                      type: boolean
+                    workloadAnchor:
+                      type: boolean
+                    lease:
+                      type: boolean
+                    progress:
+                      type: boolean
+                    intent:
+                      type: boolean
+                controlCreatesClosed:
+                  type: object
+                  description: Acknowledged reservation closure; no role dispatch only when intent was never reserved
+                  required: [evalUid, writerEpoch]
+                  properties:
+                    evalUid:
+                      type: string
+                      minLength: 1
+                    writerEpoch:
+                      type: integer
+                      format: int64
+                      minimum: 1
+                admissionFence:
+                  type: object
+                  description: Positive Lease no-admission witness; not physical writer termination or resource release
+                  required: [epoch, lease, holderIdentity, resourceVersion]
+                  properties:
+                    epoch:
+                      type: integer
+                      format: int64
+                      minimum: 1
+                    lease:
+                      type: object
+                      required: [name, namespace, uid]
+                      properties:
+                        name:
+                          type: string
+                          minLength: 1
+                        namespace:
+                          type: string
+                          minLength: 1
+                        uid:
+                          type: string
+                          minLength: 1
+                    holderIdentity:
+                      type: string
+                      pattern: '^ae-no-admission-[0-9a-f]{64}$'
+                    resourceVersion:
+                      type: string
+                      minLength: 1
+                writerTermination:
+                  type: object
+                  x-kubernetes-preserve-unknown-fields: true
+                  description: Recorded terminal evidence of the current writer before finalizer release
+                resultReceipt:
+                  type: object
+                  description: Exact immutable receipt ConfigMap reference; data receipt.json binds the seal
+                  properties:
+                    name:
+                      type: string
+                    namespace:
+                      type: string
+                    uid:
+                      type: string
+                releaseReceipt:
+                  type: object
+                  properties:
+                    name:
+                      type: string
+                    namespace:
+                      type: string
+                    uid:
+                      type: string
+                report:
+                  type: object
+                  description: Verbatim validated receipt report pointer; the sealed current generation anchor
+                  properties:
+                    schema:
+                      type: string
+                    generation:
+                      type: integer
+                      format: int64
+                    manifest_sha256:
+                      type: string
+                coverage:
+                  type: object
+                  x-kubernetes-preserve-unknown-fields: true
+                  description: Verbatim content-free coverage from the validated result receipt
+                disposition:
+                  type: string
+                  enum: [completed, failed, cancelled]
+                noExecutionReceipt:
+                  type: object
+                  x-kubernetes-preserve-unknown-fields: true
+                  description: Inline operator no-execution admission seal for proven pre-start paths
+                observedGeneration:
+                  type: integer
+                  format: int64
+                conditions:
+                  type: array
+                  items:
+                    type: object
+                    x-kubernetes-preserve-unknown-fields: true

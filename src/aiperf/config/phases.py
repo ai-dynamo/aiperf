@@ -20,7 +20,7 @@ from pydantic import (
     model_validator,
 )
 
-from aiperf.common.enums import AgenticReplayLifecycle
+from aiperf.common.enums import AgenticReplayLifecycle, TrajectoryStartWeighting
 from aiperf.common.phase import infer_legacy_phase_kind
 from aiperf.common.types import PhaseKind
 from aiperf.config.adaptive_scale_phase import AdaptiveScalePhaseMixin
@@ -222,6 +222,21 @@ class BasePhaseConfig(AdaptiveScalePhaseMixin, BaseConfig):
         ),
     ]
 
+    request_concurrency: Annotated[
+        int | None,
+        Field(
+            ge=1,
+            default=None,
+            description="Max total in-flight requests (must be >= 1). Unlike "
+            "'concurrency' (which caps session trees and lets sub-agent forks "
+            "oversubscribe) and 'prefill_concurrency' (which releases at first "
+            "token), this caps every wire request -- roots and sub-agent forks "
+            "alike -- from dispatch until the response returns. Set it to bound "
+            "the total in-flight requests an engine can see. If None, total "
+            "in-flight is unbounded (default).",
+        ),
+    ]
+
     # -------------------------------------------------------------------------
     # Transition Settings
     # -------------------------------------------------------------------------
@@ -333,6 +348,22 @@ class BasePhaseConfig(AdaptiveScalePhaseMixin, BaseConfig):
         ),
     ]
 
+    trajectory_start_weighting: Annotated[
+        TrajectoryStartWeighting,
+        Field(
+            default=TrajectoryStartWeighting.NONE,
+            description="AGENTIC_REPLAY only: how the lanes the run starts with weight "
+            "the traces they draw. 'none' takes the next trace from the dataset "
+            "sampler, whatever its length. 'request-count' draws each trace in "
+            "proportion to its eligible start turns. 'output-tokens' draws each trace "
+            "in proportion to the recorded output tokens of those turns, an estimate of "
+            "the time lanes spend on it. Both draw with replacement, so they need a "
+            "cache-bust target or allow_dataset_wrap. The start turn inside "
+            "the trace stays uniform. Lanes started later always take the next trace "
+            "from the sampler, from its first turn.",
+        ),
+    ]
+
     burst_phase_starts: Annotated[
         bool,
         Field(
@@ -407,6 +438,24 @@ class BasePhaseConfig(AdaptiveScalePhaseMixin, BaseConfig):
             "``--warmup-grace-period``, which requires ``--warmup-duration``). "
             "None waits indefinitely (the agentic warmup must complete every "
             "primed trajectory before profiling starts).",
+        ),
+    ]
+
+    agentic_warmup_request_concurrency: Annotated[
+        int | None,
+        Field(
+            ge=1,
+            default=None,
+            description="AGENTIC_REPLAY only: total in-flight request cap for the "
+            "auto-synthesized cache-warmup phase, independent of the profiling "
+            "phase's ``request_concurrency``. The warmup burst still primes one "
+            "trajectory per profiling concurrency lane, but only this many "
+            "requests are in flight at once, so the pool warms gently instead of "
+            "thundering-herding the engine, then profiling proceeds at full "
+            "intensity. Routed onto the profiling phase from "
+            "``--warmup-request-concurrency`` and read by "
+            "``timing.config._build_agentic_warmup_config``. None falls back to "
+            "the profiling phase's ``request_concurrency``.",
         ),
     ]
 
@@ -490,6 +539,14 @@ class BasePhaseConfig(AdaptiveScalePhaseMixin, BaseConfig):
             raise ValueError(
                 f"Phase '{self.name}': prefill_concurrency must be <= concurrency"
             )
+        if (
+            self.prefill_concurrency is not None
+            and self.request_concurrency is not None
+            and self.prefill_concurrency > self.request_concurrency
+        ):
+            raise ValueError(
+                f"Phase '{self.name}': prefill_concurrency must be <= request_concurrency"
+            )
         if self.grace_period is not None and self.duration is None:
             raise ValueError(
                 f"Phase '{self.name}': grace_period requires duration to be set"
@@ -531,6 +588,12 @@ class BasePhaseConfig(AdaptiveScalePhaseMixin, BaseConfig):
         if self.burst_phase_starts or self.seamless:
             raise ValueError(
                 "Finite replay does not support burst_phase_starts or seamless phases"
+            )
+        if self.trajectory_start_weighting != TrajectoryStartWeighting.NONE:
+            raise ValueError(
+                "--agentic-replay-lifecycle finite conflicts with "
+                "trajectory_start_weighting: finite replay starts every trace at "
+                "its first turn"
             )
         self.timing_mode = TimingMode.AGENTIC_REPLAY
         return self

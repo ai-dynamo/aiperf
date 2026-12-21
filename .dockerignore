@@ -48,3 +48,6 @@ archive/
 artifacts/
 dist/
 *.jsonl
+
+# Native Rust build output
+rust/target

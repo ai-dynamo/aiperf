@@ -1,0 +1,5 @@
+error: an `optional_value` surface fixes `num_args = 0..=1`
+  --> tests/authoring/ui/fail/list_optional_value_num_args.rs:11:25
+   |
+11 |     #[option(cli(long = "force", shape = optional_value, num_args = 1.., help = "Skip the prompt"))]
+   |                         ^^^^^^^
