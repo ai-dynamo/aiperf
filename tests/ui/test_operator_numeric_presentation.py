@@ -23,6 +23,7 @@ from pathlib import Path
 from tests.ui.node_utils import (
     CHART_TYPOGRAPHY_JS_IN_TEMPLATE,
     FORMAT_JS_IN_TEMPLATE,
+    localized_number,
     run_node,
 )
 
@@ -155,12 +156,12 @@ def test_cells_chart_tooltip_orders_faithfully_and_carries_the_unit() -> None:
         """,
     )
 
-    assert out["a"] == "x: 12.35 req/s"
+    assert out["a"] == f"x: {localized_number(12.35, 2)} req/s"
     # Distinguishable operating points keep distinguishable strings.
     assert out["b"] != out["a"]
     # A large value stays grouped and keeps its unit rather than becoming a
     # bare run of digits.
-    assert out["big"] == "x: 12,345.68 req/s"
+    assert out["big"] == f"x: {localized_number(12345.68, 2)} req/s"
 
 
 # ---------------------------------------------------------------------------
@@ -193,7 +194,8 @@ def test_cells_table_renders_every_magnitude_distinctly_and_grouped() -> None:
     )
 
     text = out["text"]
-    for expected in ("1.23", "12.35", "123.46", "1,234.56", "12,345.68"):
+    for value in (1.23, 12.35, 123.46, 1234.56, 12345.68):
+        expected = localized_number(value, 2)
         assert expected in text, expected
 
 
@@ -234,7 +236,7 @@ def test_job_table_string_typed_throughput_renders_its_value_not_a_placeholder()
         ]
     )
 
-    assert "12.50 req/s" in text
+    assert f"{localized_number(12.50, 2)} req/s" in text
     assert "--- req/s" not in text
 
 
@@ -324,10 +326,10 @@ def test_job_table_sortable_numeric_columns_keep_distinguishable_rows_distinct()
 
     # Under the older one-decimal / zero-decimal counts these printed
     # "3.5"/"3.5" and "42"/"42" -- two ties that are not ties.
-    assert "3.47 req/s" in text
-    assert "3.52 req/s" in text
-    assert "41.60 ms" in text
-    assert "42.40 ms" in text
+    assert f"{localized_number(3.47, 2)} req/s" in text
+    assert f"{localized_number(3.52, 2)} req/s" in text
+    assert f"{localized_number(41.60, 2)} ms" in text
+    assert f"{localized_number(42.40, 2)} ms" in text
 
 
 def test_job_table_latency_column_states_one_unit_for_every_row() -> None:
@@ -351,12 +353,12 @@ def test_job_table_latency_column_states_one_unit_for_every_row() -> None:
         ]
     )
 
-    assert "812.44 ms" in text
-    assert "1,234.50 ms" in text
+    assert f"{localized_number(812.44, 2)} ms" in text
+    assert f"{localized_number(1234.50, 2)} ms" in text
     # The old rule printed "812 ms" beside "1.2 s": rounded away the tie-break
     # digits and changed unit mid-column.
-    assert "812 ms" not in text
-    assert "1.23 s" not in text
+    assert f"{localized_number(812, 0)} ms" not in text
+    assert f"{localized_number(1.23, 2)} s" not in text
 
 
 def test_job_table_throughput_bar_is_not_drawn_across_incomparable_runs() -> None:
@@ -386,8 +388,8 @@ def test_job_table_throughput_bar_is_not_drawn_across_incomparable_runs() -> Non
     # in particular the 30 req/s run does not get a 1%-full bar because some
     # unrelated model reached 3000.
     assert "transition: width 0.3s" not in text
-    assert "3,000.00 req/s" in text
-    assert "30.00 req/s" in text
+    assert f"{localized_number(3000.00, 2)} req/s" in text
+    assert f"{localized_number(30.00, 2)} req/s" in text
 
 
 def test_job_table_throughput_bar_scales_within_one_comparable_group() -> None:
@@ -461,9 +463,9 @@ def test_goodput_tile_never_shows_100_percent_while_requests_failed() -> None:
         {"request_latency": 500},
     )
 
-    assert "4 failed" in text
-    assert "99.9%" in text
-    assert "100.0%" not in text
+    assert f"{localized_number(4, 0)} failed" in text
+    assert f"{localized_number(99.9, 1)}%" in text
+    assert f"{localized_number(100.0, 1)}%" not in text
 
 
 def test_goodput_tile_shows_100_percent_when_nothing_failed() -> None:
@@ -476,8 +478,8 @@ def test_goodput_tile_shows_100_percent_when_nothing_failed() -> None:
         {"request_latency": 500},
     )
 
-    assert "0 failed" in text
-    assert "100.0%" in text
+    assert f"{localized_number(0, 0)} failed" in text
+    assert f"{localized_number(100.0, 1)}%" in text
 
 
 def test_success_rate_tile_never_rounds_a_failed_run_up_to_100_percent() -> None:
@@ -489,9 +491,9 @@ def test_success_rate_tile_never_rounds_a_failed_run_up_to_100_percent() -> None
         }
     )
 
-    assert "1 errors" in text
-    assert "99.99%" in text
-    assert "100.00%" not in text
+    assert f"{localized_number(1, 0)} errors" in text
+    assert f"{localized_number(99.99, 2)}%" in text
+    assert f"{localized_number(100.00, 2)}%" not in text
 
 
 def test_success_rate_tile_shows_100_percent_on_a_clean_run() -> None:
@@ -502,8 +504,8 @@ def test_success_rate_tile_shows_100_percent_on_a_clean_run() -> None:
         }
     )
 
-    assert "0 errors" in text
-    assert "100.00%" in text
+    assert f"{localized_number(0, 0)} errors" in text
+    assert f"{localized_number(100.00, 2)}%" in text
 
 
 def test_success_rate_denominator_is_successes_plus_errors() -> None:
@@ -519,8 +521,8 @@ def test_success_rate_denominator_is_successes_plus_errors() -> None:
     )
 
     # 3 of 4 failed -> 25% success, not 0%.
-    assert "25.00%" in text
-    assert "0.00%" not in text
+    assert f"{localized_number(25.00, 2)}%" in text
+    assert f"{localized_number(0.00, 2)}%" not in text
 
 
 def test_success_rate_prefers_the_authoritative_total_requests_scalar() -> None:
@@ -532,7 +534,7 @@ def test_success_rate_prefers_the_authoritative_total_requests_scalar() -> None:
         }
     )
 
-    assert "25.00%" in text
+    assert f"{localized_number(25.00, 2)}%" in text
 
 
 def test_success_rate_states_the_population_it_was_measured_over() -> None:
@@ -545,8 +547,7 @@ def test_success_rate_states_the_population_it_was_measured_over() -> None:
         }
     )
 
-    formatted_total = run_node("console.log(new Intl.NumberFormat().format(5000000));")
-    assert f"5 of {formatted_total.strip()}" in text
+    assert f"{localized_number(5)} of {localized_number(5000000)}" in text
 
 
 def _kpi_tile_text(tag: str, metric: dict, slos: dict) -> str:
@@ -575,7 +576,7 @@ def test_slo_chip_states_the_unit_of_the_threshold_it_compares_against() -> None
         "request_latency", {"p99": 412.5, "avg": 300}, {"request_latency": 500}
     )
 
-    assert "≤ 500.00 ms" in text
+    assert f"≤ {localized_number(500.00, 2)} ms" in text
 
 
 def test_slo_chip_threshold_avoids_float_artefacts_and_uses_one_locale() -> None:
@@ -593,6 +594,6 @@ def test_slo_chip_threshold_avoids_float_artefacts_and_uses_one_locale() -> None
         {"request_throughput": 12000},
     )
 
-    assert "≥ 0.30 req/s" in noisy
-    assert "0.30000000000000004" not in noisy
-    assert "≥ 12,000.00 req/s" in big
+    assert f"≥ {localized_number(0.30, 2)} req/s" in noisy
+    assert localized_number(0.30000000000000004, 17) not in noisy
+    assert f"≥ {localized_number(12000.00, 2)} req/s" in big

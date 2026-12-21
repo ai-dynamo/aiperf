@@ -106,7 +106,7 @@ def run_node(script: str, timeout: float = NODE_TIMEOUT_S) -> str:
             ["node", script_path],
             check=False,
             capture_output=True,
-            text=True,
+            encoding="utf-8",
             # lib/format.js formats with the viewer's locale (`toLocaleString`
             # without an explicit locale), and node takes that from the ambient
             # LC_ALL/LANG. Pin it so a developer's shell locale cannot change
@@ -119,3 +119,12 @@ def run_node(script: str, timeout: float = NODE_TIMEOUT_S) -> str:
     if result.returncode != 0:
         raise AssertionError(result.stderr or result.stdout)
     return result.stdout.strip()
+
+
+def localized_number(value: int | float, places: int = 0) -> str:
+    """Format an expected numeric value in the locale used by the Node harness."""
+    return run_node(
+        f"console.log(new Intl.NumberFormat(undefined, {{"
+        f"minimumFractionDigits: {places}, maximumFractionDigits: {places}"
+        f"}}).format({value}));"
+    )

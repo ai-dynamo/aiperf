@@ -323,7 +323,7 @@ function ReliabilityTile({ summary, slos, timeseries }) {
                   title=${'Requests that missed at least one SLO (' + sloList + ')'}>
               ${failedCount != null
                 ? (kind === 'good'
-                   ? html`✓ <span class="kpi-chip-thresh">0 failed</span>`
+                   ? html`✓ <span class="kpi-chip-thresh">${fmtInt(0)} failed</span>`
                    : html`✗ <span class="kpi-chip-thresh">${fmtInt(failedCount)} failed</span>`)
                 : (kind === 'good' ? '✓ 100%' : fmtPassRate(pct, 1))}
             </span>
@@ -388,7 +388,7 @@ function ReliabilityTile({ summary, slos, timeseries }) {
         </div>
         <span class=${'kpi-chip kpi-chip--' + kind}>
           ${kind === 'good' ? '✓' : '✗'}
-          <span class="kpi-chip-thresh">${kind === 'good' ? '0 errors' : fmtInt(errVal) + ' errors'}</span>
+          <span class="kpi-chip-thresh">${kind === 'good' ? fmtInt(0) + ' errors' : fmtInt(errVal) + ' errors'}</span>
         </span>
       </div>
       <div class="kpi-big">
