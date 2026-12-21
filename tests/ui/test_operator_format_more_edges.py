@@ -7,7 +7,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from tests.ui.node_utils import run_node
+from tests.ui.node_utils import localized_number, run_node
 
 FORMAT_PATH = (
     Path(__file__).resolve().parents[2]
@@ -42,6 +42,9 @@ def _format_cases() -> dict[str, str | None]:
           numberVerySmallNegative: fmtNumber(-0.0001234, 2),
           numberSubOne: fmtNumber(0.12345, 2),
           numberLarge: fmtNumber(1234567890.125, 2),
+          expectedNumberLarge: new Intl.NumberFormat(undefined, {{
+            minimumFractionDigits: 2, maximumFractionDigits: 2
+          }}).format(1234567890.125),
           numberNegative: fmtNumber(-1234.56, 1),
 
           intNullDefault: fmtInt(null),
@@ -58,6 +61,9 @@ def _format_cases() -> dict[str, str | None]:
           throughputInfinity: fmtThroughput(Number.POSITIVE_INFINITY),
           throughputSmall: fmtThroughput(0.004),
           throughputLarge: fmtThroughput(1234567.89),
+          expectedThroughputLarge: new Intl.NumberFormat(undefined, {{
+            minimumFractionDigits: 2, maximumFractionDigits: 2
+          }}).format(1234567.89),
           throughputNegative: fmtThroughput(-12.34),
 
           bytesNull: fmtBytes(null),
@@ -120,18 +126,18 @@ def test_non_finite_values_use_display_fallbacks_not_raw_nan_or_infinity() -> No
 def test_number_formatting_keeps_tiny_values_visible_and_large_values_grouped() -> None:
     cases = _format_cases()
 
-    assert cases["numberVerySmallPositive"] == "0.00012"
-    assert cases["numberVerySmallNegative"] == "-0.00012"
-    assert cases["numberSubOne"] == "0.1235"
-    assert cases["numberLarge"] == "1,234,567,890.13"
-    assert cases["numberNegative"] == "-1,234.6"
+    assert cases["numberVerySmallPositive"] == localized_number(0.00012, 5)
+    assert cases["numberVerySmallNegative"] == localized_number(-0.00012, 5)
+    assert cases["numberSubOne"] == localized_number(0.1235, 4)
+    assert cases["numberLarge"] == cases["expectedNumberLarge"]
+    assert cases["numberNegative"] == localized_number(-1234.6, 1)
 
 
 def test_integer_formatting_rounds_and_groups_positive_and_negative_values() -> None:
     cases = _format_cases()
 
-    assert cases["intRoundedPositive"] == "1,235"
-    assert cases["intRoundedNegative"] == "-1,234"
+    assert cases["intRoundedPositive"] == localized_number(1235, 0)
+    assert cases["intRoundedNegative"] == localized_number(-1234, 0)
 
 
 def test_throughput_formatting_handles_small_large_and_negative_values() -> None:
@@ -141,26 +147,26 @@ def test_throughput_formatting_handles_small_large_and_negative_values() -> None
     # a value that two decimals would render as "0.00": "0.004", not "0.00400"
     # -- the widening exists to keep a tiny value visible, not to invent
     # precision, and trailing zeros after a decimal point read as significant.
-    assert cases["throughputSmall"] == "0.004"
-    assert cases["throughputLarge"] == "1,234,567.89"
-    assert cases["throughputNegative"] == "-12.34"
+    assert cases["throughputSmall"] == localized_number(0.004, 3)
+    assert cases["throughputLarge"] == cases["expectedThroughputLarge"]
+    assert cases["throughputNegative"] == localized_number(-12.34, 2)
 
 
 def test_byte_formatting_covers_boundaries_and_rejects_negative_sizes() -> None:
     cases = _format_cases()
 
     assert cases["bytesNegative"] == "---"
-    assert cases["bytesZero"] == "0 B"
-    assert cases["bytesOne"] == "1 B"
-    assert cases["bytesJustBelowKib"] == "1,023 B"
-    assert cases["bytesOneKib"] == "1.0 KiB"
-    assert cases["bytesJustBelowMib"] == "1,024.0 KiB"
-    assert cases["bytesOneMib"] == "1.0 MiB"
-    assert cases["bytesLarge"] == "5.0 MiB"
+    assert cases["bytesZero"] == f"{localized_number(0, 0)} B"
+    assert cases["bytesOne"] == f"{localized_number(1, 0)} B"
+    assert cases["bytesJustBelowKib"] == f"{localized_number(1023, 0)} B"
+    assert cases["bytesOneKib"] == f"{localized_number(1.0, 1)} KiB"
+    assert cases["bytesJustBelowMib"] == f"{localized_number(1024.0, 1)} KiB"
+    assert cases["bytesOneMib"] == f"{localized_number(1.0, 1)} MiB"
+    assert cases["bytesLarge"] == f"{localized_number(5.0, 1)} MiB"
 
 
 def test_percent_formatting_keeps_tiny_percentages_visible() -> None:
     cases = _format_cases()
 
     # Same contract as throughputSmall: stay visible, do not fabricate digits.
-    assert cases["percentTiny"] == "0.004%"
+    assert cases["percentTiny"] == f"{localized_number(0.004, 3)}%"

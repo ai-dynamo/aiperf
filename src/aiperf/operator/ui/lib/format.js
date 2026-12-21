@@ -30,28 +30,6 @@ function magnitudeAwareDecimals(value, decimals) {
 }
 
 /**
- * Drop zeros this formatter ADDED, never digits the caller asked for.
- *
- * `magnitudeAwareDecimals` widens the decimal count so a small value stays
- * visible, but it widens to a fixed floor rather than to "just enough". At
- * decimals=1 that turned 0.004 into "0.00400" -- three significant figures
- * invented from a one-significant-figure input, and trailing zeros after a
- * decimal point read as significant. The docstring's own motivating example is
- * the giveaway: 0.04 at decimals=2 is already "0.04" via toFixed, yet the
- * [0.01, 1) band fires and pads it to "0.0400".
- *
- * Trimming is floored at the caller's requested `decimals`, so a column asking
- * for 2 keeps "1.50" and stays decimal-aligned.
- */
-function trimAddedZeros(text, requestedDecimals) {
-  if (!text.includes('.')) return text;
-  const [whole, frac] = text.split('.');
-  let end = frac.length;
-  while (end > requestedDecimals && frac[end - 1] === '0') end--;
-  return end === 0 ? whole : `${whole}.${frac.slice(0, end)}`;
-}
-
-/**
  * Format a number with commas and fixed decimal places.
  *
  * For tiny non-zero values, the effective decimal count is expanded so a
@@ -66,11 +44,11 @@ export function fmtNumber(value, decimals = 1, fallback = '---') {
   if (value == null) return fallback;
   if (typeof value !== 'number' || !isFinite(value)) return fallback;
   const effective = magnitudeAwareDecimals(value, decimals);
-  const text = value.toLocaleString(undefined, {
-    minimumFractionDigits: effective,
+  // Widen precision for tiny values without padding extra zeros in any locale.
+  return value.toLocaleString(undefined, {
+    minimumFractionDigits: decimals,
     maximumFractionDigits: effective,
   });
-  return trimAddedZeros(text, decimals);
 }
 
 /**
