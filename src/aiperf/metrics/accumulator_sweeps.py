@@ -60,13 +60,8 @@ def _get_icl_data(
     ):
         return None
     if generation_start_ns is not None:
-        rec_idx = icl.record_indices
-        in_range = rec_idx < len(generation_start_ns)
-        selected = np.zeros(len(rec_idx), dtype=np.bool_)
-        selected[in_range] = ~np.isnan(generation_start_ns[rec_idx[in_range]])
-        # extend() grows values before record_indices, so values may be longer.
-        values = icl.values[: len(rec_idx)]
-        if not (selected & (values > 0)).any():
+        selected = icl.get_values_for_mask(~np.isnan(generation_start_ns))
+        if not (selected > 0).any():
             return None
     return icl  # type: ignore[return-value]
 
