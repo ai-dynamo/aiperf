@@ -1,0 +1,5 @@
+error: auto policy `detect` requires a detector identity, e.g. `detect("endpoint_urls")`
+  --> tests/authoring/ui/fail/detect_without_detector.rs:15:22
+   |
+15 |         auto = detect(),
+   |                      ^^

@@ -1,0 +1,12 @@
+$ aiperf cache restore --help
+exit: Some(0)
+--- stdout
+Check a prepared-input archive against an execution config and report whether it can be restored
+
+Usage: aiperf cache restore --archive <ARCHIVE> --config <CONFIG>
+
+Options:
+  -a, --archive <ARCHIVE>  Existing portable `tar+zstd` prepared-input archive
+  -f, --config <CONFIG>    Config-v2 execution settings that must be checked against archive provenance
+  -h, --help               Print help
+--- stderr

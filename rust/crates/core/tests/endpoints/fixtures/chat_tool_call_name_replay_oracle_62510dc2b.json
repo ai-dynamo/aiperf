@@ -1,0 +1,236 @@
+{
+  "version": 1,
+  "native_expectations_kind": "declared dispositions, not oracle measurements",
+  "oracle": {
+    "repo": "ai-dynamo/aiperf",
+    "revision": "62510dc2b2d86a2d7a07be1a4eacdefb03369f89",
+    "runner": "oracle-python-full",
+    "runtime": {
+      "python": "3.12.16",
+      "implementation": "CPython",
+      "packages": {
+        "aiohttp": "3.14.3",
+        "orjson": "3.11.9",
+        "pydantic": "2.13.4",
+        "rich": "14.1.0",
+        "tokenizers": "0.22.2",
+        "transformers": "5.15.1"
+      }
+    },
+    "source_tree_sha256": "816c6dd9e0328693f0a518edbbeecd478e6d5ae5d49887882aeb3f385612b755",
+    "source_sha256": {
+      "src/aiperf/endpoints/openai_chat.py": "61b913f6c7836169816998b89eb758f72710048b30a8993b33528cf4b9d9e147"
+    }
+  },
+  "observables": [
+    "build_assistant_turn raw_messages"
+  ],
+  "cases": [
+    {
+      "name": "chat-replay-fragmented-tool-name",
+      "endpoint": "chat",
+      "operation": "replay",
+      "input": {
+        "responses": [
+          {
+            "object": "chat.completion.chunk",
+            "choices": [
+              {
+                "index": 0,
+                "delta": {
+                  "role": "assistant",
+                  "tool_calls": [
+                    {
+                      "index": 0,
+                      "id": "call_lookup",
+                      "type": "function",
+                      "function": {
+                        "name": "look",
+                        "arguments": "{\"query\":\""
+                      }
+                    }
+                  ]
+                },
+                "finish_reason": null
+              }
+            ]
+          },
+          {
+            "object": "chat.completion.chunk",
+            "choices": [
+              {
+                "index": 0,
+                "delta": {
+                  "tool_calls": [
+                    {
+                      "index": 0,
+                      "function": {
+                        "name": "up",
+                        "arguments": "rust\"}"
+                      }
+                    }
+                  ]
+                },
+                "finish_reason": null
+              }
+            ]
+          },
+          {
+            "object": "chat.completion.chunk",
+            "choices": [
+              {
+                "index": 0,
+                "delta": {},
+                "finish_reason": "tool_calls"
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "status": "ok",
+        "raw_messages": [
+          {
+            "role": "assistant",
+            "content": null,
+            "tool_calls": [
+              {
+                "id": "call_lookup",
+                "type": "function",
+                "function": {
+                  "name": "up",
+                  "arguments": "{\"query\":\"rust\"}"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "native": {
+        "reference": "declared divergence: native concatenates streamed tool-call name fragments",
+        "expect": {
+          "status": "ok",
+          "raw_messages": [
+            {
+              "role": "assistant",
+              "content": null,
+              "tool_calls": [
+                {
+                  "id": "call_lookup",
+                  "type": "function",
+                  "function": {
+                    "name": "lookup",
+                    "arguments": "{\"query\":\"rust\"}"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "chat-replay-repeated-whole-tool-name",
+      "endpoint": "chat",
+      "operation": "replay",
+      "input": {
+        "responses": [
+          {
+            "object": "chat.completion.chunk",
+            "choices": [
+              {
+                "index": 0,
+                "delta": {
+                  "role": "assistant",
+                  "tool_calls": [
+                    {
+                      "index": 0,
+                      "id": "call_lookup",
+                      "type": "function",
+                      "function": {
+                        "name": "lookup",
+                        "arguments": "{\"query\":\""
+                      }
+                    }
+                  ]
+                },
+                "finish_reason": null
+              }
+            ]
+          },
+          {
+            "object": "chat.completion.chunk",
+            "choices": [
+              {
+                "index": 0,
+                "delta": {
+                  "tool_calls": [
+                    {
+                      "index": 0,
+                      "function": {
+                        "name": "lookup",
+                        "arguments": "rust\"}"
+                      }
+                    }
+                  ]
+                },
+                "finish_reason": null
+              }
+            ]
+          },
+          {
+            "object": "chat.completion.chunk",
+            "choices": [
+              {
+                "index": 0,
+                "delta": {},
+                "finish_reason": "tool_calls"
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "status": "ok",
+        "raw_messages": [
+          {
+            "role": "assistant",
+            "content": null,
+            "tool_calls": [
+              {
+                "id": "call_lookup",
+                "type": "function",
+                "function": {
+                  "name": "lookup",
+                  "arguments": "{\"query\":\"rust\"}"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "native": {
+        "reference": "declared divergence: native concatenates streamed tool-call name fragments",
+        "expect": {
+          "status": "ok",
+          "raw_messages": [
+            {
+              "role": "assistant",
+              "content": null,
+              "tool_calls": [
+                {
+                  "id": "call_lookup",
+                  "type": "function",
+                  "function": {
+                    "name": "lookuplookup",
+                    "arguments": "{\"query\":\"rust\"}"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

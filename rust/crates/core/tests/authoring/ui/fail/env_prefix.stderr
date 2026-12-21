@@ -1,0 +1,5 @@
+error: env `var` must be a nonempty AIPERF_-prefixed uppercase variable name
+ --> tests/authoring/ui/fail/env_prefix.rs:8:61
+  |
+8 |     #[option(cli(long = "count", help = "Count"), env(var = "OTHER_COUNT", type_hint = "int", apply = apply), absence = grouped(polic...
+  |                                                             ^^^^^^^^^^^^^

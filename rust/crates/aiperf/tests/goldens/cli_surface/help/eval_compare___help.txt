@@ -1,0 +1,41 @@
+$ aiperf eval compare --help
+exit: Some(0)
+--- stdout
+Compare two endpoint-profile arms of one or two eval run directories (verdict within/outside/inconclusive against the tolerance)
+
+Usage: aiperf eval compare [OPTIONS] <DIR_A> [DIR_B]
+
+Arguments:
+  <DIR_A>
+          Arm A's run directory (or the only directory, for a one-run profile-vs-profile comparison)
+
+  [DIR_B]
+          Arm B's run directory
+
+Options:
+      --endpoint-profile-a <ENDPOINT_PROFILE_A>
+          Arm A's endpoint profile id (optional when the run holds exactly one)
+
+      --endpoint-profile-b <ENDPOINT_PROFILE_B>
+          Arm B's endpoint profile id
+
+      --tolerance <TOLERANCE>
+          Evaluate this one comparison against D instead of d0 (records tolerance_source: cli; d0 is still printed)
+
+      --allow-diff <ALLOW_DIFF>
+          Waive one comparability field (repeatable); without it, a comparability-key mismatch refuses the comparison and prints the differing field
+
+      --format <FORMAT>
+          The stdout form
+
+          Possible values:
+          - text: The text form (default)
+          - json: The `aiperf.eval.compare/1` JSON document
+
+          [default: text]
+
+  -h, --help
+          Print help (see a summary with '-h')
+
+Example: aiperf eval compare jobs/baseline jobs/candidate
+--- stderr

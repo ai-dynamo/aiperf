@@ -1,0 +1,25 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+
+schema_version = "1.1"
+artifacts = ["/work/inspect-answer.txt", "/work/inspect-launch.jsonl", "/work/inspect-log.eval"]
+
+[task]
+name = "example/inspect-terminal-v1"
+
+[native_graph]
+profile = "externally_driven"
+adapter_manifest = "adapters.toml"
+driver = "inspect-driver"
+external_driver_factory_id = "terminal_v1"
+
+[environment]
+network = "public"
+
+[agent]
+network = "public"
+timeout_sec = 90.0
+
+[verifier]
+environment_mode = "separate"
+timeout_sec = 30.0

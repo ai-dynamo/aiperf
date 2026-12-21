@@ -67,6 +67,8 @@ class SingleTurnDatasetLoader(BaseFileLoader, MediaConversionMixin):
     ```
     """
 
+    reads_parquet = True
+
     @classmethod
     def can_load(
         cls, data: dict[str, Any] | None = None, filename: str | Path | None = None
@@ -97,8 +99,7 @@ class SingleTurnDatasetLoader(BaseFileLoader, MediaConversionMixin):
         the same session_id (or generated UUID) are grouped together.
         """
         data: dict[str, list[SingleTurn]] = defaultdict(list)
-        for record_dict in self._iter_record_dicts():
-            single_turn_data = SingleTurn.model_validate(record_dict)
+        for single_turn_data in self._iter_authored_records(SingleTurn):
             session_id = single_turn_data.session_id or self.session_id_generator.next()
             data[session_id].append(single_turn_data)
         return data
@@ -140,7 +141,10 @@ class SingleTurnDatasetLoader(BaseFileLoader, MediaConversionMixin):
                         delay=single_turn.delay,
                         role=single_turn.role,
                         max_tokens=single_turn.output_length,
+                        audio_duration_seconds=single_turn.audio_duration_seconds,
                         extra_body=single_turn.extra,
+                        raw_messages=single_turn.raw_messages,
+                        raw_tools=single_turn.raw_tools,
                     )
                 )
             if uuid_and_strip:

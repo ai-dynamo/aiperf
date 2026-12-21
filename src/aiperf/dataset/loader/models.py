@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING, Any, Literal, TypeVar
 from pydantic import ConfigDict, Field, model_validator
 
 from aiperf.common.enums import AssistantResponseMode
+from aiperf.common.finite import FiniteFloat
 from aiperf.common.models import AIPerfBaseModel, Audio, Image, Text, Video
 from aiperf.plugin.enums import CustomDatasetType
 
@@ -114,9 +115,30 @@ class SingleTurn(AIPerfBaseModel):
         gt=0,
         description="Maximum number of output tokens to generate for this request. Overrides the global --osl setting when specified.",
     )
+    audio_duration_seconds: FiniteFloat | None = Field(
+        default=None,
+        gt=0,
+        description="Duration of the audio content in seconds, self-reported by the caller. "
+        "Used to compute RTFx (Inverse Real-Time Factor) for ASR benchmarks when audio "
+        "duration cannot be derived automatically (e.g. custom/concatenated audio files).",
+    )
     extra: dict[str, Any] | None = Field(
         default=None,
         description="Per-turn extra fields shallow-merged into the request body at dispatch time. Keys override formatter defaults on collision.",
+    )
+    raw_messages: list[dict[str, Any]] | None = Field(
+        default=None,
+        description="Pre-formatted OpenAI-compatible messages array. When set, "
+        "these messages are spliced verbatim into the request payload, "
+        "bypassing normal turn-based message construction. Mutually exclusive "
+        "with the text/image/audio/video modality fields. In multi_turn "
+        "datasets each turn's raw_messages accumulate across the conversation "
+        "alongside model responses to preserve prefix-cache efficiency.",
+    )
+    raw_tools: list[dict[str, Any]] | None = Field(
+        default=None,
+        description="Pre-formatted OpenAI-compatible tool definitions. When set "
+        "alongside raw_messages, injected into the API payload as the tools field.",
     )
 
     @model_validator(mode="after")
@@ -158,10 +180,66 @@ class SingleTurn(AIPerfBaseModel):
         return self
 
     @model_validator(mode="after")
+    def validate_raw_messages_fields(self) -> "SingleTurn":
+        """Validate raw_messages/raw_tools shape and mutual exclusivity.
+
+        raw_messages must be a non-empty list of dicts with a non-empty string
+        role, raw_tools requires raw_messages, and raw_messages cannot combine
+        with the turn-based modality fields (which the endpoint would silently
+        drop).
+        """
+        if self.raw_messages is not None:
+            validate_chat_messages(self.raw_messages)
+            for i, msg in enumerate(self.raw_messages):
+                role = msg["role"]
+                if not isinstance(role, str) or not role.strip():
+                    raise ValueError(
+                        f"raw_messages[{i}] 'role' must be a non-empty string"
+                    )
+            if _has_any_modality(self):
+                raise ValueError(
+                    "raw_messages cannot be combined with the text/image/audio/"
+                    "video modality fields; author the full message array in "
+                    "raw_messages instead"
+                )
+        if self.raw_tools is not None and not self.raw_tools:
+            raise ValueError("raw_tools must be a non-empty list")
+        if self.raw_tools is not None and self.raw_messages is None:
+            raise ValueError("raw_tools requires raw_messages to be set")
+        return self
+
+    @model_validator(mode="after")
     def validate_at_least_one_modality(self) -> "SingleTurn":
         """Ensure at least one modality is provided"""
-        if not _has_any_modality(self):
+        if not (_has_any_modality(self) or self.raw_messages):
             raise ValueError("At least one modality must be provided")
+        return self
+
+    @model_validator(mode="after")
+    def validate_audio_duration_describes_one_audio(self) -> "SingleTurn":
+        """Ensure audio_duration_seconds unambiguously describes a single clip.
+
+        The transcription endpoint only ever sends the first clip, so a duration
+        paired with more than one clip would not describe what is actually
+        transmitted and would silently skew RTFx. Clips are counted across both
+        the `audios` list and each `Audio` object's `contents` batch.
+        """
+        if self.audio_duration_seconds is None:
+            return self
+        clip_count = 1 if self.audio else 0
+        for audio in self.audios or []:
+            clip_count += 1 if isinstance(audio, str) else len(audio.contents)
+        if clip_count == 0:
+            raise ValueError(
+                "audio_duration_seconds requires audio or audios to be set"
+            )
+        if clip_count > 1:
+            raise ValueError(
+                f"audio_duration_seconds describes a single audio clip, but "
+                f"{clip_count} were given. Only the first is sent, so the "
+                f"duration would not match the request. Split these into one "
+                f"entry per clip."
+            )
         return self
 
 

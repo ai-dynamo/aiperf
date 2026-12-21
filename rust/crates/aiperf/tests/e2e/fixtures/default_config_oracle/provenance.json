@@ -1,0 +1,44 @@
+{
+  "generator": "(committed fixtures, not regenerated in this tree)",
+  "oracle": "ai-dynamo/aiperf@62510dc2b",
+  "oracle_bin": "<oracle-root>/aiperf",
+  "oracle_version": "0.13.0",
+  "tokenizer": "Qwen/Qwen3-0.6B",
+  "environment": "AIPERF_RNG_BACKEND removed; HF_HUB_OFFLINE=1",
+  "host": "<capture-host>",
+  "generated_at": "2026-10-13T06:34:44+00:00",
+  "scenarios": {
+    "cli_synthetic": {
+      "requests": 24,
+      "inputs_json": true
+    },
+    "cli_synthetic_warmup": {
+      "requests": 24,
+      "inputs_json": true
+    },
+    "cli_mooncake_fixed": {
+      "requests": 40,
+      "inputs_json": false
+    },
+    "cli_mooncake_concurrency_warmup": {
+      "requests": 28,
+      "inputs_json": false
+    },
+    "cli_mooncake_window": {
+      "requests": 22,
+      "inputs_json": false
+    },
+    "cli_mooncake_auto_offset": {
+      "requests": 40,
+      "inputs_json": false
+    },
+    "yaml_synthetic": {
+      "requests": 24,
+      "inputs_json": true
+    },
+    "yaml_mooncake": {
+      "requests": 40,
+      "inputs_json": false
+    }
+  }
+}

@@ -60,6 +60,17 @@ jobs:
             uv pip install --upgrade --force-reinstall git+https://github.com/ai-dynamo/aiperf.git@${commitSha}
             \`\`\`
 
+            <details>
+            <summary>Experimental native (Rust) build</summary>
+
+            The native build in \`rust/\` installs a package and a command that are also named \`aiperf\`, so install it into its own virtual environment. It builds from source and needs [rustup](https://rustup.rs/) (the toolchain pinned in \`rust/rust-toolchain.toml\` installs automatically), \`clang\` plus \`mold\` (x86_64 Linux) or \`lld\` (aarch64 Linux), and the static C runtime (\`libc6-dev\` on Debian/Ubuntu, \`glibc-static\` on RHEL-family systems). On macOS, also run \`rustup toolchain install 1.100.0 --target aarch64-unknown-linux-musl\` (Apple silicon) or \`--target x86_64-unknown-linux-musl\` (Intel).
+
+            \`\`\`bash
+            uv venv --python 3.12 .venv-native && source .venv-native/bin/activate
+            uv pip install --upgrade --force-reinstall git+https://github.com/ai-dynamo/aiperf.git@${commitSha}#subdirectory=rust
+            \`\`\`
+            </details>
+
             ---
             _Last updated for commit: [\`${commitSha.substring(0, 7)}\`](${repoUrl}/commit/${commitSha}) • [Browse code](${repoUrl}/tree/${commitSha})_`;
 

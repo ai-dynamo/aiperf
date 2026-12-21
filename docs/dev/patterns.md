@@ -7,6 +7,38 @@ sidebar-title: Code Patterns
 
 Code examples for common development tasks. Referenced from CLAUDE.md.
 
+## Scenario Defaults
+
+Registered `ScenarioSpec` instances can declare optional `cli_defaults` and
+`environment_defaults` dictionaries. Both are empty by default, preserving
+existing scenarios.
+
+```python
+cli_defaults = {"stats_interval": 10, "use_server_token_count": True}
+environment_defaults = {"HTTP": {"TCP_USER_TIMEOUT": 60000}}
+```
+
+For flag-based `aiperf profile` commands, the converter fills omitted CLI fields
+before building the benchmark config. Explicit flags win, including `False` and
+zero. Preset keys must name declared CLI fields, and their values use normal CLI
+type parsing. Presets also use the existing duration and trajectory default fields.
+Explicit GPU telemetry and server-metrics enable/disable flags, and explicit
+`--request-rate`/`--request-rate-series`, suppress the opposite preset default. Scenario invariants still apply.
+The CLI preset does not supply benchmark values for `--config`; YAML continues
+to own those values.
+
+`aiperf profile` applies runtime defaults with
+`Environment.defaults(spec.environment_defaults)`. Keys refer to existing
+settings subsystems and scalar fields, using their exact declared names (for
+example, `HTTP.TCP_KEEPIDLE`). Unknown or incorrectly cased field names are rejected.
+The context uses each subsystem's
+environment prefix and Pydantic validation, preserves explicitly configured
+values, and sets missing environment variables for newly spawned children.
+Previous parent settings and inserted variables are restored on exit, including
+exceptions. This process-wide context is intended for sequential local profiling;
+it does not configure independently launched services or Kubernetes pods.
+Settings already captured during imports or plan construction are unaffected.
+
 ## CLI Command Pattern
 
 Commands live in `src/aiperf/cli_commands/`, one file per command. They are
@@ -177,6 +209,23 @@ Adaptive scale is a YAML-only timing strategy configured on the phase it control
 - Adaptive artifact fields are orchestration-facing. Renaming schema fields such as `control_variable`, `control_value_before`, `control_value_after`, `boundary_value`, `last_passing_value`, or `first_failing_value` needs migration and backcompat thought.
 
 
+## Streaming Coverage Across Cancellation
+
+Scenario liveness is independent of successful-request accounting. For scenarios with
+`minimum_profile_metric_coverage_ratio`, `Worker._make_content_callback` keeps observing parsed
+profiling content after the first token. Returning `False` keeps the transport callback active;
+`credit_context.first_token_sent` still prevents duplicate prefill releases.
+
+Send `StreamingContent` through the existing worker-to-router return channel, at most once per
+second per request. Include the concrete `phase_index` and the content timestamp, derived from the
+SSE arrival time (`process_clock().wall_ns_at(message.perf_ns)`) rather than the cancellation
+time, and mapped to controller time with `ClockOffsetTracker.correct_timestamp` on Kubernetes so
+it is comparable to the controller-stamped phase start. The matching phase progress tracker
+retains the maximum; unknown and completed phases ignore updates. `CreditReturn` carries the exact
+last timestamp to cover a final chunk between reports. Activity messages do not return credits,
+release slots, create records, or contribute throughput/latency samples. Phase stats carry the
+timestamp into the Records Manager's `streaming_content_ratio` coverage calculation.
+
 ## Service Pattern
 
 Services run in separate processes via `bootstrap.py`:
@@ -245,6 +294,18 @@ single ROUTER. The wire format is the `msgspec` tagged-union structs in
 `aiperf.common.control_structs`, not Pydantic `Message` subclasses. The same
 channel also carries registration (`Registration` / `RegistrationAck`),
 `Heartbeat`, and `StatusUpdate`.
+
+`Registration.instance_id` identifies the process, independently of the service
+ID and per-request correlation ID. Generate it once at service construction and
+reuse it on reconnects. A different instance ID lets the controller retire an
+optional server-metrics producer that lost its history during a container
+restart, even when its heartbeat has not expired yet.
+
+Server-metrics mapped-array operations run through
+`aiperf.server_metrics.array_store.run_history_io` while holding the owning
+history lock. Unlike an unshielded `asyncio.to_thread` await, this helper waits
+for an in-flight write to finish even if cancellation repeats, so another
+reader, writer, or close cannot race the worker thread.
 
 Every other message type still goes over the event bus with `publish()` /
 `@on_message`.
@@ -356,6 +417,43 @@ from aiperf.plugin.enums import PluginType
 EndpointClass = plugins.get_class(PluginType.ENDPOINT, 'chat')
 ```
 
+## Remote Dataset Sources Pattern
+
+A remote `--input-file` scheme (`hf://`, `s3://`, `https://`) is handled by a `dataset_source_resolver` plugin, one per URI scheme. The preflight in `src/aiperf/dataset/remote/preflight.py` drives it through the scheme-agnostic `dataset/remote/service.py` (retries, offline mode, caching), so consumers only read a cached local path.
+
+Adding a scheme needs two things:
+
+1. A parser branch in `parse_remote_ref` (`src/aiperf/config/dataset/remote_ref.py`), including the scheme in `SUPPORTED_SCHEMES`. Unknown schemes fail at parse time with the list of supported ones.
+2. A `SourceResolverProtocol` implementation registered under `dataset_source_resolver` in `plugins.yaml`, with the scheme as the plugin name.
+
+```python
+class SourceResolverProtocol(Protocol):
+    async def probe(self, ref: RemoteRef) -> ProbeResult:
+        """Check existence and access, pin the version, and read any manifest."""
+
+    async def read_prefix(self, probe: ProbeResult, nbytes: int) -> tuple[bytes, bool]:
+        """Return up to ``nbytes`` leading bytes and whether they are the whole file."""
+
+    async def materialize(self, probe: ProbeResult) -> ResolvedSource:
+        """Download the probed version into the cache."""
+```
+
+```yaml
+# plugins.yaml
+dataset_source_resolver:
+  myscheme:
+    class: my_package.resolver:MySchemeResolver
+    description: Resolves myscheme://... references.
+```
+
+Rules a resolver must follow:
+
+- Raise `RemoteSourceError` with a `RemoteErrorKind` and a hint that names the fix; `TRANSIENT` errors are retried by the service.
+- Never put a presigned query value or token in an error, log, or result: use `RemoteRef.display` and `redact_url`.
+- Write downloads with `stream_to_file` / `write_atomically` from `dataset/remote/cache.py` so an interrupted download leaves no partial file, and place them under `entry_dir(ref)`.
+- Raise `changed_after_pin` when the remote no longer matches the pinned version.
+- Block only in worker threads (`asyncio.to_thread`); the preflight entry points are sync and call `asyncio.run`.
+
 ## Error Handling Pattern
 
 Log errors and publish `ErrorDetails` in messages:
@@ -396,6 +494,17 @@ Canonical examples:
 - `src/aiperf/common/base_service.py` — force-kill path (`os._exit` on Windows vs SIGKILL on POSIX)
 
 For tests that exercise both branches from non-target hosts, patch the constant at its consumer site (not at the source) — see `tests/unit/common/test_bootstrap_windows.py` for the pattern.
+
+### Windows Event Loop
+
+Every process entrypoint calls `configure_event_loop_policy_for_platform()` (`src/aiperf/common/event_loop.py`) before its first loop exists. On Windows it selects a `SelectorEventLoop`, since pyzmq needs `add_reader()`, which `ProactorEventLoop` lacks. Windows timer precision has two halves, and aiperf fixes both:
+
+| Half | Problem on Windows | Fix |
+|---|---|---|
+| Waking up | Waits round to the 15.625 ms system timer interrupt | `timeBeginPeriod(1)` in `bootstrap.py` (services) |
+| Reading the clock | Before Python 3.13, `time.monotonic()` (the stock loop's clock) is `GetTickCount64()`, 15.625 ms ticks that `timeBeginPeriod` does not refine; asyncio fires timers due within one tick early | `PerfCounterSelectorEventLoop`: `loop.time()` reads `perf_counter()` (1 us), selected only on Python < 3.13 |
+
+Tests never go through an entrypoint, so `tests/conftest.py` implements pytest-asyncio's `pytest_asyncio_loop_factories` hook on Windows to run async tests on the same loop. Use that hook rather than overriding the `event_loop_policy` fixture, which pytest-asyncio deprecates.
 
 ## Logging Pattern
 
@@ -1016,6 +1125,15 @@ Coverage:
 `openai_image_edit` filters reserved keys (`prompt`, `image`, `url`, `mask`) out of both endpoint extras and `extra_body` to protect the multipart upload contract.
 
 `raw_endpoint` intentionally skips this merge — it ships the user-authored `Turn.raw_payload` verbatim.
+
+### Per-turn dataset `raw_messages` / `raw_tools`
+
+`single_turn` and `multi_turn` rows may author pre-formatted OpenAI-shape messages directly, for traces the normal modality fields cannot express (structured tool-calling turns, multiple messages of different roles in one turn):
+
+- `raw_messages: list[dict] | None` — spliced verbatim into the chat payload's `messages` array. Dataset rows author the field under its own name, not the `messages` key `mooncake_trace` uses: `SingleTurn.can_load` validates against the same model, so a shared `messages` key would make bare Mooncake rows auto-detect as `single_turn`. A turn carrying `raw_messages` satisfies the "at least one modality" check on its own. Validated at load time: the list must be non-empty, every entry must carry a `role` key (via the shared `validate_chat_messages`, same as `MooncakeTrace`), and `SingleTurn` additionally requires that role to be a non-empty string; it is mutually exclusive with the text/image/audio/video modality fields — the endpoint's `build_messages` short-circuits on `raw_messages`, so a coexisting `text` would be silently dropped.
+- `raw_tools: list[dict] | None` — injected as the payload `tools` field. Requires `raw_messages` on the same row (validated at load time); like a system prompt, it walks conversation history via `_latest_turn_attr`, so later turns need not redeclare it.
+
+The loaders (`single_turn.py`, `multi_turn.py`) pass both fields straight onto `Turn`. Across turns, `BaseEndpoint._flatten_turns` splices each turn's `raw_messages` into the accumulated message array in order; a turn with `reset_context=True` discards the messages accumulated so far first.
 
 ## Strategy Protocol Pattern
 

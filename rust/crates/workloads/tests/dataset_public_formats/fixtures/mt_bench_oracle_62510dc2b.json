@@ -1,0 +1,302 @@
+{
+  "cases": [
+    {
+      "name": "basic_two_turns",
+      "outcome": {
+        "conversations": [
+          {
+            "session_id": "session_000000",
+            "turn_roles": [
+              null,
+              null
+            ],
+            "turns": [
+              [
+                [
+                  "Write a travel blog about Hawaii."
+                ]
+              ],
+              [
+                [
+                  "Now start every sentence with A."
+                ]
+              ]
+            ]
+          }
+        ],
+        "kind": "conversations"
+      },
+      "rows": [
+        {
+          "category": "writing",
+          "prompt": [
+            "Write a travel blog about Hawaii.",
+            "Now start every sentence with A."
+          ]
+        }
+      ]
+    },
+    {
+      "name": "multi_row_order",
+      "outcome": {
+        "conversations": [
+          {
+            "session_id": "session_000000",
+            "turn_roles": [
+              null
+            ],
+            "turns": [
+              [
+                [
+                  "row one"
+                ]
+              ]
+            ]
+          },
+          {
+            "session_id": "session_000001",
+            "turn_roles": [
+              null,
+              null
+            ],
+            "turns": [
+              [
+                [
+                  "row two"
+                ]
+              ],
+              [
+                [
+                  "row two follow-up"
+                ]
+              ]
+            ]
+          },
+          {
+            "session_id": "session_000002",
+            "turn_roles": [
+              null
+            ],
+            "turns": [
+              [
+                [
+                  "row three"
+                ]
+              ]
+            ]
+          }
+        ],
+        "kind": "conversations"
+      },
+      "rows": [
+        {
+          "prompt": [
+            "row one"
+          ]
+        },
+        {
+          "prompt": [
+            "row two",
+            "row two follow-up"
+          ]
+        },
+        {
+          "prompt": [
+            "row three"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "skip_non_list_prompt",
+      "outcome": {
+        "conversations": [
+          {
+            "session_id": "session_000000",
+            "turn_roles": [
+              null
+            ],
+            "turns": [
+              [
+                [
+                  "ok"
+                ]
+              ]
+            ]
+          }
+        ],
+        "kind": "conversations"
+      },
+      "rows": [
+        {
+          "prompt": "not a list"
+        },
+        {
+          "prompt": [
+            "ok"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "skip_empty_and_blank_turns",
+      "outcome": {
+        "conversations": [
+          {
+            "session_id": "session_000000",
+            "turn_roles": [
+              null
+            ],
+            "turns": [
+              [
+                [
+                  "real"
+                ]
+              ]
+            ]
+          }
+        ],
+        "kind": "conversations"
+      },
+      "rows": [
+        {
+          "prompt": []
+        },
+        {
+          "prompt": [
+            "",
+            "  ",
+            "real"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "non_string_turns_python_str",
+      "outcome": {
+        "conversations": [
+          {
+            "session_id": "session_000000",
+            "turn_roles": [
+              null,
+              null,
+              null,
+              null
+            ],
+            "turns": [
+              [
+                [
+                  "123"
+                ]
+              ],
+              [
+                [
+                  "True"
+                ]
+              ],
+              [
+                [
+                  "['nested']"
+                ]
+              ],
+              [
+                [
+                  "{'k': 'v'}"
+                ]
+              ]
+            ]
+          }
+        ],
+        "kind": "conversations"
+      },
+      "rows": [
+        {
+          "prompt": [
+            123,
+            true,
+            null,
+            [
+              "nested"
+            ],
+            {
+              "k": "v"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "falsy_zero_and_false_turns_dropped",
+      "outcome": {
+        "conversations": [
+          {
+            "session_id": "session_000000",
+            "turn_roles": [
+              null
+            ],
+            "turns": [
+              [
+                [
+                  "kept"
+                ]
+              ]
+            ]
+          }
+        ],
+        "kind": "conversations"
+      },
+      "rows": [
+        {
+          "prompt": [
+            0,
+            0.0,
+            false
+          ]
+        },
+        {
+          "prompt": [
+            "kept"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "missing_prompt_column",
+      "outcome": {
+        "kind": "error",
+        "message": "Column 'prompt' not found in dataset 'HuggingFaceH4/mt_bench_prompts'. Available columns: ['other'].",
+        "type": "DatasetLoaderError"
+      },
+      "rows": [
+        {
+          "other": [
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "name": "all_rows_skipped",
+      "outcome": {
+        "conversations": [],
+        "kind": "conversations"
+      },
+      "rows": [
+        {
+          "prompt": "x"
+        },
+        {
+          "prompt": []
+        }
+      ]
+    }
+  ],
+  "oracle": {
+    "repository": "ai-dynamo/aiperf",
+    "revision": "62510dc2b2d86a2d7a07be1a4eacdefb03369f89",
+    "runner": "Real MTBenchDatasetLoader.convert_to_conversations via make_run_from_cli with a fixed run seed"
+  },
+  "run_seed": 42,
+  "scope": "MT-Bench row-to-conversation conversion: turn order, skip rules, non-string coercion, missing-column error; not a transport or engine run",
+  "version": 1
+}

@@ -55,6 +55,8 @@ navigation:
       path: tutorials/template-endpoint.md
     - page: AWS SigV4 Authentication
       path: tutorials/aws-sigv4-auth.md
+    - page: AWS SageMaker
+      path: tutorials/aws-sagemaker.md
   - section: Datasets & Inputs
     collapsed: true
     contents:
@@ -112,6 +114,10 @@ navigation:
       path: tutorials/tracelab-trace.md
     - page: Replay H CUA Perf Computer-Use Agent Traces
       path: tutorials/h-cua-perf.md
+    - page: Run a Published Trace
+      path: tutorials/remote-datasets.md
+    - page: Publishing Traces for AIPerf
+      path: tutorials/publishing-traces.md
     - page: InferenceX AgentX MVP Benchmark
       path: tutorials/agentx-mvp.md
   - section: Load Patterns & Scheduling
@@ -209,6 +215,8 @@ navigation:
     path: tutorials/baseten-trace.md
   - page: Conversation DAG Benchmarks
     path: benchmark-modes/dag.md
+  - page: Trajectory Start Weighting
+    path: benchmark-modes/trajectory-start-weighting.md
 
 - section: Kubernetes
   collapsed: true
@@ -368,3 +376,197 @@ navigation:
   contents:
   - page: Sweep & Adaptive Search Errors
     path: troubleshooting/sweeps.md
+
+- section: Native AIPerf (Experimental)
+  collapsed: true
+  contents:
+  - page: Native AIPerf Overview
+    path: rust/index.md
+  - page: Differences from the Python Guides
+    path: rust/differences.md
+  - section: Reference
+    contents:
+    - page: Command Line Options
+      path: rust/cli-options.md
+    - page: Config v2 Options
+      path: rust/config-v2-options.md
+    - page: Environment Variables
+      path: rust/environment-variables.md
+    - page: Exit Codes
+      path: rust/reference/cli-exit-codes.md
+    - page: HTTP API Endpoints
+      path: rust/reference/api-endpoints.md
+    - page: Cache-Bust Targets
+      path: rust/reference/cache-bust.md
+    - page: Load Generator Options Reference
+      path: rust/benchmark-modes/timing-modes-reference.md
+    - page: Random Number Generation and Reproducibility
+      path: rust/reproducibility.md
+  - section: Tutorials
+    contents:
+    - page: User Interface
+      path: rust/tutorials/ui-types.md
+    - page: Parameter Sweeps and Multi-Run Statistics
+      path: rust/tutorials/sweeps.md
+    - page: Auto-Plot
+      path: rust/tutorials/auto-plot.md
+    - page: Native gRPC Transport
+      path: rust/tutorials/grpc-transport.md
+    - page: Profile KServe Endpoints
+      path: rust/tutorials/kserve.md
+    - page: Benchmarking an AWS SageMaker Endpoint
+      path: rust/tutorials/aws-sagemaker.md
+    - page: Benchmarking AWS Endpoints (SigV4)
+      path: rust/tutorials/aws-sigv4-auth.md
+    - page: Multi-URL Load Balancing
+      path: rust/tutorials/multi-url-load-balancing.md
+    - page: Generic Hugging Face Datasets
+      path: rust/tutorials/generic-huggingface-datasets.md
+    - page: Serve Synthetic Multimodal Content over HTTP
+      path: rust/tutorials/content-server.md
+    - page: Prefix Data Synthesis
+      path: rust/tutorials/prefix-synthesis.md
+    - page: Replaying Weka Agentic Coding Traces
+      path: rust/tutorials/weka-trace.md
+    - page: Generated Agent Workloads
+      path: rust/tutorials/generated-agent.md
+    - page: AgentPerf v2
+      path: rust/tutorials/agentperf-v2.md
+    - page: GPU Telemetry
+      path: rust/tutorials/gpu-telemetry.md
+    - page: OTel and MLflow Telemetry
+      path: rust/tutorials/otel-mlflow.md
+    - page: Weights & Biases Export
+      path: rust/tutorials/wandb.md
+  - section: Evaluations
+    contents:
+    - page: Accuracy Benchmarking
+      path: rust/accuracy/accuracy-benchmarking.md
+    - page: Agentic Evaluations
+      path: rust/accuracy/agentic-evals.md
+    - page: Foreground Evals on Docker and Kubernetes
+      path: rust/accuracy/foreground-eval-runtimes.md
+    - page: Detached Kubernetes Evals
+      path: rust/accuracy/detached-evals.md
+    - page: Eval Live Web Viewer
+      path: rust/eval-web-viewer.md
+    - page: Eval CLI Reference
+      path: rust/reference/eval-cli.md
+    - page: SWE-bench Verified Getting Started
+      path: rust/tutorials/swebench-verified-one-command.md
+    - page: SWE-bench Pro Getting Started
+      path: rust/tutorials/swebench-pro-getting-started.md
+    - page: Agentic Eval Quantization A/B
+      path: rust/tutorials/agentic-eval-quantization-ab.md
+    - page: Agentic Eval Trace Replay
+      path: rust/tutorials/agentic-trace-replay.md
+  - section: Kubernetes
+    contents:
+    - page: End-to-End Workflow
+      path: rust/kubernetes/workflow.md
+    - page: Source Checkout Deployment
+      path: rust/kubernetes/source-checkout-deploy.md
+    - page: Kubernetes Configuration
+      path: rust/kubernetes/configuration.md
+    - page: Config Init and Manifest Generation
+      path: rust/kubernetes/init-and-generate.md
+    - page: Preflight Checks
+      path: rust/kubernetes/preflight.md
+    - page: Direct Mode (No Operator)
+      path: rust/kubernetes/direct-mode.md
+    - page: Attach to a Running Benchmark
+      path: rust/kubernetes/attach.md
+    - page: Logs
+      path: rust/kubernetes/logs.md
+    - page: Debug Command
+      path: rust/kubernetes/debug-command.md
+    - page: Monitoring and Troubleshooting
+      path: rust/kubernetes/monitoring.md
+    - page: Web Dashboard
+      path: rust/kubernetes/dashboard-ui.md
+    - page: Results Server API Reference
+      path: rust/kubernetes/results-api.md
+    - page: Controller Pod Sidecar
+      path: rust/kubernetes/sidecars.md
+    - page: GPU Telemetry on Kubernetes
+      path: rust/kubernetes/gpu-telemetry.md
+    - page: CRD Validation Rules
+      path: rust/kubernetes/crd-validation.md
+    - page: RBAC and Security
+      path: rust/kubernetes/rbac-security.md
+    - page: Production Deployments
+      path: rust/kubernetes/production.md
+    - page: AI Agent Debugging Guide
+      path: rust/kubernetes/ai-debugging-guide.md
+  - section: Plot Plugins
+    contents:
+    - page: Plot Plugin System
+      path: rust/plugins/plugin-system.md
+    - page: Creating a Plot Plugin
+      path: rust/plugins/creating-your-first-plugin.md
+  - section: Architecture
+    contents:
+    - page: Architecture Overview
+      path: rust/architecture.md
+    - page: Rust Architecture
+      path: rust/rust-architecture.md
+    - page: Module Organization
+      path: rust/module-organization.md
+    - page: Runtime Invariants
+      path: rust/invariants.md
+    - page: Kubernetes Architecture Flow
+      path: rust/dev/kubernetes-flow.md
+    - page: Internals Diagram Atlas
+      path: rust/diagrams/rust-internals.md
+    - page: High-Level Architecture
+      path: rust/diagrams/rust-high-level-architecture.md
+    - page: CLI Process and Command Surface
+      path: rust/diagrams/rust-cli-surface.md
+    - page: Configuration and Sweeps
+      path: rust/diagrams/rust-config-and-sweeps.md
+    - page: Dataset Pipeline
+      path: rust/diagrams/rust-dataset-pipeline.md
+    - page: Graph Engine
+      path: rust/diagrams/rust-graph-engine.md
+    - page: Scheduling and Admission
+      path: rust/diagrams/rust-scheduling.md
+    - page: Phase Orchestration
+      path: rust/diagrams/rust-phase-orchestration.md
+    - page: Endpoint Dialects
+      path: rust/diagrams/rust-endpoints.md
+    - page: Endpoint and Transport
+      path: rust/diagrams/rust-transport.md
+    - page: Segment Store and Content-to-Wire
+      path: rust/diagrams/rust-segment-store.md
+    - page: Tokenizers
+      path: rust/diagrams/rust-tokenizers.md
+    - page: Metrics Engine
+      path: rust/diagrams/rust-metrics-engine.md
+    - page: Records and Exporters
+      path: rust/diagrams/rust-records-and-exporters.md
+    - page: Measurement and Output
+      path: rust/diagrams/rust-observability.md
+    - page: Telemetry and Ancillary Services
+      path: rust/diagrams/rust-telemetry.md
+    - page: Live View
+      path: rust/diagrams/rust-live-view.md
+    - page: Adaptive Control
+      path: rust/diagrams/rust-adaptive.md
+    - page: Streaming Shadow Replay
+      path: rust/diagrams/rust-streaming.md
+    - page: Distributed Execution
+      path: rust/diagrams/rust-distributed.md
+    - page: SLURM Distributed Topology
+      path: rust/diagrams/rust-slurm.md
+    - page: Determinism and Reproducibility
+      path: rust/diagrams/rust-determinism.md
+    - page: Virtual Time
+      path: rust/diagrams/rust-simulation.md
+    - page: Extension Registry
+      path: rust/diagrams/rust-extension-registry.md
+    - page: Accuracy Evaluation
+      path: rust/diagrams/rust-accuracy.md
+    - page: Eval and Agentic Benchmarking
+      path: rust/diagrams/rust-eval.md
+    - page: Test and Mock Targets
+      path: rust/diagrams/rust-testing.md

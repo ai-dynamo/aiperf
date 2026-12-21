@@ -3,12 +3,14 @@
 
 import asyncio
 from contextlib import asynccontextmanager
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
 from aiperf.common.enums import ConnectionReuseStrategy, CreditPhase
 from aiperf.common.models.record_models import RequestInfo, RequestRecord
+from aiperf.common.monotonic_clock import process_clock
 from aiperf.plugin import plugins
 from aiperf.plugin.enums import TransportType
 from aiperf.transports.aiohttp_transport import (
@@ -319,6 +321,23 @@ class TestAioHttpTransport:
         assert record.end_perf_ns is not None
 
     @pytest.mark.asyncio
+    async def test_send_request_exception_record_wall_start_matches_perf_start(
+        self, transport, model_endpoint_non_streaming
+    ):
+        """The exception record's wall start must be the wall time of its
+        ``start_perf_ns``, not of when the record was built."""
+        await transport.initialize()
+        transport.aiohttp_client.post_request = AsyncMock(
+            side_effect=ValueError("Test error")
+        )
+
+        record = await transport.send_request(
+            create_request_info(model_endpoint_non_streaming), {"test": "data"}
+        )
+
+        assert record.timestamp_ns == process_clock().wall_ns_at(record.start_perf_ns)
+
+    @pytest.mark.asyncio
     async def test_send_request_timing_on_error(
         self, transport, model_endpoint_non_streaming
     ):
@@ -545,6 +564,8 @@ class TestAioHttpTransportCancellation:
             mock_response.reason = "OK"
             mock_response.headers = {}
             mock_response.content_type = "application/json"
+            mock_response.read = AsyncMock(return_value=b'{"result": "ok"}')
+            mock_response.content.at_eof.return_value = True
             mock_response.text = AsyncMock(return_value='{"result": "ok"}')
             mock_response.__aenter__ = AsyncMock(return_value=mock_response)
             mock_response.__aexit__ = AsyncMock(return_value=None)
@@ -554,6 +575,7 @@ class TestAioHttpTransportCancellation:
             @asynccontextmanager
             async def mock_request_cm(method, url, **req_kwargs):
                 holder["request_sent"] = True
+                holder["trace_request_ctx"] = req_kwargs.get("trace_request_ctx")
                 if complete_immediately:
                     yield mock_response
                 else:
@@ -568,7 +590,9 @@ class TestAioHttpTransportCancellation:
 
         return capture_session, holder
 
-    async def _fire_request_sent_event(self, trace_config, body_size: int = 100):
+    async def _fire_request_sent_event(
+        self, trace_config, body_size: int = 100, request_ctx=None
+    ):
         """Fire the on_request_chunk_sent trace event to signal request body was sent.
 
         Args:
@@ -578,8 +602,9 @@ class TestAioHttpTransportCancellation:
         if trace_config:
             mock_params = MagicMock()
             mock_params.chunk = b"x" * body_size  # Simulate body chunk
+            trace_ctx = SimpleNamespace(trace_request_ctx=request_ctx)
             for callback in trace_config.on_request_chunk_sent:
-                await callback(None, None, mock_params)
+                await callback(None, trace_ctx, mock_params)
 
     @pytest.mark.asyncio
     async def test_send_request_without_cancellation(
@@ -635,7 +660,9 @@ class TestAioHttpTransportCancellation:
             await asyncio.sleep(0)
 
             # Fire trace event (request chunk sent - triggers when body is fully sent)
-            await self._fire_request_sent_event(holder["trace_config"])
+            await self._fire_request_sent_event(
+                holder["trace_config"], request_ctx=holder.get("trace_request_ctx")
+            )
 
             record = await task
 
@@ -676,7 +703,9 @@ class TestAioHttpTransportCancellation:
             await asyncio.sleep(0)
 
             # Fire the trace event (simulating full request sent)
-            await self._fire_request_sent_event(holder["trace_config"])
+            await self._fire_request_sent_event(
+                holder["trace_config"], request_ctx=holder.get("trace_request_ctx")
+            )
 
             # Now wait for the task to complete (it should cancel quickly)
             record = await task
@@ -714,7 +743,9 @@ class TestAioHttpTransportCancellation:
             await asyncio.sleep(0)
 
             # Fire trace event (request chunk sent)
-            await self._fire_request_sent_event(holder["trace_config"])
+            await self._fire_request_sent_event(
+                holder["trace_config"], request_ctx=holder.get("trace_request_ctx")
+            )
 
             record = await task
 
@@ -767,7 +798,11 @@ class TestAioHttpTransportCancellation:
             await asyncio.sleep(0)
             await asyncio.sleep(0)
 
-            await self._fire_request_sent_event(holder["trace_config"], body_size=4096)
+            await self._fire_request_sent_event(
+                holder["trace_config"],
+                body_size=4096,
+                request_ctx=holder.get("trace_request_ctx"),
+            )
 
             record = await task
 
@@ -804,7 +839,9 @@ class TestAioHttpTransportCancellation:
             await asyncio.sleep(0)
 
             # Fire trace event (request chunk sent)
-            await self._fire_request_sent_event(holder["trace_config"])
+            await self._fire_request_sent_event(
+                holder["trace_config"], request_ctx=holder.get("trace_request_ctx")
+            )
 
             record = await task
 
@@ -842,7 +879,9 @@ class TestAioHttpTransportCancellation:
             await asyncio.sleep(0)
 
             # Fire trace event (request chunk sent)
-            await self._fire_request_sent_event(holder["trace_config"])
+            await self._fire_request_sent_event(
+                holder["trace_config"], request_ctx=holder.get("trace_request_ctx")
+            )
 
             record = await task
 

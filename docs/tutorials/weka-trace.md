@@ -84,6 +84,198 @@ Whatever you pass to `--model` becomes the model the server actually sees. Trace
 
 The `--fixed-schedule` flag replays requests at their recorded timestamps; subagents run in parallel and the parent's next turn waits until they complete.
 
+### Finite agentic replay
+
+Use finite replay to admit each root trace once and keep its lane occupied until
+its background descendants finish. This selects `agentic_replay` timing without
+an AgentX scenario or `--fixed-schedule`:
+
+```bash
+aiperf profile \
+    --url localhost:8000 \
+    --model claude-opus-4-5-20251101 \
+    --endpoint-type chat \
+    --streaming \
+    --input-file artifacts/kv-cache-tester/traces/ \
+    --agentic-replay-lifecycle finite \
+    --concurrency 2 \
+    --export-level raw
+```
+
+`--dataset-sampling-strategy sequential` admits roots in dataset order;
+`shuffle` admits them in the sampler's shuffled order. `random` uses a seeded
+random order without replacement so every eligible root still runs once.
+
+#### Choosing a replay mode
+
+| Mode | When to use it | When it stops |
+|---|---|---|
+| Fixed schedule (`--fixed-schedule`) | Replay the trace's recorded request schedule. | When the scheduled workload finishes, or a configured stop condition is reached. |
+| Steady-state agentic replay (AgentX scenarios) | Maintain a continuing load of session trees, with trajectory warmup and root recycling. | At the configured benchmark limit. |
+| Finite agentic replay (`--agentic-replay-lifecycle finite`) | Replay each eligible root from turn 0 once, preserving timestamp floors and transport dependencies. | After the root pool and all admitted trees finish. |
+
+Finite mode runs the dataset that remains after your loading and filtering
+settings. It does not restore requests removed by those settings. Use a pinned
+corpus, the same filters, and the same random seed when comparing runs.
+
+#### Root admission and completion
+
+`--concurrency` limits the number of live **session trees**, not the total
+number of HTTP requests. A tree includes its root and every descendant it
+spawns, so parent and child requests can overlap within one lane.
+
+For three eligible roots, A, B, and C, with `--concurrency 2` and sequential
+sampling:
+
+1. A and B start at turn 0, each in its own lane.
+2. A sends its last request, but its background child is still running. A keeps
+   its lane; C does not start in that lane yet.
+3. Once A and all its descendants finish, C starts in the freed lane.
+4. B and C finish without recycling A or B. As the root pool empties, fewer than
+   two trees can remain live.
+5. The phase completes after every admitted tree and its pending replay work
+   have drained.
+
+If concurrency exceeds the eligible root count, only the available roots start.
+An empty eligible root pool is an error.
+
+#### Request timing
+
+Finite mode uses the first HTTP request in each root as its timeline origin.
+Subsequent requests wait for their root-relative timestamp floor and any
+recorded predecessor transport events. The earliest dispatch time is the latest
+of:
+
+- The root's actual first HTTP start plus the request's recorded offset.
+- Each predecessor's actual HTTP start or successful response-body EOF, plus
+  that dependency's recorded delay.
+
+A dependency on **HTTP start** can let a child overlap its parent's response.
+A dependency on **completion** waits for successful body EOF; receiving an SSE
+`[DONE]` event alone does not release it.
+
+For example, suppose a parent turn has a recorded floor of 500 ms and must wait
+for a child to complete. All times below are relative to the root's first HTTP
+start, and the completion dependency has no extra delay:
+
+| Event | Time |
+|---|---|
+| Root's first HTTP start | 0 ms |
+| Child reaches its recorded spawn offset and starts | 200 ms |
+| Parent turn reaches its recorded timestamp floor | 500 ms |
+| Child response body reaches EOF successfully | 750 ms |
+| Parent turn can start | 750 ms or later |
+
+If the child instead reaches EOF at 400 ms, the parent still waits until 500 ms.
+The floor prevents early dispatch; a slow dependency can move dispatch later.
+These are earliest dispatch times, not a guarantee that scheduling or HTTP
+processing adds no overhead.
+
+The Weka loader currently infers
+zero-delay cross-stream completion edges and SPAWN timing from trace timestamps;
+it does not accept the typed dependency format in issue #1458. Use the producer's
+known [nested timestamp basis](#what-is-a-weka-trace); relative producer timestamps
+are supported and canonicalized before replay.
+
+Local workers use the same performance clock as the controller for dependency
+timing. Kubernetes workers calibrate their clock offset before dispatch.
+See [finite replay on Kubernetes](../kubernetes/workflow.md#finite-agentic-replay)
+for deployment and troubleshooting.
+
+#### YAML configuration
+
+The same run can be expressed in a [YAML configuration file](yaml-config.md):
+
+```yaml
+# finite-replay.yaml
+schemaVersion: "2.0"
+random_seed: 42
+
+benchmark:
+  model: claude-opus-4-5-20251101
+  endpoint:
+    url: http://localhost:8000
+    type: chat
+    streaming: true
+  dataset:
+    type: file
+    path: artifacts/kv-cache-tester/traces/
+    format: weka_trace
+    sampling: sequential
+  phases:
+    - name: profiling
+      type: concurrency
+      concurrency: 2
+      agenticReplayLifecycle: finite
+  artifacts:
+    raw: true
+```
+
+```bash
+aiperf profile --config finite-replay.yaml
+```
+
+Use your served model name, and set `benchmark.tokenizer.name` if that name does not
+resolve a tokenizer. There is no `requests`, `duration`, or `sessions` stop
+condition: the finite root pool defines completion. If the config contains
+multiple profiling phases, each must use the finite lifecycle.
+
+#### Supported settings
+
+Finite replay rejects settings that truncate the workload or change its timing:
+
+| Setting | Finite replay behavior |
+|---|---|
+| Phase type | Requires a profiling concurrency phase. Request-rate and fixed-schedule phases are rejected. |
+| Stop conditions | Omit request counts, benchmark duration, and session limits, including YAML `sessions: all`. |
+| Warmup | Explicit warmup phases, cache-warmup duration, and agentic warmup grace settings are rejected. Finite mode does not synthesize trajectory warmup. |
+| Ramps and phase transitions | Concurrency/prefill ramps, burst phase starts, and seamless phases are rejected. |
+| Cancellation | Request-cancellation testing with a nonzero rate is rejected. |
+| Dataset wrapping | `allow_dataset_wrap` must remain disabled. Each eligible root is admitted once. |
+| Delay changes | Omit trace, inter-turn, and global idle-gap caps, replay speedup, `--ignore-trace-delays`, and `--use-think-time-only`. |
+| Endpoint and transport | Requires HTTP without a polling workflow. Custom HTTP plugins must implement the [transport boundary callbacks](../plugins/plugin-system.md#endpoint-and-transport-categories). |
+
+The `agentx` and `inferencex-agentx-mvp` presets configure steady-state replay.
+Their warmup, duration, and idle-gap settings conflict with finite replay. Use
+the plain Weka command or YAML above rather than adding the finite flag to a
+scenario command. A finite replay run does not follow the AgentX submission
+recipe.
+
+#### Failures and troubleshooting
+
+Configuration and graph validation reject unsupported controls, invalid
+timestamps, missing or cross-root dependencies, and dependency cycles before
+replay traffic starts. Fix the named setting or trace entry rather than
+removing its dependency to make the run proceed.
+
+During replay, a failed request in any admitted tree, including a background
+child, fails the finite run. Missing HTTP-start/EOF events or invalid transport
+timestamps also fail the run. Dependent turns are not released as if the request
+had succeeded, and the failed lane is not recycled into a new root.
+
+Long recorded gaps can leave the run idle while future requests are scheduled.
+Finite mode preserves those gaps. Check the trace timestamps and pending work
+before treating a quiet interval as a stall. On Kubernetes, also check
+[worker clock calibration](../kubernetes/debug-command.md#finite-replay-workers-do-not-become-ready).
+
+Keep the logs and per-request records when investigating a failed run. Final
+exports can be unavailable if every request fails; see
+[records from failed runs](working-with-profile-exports.md#records-from-failed-runs).
+
+#### Response-body EOF in exports
+
+HTTP requests record the client-side response-body EOF separately as
+`metadata.response_body_eof_ns` in `profile_export.jsonl`, including fully read
+error responses and ordinary profiling. Finite replay still requires success
+before accepting EOF as a completion dependency. With
+`--export-level raw`, `profile_export_raw.jsonl` also contains
+`response_body_eof_perf_ns`, in the same worker monotonic clock domain as
+`start_perf_ns`. The existing `request_end_ns` and last raw SSE event retain
+their existing meanings. Client HTTP start is a request invocation boundary;
+EOF is receipt of the response body, not the engine's final token.
+See [response-body timing examples](working-with-profile-exports.md#response-body-timing)
+for successful requests, HTTP errors, and missing EOF.
+
 ### Directory vs Single File
 
 Both work:
@@ -131,7 +323,9 @@ Use `semianalysis_cc_traces_weka_no_subagents` if you want the main-agent-only c
 
 On first run, the full corpus downloads upfront and is cached locally by the HuggingFace `datasets` library; subsequent runs reuse the cache. Both datasets are public — no HuggingFace authentication or token is required.
 
-> **`--num-dataset-entries` is optional for Weka loaders.** When omitted, the HF Weka loader automatically loads the full corpus and logs `Loading all <total> traces` at INFO. Pass an explicit value only when you want a subset — the loader will log `Loading <n>/<total> traces` so you can see the cap in effect. (The file-based `--input-file <dir>` path always loads every JSON file it finds; the same auto-full behavior applies.)
+> **`--num-dataset-entries` is optional for Weka loaders.** When omitted, the HF Weka loader has no entry-count cap; `--max-context-length` can still filter traces. Pass an explicit entry count to select a subset after context-length filtering. Conversation-count and request-count fallbacks do not cap the HF Weka corpus. When selection constraints are applied, the INFO summary reports scanned, rejected, eligible, and loaded trace counts.
+>
+> The file-based `--input-file <dir-or-file>` path applies context-length filtering, then selects only the first eligible traces up to the effective entry limit before reconstruction. The limit comes from an explicit `--num-dataset-entries`, otherwise `--num-conversations`, otherwise `--request-count`. If none is explicitly set, there is no entry-count cap. Unselected traces cannot participate in replay.
 
 The HuggingFace path and the file-based `--input-file` path produce **byte-identical conversations** for the same source rows because the public-dataset loader is a thin wrapper that delegates 100% of trace reconstruction (hash_id replay, per-trace model mapping, branch + spawn-join topology, delay capping, parallel reconstruction) to the same `WekaTraceLoader.convert_to_conversations()` used by `--input-file`. There is one source of truth for trace reconstruction.
 
@@ -144,7 +338,7 @@ The HuggingFace path and the file-based `--input-file` path produce **byte-ident
 | `--public-dataset semianalysis_cc_traces_weka` (HuggingFace, legacy/default no-subagents alias) | Legacy/default pinned alias for the same current no-subagents corpus as `semianalysis_cc_traces_weka_no_subagents`. |
 | `--public-dataset semianalysis_cc_traces_weka_with_subagents` (HuggingFace, with subagents) | Rolling with-subagents alias tracking the current default corpus (062126) for zero-setup runs with full subagent SPAWN/JOIN topology. 393 traces. |
 
-Existing Weka tunables work identically in both paths: `--synthesis-max-isl`, `--synthesis-max-osl`, `--inter-turn-delay-cap-seconds`, `--trace-idle-gap-cap-seconds`, `--ignore-trace-delays`, `--use-think-time-only`, `--cache-bust`, the per-trace model rewriting rules below — same flags, same behavior, same output bytes on the wire. For `--scenario inferencex-agentx-mvp`, the validator accepts a with-subagents `--public-dataset` alias or `weka_hf` constrained to `semianalysisai/cc-traces-weka-062126` for `submission_valid: true`; a local `weka_trace` directory requires `--unsafe-override` (stamps `submission_valid: false`) because corpus identity is not fingerprintable; it does not accept the no-subagents aliases. That scenario forbids per-turn and per-trace delay caps, preserves the original Weka timeline, and uses only the global `--system-idle-gap-cap-seconds` guard.
+Existing Weka tunables work identically in both paths: `--synthesis-max-isl`, `--synthesis-max-osl`, `--inter-turn-delay-cap-seconds`, `--trace-idle-gap-cap-seconds`, `--ignore-trace-delays`, `--use-think-time-only`, `--cache-bust`, the per-trace model rewriting rules below — same flags, same behavior, same output bytes on the wire. `--trace-idle-gap-cap-seconds` is a runtime AgentX watchdog and does not rewrite either loader's dataset timestamps. For `--scenario inferencex-agentx-mvp`, the validator accepts a with-subagents `--public-dataset` alias or `weka_hf` constrained to `semianalysisai/cc-traces-weka-062126` for `submission_valid: true`; a local `weka_trace` directory requires `--unsafe-override` (stamps `submission_valid: false`) because corpus identity is not fingerprintable; it does not accept the no-subagents aliases. That scenario permits an explicit `--trace-idle-gap-cap-seconds`, forbids the per-turn `--inter-turn-delay-cap-seconds`, and retains the global `--system-idle-gap-cap-seconds` guard.
 
 For newly published compatible HuggingFace Weka trace corpora, pass `--hf-weka-dataset <repo>` — it auto-selects the neutral `weka_hf` loader (passing `--public-dataset weka_hf` explicitly is equivalent):
 
@@ -165,7 +359,7 @@ A tokenizer is required in both paths (the prompt is reconstructed from `hash_id
 
 ## Replay Timing Controls
 
-By default, AIPerf auto-enables `--fixed-schedule` for trace datasets — turns are sent at their recorded timestamps, subagents run in parallel, and the parent waits on `SPAWN_JOIN`. The Quick Start above is what you want for most cases.
+By default, AIPerf auto-enables `--fixed-schedule` for trace datasets — turns are sent at their recorded timestamps, subagents run in parallel, and the parent waits on `SPAWN_JOIN`. The Quick Start above is what you want for most cases. Selecting [finite agentic replay](#finite-agentic-replay) instead uses its concurrency phase and transport dependencies; do not add `--fixed-schedule` to that command.
 
 If you need different replay pacing, several flags are available (recent additions, all weka-trace-aware):
 
@@ -173,10 +367,12 @@ If you need different replay pacing, several flags are available (recent additio
 |---|---|
 | `--no-fixed-schedule` | Opt out of the auto-enabled fixed-schedule. Turns dispatch at whatever pace your other timing flags imply (concurrency, request rate, `agentic_replay`, etc.) instead of the recorded `t` timestamps. |
 | `--ignore-trace-delays` | Strip per-turn timestamps and inter-turn delays at load time — every turn becomes back-to-back. Mutually exclusive with `--use-think-time-only`. |
-| `--use-think-time-only` | Inter-turn delay uses only the trace's recorded `think_time` (client-side wait before each request), not `t_curr - t_prev` (which would include the original server's response time). Useful when your server is faster or slower than the recording — you don't want it punished or rewarded for the *previous* server's latency. Mutually exclusive with `--ignore-trace-delays`. |
+| `--use-think-time-only` | Inter-turn delay uses only the trace's recorded `think_time` (client-side wait before each request), not `t_curr - t_prev` (which would include the original server's response time). Useful when your server is faster or slower than the recording — you don't want it punished or rewarded for the *previous* server's latency. Mutually exclusive with `--ignore-trace-delays`. Has no effect under fixed schedule (recorded timestamps drive dispatch), so passing it suppresses auto-promotion; an explicit `--fixed-schedule` still wins. |
 | `--inter-turn-delay-cap-seconds <S>` | Clamp any single inter-turn delay to at most `S` seconds. Defaults to `None` (no clamp); pass `60` to cap "coffee-break" gaps in real coding traces. |
 
-`--no-fixed-schedule` only opts out of auto-promotion of fixed schedule for
+`--no-fixed-schedule` is the opt-out from the auto-promotion described above:
+pass it to replay the trace under `--concurrency` or `--request-rate` instead
+of the recorded timestamps. It only opts out of auto-promotion for
 trace datasets. If you also pass explicit `--fixed-schedule`, fixed schedule
 still wins (both flags can be set; there is no startup mutex error).
 
@@ -184,7 +380,11 @@ still wins (both flags can be set; there is no startup mutex error).
 
 For multi-turn steady-state benchmarking with sampler-driven recycle (honors
 `sampling_strategy`) and trajectory-based warmup (the agent-load-generation
-pattern AgentX MVP requires), AIPerf has a dedicated timing mode: `agentic_replay`. It is **scenario-locked** — there is no direct CLI flag to select it. Pass `--scenario inferencex-agentx-mvp` (the only built-in scenario that pins this mode today) and AIPerf's scenario validator sets `timing_mode=agentic_replay` for you:
+pattern AgentX MVP requires), AIPerf has a dedicated timing mode: `agentic_replay`.
+The `agentx` and `inferencex-agentx-mvp` scenarios select it for steady-state
+replay. [Finite replay](#finite-agentic-replay) selects it directly with
+`--agentic-replay-lifecycle finite`, without a scenario. For a steady-state
+AgentX run:
 
 ```bash
 aiperf profile \
@@ -255,9 +455,9 @@ Per turn:
 - **Prompt** is synthesized deterministically from the recorded `hash_ids` via the shared `hash_ids -> token sequence -> decoded prompt` pipeline, so cache structure is preserved across runs.
 - **Model** is rewritten via a per-trace mapping (see [Per-Trace Model Rewriting](#per-trace-model-rewriting)) — the trace's per-request `model` field is used to *pick which* configured model gets sent for that request, not as the routing model itself.
 - **Max tokens** comes from the `out` field (after `--synthesis-max-osl` capping).
-- **Timing** preserves the recorded `t` field for `--fixed-schedule`. By default, inter-turn `delay` is computed as `t_n - t_{n-1}`. With `--use-think-time-only`, `delay` instead uses the recorded per-request `think_time`. With `--ignore-trace-delays`, both `timestamp` and `delay` are stripped at load time. See [Replay Timing Controls](#replay-timing-controls) above.
+- **Timing** preserves the recorded `t` field for `--fixed-schedule`. By default, inter-turn `delay` is computed as `t_n - t_{n-1}`. With `--use-think-time-only`, `delay` instead uses the recorded per-request `think_time`. With `--ignore-trace-delays`, both `timestamp` and `delay` are stripped at load time; note this flag (and `--use-think-time-only`) opts the run out of fixed-schedule auto-promotion, since both say the recorded timeline should not be replayed — under fixed schedule the recorded timestamps drive dispatch and neither flag could take effect. See [Replay Timing Controls](#replay-timing-controls) above.
 - **Input kind** classifies what produced each turn's new input, surfaced as `Turn.input_kind` (`tool_result` or `user_input`). The own-turn `input_types` field decides when recorded (a `tool_result` membership marks a machine-paced agentic-loop continuation; `text`/multimodal marks genuine user/agent input); otherwise the previous request's `stop` reason is the fallback (`tool_use` is always answered by a tool result). Traces recorded before these fields existed classify as `None` and replay exactly as before.
-- **Tool-shaped messages** (opt-in, `AIPERF_DATASET_WEKA_TOOL_SHAPED_MESSAGES=true`): turns classified `tool_result` are sent in the OpenAI tool-call wire shape -- the same-delta assistant message carries a synthetic `tool_calls` entry and the turn's new input becomes a `role: "tool"` message (content text unchanged). Exercises the server's tool-message chat-template path at the cost of exact ISL fidelity, since tool messages tokenize differently than plain user text. Turn 0 falls back to the plain user shape automatically; legacy traces without the tool signal are unaffected. Shaping is decided once, at the turn's first emission: a `reset_context` full re-emission reproduces exactly the shape (and synthetic call id) each turn was first sent with, never reshaping already-sent context.
+- **Tool-shaped messages** (opt-in, `AIPERF_DATASET_WEKA_TOOL_SHAPED_MESSAGES=true`): turns classified `tool_result` are sent in the OpenAI tool-call wire shape -- the same-delta assistant message carries a synthetic `tool_calls` entry and the turn's new input becomes a `role: "tool"` message (content text unchanged). Exercises the server's tool-message chat-template path at the cost of exact ISL fidelity, since tool messages tokenize differently than plain user text. A conversation's own turn 0 falls back to the plain user shape automatically (a forked child's turn 0 keeps the parent's message layout in the shape it was sent); legacy traces without the tool signal are unaffected. Shaping is decided once, at the turn's first emission: a `reset_context` full re-emission reproduces exactly the shape (and synthetic call id) each turn was first sent with, never reshaping already-sent context.
 
 The trace's recorded `type: "s"` (streaming) vs `type: "n"` (non-streaming) is independent of how AIPerf sends the request — the transport is controlled by `--streaming`. Both types are replayed identically.
 
@@ -305,7 +505,9 @@ flowchart LR
 Details worth knowing:
 
 - **One hash namespace per trace file.** `hash_id_scope: "local"` is enforced for everything in a file — root, subagent children, and detected chains share one decode scope, so the same `hash_id` yields identical tokens everywhere and the server observes the genuine shared prefixes. The theoretical prefix-cache metric uses one shared per-trace seen-set in global time order for the same reason.
+- **Shared hash ID objects.** Within each trace, repeated `hash_ids` values are stored as one `int` object, which cuts dataset preparation memory on large corpora. Values, order and serialization are unchanged.
 - **Setup prefix ("keep the longer one").** The latest captures declare `tool_tokens: 0` / `system_tokens: 0`, so the system-segment boundary is derived empirically per namespace group (the LCP over member chains' first requests) and the longer of declared vs observed wins. Every turn 0 in a group places the system|user boundary at the same block offset, which keeps rendered prompts byte-shared across conversations.
+- **Child turn 0 keeps the parent's message layout.** A child's first request splits the hash prefix it shares with the parent turn it forked from (a detected chain from its fork point, a subagent from the root turn that spawns it) into the same roles and message boundaries, then adds the rest as one user message. Each message holds the child's own decoded blocks, so the tokens and their count are the same as in the flat form; only the message boundaries change. A message can end inside a block, and a partial block holds the first tokens of its own hash. So the rendered prompt keeps the parent's shared prefix, except where tool shaping moves an assistant call without its result into the child's user message. Turn 0 keeps the flat form when the shared prefix ends inside the parent's first message, or when inheriting could end a request with an assistant message. `AIPERF_DATASET_WEKA_FORK_PARENT_MESSAGES=false` restores the old flattened form.
 - **Same-model rule.** A chain is only ever continued by requests of the same model; cross-model attachment is always a spawn (a Haiku worker reading Opus context is a different agent).
 - **Escape hatch.** `AIPERF_DATASET_WEKA_SPLIT_FLATTENED_AGENTS=false` disables detection at **both** layers: all top-level requests serialize into one root conversation, and each subagent entry emits exactly one child with its inner requests in time order.
 

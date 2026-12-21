@@ -3,8 +3,10 @@
 
 from __future__ import annotations
 
+import asyncio
 import base64
 import io
+from pathlib import Path
 from typing import TYPE_CHECKING, Any, TypedDict
 
 from aiperf.common.models import Audio, Conversation, Text, Turn
@@ -79,14 +81,14 @@ class HFASRDatasetLoader(BaseHFDatasetLoader):
             return []
 
     def _duration_seconds(self, audio_value: _HFAudioBytesRow) -> float | None:
-        """Estimate clip duration in seconds from raw bytes via soundfile."""
         raw_bytes = audio_value.get("bytes")
-        if not raw_bytes:
+        source = io.BytesIO(raw_bytes) if raw_bytes else audio_value.get("path")
+        if not source:
             return None
         try:
             import soundfile as sf
 
-            info = sf.info(io.BytesIO(raw_bytes))
+            info = sf.info(source)
             return info.duration
         except (ImportError, OSError, ValueError, RuntimeError) as e:
             self.debug(
@@ -104,45 +106,55 @@ class HFASRDatasetLoader(BaseHFDatasetLoader):
         if hasattr(dataset, "cast_column"):
             from datasets import Audio as HFAudio
 
-            dataset = dataset.cast_column(self.audio_column, HFAudio(decode=False))
-        conversations = []
+            dataset = await asyncio.to_thread(
+                dataset.cast_column, self.audio_column, HFAudio(decode=False)
+            )
         skipped = 0
-        max_conversations = self._max_conversations()
 
-        for row in dataset:
-            if (
-                max_conversations is not None
-                and len(conversations) >= max_conversations
-            ):
-                break
-
+        def convert_row(row: dict[str, Any]) -> Conversation | None:
+            nonlocal skipped
             audio_value = row.get(self.audio_column)
             if not isinstance(audio_value, dict):
                 skipped += 1
-                continue
+                return None
 
             duration = self._duration_seconds(audio_value)
-            if duration is not None and duration > _MAX_DURATION_SECONDS:
+            if (
+                duration is None
+                and not audio_value.get("bytes")
+                and audio_value.get("path")
+            ) or (duration is not None and duration > _MAX_DURATION_SECONDS):
                 skipped += 1
-                continue
+                return None
+
+            if not audio_value.get("bytes") and audio_value.get("path"):
+                try:
+                    audio_value = {
+                        **audio_value,
+                        "bytes": Path(audio_value["path"]).read_bytes(),
+                    }
+                except (OSError, ValueError) as exc:
+                    self.debug(lambda exc=exc: f"Failed to read audio file: {exc}")
+                    skipped += 1
+                    return None
 
             audios = self._audio_from_bytes(audio_value)
             if not audios:
                 skipped += 1
-                continue
+                return None
 
-            conversations.append(
-                Conversation(
-                    session_id=self.session_id_generator.next(),
-                    turns=[
-                        Turn(
-                            texts=[Text(contents=[_ASR_PROMPT])],
-                            audios=audios,
-                            audio_duration_seconds=duration,
-                        )
-                    ],
-                )
+            return Conversation(
+                session_id=self.session_id_generator.next(),
+                turns=[
+                    Turn(
+                        texts=[Text(contents=[_ASR_PROMPT])],
+                        audios=audios,
+                        audio_duration_seconds=duration,
+                    )
+                ],
             )
+
+        conversations = await self._convert_dataset_rows(dataset, convert_row)
 
         if skipped > 0 and not conversations:
             self.warning(

@@ -1,0 +1,25 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+schema_version = "1.0"
+artifacts = ["/testbed/result.txt"]
+
+[task]
+name = "synthetic/ordinary-live"
+description = "Synthetic file-write verifier; not benchmark corpus evidence"
+
+[metadata]
+fixture = true
+
+[environment]
+workdir = "/testbed"
+network = "public"
+storage = "10G"
+build_timeout_sec = 1800.0
+startup_timeout_sec = 120.0
+
+[agent]
+timeout_sec = 240.0
+
+[verifier]
+environment_mode = "shared"
+timeout_sec = 10.0

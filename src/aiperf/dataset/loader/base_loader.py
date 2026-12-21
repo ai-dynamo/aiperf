@@ -1,4 +1,4 @@
-# SPDX-FileCopyrightText: Copyright (c) 2025 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 
 from __future__ import annotations
@@ -6,16 +6,18 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from collections.abc import Iterator
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
-
-import orjson
+from typing import TYPE_CHECKING, Any, ClassVar
 
 from aiperf.common.enums import ConversationContextMode
 from aiperf.common.mixins import AIPerfLoggerMixin
 from aiperf.common.models import Conversation
+from aiperf.common.record_files import (
+    is_parquet_input,
+    iter_jsonl_records_with_lines,
+    iter_records,
+)
 from aiperf.common.session_id_generator import SessionIDGenerator
-from aiperf.common.utils import open_text_maybe_gzip
-from aiperf.dataset.loader.models import CustomDatasetT
+from aiperf.dataset.loader.models import CustomDatasetT, MultiTurn, SingleTurn
 from aiperf.plugin.enums import DatasetSamplingStrategy
 
 LoaderProbeData = dict[str, Any]
@@ -133,6 +135,13 @@ class BaseFileLoader(BaseLoader):
         **kwargs: Additional arguments to pass to the base class.
     """
 
+    reads_parquet: ClassVar[bool] = False
+    """True when this loader accepts parquet input: through ``_iter_record_dicts``,
+    or natively (``baseten_trace``)."""
+
+    reads_parquet_directories: ClassVar[bool] = True
+    """False when a parquet-reading loader takes only a single file, not a directory of shards."""
+
     def __init__(
         self,
         *,
@@ -152,6 +161,52 @@ class BaseFileLoader(BaseLoader):
         self.filename = Path(filename) if isinstance(filename, str) else filename
         self.inline_records = inline_records
 
+    def _iter_authored_records(
+        self, model: type[CustomDatasetT]
+    ) -> Iterator[CustomDatasetT]:
+        """Keep physical JSONL line coordinates for authored-field diagnostics."""
+        if self.inline_records is not None or is_parquet_input(self.filename):
+            for index, record in enumerate(self._iter_record_dicts(), start=1):
+                yield self._parse_authored_record(
+                    record, model, f"{self.filename or '<inline>'}, record {index}"
+                )
+            return
+        for line_number, record in iter_jsonl_records_with_lines(self.filename):
+            yield self._parse_authored_record(
+                record, model, f"{self.filename}, line {line_number}"
+            )
+
+    def _parse_authored_record(
+        self,
+        record: dict[str, Any],
+        model: type[CustomDatasetT],
+        origin: str,
+    ) -> CustomDatasetT:
+        """Reject ignored fields only when loading authored rows, after detection."""
+        parsed = model.model_validate(record)
+        self._validate_authored_fields(parsed, origin)
+        return parsed
+
+    @staticmethod
+    def _validate_authored_fields(record: CustomDatasetT, origin: str) -> None:
+        if record.model_extra:
+            names = ", ".join(repr(key) for key in sorted(record.model_extra))
+            hint = (
+                (
+                    " Use output_length for an output token cap."
+                    if isinstance(record, SingleTurn)
+                    else " Use --osl for a global output token cap."
+                )
+                if "max_tokens" in record.model_extra
+                else ""
+            )
+            raise ValueError(f"{origin}: unknown dataset row field(s): {names}.{hint}")
+        if isinstance(record, MultiTurn):
+            for index, turn in enumerate(record.turns, start=1):
+                BaseFileLoader._validate_authored_fields(
+                    turn, f"{origin}, turn {index}"
+                )
+
     def _iter_record_dicts(
         self,
         source: str | Path | None = None,
@@ -164,9 +219,9 @@ class BaseFileLoader(BaseLoader):
             raises ``ValueError`` if absent). Unknown pool names raise ``KeyError``.
 
         For file mode:
-          - Yields ``orjson.loads`` of each non-empty stripped line. A ``.gz``
-            suffix is transparently decompressed, so a gzipped JSONL corpus
-            can be replayed without inflating it first.
+          - Yields each record of a JSONL file (``.gz`` transparently
+            decompressed) or of parquet input (a file, or a directory of
+            shards), via :func:`aiperf.common.record_files.iter_records`.
           - ``source`` (if provided) is treated as an alternate file path
             (used by directory-walking loaders such as ``random_pool``).
         """
@@ -183,15 +238,7 @@ class BaseFileLoader(BaseLoader):
             return
 
         target = source if source is not None else self.filename
-        with open_text_maybe_gzip(target) as f:
-            for lineno, line in enumerate(f, start=1):
-                if line := line.strip():
-                    try:
-                        yield orjson.loads(line)
-                    except orjson.JSONDecodeError as e:
-                        raise ValueError(
-                            f"Invalid JSON in dataset file {target} at line {lineno}: {e}"
-                        ) from None
+        yield from iter_records(target)
 
 
 class BaseRawPayloadLoader(BaseFileLoader):

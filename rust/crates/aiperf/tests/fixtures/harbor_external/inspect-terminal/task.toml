@@ -1,0 +1,22 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+
+schema_version = "1.0"
+# Inspect's launch record and eval log are untrusted evidence, not reward
+# authority. The separate verifier scores the transported answer artifact.
+artifacts = ["/work/inspect-launch.jsonl", "/work/inspect-log.eval", "/testbed/inspect-answer.txt"]
+
+[task]
+name = "example/inspect-terminal-v1-external"
+
+[environment]
+workdir = "/testbed"
+network = "public"
+
+[agent]
+network = "public"
+timeout_sec = 90.0
+
+[verifier]
+environment_mode = "separate"
+timeout_sec = 30.0

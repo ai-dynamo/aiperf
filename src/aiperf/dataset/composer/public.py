@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 from __future__ import annotations
 
+import asyncio
 from typing import TYPE_CHECKING, Any
 
 from aiperf.common.models import Conversation
@@ -43,7 +44,9 @@ class PublicDatasetComposer(BaseDatasetComposer):
 
         LoaderClass = plugins.get_class(PluginType.PUBLIC_DATASET_LOADER, dataset_type)
 
-        loader_kwargs = self._build_loader_kwargs(dataset_type, LoaderClass)
+        loader_kwargs = await asyncio.to_thread(
+            self._build_loader_kwargs, dataset_type, LoaderClass
+        )
         loader = LoaderClass(
             run=self.run,
             tokenizer=self.tokenizer,
@@ -53,12 +56,14 @@ class PublicDatasetComposer(BaseDatasetComposer):
         data = await loader.load_dataset()
         conversations = await loader.convert_to_conversations(data)
 
+        await asyncio.to_thread(self._finalize_dataset, conversations)
+        return conversations
+
+    def _finalize_dataset(self, conversations: list[Conversation]) -> None:
         for conversation in conversations:
             for turn in conversation.turns:
                 self._finalize_turn(turn)
-
         self._finalize_conversations(conversations)
-        return conversations
 
     def _build_loader_kwargs(
         self, dataset_type: PublicDatasetType, loader_class: type
@@ -88,10 +93,17 @@ class PublicDatasetComposer(BaseDatasetComposer):
         # CLI converter already auto-selects weka_hf and rejects pairing it with
         # any other dataset, so only the repo lookup is needed here.
         hf_weka_dataset = getattr(self._public_dataset, "hf_weka_dataset", None)
-        hf_dataset_name = hf_weka_dataset or loader_metadata.hf_dataset_name
+        hf_mooncake_dataset = getattr(self._public_dataset, "hf_mooncake_dataset", None)
+        mooncake_trace_to_hf_mapping = getattr(
+            self._public_dataset, "mooncake_trace_to_hf_mapping", None
+        )
+        hf_mooncake_split = getattr(self._public_dataset, "hf_mooncake_split", None)
+        hf_dataset_name = (
+            hf_mooncake_dataset or hf_weka_dataset or loader_metadata.hf_dataset_name
+        )
         if hf_dataset_name is not None:
             kwargs["hf_dataset_name"] = hf_dataset_name
-            kwargs["hf_split"] = loader_metadata.hf_split
+            kwargs["hf_split"] = hf_mooncake_split or loader_metadata.hf_split
             cli_subset = self._public_dataset.hf_subset
             subset = cli_subset if cli_subset is not None else loader_metadata.hf_subset
             if subset is not None:
@@ -103,6 +115,7 @@ class PublicDatasetComposer(BaseDatasetComposer):
             "video_column": loader_metadata.video_column,
             "audio_column": loader_metadata.audio_column,
             "prompt_template": loader_metadata.prompt_template,
+            "field_mapping": mooncake_trace_to_hf_mapping or None,
         }
         kwargs.update({k: v for k, v in optional_fields.items() if v is not None})
 

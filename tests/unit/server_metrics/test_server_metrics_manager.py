@@ -2,16 +2,25 @@
 # SPDX-License-Identifier: Apache-2.0
 
 import asyncio
+import time
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import orjson
 import pytest
+from aiohttp import web
 
+from aiperf.cli import app as cli_app
 from aiperf.common.control_structs import Command
-from aiperf.common.enums import BaselineKind, CommandType, CreditPhase
+from aiperf.common.enums import (
+    BaselineKind,
+    CommandType,
+    CreditPhase,
+    ServerMetricsDiscoveryMode,
+)
 from aiperf.common.environment import Environment
 from aiperf.common.messages import (
     PhaseBaselineRequestMessage,
+    ServerMetricsWarmupBoundaryReadyMessage,
 )
 from aiperf.common.models import CreditPhaseStats, ErrorDetails
 from aiperf.common.models.server_metrics_models import ServerMetricsRecord
@@ -68,7 +77,7 @@ class TestServerMetricsManagerInitialization:
 
         assert manager._collectors == {}
         # Should include inference endpoint with /metrics appended
-        assert manager._server_metrics_endpoints == [
+        assert list(manager._server_metrics_endpoints) == [
             "http://localhost:8000/v1/chat/metrics"
         ]
         assert manager._collection_interval == 0.333  # SERVER_METRICS default (333ms)
@@ -84,8 +93,9 @@ class TestServerMetricsManagerInitialization:
         )
 
         # Should include inference port (localhost:8000) by default
-        assert len(manager._server_metrics_endpoints) == 1
-        assert "localhost:8000" in manager._server_metrics_endpoints[0]
+        assert list(manager._server_metrics_endpoints) == [
+            "http://localhost:8000/v1/chat/metrics"
+        ]
 
     def test_custom_server_metrics_urls_added(
         self,
@@ -102,6 +112,22 @@ class TestServerMetricsManagerInitialization:
         )
         assert (
             "http://another-endpoint:8081/metrics" in manager._server_metrics_endpoints
+        )
+
+    def test_custom_server_metrics_url_preserves_explicit_path(self):
+        cfg = CLIConfig(
+            model_names=["test-model"],
+            endpoint_type=EndpointType.CHAT,
+            urls=["http://localhost:8000/v1/chat"],
+            server_metrics=["https://metrics.example/prometheus"],
+        )
+
+        manager = ServerMetricsManager(run=make_run_from_cli(cfg))
+
+        assert "https://metrics.example/prometheus" in manager._server_metrics_endpoints
+        assert (
+            "https://metrics.example/prometheus/metrics"
+            not in manager._server_metrics_endpoints
         )
 
     def test_duplicate_urls_avoided(
@@ -126,6 +152,66 @@ class TestProfileConfigure:
     """Test profile configuration and endpoint reachability checking."""
 
     @pytest.mark.asyncio
+    async def test_explicit_trailing_slash_url_scrapes_with_credentials(self) -> None:
+        requests: list[str] = []
+        metrics_text = "# TYPE requests_total counter\nrequests_total 1\n"
+
+        async def metrics(request: web.Request) -> web.Response:
+            requests.append(request.path)
+            if request.path == "/prometheus":
+                raise web.HTTPMovedPermanently(location="/prometheus/")
+            if request.path != "/prometheus/":
+                raise web.HTTPNotFound()
+            if request.headers.get("Authorization") != "Bearer metrics-secret":
+                raise web.HTTPUnauthorized()
+            return web.Response(text=metrics_text, content_type="text/plain")
+
+        app = web.Application()
+        app.router.add_route("*", "/{path:.*}", metrics)
+        runner = web.AppRunner(app)
+        await runner.setup()
+        manager = None
+        try:
+            site = web.TCPSite(runner, "127.0.0.1", 0)
+            await site.start()
+            assert site._server is not None
+            port = site._server.sockets[0].getsockname()[1]
+            base_url = f"http://127.0.0.1:{port}"
+            metrics_url = f"{base_url}/prometheus/"
+            _, bound, _ = cli_app.parse_args(
+                [
+                    "profile",
+                    "--model",
+                    "test-model",
+                    "--url",
+                    f"{base_url}/inference",
+                    "--server-metrics",
+                    metrics_url,
+                    "--server-metrics-header",
+                    "Authorization:Bearer metrics-secret",
+                ],
+                exit_on_error=False,
+                print_error=False,
+            )
+            run = make_run_from_cli(bound.arguments["cli_config"])
+            run.cfg.server_metrics.discovery.mode = ServerMetricsDiscoveryMode.DISABLED
+            manager = ServerMetricsManager(run=run)
+            with patch.object(manager, "publish", new_callable=AsyncMock):
+                await manager._profile_configure_command(
+                    Command(cid="c-trailing-slash", cmd=CommandType.PROFILE_CONFIGURE)
+                )
+
+            assert metrics_url in manager._collectors
+            result = await manager._collectors[metrics_url]._fetch_metrics_text()
+            assert result.text == metrics_text
+            assert "/prometheus" not in requests
+        finally:
+            if manager is not None:
+                for collector in manager._collectors.values():
+                    await collector._cleanup_http_client()
+            await runner.cleanup()
+
+    @pytest.mark.asyncio
     async def test_configure_with_reachable_endpoints(
         self,
         cli_config: CLIConfig,
@@ -148,6 +234,52 @@ class TestProfileConfigure:
             )
 
             assert len(manager._collectors) > 0
+
+    @pytest.mark.asyncio
+    async def test_configure_passes_headers_only_to_explicit_metrics_endpoints(self):
+        cfg = CLIConfig(
+            model_names=["test-model"],
+            endpoint_type=EndpointType.CHAT,
+            urls=["http://inference:8000", "https://metrics.example"],
+            server_metrics=["https://metrics.example/metrics/"],
+            server_metrics_headers=[("Authorization", "Bearer metrics-secret")],
+        )
+        manager = ServerMetricsManager(run=make_run_from_cli(cfg))
+
+        with (
+            patch(
+                "aiperf.server_metrics.manager.ServerMetricsDataCollector"
+            ) as mock_collector_class,
+            patch.object(
+                manager,
+                "_run_metrics_discovery",
+                new=AsyncMock(
+                    return_value=[
+                        "https://metrics.example/metrics",
+                        "http://discovered:9090/prometheus",
+                    ]
+                ),
+            ),
+        ):
+            mock_collector = AsyncMock()
+            mock_collector.is_url_reachable = AsyncMock(return_value=True)
+            mock_collector_class.return_value = mock_collector
+
+            await manager._profile_configure_command(
+                Command(cid="c-headers", cmd=CommandType.PROFILE_CONFIGURE)
+            )
+
+        assert [
+            (call.kwargs["endpoint_url"], call.kwargs["headers"])
+            for call in mock_collector_class.call_args_list
+        ] == [
+            ("http://inference:8000/metrics", None),
+            (
+                "https://metrics.example/metrics/",
+                {"Authorization": "Bearer metrics-secret"},
+            ),
+            ("http://discovered:9090/prometheus", None),
+        ]
 
     @pytest.mark.asyncio
     async def test_configure_with_unreachable_endpoints(
@@ -1487,12 +1619,21 @@ class TestWarmupPhaseCompleteScrape:
     """End-of-warmup scrape behavior on CREDIT_PHASE_COMPLETE."""
 
     def _make_manager(self, cfg_with_endpoint: CLIConfig) -> ServerMetricsManager:
-        return ServerMetricsManager(run=make_run_from_cli(cfg_with_endpoint))
+        manager = ServerMetricsManager(run=make_run_from_cli(cfg_with_endpoint))
+        manager.publish = AsyncMock()
+        return manager
 
     def _phase_complete(self, phase: CreditPhase) -> CreditPhaseCompleteMessage:
+        # requests_end_ns far enough in the past that the flush deadline has
+        # already elapsed, so boundary tests stay fast by default.
+        end_ns = time.time_ns() - 60_000_000_000
         return CreditPhaseCompleteMessage(
             service_id="timing-manager",
-            stats=CreditPhaseStats(phase=phase, start_ns=1_000_000_000),
+            stats=CreditPhaseStats(
+                phase=phase,
+                start_ns=end_ns - 1_000_000_000,
+                requests_end_ns=end_ns,
+            ),
         )
 
     @pytest.mark.asyncio
@@ -1568,6 +1709,12 @@ class TestWarmupPhaseCompleteScrape:
         )
 
         assert manager._active_phase is None
+        ready_messages = [
+            call.args[0]
+            for call in manager.publish.await_args_list
+            if isinstance(call.args[0], ServerMetricsWarmupBoundaryReadyMessage)
+        ]
+        assert len(ready_messages) == 1
 
     @pytest.mark.asyncio
     async def test_profiling_complete_preserves_active_phase(
@@ -1590,6 +1737,243 @@ class TestWarmupPhaseCompleteScrape:
 
         assert manager._active_phase is not None
         assert manager._active_phase.phase == CreditPhase.PROFILING
+
+    @pytest.mark.asyncio
+    async def test_warmup_complete_waits_for_flush_before_scrape(
+        self,
+        cfg_with_endpoint: CLIConfig,
+    ):
+        """Late warmup observations must settle before the final warmup scrape.
+
+        Regression for #1435: an immediate end-of-warmup scrape lets a delayed
+        histogram observation fall into the profiling delta.
+        """
+        manager = self._make_manager(cfg_with_endpoint)
+        events: list[object] = []
+        original_flush = Environment.SERVER_METRICS.COLLECTION_FLUSH_PERIOD
+        Environment.SERVER_METRICS.COLLECTION_FLUSH_PERIOD = 1.5
+
+        async def record_sleep(delay: float) -> None:
+            events.append(("flush", delay))
+
+        async def record_scrape(*args, **kwargs) -> None:
+            events.append("scrape")
+
+        collector = MagicMock()
+        collector.collect_and_process_metrics = AsyncMock(side_effect=record_scrape)
+        manager._collectors = {"http://localhost:8000/metrics": collector}
+        manager._active_phase = _ServerMetricsPhaseIdentity(
+            phase=CreditPhase.WARMUP, phase_name="warmup", phase_kind="warmup"
+        )
+
+        try:
+            with patch(
+                "aiperf.server_metrics.manager.asyncio.sleep",
+                side_effect=record_sleep,
+            ):
+                # requests_end_ns near "now" so the flush deadline is still in
+                # the future and asyncio.sleep is actually entered.
+                now_ns = time.time_ns()
+                await manager._on_credit_phase_complete(
+                    CreditPhaseCompleteMessage(
+                        service_id="timing-manager",
+                        stats=CreditPhaseStats(
+                            phase=CreditPhase.WARMUP,
+                            start_ns=now_ns - 1_000_000_000,
+                            requests_end_ns=now_ns,
+                        ),
+                    )
+                )
+        finally:
+            Environment.SERVER_METRICS.COLLECTION_FLUSH_PERIOD = original_flush
+
+        assert events[0][0] == "flush"
+        assert events[0][1] == pytest.approx(1.5, abs=0.05)
+        assert events[1] == "scrape"
+        collector.collect_and_process_metrics.assert_awaited_once()
+        assert manager._active_phase is None
+        ready_messages = [
+            call.args[0]
+            for call in manager.publish.await_args_list
+            if isinstance(call.args[0], ServerMetricsWarmupBoundaryReadyMessage)
+        ]
+        assert len(ready_messages) == 1
+        assert ready_messages[0].phase_name == "warmup"
+
+    @pytest.mark.asyncio
+    async def test_warmup_complete_drains_in_flight_scrape_before_ready(
+        self,
+        cfg_with_endpoint: CLIConfig,
+    ):
+        """An in-flight warmup scrape must finish before boundary ready.
+
+        Regression for the #1435 follow-up: a delayed periodic scrape tagged
+        warmup can otherwise finish after profiling starts and double-count.
+        """
+        manager = self._make_manager(cfg_with_endpoint)
+        events: list[str] = []
+        release_scrape = asyncio.Event()
+
+        async def delayed_in_flight_scrape() -> None:
+            events.append("in_flight_started")
+            await release_scrape.wait()
+            events.append("in_flight_finished")
+
+        async def record_final_scrape(*args, **kwargs) -> None:
+            events.append("final_scrape")
+
+        async def record_ready(phase_name: str | None) -> None:
+            events.append("boundary_ready")
+
+        in_flight = asyncio.create_task(delayed_in_flight_scrape())
+        manager._in_flight_scrapes.add(in_flight)
+        collector = MagicMock()
+        manager._collectors = {"http://localhost:8000/metrics": collector}
+        manager._active_phase = _ServerMetricsPhaseIdentity(
+            phase=CreditPhase.WARMUP, phase_name="warmup", phase_kind="warmup"
+        )
+
+        original_flush = Environment.SERVER_METRICS.COLLECTION_FLUSH_PERIOD
+        Environment.SERVER_METRICS.COLLECTION_FLUSH_PERIOD = 0.0
+        try:
+            with (
+                patch.object(
+                    manager,
+                    "_collect_and_process_metrics_for_phase",
+                    side_effect=record_final_scrape,
+                ),
+                patch.object(
+                    manager,
+                    "_publish_warmup_boundary_ready",
+                    side_effect=record_ready,
+                ),
+            ):
+                complete_task = asyncio.create_task(
+                    manager._on_credit_phase_complete(
+                        self._phase_complete(CreditPhase.WARMUP)
+                    )
+                )
+                # Allow the complete handler to reach the drain await.
+                for _ in range(20):
+                    await asyncio.sleep(0)
+                    if "in_flight_started" in events:
+                        break
+                assert "final_scrape" not in events
+                assert "boundary_ready" not in events
+                release_scrape.set()
+                await complete_task
+        finally:
+            Environment.SERVER_METRICS.COLLECTION_FLUSH_PERIOD = original_flush
+            if not in_flight.done():
+                in_flight.cancel()
+
+        assert events == [
+            "in_flight_started",
+            "in_flight_finished",
+            "final_scrape",
+            "boundary_ready",
+        ]
+        assert manager._active_phase is None
+        assert manager._periodic_scrapes_suspended is False
+
+    @pytest.mark.asyncio
+    async def test_warmup_complete_bounds_drain_of_hung_scrape(
+        self,
+        cfg_with_endpoint: CLIConfig,
+    ):
+        """A hung in-flight scrape must not block boundary ready past SCRAPE_TIMEOUT.
+
+        The hung periodic scrape is cancelled so it cannot record warmup-tagged
+        observations after profiling starts. A hung manager-initiated scrape is
+        waited on for the same bound but left running, since it lives inside a
+        command handler task.
+        """
+        manager = self._make_manager(cfg_with_endpoint)
+        manager._scrape_timeout = 0.05
+        events: list[str] = []
+        never = asyncio.Event()
+
+        async def hung_scrape() -> None:
+            await never.wait()
+
+        async def record_final_scrape(*args, **kwargs) -> None:
+            events.append("final_scrape")
+
+        async def record_ready(phase_name: str | None) -> None:
+            events.append("boundary_ready")
+
+        hung_periodic = asyncio.create_task(hung_scrape())
+        hung_manager_initiated = asyncio.create_task(hung_scrape())
+        manager._in_flight_scrapes.update({hung_periodic, hung_manager_initiated})
+        manager._periodic_in_flight_scrapes.add(hung_periodic)
+        collector = MagicMock()
+        manager._collectors = {"http://localhost:8000/metrics": collector}
+        manager._active_phase = _ServerMetricsPhaseIdentity(
+            phase=CreditPhase.WARMUP, phase_name="warmup", phase_kind="warmup"
+        )
+
+        original_flush = Environment.SERVER_METRICS.COLLECTION_FLUSH_PERIOD
+        Environment.SERVER_METRICS.COLLECTION_FLUSH_PERIOD = 0.0
+        try:
+            with (
+                patch.object(
+                    manager,
+                    "_collect_and_process_metrics_for_phase",
+                    side_effect=record_final_scrape,
+                ),
+                patch.object(
+                    manager,
+                    "_publish_warmup_boundary_ready",
+                    side_effect=record_ready,
+                ),
+                patch.object(manager, "warning") as warning,
+            ):
+                await asyncio.wait_for(
+                    manager._on_credit_phase_complete(
+                        self._phase_complete(CreditPhase.WARMUP)
+                    ),
+                    timeout=5.0,
+                )
+            assert hung_periodic.cancelled()
+            assert not hung_manager_initiated.done()
+            assert any(
+                "did not finish within" in str(call.args[0])
+                for call in warning.call_args_list
+            )
+        finally:
+            Environment.SERVER_METRICS.COLLECTION_FLUSH_PERIOD = original_flush
+            for task in (hung_periodic, hung_manager_initiated):
+                if not task.done():
+                    task.cancel()
+            await asyncio.gather(
+                hung_periodic, hung_manager_initiated, return_exceptions=True
+            )
+
+        assert events == ["final_scrape", "boundary_ready"]
+        assert manager._active_phase is None
+        assert manager._periodic_scrapes_suspended is False
+
+    @pytest.mark.asyncio
+    async def test_suspended_periodic_scrapes_skip_during_warmup_boundary(
+        self,
+        cfg_with_endpoint: CLIConfig,
+    ):
+        manager = self._make_manager(cfg_with_endpoint)
+        events: list[str] = []
+
+        class _Collector:
+            async def collect_and_process_metrics(self) -> None:
+                events.append("periodic_ran")
+
+        real_collector = _Collector()
+        manager._attach_phase_scoped_collection(real_collector)
+        manager._periodic_scrapes_suspended = True
+        await real_collector.collect_and_process_metrics()
+        assert events == []
+
+        manager._periodic_scrapes_suspended = False
+        await real_collector.collect_and_process_metrics()
+        assert events == ["periodic_ran"]
 
 
 class TestKubernetesDiscoveryIntegration:
@@ -1614,13 +1998,10 @@ class TestKubernetesDiscoveryIntegration:
             await manager._merge_discovered_endpoints()
             await manager._merge_discovered_endpoints()
 
-        assert (
-            manager._server_metrics_endpoints.count("http://discovered:9090/vllm/stats")
-            == 1
-        )
-        assert "http://discovered:9090/vllm/stats/metrics" not in (
-            manager._server_metrics_endpoints
-        )
+        assert list(manager._server_metrics_endpoints) == [
+            "http://localhost:8000/v1/chat/metrics",
+            "http://discovered:9090/vllm/stats",
+        ]
         discover.assert_awaited()
 
     @pytest.mark.asyncio

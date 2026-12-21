@@ -3,10 +3,13 @@
 """Centralized redaction utilities for sensitive data (API keys, auth tokens, etc.)."""
 
 import re
-from collections.abc import Sequence
+import shlex
+from collections.abc import Callable, Sequence
 from copy import deepcopy
 from typing import Any
 from urllib.parse import unquote_plus
+
+import orjson
 
 REDACTED_VALUE = "<redacted>"
 
@@ -124,6 +127,34 @@ _STRING_REDACTION_PATTERNS = [
     ),
 ]
 
+_CUSTOM_HEADER_NAME = r"[A-Za-z0-9!#$%&'*+.^_`|~-]+"
+_UNQUOTED_HEADER_NAME = r"[A-Za-z0-9!#$%&*+.^_`|~-]+"
+_HYPHENATED_CUSTOM_HEADER_NAME = rf"{_CUSTOM_HEADER_NAME}-{_CUSTOM_HEADER_NAME}"
+_QUOTED_CUSTOM_HEADER_PATTERN = re.compile(
+    rf"(?P<name_quote>['\"])(?P<name>{_HYPHENATED_CUSTOM_HEADER_NAME})"
+    rf"(?P=name_quote)"
+    rf"(?P<separator>\s*:\s*)(?P<value_quote>['\"])(?P<value>.*?)(?P=value_quote)",
+    re.IGNORECASE,
+)
+_PLAIN_CUSTOM_HEADER_PATTERN = re.compile(
+    rf"(?P<name>\b{_HYPHENATED_CUSTOM_HEADER_NAME})(?P<separator>\s*:\s*)"
+    r"(?P<value>[^\s,;'\"}]+)",
+    re.IGNORECASE,
+)
+
+
+def _redact_custom_header_match(match: re.Match[str]) -> str:
+    if not is_sensitive_header_name(match.group("name")):
+        return match.group(0)
+    groups = match.groupdict()
+    if groups.get("name_quote"):
+        return (
+            f"{groups['name_quote']}{groups['name']}{groups['name_quote']}"
+            f"{groups['separator']}{groups['value_quote']}"
+            f"{REDACTED_VALUE}{groups['value_quote']}"
+        )
+    return f"{groups['name']}{groups['separator']}{REDACTED_VALUE}"
+
 
 def redact_headers(headers: dict[str, str] | None) -> dict[str, str] | None:
     """Return a copy of headers with sensitive values replaced by REDACTED_VALUE.
@@ -144,11 +175,10 @@ def extract_sensitive_headers(headers: dict[str, str] | None) -> dict[str, str]:
     """Return only the entries from ``headers`` that ``redact_headers`` would
     redact, keyed by their original (un-lowercased) name.
 
-    Used by orchestrator IPC: ``EndpointConfig.headers`` is redacted on every
-    JSON dump, so the subprocess loads a ``run_config.json`` whose
-    credential-bearing headers carry the literal string ``<redacted>``. The
-    parent forwards the real values out-of-band via ``AIPERF_INJECTED_HEADERS``
-    and the child overlays them back onto the loaded config.
+    Used by orchestrator IPC: credential-bearing header mappings are redacted
+    on every JSON dump, so the subprocess loads a ``run_config.json`` whose
+    sensitive values carry the literal string ``<redacted>``. Callers choose
+    the dedicated injection channel for the config section being rehydrated.
     """
     if not headers:
         return {}
@@ -173,6 +203,8 @@ def redact_string(value: str) -> str:
     """Redact credentials embedded in an arbitrary string (e.g., exception repr)."""
     for pattern, repl in _STRING_REDACTION_PATTERNS:
         value = pattern.sub(repl, value)
+    value = _QUOTED_CUSTOM_HEADER_PATTERN.sub(_redact_custom_header_match, value)
+    value = _PLAIN_CUSTOM_HEADER_PATTERN.sub(_redact_custom_header_match, value)
     return value
 
 
@@ -180,25 +212,73 @@ def redact_string(value: str) -> str:
 # Each pattern captures a prefix group (\1) and replaces the secret with REDACTED_VALUE.
 # Build header name alternation from _SENSITIVE_HEADER_NAMES so they stay in sync.
 _SENSITIVE_HEADER_ALT = "|".join(re.escape(h) for h in _SENSITIVE_HEADER_NAMES)
+_SHELL_WORD_PATTERN = r"""(?:[^\s'"\\]|\\.|'[^']*'|"(?:\\.|[^"\\])*")+"""
 _CLI_SECRET_PATTERNS: Sequence[re.Pattern[str]] = (
     # --api-key <value> or --api-key=<value>
     re.compile(r"(--api-key[\s=])'?[^'\s]+'?"),
+    # Match a complete shell word, including concatenated quoted/escaped parts.
+    re.compile(r"(--server-profiler-start-body(?:\s+|=))" + _SHELL_WORD_PATTERN),
     # Single-quoted: --header 'Authorization:Bearer token' / -H 'X-API-Key:val'
-    re.compile(rf"((?:--header|-H)\s+)'(?i:{_SENSITIVE_HEADER_ALT})[:\s][^']+'"),
+    re.compile(
+        rf"((?:--header|--server-metrics-header|-H)\s+)'"
+        rf"(?i:{_SENSITIVE_HEADER_ALT})[:\s][^']+'"
+    ),
     # Double-quoted: --header "Authorization:Bearer token"
-    re.compile(rf'((?:--header|-H)\s+)"(?i:{_SENSITIVE_HEADER_ALT})[:\s][^"]+"'),
+    re.compile(
+        rf'((?:--header|--server-metrics-header|-H)\s+)"'
+        rf'(?i:{_SENSITIVE_HEADER_ALT})[:\s][^"]+"'
+    ),
     # Unquoted with space-separated value: --header Authorization:Bearer token
-    re.compile(rf"((?:--header|-H)\s+)(?i:{_SENSITIVE_HEADER_ALT})\S*\s+\S+"),
+    re.compile(
+        rf"((?:--header|--server-metrics-header|-H)\s+)"
+        rf"(?i:{_SENSITIVE_HEADER_ALT})\S*\s+\S+"
+    ),
     # Unquoted single-token: --header X-API-Key:value
-    re.compile(rf"((?:--header|-H)\s+)(?i:{_SENSITIVE_HEADER_ALT})\S+"),
+    re.compile(
+        rf"((?:--header|--server-metrics-header|-H)\s+)"
+        rf"(?i:{_SENSITIVE_HEADER_ALT})\S+"
+    ),
 )
+
+_DYNAMIC_CLI_HEADER_PATTERNS: Sequence[re.Pattern[str]] = (
+    re.compile(
+        rf"(?P<prefix>--server-metrics-header[\s=])"
+        rf"(?P<quote>['\"])(?P<name>{_CUSTOM_HEADER_NAME})"
+        rf"(?P<separator>\s*:\s*)(?P<value>.*?)(?P=quote)"
+    ),
+    re.compile(
+        rf"(?P<prefix>--server-metrics-header[\s=])"
+        rf"(?P<name>{_UNQUOTED_HEADER_NAME})(?P<separator>\s*:\s*)"
+        r"(?P<value>[^\s]+)"
+    ),
+)
+
+
+def _redact_dynamic_cli_header(match: re.Match[str]) -> str:
+    if not is_sensitive_header_name(match.group("name")):
+        return match.group(0)
+    groups = match.groupdict()
+    quote = groups.get("quote") or ""
+    return (
+        f"{groups['prefix']}{quote}{groups['name']}{groups['separator']}"
+        f"{REDACTED_VALUE}{quote}"
+    )
+
 
 # URL-typed CLI flags whose values may carry `user:password@` userinfo. Redaction
 # rewrites the *value only* — preserves the flag, surrounding quotes, and any
 # non-credential URL parts. Kept separate from _CLI_SECRET_PATTERNS because the
 # replacement is structural (strip userinfo) rather than wholesale (<redacted>).
 _URL_FLAG_ALT = "|".join(
-    re.escape(f) for f in ("--url", "-u", "--otel-url", "--mlflow-tracking-uri")
+    re.escape(f)
+    for f in (
+        "--url",
+        "-u",
+        "--server-profiler-url",
+        "--otel-url",
+        "--mlflow-tracking-uri",
+        "--input-file",
+    )
 )
 # Match: (flag)(sep)(open quote?)(value)(close quote?)
 # Group 1: flag + separator, group 2: optional open quote, group 3: raw value,
@@ -215,16 +295,6 @@ _URL_FLAG_PATTERN = re.compile(
 # a path ``@`` like ``http://host/users@example.com`` never matches, and
 # non-URL args with ``@`` (e.g. ``--model foo@bar``) are untouched.
 _STRAY_URL_USERINFO_PATTERN = re.compile(r"([A-Za-z][A-Za-z0-9+.\-]*://)[^\s'\"@/?#]+@")
-
-# Safety net for stray scheme-less URLs carrying userinfo (``user:pass@host``).
-# ``EndpointConfig.urls`` auto-prefixes scheme-less values, so users can write
-# ``--url user1:pass1@host1 user2:pass2@host2`` and ``consume_multiple=True``
-# means only the first value is caught by ``_URL_FLAG_PATTERN``. Applied only
-# to tokens inside a ``--url``/``-u`` consumption window (see
-# ``_redact_stray_bare_userinfo_after_url_flags``); a global sweep would eat
-# legitimate ``key:value@...`` tokens on non-URL flags like ``--header
-# X-User-Email:alice@example.com`` or ``--mlflow-tag owner:alice@acme.com``.
-_STRAY_BARE_USERINFO_PATTERN = re.compile(r"(^|[\s'\"])([^\s:@'\"/?#]+:[^\s@'\"/?#]+)@")
 
 # Query parameters that conventionally carry credentials. The pattern matches a
 # complete parameter name (it is applied with ``fullmatch``) so ordinary values
@@ -249,7 +319,9 @@ _URL_QUERY_PARAMETER_PATTERN = re.compile(r"([?&])([^=&#]*)=([^&#]*)")
 # Flag tokens that open a ``consume_multiple=True`` URL-value window. Only
 # these flags have the multi-value leak — ``--otel-url`` / ``--mlflow-tracking-uri``
 # take a single value and are already covered by ``_URL_FLAG_PATTERN``.
-_MULTI_VALUE_URL_FLAGS: frozenset[str] = frozenset({"--url", "-u"})
+_MULTI_VALUE_URL_FLAGS: frozenset[str] = frozenset(
+    {"--url", "-u", "--server-profiler-url"}
+)
 
 
 def _redact_url_flag_match(match: re.Match[str]) -> str:
@@ -260,36 +332,38 @@ def _redact_url_flag_match(match: re.Match[str]) -> str:
     return f"{prefix}{open_quote}{redact_url(value)}{close_quote}"
 
 
-def _redact_stray_bare_userinfo_after_url_flags(cmd: str) -> str:
-    """Redact scheme-less ``user:pass@host`` tokens inside ``--url``/``-u`` windows.
+def _redact_cli_url_word(word: str) -> str:
+    """Redact a complete URL argument without reformatting unchanged words."""
+    try:
+        value = shlex.split(word)[0]
+    except (ValueError, IndexError):
+        return redact_url(word)
+    redacted = redact_url(value)
+    return word if redacted == value else shlex.quote(redacted)
 
-    A consume-multiple URL flag captures every subsequent positional token up
-    to the next ``--flag``/``-X`` or end of string. Only within that window do
-    we treat ``key:value@rest`` as a credential — outside it, such tokens are
-    legitimate (``--header X-User-Email:alice@example.com``,
-    ``--mlflow-tag owner:alice@acme.com``).
 
-    The first value of ``--url``/``-u`` is already redacted by
-    ``_URL_FLAG_PATTERN``; this pass handles 2nd+ values only.
+def _redact_urls_after_multi_value_flags(cmd: str) -> str:
+    """Redact every URL in a multi-value flag's window, preserving spacing.
+
+    Other flags end the window so non-URL values such as header emails and
+    MLflow tags are preserved.
     """
-    # Split on whitespace runs but keep them so we can rejoin losslessly.
-    tokens = re.split(r"(\s+)", cmd)
+    tokens = re.findall(rf"{_SHELL_WORD_PATTERN}|\s+|.", cmd)
     out: list[str] = []
     in_url_window = False
     for token in tokens:
-        if not token:
-            out.append(token)
-            continue
         if token.isspace():
             out.append(token)
             continue
-        if token in _MULTI_VALUE_URL_FLAGS:
+        flag, separator, value = token.partition("=")
+        if flag in _MULTI_VALUE_URL_FLAGS:
             in_url_window = True
+            if separator:
+                token = f"{flag}={_redact_cli_url_word(value)}"
             out.append(token)
             continue
-        # Any other flag closes the window (including ``--url=value`` which is
-        # a single-value form). Conservative: treat any ``-`` or ``--`` prefix
-        # as a new flag.
+        # Any other flag closes the window. Conservative: treat any ``-`` or
+        # ``--`` prefix as a new flag.
         if (
             token.startswith("-")
             and len(token) >= 2
@@ -299,7 +373,7 @@ def _redact_stray_bare_userinfo_after_url_flags(cmd: str) -> str:
             out.append(token)
             continue
         if in_url_window:
-            token = _STRAY_BARE_USERINFO_PATTERN.sub(rf"\1{REDACTED_VALUE}@", token)
+            token = _redact_cli_url_word(token)
         out.append(token)
     return "".join(out)
 
@@ -309,7 +383,9 @@ def redact_cli_command(cmd: str) -> str:
 
     Redacts:
     - ``--api-key`` values.
-    - Credentialed header values (``--header Authorization: Bearer …`` etc.).
+    - The opaque JSON value of ``--server-profiler-start-body``.
+    - Credentialed header values (``--header Authorization: Bearer …`` and
+      ``--server-metrics-header Authorization: Bearer …``).
     - Userinfo embedded in URL-typed flag values (``--url``, ``-u``,
       ``--otel-url``, ``--mlflow-tracking-uri``).
     - Stray scheme-prefixed URLs with userinfo that slipped past the URL-flag
@@ -321,11 +397,13 @@ def redact_cli_command(cmd: str) -> str:
       tokens on non-URL flags (``--header X-User-Email:alice@example.com``,
       ``--mlflow-tag owner:alice@acme.com``) pass through untouched.
     """
+    for pattern in _DYNAMIC_CLI_HEADER_PATTERNS:
+        cmd = pattern.sub(_redact_dynamic_cli_header, cmd)
     for pattern in _CLI_SECRET_PATTERNS:
         cmd = pattern.sub(rf"\1'{REDACTED_VALUE}'", cmd)
+    cmd = _redact_urls_after_multi_value_flags(cmd)
     cmd = _URL_FLAG_PATTERN.sub(_redact_url_flag_match, cmd)
     cmd = _STRAY_URL_USERINFO_PATTERN.sub(rf"\1{REDACTED_VALUE}@", cmd)
-    cmd = _redact_stray_bare_userinfo_after_url_flags(cmd)
     return cmd
 
 
@@ -345,27 +423,156 @@ _CLI_COMMAND_SENSITIVE_TOKENS = (
 )  # fmt: skip
 
 
+# ``--header``/``-H`` is ``consume_multiple=True`` (see ``cli_config.py``), so
+# every token up to the next flag is another header value.
+_CLI_HEADER_FLAGS: frozenset[str] = frozenset({"--header", "-H"})
+
+# Short options that take no value. Cyclopts keeps reading a short-option
+# cluster after these (-vH...), while any other short option takes the rest of
+# the token as its value (-uHost means --url Host).
+_CLI_SHORT_FLAGS_WITHOUT_VALUE: frozenset[str] = frozenset({"v"})
+
+
+def _attached_short_header_value(arg: str) -> str | None:
+    """Return what follows ``H`` in a short-option cluster such as ``-vHName:Value``.
+
+    None if the cluster has no ``-H`` or an earlier option takes the rest of
+    the token as its value.
+    """
+    for i, char in enumerate(arg[1:], start=1):
+        if char == "H":
+            return arg[i + 1 :]
+        if char not in _CLI_SHORT_FLAGS_WITHOUT_VALUE:
+            return None
+    return None
+
+
+def _redact_cli_header_value(value: Any) -> Any:
+    """Redact one ``--header`` value through :func:`is_sensitive_header_name`.
+
+    Accepts the same shapes the profile parser does: JSON (an object, or a
+    list of pairs or ``Name:Value`` strings) or comma-separated ``Name:Value``
+    pairs. Only the values of sensitive names are replaced, so benign headers
+    stay readable.
+    """
+    if not isinstance(value, str):
+        return value
+    stripped = value.strip()
+    if stripped[:1] in ("{", "["):
+        # Cyclopts JSON-decodes a token that starts with { or [ after
+        # whitespace before the header validator sees it, so classify the
+        # decoded names (escapes included) and hide anything undecodable.
+        from aiperf.config.loader.parsing import parse_str_or_dict_as_tuple_list
+
+        try:
+            parsed = orjson.loads(stripped)
+            pairs = parse_str_or_dict_as_tuple_list(parsed) or []
+        except (orjson.JSONDecodeError, ValueError):
+            return REDACTED_VALUE
+        if not any(is_sensitive_header_name(str(name)) for name, _ in pairs):
+            return value
+        if not isinstance(parsed, dict):
+            return REDACTED_VALUE
+        return orjson.dumps(
+            {
+                name: REDACTED_VALUE if is_sensitive_header_name(name) else v
+                for name, v in parsed.items()
+            }
+        ).decode()
+    items = []
+    for item in value.split(","):
+        name, sep, _ = item.partition(":")
+        if sep and is_sensitive_header_name(name.strip()):
+            item = f"{name}:{REDACTED_VALUE}"
+        items.append(item)
+    return ",".join(items)
+
+
+def _cli_header_redactor(flag: str) -> Callable[[Any], Any] | None:
+    if flag in _CLI_HEADER_FLAGS:
+        return _redact_cli_header_value
+    if flag.lstrip("-").lower() in {"server-metrics-header", "server_metrics_header"}:
+        # Metrics header values may contain literal commas.
+        return _redact_server_metrics_header_value
+    return None
+
+
 def _redact_cli_args(args: list) -> list:
-    """Token-wise redaction for --api-key-shaped flags. Helper for build_cli_command."""
+    """Token-wise redaction for secret flags, opaque profiler JSON and HTTP headers.
+
+    Helper for build_cli_command. Header values go through the same
+    ``is_sensitive_header_name`` gate as ``redact_headers``, so custom names
+    like ``X-Acme-Token`` and the 2nd+ value after ``-H`` are covered too.
+    """
     out: list = []
     redact_next = False
+    redact_header: Callable[[Any], Any] | None = None
     for arg in args:
         if redact_next:
             out.append(REDACTED_VALUE)
             redact_next = False
             continue
-        if isinstance(arg, str) and arg.startswith("-"):
-            name = arg.lstrip("-").lower()
-            key, _, inline = name.partition("=")
-            if any(tok in key for tok in _CLI_COMMAND_SENSITIVE_TOKENS):
+        if (
+            isinstance(arg, str)
+            and arg.startswith("-")
+            and not arg.startswith(("--", "-H="))
+            and (attached := _attached_short_header_value(arg)) is not None
+        ):
+            # Cyclopts also accepts -H inside a short-option cluster with the
+            # value attached (-HName:Value, -vHName:Value) and keeps consuming
+            # the tokens that follow as more headers.
+            redact_header = _redact_cli_header_value
+            flags = arg[: len(arg) - len(attached)]
+            out.append(f"{flags}{_redact_cli_header_value(attached)}")
+            continue
+        # Cyclopts reads number- and slice-shaped tokens (-1, -1.5, -1:01) as
+        # values, so they do not end the header window.
+        if isinstance(arg, str) and arg.startswith("-") and not arg[1:2].isdigit():
+            flag, eq, inline = arg.partition("=")
+            redact_header = _cli_header_redactor(flag)
+            if redact_header is not None:
+                out.append(f"{flag}={redact_header(inline)}" if eq else arg)
+                continue
+            key = flag.lstrip("-").lower()
+            if key == "server-profiler-start-body" or any(
+                tok in key for tok in _CLI_COMMAND_SENSITIVE_TOKENS
+            ):
                 if inline:
                     out.append(f"{arg.split('=', 1)[0]}={REDACTED_VALUE}")
                 else:
                     out.append(arg)
                     redact_next = True
                 continue
+        elif redact_header is not None:
+            out.append(redact_header(arg))
+            continue
         out.append(arg)
     return out
+
+
+def _redact_server_metrics_header_value(value: Any) -> str:
+    text = str(value)
+    if text.lstrip().startswith("{"):
+        try:
+            parsed = orjson.loads(text)
+        except orjson.JSONDecodeError:
+            # Invalid structured input never reaches the request layer. Redact
+            # the complete value because partial parsing cannot prove which
+            # malformed key/value fragments are credentials.
+            return REDACTED_VALUE
+        if isinstance(parsed, dict):
+            redacted = {
+                str(name): REDACTED_VALUE
+                if is_sensitive_header_name(str(name))
+                else header_value
+                for name, header_value in parsed.items()
+            }
+            return orjson.dumps(redacted).decode()
+
+    name, separator, _ = text.partition(":")
+    if separator and is_sensitive_header_name(name.strip()):
+        return f"{name}:{REDACTED_VALUE}"
+    return redact_string(text)
 
 
 def build_cli_command() -> str:
@@ -374,10 +581,10 @@ def build_cli_command() -> str:
     Used as `default_factory` for `BenchmarkRun.cli_command` so that runs auto-
     capture the launching command (for reproducibility in
     `profile_export_aiperf.json`). `_redact_cli_args` handles --api-key-shaped
-    flags token-wise; `redact_cli_command` then catches sensitive
-    --header/-H values (Authorization, X-API-Key, etc.) at the assembled-string
-    level so the canonical cli_command stored in JSON exports is never the
-    source of a credential leak.
+    flags and all HTTP headers token-wise; `redact_cli_command` then
+    runs its string-level patterns over the assembled command so the
+    canonical cli_command stored in JSON exports is never the source of a
+    credential leak.
     """
     import sys
 
@@ -397,6 +604,37 @@ def build_cli_command() -> str:
     return redact_cli_command(cmd)
 
 
+def is_sensitive_query_parameter_name(name: str) -> bool:
+    """Return True when a raw query parameter name denotes a credential.
+
+    A server percent-decodes the parameter name before dispatching, so
+    ``api%5Fkey``, ``%61pi_key`` and ``api_key`` all name the same parameter.
+    Matching the raw text alone therefore lets any encoded spelling smuggle a
+    secret through unredacted, so the name is decoded before matching.
+    """
+    try:
+        decoded_name = unquote_plus(name, errors="strict")
+    except UnicodeDecodeError:
+        # Undecodable octets cannot name a sensitive parameter on the
+        # server either; fall back to the raw text rather than dropping it.
+        decoded_name = name
+    return (
+        _SENSITIVE_URL_QUERY_PARAMETER_NAME_PATTERN.fullmatch(decoded_name) is not None
+    )
+
+
+def has_sensitive_query_parameters(url: str) -> bool:
+    """Return True when the URL carries a credential-bearing query parameter.
+
+    Uses the same name matching as :func:`redact_url`, so a URL for which this
+    returns True is exactly one whose query ``redact_url`` rewrites.
+    """
+    return any(
+        is_sensitive_query_parameter_name(match.group(2))
+        for match in _URL_QUERY_PARAMETER_PATTERN.finditer(url)
+    )
+
+
 def _redact_sensitive_query_parameters(url: str) -> str:
     """Replace the value of every credential-carrying query parameter.
 
@@ -404,22 +642,15 @@ def _redact_sensitive_query_parameters(url: str) -> str:
     re-emitted byte-for-byte. Rebuilding the URL through ``urlsplit``/
     ``urlencode`` would additionally normalize escaping, parameter ordering and
     path bytes, changing URLs that carry no credentials at all.
-
-    A server percent-decodes the parameter name before dispatching, so
-    ``api%5Fkey``, ``%61pi_key`` and ``api_key`` all name the same parameter.
-    Matching the raw text alone therefore lets any encoded spelling smuggle a
-    secret through unredacted, so the name is decoded before matching.
     """
 
     def _redact_parameter(match: re.Match[str]) -> str:
-        separator, name = match.group(1), match.group(2)
-        try:
-            decoded_name = unquote_plus(name, errors="strict")
-        except UnicodeDecodeError:
-            # Undecodable octets cannot name a sensitive parameter on the
-            # server either; fall back to the raw text rather than dropping it.
-            decoded_name = name
-        if not _SENSITIVE_URL_QUERY_PARAMETER_NAME_PATTERN.fullmatch(decoded_name):
+        separator, name, value = match.group(1), match.group(2), match.group(3)
+        # An already-redacted value is kept so redaction stays idempotent;
+        # in free text the value span also covers trailing punctuation.
+        if not is_sensitive_query_parameter_name(name) or value.startswith(
+            REDACTED_VALUE
+        ):
             return match.group(0)
         return f"{separator}{name}={REDACTED_VALUE}"
 
@@ -447,26 +678,30 @@ def redact_url(url: str) -> str:
     )
     if result == url and "://" not in url:
         # Bare userinfo: user:pass@host (no scheme prefix, must contain : before @)
-        result = re.sub(r"^([^@:]+:[^@]+)@", REDACTED_VALUE + "@", result)
+        result = re.sub(r"^([^@:/?#]+:[^@/?#]+)@", REDACTED_VALUE + "@", result)
     return _redact_sensitive_query_parameters(result)
 
 
-def redact_endpoint_spec(spec: dict[str, Any]) -> dict[str, Any]:
-    """Return a credential-safe copy of a CR spec or benchmark configuration.
+_WHITESPACE_RUN = re.compile(r"(\s+)")
 
-    Kubernetes CRs use the public ``apiKey`` spelling while Python model dumps
-    may use ``api_key``. Both shapes cross persistence and API boundaries, so
-    the canonical redactor intentionally handles both without normalizing the
-    rest of the user-authored document.
+
+def redact_text(text: str) -> str:
+    """``redact_url`` for free text that may embed URLs.
+
+    ``redact_url`` treats everything after a sensitive query value as part of that
+    value, so applying it to a whole sentence would swallow the words after the
+    URL. Redacting each whitespace-delimited token keeps the sentence readable.
     """
-    redacted = deepcopy(spec)
-    benchmark = redacted.get("benchmark", redacted)
-    if not isinstance(benchmark, dict):
-        return redacted
-    endpoint = benchmark.get("endpoint")
-    if not isinstance(endpoint, dict):
-        return redacted
+    return "".join(
+        part if part.isspace() else redact_url(part)
+        for part in _WHITESPACE_RUN.split(text)
+    )
 
+
+def _redact_endpoint_fields(endpoint: Any) -> None:
+    """Redact endpoint and profiler credentials in both public and Python shapes."""
+    if not isinstance(endpoint, dict):
+        return
     for key in ("apiKey", "api_key"):
         if endpoint.get(key) is not None:
             endpoint[key] = REDACTED_VALUE
@@ -483,4 +718,66 @@ def redact_endpoint_spec(spec: dict[str, Any]) -> dict[str, Any]:
             endpoint[key] = [
                 redact_url(url) if isinstance(url, str) else url for url in urls
             ]
+
+    for key in ("serverProfiler", "server_profiler"):
+        _redact_profiler_fields(endpoint.get(key))
+
+
+def _redact_profiler_fields(profiler: Any) -> None:
+    """Hide profiler URL credentials and opaque start bodies in public specs."""
+    if not isinstance(profiler, dict):
+        return
+    _redact_endpoint_fields(profiler)
+    for body_key in ("startBody", "start_body"):
+        if profiler.get(body_key) is not None:
+            profiler[body_key] = REDACTED_VALUE
+
+
+def _redact_dataset_path(dataset: Any) -> None:
+    """Redact one dataset's ``path``: a string, or a pinned ``{ref, resolved_version}``."""
+    if not isinstance(dataset, dict):
+        return
+    path = dataset.get("path")
+    if isinstance(path, str):
+        dataset["path"] = redact_url(path)
+    elif isinstance(path, dict) and isinstance(path.get("ref"), str):
+        path["ref"] = redact_url(path["ref"])
+
+
+def _redact_dataset_paths(benchmark: dict[str, Any]) -> None:
+    """Redact every dataset path in a benchmark: ``datasets`` (list or map) and ``dataset``."""
+    datasets = benchmark.get("datasets")
+    if isinstance(datasets, dict):
+        datasets = list(datasets.values())
+    for dataset in datasets if isinstance(datasets, list) else []:
+        _redact_dataset_path(dataset)
+    _redact_dataset_path(benchmark.get("dataset"))
+
+
+def _redact_server_metrics_spec(benchmark: dict[str, Any]) -> None:
+    for key in ("serverMetrics", "server_metrics"):
+        server_metrics = benchmark.get(key)
+        if not isinstance(server_metrics, dict):
+            continue
+        headers = server_metrics.get("headers")
+        if isinstance(headers, dict):
+            server_metrics["headers"] = redact_headers(headers) or {}
+
+
+def redact_endpoint_spec(spec: dict[str, Any]) -> dict[str, Any]:
+    """Return a credential-safe copy of a CR spec or benchmark configuration.
+
+    Kubernetes CRs use the public ``apiKey`` spelling while Python model dumps
+    may use ``api_key``. Both shapes cross persistence and API boundaries, so
+    the canonical redactor intentionally handles both without normalizing the
+    rest of the user-authored document. Dataset paths are redacted as well: a
+    presigned dataset URL is a credential.
+    """
+    redacted = deepcopy(spec)
+    benchmark = redacted.get("benchmark", redacted)
+    if not isinstance(benchmark, dict):
+        return redacted
+    _redact_endpoint_fields(benchmark.get("endpoint"))
+    _redact_dataset_paths(benchmark)
+    _redact_server_metrics_spec(benchmark)
     return redacted

@@ -35,6 +35,12 @@ class BasePhaseStats(AIPerfBaseModel):
     )
 
     # Timestamp fields
+    last_streaming_content_ns: int | None = Field(
+        default=None,
+        ge=0,
+        description="Latest parsed streaming content timestamp (wall-clock nanoseconds) "
+        "reported by streaming activity or a returned credit in this phase, including cancelled requests.",
+    )
     start_ns: int | None = Field(
         default=None,
         ge=0,
@@ -131,6 +137,19 @@ class BasePhaseStats(AIPerfBaseModel):
     )
     was_cancelled: bool = Field(
         default=False, description="Whether the credit phase was cancelled."
+    )
+
+    sessions_ended_on_truncation: int = Field(
+        default=0,
+        ge=0,
+        description="Root sessions ended early because a turn was truncated by "
+        "the output-token cap (end_conversation_on_truncation).",
+    )
+    turns_skipped_on_truncation: int = Field(
+        default=0,
+        ge=0,
+        description="Turns never sent because their session ended early on a "
+        "truncated turn (end_conversation_on_truncation).",
     )
 
     @property

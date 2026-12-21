@@ -1,0 +1,5 @@
+error: duplicate CLI long spelling `--other` in the `endpoint` owner block
+  --> tests/authoring/ui/fail/scalar_duplicate_alias.rs:10:25
+   |
+10 |     #[option(cli(long = "other", shape = "switch", help = "Other"), absence = grouped(policy), validate = accept, auto = forbidden, ...
+   |                         ^^^^^^^

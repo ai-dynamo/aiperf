@@ -93,7 +93,9 @@ def test_extract_summary_metrics_honors_artifacts_prefix(tmp_path):
     (tmp_path / "my_run.json").write_bytes(orjson.dumps(metrics_payload))
 
     executor = LocalSubprocessExecutor(base_dir=tmp_path)
-    metrics, was_cancelled = executor._extract_summary_metrics(run)
+    metrics, was_cancelled, _runtime_invalid_reasons = (
+        executor._extract_summary_metrics(run)
+    )
 
     assert "request_count" in metrics
     assert metrics["request_count"].avg == 100.0
@@ -116,7 +118,9 @@ def test_extract_summary_metrics_default_prefix(tmp_path):
     )
 
     executor = LocalSubprocessExecutor(base_dir=tmp_path)
-    metrics, was_cancelled = executor._extract_summary_metrics(run)
+    metrics, was_cancelled, _runtime_invalid_reasons = (
+        executor._extract_summary_metrics(run)
+    )
 
     assert metrics["request_count"].avg == 5.0
     assert was_cancelled is False
@@ -145,7 +149,9 @@ def test_extract_summary_metrics_carries_was_cancelled(tmp_path):
     )
 
     executor = LocalSubprocessExecutor(base_dir=tmp_path)
-    metrics, was_cancelled = executor._extract_summary_metrics(run)
+    metrics, was_cancelled, _runtime_invalid_reasons = (
+        executor._extract_summary_metrics(run)
+    )
 
     assert metrics["request_count"].avg == 3.0
     assert was_cancelled is True
@@ -164,7 +170,9 @@ def test_extract_summary_metrics_unparsable_file_returns_empty(tmp_path):
     (tmp_path / "profile_export_aiperf.json").write_bytes(b"{not valid json")
 
     executor = LocalSubprocessExecutor(base_dir=tmp_path)
-    metrics, was_cancelled = executor._extract_summary_metrics(run)
+    metrics, was_cancelled, _runtime_invalid_reasons = (
+        executor._extract_summary_metrics(run)
+    )
 
     assert metrics == {}
     assert was_cancelled is False
@@ -232,6 +240,67 @@ def test_build_result_from_metrics_zero_requests_not_cancelled(tmp_path):
 
     assert result.success is False
     assert result.was_cancelled is False
+
+
+@pytest.mark.asyncio
+async def test_nonzero_exit_carries_runtime_invalid_reasons(tmp_path):
+    """REGRESSION-LOCK: a run whose records fail profile-metric-coverage
+    validation writes its export (with ``runtime_submission_invalid_reasons``)
+    and then exits non-zero. The failure path must read those reason tags back
+    onto the RunResult, otherwise the aggregate export silently omits them.
+    """
+    import orjson
+
+    cfg = _benchmark_config()
+    run = BenchmarkRun(
+        benchmark_id="test-id",
+        cfg=cfg,
+        artifact_dir=tmp_path,
+        label="validation-failed",
+    )
+    (tmp_path / "profile_export_aiperf.json").write_bytes(
+        orjson.dumps(
+            {
+                "runtime_submission_invalid_reasons": [
+                    "insufficient_profile_metric_coverage"
+                ],
+                "request_count": {"unit": "requests", "avg": 100.0},
+            }
+        )
+    )
+    executor = LocalSubprocessExecutor(base_dir=tmp_path)
+
+    with patch("aiperf.orchestrator.local_executor.subprocess.run") as mock_run:
+        mock_run.return_value.returncode = 1
+        mock_run.return_value.stderr = "validation failed"
+        result = await executor.execute(run)
+
+    assert result.success is False
+    assert result.runtime_submission_invalid_reasons == [
+        "insufficient_profile_metric_coverage"
+    ]
+
+
+@pytest.mark.asyncio
+async def test_nonzero_exit_without_export_has_no_reasons(tmp_path):
+    """A subprocess that died before writing any export must still produce a
+    clean failed RunResult with no reason tags — never a crash."""
+    cfg = _benchmark_config()
+    run = BenchmarkRun(
+        benchmark_id="test-id",
+        cfg=cfg,
+        artifact_dir=tmp_path,
+        label="crashed-early",
+    )
+    executor = LocalSubprocessExecutor(base_dir=tmp_path)
+
+    with patch("aiperf.orchestrator.local_executor.subprocess.run") as mock_run:
+        mock_run.return_value.returncode = 1
+        mock_run.return_value.stderr = "boom"
+        result = await executor.execute(run)
+
+    assert result.success is False
+    assert result.runtime_submission_invalid_reasons == []
 
 
 @pytest.mark.asyncio
@@ -437,6 +506,96 @@ async def test_subprocess_receives_sensitive_headers_via_env(tmp_path: Path) -> 
     # Only sensitive entries should ride the env channel; non-sensitive ones
     # round-trip through the JSON dump as-is.
     assert forwarded == {"Authorization": "Api-Key real-secret-value"}
+
+
+@pytest.mark.asyncio
+async def test_server_metrics_headers_are_redacted_and_forwarded_via_dedicated_env(
+    tmp_path: Path,
+) -> None:
+    """Server-metrics credentials use their own transport channel.
+
+    They must not be written to ``run_config.json`` and must not share the
+    inference endpoint header channel, otherwise an inference credential could
+    accidentally be sent to a Prometheus endpoint (or vice versa).
+    """
+    import orjson as _orjson
+
+    cfg = _benchmark_config()
+    cfg.server_metrics.headers = {
+        "Authorization": "Bearer metrics-secret-value",
+        "X-Tenant": "tenant-a",
+    }
+    run = BenchmarkRun(
+        benchmark_id="test-id",
+        cfg=cfg,
+        artifact_dir=tmp_path,
+        label="server-metrics-headers",
+    )
+    executor = LocalSubprocessExecutor(base_dir=tmp_path)
+
+    with patch("aiperf.orchestrator.local_executor.subprocess.run") as mock_run:
+        mock_run.return_value.returncode = 0
+        mock_run.return_value.stderr = ""
+        await executor.execute(run)
+
+    on_disk = _orjson.loads((tmp_path / "run_config.json").read_bytes())
+    assert on_disk["cfg"]["server_metrics"]["headers"] == {
+        "Authorization": "<redacted>",
+        "X-Tenant": "tenant-a",
+    }
+    _, call_kwargs = mock_run.call_args
+    env = call_kwargs["env"]
+    assert _orjson.loads(env["AIPERF_INJECTED_SERVER_METRICS_HEADERS"]) == {
+        "Authorization": "Bearer metrics-secret-value"
+    }
+    assert "AIPERF_INJECTED_HEADERS" not in env
+
+
+def test_subprocess_runner_pops_and_restores_server_metrics_headers(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import orjson as _orjson
+
+    cfg = _benchmark_config()
+    cfg.server_metrics.headers = {
+        "Authorization": "<redacted>",
+        "X-Tenant": "tenant-a",
+    }
+    run_data = {
+        "benchmark_id": "x",
+        "cfg": cfg.model_dump(mode="json", exclude_none=True),
+        "label": "r1",
+        "artifact_dir": str(tmp_path),
+    }
+    config_file = tmp_path / "run_config.json"
+    config_file.write_bytes(_orjson.dumps(run_data))
+
+    monkeypatch.setenv(
+        "AIPERF_INJECTED_SERVER_METRICS_HEADERS",
+        _orjson.dumps({"Authorization": "Bearer metrics-secret-value"}).decode(),
+    )
+    monkeypatch.setattr("sys.argv", ["subprocess_runner", str(config_file)])
+
+    captured: dict[str, Any] = {}
+
+    def fake_run_single_benchmark(run: BenchmarkRun) -> None:
+        captured["headers"] = dict(run.cfg.server_metrics.headers)
+        captured["env_after_pop"] = (
+            "AIPERF_INJECTED_SERVER_METRICS_HEADERS" in __import__("os").environ
+        )
+
+    with patch(
+        "aiperf.cli_runner._run_single_benchmark", side_effect=fake_run_single_benchmark
+    ):
+        from aiperf.orchestrator.subprocess_runner import main as subprocess_main
+
+        subprocess_main()
+
+    assert captured["headers"] == {
+        "Authorization": "Bearer metrics-secret-value",
+        "X-Tenant": "tenant-a",
+    }
+    assert captured["env_after_pop"] is False
 
 
 @pytest.mark.asyncio

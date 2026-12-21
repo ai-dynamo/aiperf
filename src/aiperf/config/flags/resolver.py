@@ -15,8 +15,9 @@ Not every flag can be applied this way. Anything this path cannot route is
 rejected up front by ``reject_unrouted_cli_flags`` with an error naming the
 flag, rather than being silently discarded -- see ``_config_flag_routing``
 and ``docs/dev/global-invariants.md`` for the classification and the tests
-that keep it honest. ``--ttft-sla-ms`` is one such flag today: it does not
-take effect under ``--config`` even alongside a recipe, so it errors.
+that keep it honest. Flags that only mean something beside a companion
+(``--ttft-sla-ms`` needs ``--search-recipe``) raise when the companion is
+missing; see ``reject_missing_sweep_companions``.
 """
 
 from __future__ import annotations
@@ -95,6 +96,8 @@ def resolve_config(
 def apply_cli_overrides(
     config: AIPerfConfig,
     cli_config: CLIConfig,
+    *,
+    deferred_fields: frozenset[str] = frozenset(),
 ) -> AIPerfConfig:
     """Overlay explicitly-authored CLI values on an already-loaded config.
 
@@ -106,6 +109,9 @@ def apply_cli_overrides(
     Args:
         config: Loaded Config-v2 envelope that supplies the YAML baseline.
         cli_config: Parsed CLI values; only ``model_fields_set`` entries apply.
+        deferred_fields: Set fields to treat as unset here, so they are
+            neither applied nor companion-checked. For a caller that applies
+            them itself later with :func:`apply_deferred_sweep_overrides`.
 
     Returns:
         A new config with CLI precedence and a matching raw sweep envelope.
@@ -118,25 +124,81 @@ def apply_cli_overrides(
         context={"include_secrets": True},
     )
     raw = copy.deepcopy(config._raw_envelope or rendered)
-    return _resolve_config_envelopes(cli_config, rendered, raw)
+    return _resolve_config_envelopes(
+        cli_config, rendered, raw, deferred_fields=deferred_fields
+    )
+
+
+def apply_deferred_sweep_overrides(
+    envelope: dict[str, Any],
+    cli_config: CLIConfig,
+    deferred_fields: frozenset[str],
+) -> None:
+    """Apply sweep-adjusting flags held back from :func:`apply_cli_overrides`.
+
+    Same rules and errors as the resolver's own post-merge step, written in
+    wire form (camelCase keys, JSON values) because ``aiperf kube sweep``
+    applies them to blocks it has already rendered that way.
+
+    Args:
+        envelope: Mapping holding the merged ``sweep`` and ``multiRun``
+            blocks; mutated in place.
+        cli_config: Parsed CLI values.
+        deferred_fields: The fields passed as ``deferred_fields`` to
+            :func:`apply_cli_overrides`.
+    """
+    cli = _cli_with_fields_set(
+        cli_config, cli_config.model_fields_set & deferred_fields
+    )
+    _apply_parameter_sweep_overrides(envelope, cli, wire=True)
+    _apply_convergence_overrides(envelope, cli, wire=True)
+
+
+def _cli_with_fields_set(cli: CLIConfig, fields_set: set[str]) -> CLIConfig:
+    """Copy ``cli`` with ``model_fields_set`` narrowed to ``fields_set``.
+
+    Every resolver decision is gated on ``model_fields_set``, so a field
+    outside it is indistinguishable from one the user never passed.
+    """
+    narrowed = cli.model_copy()
+    narrowed.__pydantic_fields_set__.intersection_update(fields_set)
+    return narrowed
+
+
+def _cli_without(cli: CLIConfig, fields: frozenset[str]) -> CLIConfig:
+    if not fields & cli.model_fields_set:
+        return cli
+    return _cli_with_fields_set(cli, cli.model_fields_set - fields)
 
 
 def _resolve_config_envelopes(
     cli_config: CLIConfig,
     yaml_dict: dict[str, Any],
     raw_yaml_dict: dict[str, Any],
+    *,
+    deferred_fields: frozenset[str] = frozenset(),
 ) -> AIPerfConfig:
-    """Resolve rendered and pre-Jinja envelopes through one override pipeline."""
+    """Resolve rendered and pre-Jinja envelopes through one override pipeline.
+
+    ``deferred_fields`` are treated as unset throughout, except that
+    ``--variant`` keys are still compared against the full command line.
+    """
     from aiperf.config import AIPerfConfig
-    from aiperf.config.flags._config_flag_routing import reject_unrouted_cli_flags
+    from aiperf.config.flags._config_flag_routing import (
+        reject_missing_sweep_companions,
+        reject_unrouted_cli_flags,
+    )
     from aiperf.config.flags.converter import _wrap_under_envelope
 
+    full_cli = cli_config
+    cli_config = _cli_without(cli_config, deferred_fields)
     # Fail before any merging: a flag this path cannot route would otherwise
     # be dropped without a word, handing the user a benchmark that silently
     # ignored what they asked for.
     reject_unrouted_cli_flags(cli_config)
     _normalize_loaded_benchmark_shorthands(yaml_dict)
     _normalize_loaded_benchmark_shorthands(raw_yaml_dict)
+    reject_missing_sweep_companions(cli_config, yaml_dict)
     # Build the recipe's view of BenchmarkConfig from YAML + the
     # endpoint/input CLI overrides ONLY: the recipe inspects fields like
     # ``endpoint.streaming`` (via ``require_streaming``) before emitting
@@ -154,6 +216,7 @@ def _resolve_config_envelopes(
         if pre_overrides
         else copy.deepcopy(yaml_dict)
     )
+    _replace_profiler_start_body(pre_merged, _wrap_under_envelope(pre_overrides))
     base_config = AIPerfConfig.model_validate(pre_merged)
     base_dataset = base_config.benchmark.datasets[0]
 
@@ -174,12 +237,307 @@ def _resolve_config_envelopes(
         dataset_format=getattr(base_dataset, "format", None),
         phase_shape_decision=merged.phase_shape_decision,
         phase_identity=merged.phase_identity,
+        scenario_decision=merged.scenario_decision,
     )
+
+    variant_runs = _build_variant_runs(
+        full_cli,
+        yaml_dict,
+        merged.envelope,
+        benchmark_config=base_config.benchmark,
+        dataset_type=base_dataset.type,
+        dataset_format=getattr(base_dataset, "format", None),
+        deferred_fields=deferred_fields,
+    )
+    for envelope in (merged.envelope, raw_merged.envelope):
+        if variant_runs is not None:
+            envelope["sweep"] = {
+                "type": "scenarios",
+                "runs": copy.deepcopy(variant_runs),
+            }
+        _apply_parameter_sweep_overrides(envelope, cli_config)
+        _apply_convergence_overrides(envelope, cli_config)
+        _bind_recipe_selectors(envelope)
+    _retarget_run_names(raw_merged.envelope, merged.envelope)
+    _use_raw_recipe_post_process(merged.envelope, raw_merged.envelope)
 
     config = AIPerfConfig.model_validate(merged.envelope)
     config._raw_envelope = raw_merged.envelope
     _validate_search_space_phase_targets(config, merged.envelope)
     return config
+
+
+def _apply_convergence_overrides(
+    envelope: dict[str, Any], cli: CLIConfig, *, wire: bool = False
+) -> None:
+    """Overlay ``--convergence-*`` details onto a YAML convergence block.
+
+    With ``--convergence-metric`` set, ``build_multi_run`` already emits the
+    whole block and the merge handles precedence. Without it, the details can
+    only refine a block the config file declares. ``wire`` is as for
+    :func:`_write_cli_value`.
+    """
+    from aiperf.config.flags._config_flag_routing import CONVERGENCE_DETAIL_FIELDS
+
+    set_fields = cli.model_fields_set
+    details = set_fields & CONVERGENCE_DETAIL_FIELDS
+    if not details or (
+        "convergence_metric" in set_fields and cli.convergence_metric is not None
+    ):
+        return
+    multi_run = _get_config_value(envelope, "multi_run")
+    convergence = multi_run.get("convergence") if isinstance(multi_run, dict) else None
+    if not isinstance(convergence, dict):
+        return
+    for name in details:
+        _write_cli_value(
+            convergence, name.removeprefix("convergence_"), cli, name, wire=wire
+        )
+
+
+def _apply_parameter_sweep_overrides(
+    envelope: dict[str, Any], cli: CLIConfig, *, wire: bool = False
+) -> None:
+    """Write ``--parameter-sweep-*`` onto the final sweep block.
+
+    Runs after the merge, so it sees the sweep whichever source produced it:
+    the config file, promoted magic lists, a recipe, or ``--variant``. Where
+    the CLI-only helper skips silently (no sweep; ordering knobs on an
+    adaptive sweep) this raises, because under ``--config`` a flag must take
+    effect or say why it cannot. ``wire`` is as for :func:`_write_cli_value`.
+    """
+    from aiperf.config.flags._config_flag_routing import flag_names_for
+    from aiperf.config.flags.converter import (
+        _ORDERING_KEYS,
+        _PARAMETER_SWEEP_KEYS,
+        _sweep_accepts_ordering,
+    )
+    from aiperf.config.loader.errors import ConfigurationError
+
+    requested = [
+        (cli_field, key)
+        for cli_field, key in _PARAMETER_SWEEP_KEYS
+        if cli_field in cli.model_fields_set
+    ]
+    if not requested:
+        return
+    sweep = envelope.get("sweep")
+    if not isinstance(sweep, dict):
+        flags = ", ".join(flag_names_for(cli_field)[0] for cli_field, _ in requested)
+        verb = "configures" if len(requested) == 1 else "configure"
+        raise ConfigurationError(
+            f"{flags} {verb} a sweep, but neither the config file nor the "
+            f"command line declares one. Add a sweep: block to the config "
+            f"file, or pass list-valued flags (e.g. --concurrency 1,2,4), "
+            f"--variant, or --search-recipe."
+        )
+    sweep_type = sweep.get("type", "grid")
+    ordering = [cli_field for cli_field, key in requested if key in _ORDERING_KEYS]
+    if ordering and not _sweep_accepts_ordering(sweep_type):
+        flags = ", ".join(flag_names_for(cli_field)[0] for cli_field in ordering)
+        verb, pronoun = ("does", "it") if len(ordering) == 1 else ("do", "them")
+        raise ConfigurationError(
+            f"{flags} {verb} not apply to a sweep of type {sweep_type}, which "
+            f"chooses its own trial order. Drop {pronoun}; "
+            f"--parameter-sweep-cooldown-seconds still applies."
+        )
+    for cli_field, key in requested:
+        _pop_config_value(sweep, key)
+        _write_cli_value(sweep, key, cli, cli_field, wire=wire)
+
+
+def _retarget_run_names(
+    raw_envelope: dict[str, Any], rendered_envelope: dict[str, Any]
+) -> None:
+    """Key scenario-run overlays by the raw envelope's dataset and phase names.
+
+    Runs are built on the rendered envelope, but sweep expansion merges each
+    overlay into the raw one by ``name``. A name rendered from a variable
+    (``{{ ds }}`` -> ``workload``) would append a second entry instead of
+    merging. Names map by position, as ``restore_sweep_parameter_dataset_names``
+    does for sweep parameter paths.
+    """
+    sweep = raw_envelope.get("sweep")
+    runs = sweep.get("runs") if isinstance(sweep, dict) else None
+    if not isinstance(runs, list):
+        return
+    rendered = rendered_envelope.get("benchmark") or {}
+    raw = raw_envelope.get("benchmark") or {}
+    for list_key in ("datasets", "phases"):
+        renames = _positional_renames(rendered.get(list_key), raw.get(list_key))
+        if not renames:
+            continue
+        for run in runs:
+            overlay = run.get("benchmark") if isinstance(run, dict) else None
+            entries = overlay.get(list_key) if isinstance(overlay, dict) else None
+            for entry in entries or []:
+                if isinstance(entry, dict) and entry.get("name") in renames:
+                    entry["name"] = renames[entry["name"]]
+
+
+def _positional_renames(rendered: Any, raw: Any) -> dict[str, str]:
+    if not (isinstance(rendered, list) and isinstance(raw, list)):
+        return {}
+    if len(rendered) != len(raw):
+        return {}
+    return {
+        r["name"]: w["name"]
+        for r, w in zip(rendered, raw, strict=True)
+        if isinstance(r, dict)
+        and isinstance(w, dict)
+        and isinstance(r.get("name"), str)
+        and isinstance(w.get("name"), str)
+        and r["name"] != w["name"]
+    }
+
+
+def _write_cli_value(
+    target: dict[str, Any], key: str, cli: CLIConfig, cli_field: str, *, wire: bool
+) -> None:
+    """With ``wire``, write the camelCase alias and the JSON form of the value.
+
+    An enum becomes its string, matching a block already rendered by
+    ``model_dump(mode="json", by_alias=True)``. Without it, ``target[key]`` gets
+    the raw ``cli_field`` value.
+    """
+    if wire:
+        target[to_camel(key)] = cli.model_dump(mode="json", include={cli_field})[
+            cli_field
+        ]
+    else:
+        target[key] = getattr(cli, cli_field)
+
+
+def _build_variant_runs(
+    cli_config: CLIConfig,
+    yaml_dict: dict[str, Any],
+    base_envelope: dict[str, Any],
+    *,
+    benchmark_config: BenchmarkConfig,
+    dataset_type: Any,
+    dataset_format: Any,
+    deferred_fields: frozenset[str] = frozenset(),
+) -> list[dict[str, Any]] | None:
+    """Build ``ScenarioSweep`` runs from `--variant` against the config file.
+
+    Each variant CLI goes through the same override pipeline as the command
+    line, against the rendered config file, and its ``benchmark`` subtree is
+    diffed against the base. Computed once from the rendered envelope:
+    diffing the raw one would compare Jinja template strings.
+
+    ``cli_config`` is the full command line, so a variant that repeats a
+    sweep-wide flag is accepted even when the caller deferred that flag; the
+    variant then drops ``deferred_fields`` exactly as the command line did.
+    """
+    from aiperf.config.flags._config_flag_routing import _describe
+    from aiperf.config.flags.converter import (
+        _build_variant_clis,
+        _diff_envelope_benchmark,
+        _validate_variant_flags,
+        _wrap_under_envelope,
+    )
+    from aiperf.config.loader.errors import ConfigurationError
+
+    if not cli_config.sweep_variants:
+        return None
+    _validate_variant_flags(cli_config)
+    variant_flag = _describe("sweep_variants")
+    if base_envelope.get("sweep") is not None:
+        raise ConfigurationError(
+            f"{variant_flag} declares its own scenarios sweep and cannot be "
+            "combined with the sweep the config file declares or that "
+            "--search-* flags build. Remove one."
+        )
+
+    runs: list[dict[str, Any]] = []
+    for name, variant_cli in _build_variant_clis(cli_config):
+        run_level_flags = _variant_run_level_flags(variant_cli, cli_config)
+        if run_level_flags:
+            verb, pronoun = (
+                ("applies", "it") if len(run_level_flags) == 1 else ("apply", "them")
+            )
+            raise ConfigurationError(
+                f"{variant_flag} {name!r} sets {', '.join(run_level_flags)}, "
+                f"which {verb} to the whole sweep rather than one variant. "
+                f"Pass {pronoun} outside {variant_flag}."
+            )
+        variant_cli = _cli_without(variant_cli, deferred_fields)
+        _reject_variant_cli_flags(name, variant_cli, yaml_dict)
+        overrides = build_cli_overrides(variant_cli, benchmark_config=benchmark_config)
+        variant = _merge_overrides_into_envelope(
+            copy.deepcopy(yaml_dict),
+            _wrap_under_envelope(overrides) if overrides else overrides,
+            variant_cli,
+            dataset_type=dataset_type,
+            dataset_format=dataset_format,
+        ).envelope
+        for key in sorted((base_envelope.keys() | variant.keys()) - {"benchmark"}):
+            if variant.get(key) != base_envelope.get(key):
+                raise ConfigurationError(
+                    f"{variant_flag} {name!r} changes {key!r}, which applies to "
+                    f"the whole run rather than one variant. Pass that flag "
+                    f"outside {variant_flag}."
+                )
+        run: dict[str, Any] = {"name": name}
+        run_benchmark = _diff_envelope_benchmark(
+            base=base_envelope.get("benchmark", {}),
+            override=variant.get("benchmark", {}),
+        )
+        if run_benchmark:
+            run["benchmark"] = run_benchmark
+        runs.append(run)
+    return runs
+
+
+def _reject_variant_cli_flags(
+    name: str, variant_cli: CLIConfig, yaml_dict: dict[str, Any]
+) -> None:
+    """Apply the command line's flag checks to one variant, naming the variant.
+
+    A variant key can be any CLI flag, so it gets the same checks; the prefix
+    tells the user the offending flag came from ``--variant``, not their
+    top-level flags.
+    """
+    from aiperf.config.flags._config_flag_routing import (
+        _describe,
+        reject_missing_sweep_companions,
+        reject_unrouted_cli_flags,
+    )
+    from aiperf.config.loader.errors import ConfigurationError
+
+    try:
+        reject_unrouted_cli_flags(variant_cli)
+        reject_missing_sweep_companions(variant_cli, yaml_dict)
+    except ConfigurationError as exc:
+        raise ConfigurationError(
+            f"{_describe('sweep_variants')} {name!r}: {exc.message}"
+        ) from exc
+
+
+def _variant_run_level_flags(
+    variant_cli: CLIConfig, cli_config: CLIConfig
+) -> list[str]:
+    """Name the sweep-wide flags a variant sets to a value the outer CLI did not.
+
+    ``--parameter-sweep-*``, ``--convergence-*`` and ``--sweep-type`` are
+    applied after the merge, from the outer CLI only, so a variant-level value
+    would be silently dropped. Values copied in from the outer CLI are fine.
+    """
+    from aiperf.config.flags._config_flag_routing import (
+        CONVERGENCE_DETAIL_FIELDS,
+        flag_names_for,
+    )
+    from aiperf.config.flags.converter import _PARAMETER_SWEEP_KEYS
+
+    run_level = {cli_field for cli_field, _ in _PARAMETER_SWEEP_KEYS}
+    run_level |= CONVERGENCE_DETAIL_FIELDS | {"sweep_type"}
+    outer_set = cli_config.model_fields_set
+    return [
+        flag_names_for(name)[0]
+        for name in sorted(run_level & variant_cli.model_fields_set)
+        if name not in outer_set
+        or getattr(variant_cli, name) != getattr(cli_config, name)
+    ]
 
 
 def _validate_search_space_phase_targets(
@@ -318,6 +676,23 @@ class _PhaseIdentityDecision:
 
 
 @dataclass(slots=True)
+class _ScenarioDecision:
+    """The scenario in force, resolved once on the rendered pass.
+
+    ``benchmark.scenario`` may be a ``{{ ... }}`` template in the retained
+    pre-Jinja envelope, where ``get_scenario`` would reject it. Replayed onto
+    that pass the same way as :class:`_PhaseIdentityDecision`.
+
+    Attributes:
+        decided: Whether ``scenario`` has been resolved.
+        scenario: Scenario name in force, or ``None`` when there is none.
+    """
+
+    decided: bool = False
+    scenario: str | None = None
+
+
+@dataclass(slots=True)
 class _MergedEnvelope:
     """One override pass' merged envelope plus the decision it reached.
 
@@ -332,6 +707,7 @@ class _MergedEnvelope:
     envelope: dict[str, Any]
     phase_shape_decision: _PhaseShapeDecision
     phase_identity: _PhaseIdentityDecision
+    scenario_decision: _ScenarioDecision
 
 
 def _merge_overrides_into_envelope(
@@ -343,6 +719,7 @@ def _merge_overrides_into_envelope(
     dataset_format: Any,
     phase_shape_decision: _PhaseShapeDecision | None = None,
     phase_identity: _PhaseIdentityDecision | None = None,
+    scenario_decision: _ScenarioDecision | None = None,
 ) -> _MergedEnvelope:
     """Apply the config-file CLI override pipeline to one envelope.
 
@@ -364,7 +741,13 @@ def _merge_overrides_into_envelope(
     envelope = normalize_gpu_telemetry_base_for_override(envelope, overrides)
     envelope = normalize_server_metrics_base_for_override(envelope, overrides)
     merged = deep_merge(envelope, overrides) if overrides else envelope
+    if scenario_decision is None:
+        scenario_decision = _ScenarioDecision()
+    if not scenario_decision.decided:
+        scenario_decision.scenario = _resolved_scenario(merged, cli_config)
+        scenario_decision.decided = True
     _apply_control_hook_enable_overrides(merged, cli_config)
+    _replace_profiler_start_body(merged, overrides)
     _apply_dataset_overrides(
         merged,
         cli_config,
@@ -376,8 +759,15 @@ def _merge_overrides_into_envelope(
         cli_config,
         phase_shape_decision=phase_shape_decision,
         phase_identity=identity,
+        scenario_decision=scenario_decision,
     )
-    _apply_warmup_overrides(merged, cli_config, phase_identity=identity)
+    _apply_warmup_overrides(
+        merged,
+        cli_config,
+        phase_identity=identity,
+        scenario_decision=scenario_decision,
+    )
+    _strip_recipe_consumed_magic_lists(merged, cli_config)
     promote_benchmark_magic_lists(
         merged,
         cli_config,
@@ -387,8 +777,32 @@ def _merge_overrides_into_envelope(
     )
     _coalesce_phase_aliases(merged)
     return _MergedEnvelope(
-        envelope=merged, phase_shape_decision=decision, phase_identity=identity
+        envelope=merged,
+        phase_shape_decision=decision,
+        phase_identity=identity,
+        scenario_decision=scenario_decision,
     )
+
+
+def _strip_recipe_consumed_magic_lists(
+    envelope: dict[str, Any], cli: CLIConfig
+) -> None:
+    """Keep list values a recipe consumes off the phases, as CLI-only does.
+
+    ``pareto-sweep`` reads ``--concurrency 1,4`` itself and emits one scenario
+    per value. Promoting the same list would add ``parameters`` to its
+    scenarios sweep, which that sweep type forbids.
+    """
+    from aiperf.config.flags.converter import (
+        _lookup_recipe_class,
+        _strip_consumed_magic_lists_from_phases,
+    )
+
+    recipe_cls = _lookup_recipe_class(cli)
+    consumed = getattr(recipe_cls, "consumed_magic_lists", frozenset())
+    benchmark = envelope.get("benchmark")
+    if consumed and isinstance(benchmark, dict):
+        _strip_consumed_magic_lists_from_phases(benchmark, consumed)
 
 
 def _normalize_loaded_benchmark_shorthands(yaml_dict: dict[str, Any]) -> None:
@@ -506,12 +920,13 @@ def build_cli_overrides(
     _apply_optional_section(
         out, "wandb", build_wandb(cli, base_enabled=wandb_base_enabled)
     )
-    # These three builders already existed and are used by the CLI-only
-    # converter; this path simply never called them, so --mlflow-*,
-    # --otel-url, and the network-latency flags were dropped whenever a
-    # config file was supplied. They gate on model_fields_set, so an unset
-    # flag leaves the YAML block alone.
-    _apply_optional_section(out, "network_latency", build_network_latency(cli))
+    # The CLI-only builder emits disabled defaults even when no flags were set.
+    if cli.model_fields_set & {
+        "network_latency_automatic",
+        "network_latency_mean",
+        "network_latency_ping_interval",
+    }:
+        _apply_optional_section(out, "network_latency", build_network_latency(cli))
     otel_base_url = benchmark_config is not None and bool(
         benchmark_config.otel.metrics_url
     )
@@ -605,16 +1020,7 @@ def _apply_recipe_and_multirun(
     else:
         recipe_output = expand_search_recipe(cli, benchmark_config=benchmark_config)
     if recipe_output is not None:
-        sweep_params = recipe_output.get("sweep_parameters")
-        if sweep_params:
-            out["sweep"] = {"type": "grid", "parameters": dict(sweep_params)}
-        # Recipe-emitted per-request SLOs (e.g. MaxGoodputUnderSLO) land on the
-        # body's `slos` block. The envelope wrapper (`_wrap_under_envelope`) is
-        # applied in `resolve_config` after this builder, so we write the body
-        # path here -- ``benchmark.slos`` after wrapping.
-        recipe_slos = recipe_output.get("slos")
-        if recipe_slos:
-            out["slos"] = dict(recipe_slos)
+        _apply_recipe_output(out, recipe_output, cli)
     sweep = build_sweep(cli, recipe_output=recipe_output)
     if sweep:
         # ``build_sweep`` returns a sweep envelope without ``parameters`` for
@@ -632,6 +1038,37 @@ def _apply_recipe_and_multirun(
     multi_run = build_multi_run(cli, recipe_output=recipe_output)
     if multi_run:
         out["multi_run"] = multi_run
+
+
+def _apply_recipe_output(
+    out: dict[str, Any], recipe_output: dict[str, Any], cli: CLIConfig
+) -> None:
+    from aiperf.config.flags._config_flag_routing import (
+        reject_search_filters_for_recipe,
+    )
+    from aiperf.config.flags.converter import (
+        _lookup_recipe_class,
+        _recipe_scenarios_sweep,
+        _reject_recipe_plus_magic_lists,
+    )
+
+    reject_search_filters_for_recipe(cli, recipe_output)
+    sweep_params = recipe_output.get("sweep_parameters")
+    if sweep_params:
+        _reject_recipe_plus_magic_lists(cli, recipe_cls=_lookup_recipe_class(cli))
+        out["sweep"] = {"type": "grid", "parameters": dict(sweep_params)}
+    if recipe_output.get("scenarios"):
+        out["sweep"] = _recipe_scenarios_sweep(recipe_output)
+    recipe_name = recipe_output.get("recipe_name")
+    if recipe_name and "sweep" in out:
+        out["sweep"]["recipe_name"] = recipe_name
+    # Recipe-emitted per-request SLOs (e.g. MaxGoodputUnderSLO) land on the
+    # body's `slos` block. The envelope wrapper (`_wrap_under_envelope`) is
+    # applied in `resolve_config` after this builder, so we write the body
+    # path here -- ``benchmark.slos`` after wrapping.
+    recipe_slos = recipe_output.get("slos")
+    if recipe_slos:
+        out["slos"] = dict(recipe_slos)
 
 
 def _apply_artifacts_overrides(out: dict[str, Any], cli: CLIConfig) -> None:
@@ -674,19 +1111,91 @@ def _apply_artifacts_overrides(out: dict[str, Any], cli: CLIConfig) -> None:
 
 def _retarget_dataset_magic_lists(benchmark: dict[str, Any]) -> None:
     sweep = benchmark.get("sweep")
-    if not isinstance(sweep, dict):
-        return
+    dataset_name = _single_dataset_name(benchmark)
+    if isinstance(sweep, dict) and dataset_name not in (None, "main"):
+        _rekey_main_dataset_paths(sweep, dataset_name)
+
+
+def _rekey_main_dataset_paths(sweep: dict[str, Any], dataset_name: str) -> None:
+    """Point ``datasets.main.*`` sweep paths, and post-process params naming
+    them, at ``dataset_name``."""
+    prefix = "datasets.main."
+    target = f"datasets.{dataset_name}."
     parameters = sweep.get("parameters")
-    if not isinstance(parameters, dict):
+    if isinstance(parameters, dict):
+        for path in list(parameters):
+            if path.startswith(prefix):
+                parameters[target + path.removeprefix(prefix)] = parameters.pop(path)
+    post_process = sweep.get("post_process")
+    params = post_process.get("params") if isinstance(post_process, dict) else None
+    if isinstance(params, dict):
+        for key, value in params.items():
+            if isinstance(value, str) and value.startswith(prefix):
+                params[key] = target + value.removeprefix(prefix)
+
+
+def _bind_recipe_selectors(envelope: dict[str, Any]) -> None:
+    """Point a recipe's sweep at the config file's dataset and profiling phase.
+
+    Recipes address the CLI-built names, dataset ``main`` and phase
+    ``profiling``. A config file names its own (``default`` for a singular
+    ``dataset:``, any name it likes, or a Jinja template), so an unbound overlay
+    would append a second entry at expansion. Applied to each envelope with
+    that envelope's own names, so the raw one binds to the raw/Jinja names.
+    """
+    from aiperf.config.sweep.expand import _find_phase_or_recipe_alias
+
+    sweep = envelope.get("sweep")
+    benchmark = envelope.get("benchmark")
+    if not (
+        isinstance(sweep, dict)
+        and sweep.get("recipe_name")
+        and isinstance(benchmark, dict)
+    ):
         return
     dataset_name = _single_dataset_name(benchmark)
-    if dataset_name is None or dataset_name == "main":
+    if dataset_name not in (None, "main"):
+        _rekey_main_dataset_paths(sweep, dataset_name)
+        _rename_run_entries(sweep, "datasets", "main", dataset_name)
+    phases = benchmark.get("phases")
+    profiling = (
+        _find_phase_or_recipe_alias(phases, "profiling", parent_key="phases")
+        if isinstance(phases, list)
+        else None
+    )
+    phase_name = profiling.get("name") if isinstance(profiling, dict) else None
+    if isinstance(phase_name, str) and phase_name != "profiling":
+        _rename_run_entries(sweep, "phases", "profiling", phase_name)
+
+
+def _use_raw_recipe_post_process(
+    rendered_envelope: dict[str, Any], raw_envelope: dict[str, Any]
+) -> None:
+    """Give the rendered recipe sweep the raw envelope's post-process spec.
+
+    Variations are expanded from the raw envelope, so their value keys use the
+    raw dataset name (``datasets.{{ ds }}.prompts.isl``). A handler such as
+    ``ttft_curve_fit`` looks ``swept_param`` up among those keys; the rendered
+    name would match nothing. Recipe specs carry no templates, so the raw one
+    is safe to validate.
+    """
+    rendered = rendered_envelope.get("sweep")
+    raw = raw_envelope.get("sweep")
+    if not (isinstance(rendered, dict) and isinstance(raw, dict)):
         return
-    for path in list(parameters):
-        if path.startswith("datasets.main."):
-            parameters[
-                f"datasets.{dataset_name}.{path.removeprefix('datasets.main.')}"
-            ] = parameters.pop(path)
+    if rendered.get("recipe_name") and raw.get("post_process") is not None:
+        rendered["post_process"] = copy.deepcopy(raw["post_process"])
+
+
+def _rename_run_entries(
+    sweep: dict[str, Any], list_key: str, old: str, new: str
+) -> None:
+    for run in sweep.get("runs") or []:
+        overlay = run.get("benchmark") if isinstance(run, dict) else None
+        entries = overlay.get(list_key) if isinstance(overlay, dict) else None
+        for entry in entries or []:
+            if isinstance(entry, dict) and entry.get("name") == old:
+                entry["name"] = new
 
 
 def _single_dataset_name(benchmark: dict[str, Any]) -> str | None:
@@ -734,7 +1243,28 @@ def _build_endpoint_override(cli: CLIConfig, fields_set: set[str]) -> dict[str, 
 
     _apply_reset_kv_cache_override(endpoint, cli, fields_set)
     _apply_server_profiler_override(endpoint, cli, fields_set)
+    _apply_sagemaker_override(endpoint, cli, fields_set)
     return endpoint
+
+
+def _apply_sagemaker_override(
+    endpoint: dict[str, Any], cli: CLIConfig, fields_set: set[str]
+) -> None:
+    """Route the flat ``--sagemaker-*`` flags onto the nested endpoint block.
+
+    Unlike the control hooks there is no bare boolean flag to interpret. A
+    partial override merges field-by-field with whatever the YAML supplied, in
+    ``deep_merge`` later.
+    """
+    from aiperf.config.flags._converter_endpoint import (
+        _SAGEMAKER_FIELD_MAP,
+        _maybe_build_sagemaker,
+    )
+
+    if not fields_set & set(_SAGEMAKER_FIELD_MAP):
+        return
+    if sub_fields := _maybe_build_sagemaker(cli):
+        endpoint["sagemaker"] = sub_fields
 
 
 def _apply_reset_kv_cache_override(
@@ -763,8 +1293,11 @@ def _apply_reset_kv_cache_override(
 def _apply_server_profiler_override(
     endpoint: dict[str, Any], cli: CLIConfig, fields_set: set[str]
 ) -> None:
+    """Apply explicit profiler CLI settings while honoring an explicit disable."""
     profiler_fields = {
         "server_profiler",
+        "server_profiler_urls",
+        "server_profiler_start_body",
         "server_profiler_start_path",
         "server_profiler_stop_path",
         "server_profiler_timeout_seconds",
@@ -795,6 +1328,8 @@ _CONTROL_HOOK_ENABLE_FLAGS: tuple[tuple[str, str, frozenset[str]], ...] = (
         "server_profiler",
         frozenset(
             {
+                "server_profiler_urls",
+                "server_profiler_start_body",
                 "server_profiler_start_path",
                 "server_profiler_stop_path",
                 "server_profiler_timeout_seconds",
@@ -839,6 +1374,23 @@ def _apply_control_hook_enable_overrides(
         if isinstance(current, dict) and current:
             continue
         endpoint[target_key] = True
+
+
+def _replace_profiler_start_body(
+    merged: dict[str, Any], overrides: dict[str, Any] | None
+) -> None:
+    """A CLI-authored native JSON payload replaces the YAML payload verbatim."""
+    if not overrides:
+        return
+    profiler_override = (
+        overrides.get("benchmark", {}).get("endpoint", {}).get("server_profiler")
+    )
+    if not isinstance(profiler_override, dict) or "start_body" not in profiler_override:
+        return
+    endpoint = merged["benchmark"]["endpoint"]
+    profiler = endpoint.get("server_profiler", endpoint.get("serverProfiler"))
+    profiler.pop("startBody", None)
+    profiler["start_body"] = copy.deepcopy(profiler_override["start_body"])
 
 
 def _build_model_override(cli: CLIConfig, fields_set: set[str]) -> dict[str, Any]:
@@ -1087,6 +1639,7 @@ _LOADGEN_PHASE_FIELD_MAP: tuple[tuple[str, str], ...] = (
     ("benchmark_grace_period", "grace_period"),
     ("concurrency", "concurrency"),
     ("prefill_concurrency", "prefill_concurrency"),
+    ("request_concurrency", "request_concurrency"),
     ("request_rate", "rate"),
     ("user_centric_rate", "rate"),
     ("num_users", "users"),
@@ -1098,6 +1651,7 @@ _PROFILING_PHASE_OVERRIDE_FIELDS: frozenset[str] = frozenset(
     | {
         "arrival_pattern",
         "arrival_smoothness",
+        "continuation_dispatch",
         "concurrency_ramp_duration",
         "fixed_schedule",
         "fixed_schedule_auto_offset",
@@ -1112,12 +1666,33 @@ _PROFILING_PHASE_OVERRIDE_FIELDS: frozenset[str] = frozenset(
 )
 
 
+def _resolved_scenario(
+    merged: dict[str, Any],
+    cli: CLIConfig,
+    scenario_decision: _ScenarioDecision | None = None,
+) -> str | None:
+    """The scenario in force: ``--scenario`` when given, else the config file's.
+
+    A ``benchmark.scenario`` written as a Jinja template is only a source string
+    on the pre-Jinja pass, so that pass replays the rendered pass' answer.
+    """
+    if scenario_decision is not None and scenario_decision.decided:
+        return scenario_decision.scenario
+    if "scenario" in cli.model_fields_set:
+        return cli.scenario
+    benchmark = merged.get("benchmark")
+    if isinstance(benchmark, dict):
+        return benchmark.get("scenario")
+    return None
+
+
 def _apply_phase_loadgen_overrides(
     merged: dict[str, Any],
     cli: CLIConfig,
     *,
     phase_shape_decision: _PhaseShapeDecision | None = None,
     phase_identity: _PhaseIdentityDecision | None = None,
+    scenario_decision: _ScenarioDecision | None = None,
 ) -> _PhaseShapeDecision:
     """Overlay explicit ``--request-count`` / ``--request-rate`` / etc. onto
     the YAML-supplied profiling phase.
@@ -1155,12 +1730,20 @@ def _apply_phase_loadgen_overrides(
     from aiperf.config.flags._converter_profiling import (
         _AGENTIC_REPLAY_ROUTES,
         _apply_agentic_replay_fields,
+        _apply_agentic_warmup_request_concurrency,
+        _apply_continuation_dispatch,
+        scenario_is_agentic,
     )
 
     decision = phase_shape_decision or _PhaseShapeDecision()
     loadgen_set = cli.model_fields_set & _PROFILING_PHASE_OVERRIDE_FIELDS
     agentic_set = cli.model_fields_set.intersection(_AGENTIC_REPLAY_ROUTES)
-    if not loadgen_set and not agentic_set:
+    # Outside agentic replay, --warmup-request-concurrency targets the warmup
+    # phase only, so it must not force a unique-profiling-phase lookup.
+    warmup_cap_set = "warmup_request_concurrency" in cli.model_fields_set and (
+        scenario_is_agentic(_resolved_scenario(merged, cli, scenario_decision))
+    )
+    if not loadgen_set and not agentic_set and not warmup_cap_set:
         return decision
 
     benchmark = merged.get("benchmark")
@@ -1178,10 +1761,14 @@ def _apply_phase_loadgen_overrides(
     _apply_loadgen_value_overrides(target, cli, loadgen_set)
     _apply_default_grace_period_override(target, cli, loadgen_set)
     _apply_agentic_replay_fields(target, cli)
+    _apply_agentic_warmup_request_concurrency(
+        target, cli, _resolved_scenario(merged, cli, scenario_decision)
+    )
     decision = _apply_phase_shape_overrides(
         target, cli, loadgen_set, decision=phase_shape_decision
     )
     _apply_rate_series_override(target, cli, loadgen_set)
+    _apply_continuation_dispatch(target, cli, validate=phase_shape_decision is None)
     return decision
 
 
@@ -1510,7 +2097,14 @@ def _transition_phase_type(
         PhaseType.USER_CENTRIC,
     }
     if phase_type not in rate_types:
-        removed = ("rate", "rate_ramp", "rate_series", "smoothness", "users")
+        removed = (
+            "rate",
+            "rate_ramp",
+            "rate_series",
+            "smoothness",
+            "users",
+            "continuation_dispatch",
+        )
     else:
         removed = ("auto_offset", "start_offset", "end_offset", "rate_series")
         if phase_type != PhaseType.GAMMA:
@@ -1606,6 +2200,7 @@ def _apply_warmup_overrides(
     cli: CLIConfig,
     *,
     phase_identity: _PhaseIdentityDecision | None = None,
+    scenario_decision: _ScenarioDecision | None = None,
 ) -> None:
     """Overlay explicitly-set ``--warmup-*`` flags onto the warmup phase.
 
@@ -1640,8 +2235,19 @@ def _apply_warmup_overrides(
         return
 
     existing = _find_warmup_phase(phases, phase_identity or _PhaseIdentityDecision())
-    built = build_warmup(cli, base_warmup=existing is not None)
+    yaml_sweep = merged.get("sweep")
+    built = build_warmup(
+        cli,
+        base_warmup=existing is not None,
+        sweep_type=yaml_sweep.get("type") if isinstance(yaml_sweep, dict) else None,
+    )
     if built is None:
+        from aiperf.config.flags._converter_profiling import scenario_is_agentic
+
+        if warmup_set <= {"warmup_request_concurrency"} and scenario_is_agentic(
+            _resolved_scenario(merged, cli, scenario_decision)
+        ):
+            return
         from aiperf.config.flags._config_flag_routing import flag_names_for
 
         names = sorted("/".join(flag_names_for(f) or (f,)) for f in warmup_set)
@@ -1656,11 +2262,38 @@ def _apply_warmup_overrides(
         phases.insert(0, {"name": "warmup", "kind": "warmup", **built})
         return
 
+    _drop_mirrored_prefill_for_yaml_warmup_cap(built, existing, cli, warmup_set)
     _drop_alias_spellings(existing, built)
     merged_warmup = deep_merge(existing, built)
     _reject_incompatible_warmup_transition(merged_warmup, warmup_set)
     existing.clear()
     existing.update(merged_warmup)
+
+
+def _drop_mirrored_prefill_for_yaml_warmup_cap(
+    built: dict[str, Any],
+    existing: dict[str, Any],
+    cli: CLIConfig,
+    warmup_set: frozenset[str] | set[str],
+) -> None:
+    """Keep a YAML warmup's own caps when --prefill-concurrency would mirror onto it.
+
+    Dropping the mirror when the YAML warmup declares a request cap is the same
+    decision in the raw and rendered passes, even when that cap is a Jinja
+    template. A ``--warmup-request-concurrency`` override keeps the mirror, which
+    ``build_warmup`` clamps. An explicit ``--warmup-prefill-concurrency`` is never
+    dropped; it fails validation instead.
+    """
+    if (
+        "warmup_prefill_concurrency" in warmup_set
+        or "prefill_concurrency" not in cli.model_fields_set
+        or built.get("request_concurrency") is not None
+    ):
+        return
+    if "request_concurrency" in existing or (
+        _snake_to_camel("request_concurrency") in existing
+    ):
+        built.pop("prefill_concurrency", None)
 
 
 def _reject_incompatible_warmup_transition(

@@ -11,8 +11,9 @@ import pytest
 from pytest import param
 
 from aiperf.common.enums import CacheBustTarget
+from aiperf.common.environment import _Environment
 from aiperf.common.scenario import ScenarioLockError, apply_scenario
-from aiperf.common.scenario.base import ScenarioOutcome
+from aiperf.common.scenario.base import ScenarioOutcome, ScenarioViolation
 from aiperf.config.config import BenchmarkConfig
 from aiperf.config.resolution.plan import BenchmarkRun
 from aiperf.config.resolution.resolvers import build_default_resolver_chain
@@ -333,9 +334,15 @@ def test_weka_hf_with_pinned_repo_ok() -> None:
     assert outcome.violations == []
 
 
-def _local_weka_trace_run(*, unsafe_override: bool = False) -> BenchmarkRun:
-    """FileDataset whose resolver would detect ``weka_trace`` (local, unpinned)."""
+def _local_unpinned_trace_run(
+    *,
+    unsafe_override: bool = False,
+    detected_loader: str = "weka_trace",
+    scenario: str = "inferencex-agentx-mvp",
+) -> BenchmarkRun:
+    """FileDataset whose resolver detects a local, unpinned trace loader."""
     run = _build_run(
+        scenario=scenario,
         streaming=True,
         extra={"ignore_eos": True},
         unsafe_override=unsafe_override,
@@ -354,13 +361,13 @@ def _local_weka_trace_run(*, unsafe_override: bool = False) -> BenchmarkRun:
             "cache_bust": {"target": "first_turn_prefix"},
         },
     )
-    run.resolved.dataset_types = {"main": "weka_trace"}
+    run.resolved.dataset_types = {"main": detected_loader}
     return run
 
 
 def test_local_weka_trace_raises_without_unsafe_override() -> None:
     """Local weka_trace is format-ok but unpinned — refuse submission_valid=true."""
-    run = _local_weka_trace_run()
+    run = _local_unpinned_trace_run()
     with pytest.raises(ScenarioLockError) as exc:
         apply_scenario(run)
     assert "cannot verify corpus identity" in str(exc.value)
@@ -371,13 +378,65 @@ def test_local_weka_trace_raises_without_unsafe_override() -> None:
 
 def test_local_weka_trace_unsafe_override_marks_submission_invalid() -> None:
     """Offline smoke: local weka_trace + --unsafe-override -> submission_valid=false."""
-    run = _local_weka_trace_run(unsafe_override=True)
+    run = _local_unpinned_trace_run(unsafe_override=True)
     outcome = apply_scenario(run)
     assert outcome.submission_valid is False
     assert "unsafe_override" in outcome.submission_invalid_reasons
     assert any(
         v.flag == "--custom-dataset-type / --input-file" for v in outcome.violations
     )
+
+
+def test_local_mooncake_trace_raises_without_unsafe_override() -> None:
+    """Local mooncake_trace is format-ok but unpinned — refuse submission_valid=true."""
+    run = _local_unpinned_trace_run(detected_loader="mooncake_trace")
+    with pytest.raises(ScenarioLockError) as exc:
+        apply_scenario(run)
+    assert "cannot verify corpus identity" in str(exc.value)
+    assert any(
+        v.current_value == "mooncake_trace (local, unpinned)"
+        for v in exc.value.violations
+    )
+
+
+def test_local_mooncake_trace_unsafe_override_marks_submission_invalid() -> None:
+    """Offline smoke: local mooncake_trace + --unsafe-override -> submission_valid=false."""
+    run = _local_unpinned_trace_run(
+        detected_loader="mooncake_trace", unsafe_override=True
+    )
+    outcome = apply_scenario(run)
+    assert outcome.submission_valid is False
+    assert "unsafe_override" in outcome.submission_invalid_reasons
+    assert any(
+        v.current_value == "mooncake_trace (local, unpinned)"
+        for v in outcome.violations
+    )
+
+
+@pytest.mark.parametrize("detected_loader", ["weka_trace", "mooncake_trace"])
+def test_agentx_rejects_local_unpinned_traces(detected_loader: str) -> None:
+    """The concise preset must keep the MVP's corpus-identity lock."""
+    run = _local_unpinned_trace_run(scenario="agentx", detected_loader=detected_loader)
+    with pytest.raises(ScenarioLockError) as exc:
+        apply_scenario(run)
+    assert "cannot verify corpus identity" in str(exc.value)
+
+
+def test_agentx_weka_hf_requires_pinned_repo() -> None:
+    run = _build_run(
+        scenario="agentx",
+        streaming=True,
+        extra={"ignore_eos": True},
+        dataset={
+            "name": "main",
+            "type": "public",
+            "dataset": "weka_hf",
+            "hf_weka_dataset": "example/not-agentx-corpus",
+        },
+    )
+    with pytest.raises(ScenarioLockError) as exc:
+        apply_scenario(run)
+    assert "semianalysisai/cc-traces-weka-062126" in str(exc.value)
 
 
 def test_cache_bust_auto_filled_when_default() -> None:
@@ -429,6 +488,103 @@ def test_duration_at_floor_ok() -> None:
     run = _build_run(streaming=True, extra={"ignore_eos": True}, duration=900)
     outcome = apply_scenario(run)
     assert outcome.violations == []
+
+
+def _set_stall_timeout_env(
+    monkeypatch: pytest.MonkeyPatch, timeout: str | None
+) -> None:
+    """Set the stall timeout and rebuild the settings the validator reads.
+
+    The ``Environment`` singleton is built at import, so changing ``os.environ``
+    alone leaves whatever value pytest started with in place.
+    """
+    if timeout is None:
+        monkeypatch.delenv("AIPERF_RECORD_PROGRESS_STALL_TIMEOUT", raising=False)
+    else:
+        monkeypatch.setenv("AIPERF_RECORD_PROGRESS_STALL_TIMEOUT", timeout)
+    monkeypatch.setattr("aiperf.common.scenario.validator.Environment", _Environment())
+
+
+def test_agentx_rejects_infinite_grace_period_with_stall_watchdog_off(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The agentx preset turns the stall watchdog off, so the grace period must bound the run."""
+    _set_stall_timeout_env(monkeypatch, None)
+    run = _build_run(streaming=True, extra={"ignore_eos": True}, scenario="agentx")
+    run.cfg.get_profiling_phases()[0].grace_period = float("inf")
+    with pytest.raises(ScenarioLockError) as exc:
+        apply_scenario(run)
+    assert "--benchmark-grace-period" in str(exc.value)
+
+
+def test_agentx_infinite_grace_period_with_stall_watchdog_off_not_bypassable_via_unsafe_override(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A hang risk is not a comparability trade, so --unsafe-override must not downgrade it."""
+    _set_stall_timeout_env(monkeypatch, None)
+    run = _build_run(
+        streaming=True,
+        extra={"ignore_eos": True},
+        scenario="agentx",
+        unsafe_override=True,
+    )
+    run.cfg.get_profiling_phases()[0].grace_period = float("inf")
+    with pytest.raises(ScenarioLockError) as exc:
+        apply_scenario(run)
+    assert exc.value.bypassable is False
+    assert [v.flag for v in exc.value.violations] == ["--benchmark-grace-period"]
+    assert "cannot be bypassed with --unsafe-override" in str(exc.value)
+    assert "--public-dataset" not in str(exc.value)
+
+
+@pytest.mark.parametrize(
+    "scenario,unsafe_override",
+    [
+        param("agentx", False, id="agentx"),
+        param("agentx", True, id="agentx-unsafe-override"),
+        param("inferencex-agentx-mvp", False, id="mvp"),
+        param("inferencex-agentx-mvp", True, id="mvp-unsafe-override"),
+    ],
+)  # fmt: skip
+def test_non_finite_duration_rejected_even_with_unsafe_override(
+    monkeypatch: pytest.MonkeyPatch, scenario: str, unsafe_override: bool
+) -> None:
+    """Steady-state replay recycles traces, so a run without a finite duration never ends."""
+    _set_stall_timeout_env(monkeypatch, "120")
+    run = _build_run(
+        streaming=True,
+        extra={"ignore_eos": True},
+        scenario=scenario,
+        unsafe_override=unsafe_override,
+        duration=float("inf"),
+    )
+    with pytest.raises(ScenarioLockError) as exc:
+        apply_scenario(run)
+    assert exc.value.bypassable is False
+    assert [v.flag for v in exc.value.violations] == ["--benchmark-duration"]
+    assert "--public-dataset" not in str(exc.value)
+
+
+def test_non_overridable_flag_is_not_serialized() -> None:
+    """``overridable`` is control flow only; exported scenario outcomes keep their shape."""
+    violation = ScenarioViolation(
+        flag="--benchmark-duration",
+        current_value=float("inf"),
+        required_value="finite",
+        message="m",
+        overridable=False,
+    )
+    assert "overridable" not in violation.model_dump()
+
+
+def test_agentx_allows_infinite_grace_period_with_explicit_stall_timeout(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # 120, not the 600 field default, so the test proves the explicit value is read.
+    _set_stall_timeout_env(monkeypatch, "120")
+    run = _build_run(streaming=True, extra={"ignore_eos": True}, scenario="agentx")
+    run.cfg.get_profiling_phases()[0].grace_period = float("inf")
+    assert apply_scenario(run).violations == []
 
 
 def test_duration_unset_auto_filled_to_scenario_default() -> None:
@@ -490,7 +646,7 @@ def test_system_idle_gap_cap_explicit_other_value_raises() -> None:
     assert "system-idle-gap-cap-seconds" in str(exc.value)
 
 
-def test_trace_idle_gap_cap_explicit_other_value_raises() -> None:
+def test_trace_idle_gap_cap_explicit_value_is_honored() -> None:
     run = _build_run(
         streaming=True,
         extra={"ignore_eos": True},
@@ -501,9 +657,10 @@ def test_trace_idle_gap_cap_explicit_other_value_raises() -> None:
             "trace_idle_gap_cap_seconds": 30.0,
         },
     )
-    with pytest.raises(ScenarioLockError) as exc:
-        apply_scenario(run)
-    assert "trace-idle-gap-cap-seconds" in str(exc.value)
+    outcome = apply_scenario(run)
+    assert outcome.violations == []
+    assert outcome.submission_valid is True
+    assert run.cfg.get_default_dataset().trace_idle_gap_cap_seconds == 30.0
 
 
 def test_inter_turn_delay_cap_shipped_scenario_forbids_value() -> None:

@@ -8,10 +8,16 @@ import asyncio
 import time
 from typing import TYPE_CHECKING
 
-from aiperf.common.constants import IS_LINUX, MILLIS_PER_SECOND, NANOS_PER_SECOND
+from aiperf.common.constants import (
+    IS_LINUX,
+    IS_MACOS,
+    MILLIS_PER_SECOND,
+    NANOS_PER_SECOND,
+)
 from aiperf.common.environment import Environment
 from aiperf.common.mixins import AIPerfLoggerMixin
 from aiperf.common.utils import yield_to_event_loop
+from aiperf.credit.dispatch import ChildDispatchResult
 from aiperf.credit.structs import Credit, TurnToSend
 from aiperf.plugin import plugins
 from aiperf.plugin.enums import PluginType
@@ -37,7 +43,9 @@ class RequestRateStrategy(AIPerfLoggerMixin):
 
     Subsequent turns have priority over new sessions to prevent starvation:
     multi-turn conversations hold session slots, so completing them frees slots
-    faster than starting new ones.
+    faster than starting new ones. With ``continuation_dispatch=direct``, root
+    continuations instead run after their think time through the credit issuer,
+    leaving rate intervals available for new sessions.
 
     Terminology:
         - Credit: permission token to send one request (turn)
@@ -133,10 +141,13 @@ class RequestRateStrategy(AIPerfLoggerMixin):
     def _create_high_res_pacer(self) -> TimerFdPacer | ThreadPacer | None:
         """Create the best available high-resolution pacer, else None.
 
-        Selection order: Linux timerfd (kernel hrtimer, in-loop fd) ->
-        dedicated sleep thread (all platforms) -> event-loop timers (None).
+        macOS uses event-loop timers: hosted measurements show larger deadline
+        misses with condition-thread pacing. Elsewhere prefer Linux timerfd,
+        then a dedicated thread, then event-loop timers (None).
         """
         if not Environment.TIMING.HIGH_RES_TIMER:
+            return None
+        if IS_MACOS:
             return None
         if IS_LINUX:
             try:
@@ -244,9 +255,9 @@ class RequestRateStrategy(AIPerfLoggerMixin):
         on every tick and silently under-delivers high request rates. Genuine
         stalls beyond the window still re-anchor to avoid a burst storm.
 
-        A high-resolution pacer (Environment.TIMING.HIGH_RES_TIMER) sleeps to
-        absolute deadlines with ~50us precision (Linux timerfd, else a dedicated
-        sleep thread), bypassing the event-loop timer wheel entirely.
+        Native pacers (Environment.TIMING.HIGH_RES_TIMER) use Linux timerfd
+        or a dedicated condition-wait thread where available. macOS retains
+        event-loop timers, whose ~1ms granularity can limit sub-ms rates.
         """
         if self._lifecycle.started_at_perf_ns is None:
             raise RuntimeError("started_at_perf_ns is not set in the lifecycle")
@@ -334,17 +345,17 @@ class RequestRateStrategy(AIPerfLoggerMixin):
     async def handle_credit_return(
         self, credit: Credit, *, error: str | None = None
     ) -> None:
-        """Queue the next turn of this conversation for the main loop.
+        """Schedule the next turn according to the continuation dispatch policy.
 
         ``error`` is accepted for protocol parity (the callback handler passes
         the worker error string for context-overflow early termination in
         AgenticReplayStrategy); RequestRateStrategy ignores it.
 
         Called by CreditCallbackHandler when a worker completes a turn.
-        If not the final turn, queues the next turn for the main rate loop
-        to issue at the next available interval.
+        With the default policy, queues non-final turns for the main rate loop.
+        Direct mode schedules them through the issuer without a rate slot.
 
-        The delay_ms from turn metadata (if present) is honored before queuing,
+        The delay_ms from turn metadata (if present) is honored before dispatch,
         simulating user "think time" between turns in a conversation.
 
         DAG sub-agent children (turns carrying ``parent_correlation_id``) are
@@ -361,12 +372,22 @@ class RequestRateStrategy(AIPerfLoggerMixin):
 
         if credit.agent_depth > 0:
             if meta.delay_ms is not None:
+                if self._branch_orchestrator is not None:
+                    self._branch_orchestrator.park_child_turn(credit.x_correlation_id)
                 self._scheduler.schedule_later(
                     meta.delay_ms / MILLIS_PER_SECOND,
-                    self._issue_child_continuation_or_release(turn, credit),
+                    self._issue_parked_child_continuation(turn, credit),
                 )
             else:
                 await self._issue_child_continuation_or_release(turn, credit)
+            return
+
+        if self._config.continuation_dispatch == "direct":
+            # Prefill backpressure must not block the credit-return handler.
+            self._scheduler.schedule_later(
+                (meta.delay_ms or 0) / MILLIS_PER_SECOND,
+                self._credit_issuer.issue_credit(turn),
+            )
             return
 
         # Honor think-time delay from dataset metadata before queuing
@@ -377,6 +398,24 @@ class RequestRateStrategy(AIPerfLoggerMixin):
             )
         else:
             self._continuation_turns.put_nowait(turn)
+
+    async def _issue_parked_child_continuation(
+        self, turn: TurnToSend, child_returning_credit: Credit
+    ) -> None:
+        """Timer body for a delayed child continuation parked with the orchestrator.
+
+        If ``PhaseRunner`` cancelled this timer at the sending cutoff, the
+        orchestrator has already stopped the child, so nothing is dispatched.
+        """
+        if (
+            self._branch_orchestrator is None
+            or self._branch_orchestrator.try_claim_parked_child_turn(
+                child_returning_credit.x_correlation_id
+            )
+        ):
+            await self._issue_child_continuation_or_release(
+                turn, child_returning_credit
+            )
 
     async def _issue_child_continuation_or_release(
         self, turn: TurnToSend, child_returning_credit: Credit
@@ -401,11 +440,14 @@ class RequestRateStrategy(AIPerfLoggerMixin):
         credit NOT on wire" with "credit issued, was the final one". Calling
         ``on_child_stopped`` in the latter case prematurely drains a child
         whose return is still in flight, leading to a deadlock when that
-        return arrives at an empty join. ``dispatch_child_turn`` returns
-        True iff the credit was actually sent on the wire.
+        return arrives at an empty join. ``dispatch_child_turn`` gives the
+        caller an explicit issued/deferred/rejected disposition.
         """
+        result = ChildDispatchResult.normalize(
+            await self._credit_issuer.dispatch_child_turn(turn)
+        )
         if (
-            not await self._credit_issuer.dispatch_child_turn(turn)
+            result is ChildDispatchResult.REJECTED
             and self._branch_orchestrator is not None
         ):
             try:

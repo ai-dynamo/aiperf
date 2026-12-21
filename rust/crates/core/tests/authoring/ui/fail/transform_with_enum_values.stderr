@@ -1,0 +1,5 @@
+error: canonical option `export_level` declares both `transform` and `enum_values`; the enum parser already owns both surfaces' decoding
+  --> tests/authoring/ui/fail/transform_with_enum_values.rs:22:21
+   |
+22 |         transform = transform_trim,
+   |                     ^^^^^^^^^^^^^^

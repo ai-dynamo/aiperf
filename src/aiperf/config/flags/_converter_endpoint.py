@@ -12,6 +12,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
+import orjson
+
 from aiperf.common.path_safety import safe_read_template_path
 from aiperf.config.flags._section_fields import ENDPOINT_FIELDS
 
@@ -59,6 +61,7 @@ _ENDPOINT_FIELD_MAP: dict[str, str] = {
     "url_selection_strategy": "url_strategy",
     "endpoint_type": "type",
     "streaming": "streaming",
+    "allow_empty_content": "allow_empty_content",
     "custom_endpoint": "path",
     "api_key": "api_key",
     "timeout_seconds": "timeout",
@@ -101,10 +104,13 @@ def _maybe_build_reset_kv_cache(cli: CLIConfig) -> dict[str, Any] | None:
 
 
 def _maybe_build_server_profiler(cli: CLIConfig) -> dict[str, Any] | None:
+    """Build an enabled profiler block from explicit CLI control settings."""
     ep_set = cli.model_fields_set & ENDPOINT_FIELDS
     enabled = cli.server_profiler or any(
         name in ep_set
         for name in (
+            "server_profiler_urls",
+            "server_profiler_start_body",
             "server_profiler_timeout_seconds",
             "server_profiler_start_path",
             "server_profiler_stop_path",
@@ -113,6 +119,17 @@ def _maybe_build_server_profiler(cli: CLIConfig) -> dict[str, Any] | None:
     if not enabled:
         return None
     out: dict[str, Any] = {}
+    if cli.server_profiler_urls is not None:
+        out["urls"] = [_url(url) for url in cli.server_profiler_urls]
+    if cli.server_profiler_start_body is not None:
+        try:
+            out["start_body"] = orjson.loads(cli.server_profiler_start_body)
+        except orjson.JSONDecodeError as exc:
+            raise ValueError(
+                "--server-profiler-start-body must be a JSON object"
+            ) from exc
+        if not isinstance(out["start_body"], dict):
+            raise ValueError("--server-profiler-start-body must be a JSON object")
     if cli.server_profiler_timeout_seconds is not None:
         out["timeout_seconds"] = cli.server_profiler_timeout_seconds
     if cli.server_profiler_start_path is not None:
@@ -120,6 +137,29 @@ def _maybe_build_server_profiler(cli: CLIConfig) -> dict[str, Any] | None:
     if cli.server_profiler_stop_path is not None:
         out["stop_path"] = cli.server_profiler_stop_path
     return out
+
+
+_SAGEMAKER_FIELD_MAP = {
+    "sagemaker_endpoint_name": "endpoint_name",
+    "sagemaker_target_model": "target_model",
+    "sagemaker_inference_component_name": "inference_component_name",
+    "sagemaker_target_variant": "target_variant",
+}
+
+
+def _maybe_build_sagemaker(cli: CLIConfig) -> dict[str, Any] | None:
+    """Collect the flat ``--sagemaker-*`` flags into the nested config section.
+
+    The flags stay flat on the CLI (``--sagemaker-endpoint-name``) while the
+    config model groups them, the same split ``reset_kv_cache`` uses.
+    """
+    ep_set = cli.model_fields_set & ENDPOINT_FIELDS
+    out = {
+        key: getattr(cli, field)
+        for field, key in _SAGEMAKER_FIELD_MAP.items()
+        if field in ep_set
+    }
+    return out or None
 
 
 def build_endpoint(cli: CLIConfig) -> dict[str, Any]:
@@ -131,7 +171,20 @@ def build_endpoint(cli: CLIConfig) -> dict[str, Any]:
     ``headers`` / ``extra`` live as top-level fields on CLIConfig and
     flow through to the endpoint dict.
     """
-    endpoint: dict[str, Any] = {"urls": [_url(u) for u in cli.urls]}
+    # --url defaults to http://localhost:8000 (min_length=1, validate_default=True),
+    # so passing it through unconditionally means EndpointConfig never sees an
+    # empty `urls` and the SageMaker before-validator never derives the runtime
+    # host: the documented one-flag quick start would sign for SageMaker and send
+    # to localhost. Omitted only when SageMaker is there to supply it, since
+    # EndpointConfig.urls is otherwise required.
+    derives_own_url = (
+        "urls" not in cli.model_fields_set
+        and "sagemaker_endpoint_name" in cli.model_fields_set
+        and bool(cli.sagemaker_endpoint_name)
+    )
+    endpoint: dict[str, Any] = (
+        {} if derives_own_url else {"urls": [_url(u) for u in cli.urls]}
+    )
     ep_set = cli.model_fields_set & ENDPOINT_FIELDS
     for field, key in _ENDPOINT_FIELD_MAP.items():
         if field in ep_set:
@@ -152,6 +205,9 @@ def build_endpoint(cli: CLIConfig) -> dict[str, Any]:
     profiler = _maybe_build_server_profiler(cli)
     if profiler is not None:
         endpoint["server_profiler"] = profiler
+    sagemaker = _maybe_build_sagemaker(cli)
+    if sagemaker is not None:
+        endpoint["sagemaker"] = sagemaker
 
     return endpoint
 

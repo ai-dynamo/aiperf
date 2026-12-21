@@ -1,0 +1,29 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+graph:
+  state:
+    a_out: {type: text}
+    b_out: {type: text}
+    c_out: {type: text}
+  nodes:
+    a:
+      node_type: llm
+      prompt: ["a"]
+      output: a_out
+    b:
+      node_type: llm
+      prompt: ["b"]
+      inputs: [{channel: c_out, count: 1}]
+      output: b_out
+    c:
+      node_type: llm
+      prompt: ["c"]
+      output: c_out
+  edges:
+    - {source: START, target: a}
+    - {source: START, target: b}
+    - {source: a, target: c, delay_after_predecessor_start_us: 5}
+    - {source: b, target: c}
+    - {source: c, target: END}
+traces:
+  - id: t-barrier-cycle

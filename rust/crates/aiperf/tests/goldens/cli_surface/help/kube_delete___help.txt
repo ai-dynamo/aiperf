@@ -1,0 +1,18 @@
+$ aiperf kube delete --help
+exit: Some(0)
+--- stdout
+Usage: aiperf kube delete [OPTIONS] [JOB_ID]
+
+Arguments:
+  [JOB_ID]  Benchmark job ID (alternative to --job-id)
+
+Options:
+      --job-id <JOB_ID>              Benchmark job ID (defaults to the last Kubernetes benchmark)
+      --kind <KIND>                  Resource kind: job, sweep or direct
+  -n, --namespace <NAMESPACE>        Kubernetes namespace of the job
+  -f, --force[=<FORCE>]              Delete without the confirmation prompt
+      --no-force[=<NO_FORCE>]        Ask for confirmation before deleting
+      --kubeconfig <KUBECONFIG>      Path to the kubeconfig file
+      --kube-context <KUBE_CONTEXT>  Kubeconfig context to use
+  -h, --help                         Print help
+--- stderr

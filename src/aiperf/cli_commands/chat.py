@@ -41,6 +41,7 @@ from aiperf.common.environment import Environment
 from aiperf.common.exceptions import SSEResponseError
 from aiperf.common.models.record_models import ParsedResponse
 from aiperf.config.loader.parsing import normalize_http_url
+from aiperf.transports.aiohttp_client import create_tcp_connector
 from aiperf.transports.sse_utils import AsyncSSEStreamReader
 
 app = App(name="chat")
@@ -189,9 +190,7 @@ async def _run_turn(
     print(format_stats(compute_record_metrics(record), reasoning_tokens))
     # Fall back to the reasoning text only when the reply had no visible content,
     # so a reasoning-only turn isn't recorded as an empty assistant message.
-    # Intentionally content-only when content exists: unlike profile's per-chunk
-    # build_assistant_turn (which concatenates reasoning + content), we don't
-    # resend reasoning, matching how chat APIs replay assistant turns.
+    # Same answer-else-reasoning rule as BaseEndpoint.build_assistant_turn.
     return "".join(output_parts) or "".join(reasoning_parts)
 
 
@@ -264,7 +263,11 @@ async def _chat_loop(
         [{"role": "system", "content": system_prompt}] if system_prompt else []
     )
 
-    async with aiohttp.ClientSession(timeout=_REQUEST_TIMEOUT) as session:
+    # The connector profiling uses: it does not reuse a pooled connection the
+    # server closed while the chat sat idle.
+    async with aiohttp.ClientSession(
+        timeout=_REQUEST_TIMEOUT, connector=create_tcp_connector()
+    ) as session:
         if quick is not None:
             await _run_turn(
                 session,

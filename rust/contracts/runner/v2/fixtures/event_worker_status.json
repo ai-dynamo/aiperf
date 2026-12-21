@@ -1,0 +1,32 @@
+{
+  "protocol_version": 2,
+  "event": "worker_status",
+  "sequence": 6,
+  "benchmark_id": "bm-fixture-1",
+  "revision": 4,
+  "observed_at_ns": 1700000010000000000,
+  "workers": [
+    {
+      "worker_id": "worker_0",
+      "status": "healthy",
+      "tasks_total": 60,
+      "tasks_completed": 49,
+      "tasks_failed": 1,
+      "cpu_percent": 42.5,
+      "rss_bytes": 104857600,
+      "read_chars": 4096,
+      "write_chars": 8192
+    },
+    {
+      "worker_id": "worker_1",
+      "status": "stale",
+      "tasks_total": 60,
+      "tasks_completed": 49,
+      "tasks_failed": 1,
+      "cpu_percent": null,
+      "rss_bytes": null,
+      "read_chars": null,
+      "write_chars": null
+    }
+  ]
+}

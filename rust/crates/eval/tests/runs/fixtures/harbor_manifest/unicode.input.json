@@ -1,0 +1,1 @@
+[{"source": "/café//🚀", "destination": "artifacts/old", "type": "file", "status": "ok", "exclude": ["a\\b", "quote\"", "\t\n\b\f\r"]}]

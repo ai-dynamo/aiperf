@@ -6,12 +6,13 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from collections.abc import Awaitable, Callable
 from typing import Protocol, runtime_checkable
-from urllib.parse import parse_qs, urlencode, urlparse, urlunparse
+from urllib.parse import parse_qsl, urlencode, urlparse, urlunparse
 
 from aiperf.auth.base_signer import SignedRequest
 from aiperf.common.environment import Environment
 from aiperf.common.mixins import AIPerfLifecycleMixin
 from aiperf.common.models import (
+    AwsEventStreamMessage,
     RequestInfo,
     RequestRecord,
     SSEMessage,
@@ -23,20 +24,29 @@ from aiperf.plugin import plugins
 from aiperf.plugin.enums import PluginType
 from aiperf.plugin.schema.schemas import TransportMetadata
 
-FirstTokenCallback = Callable[[int, SSEMessage], Awaitable[bool]]
+FirstTokenCallback = Callable[
+    [int, SSEMessage | AwsEventStreamMessage], Awaitable[bool]
+]
 """
-Type alias for a callback that is called with the ttft_ns and the first SSE message:
+Callback invoked for each streamed message until it returns True.
+
+The message type depends on the response framing the transport decoded: an
+``SSEMessage`` for ``text/event-stream``, an ``AwsEventStreamMessage`` for AWS
+binary eventstream. Callbacks read it through the ``InferenceServerResponse``
+protocol, so they do not branch on which one arrived.
 
 Args:
-    ttft_ns: duration from request start
-    message: the first SSE message
+    ttft_ns: elapsed duration from request start to this message
+    message: the current streamed message
 
 Returns:
-    True if this is meaningful content (stop looking for first token), False otherwise
+    True to stop observing; False to continue receiving subsequent messages.
 
-This callback is used to determine if the first token has been received and can be released.
-It is used to release prefill concurrency.
+The worker uses this to release prefill concurrency once on meaningful content.
+Scenario coverage keeps observing afterward to retain the latest content timestamp.
 """
+
+TransportBoundaryCallback = Callable[[int], None]
 
 
 def _remove_headers_case_insensitive(
@@ -65,8 +75,17 @@ class TransportProtocol(AIPerfLifecycleProtocol, Protocol):
 
     def get_url(self, request_info: RequestInfo) -> str: ...
 
+    @property
+    def stream_chunks_received(self) -> int: ...
+
     async def send_request(
-        self, request_info: RequestInfo, payload: RequestInputT
+        self,
+        request_info: RequestInfo,
+        payload: RequestInputT,
+        *,
+        first_token_callback: FirstTokenCallback | None = None,
+        transport_start_callback: TransportBoundaryCallback | None = None,
+        transport_eof_callback: TransportBoundaryCallback | None = None,
     ) -> RequestRecord: ...
 
 
@@ -116,6 +135,16 @@ class BaseTransport(AIPerfLifecycleMixin, ABC):
             Dictionary of transport-specific HTTP headers
         """
         return {}
+
+    @property
+    def stream_chunks_received(self) -> int:
+        """Running count of streamed response chunks received by this transport.
+
+        Reported in worker health so the progress-stall watchdog can tell a
+        request that is still streaming from one that is stuck. Transports that
+        do not stream report 0, which leaves the watchdog on completions alone.
+        """
+        return 0
 
     def build_headers(self, request_info: RequestInfo) -> dict[str, str]:
         """Compose final headers from universal, endpoint, and transport sources.
@@ -202,17 +231,20 @@ class BaseTransport(AIPerfLifecycleMixin, ABC):
         parsed = urlparse(base_url)
 
         # Parse existing query params from URL
-        existing_params = parse_qs(parsed.query, keep_blank_values=True)
-        # Flatten from lists to single values (take first)
-        params = {k: v[0] if v else "" for k, v in existing_params.items()}
+        params = parse_qsl(parsed.query, keep_blank_values=True)
 
         # Merge endpoint params (these override existing params)
         if request_info.endpoint_params:
-            params.update(request_info.endpoint_params)
+            params = [
+                (key, value)
+                for key, value in params
+                if key not in request_info.endpoint_params
+            ]
+            params.extend(request_info.endpoint_params.items())
 
         # Rebuild URL with merged params
         if params:
-            return urlunparse(parsed._replace(query=urlencode(params)))
+            return urlunparse(parsed._replace(query=urlencode(params, doseq=True)))
 
         return base_url
 
@@ -263,13 +295,17 @@ class BaseTransport(AIPerfLifecycleMixin, ABC):
         payload: RequestInputT,
         *,
         first_token_callback: FirstTokenCallback | None = None,
+        transport_start_callback: TransportBoundaryCallback | None = None,
+        transport_eof_callback: TransportBoundaryCallback | None = None,
     ) -> RequestRecord:
         """Execute request via this transport protocol.
 
         Args:
             request_info: Request context and metadata
             payload: Request payload (format depends on transport)
-            first_token_callback: Optional callback fired on first SSE message with ttft_ns
+            first_token_callback: Optional per-message callback; see FirstTokenCallback
+            transport_start_callback: Optional request-invocation timestamp callback.
+            transport_eof_callback: Optional successful response-body EOF callback.
 
         Returns:
             Record containing responses, timing, and any errors

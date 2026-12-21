@@ -1,0 +1,5 @@
+error: canonical option `endpoint_type` declares `auto = detect("endpoint_urls")` with a standard (non-`manual`) YAML apply; the generated apply would assign the raw `auto` token, so a detect leaf's YAML surface must declare `apply = manual`
+  --> tests/authoring/ui/fail/detect_with_standard_yaml_apply.rs:22:16
+   |
+22 |         auto = detect("endpoint_urls"),
+   |                ^^^^^^

@@ -1,0 +1,5 @@
+error: a `section(...)` declaring `cli_switch_help` must declare `cli_switch`
+  --> tests/authoring/ui/fail/cli_switch_help_without_switch.rs:13:63
+   |
+13 |     section(key = "alpha", union = bool_or, cli_switch_help = "Enable the alpha section");
+   |                                                               ^^^^^^^^^^^^^^^^^^^^^^^^^^

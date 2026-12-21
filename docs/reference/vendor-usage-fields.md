@@ -19,7 +19,7 @@ The verification work behind this document was performed by inspecting each prov
 | Vendor | Wrapper | Token-count fields | Cache fields | Notable extras |
 |---|---|---|---|---|
 | OpenAI | flat `usage` | `prompt_tokens`, `completion_tokens`, `total_tokens` | `prompt_tokens_details.cached_tokens` (read-only) | nested `*_tokens_details` for audio / reasoning / prediction |
-| vLLM | flat `usage` | OpenAI-shape | `prompt_tokens_details.cached_tokens` (opt-in) | OpenAI-shape; `cached_tokens` emitted only with `--enable-prompt-tokens-details` (default off), else `prompt_tokens_details: null` |
+| vLLM | flat `usage` | OpenAI-shape | Chat: `prompt_tokens_details.cached_tokens` / `created_cache_tokens`; Responses: `input_tokens_details.cached_tokens` / `cache_write_tokens` | Chat prompt details are opt-in (`--enable-prompt-tokens-details`); Responses write count is populated unconditionally |
 | SGLang | flat `usage` | OpenAI-shape | `prompt_tokens_details.cached_tokens` (opt-in) | OpenAI-compatible; `cached_tokens` emitted only with `--enable-cache-report` (default off) |
 | TRT-LLM | flat `usage` | OpenAI-shape | `prompt_tokens_details.cached_tokens` | OpenAI-compatible; `cached_tokens` emitted by default (no flag) |
 | Anthropic | flat `usage` | `input_tokens`, `output_tokens` | `cache_creation_input_tokens`, `cache_read_input_tokens` | `cache_creation` TTL sub-object; `service_tier`; `server_tool_use` |
@@ -52,6 +52,10 @@ The original keys are preserved if a normalized key would collide; the original 
 
 After normalization, each property reads through an ordered synonym list (the `*_KEYS` class attributes). The first present key wins. Properties return `None` when no synonym is present, so `0` is correctly distinguished from "missing".
 
+For cache writes, `Usage` checks `prompt_tokens_details` before `input_tokens_details`. Within each details object, the first present field wins: `cache_write_tokens`, then `created_cache_tokens`. The shared normalizer accepts both aliases in either envelope for compatible servers; the vendor sections below describe the fields each vendor currently reports, not a guarantee that every combination appears on its wire protocol.
+
+If neither details object contains a recognized write field, lookup falls back to top-level `cache_creation_input_tokens`, then `cacheWriteInputTokens`. Missing or non-object details are skipped. A present null or invalid nested write stops lookup. Nested counts must be nonnegative integers; booleans, strings and other types remain unknown. An explicit zero remains a reported zero.
+
 ## Per-vendor verification details
 
 ### OpenAI
@@ -81,7 +85,7 @@ All field names match AIPerf's modelled synonyms. `cached_tokens` is read-only o
 
 ### vLLM
 
-**Verified against:** [`vllm` / `vllm/entrypoints/openai/engine/protocol.py`](https://github.com/vllm-project/vllm/blob/main/vllm/entrypoints/openai/engine/protocol.py).
+**Verified against:** [`vllm` / `vllm/entrypoints/serve/engine/protocol.py`](https://github.com/vllm-project/vllm/blob/main/vllm/entrypoints/serve/engine/protocol.py).
 
 ```python
 class UsageInfo(OpenAIBaseModel):
@@ -89,14 +93,35 @@ class UsageInfo(OpenAIBaseModel):
     total_tokens: int = 0
     completion_tokens: int | None = 0
     prompt_tokens_details: PromptTokenUsageInfo | None = None
+    completion_tokens_details: CompletionTokenUsageInfo | None = None
 
 class PromptTokenUsageInfo(OpenAIBaseModel):
     cached_tokens: int | None = None
+    created_cache_tokens: int | None = None
+    multimodal_tokens: dict[str, int] | None = None
+
+class CompletionTokenUsageInfo(OpenAIBaseModel):
+    reasoning_tokens: int = 0
 ```
 
-vLLM is OpenAI-compatible. Its `prompt_tokens_details` is narrower than OpenAI's (only `cached_tokens`, no `audio_tokens`). vLLM may emit `prompt_tokens_details: null` and `completion_tokens_details: null` explicitly; AIPerf's nested-field walk handles that case (the `isinstance(details, dict)` guard returns False, and the property returns None).
+vLLM is OpenAI-compatible, but its `*_tokens_details` sub-objects are neither a strict subset nor a superset of OpenAI's:
 
-**Enablement (opt-in):** vLLM populates `cached_tokens` only when the server is launched with `--enable-prompt-tokens-details` (default off, per [vllm-project/vllm#10174](https://github.com/vllm-project/vllm/pull/10174) — "guarded by a flag ... OFF by default"). Without the flag, `prompt_tokens_details` is `null` and AIPerf's cache-read metrics are all-None even when prefix caching is active. The flag is independent of `--enable-prefix-caching` (the cache must still be on for `cached_tokens` to be non-zero).
+- `prompt_tokens_details` has no `audio_tokens`, but adds `created_cache_tokens` (cache *writes*, which OpenAI does not surface at all) and `multimodal_tokens` — a per-modality breakdown (`image`, `audio`, `video`) of placeholder tokens already counted in `prompt_tokens`, `None` when the request has no multimodal input.
+- `completion_tokens_details` carries only `reasoning_tokens`, with none of OpenAI's `audio_tokens` / `accepted_prediction_tokens` / `rejected_prediction_tokens`.
+
+AIPerf models `cached_tokens`, `reasoning_tokens`, and `created_cache_tokens`. The latter populates `usage_prompt_cache_write_tokens` and its total metric. `multimodal_tokens` is preserved on the raw usage dict but is not mapped to per-modality metrics.
+
+For Responses, vLLM also declares `input_tokens_details.cache_write_tokens` as a required integer ([protocol at `48ab853fa1`](https://github.com/vllm-project/vllm/blob/48ab853fa1/vllm/entrypoints/openai/responses/protocol.py#L88)). The [serving implementation](https://github.com/vllm-project/vllm/blob/48ab853fa1/vllm/entrypoints/openai/responses/serving.py#L865) populates it unconditionally from `num_cache_creation_tokens`, defaulting to zero when that context attribute is absent. The [Responses context](https://github.com/vllm-project/vllm/blob/42dfe1d2f5c77d81d1d85f36690f6712cb4bc22a/vllm/entrypoints/openai/responses/context.py#L217-L236) also initializes the count to zero and keeps it when the engine supplies no measurement. AIPerf counts a returned zero in both per-request and total metrics. The wire value alone cannot tell you whether the engine measured zero writes or did not track them.
+
+vLLM may emit `prompt_tokens_details: null` and `completion_tokens_details: null` explicitly; AIPerf's nested-field walk handles that case (the `isinstance(details, dict)` guard returns False, and the property returns None).
+
+**Chat enablement (opt-in):** vLLM populates `cached_tokens` only when the server is launched with `--enable-prompt-tokens-details` (default off, per [vllm-project/vllm#10174](https://github.com/vllm-project/vllm/pull/10174) — "guarded by a flag ... OFF by default"). Without the flag, `prompt_tokens_details` is `null` and AIPerf's cache-read metrics are all-None even when prefix caching is active. The flag is independent of `--enable-prefix-caching` (the cache must still be on for `cached_tokens` to be non-zero).
+
+### Moonshot (Kimi)
+
+The [context-caching documentation](https://platform.kimi.com/docs/guide/context-caching) reports cache writes under `usage.prompt_tokens_details.cache_write_tokens` for Chat Completions and `usage.input_tokens_details.cache_write_tokens` for Responses. Both map to `Usage.prompt_cache_write_tokens` and the existing per-record and total cache-write metrics, including streaming final usage. Their `prompt_tokens` / `input_tokens` already include cache reads and writes; AIPerf does not add the write count to those totals.
+
+Messages uses the existing Anthropic-shaped `cache_creation_input_tokens` and disjoint input accounting. No write count is inferred from input minus cache reads. Missing/null writes remain unknown rather than becoming zero.
 
 ### SGLang
 

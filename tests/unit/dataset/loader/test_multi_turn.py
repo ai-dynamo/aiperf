@@ -584,6 +584,35 @@ class TestMultiTurnDatasetLoaderConvertToConversations:
         assert conversations[0].turns[0].max_tokens == 50
         assert conversations[0].turns[1].max_tokens == 500
 
+    def test_convert_with_audio_duration_seconds(self, default_cfg):
+        """Test converting multi-turn data with audio_duration_seconds sets Turn.audio_duration_seconds."""
+        data = {
+            "session_1": [
+                MultiTurn(
+                    session_id="session_1",
+                    turns=[
+                        SingleTurn(
+                            audio="https://example.com/first.wav",
+                            audio_duration_seconds=10.0,
+                        ),
+                        SingleTurn(
+                            audio="https://example.com/second.wav",
+                            audio_duration_seconds=25.0,
+                        ),
+                    ],
+                )
+            ]
+        }
+
+        loader = MultiTurnDatasetLoader(
+            filename="dummy.jsonl", run=make_run_from_cli(default_cfg)
+        )
+        conversations = loader.convert_to_conversations(data)
+
+        assert len(conversations) == 1
+        assert conversations[0].turns[0].audio_duration_seconds == 10.0
+        assert conversations[0].turns[1].audio_duration_seconds == 25.0
+
     def test_convert_mixed_output_length(self, default_cfg):
         """Test converting data where some turns have output_length and others do not."""
         data = {
@@ -630,6 +659,55 @@ class TestMultiTurnDatasetLoaderConvertToConversations:
         assert len(conversations[1].turns) == 1
         assert conversations[0].turns[0].texts[0].contents == ["First"]
         assert conversations[1].turns[0].texts[0].contents == ["Second"]
+
+    def test_convert_passes_through_raw_messages(self, default_cfg):
+        raw_msgs = [
+            {"role": "user", "content": "Hello"},
+            {"role": "assistant", "content": "Hi"},
+        ]
+        data = {
+            "session_1": [
+                MultiTurn(
+                    session_id="session_1",
+                    turns=[SingleTurn(raw_messages=raw_msgs)],
+                )
+            ]
+        }
+
+        loader = MultiTurnDatasetLoader(
+            filename="dummy.jsonl", run=make_run_from_cli(default_cfg)
+        )
+        conversations = loader.convert_to_conversations(data)
+
+        assert len(conversations) == 1
+        turn = conversations[0].turns[0]
+        assert turn.raw_messages == raw_msgs
+        assert turn.raw_tools is None
+
+    def test_convert_passes_through_raw_messages_and_raw_tools(self, default_cfg):
+        raw_msgs = [{"role": "user", "content": "Use a tool"}]
+        raw_tools = [
+            {"type": "function", "function": {"name": "get_weather", "parameters": {}}}
+        ]
+        data = {
+            "session_1": [
+                MultiTurn(
+                    session_id="session_1",
+                    turns=[
+                        SingleTurn(raw_messages=raw_msgs, raw_tools=raw_tools),
+                    ],
+                )
+            ]
+        }
+
+        loader = MultiTurnDatasetLoader(
+            filename="dummy.jsonl", run=make_run_from_cli(default_cfg)
+        )
+        conversations = loader.convert_to_conversations(data)
+
+        turn = conversations[0].turns[0]
+        assert turn.raw_messages == raw_msgs
+        assert turn.raw_tools == raw_tools
 
 
 class TestMultiTurnDatasetLoaderSystemPromptHoist:

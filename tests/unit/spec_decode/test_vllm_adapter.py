@@ -7,7 +7,8 @@ Covers the engine-neutral ``SpecDecodeAcceptanceRecord`` filled from vLLM's
 root ``metrics.speculative_decoding`` payload across the shapes the ticket calls
 out: present, absent, zero-step, and fully-rejected, in both streaming and
 non-streaming layouts, plus the detailed per-step arrays and malformed
-degradation.
+degradation. The adapter adapts a zero-step payload faithfully; it is
+``InferenceResultParser``, not the adapter, that drops the resulting record.
 
 The sample payloads mirror the wire format from vLLM PR
 https://github.com/vllm-project/vllm/pull/48915: ``acceptance_histogram`` is a
@@ -15,7 +16,7 @@ dense ``list[int]`` (index j -> step count, length num_spec_tokens + 1).
 """
 
 from collections.abc import Callable
-from typing import Any
+from typing import Any, ClassVar
 
 import pytest
 from pydantic import ValidationError
@@ -52,6 +53,18 @@ DETAILED_PAYLOAD: dict[str, Any] = {
     "num_spec_tokens": 3,
     "per_step_accepted": [0, 1, 3, 0],
     "per_step_drafted": [3, 3, 3, 3],
+}
+
+
+# What vLLM sends for a request that never ran a verify step, e.g. max_tokens: 1.
+ZERO_STEP_PAYLOAD: dict[str, Any] = {
+    "mean_acceptance_length": 1.0,
+    "draft_acceptance_rate": 0.0,
+    "acceptance_histogram": [0, 0, 0, 0],
+    "num_spec_steps": 0,
+    "num_accepted_draft_tokens": 0,
+    "num_draft_tokens": 0,
+    "num_spec_tokens": 3,
 }
 
 
@@ -153,17 +166,12 @@ class TestVLLMSpecDecodeAdapter:
         assert VLLMSpecDecodeAdapter.adapt(responses) is None
 
     def test_adapt_zero_step_payload_fills_record(self) -> None:
-        """No verify steps: empty histogram, mean 1.0, rate 0.0 (server-computed)."""
-        payload = {
-            "mean_acceptance_length": 1.0,
-            "draft_acceptance_rate": 0.0,
-            "acceptance_histogram": [0, 0, 0, 0],
-            "num_spec_steps": 0,
-            "num_accepted_draft_tokens": 0,
-            "num_draft_tokens": 0,
-            "num_spec_tokens": 3,
-        }
-        record = VLLMSpecDecodeAdapter.adapt(_non_streaming(payload))
+        """No verify steps: empty histogram, mean 1.0, rate 0.0 (server-computed).
+
+        Adapter-level only: ``InferenceResultParser`` drops a zero-step record,
+        so it never reaches the metrics.
+        """
+        record = VLLMSpecDecodeAdapter.adapt(_non_streaming(ZERO_STEP_PAYLOAD))
 
         assert record is not None
         assert record.mean_acceptance_length == 1.0
@@ -252,7 +260,11 @@ class TestVLLMSpecDecodeAdapter:
             # Signature keys present (so can_adapt matches) but the rest of the
             # required body is missing.
             param(
-                {"acceptance_histogram": [0, 1], "num_spec_steps": 1},
+                {
+                    "acceptance_histogram": [0, 1],
+                    "num_spec_steps": 1,
+                    "mean_acceptance_length": 2.0,
+                },
                 id="signature_only_missing_rest",
             ),
             param(
@@ -310,6 +322,14 @@ class TestVLLMSpecDecodeAdapter:
                     "num_accepted_draft_tokens": 4,
                 },
                 id="histogram_longer_than_num_spec_tokens",
+            ),
+            param(
+                {**SUMMARY_PAYLOAD, "mean_acceptance_length": None},
+                id="null_mean_acceptance_length",
+            ),
+            param(
+                {**SUMMARY_PAYLOAD, "num_spec_steps": None},
+                id="null_num_spec_steps",
             ),
             param(
                 {**SUMMARY_PAYLOAD, "acceptance_histogram": [39, 1, 3]},
@@ -413,6 +433,10 @@ class TestRecordConstraints:
                 },
                 id="accepted_exceeds_drafted",
             ),
+            param(
+                {"acceptance_histogram": {}, "num_spec_steps": 0},  # 1 draft, 0 steps
+                id="drafts_without_steps",
+            ),
         ],
     )  # fmt: skip
     def test_record_rejects_inconsistent_aggregates(
@@ -420,6 +444,46 @@ class TestRecordConstraints:
     ) -> None:
         with pytest.raises(ValidationError):
             SpecDecodeAcceptanceRecord(**{**self._valid_kwargs(), **kwargs})
+
+    @pytest.mark.parametrize(
+        "missing",
+        [
+            param(("mean_acceptance_length",), id="no_length"),
+            param(("acceptance_histogram",), id="no_histogram"),
+            param(("num_spec_steps",), id="no_steps"),
+            param(("mean_acceptance_length", "acceptance_histogram"), id="steps_only"),
+            param(("mean_acceptance_length", "num_spec_steps"), id="histogram_only"),
+            param(("acceptance_histogram", "num_spec_steps"), id="length_only"),
+        ],
+    )  # fmt: skip
+    def test_record_rejects_partial_step_fields(self, missing: tuple[str, ...]) -> None:
+        kwargs = self._valid_kwargs() | dict.fromkeys(missing)
+        named = ", ".join(name for name in self._AGGREGATE_ONLY if name in missing)
+        with pytest.raises(
+            ValidationError, match=f"must be all set or all None; missing: {named}"
+        ):
+            SpecDecodeAcceptanceRecord(**kwargs)
+
+    _AGGREGATE_ONLY: ClassVar[dict[str, None]] = dict.fromkeys(
+        ("num_spec_steps", "mean_acceptance_length", "acceptance_histogram")
+    )
+
+    def test_record_accepts_aggregate_only(self) -> None:
+        record = SpecDecodeAcceptanceRecord(
+            **{**self._valid_kwargs(), **self._AGGREGATE_ONLY}
+        )
+        assert record.num_spec_steps is None
+
+    @pytest.mark.parametrize("dropped", ["per_step_accepted", "per_step_drafted"])
+    def test_record_rejects_per_step_array_without_steps(self, dropped: str) -> None:
+        """Each array is rejected on its own, so one is dropped per case."""
+        kwargs = {
+            **self._valid_detailed_kwargs(),
+            **self._AGGREGATE_ONLY,
+            dropped: None,
+        }
+        with pytest.raises(ValidationError, match="require num_spec_steps"):
+            SpecDecodeAcceptanceRecord(**kwargs)
 
     def _valid_detailed_kwargs(self) -> dict[str, Any]:
         # 4 steps; accepted [0,1,3,0] -> histogram {0:2,1:1,3:1}, 4 accepted;

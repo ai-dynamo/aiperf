@@ -3,11 +3,16 @@
 
 import asyncio
 import os
+from collections import Counter
+from collections.abc import Callable
 from multiprocessing import Process
+from types import SimpleNamespace
+from typing import Any
 from unittest.mock import MagicMock
 
 import pytest
 
+from aiperf.common.environment import Environment
 from aiperf.common.exceptions import AIPerfError
 from aiperf.controller.multiprocess_service_manager import (
     MultiProcessRunInfo,
@@ -333,6 +338,39 @@ class TestMultiProcessServiceManager:
             )
 
     @pytest.mark.asyncio
+    async def test_reaped_worker_registration_does_not_count_for_live_worker(
+        self,
+        service_manager: MultiProcessServiceManager,
+        mock_alive_process: MagicMock,
+        mock_dead_process: MagicMock,
+    ) -> None:
+        from aiperf.common.enums import ServiceRegistrationStatus
+        from aiperf.common.models.service_models import ServiceRunInfo
+
+        service_manager.multi_process_info = [
+            MultiProcessRunInfo.model_construct(
+                process=mock_dead_process,
+                service_type=ServiceType.WORKER,
+                service_id="dead_worker",
+            ),
+            MultiProcessRunInfo.model_construct(
+                process=mock_alive_process,
+                service_type=ServiceType.WORKER,
+                service_id="live_worker",
+            ),
+        ]
+        service_manager.service_id_map["dead_worker"] = ServiceRunInfo(
+            service_type=ServiceType.WORKER,
+            registration_status=ServiceRegistrationStatus.REGISTERED,
+            service_id="dead_worker",
+        )
+
+        with pytest.raises(AIPerfError, match="failed to register within timeout"):
+            await service_manager.wait_for_all_services_registration(
+                stop_event=asyncio.Event(), timeout_seconds=1.0
+            )
+
+    @pytest.mark.asyncio
     async def test_stop_event_cancels_registration_wait(
         self, service_manager: MultiProcessServiceManager, mock_alive_process: MagicMock
     ):
@@ -359,6 +397,179 @@ class TestMultiProcessServiceManager:
         await service_manager.wait_for_all_services_registration(
             stop_event=stop_event, timeout_seconds=5.0
         )
+
+
+class TestWorkersDyingBeforeRegistration:
+    """Workers are not in ``required_services`` in multi-process mode -- they
+    are spawned later through ``SPAWN_WORKERS`` -- so the registration wait
+    drops a dead one like an optional service and carries on.
+
+    Whether the run can continue is the SystemController's decision: its
+    start-up watcher sees a reaped worker as dead (spawned IDs and liveness
+    persist past reaping) and aborts start-up once none can start. The manager
+    making the same call separately, with its own timing and message, was
+    redundant.
+    """
+
+    @pytest.fixture
+    def service_manager(self, benchmark_run) -> MultiProcessServiceManager:
+        return MultiProcessServiceManager(
+            required_services={
+                ServiceType.DATASET_MANAGER: 1,
+                ServiceType.TIMING_MANAGER: 1,
+            },
+            run=benchmark_run,
+        )
+
+    @staticmethod
+    def _process(*, alive: bool, exitcode: int | None = None) -> MagicMock:
+        process = MagicMock(spec=Process)
+        process.is_alive.return_value = alive
+        process.exitcode = exitcode
+        return process
+
+    @staticmethod
+    def _info(service_type, service_id: str, process) -> MultiProcessRunInfo:
+        return MultiProcessRunInfo.model_construct(
+            process=process, service_type=service_type, service_id=service_id
+        )
+
+    @staticmethod
+    def _mark_registered(manager, *infos) -> None:
+        from aiperf.common.enums import ServiceRegistrationStatus
+
+        for info in infos:
+            registered = MagicMock()
+            registered.service_type = info.service_type
+            registered.registration_status = ServiceRegistrationStatus.REGISTERED
+            manager.service_id_map[info.service_id] = registered
+
+    def _core(self, manager) -> tuple[MultiProcessRunInfo, MultiProcessRunInfo]:
+        dataset = self._info(
+            ServiceType.DATASET_MANAGER, "dataset", self._process(alive=True)
+        )
+        timing = self._info(
+            ServiceType.TIMING_MANAGER, "timing", self._process(alive=True)
+        )
+        self._mark_registered(manager, dataset, timing)
+        return dataset, timing
+
+    @pytest.mark.asyncio
+    async def test_losing_every_worker_leaves_the_decision_to_the_controller(
+        self, service_manager: MultiProcessServiceManager
+    ):
+        dataset, timing = self._core(service_manager)
+        dead_worker = self._info(
+            ServiceType.WORKER, "worker_a", self._process(alive=False, exitcode=1)
+        )
+        service_manager.multi_process_info = [dataset, timing, dead_worker]
+        service_manager._spawned_worker_ids.add("worker_a")
+
+        await service_manager.wait_for_all_services_registration(
+            stop_event=asyncio.Event(), timeout_seconds=2.0
+        )
+
+        assert dead_worker not in service_manager.multi_process_info
+        assert "worker_a" in service_manager.spawned_worker_ids()
+        assert service_manager.get_service_liveness("worker_a") is False
+
+    @pytest.mark.asyncio
+    async def test_a_worker_dying_while_another_lives_is_still_tolerated(
+        self, service_manager: MultiProcessServiceManager
+    ):
+        dataset, timing = self._core(service_manager)
+        dead_worker = self._info(
+            ServiceType.WORKER, "worker_dead", self._process(alive=False, exitcode=1)
+        )
+        live_worker = self._info(
+            ServiceType.WORKER, "worker_live", self._process(alive=True)
+        )
+        self._mark_registered(service_manager, live_worker)
+        service_manager.multi_process_info = [dataset, timing, dead_worker, live_worker]
+
+        await service_manager.wait_for_all_services_registration(
+            stop_event=asyncio.Event(), timeout_seconds=2.0
+        )
+
+        assert dead_worker not in service_manager.multi_process_info
+        assert live_worker in service_manager.multi_process_info
+
+    @pytest.mark.asyncio
+    async def test_losing_every_replica_of_an_optional_service_is_still_tolerated(
+        self, service_manager: MultiProcessServiceManager
+    ):
+        """Only workers are fatal to lose entirely. GPU telemetry or server
+        metrics disappearing must not abort a benchmark that can still run."""
+        dataset, timing = self._core(service_manager)
+        dead_metrics = self._info(
+            ServiceType.SERVER_METRICS_MANAGER,
+            "server_metrics",
+            self._process(alive=False, exitcode=1),
+        )
+        service_manager.multi_process_info = [dataset, timing, dead_metrics]
+
+        await service_manager.wait_for_all_services_registration(
+            stop_event=asyncio.Event(), timeout_seconds=2.0
+        )
+
+
+async def _spawn_workers(manager, monkeypatch, count: int) -> list[MultiProcessRunInfo]:
+    monkeypatch.setattr(
+        "aiperf.controller.multiprocess_service_manager.Process",
+        MagicMock(side_effect=lambda **_: MagicMock(spec=Process)),
+    )
+    await manager.run_service(ServiceType.WORKER, num_replicas=count)
+    return list(manager.multi_process_info)
+
+
+class TestSpawnedWorkerIdentitySurvivesReaping:
+    """The registration-wait reaper drops a dead worker from
+    ``multi_process_info``, but its SERVICE_ERROR can arrive after that. The
+    controller asks ``spawned_worker_ids()`` whether the sender is one of its
+    unregistered workers; if reaping erased that, the error took the generic
+    path, where an unknown sender counts as required, and one flaky worker
+    cancelled a run whose other workers were healthy."""
+
+    @pytest.fixture
+    def service_manager(self, benchmark_run) -> MultiProcessServiceManager:
+        return MultiProcessServiceManager(required_services={}, run=benchmark_run)
+
+    @pytest.mark.asyncio
+    async def test_a_reaped_worker_is_still_a_spawned_worker(
+        self, service_manager: MultiProcessServiceManager, monkeypatch
+    ) -> None:
+        dead, alive = await _spawn_workers(service_manager, monkeypatch, 2)
+        dead.process.is_alive.return_value = False
+        alive.process.is_alive.return_value = True
+
+        service_manager._reap_dead_processes_during_registration(
+            Counter({ServiceType.WORKER: 2})
+        )
+
+        assert dead not in service_manager.multi_process_info
+        assert service_manager.spawned_worker_ids() == {
+            dead.service_id,
+            alive.service_id,
+        }
+
+    @pytest.mark.asyncio
+    async def test_a_reaped_worker_reports_as_dead_not_unknown(
+        self, service_manager: MultiProcessServiceManager, monkeypatch
+    ) -> None:
+        """``None`` means "not spawned here". The controller counts a spawned
+        worker as viable unless it is known dead, so a reaped one answering
+        ``None`` would hold the run open for a worker that no longer exists."""
+        dead, alive = await _spawn_workers(service_manager, monkeypatch, 2)
+        dead.process.is_alive.return_value = False
+        alive.process.is_alive.return_value = True
+
+        service_manager._reap_dead_processes_during_registration(
+            Counter({ServiceType.WORKER: 2})
+        )
+
+        assert service_manager.get_service_liveness(dead.service_id) is False
+        assert service_manager.get_service_liveness(alive.service_id) is True
+        assert service_manager.get_service_liveness("worker_never_spawned") is None
 
 
 class TestWaitForProcess:
@@ -438,6 +649,202 @@ class TestWaitForProcess:
         assert method_names.index("kill") < method_names.index("join")
 
 
+class TestShutdownAllServicesWaitsForExit:
+    """``shutdown_all_services`` gives services time to finish their own cleanup.
+
+    A service's ``stop()`` can legitimately outlive the controller's delivery
+    grace (the records manager waits up to 6s for its telemetry child). Killing
+    it early orphans that child (NVBug 7067978), so stragglers are killed only
+    after ``SERVICE.SHUTDOWN_EXIT_TIMEOUT``.
+    """
+
+    @pytest.fixture
+    def service_manager(self, benchmark_run) -> MultiProcessServiceManager:
+        return MultiProcessServiceManager(
+            required_services={ServiceType.DATASET_MANAGER: 1},
+            run=benchmark_run,
+        )
+
+    @pytest.fixture(autouse=True)
+    def _frozen_clock(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        """Freeze the manager's clock so the join timeout is exactly the deadline."""
+        monkeypatch.setattr(
+            "aiperf.controller.multiprocess_service_manager.time",
+            SimpleNamespace(monotonic=lambda: 1000.0),
+        )
+
+    @staticmethod
+    def _info(process: MagicMock) -> MultiProcessRunInfo:
+        process.pid = 4242
+        return MultiProcessRunInfo.model_construct(
+            process=process,
+            service_type=ServiceType.DATASET_MANAGER,
+            service_id="svc",
+        )
+
+    @pytest.mark.asyncio
+    async def test_shutdown_all_services_service_exiting_within_deadline_is_not_killed(
+        self,
+        service_manager: MultiProcessServiceManager,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        monkeypatch.setattr(Environment.SERVICE, "SHUTDOWN_EXIT_TIMEOUT", 8.0)
+        process = MagicMock(spec=Process)
+        alive = {"value": True}
+        process.is_alive.side_effect = lambda: alive["value"]
+        process.join.side_effect = lambda timeout=None: alive.update(value=False)
+        service_manager.multi_process_info = [self._info(process)]
+
+        await service_manager.shutdown_all_services()
+
+        process.kill.assert_not_called()
+        assert process.join.call_args_list[0].args[0] == 8.0
+
+    @pytest.mark.asyncio
+    async def test_shutdown_all_services_straggler_is_killed_after_deadline(
+        self,
+        service_manager: MultiProcessServiceManager,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        monkeypatch.setattr(Environment.SERVICE, "SHUTDOWN_EXIT_TIMEOUT", 8.0)
+        process = MagicMock(spec=Process)
+        process.is_alive.return_value = True
+        service_manager.multi_process_info = [self._info(process)]
+
+        await service_manager.shutdown_all_services()
+
+        process.kill.assert_called_once()
+        # The straggler is given the full deadline before it is killed, and
+        # only then reaped with the short post-kill join.
+        join_timeouts = [
+            c.args[0] if c.args else c.kwargs["timeout"]
+            for c in process.join.call_args_list
+        ]
+        assert join_timeouts == [8.0, Environment.SERVICE.TASK_CANCEL_TIMEOUT_SHORT]
+        method_names = [c[0] for c in process.method_calls]
+        assert [n for n in method_names if n in ("join", "kill")] == [
+            "join",
+            "kill",
+            "join",
+        ]
+
+    @pytest.mark.asyncio
+    async def test_shutdown_all_services_executor_queue_time_consumes_the_deadline(
+        self,
+        service_manager: MultiProcessServiceManager,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """A join that waits for an executor thread must not get a fresh budget.
+
+        With more services than executor threads, later joins start only after
+        earlier ones finish; the remaining time has to be measured when the
+        join actually starts or the shared deadline compounds per wave.
+        """
+        monkeypatch.setattr(Environment.SERVICE, "SHUTDOWN_EXIT_TIMEOUT", 8.0)
+        clock = SimpleNamespace(now=1000.0)
+        monkeypatch.setattr(
+            "aiperf.controller.multiprocess_service_manager.time",
+            SimpleNamespace(monotonic=lambda: clock.now),
+        )
+
+        async def _queued_to_thread(
+            func: Callable[..., Any], *args: Any, **kwargs: Any
+        ) -> Any:
+            clock.now += 5.0
+            return func(*args, **kwargs)
+
+        monkeypatch.setattr(
+            "aiperf.controller.multiprocess_service_manager.asyncio.to_thread",
+            _queued_to_thread,
+        )
+        process = MagicMock(spec=Process)
+        process.is_alive.return_value = True
+        service_manager.multi_process_info = [self._info(process)]
+
+        await service_manager.shutdown_all_services()
+
+        assert process.join.call_args_list[0].args[0] == 3.0
+
+    @pytest.mark.asyncio
+    async def test_shutdown_all_services_excluded_type_is_neither_joined_nor_killed(
+        self,
+        service_manager: MultiProcessServiceManager,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """The controller keeps the API alive through export by excluding it."""
+        monkeypatch.setattr(Environment.SERVICE, "SHUTDOWN_EXIT_TIMEOUT", 8.0)
+        straggler = MagicMock(spec=Process)
+        straggler.is_alive.return_value = True
+        api = MagicMock(spec=Process)
+        api.is_alive.return_value = True
+        api_info = MultiProcessRunInfo.model_construct(
+            process=api, service_type=ServiceType.API, service_id="api"
+        )
+        service_manager.multi_process_info = [self._info(straggler), api_info]
+
+        await service_manager.shutdown_all_services(exclude=(ServiceType.API,))
+
+        straggler.kill.assert_called_once()
+        api.join.assert_not_called()
+        api.kill.assert_not_called()
+        assert api_info in service_manager.multi_process_info
+
+        await service_manager.shutdown_all_services()
+
+        api.kill.assert_called_once()
+
+    @pytest.mark.asyncio
+    async def test_shutdown_all_services_cancelled_during_join_kills_survivors(
+        self,
+        service_manager: MultiProcessServiceManager,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """A cancel inside the join window must not skip the force-kill phase.
+
+        ``_fail`` cancels the controller's ``stop()`` when its failure-shutdown
+        bound expires; that can land while survivors are still being waited on.
+        """
+        joining = asyncio.Event()
+
+        async def _blocked_to_thread(
+            func: Callable[..., Any], *args: Any, **kwargs: Any
+        ) -> Any:
+            joining.set()
+            await asyncio.Event().wait()
+
+        monkeypatch.setattr(
+            "aiperf.controller.multiprocess_service_manager.asyncio.to_thread",
+            _blocked_to_thread,
+        )
+        survivor = MagicMock(spec=Process)
+        survivor.is_alive.return_value = True
+        exited = MagicMock(spec=Process)
+        exited.is_alive.return_value = False
+        api = MagicMock(spec=Process)
+        api.is_alive.return_value = True
+        api_info = MultiProcessRunInfo.model_construct(
+            process=api, service_type=ServiceType.API, service_id="api"
+        )
+        service_manager.multi_process_info = [
+            self._info(survivor),
+            self._info(exited),
+            api_info,
+        ]
+
+        task = asyncio.create_task(
+            service_manager.shutdown_all_services(exclude=(ServiceType.API,))
+        )
+        await joining.wait()
+        task.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await task
+
+        survivor.kill.assert_called_once()
+        exited.kill.assert_not_called()
+        api.kill.assert_not_called()
+        assert api_info in service_manager.multi_process_info
+
+
 class TestGetServiceLiveness:
     """Local runs hold a real Process handle; the watchdog must consult it.
 
@@ -450,6 +857,8 @@ class TestGetServiceLiveness:
     def manager(self) -> MultiProcessServiceManager:
         mgr = MultiProcessServiceManager.__new__(MultiProcessServiceManager)
         mgr.multi_process_info = []
+        mgr._spawned_worker_ids = set()
+        mgr._reaped_exit_codes = {}
         return mgr
 
     def _add(self, manager, service_id: str, alive: bool | None) -> None:
@@ -478,7 +887,46 @@ class TestGetServiceLiveness:
         self._add(manager, "worker_1", alive=None)
         assert manager.get_service_liveness("worker_1") is False
 
+    def test_live_worker_ids_lists_only_workers_whose_process_is_alive(
+        self, manager
+    ) -> None:
+        self._add(manager, "worker_alive", alive=True)
+        self._add(manager, "worker_dead", alive=False)
+        self._add(manager, "worker_no_handle", alive=None)
+        assert manager.live_worker_ids() == {"worker_alive"}
+
+    def test_get_service_exit_code_reports_the_process_exit_code(self, manager) -> None:
+        self._add(manager, "worker_1", alive=False)
+        manager.multi_process_info[0].process.exitcode = -9
+        assert manager.get_service_exit_code("worker_1") == -9
+        assert manager.get_service_exit_code("worker_2") is None
+
     def test_get_service_liveness_unknown_service_returns_none(self, manager) -> None:
         """Services this manager never spawned have no ground truth to offer."""
         self._add(manager, "worker_1", alive=True)
         assert manager.get_service_liveness("worker_2") is None
+
+
+class TestReapedWorkerExitCodeSurvives:
+    """Reaping removes the process entry. The reaper's own warning reads the
+    exit code first, but a later lookup -- the controller's watcher, and so the
+    final exit panel -- found nothing and reported ``exit code None``."""
+
+    @pytest.fixture
+    def service_manager(self, benchmark_run) -> MultiProcessServiceManager:
+        return MultiProcessServiceManager(required_services={}, run=benchmark_run)
+
+    @pytest.mark.asyncio
+    async def test_a_reaped_worker_keeps_its_exit_code(
+        self, service_manager: MultiProcessServiceManager, monkeypatch
+    ) -> None:
+        (killed,) = await _spawn_workers(service_manager, monkeypatch, 1)
+        killed.process.is_alive.return_value = False
+        killed.process.exitcode = -9
+
+        service_manager._reap_dead_processes_during_registration(
+            Counter({ServiceType.WORKER: 1})
+        )
+
+        assert killed not in service_manager.multi_process_info
+        assert service_manager.get_service_exit_code(killed.service_id) == -9

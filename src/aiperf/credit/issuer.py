@@ -14,6 +14,8 @@ Key responsibilities:
 
 from __future__ import annotations
 
+import asyncio
+from collections.abc import Awaitable, Callable
 from typing import TYPE_CHECKING
 
 from msgspec.structs import replace as _struct_replace
@@ -21,6 +23,7 @@ from msgspec.structs import replace as _struct_replace
 from aiperf.common.aiperf_logger import AIPerfLogger
 from aiperf.common.enums import CacheBustTarget, CreditPhase
 from aiperf.common.phase import phase_runtime_key
+from aiperf.credit.dispatch import ChildDispatchResult, TurnAdmission
 from aiperf.credit.structs import Credit, TurnToSend
 from aiperf.timing.replay_dependencies import ReplayIssueGate
 from aiperf.timing.strategies.cache_bust import (
@@ -32,7 +35,7 @@ from aiperf.timing.url_samplers import URLSelectionStrategyProtocol
 if TYPE_CHECKING:
     from aiperf.credit.sticky_router import CreditRouterProtocol
     from aiperf.timing.branch_orchestrator import PendingBranchJoin
-    from aiperf.timing.concurrency import ConcurrencyManager
+    from aiperf.timing.concurrency import ConcurrencyManager, PhaseRuntimeKey
     from aiperf.timing.conversation_source import SampledSession
     from aiperf.timing.phase.lifecycle import PhaseLifecycle
     from aiperf.timing.phase.progress_tracker import PhaseProgressTracker
@@ -40,6 +43,10 @@ if TYPE_CHECKING:
     from aiperf.timing.replay_dependencies import ReplayBarrierCoordinator
     from aiperf.timing.request_cancellation import RequestCancellationSimulator
     from aiperf.timing.session_tree import SessionTreeRegistry
+
+    _SlotRelease = Callable[[PhaseRuntimeKey], None]
+    _AsyncSlotSpec = tuple[bool, Callable[[], Awaitable[bool]], _SlotRelease]
+    _SyncSlotSpec = tuple[bool, Callable[[], bool], _SlotRelease]
 
 
 _logger = AIPerfLogger(__name__)
@@ -83,6 +90,7 @@ class CreditIssuer:
         session_tree_registry_enabled: bool | None = None,
         replay_barrier: ReplayBarrierCoordinator | None = None,
         cache_bust_target: CacheBustTarget = CacheBustTarget.NONE,
+        finite_replay: bool = False,
     ) -> None:
         """Initialize credit issuer.
 
@@ -128,9 +136,49 @@ class CreditIssuer:
             else None
         )
         self._cache_bust_target = cache_bust_target
+        self._finite_replay = finite_replay
         self._issuing_stopped = False
         self._max_tokens_override: int | None = None
+        self._turn_admission: Callable[[TurnToSend], TurnAdmission | bool] | None = None
+        self._send_pacer: Callable[[TurnToSend], Awaitable[None]] | None = None
+        self._on_paced_turn_unsent: Callable[[TurnToSend], None] | None = None
+        # Paced send task -> its turn, or None once the credit was handed to
+        # the router (from then on the return path owns the turn's slots).
+        self._paced_sends: dict[asyncio.Task[None], TurnToSend | None] = {}
         self.replay_gate = ReplayIssueGate(replay_barrier)
+
+    def set_turn_admission(
+        self, callback: Callable[[TurnToSend], TurnAdmission | bool]
+    ) -> None:
+        """Install a synchronous final admission check for every turn."""
+        self._turn_admission = callback
+
+    def set_send_pacer(
+        self,
+        callback: Callable[[TurnToSend], Awaitable[None]] | None,
+        *,
+        on_unsent: Callable[[TurnToSend], None] | None = None,
+    ) -> None:
+        """Install a hook awaited after admission and before a credit is
+        numbered and sent (the agentic cache-pressure stage paces sends per
+        lane with it). None removes the hook.
+
+        ``on_unsent`` is called for a paced turn that never reaches the router
+        (cancelled, failed, or issuance stopped while it waited), so the pacer
+        can take back what it reserved for the turn and keep the turn.
+
+        A waiting turn keeps the request and prefill slots it acquired at
+        admission, so both limits count turns waiting on the pacer.
+        """
+        self._send_pacer = callback
+        self._on_paced_turn_unsent = on_unsent
+
+    def _turn_admission_result(self, turn: TurnToSend) -> TurnAdmission:
+        """Run the optional final admission check."""
+        callback = self._turn_admission
+        if callback is None:
+            return TurnAdmission.ADMIT
+        return TurnAdmission.normalize(callback(turn))
 
     def set_max_tokens_override(self, max_tokens: int | None) -> None:
         """Override generation length for every subsequently issued credit."""
@@ -168,6 +216,33 @@ class CreditIssuer:
         return (
             self._concurrency_manager.session_slot_available(self._phase_key)
             and self._stop_checker.can_start_new_session()
+        )
+
+    def can_dispatch_child_turn(self) -> bool:
+        """True if a DAG child turn would pass the stop checks right now.
+
+        Side-effect free; ``--num-conversations`` and root sending-complete do
+        not apply to children (see ``StopConditionChecker.can_send_dag_child_turn``).
+        """
+        return not self._issuing_stopped and self._stop_checker.can_send_child_turn()
+
+    def can_dispatch_join(self, parent_agent_depth: int) -> bool:
+        """True if a parent's gated (join) turn would pass the stop checks right now.
+
+        Side-effect free mirror of ``_dispatch_join_turn_ready``'s gate, so the
+        branch orchestrator can tell whether a think-time wait still precedes a
+        turn that will be sent.
+        """
+        return not self._issuing_stopped and self._join_stop_check(parent_agent_depth)()
+
+    def _join_stop_check(self, parent_agent_depth: int) -> Callable[[], bool]:
+        # A nested (agent_depth > 0) join is reactive DAG work that must progress
+        # past the root-sampler-done signal; a top-level join is a normal
+        # continuation. Mirrors _issue_credit_ready's check selection.
+        return (
+            self._stop_checker.can_send_child_turn
+            if parent_agent_depth > 0
+            else self._stop_checker.can_send_any_turn
         )
 
     async def acquire_lane_credit(
@@ -279,20 +354,67 @@ class CreditIssuer:
             For root first turns (turn_index == 0, agent_depth == 0), acquires
             a session slot first. Root continuations and all DAG-child turns
             (``agent_depth > 0``) inherit the root's session slot and skip
-            session-slot acquisition. All turns acquire a prefill slot.
-            Slots are released automatically on failure.
+            session-slot acquisition. Every non-``no_request`` turn acquires a
+            request slot; all turns acquire a prefill slot. Slots are released
+            automatically on failure.
 
         Flow:
             1. Acquire session slot (root first turn only)
-            2. Acquire prefill slot (all turns)
-            3. Open session tree (root first turn only; after both slots succeed)
-            4. Atomic numbering via increment_sent
-            5. Calculate cancellation delay
-            6. Create and send Credit
-            7. If final credit: freeze counts + set event
+            2. Acquire request slot (unless ``no_request``)
+            3. Acquire prefill slot (all turns)
+            4. Open session tree (root first turn only; after all slots succeed)
+            5. Atomic numbering via increment_sent
+            6. Calculate cancellation delay
+            7. Create and send Credit
+            8. If final credit: freeze counts + set event
         """
         gate = getattr(self, "replay_gate", ReplayIssueGate(None))
         return await gate.submit(turn, lambda: self._issue_credit_ready(turn))
+
+    async def _acquire_slots(
+        self, specs: list[_AsyncSlotSpec]
+    ) -> list[_SlotRelease] | None:
+        """Acquire an ordered slot chain (blocking), rolling back on failure.
+
+        Each spec is ``(needs, acquire, release)``: ``needs`` gates whether the
+        slot applies to this turn, ``await acquire()`` returns True on success,
+        ``release(phase)`` frees it. On failure, or cancellation while waiting
+        on a later slot, the slots already held are released in LIFO order
+        before the failure propagates. Returns the held releases on success so
+        the caller can roll them back if a later gate refuses the turn.
+        """
+        held: list[_SlotRelease] = []
+        for needs, acquire, release in specs:
+            if not needs:
+                continue
+            try:
+                acquired = await acquire()
+            except BaseException:
+                self._release_held(held)
+                raise
+            if not acquired:
+                self._release_held(held)
+                return None
+            held.append(release)
+        return held
+
+    def _try_acquire_slots(
+        self, specs: list[_SyncSlotSpec]
+    ) -> list[_SlotRelease] | None:
+        """Non-blocking twin of :meth:`_acquire_slots` over the ``try_*`` acquires."""
+        held: list[_SlotRelease] = []
+        for needs, acquire, release in specs:
+            if not needs:
+                continue
+            if not acquire():
+                self._release_held(held)
+                return None
+            held.append(release)
+        return held
+
+    def _release_held(self, held: list[_SlotRelease]) -> None:
+        for release in reversed(held):
+            release(self._phase_key)
 
     async def _issue_credit_ready(self, turn: TurnToSend) -> bool:
         """Issue a turn whose recorded predecessor frontier is complete."""
@@ -322,37 +444,56 @@ class CreditIssuer:
                 else self._stop_checker.can_send_any_turn
             )
 
-        # Session concurrency: one slot per root conversation, acquired on its
-        # first credit in the phase (turn 0, or a mid-trace resume). DAG
-        # children inherit the root's slot and must not acquire their own —
-        # fanout would otherwise consume the user's configured session budget.
+        # Session: one slot per root conversation, acquired on its first credit in
+        # the phase; DAG children inherit it. Request: one slot per wire request
+        # (roots and children), released when the response returns; a no_request
+        # virtual credit fires nothing on the wire and takes none. Prefill: one
+        # slot per request, released at TTFT.
+        cm = self._concurrency_manager
         needs_session_slot = is_session_start and not is_child
-        if needs_session_slot:
-            acquired = await self._concurrency_manager.acquire_session_slot(
-                self._phase_key, self._stop_checker.can_start_new_session
-            )
-            if not acquired:
-                return False
-
-        # Prefill concurrency: one slot per request, released when TTFT arrives.
-        # Limits concurrent prompt processing which is the GPU-intensive phase.
-        acquired = await self._concurrency_manager.acquire_prefill_slot(
-            self._phase_key, can_proceed_fn
+        held = await self._acquire_slots(
+            [
+                (
+                    needs_session_slot,
+                    lambda: cm.acquire_session_slot(
+                        self._phase_key, self._stop_checker.can_start_new_session
+                    ),
+                    cm.release_session_slot,
+                ),
+                (
+                    not turn.no_request,
+                    lambda: cm.acquire_request_slot(self._phase_key, can_proceed_fn),
+                    cm.release_request_slot,
+                ),
+                (
+                    True,
+                    lambda: cm.acquire_prefill_slot(self._phase_key, can_proceed_fn),
+                    cm.release_prefill_slot,
+                ),
+            ]
         )
-        if not acquired:
-            # CRITICAL: Release session slot if we acquired it to maintain symmetry.
-            # Tree is not registered yet (deferred until both slots succeed), so
-            # phase teardown release_all cannot double-release this slot.
-            if needs_session_slot:
-                self._concurrency_manager.release_session_slot(self._phase_key)
+        if held is None:
             return False
 
-        # Both slots held: register the tree before issuing so drain/teardown
-        # own the slot release. Must not run before prefill succeeds.
+        # DEFER and REJECT both release slots and return False here - this path
+        # gives the caller no way to distinguish "retry me later" from
+        # "terminal refusal". That's safe only because the sole admission
+        # callback wired today (AgenticReplayStrategy._admit_cache_warmup_turn)
+        # records its own retry state (_quota_handoff_turns) before returning
+        # DEFER, and replays it later via _pending_handoff_turns_by_root. A
+        # future admission callback that relies on this method to signal
+        # DEFER for it would have its deferred turns silently dropped with no
+        # requeue and no cleanup - contrast with dispatch_child_turn(), which
+        # does surface ChildDispatchResult.DEFERRED distinctly.
+        if self._turn_admission_result(turn) is not TurnAdmission.ADMIT:
+            self._release_held(held)
+            return False
+
+        # Register the tree before issuing so drain/teardown own the slot release.
+        # Must not run before prefill succeeds.
         if needs_session_slot:
             self._open_session_tree(turn)
 
-        # Slots acquired - proceed with credit issuance
         return await self._issue_credit_internal(turn)
 
     async def try_issue_credit(self, turn: TurnToSend) -> bool | None:
@@ -386,24 +527,41 @@ class CreditIssuer:
         if not can_proceed_fn():
             return False
 
+        cm = self._concurrency_manager
         needs_session_slot = is_session_start and not is_child
-        if needs_session_slot:
-            acquired = self._concurrency_manager.try_acquire_session_slot(
-                self._phase_key, can_proceed_fn
-            )
-            if not acquired:
-                return None  # No slot - credit not issued
-
-        acquired = self._concurrency_manager.try_acquire_prefill_slot(
-            self._phase_key, can_proceed_fn
+        held = self._try_acquire_slots(
+            [
+                (
+                    needs_session_slot,
+                    lambda: cm.try_acquire_session_slot(
+                        self._phase_key, can_proceed_fn
+                    ),
+                    cm.release_session_slot,
+                ),
+                (
+                    not turn.no_request,
+                    lambda: cm.try_acquire_request_slot(
+                        self._phase_key, can_proceed_fn
+                    ),
+                    cm.release_request_slot,
+                ),
+                (
+                    True,
+                    lambda: cm.try_acquire_prefill_slot(
+                        self._phase_key, can_proceed_fn
+                    ),
+                    cm.release_prefill_slot,
+                ),
+            ]
         )
-        if not acquired:
-            # CRITICAL: Release session slot if we acquired it to maintain symmetry.
-            # Tree is not registered yet (deferred until both slots succeed), so
-            # phase teardown release_all cannot double-release this slot.
-            if needs_session_slot:
-                self._concurrency_manager.release_session_slot(self._phase_key)
+        if held is None:
             return None  # No slot - credit not issued
+
+        admission = self._turn_admission_result(turn)
+        if admission is not TurnAdmission.ADMIT:
+            self._release_held(held)
+            # DEFER means not ready yet - retry later, not a stop condition.
+            return None if admission is TurnAdmission.DEFER else False
 
         if needs_session_slot:
             self._open_session_tree(turn)
@@ -413,9 +571,69 @@ class CreditIssuer:
     async def _issue_credit_internal(self, turn: TurnToSend) -> bool:
         """Issue credit after slots are acquired. Mark as final if this was the final credit.
 
+        With a send pacer installed the admitted turn is handed to a task that
+        waits for the pacer and then sends; the caller (a credit-return
+        handler or the branch orchestrator under its parent lock) never blocks
+        on a lane slot. Without a pacer the send is inline as before.
+
         Returns:
             True if more credits can be sent, False if this was the final credit.
+            With a pacer the result is always True: whether a credit is the
+            final one is only known when its task sends it.
         """
+        if self._send_pacer is None:
+            return await self._send_admitted_turn(turn)
+        task = asyncio.create_task(self._paced_send(turn))
+        self._paced_sends[task] = turn
+        task.add_done_callback(self._on_paced_send_done)
+        return True
+
+    async def _paced_send(self, turn: TurnToSend) -> None:
+        assert self._send_pacer is not None
+        await self._send_pacer(turn)
+        # Issuance may have stopped while the turn waited for the pacer.
+        if not self._issuing_stopped:
+            await self._send_admitted_turn(turn)
+
+    def _on_paced_send_done(self, task: asyncio.Task[None]) -> None:
+        """Fail the phase on a failed paced send, as an inline send would, and
+        give back the slots of a turn that never reached the router (a
+        handed-off credit releases its slots on the return path)."""
+        turn = self._paced_sends.pop(task)
+        if not task.cancelled() and (error := task.exception()) is not None:
+            _logger.error(f"Paced credit send failed: {error!r}")
+            self._progress.record_fatal_error(error)
+            self._progress.all_credits_sent_event.set()
+        if turn is not None:
+            self._release_unsent_paced_turn(turn)
+
+    def _release_admitted_turn_slots(self, turn: TurnToSend) -> None:
+        if not turn.no_request:
+            self._concurrency_manager.release_request_slot(self._phase_key)
+        self._concurrency_manager.release_prefill_slot(self._phase_key)
+
+    def _release_unsent_paced_turn(self, turn: TurnToSend) -> None:
+        self._release_admitted_turn_slots(turn)
+        if self._on_paced_turn_unsent is not None:
+            self._on_paced_turn_unsent(turn)
+
+    def cancel_paced_sends(self) -> int:
+        """Cancel paced sends not yet handed to the router.
+
+        Their slots are given back before this returns, so a caller can build
+        on the result (the warmup handoff, a forced slot release) right away.
+        """
+        cancelled = 0
+        for task, turn in self._paced_sends.items():
+            if turn is None or task.done():
+                continue
+            self._paced_sends[task] = None
+            task.cancel()
+            self._release_unsent_paced_turn(turn)
+            cancelled += 1
+        return cancelled
+
+    async def _send_admitted_turn(self, turn: TurnToSend) -> bool:
         if self._max_tokens_override is not None:
             turn = _struct_replace(turn, max_tokens_override=self._max_tokens_override)
         credit_index, is_final_credit = self._progress.increment_sent(turn)
@@ -456,6 +674,7 @@ class CreditIssuer:
             turn_index=turn.turn_index,
             num_turns=turn.num_turns,
             issued_at_ns=issued_at_ns,
+            finite_replay=self._finite_replay,
             cancel_after_ns=cancel_after_ns,
             url_index=url_index,
             agent_depth=turn.agent_depth,
@@ -470,40 +689,57 @@ class CreditIssuer:
             max_tokens_override=turn.max_tokens_override,
         )
 
-        await self._credit_router.send_credit(credit=credit)
-        replay_gate = getattr(self, "replay_gate", None)
-        if replay_gate is not None:
-            await replay_gate.observe_issued(credit)
+        self.replay_gate.register_credit(credit)
+        try:
+            await self._credit_router.send_credit(credit=credit)
+        except BaseException:
+            self.replay_gate.unregister_credit(credit)
+            # send_credit does not suspend, so an exception from it always means the
+            # credit never reached a worker.
+            # A paced send's slots are released by _on_paced_send_done instead.
+            if asyncio.current_task() not in self._paced_sends:
+                self._release_admitted_turn_slots(turn)
+            raise
+        if self._paced_sends and (task := asyncio.current_task()) in self._paced_sends:
+            self._paced_sends[task] = None
+        await self.replay_gate.observe_issued(credit)
         if is_final_credit:
+            if self._finite_replay:
+                raise RuntimeError("Finite replay cannot issue a capped final credit")
             self._progress.freeze_sent_counts()
             self._progress.all_credits_sent_event.set()
 
         return not is_final_credit
 
-    async def dispatch_first_turn(self, sampled_session: SampledSession) -> bool:
+    async def dispatch_first_turn(
+        self,
+        sampled_session: SampledSession,
+        on_refused: Callable[[], Awaitable[None]] | None = None,
+    ) -> ChildDispatchResult:
         """Dispatch the first turn of a mid-run DAG child session.
 
         Thin wrapper around ``dispatch_child_turn`` that builds the
         first ``TurnToSend`` from the sampled session.
-
-        Returns True if the credit was sent on the wire (orchestrator
-        should expect a return), False otherwise (orchestrator should
-        roll back its tracking via ``BranchOrchestrator.on_child_stopped``
-        / per-child rollback).
         """
-        return await self.dispatch_child_turn(sampled_session.build_first_turn())
+        return await self.dispatch_child_turn(
+            sampled_session.build_first_turn(), on_refused=on_refused
+        )
 
-    async def dispatch_child_turn(self, turn: TurnToSend) -> bool:
+    async def dispatch_child_turn(
+        self,
+        turn: TurnToSend,
+        on_refused: Callable[[], Awaitable[None]] | None = None,
+    ) -> ChildDispatchResult:
         """Dispatch a DAG child turn (first or continuation).
 
-        Returns True if the credit was sent on the wire (caller should
-        expect a return), False otherwise (caller should roll back its
-        tracking via ``BranchOrchestrator.on_child_stopped``).
+        ``DEFERRED`` means the turn is retained by a replay barrier or phase
+        handoff, so callers must preserve its orchestrator bookkeeping.
+        ``REJECTED`` is terminal and permits callers to drain that bookkeeping.
 
         We avoid the overloaded ``issue_credit`` / ``try_issue_credit``
         False (which conflates "gate refused, not issued" with "issued,
         was final credit") by inlining the child issuance path here:
-        gate check, blocking prefill-slot acquisition, then
+        gate check, blocking request and prefill slot acquisition, then
         ``_issue_credit_internal``. Children skip session-slot
         acquisition because they inherit the parent's slot.
 
@@ -517,37 +753,65 @@ class CreditIssuer:
             turn,
             lambda: self._dispatch_child_turn_ready(turn),
             child_refusal_cleanup=True,
+            on_refused=on_refused,
+            retained_result=ChildDispatchResult.DEFERRED,
         )
 
-    async def _dispatch_child_turn_ready(self, turn: TurnToSend) -> bool:
+    async def _acquire_request_and_prefill(
+        self, turn: TurnToSend, can_proceed_fn: Callable[[], bool]
+    ) -> list[_SlotRelease] | None:
+        """Blocking request-then-prefill acquisition for inherited-session turns.
+
+        Children and joins inherit the root's session slot, so only the request
+        and prefill slots apply. Waiting is backpressure: temporary saturation
+        must not delete sibling branches or a pending join.
+        """
+        cm = self._concurrency_manager
+        return await self._acquire_slots(
+            [
+                (
+                    not turn.no_request,
+                    lambda: cm.acquire_request_slot(self._phase_key, can_proceed_fn),
+                    cm.release_request_slot,
+                ),
+                (
+                    True,
+                    lambda: cm.acquire_prefill_slot(self._phase_key, can_proceed_fn),
+                    cm.release_prefill_slot,
+                ),
+            ]
+        )
+
+    async def _dispatch_child_turn_ready(self, turn: TurnToSend) -> ChildDispatchResult:
         """Dispatch a child after its recorded predecessor frontier completes."""
-        if self._issuing_stopped:
-            return False
+        if not self.can_dispatch_child_turn():
+            return ChildDispatchResult.REJECTED
         can_proceed_fn = self._stop_checker.can_send_child_turn
-        if not can_proceed_fn():
-            return False
-        # Children inherit the parent's session slot; wait for prefill
-        # capacity so temporary saturation does not delete sibling branches.
-        if not await self._concurrency_manager.acquire_prefill_slot(
-            self._phase_key, can_proceed_fn
-        ):
-            return False
+        held = await self._acquire_request_and_prefill(turn, can_proceed_fn)
+        if held is None:
+            return ChildDispatchResult.REJECTED
+        admission = self._turn_admission_result(turn)
+        if admission is not TurnAdmission.ADMIT:
+            self._release_held(held)
+            if admission is TurnAdmission.DEFER:
+                return ChildDispatchResult.DEFERRED
+            return ChildDispatchResult.REJECTED
         if turn.counts_toward_phase_target:
             turn = _struct_replace(turn, counts_toward_phase_target=False)
         await self._issue_credit_internal(turn)
-        return True
+        return ChildDispatchResult.ISSUED
 
-    async def dispatch_join_turn(self, pending: PendingBranchJoin) -> bool:
+    async def dispatch_join_turn(
+        self, pending: PendingBranchJoin
+    ) -> ChildDispatchResult:
         """Dispatch a parent's gated turn after all its children complete.
 
         The parent already holds a session slot (acquired at turn_index=0);
         the gated turn has turn_index > 0, so ``issue_credit``'s session-slot
-        acquisition is naturally skipped. Only a prefill slot is acquired
-        here — via the blocking ``acquire_prefill_slot`` path inside
-        ``issue_credit``, matching ``dispatch_child_turn``. Prefill
-        saturation is backpressure, not a reason to permanently drop the
-        join (the old non-replay ``try_issue_credit`` path treated ``None``
-        as failure and suppressed the join with no retry).
+        acquisition is naturally skipped. The join takes its own request slot
+        (unless ``no_request``) and a prefill slot, both via the blocking
+        acquire path, matching ``dispatch_child_turn``. Saturation is
+        backpressure, not a reason to permanently drop the join.
 
         Cache-bust propagation:
             The TurnToSend constructed here re-applies the parent's
@@ -561,11 +825,10 @@ class CreditIssuer:
         NOT issued and the orchestrator increments ``BranchStats.joins_suppressed``.
 
         Returns:
-            True IFF the credit was actually issued. Unlike ``issue_credit``
-            (whose False conflates "refused, not issued" with "issued, was the
-            phase's final credit"), this inlines the issuance so an issued-but-
-            final join is reported as resumed, not suppressed -- mirroring
-            ``dispatch_child_turn``.
+            The join's explicit dispatch disposition. Replay-barrier retention
+            transfers ownership to the replay gate and normalizes to
+            ``ISSUED``; admission deferral remains ``DEFERRED`` so the branch
+            orchestrator can preserve the pending join for phase handoff.
         """
         assert pending.gated_turn_index is not None, (
             "dispatch_join_turn called without a gated_turn_index"
@@ -590,36 +853,34 @@ class CreditIssuer:
             cache_bust_target=pending.parent_cache_bust_target,
         )
         gate = getattr(self, "replay_gate", ReplayIssueGate(None))
-        return await gate.submit(turn, lambda: self._dispatch_join_turn_ready(turn))
+        # Unlike children, a barrier-retained join must not report DEFERRED: the
+        # orchestrator would re-store it in _active_joins, pinning the parent's
+        # slot and handing it off as both blocked and barrier-pending.
+        result = await gate.submit(turn, lambda: self._dispatch_join_turn_ready(turn))
+        return ChildDispatchResult.normalize(result)
 
-    async def _dispatch_join_turn_ready(self, turn: TurnToSend) -> bool:
+    async def _dispatch_join_turn_ready(self, turn: TurnToSend) -> ChildDispatchResult:
         """Issue a parent's gated (join) turn once its frontier is complete.
 
-        Returns True IFF the credit was actually issued. A join turn is a parent
-        continuation (``turn_index > 0``): it inherits the root's session slot
-        (no session-slot acquisition) and only needs a prefill slot. The
-        final-credit bookkeeping (freeze counts + done event) still runs inside
-        ``_issue_credit_internal``; we simply do not let its "can-send-more"
-        False leak out as a spurious suppression.
+        A join turn is a parent continuation (``turn_index > 0``): it inherits
+        the root's session slot (no session-slot acquisition) and takes its own
+        request and prefill slots. The final-credit bookkeeping (freeze counts +
+        done event) still runs inside ``_issue_credit_internal``.
         """
-        if self._issuing_stopped:
-            return False
-        # Nested (agent_depth > 0) join is reactive DAG work that must progress
-        # past the root-sampler-done signal; a top-level join is a normal
-        # continuation. Mirrors _issue_credit_ready's check selection.
-        can_proceed_fn = (
-            self._stop_checker.can_send_child_turn
-            if turn.agent_depth > 0
-            else self._stop_checker.can_send_any_turn
-        )
-        if not can_proceed_fn():
-            return False
-        if not await self._concurrency_manager.acquire_prefill_slot(
-            self._phase_key, can_proceed_fn
-        ):
-            return False
+        if not self.can_dispatch_join(turn.agent_depth):
+            return ChildDispatchResult.REJECTED
+        can_proceed_fn = self._join_stop_check(turn.agent_depth)
+        held = await self._acquire_request_and_prefill(turn, can_proceed_fn)
+        if held is None:
+            return ChildDispatchResult.REJECTED
+        admission = self._turn_admission_result(turn)
+        if admission is not TurnAdmission.ADMIT:
+            self._release_held(held)
+            if admission is TurnAdmission.DEFER:
+                return ChildDispatchResult.DEFERRED
+            return ChildDispatchResult.REJECTED
         await self._issue_credit_internal(turn)
-        return True
+        return ChildDispatchResult.ISSUED
 
     async def abort_session(self, x_correlation_id: str) -> None:
         """Abort an in-flight session (FORK/SPAWN parent or orphan).

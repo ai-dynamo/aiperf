@@ -51,11 +51,29 @@ class LocalSubprocessExecutor(RunExecutor):
             result = self._run_benchmark_subprocess(config_file, run)
 
             if result.returncode != 0:
-                return self._failure_from_subprocess(result, run.label, artifacts_path)
+                # A run whose records failed validation still exports its
+                # profile JSON (with runtime_submission_invalid_reasons) before
+                # the controller exits non-zero, so the reason tags must be read
+                # back here or the failed RunResult - and every aggregate that
+                # unions over it - silently drops them. Returns [] when the
+                # subprocess died before writing anything.
+                _, _, runtime_invalid_reasons = self._extract_summary_metrics(run)
+                return self._failure_from_subprocess(
+                    result,
+                    run.label,
+                    artifacts_path,
+                    runtime_invalid_reasons=runtime_invalid_reasons,
+                )
 
-            summary_metrics, was_cancelled = self._extract_summary_metrics(run)
+            summary_metrics, was_cancelled, runtime_invalid_reasons = (
+                self._extract_summary_metrics(run)
+            )
             return self._build_result_from_metrics(
-                summary_metrics, run.label, artifacts_path, was_cancelled
+                summary_metrics,
+                run.label,
+                artifacts_path,
+                was_cancelled=was_cancelled,
+                runtime_invalid_reasons=runtime_invalid_reasons,
             )
         except Exception as e:
             logger.exception(f"Error executing run {run.label}")
@@ -97,18 +115,20 @@ class LocalSubprocessExecutor(RunExecutor):
     ) -> subprocess.CompletedProcess[str]:
         """Run the benchmark subprocess runner and return its completed-process.
 
-        Three credential-bearing fields are forwarded out-of-band via env
+        Four credential-bearing fields are forwarded out-of-band via env
         vars rather than written into ``run_config.json`` (which redacts
-        them via the EndpointConfig field_serializers anyway):
+        them via the config model field serializers anyway):
 
         * ``AIPERF_INJECTED_API_KEY`` — ``endpoint.api_key``
         * ``AIPERF_INJECTED_HEADERS`` — sensitive entries of ``endpoint.headers``
           (Authorization, X-API-Key, …)
+        * ``AIPERF_INJECTED_SERVER_METRICS_HEADERS`` — sensitive entries of
+          ``server_metrics.headers``
         * ``AIPERF_INJECTED_ENDPOINT_URLS`` — full ``endpoint.urls`` list,
           forwarded only when at least one URL carries userinfo
           (``user:pass@host``) that ``redact_url`` would strip
 
-        ``subprocess_runner.main`` consumes and unsets all three variables
+        ``subprocess_runner.main`` consumes and unsets all four variables
         before invoking the benchmark, so neither the subprocess's own
         children nor any logging path sees them.
 
@@ -128,6 +148,7 @@ class LocalSubprocessExecutor(RunExecutor):
         # so an unset field on this run does not inherit a prior value.
         env.pop("AIPERF_INJECTED_API_KEY", None)
         env.pop("AIPERF_INJECTED_HEADERS", None)
+        env.pop("AIPERF_INJECTED_SERVER_METRICS_HEADERS", None)
         env.pop("AIPERF_INJECTED_ENDPOINT_URLS", None)
         api_key = run.cfg.endpoint.api_key
         if api_key is not None:
@@ -135,6 +156,13 @@ class LocalSubprocessExecutor(RunExecutor):
         sensitive_headers = extract_sensitive_headers(run.cfg.endpoint.headers)
         if sensitive_headers:
             env["AIPERF_INJECTED_HEADERS"] = orjson.dumps(sensitive_headers).decode()
+        sensitive_server_metrics_headers = extract_sensitive_headers(
+            run.cfg.server_metrics.headers
+        )
+        if sensitive_server_metrics_headers:
+            env["AIPERF_INJECTED_SERVER_METRICS_HEADERS"] = orjson.dumps(
+                sensitive_server_metrics_headers
+            ).decode()
         urls = list(run.cfg.endpoint.urls)
         if any(redact_url(url) != url for url in urls):
             env["AIPERF_INJECTED_ENDPOINT_URLS"] = orjson.dumps(urls).decode()
@@ -161,6 +189,8 @@ class LocalSubprocessExecutor(RunExecutor):
         result: subprocess.CompletedProcess[str],
         label: str,
         artifacts_path: Path,
+        *,
+        runtime_invalid_reasons: list[str] | None = None,
     ) -> RunResult:
         """Build a failed RunResult from a non-zero subprocess exit."""
         error_msg = f"Benchmark failed with exit code {result.returncode}"
@@ -172,6 +202,7 @@ class LocalSubprocessExecutor(RunExecutor):
             success=False,
             error=error_msg,
             artifacts_path=artifacts_path,
+            runtime_submission_invalid_reasons=runtime_invalid_reasons or [],
         )
 
     @staticmethod
@@ -179,9 +210,12 @@ class LocalSubprocessExecutor(RunExecutor):
         summary_metrics: dict[str, JsonMetricResult],
         label: str,
         artifacts_path: Path,
+        *,
         was_cancelled: bool = False,
+        runtime_invalid_reasons: list[str] | None = None,
     ) -> RunResult:
         """Classify success/failure from extracted summary metrics."""
+        runtime_invalid_reasons = runtime_invalid_reasons or []
         if not summary_metrics:
             error_msg = (
                 "No metrics found in artifacts - run may have failed to complete"
@@ -193,6 +227,7 @@ class LocalSubprocessExecutor(RunExecutor):
                 error=error_msg,
                 artifacts_path=artifacts_path,
                 was_cancelled=was_cancelled,
+                runtime_submission_invalid_reasons=runtime_invalid_reasons,
             )
 
         request_count_metric = summary_metrics.get("request_count")
@@ -210,6 +245,7 @@ class LocalSubprocessExecutor(RunExecutor):
                 error=error_msg,
                 artifacts_path=artifacts_path,
                 was_cancelled=was_cancelled,
+                runtime_submission_invalid_reasons=runtime_invalid_reasons,
             )
 
         return RunResult(
@@ -218,12 +254,13 @@ class LocalSubprocessExecutor(RunExecutor):
             summary_metrics=summary_metrics,
             artifacts_path=artifacts_path,
             was_cancelled=was_cancelled,
+            runtime_submission_invalid_reasons=runtime_invalid_reasons,
         )
 
     def _extract_summary_metrics(
         self, run: BenchmarkRun
-    ) -> tuple[dict[str, JsonMetricResult], bool]:
-        """Extract run-level summary metrics + the ``was_cancelled`` flag.
+    ) -> tuple[dict[str, JsonMetricResult], bool, list[str]]:
+        """Extract run-level summary metrics, ``was_cancelled``, and runtime-invalid reasons.
 
         Reads the summary JSON file (or its ``.zst`` variant) at the path
         computed by :attr:`ArtifactsConfig.profile_export_json_file`, which
@@ -235,7 +272,7 @@ class LocalSubprocessExecutor(RunExecutor):
         submissions must treat such runs as invalid, so the top-level flag is
         surfaced alongside the metrics from the same parse.
 
-        Returns ``({}, False)`` if the file is missing or unparsable.
+        Returns ``({}, False, [])`` if the file is missing or unparsable.
         """
         from aiperf.common.models.export_models import JsonMetricResult
 
@@ -248,7 +285,7 @@ class LocalSubprocessExecutor(RunExecutor):
             json_file = zst_file
         elif not json_file.exists():
             logger.warning(f"Profile export file not found: {json_file}")
-            return {}, False
+            return {}, False, []
 
         try:
             raw = json_file.read_bytes()
@@ -263,8 +300,15 @@ class LocalSubprocessExecutor(RunExecutor):
             for field_name, field_value in data.items():
                 if isinstance(field_value, dict) and "unit" in field_value:
                     metrics[field_name] = JsonMetricResult(**field_value)
-            return metrics, bool(data.get("was_cancelled", False))
+            runtime_invalid_reasons = list(
+                data.get("runtime_submission_invalid_reasons", []) or []
+            )
+            return (
+                metrics,
+                bool(data.get("was_cancelled", False)),
+                runtime_invalid_reasons,
+            )
 
         except (OSError, ValueError, orjson.JSONDecodeError) as e:
             logger.warning(f"Error extracting metrics from {json_file}: {e}")
-            return {}, False
+            return {}, False, []

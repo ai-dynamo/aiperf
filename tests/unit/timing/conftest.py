@@ -16,9 +16,15 @@ from aiperf.common.models import (
     DatasetMetadata,
     TurnMetadata,
 )
+from aiperf.common.monotonic_clock import MonotonicClock
 from aiperf.common.utils import yield_to_event_loop
 from aiperf.config.flags.cli_config import CLIConfig
-from aiperf.credit.messages import CreditReturn, FirstToken
+from aiperf.credit.messages import (
+    CreditReturn,
+    FirstToken,
+    StreamingContent,
+    TransportDispatched,
+)
 from aiperf.credit.structs import Credit, CreditContext, TurnToSend
 from aiperf.plugin import plugins
 from aiperf.plugin.enums import (
@@ -53,7 +59,9 @@ class MockCreditRouter:
     auto_return: bool = False
     _return_cb: Callable[[str, CreditReturn], Awaitable[None]] | None = None
     _first_token_cb: Callable[[FirstToken], Awaitable[None]] | None = None
+    _streaming_content_cb: Callable[[StreamingContent], Awaitable[None]] | None = None
     _pending: list[asyncio.Task] = field(default_factory=list)
+    clock: MonotonicClock = field(default_factory=MonotonicClock)
 
     async def send_credit(self, credit: Credit) -> None:
         self.sent_credits.append(credit)
@@ -94,8 +102,18 @@ class MockCreditRouter:
     ) -> None:
         self._first_token_cb = cb
 
+    def set_transport_dispatched_callback(
+        self, cb: Callable[[TransportDispatched], Awaitable[None]]
+    ) -> None:
+        self._on_transport_dispatched_callback = cb
+
     def set_fatal_error_callback(self, cb: Callable[[BaseException], None]) -> None:
         self._fatal_error_cb = cb
+
+    def set_streaming_content_callback(
+        self, cb: Callable[[StreamingContent], Awaitable[None]]
+    ) -> None:
+        self._streaming_content_cb = cb
 
     async def return_credit(
         self, credit: Credit, cancelled: bool = False, first_token_sent: bool = True
@@ -620,7 +638,7 @@ def mock_concurrency_manager() -> MagicMock:
     )
     m.set_session_limit = m.set_prefill_limit = MagicMock()
     m.acquire_session_slot = m.acquire_prefill_slot = _async_true
-    m.release_stuck_slots = MagicMock(return_value=(0, 0))
+    m.release_stuck_slots = MagicMock(return_value=(0, 0, 0))
     m.get_session_stats = m.get_prefill_stats = MagicMock(return_value=None)
     return m
 

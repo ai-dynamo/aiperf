@@ -114,12 +114,13 @@ class MultiTurnDatasetLoader(BaseFileLoader, MediaConversionMixin):
     chat_embeddings); on others the system turn is left in place rather than
     silently dropped. A conversation
     that leads with two or more consecutive ``role: "system"`` turns is
-    un-hoisted: the endpoint only merges ``system_message`` into a rendered
-    leading system message during warmup, so a hoisted prompt sitting in front
-    of another leading system turn would never reach the wire in profiling
-    while still counting toward ISL. Both system turns are dispatched normally
-    instead, matching pre-hoist behavior.
+    un-hoisted: hoisting would fold the first system turn into the second on
+    the wire, collapsing two authored messages the trace deliberately kept
+    apart. Both system turns are dispatched normally instead, matching
+    pre-hoist behavior.
     """
+
+    reads_parquet = True
 
     _hoist_leading_system_message: ClassVar[bool] = True
     """Hoist a leading text-only system turn into ``conversation.system_message``.
@@ -171,8 +172,7 @@ class MultiTurnDatasetLoader(BaseFileLoader, MediaConversionMixin):
         session_id and multiple turns.
         """
         data: dict[str, list[MultiTurn]] = defaultdict(list)
-        for record_dict in self._iter_record_dicts():
-            multi_turn_data = MultiTurn.model_validate(record_dict)
+        for multi_turn_data in self._iter_authored_records(MultiTurn):
             session_id = multi_turn_data.session_id or self.session_id_generator.next()
             data[session_id].append(multi_turn_data)
         return data
@@ -228,13 +228,7 @@ class MultiTurnDatasetLoader(BaseFileLoader, MediaConversionMixin):
                 conversation.turns.append(self._build_turn(*hoisted))
                 hoisted = None
 
-            # A second consecutive leading system turn fails the hoist guard and
-            # stays as turn 0 (role="system"). The endpoint only merges
-            # system_message into a rendered leading system message during
-            # warmup, so in profiling the hoisted prompt never reaches the wire
-            # while ISL still counts it. Un-hoist: restore the hoisted turn as
-            # turn 0 so both system turns dispatch normally, matching pre-hoist
-            # behavior for this ambiguous input.
+            # Two leading system turns: un-hoist (see class docstring).
             elif hoisted is not None and conversation.turns[0].role == "system":
                 conversation.system_message = None
                 conversation.turns.insert(0, self._build_turn(*hoisted))
@@ -279,7 +273,10 @@ class MultiTurnDatasetLoader(BaseFileLoader, MediaConversionMixin):
             delay=self._delay_cap_tracker.clamp(single_turn.delay),
             role=single_turn.role,
             max_tokens=single_turn.output_length,
+            audio_duration_seconds=single_turn.audio_duration_seconds,
             extra_body=single_turn.extra,
+            raw_messages=single_turn.raw_messages,
+            raw_tools=single_turn.raw_tools,
         )
 
     @staticmethod

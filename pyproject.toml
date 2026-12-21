@@ -9,9 +9,15 @@ build-backend = "hatchling.build"
 [tool.hatch.metadata]
 allow-direct-references = true
 
+# rust/ is the separate native project (its own maturin pyproject); never
+# ship it in the Python sdist. The leading slash anchors the pattern to the
+# project root, so docs/rust/ (the native docs the README links) still ships.
+[tool.hatch.build.targets.sdist]
+exclude = ["/rust/"]
+
 [project]
 name = "aiperf"
-version = "0.13.0"
+version = "0.16.0"
 description = "AIPerf is a package for performance testing of AI models"
 readme = "README.md"
 license = {text = "Apache-2.0"}
@@ -22,11 +28,12 @@ authors = [
 requires-python = ">=3.11,<3.14"
 dependencies = [
   "aiofiles~=24.1.0",
-  "aiohttp>=3.14.3,<4",
+  "aiohttp>=3.14.4,<4",
   "cyclopts>=4,<5",
-  "fastapi>=0.115,<1",
+  # Native telemetry in 0.142+ calls a positional logger API removed by OpenTelemetry 1.46.
+  "fastapi>=0.115,<0.142",
   "ffmpeg-python~=0.2.0",
-  "filelock>=3.13", # Cross-process populate lock for the mmap dataset cache
+  "filelock>=4.2.1", # Cross-process populate lock for the mmap dataset cache
   # datasets pulls pyarrow (its Arrow core), which has no Windows-on-ARM wheel
   # (apache/arrow#47195). Excluded on win_arm64 so the base install works there;
   # HF-backed --public-dataset is gated on that platform, but synthetic /
@@ -43,7 +50,7 @@ dependencies = [
   "optuna>=3.6",
   "orjson~=3.11.7",
   "pandas~=2.3.3",
-  "pillow~=12.2.0",
+  "pillow~=13.0.0",
   "plotly~=6.4.0",
   "dash~=3.1.0",
   "dash-bootstrap-components~=2.0.0",
@@ -65,18 +72,18 @@ dependencies = [
   "setproctitle~=1.3.6",
   "soundfile~=0.13.1",
   "starlette-compress>=1.0.1",
-  "textual~=5.3.0",
+  "textual~=6.2.0",
   "tiktoken>=0.7.0,<1",
   "tqdm>=4.67.1",
   "transformers>=4.56.0", # Lowest compatible version for dynamo backends
   "uvicorn[standard]>=0.34,<1",
   "uvloop>=0.22.1; platform_system != 'Windows'",
   "zstandard>=0.25.0",
-  "crick~=0.0.8",
   "kubernetes_asyncio>=32.0,<33.0",
   "kopf>=1.42.0",
   "aiosqlite>=0.19.0",
   "python-multipart>=0.0.22",
+  "packaging>=23.0",
 ]
 
 # CLI Entrypoints
@@ -88,13 +95,26 @@ aiperf = "aiperf.cli:app"
 aiperf = "aiperf.plugin:plugins.yaml"
 
 [project.optional-dependencies]
+# crick ships an sdist only on Linux aarch64, so requiring it unconditionally
+# forces a C toolchain on every arm64 install. It backs the non-default
+# 'tdigest' list-metric backend only; the default 'ragged' backend does not
+# need it.
+tdigest = [
+  "crick~=0.0.8",
+]
+# FastAPI's logging integration passes get_logger arguments positionally;
+# OpenTelemetry API 1.46 makes them keyword-only. Bound every extra that can
+# introduce the API until FastAPI supports that signature; keep base installs optional.
 mlflow = [
-  "mlflow>=3.10.0,<4.0.0",
+  "mlflow>=3.17.2,<4.0.0",
+  "opentelemetry-api>=1.24.0,<1.46.0",
 ]
 wandb = [
   "wandb>=0.19.0,<1.0.0",
+  "opentelemetry-api>=1.24.0,<1.46.0",
 ]
 otel = [
+  "opentelemetry-api>=1.24.0,<1.46.0",
   "opentelemetry-exporter-otlp-proto-http>=1.24.0,<2.0.0",
   "opentelemetry-sdk>=1.24.0,<2.0.0",
 ]
@@ -108,6 +128,8 @@ test = [
   # pure-Python (py3-none-any) wheel, so unlike the deps `dev` pulls it installs
   # there fine.
   "aiperf[aws]",
+  # tdigest backend tests exercise crick directly.
+  "crick~=0.0.8",
   "httpx>=0.27.0",
   # hypothesis 6.156+ ships native (non-universal) wheels with no win_arm64
   # build and no sdist, so it can't install on Windows-on-ARM. Cap it there to
@@ -117,7 +139,7 @@ test = [
   "jsonschema>=4.0.0",
   "looptime>=0.5",
   "pytest>=7.0.0",
-  "pytest-asyncio",
+  "pytest-asyncio>=1.4.0",
   "pytest-cov",
   "pytest-rerunfailures>=15.0",
   "pytest-timeout>=2.0.0",
@@ -137,18 +159,26 @@ botorch = [
   "optuna-integration>=3.6",
   "botorch>=0.10",
   "gpytorch>=1.11",
-  "torch>=2.0",
+  # linear_operator (via gpytorch) decorates with torch.jit.script, which torch 2.16 removed.
+  "torch>=2.0,<2.16",
 ]
 optuna = [
   "aiperf[botorch]",
 ]
 accuracy = [
+    "opentelemetry-api>=1.24.0,<1.46.0",
     # latex2sympy2-extended is co-resolved with lighteval (which pins
     # ==1.0.6 for its math-verify integration). 1.0.6 ships the same
     # ``latex2sympy`` API our math grader uses, so we accept the older
     # version as long as it satisfies our import.
     "latex2sympy2-extended>=1.0.6",
     "lighteval>=0.13.0",
+    # Security floor, not a direct import: soupsieve arrives via lighteval ->
+    # inspect-ai -> beautifulsoup4. 4.0.0 is the first release clear of
+    # CVE-2026-126190/-126191/-126193. It needs Python>=3.11.5, so
+    # `aiperf[accuracy]` refuses to install on 3.11.0-3.11.4 rather than
+    # pulling an affected 2.x. Drop once beautifulsoup4 or inspect-ai floor it.
+    "soupsieve>=4.0.0",
     "sympy>=1.14.0",
     # deepeval is the upstream reference for the HellaSwag and
     # BigBench-Hard benchmark prompt templates. Aiperf calls
@@ -172,12 +202,22 @@ dev = [
 # both shipped without cp313/linux wheels and broke cold builds).
 # Sdist counts as installable — crick ships only sdist on Linux
 # aarch64 and is unaffected (env-builder compiles it from source).
+# crick is an optional extra, so a default arm64 install skips it.
 [tool.uv]
 required-environments = [
   "sys_platform == 'linux' and platform_machine == 'x86_64'",
   "sys_platform == 'linux' and platform_machine == 'aarch64'",
   "sys_platform == 'darwin' and platform_machine == 'arm64'",
 ]
+# The [accuracy] extra requires soupsieve>=4.0.0, which needs Python>=3.11.5, so
+# 3.11.0-3.11.4 cannot be locked. Narrow only the lock; the published
+# requires-python stays >=3.11.
+environments = ["python_full_version >= '3.11.5'"]
+# lighteval 0.13.0 (its latest release) pins nltk==3.9.1 exactly; lighteval main
+# already pins nltk==3.10.4. Drop this override once a lighteval release ships it.
+# mlflow 3.18.x (via the [mlflow] extra) caps gunicorn<27, which mlflow master still
+# does; drop the gunicorn override once an mlflow release allows gunicorn 27.
+override-dependencies = ["nltk==3.10.4", "gunicorn==27.0.0"]
 
 [tool.uv.sources]
 torch = { index = "pytorch-cpu" }
@@ -195,6 +235,10 @@ exclude = ["__pycache__", "build", "dist", ".venv", "venv", "notebooks/TCO_calcu
            # Verbatim third-party sources; see src/aiperf/dataset/loader/vendor/README.md.
            # Linting them would pressure us to edit files whose value is being unmodified.
            "src/aiperf/dataset/loader/vendor"]
+# rust/ is linted with rust/pyproject.toml's own Ruff configuration. The "./"
+# anchors the pattern to this directory; a bare "rust" would also exclude
+# docs/rust/, which no other Ruff configuration covers.
+extend-exclude = ["./rust"]
 # Honor `exclude` even when a path is passed explicitly (pre-commit passes
 # changed files by name), so formatting cannot rewrite vendored sources.
 force-exclude = true

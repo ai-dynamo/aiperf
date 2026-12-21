@@ -17,6 +17,14 @@ class ScenarioSpec(AIPerfBaseModel):
     model_config = ConfigDict(arbitrary_types_allowed=True, extra="forbid", frozen=True)
 
     name: str = Field(description="Scenario identifier, e.g. 'inferencex-agentx-mvp'.")
+    cli_defaults: dict[str, Any] = Field(
+        default_factory=dict,
+        description="Defaults for omitted CLI flags, applied before config conversion.",
+    )
+    environment_defaults: dict[str, dict[str, str | int | float | bool]] = Field(
+        default_factory=dict,
+        description="Runtime defaults grouped by Environment subsystem; explicit settings win.",
+    )
     timing_mode: TimingMode = Field(
         description="Required timing mode for this scenario."
     )
@@ -102,10 +110,12 @@ class ScenarioSpec(AIPerfBaseModel):
         default=None,
         ge=0,
         description=(
-            "Hard ceiling (seconds) for idle gaps within each root trace. For "
-            "Weka, parent + subagent request-start timestamps are compressed "
-            "per-trace before per-turn delays are derived. Takes precedence over "
-            "inter_turn_delay_cap_seconds and supersedes use_think_time_only."
+            "Hard ceiling (seconds) for observed runtime idle time within each "
+            "AgentX trajectory tree. The idle clock covers initial future work "
+            "and restarts when the final in-flight request across the root and "
+            "all descendant streams completes. Dataset timestamps are unchanged; "
+            "request order, spawn/join dependencies, and replay barriers remain "
+            "authoritative."
         ),
     )
     system_idle_gap_cap_seconds: float | None = Field(
@@ -114,13 +124,6 @@ class ScenarioSpec(AIPerfBaseModel):
         description=(
             "Hard ceiling in seconds for globally idle replay time. Pending "
             "request timers shift uniformly only when no request is active."
-        ),
-    )
-    forbid_trace_idle_gap_cap: bool = Field(
-        default=False,
-        description=(
-            "Reject trace_idle_gap_cap_seconds so the scenario preserves each "
-            "trace's original request timeline."
         ),
     )
     forbid_inter_turn_delay_cap: bool = Field(
@@ -138,6 +141,17 @@ class ScenarioSpec(AIPerfBaseModel):
             "(which stamps submission_valid=false)."
         ),
     )
+    minimum_profile_metric_coverage_ratio: float | None = Field(
+        default=None,
+        gt=0.0,
+        le=1.0,
+        description=(
+            "Minimum fraction of each duration-based profiling phase that must "
+            "reach a TTFT, inter-token-latency, or parsed streaming content observation. A run that "
+            "falls below the threshold exits non-zero and is not a valid scenario "
+            "submission. None disables the post-run check."
+        ),
+    )
 
 
 class ScenarioViolation(AIPerfBaseModel):
@@ -149,6 +163,13 @@ class ScenarioViolation(AIPerfBaseModel):
     current_value: Any = Field(description="The value the user provided.")
     required_value: Any = Field(description="The value the scenario requires.")
     message: str = Field(description="Human-readable explanation of the conflict.")
+    overridable: bool = Field(
+        default=True,
+        exclude=True,
+        description="Whether --unsafe-override may downgrade this violation to a "
+        "warning. False for configs that could hang the run, not just make it "
+        "incomparable. Excluded from serialization.",
+    )
 
     def __str__(self) -> str:
         return (
@@ -202,7 +223,8 @@ class ScenarioLockError(ValueError):
 
     By default the message suggests ``--unsafe-override``. Pass
     ``bypassable=False`` when the violations include hard locks that the
-    override cannot downgrade (e.g. AgentX on a synthetic default dataset).
+    override cannot downgrade (e.g. AgentX on a synthetic default dataset, or
+    a profiling phase that could run forever).
     """
 
     def __init__(
@@ -220,11 +242,12 @@ class ScenarioLockError(ValueError):
                 "(run will be marked submission_valid=false)."
             )
         else:
-            hint = (
-                "These violations cannot be bypassed with --unsafe-override. "
-                "Provide --public-dataset (e.g. semianalysis_cc_traces_weka_062126) "
-                "or --hf-weka-dataset semianalysisai/cc-traces-weka-062126."
-            )
+            hint = "These violations cannot be bypassed with --unsafe-override."
+            if any(v.flag == "--input-file (loader)" for v in violations):
+                hint += (
+                    " Provide --public-dataset (e.g. semianalysis_cc_traces_weka_062126) "
+                    "or --hf-weka-dataset semianalysisai/cc-traces-weka-062126."
+                )
         super().__init__(
             f"Scenario invariants violated ({len(violations)} conflict"
             f"{'s' if len(violations) != 1 else ''}):\n  - {joined}\n"

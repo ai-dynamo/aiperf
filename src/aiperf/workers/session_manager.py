@@ -50,6 +50,33 @@ def _count_expected_fork_children(conversation: Conversation) -> int:
     )
 
 
+def _private_turn(turn: Turn) -> Turn:
+    """Shallow copy of a dataset turn with its own mutable containers.
+
+    ``UserSession.conversation`` may be shared by every session on the same
+    conversation (the worker decodes each conversation once). The cache-bust
+    paths mutate ``raw_messages`` / ``raw_system`` / ``texts`` / ``images`` of
+    the turns in ``turn_list`` in place, so each session gets private lists
+    while the message dicts, ``Image`` objects and content strings, which are
+    never mutated, stay shared.
+    """
+    return turn.model_copy(
+        update={
+            "raw_messages": list(turn.raw_messages)
+            if turn.raw_messages is not None
+            else None,
+            "raw_system": list(turn.raw_system)
+            if turn.raw_system is not None
+            else None,
+            "texts": [
+                text.model_copy(update={"contents": list(text.contents)})
+                for text in turn.texts
+            ],
+            "images": list(turn.images),
+        }
+    )
+
+
 class UserSession(AIPerfBaseModel):
     """
     User session for multi-turn processing.
@@ -163,6 +190,12 @@ class UserSession(AIPerfBaseModel):
         description="Response ID from the previous turn (e.g. 'resp_<hash>') "
         "used for stateful chaining in the Responses API.",
     )
+    system_prompt_in_stored_history: bool = Field(
+        default=False,
+        description="Whether the stored history behind previous_response_id "
+        "contains the system prompt as an input item. Set together with "
+        "previous_response_id so the two always describe the same response.",
+    )
 
     def advance_turn(self, turn_index: int) -> Turn:
         """Append the next turn onto ``turn_list`` and return it.
@@ -191,12 +224,13 @@ class UserSession(AIPerfBaseModel):
                 f"Turn index {turn_index} is out of range for conversation with {self.num_turns} turns"
             )
 
-        turn = self.conversation.turns[turn_index]
+        turn = _private_turn(self.conversation.turns[turn_index])
         # A context reset must always break the server-side chain: chaining onto a
         # previous_response_id would retain history the reset is meant to discard.
         # Clearing is the safe direction (falls back to sending full history).
         if turn.reset_context:
             self.previous_response_id = None
+            self.system_prompt_in_stored_history = False
 
         if self.context_mode == ConversationContextMode.MESSAGE_ARRAY_WITH_RESPONSES:
             self.turn_list = [turn]
@@ -217,7 +251,9 @@ class UserSession(AIPerfBaseModel):
                 and len(self.turn_list) < turn_index
             ):
                 for missing_idx in range(len(self.turn_list), turn_index):
-                    self.turn_list.append(self.conversation.turns[missing_idx])
+                    self.turn_list.append(
+                        _private_turn(self.conversation.turns[missing_idx])
+                    )
             self.turn_list.append(turn)
         self.turn_index = turn_index
         return turn
@@ -236,9 +272,20 @@ class UserSession(AIPerfBaseModel):
         """
         self.turn_list.append(response_turn)
 
-    def store_response_id(self, response_id: str | None) -> None:
-        """Store the response ID from the server for stateful chaining."""
+    def store_response_id(
+        self, response_id: str | None, *, system_prompt_in_history: bool = False
+    ) -> None:
+        """Store the response ID from the server for stateful chaining.
+
+        ``system_prompt_in_history`` records whether that response's stored
+        history carries the system prompt as an input item. Only successful
+        responses are stored, so a failed request leaves both values on the
+        last good response.
+        """
         self.previous_response_id = response_id
+        self.system_prompt_in_stored_history = (
+            response_id is not None and system_prompt_in_history
+        )
 
 
 DEFAULT_MAX_SESSIONS = Environment.WORKER.SESSION_CACHE_MAX_ENTRIES
@@ -526,6 +573,7 @@ class UserSessionManager:
             return
         child.turn_list = list(parent.turn_list)
         child.previous_response_id = parent.previous_response_id
+        child.system_prompt_in_stored_history = parent.system_prompt_in_stored_history
 
     def release_fork_child(self, x_correlation_id: str) -> None:
         """Decrement the FORK-pin refcount on the session, floored at 0.

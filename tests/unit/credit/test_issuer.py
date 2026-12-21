@@ -7,13 +7,20 @@ Tests credit issuance with concurrency control and stop condition checking.
 
 import asyncio
 import time
+from collections.abc import Callable
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
+from msgspec.structs import replace as struct_replace
+from pytest import param
 
 from aiperf.common.enums import CreditPhase
+from aiperf.common.monotonic_clock import MonotonicClock
+from aiperf.credit.dispatch import ChildDispatchResult, TurnAdmission
 from aiperf.credit.issuer import CreditIssuer
 from aiperf.credit.structs import TurnToSend
+from aiperf.timing.branch_orchestrator import PendingBranchJoin
+from aiperf.timing.concurrency import ConcurrencyManager
 from aiperf.timing.phase.lifecycle import PhaseLifecycle
 from aiperf.timing.session_tree import SessionTreeRegistry
 
@@ -47,8 +54,10 @@ def mock_concurrency():
     mock = MagicMock()
     mock.acquire_session_slot = AsyncMock(return_value=True)
     mock.acquire_prefill_slot = AsyncMock(return_value=True)
+    mock.acquire_request_slot = AsyncMock(return_value=True)
     mock.try_acquire_session_slot = MagicMock(return_value=True)
     mock.try_acquire_prefill_slot = MagicMock(return_value=True)
+    mock.try_acquire_request_slot = MagicMock(return_value=True)
     mock.release_session_slot = MagicMock()
     return mock
 
@@ -76,8 +85,9 @@ def mock_lifecycle():
     mock.time_left_in_seconds = MagicMock(return_value=None)
     mock.phase_start_ns = 0
     # CreditIssuer uses these to calculate issued_at_ns timestamps
-    mock.started_at_ns = time.time_ns()
-    mock.started_at_perf_ns = time.perf_counter_ns()
+    mock._clock = MonotonicClock()
+    mock.started_at_ns = mock._clock.wall_anchor_ns
+    mock.started_at_perf_ns = mock._clock.perf_anchor_ns
     # Real clock-frame math, so issued_at_ns stays a comparable int.
     mock.now_ns = MagicMock(side_effect=lambda: PhaseLifecycle.now_ns(mock))
     return mock
@@ -133,6 +143,88 @@ def make_turn(
 
 class TestBasicCreditIssuance:
     """Tests for basic credit issuance flow."""
+
+    @pytest.mark.parametrize(
+        "error",
+        [
+            param(RuntimeError("send failed"), id="send_error"),
+            param(asyncio.CancelledError(), id="cancelled"),
+        ],
+    )  # fmt: skip
+    async def test_issue_credit_send_failure_unregisters_credit(
+        self, credit_issuer, mock_router, error: BaseException
+    ) -> None:
+        gate = credit_issuer.replay_gate
+        gate.register_credit = MagicMock()
+        gate.unregister_credit = MagicMock()
+        gate.observe_issued = AsyncMock()
+        mock_router.send_credit.side_effect = error
+
+        with pytest.raises(type(error)):
+            await credit_issuer.issue_credit(make_turn())
+
+        credit = mock_router.send_credit.call_args.kwargs["credit"]
+        gate.register_credit.assert_called_once_with(credit)
+        gate.unregister_credit.assert_called_once_with(credit)
+        gate.observe_issued.assert_not_awaited()
+
+    async def test_issue_credit_ordinary_send_error_releases_request_and_prefill(
+        self, credit_issuer, mock_concurrency, mock_router
+    ) -> None:
+        mock_router.send_credit.side_effect = RuntimeError("send failed")
+
+        with pytest.raises(RuntimeError, match="send failed"):
+            await credit_issuer.issue_credit(make_turn(turn_index=0, num_turns=2))
+
+        mock_concurrency.release_request_slot.assert_called_once_with(
+            CreditPhase.PROFILING
+        )
+        mock_concurrency.release_prefill_slot.assert_called_once_with(
+            CreditPhase.PROFILING
+        )
+        mock_concurrency.release_session_slot.assert_not_called()
+
+    async def test_issue_credit_ordinary_send_error_skips_request_slot_for_no_request(
+        self, credit_issuer, mock_concurrency, mock_router
+    ) -> None:
+        mock_router.send_credit.side_effect = RuntimeError("send failed")
+        turn = struct_replace(make_turn(turn_index=1, num_turns=2), no_request=True)
+
+        with pytest.raises(RuntimeError, match="send failed"):
+            await credit_issuer.issue_credit(turn)
+
+        mock_concurrency.release_request_slot.assert_not_called()
+        mock_concurrency.release_prefill_slot.assert_called_once_with(
+            CreditPhase.PROFILING
+        )
+
+    async def test_issue_credit_cancelled_send_releases_request_and_prefill_once(
+        self, credit_issuer, mock_concurrency, mock_router
+    ) -> None:
+        mock_router.send_credit.side_effect = asyncio.CancelledError()
+
+        with pytest.raises(asyncio.CancelledError):
+            await credit_issuer.issue_credit(make_turn(turn_index=1, num_turns=2))
+
+        mock_concurrency.release_request_slot.assert_called_once_with(
+            CreditPhase.PROFILING
+        )
+        mock_concurrency.release_prefill_slot.assert_called_once_with(
+            CreditPhase.PROFILING
+        )
+        mock_concurrency.release_session_slot.assert_not_called()
+
+    async def test_finite_issue_rejects_capped_final_credit(
+        self, credit_issuer, mock_progress
+    ) -> None:
+        credit_issuer._finite_replay = True
+        mock_progress.increment_sent.return_value = (1, True)
+
+        with pytest.raises(RuntimeError, match="cannot issue a capped final credit"):
+            await credit_issuer.issue_credit(make_turn())
+
+        mock_progress.freeze_sent_counts.assert_not_called()
+        assert not mock_progress.all_credits_sent_event.is_set()
 
     async def test_issue_credit_first_turn_acquires_both_slots(
         self, credit_issuer, mock_concurrency, mock_router
@@ -253,6 +345,94 @@ class TestBasicCreditIssuance:
 
         assert result is False
 
+    async def test_turn_admission_refusal_releases_acquired_slots(
+        self, credit_issuer, mock_concurrency, mock_progress, mock_router
+    ):
+        """A quota refusal happens after acquisition and must release both slots."""
+        credit_issuer.set_turn_admission(lambda _turn: False)
+
+        result = await credit_issuer.issue_credit(make_turn())
+
+        assert result is False
+        mock_concurrency.release_prefill_slot.assert_called_once_with(
+            CreditPhase.PROFILING
+        )
+        mock_concurrency.release_session_slot.assert_called_once_with(
+            CreditPhase.PROFILING
+        )
+        mock_progress.increment_sent.assert_not_called()
+        mock_router.send_credit.assert_not_called()
+
+    async def test_turn_admission_defer_degrades_to_false_on_blocking_path(
+        self, credit_issuer, mock_concurrency, mock_progress, mock_router
+    ):
+        """DEFER on the blocking issue_credit() path must degrade to False,
+        not raise or hang - the caller (e.g. AgenticReplayStrategy) is
+        responsible for tracking its own retry state before returning DEFER."""
+        credit_issuer.set_turn_admission(lambda _turn: TurnAdmission.DEFER)
+
+        result = await credit_issuer.issue_credit(make_turn())
+
+        assert result is False
+        mock_concurrency.release_prefill_slot.assert_called_once_with(
+            CreditPhase.PROFILING
+        )
+        mock_concurrency.release_session_slot.assert_called_once_with(
+            CreditPhase.PROFILING
+        )
+        mock_progress.increment_sent.assert_not_called()
+        mock_router.send_credit.assert_not_called()
+
+    async def test_child_turn_admission_refusal_releases_prefill_slot(
+        self, credit_issuer, mock_concurrency, mock_progress, mock_router
+    ):
+        """DAG children share the same quota gate without owning a session slot."""
+        credit_issuer.set_turn_admission(lambda _turn: False)
+        child = TurnToSend(
+            conversation_id="child",
+            x_correlation_id="child-corr",
+            turn_index=0,
+            num_turns=1,
+            agent_depth=1,
+            parent_correlation_id="parent-corr",
+            root_correlation_id="root-corr",
+        )
+
+        result = await credit_issuer.dispatch_child_turn(child)
+
+        assert result is ChildDispatchResult.REJECTED
+        mock_concurrency.release_prefill_slot.assert_called_once_with(
+            CreditPhase.PROFILING
+        )
+        mock_concurrency.release_session_slot.assert_not_called()
+        mock_progress.increment_sent.assert_not_called()
+        mock_router.send_credit.assert_not_called()
+
+    async def test_child_turn_phase_deferral_preserves_distinct_result(
+        self, credit_issuer, mock_concurrency, mock_progress, mock_router
+    ):
+        """A handoff deferral is not collapsed into a terminal child rejection."""
+        credit_issuer.set_turn_admission(lambda _turn: TurnAdmission.DEFER)
+        child = TurnToSend(
+            conversation_id="child",
+            x_correlation_id="child-corr",
+            turn_index=0,
+            num_turns=1,
+            agent_depth=1,
+            parent_correlation_id="parent-corr",
+            root_correlation_id="root-corr",
+        )
+
+        result = await credit_issuer.dispatch_child_turn(child)
+
+        assert result is ChildDispatchResult.DEFERRED
+        mock_concurrency.release_prefill_slot.assert_called_once_with(
+            CreditPhase.PROFILING
+        )
+        mock_concurrency.release_session_slot.assert_not_called()
+        mock_progress.increment_sent.assert_not_called()
+        mock_router.send_credit.assert_not_called()
+
 
 # =============================================================================
 # Test: Slot Acquisition Failures
@@ -343,6 +523,7 @@ class TestSlotAcquisitionFailures:
         assert registry.open_count(CreditPhase.PROFILING) == 0
         assert not registry.has_tree(turn.effective_root_correlation_id)
         assert concurrency.session_releases == 1
+        assert concurrency.request_releases == 1
         assert registry.release_all(CreditPhase.PROFILING) == 0
         assert concurrency.session_releases == 1
         mock_router.send_credit.assert_not_called()
@@ -377,31 +558,186 @@ class TestSlotAcquisitionFailures:
         assert registry.open_count(CreditPhase.PROFILING) == 0
         assert not registry.has_tree(turn.effective_root_correlation_id)
         assert concurrency.session_releases == 1
+        assert concurrency.request_releases == 1
         assert registry.release_all(CreditPhase.PROFILING) == 0
         assert concurrency.session_releases == 1
         mock_router.send_credit.assert_not_called()
 
 
+def _join_pending(*, no_request: bool) -> PendingBranchJoin:
+    return PendingBranchJoin(
+        parent_x_correlation_id="corr-spine",
+        parent_conversation_id="spine",
+        parent_num_turns=3,
+        gated_turn_index=1,
+        parent_no_request_on_gated_turn=no_request,
+    )
+
+
+class TestRequestSlotRollback:
+    """The request slot is taken per wire request and rolled back with the other
+    slots when a later gate refuses or cancels the turn."""
+
+    async def test_issue_credit_prefill_failure_releases_request_slot(
+        self, credit_issuer, mock_concurrency, mock_router
+    ):
+        mock_concurrency.acquire_prefill_slot.return_value = False
+
+        result = await credit_issuer.issue_credit(make_turn(turn_index=1))
+
+        assert result is False
+        mock_concurrency.acquire_request_slot.assert_awaited_once()
+        mock_concurrency.release_request_slot.assert_called_once_with(
+            CreditPhase.PROFILING
+        )
+        mock_router.send_credit.assert_not_called()
+
+    async def test_try_issue_credit_prefill_failure_releases_request_slot(
+        self, credit_issuer, mock_concurrency, mock_router
+    ):
+        mock_concurrency.try_acquire_prefill_slot.return_value = False
+
+        result = await credit_issuer.try_issue_credit(make_turn(turn_index=1))
+
+        assert result is None
+        mock_concurrency.release_request_slot.assert_called_once_with(
+            CreditPhase.PROFILING
+        )
+        mock_router.send_credit.assert_not_called()
+
+    async def test_issue_credit_request_refusal_rolls_back_session_slot(
+        self, credit_issuer, mock_concurrency, mock_router
+    ):
+        mock_concurrency.acquire_request_slot.return_value = False
+
+        result = await credit_issuer.issue_credit(make_turn(turn_index=0))
+
+        assert result is False
+        mock_concurrency.release_session_slot.assert_called_once_with(
+            CreditPhase.PROFILING
+        )
+        mock_concurrency.acquire_prefill_slot.assert_not_called()
+        mock_concurrency.release_request_slot.assert_not_called()
+        mock_router.send_credit.assert_not_called()
+
+    async def test_issue_credit_no_request_turn_takes_no_request_slot(
+        self, credit_issuer, mock_concurrency
+    ):
+        await credit_issuer.issue_credit(
+            struct_replace(make_turn(turn_index=1), no_request=True)
+        )
+
+        mock_concurrency.acquire_request_slot.assert_not_called()
+        mock_concurrency.acquire_prefill_slot.assert_awaited_once()
+
+    async def test_issue_credit_cancelled_during_prefill_wait_releases_held_slots(
+        self, credit_issuer, mock_concurrency
+    ):
+        mock_concurrency.acquire_prefill_slot.side_effect = asyncio.CancelledError
+
+        with pytest.raises(asyncio.CancelledError):
+            await credit_issuer.issue_credit(make_turn(turn_index=0))
+
+        mock_concurrency.release_request_slot.assert_called_once_with(
+            CreditPhase.PROFILING
+        )
+        mock_concurrency.release_session_slot.assert_called_once_with(
+            CreditPhase.PROFILING
+        )
+
+    async def test_dispatch_child_turn_prefill_failure_releases_request_slot(
+        self, credit_issuer, mock_concurrency, mock_router
+    ):
+        mock_concurrency.acquire_prefill_slot.return_value = False
+        child = struct_replace(make_turn(turn_index=1), agent_depth=1)
+
+        result = await credit_issuer.dispatch_child_turn(child)
+
+        assert result is ChildDispatchResult.REJECTED
+        mock_concurrency.release_request_slot.assert_called_once_with(
+            CreditPhase.PROFILING
+        )
+        mock_concurrency.release_session_slot.assert_not_called()
+        mock_router.send_credit.assert_not_called()
+
+    async def test_dispatch_child_turn_request_refusal_skips_prefill(
+        self, credit_issuer, mock_concurrency
+    ):
+        mock_concurrency.acquire_request_slot.return_value = False
+        child = struct_replace(make_turn(turn_index=1), agent_depth=1)
+
+        result = await credit_issuer.dispatch_child_turn(child)
+
+        assert result is ChildDispatchResult.REJECTED
+        mock_concurrency.acquire_prefill_slot.assert_not_called()
+        mock_concurrency.release_request_slot.assert_not_called()
+
+    async def test_dispatch_join_turn_prefill_failure_releases_request_slot(
+        self, credit_issuer, mock_concurrency
+    ):
+        mock_concurrency.acquire_prefill_slot.return_value = False
+
+        result = await credit_issuer.dispatch_join_turn(_join_pending(no_request=False))
+
+        assert result is ChildDispatchResult.REJECTED
+        mock_concurrency.release_request_slot.assert_called_once_with(
+            CreditPhase.PROFILING
+        )
+
+    async def test_dispatch_join_turn_no_request_takes_no_request_slot(
+        self, credit_issuer, mock_concurrency
+    ):
+        await credit_issuer.dispatch_join_turn(_join_pending(no_request=True))
+
+        mock_concurrency.acquire_request_slot.assert_not_called()
+
+
 class _PrefillFailConcurrency:
-    """Session slot succeeds; prefill always fails. Counts session releases."""
+    """Session + request slots succeed; prefill always fails. Counts releases."""
 
     def __init__(self) -> None:
         self.session_releases = 0
+        self.request_releases = 0
+        self.prefill_releases = 0
 
-    async def acquire_session_slot(self, phase: CreditPhase, can_proceed) -> bool:
+    async def acquire_session_slot(
+        self, phase: CreditPhase, can_proceed: Callable[[], bool]
+    ) -> bool:
         return True
 
-    async def acquire_prefill_slot(self, phase: CreditPhase, can_proceed) -> bool:
+    async def acquire_request_slot(
+        self, phase: CreditPhase, can_proceed: Callable[[], bool]
+    ) -> bool:
+        return True
+
+    async def acquire_prefill_slot(
+        self, phase: CreditPhase, can_proceed: Callable[[], bool]
+    ) -> bool:
         return False
 
-    def try_acquire_session_slot(self, phase: CreditPhase, can_proceed) -> bool:
+    def try_acquire_session_slot(
+        self, phase: CreditPhase, can_proceed: Callable[[], bool]
+    ) -> bool:
         return True
 
-    def try_acquire_prefill_slot(self, phase: CreditPhase, can_proceed) -> bool:
+    def try_acquire_request_slot(
+        self, phase: CreditPhase, can_proceed: Callable[[], bool]
+    ) -> bool:
+        return True
+
+    def try_acquire_prefill_slot(
+        self, phase: CreditPhase, can_proceed: Callable[[], bool]
+    ) -> bool:
         return False
 
     def release_session_slot(self, phase: CreditPhase) -> None:
         self.session_releases += 1
+
+    def release_request_slot(self, phase: CreditPhase) -> None:
+        self.request_releases += 1
+
+    def release_prefill_slot(self, phase: CreditPhase) -> None:
+        self.prefill_releases += 1
 
 
 # =============================================================================
@@ -437,6 +773,35 @@ class TestStopConditionChecking:
         call_args = mock_concurrency.acquire_prefill_slot.call_args
         check_fn = call_args[0][1]  # Second positional arg is the check function
         assert check_fn == mock_stop_checker.can_send_any_turn
+
+    @pytest.mark.parametrize(
+        "depth,any_turn,child_turn,expected",
+        [
+            param(0, True, False, True, id="top_level_open"),
+            param(0, False, True, False, id="top_level_sending_complete"),
+            param(1, False, True, True, id="nested_after_conversation_cap"),
+            param(1, True, False, False, id="nested_duration_or_request_cap"),
+        ],
+    )  # fmt: skip
+    def test_can_dispatch_join_uses_depth_appropriate_check(
+        self, credit_issuer, mock_stop_checker, depth, any_turn, child_turn, expected
+    ):
+        mock_stop_checker.can_send_any_turn.return_value = any_turn
+        mock_stop_checker.can_send_child_turn.return_value = child_turn
+
+        assert credit_issuer.can_dispatch_join(depth) is expected
+
+    def test_can_dispatch_join_and_child_turn_false_after_stop_issuing(
+        self, credit_issuer, mock_stop_checker
+    ):
+        mock_stop_checker.can_send_any_turn.return_value = True
+        mock_stop_checker.can_send_child_turn.return_value = True
+
+        credit_issuer.stop_issuing()
+
+        assert credit_issuer.can_dispatch_join(0) is False
+        assert credit_issuer.can_dispatch_join(1) is False
+        assert credit_issuer.can_dispatch_child_turn() is False
 
 
 # =============================================================================
@@ -516,6 +881,245 @@ class TestSendingCompleteSignals:
 
         mock_progress.freeze_sent_counts.assert_called_once()
         assert mock_progress.all_credits_sent_event.is_set()
+
+
+# =============================================================================
+# Test: Paced Sends
+# =============================================================================
+
+
+async def _settle() -> None:
+    """Let a paced send task and its done callback run."""
+    for _ in range(4):
+        await asyncio.sleep(0)
+
+
+class TestPacedSends:
+    """With a send pacer the send runs in a task that waits for the pacer.
+
+    A turn that never reaches the router must give back its prefill slot and
+    tell the pacer; a credit that was handed off leaves both to its return.
+    """
+
+    @pytest.fixture
+    def pace(self, credit_issuer):
+        """Install a pacer that blocks until ``pace.gate`` is set."""
+        gate = asyncio.Event()
+
+        async def pacer(turn: TurnToSend) -> None:
+            await gate.wait()
+
+        on_unsent = MagicMock()
+        credit_issuer.set_send_pacer(pacer, on_unsent=on_unsent)
+        return MagicMock(gate=gate, on_unsent=on_unsent)
+
+    async def test_send_waits_for_the_pacer(
+        self, credit_issuer, mock_router, mock_concurrency, pace
+    ) -> None:
+        assert await credit_issuer.issue_credit(make_turn(turn_index=1)) is True
+        await _settle()
+        mock_router.send_credit.assert_not_awaited()
+
+        pace.gate.set()
+        await _settle()
+
+        mock_router.send_credit.assert_awaited_once()
+        # The credit was handed off: its return releases the slots.
+        mock_concurrency.release_prefill_slot.assert_not_called()
+        pace.on_unsent.assert_not_called()
+        assert credit_issuer._paced_sends == {}
+
+    @pytest.mark.parametrize("started", [False, True])
+    async def test_cancelled_send_gives_its_slots_back(
+        self, credit_issuer, mock_router, mock_concurrency, pace, started: bool
+    ) -> None:
+        turn = make_turn(turn_index=1)
+        await credit_issuer.issue_credit(turn)
+        if started:
+            await _settle()
+
+        assert credit_issuer.cancel_paced_sends() == 1
+        # The slots are back before the cancelled task has run.
+        mock_concurrency.release_prefill_slot.assert_called_once_with(
+            CreditPhase.PROFILING
+        )
+        pace.on_unsent.assert_called_once_with(turn)
+        assert credit_issuer.cancel_paced_sends() == 0
+
+        pace.gate.set()
+        await _settle()
+
+        mock_router.send_credit.assert_not_awaited()
+        mock_concurrency.release_prefill_slot.assert_called_once()
+        pace.on_unsent.assert_called_once()
+        assert credit_issuer._paced_sends == {}
+
+    @pytest.mark.parametrize("failing", ["pacer", "send"])
+    async def test_failed_send_fails_the_phase_and_gives_its_slots_back(
+        self,
+        credit_issuer,
+        mock_router,
+        mock_concurrency,
+        mock_progress,
+        monkeypatch: pytest.MonkeyPatch,
+        failing: str,
+    ) -> None:
+        logger = MagicMock()
+        monkeypatch.setattr("aiperf.credit.issuer._logger", logger)
+        on_unsent = MagicMock()
+        error = RuntimeError("No workers available for routing")
+        if failing == "pacer":
+            credit_issuer.set_send_pacer(
+                AsyncMock(side_effect=error), on_unsent=on_unsent
+            )
+        else:
+            credit_issuer.set_send_pacer(AsyncMock(), on_unsent=on_unsent)
+            mock_router.send_credit.side_effect = error
+        turn = make_turn(turn_index=1)
+
+        # The failure is in the task, so the caller still sees True.
+        assert await credit_issuer.issue_credit(turn) is True
+        await _settle()
+
+        logger.error.assert_called_once()
+        assert "No workers available" in logger.error.call_args.args[0]
+        # As with an inline send, the failure reaches the phase runner.
+        mock_progress.record_fatal_error.assert_called_once_with(error)
+        assert mock_progress.all_credits_sent_event.is_set()
+        mock_concurrency.release_prefill_slot.assert_called_once_with(
+            CreditPhase.PROFILING
+        )
+        on_unsent.assert_called_once_with(turn)
+
+    async def test_send_queued_when_issuing_stops_is_dropped(
+        self, credit_issuer, mock_router, mock_concurrency, pace
+    ) -> None:
+        turn = make_turn(turn_index=1)
+        await credit_issuer.issue_credit(turn)
+        await _settle()
+
+        credit_issuer.mark_sending_complete()
+        pace.gate.set()
+        await _settle()
+
+        mock_router.send_credit.assert_not_awaited()
+        mock_concurrency.release_prefill_slot.assert_called_once_with(
+            CreditPhase.PROFILING
+        )
+        pace.on_unsent.assert_called_once_with(turn)
+
+    async def test_failure_after_handoff_does_not_release_twice(
+        self,
+        credit_issuer,
+        mock_router,
+        mock_concurrency,
+        monkeypatch: pytest.MonkeyPatch,
+        pace,
+    ) -> None:
+        logger = MagicMock()
+        monkeypatch.setattr("aiperf.credit.issuer._logger", logger)
+        credit_issuer.replay_gate.observe_issued = AsyncMock(
+            side_effect=RuntimeError("after handoff")
+        )
+        pace.gate.set()
+
+        await credit_issuer.issue_credit(make_turn(turn_index=1))
+        await _settle()
+
+        mock_router.send_credit.assert_awaited_once()
+        logger.error.assert_called_once()
+        mock_concurrency.release_prefill_slot.assert_not_called()
+        pace.on_unsent.assert_not_called()
+
+    async def test_handed_off_send_is_not_cancelled(
+        self, credit_issuer, mock_router, mock_concurrency, pace
+    ) -> None:
+        handed_off = asyncio.Event()
+        finish = asyncio.Event()
+
+        async def observe_issued(credit) -> None:
+            handed_off.set()
+            await finish.wait()
+
+        credit_issuer.replay_gate.observe_issued = observe_issued
+        pace.gate.set()
+        await credit_issuer.issue_credit(make_turn(turn_index=1))
+        await asyncio.wait_for(handed_off.wait(), timeout=1.0)
+
+        assert credit_issuer.cancel_paced_sends() == 0
+        finish.set()
+        await _settle()
+
+        mock_concurrency.release_prefill_slot.assert_not_called()
+        pace.on_unsent.assert_not_called()
+        assert credit_issuer._paced_sends == {}
+
+    async def test_cancelled_paced_send_releases_request_and_prefill_once(
+        self, credit_issuer, mock_concurrency, pace
+    ) -> None:
+        await credit_issuer.issue_credit(make_turn(turn_index=1))
+        await _settle()
+
+        assert credit_issuer.cancel_paced_sends() == 1
+        pace.gate.set()
+        await _settle()
+
+        mock_concurrency.release_request_slot.assert_called_once_with(
+            CreditPhase.PROFILING
+        )
+        mock_concurrency.release_prefill_slot.assert_called_once_with(
+            CreditPhase.PROFILING
+        )
+
+    async def test_cancelled_no_request_paced_send_releases_no_request_slot(
+        self, credit_issuer, mock_concurrency, pace
+    ) -> None:
+        await credit_issuer.issue_credit(
+            struct_replace(make_turn(turn_index=1), no_request=True)
+        )
+        await _settle()
+
+        assert credit_issuer.cancel_paced_sends() == 1
+        pace.gate.set()
+        await _settle()
+
+        mock_concurrency.release_request_slot.assert_not_called()
+        mock_concurrency.release_prefill_slot.assert_called_once_with(
+            CreditPhase.PROFILING
+        )
+
+    async def test_paced_send_stopped_by_pacer_return_releases_request_slot_once(
+        self, credit_issuer, mock_router, mock_concurrency, pace
+    ) -> None:
+        await credit_issuer.issue_credit(make_turn(turn_index=1))
+        await _settle()
+
+        credit_issuer.mark_sending_complete()
+        pace.gate.set()
+        await _settle()
+
+        mock_router.send_credit.assert_not_awaited()
+        mock_concurrency.release_request_slot.assert_called_once_with(
+            CreditPhase.PROFILING
+        )
+        mock_concurrency.release_prefill_slot.assert_called_once_with(
+            CreditPhase.PROFILING
+        )
+
+    async def test_paced_send_error_releases_request_and_prefill_once(
+        self, credit_issuer, mock_router, mock_concurrency, pace
+    ) -> None:
+        mock_router.send_credit.side_effect = RuntimeError("No workers available")
+        await credit_issuer.issue_credit(make_turn(turn_index=1))
+        pace.gate.set()
+        await _settle()
+
+        mock_concurrency.release_request_slot.assert_called_once_with(
+            CreditPhase.PROFILING
+        )
+        mock_concurrency.release_prefill_slot.assert_called_once_with(
+            CreditPhase.PROFILING
+        )
 
 
 # =============================================================================
@@ -723,29 +1327,72 @@ class TestConcurrencySlotContract:
 class TestIssuedAtTimestamp:
     """Tests for credit timestamp accuracy."""
 
-    async def test_issued_at_ns_is_recent(self, credit_issuer, mock_router):
-        """Issued timestamp should be very recent (within 1 second).
+    async def test_issued_at_ns_is_recent(
+        self, credit_issuer, mock_router, mock_lifecycle
+    ):
+        """Issued timestamp must be taken from the current clock at issue time.
 
-        Production code derives ``issued_at_ns`` from ``started_at_ns +
-        (perf_counter_ns - started_at_perf_ns)`` — mixing wall clock with a
-        monotonic delta. On Windows the two clocks can drift by a few
+        Production code derives ``issued_at_ns`` from the router's wall-clock
+        anchor plus a monotonic delta. On Windows the two clocks can drift by a few
         microseconds, so allow a small slack window on either side instead
         of strict ``before <= ts <= after``.
+
+        The invariant asserted here is that the timestamp lands inside the
+        wall-clock bracket of the call that produced it: fresh within the
+        platform slack and not from the future. There is deliberately no
+        fixed bound on ``after - issued_at_ns``: that would assert the
+        test's own execution speed, which says nothing about freshness.
+
+        This real-clock smoke cannot fully reject a cached timestamp: on
+        Windows the 50 ms slack can still contain the previous call's
+        reading. The deterministic cached-timestamp guard is
+        ``test_issued_at_ns_uses_the_clock_at_each_issue`` below.
         """
         import sys
 
         slack_ns = 50_000_000 if sys.platform == "win32" else 0  # 50ms on Windows
-        before = time.time_ns()
-        turn = make_turn()
+        # Anchor the clock now: a wall-clock step after fixture setup would put
+        # issued_at_ns and the time.time_ns() bracket in different frames. A
+        # pause between the anchor's two reads moves every derived timestamp
+        # forward by up to anchor_error_ns, so the upper bound allows for it.
+        perf_anchor_ns = time.perf_counter_ns()
+        wall_anchor_ns = time.time_ns()
+        anchor_error_ns = time.perf_counter_ns() - perf_anchor_ns
+        mock_lifecycle._clock = MonotonicClock(perf_anchor_ns, wall_anchor_ns)
+        issued: list[int] = []
+        for _ in range(2):
+            before = time.time_ns()
+            await credit_issuer.issue_credit(make_turn())
+            after = time.time_ns()
+            sent_credit = mock_router.send_credit.call_args.kwargs["credit"]
+            assert (before - slack_ns) <= sent_credit.issued_at_ns
+            assert sent_credit.issued_at_ns <= after + slack_ns + anchor_error_ns
+            issued.append(sent_credit.issued_at_ns)
 
-        await credit_issuer.issue_credit(turn)
+        assert issued[1] >= issued[0]
 
-        after = time.time_ns()
-        sent_credit = mock_router.send_credit.call_args.kwargs["credit"]
+    async def test_issued_at_ns_uses_the_clock_at_each_issue(
+        self, credit_issuer, mock_router, mock_lifecycle
+    ):
+        """Each credit carries the clock value read during its own issue.
 
-        assert (before - slack_ns) <= sent_credit.issued_at_ns <= (after + slack_ns)
-        # Should be within 1 second
-        assert (after - sent_credit.issued_at_ns) < 1_000_000_000
+        Deterministic cached-timestamp regression guard: stub the lifecycle
+        clock with distinct per-call readings and require each issued credit
+        to carry exactly its own call's reading. Reusing an earlier reading
+        (cached across calls) fails here regardless of platform clock slack,
+        which the real-clock bracket test above cannot guarantee: with the
+        Windows slack window, a value cached from the immediately preceding
+        call could still land inside the next call's bracket.
+        """
+        readings = [1_700_000_000_000_000_000, 1_700_000_123_456_789_000]
+        mock_lifecycle.now_ns = MagicMock(side_effect=iter(readings))
+
+        for expected in readings:
+            await credit_issuer.issue_credit(make_turn())
+            sent_credit = mock_router.send_credit.call_args.kwargs["credit"]
+            assert sent_credit.issued_at_ns == expected
+
+        assert mock_lifecycle.now_ns.call_count == len(readings)
 
 
 # =============================================================================
@@ -898,15 +1545,7 @@ class TestDispatchJoinTurnNoRequest:
     request-free orchestrator spine's join turns issue no HTTP request."""
 
     def _pending(self, *, no_request: bool):
-        from aiperf.timing.branch_orchestrator import PendingBranchJoin
-
-        return PendingBranchJoin(
-            parent_x_correlation_id="corr-spine",
-            parent_conversation_id="spine",
-            parent_num_turns=3,
-            gated_turn_index=1,
-            parent_no_request_on_gated_turn=no_request,
-        )
+        return _join_pending(no_request=no_request)
 
     async def test_dispatch_join_turn_propagates_no_request_true(
         self, credit_issuer, mock_router
@@ -923,6 +1562,21 @@ class TestDispatchJoinTurnNoRequest:
 
         sent_credit = mock_router.send_credit.call_args.kwargs["credit"]
         assert sent_credit.no_request is False
+
+    async def test_dispatch_join_turn_admission_defer_preserves_distinct_result(
+        self, credit_issuer, mock_concurrency, mock_progress, mock_router
+    ):
+        """A warmup handoff deferral must not become an issued join."""
+        credit_issuer.set_turn_admission(lambda _turn: TurnAdmission.DEFER)
+
+        result = await credit_issuer.dispatch_join_turn(self._pending(no_request=False))
+
+        assert result is ChildDispatchResult.DEFERRED
+        mock_concurrency.release_prefill_slot.assert_called_once_with(
+            CreditPhase.PROFILING
+        )
+        mock_progress.increment_sent.assert_not_called()
+        mock_router.send_credit.assert_not_called()
 
 
 # =============================================================================
@@ -1084,3 +1738,35 @@ class TestWarmupIsolationMarkerEmission:
         sent_credit = mock_router.send_credit.call_args.kwargs["credit"]
         assert sent_credit.cache_bust_marker == "[rid:abc123def456]"
         assert sent_credit.cache_bust_target == CacheBustTarget.SYSTEM_PREFIX
+
+
+class TestCancelledSendPermitReclaim:
+    async def test_cancelled_send_restores_request_capacity_immediately(
+        self,
+        mock_stop_checker,
+        mock_progress,
+        mock_router,
+        mock_cancellation,
+        mock_lifecycle,
+    ) -> None:
+        cm = ConcurrencyManager()
+        cm.configure_for_phase(CreditPhase.PROFILING, None, None, 1)
+        mock_router.send_credit = AsyncMock(
+            side_effect=asyncio.CancelledError("Socket was stopped")
+        )
+        issuer = CreditIssuer(
+            phase=CreditPhase.PROFILING,
+            stop_checker=mock_stop_checker,
+            progress=mock_progress,
+            concurrency_manager=cm,
+            credit_router=mock_router,
+            cancellation_policy=mock_cancellation,
+            lifecycle=mock_lifecycle,
+        )
+
+        with pytest.raises(asyncio.CancelledError, match="Socket was stopped"):
+            await issuer.issue_credit(make_turn())
+
+        mock_router.send_credit.side_effect = None
+        assert await asyncio.wait_for(issuer.issue_credit(make_turn()), timeout=1.0)
+        assert mock_router.send_credit.await_count == 2

@@ -254,6 +254,10 @@ def count_baseten_parquet_records_and_sessions(file_path: str) -> tuple[int, int
 class BasetenTraceDatasetLoader(BaseTraceDatasetLoader[BasetenTrace]):
     """Loader for Baseten completion traces exported as Parquet or Arrow IPC."""
 
+    reads_parquet = True
+    # The native reader opens one parquet or Arrow file.
+    reads_parquet_directories = False
+
     def __init__(self, *args, **kwargs) -> None:
         if pq is None:
             raise ValueError(
@@ -598,6 +602,9 @@ class BasetenTraceDatasetLoader(BaseTraceDatasetLoader[BasetenTrace]):
             if self._parquet_file is not None:
                 self._parquet_file.close()
                 self._parquet_file = None
+
+        if not items and (self._skipped_traces or self._skipped_max_isl):
+            raise ValueError(self._everything_filtered_message())
 
         # Closed-loop replay defers the gap cap to convert_to_conversations so
         # think-time delays derive from the recorded timestamps, not reflowed ones.

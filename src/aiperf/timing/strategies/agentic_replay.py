@@ -38,12 +38,16 @@ aborts PROFILING so steady-state metrics aren't silently biased by a
 degraded trajectory pool.
 
 PROFILING: each stream resumes at its first turn at/after t*
-(``next_turn_index``). Default dispatch preserves the stream's recorded offset
-from the replay boundary; ``--burst-phase-starts`` collapses each lane's first
-eligible request to profiling-time 0. Accelerated cache warmup synthesizes a
-new replay boundary at the warmup handoff and carries each live stream's
-residual next-turn delay into profiling, so the handoff ramps instead of
-firing every live stream at once. Subsequent turns honor trace inter-turn
+(``next_turn_index``). Default dispatch subtracts one phase-wide minimum from
+every stream's recorded offset: the earliest eligible request fires at
+profiling-time 0 while all cross-trajectory spacing and ordering are preserved.
+With a finite ``--trace-idle-gap-cap-seconds``, each lane gets its own anchor
+instead, so first requests land evenly across the cap in recorded order.
+``--burst-phase-starts`` instead collapses each lane's first eligible request
+to profiling-time 0. Accelerated cache warmup synthesizes a new replay boundary
+at the warmup handoff and carries each live stream's full next-turn delay into
+profiling; time spent waiting for the global warmup barrier does not consume
+that delay. Subsequent turns honor trace inter-turn
 ``delay_ms`` from the original trace timeline. Gated parents fire their
 join turn when blocking children complete. When a root session reaches its
 final turn AND its whole tree (root + every descendant subagent) has drained,
@@ -56,10 +60,11 @@ next root drawn from the shared dataset sampler
 from __future__ import annotations
 
 import asyncio
+import math
 import time
 import uuid
 from collections import Counter, deque
-from collections.abc import Iterable
+from collections.abc import Awaitable, Callable
 from typing import TYPE_CHECKING
 
 from msgspec.structs import replace as _struct_replace
@@ -70,6 +75,7 @@ from aiperf.common.environment import Environment
 from aiperf.common.mixins import AIPerfLoggerMixin
 from aiperf.common.scenario.base import TrajectoryWarmupFailedError
 from aiperf.common.scenario.context_overflow import is_context_overflow_response
+from aiperf.credit.dispatch import ChildDispatchResult, TurnAdmission
 from aiperf.credit.structs import TurnToSend
 from aiperf.timing.conversation_source import SampledSession
 from aiperf.timing.replay_dependencies import ReplayResumeBoundary
@@ -81,7 +87,8 @@ from aiperf.timing.trajectory_source import (
     _as_timestamp_ms,
 )
 
-_WARMUP_MAX_TOKENS = 1
+_WARMUP_MAX_TOKENS = 10
+_IDLE_WATCHDOG_EPSILON_SECONDS = 1e-6
 
 if TYPE_CHECKING:
     from aiperf.common.loop_scheduler import LoopScheduler
@@ -142,6 +149,12 @@ class AgenticReplayStrategy(AIPerfLoggerMixin):
         self.lifecycle = lifecycle
         self.branch_orchestrator = branch_orchestrator
         self._progress = progress
+        finite_root_ids = (
+            conversation_source.finite_root_ids if config.finite_replay else ()
+        )
+        self._finite_roots: deque[str] = deque(finite_root_ids)
+        self._finite_active_lanes: set[int] = set()
+        self._finite_completion_signalled = False
         # Per-tree session-slot ledger (agentic replay PROFILING only). When
         # present, a lane's session slot is held until its whole TREE drains
         # (root + every descendant), and recycle of the freed lane is driven by
@@ -179,12 +192,37 @@ class AgenticReplayStrategy(AIPerfLoggerMixin):
             if isinstance(cache_warmup_duration, int | float)
             else None
         )
+        cache_warmup_requests_per_lane = getattr(
+            config, "warmup_requests_per_lane", None
+        )
+        self._cache_warmup_requests_per_lane: int | None = (
+            int(cache_warmup_requests_per_lane)
+            if isinstance(cache_warmup_requests_per_lane, int)
+            else None
+        )
+        self._cache_warmup_requests_by_lane: Counter[int] = Counter()
+        self._cache_warmup_saturated_lanes = 0
+        self._cache_warmup_request_budget_reached = False
+        self._baseline_warmup_admitted = 0
+        self._quota_handoff_turns: dict[tuple[str, str, int], TurnToSend] = {}
         self._baseline_warmup_returns: dict[str, Credit] = {}
         self._baseline_correlations: set[str] = set()
+        self._baseline_warmup_turns: set[tuple[str, int]] = set()
         self._accelerated_warmup_started = False
         self._handoff_credits: dict[str, Credit] = {}
-        self._handoff_returned_at_ns: dict[str, int] = {}
+        # Cache-pressure stage concurrency: every pressure turn is admitted
+        # (quota-counted) exactly as when the whole lane is issued at once, but
+        # its send waits for one of the lane's slots -- as many as the trace
+        # had streams live (started, unfinished) at t*, i.e. the streams stage
+        # 1 primed. Slots are keyed by (x_correlation_id, turn_index) at send
+        # and released on return, so no lane re-resolution is involved.
+        self._burst_sem_by_lane: dict[int, asyncio.Semaphore] = {}
+        self._burst_slot_lane: dict[tuple[str, int], int] = {}
         self._root_to_lane: dict[str, int] = {}
+        # Accelerated warmup removes idle delays. Keep each tree's sampled t*
+        # so handoff can restore every stream to one flattened dataset clock;
+        # otherwise pending child turn-0 requests all look due at offset zero.
+        self._replay_origin_ms_by_root: dict[str, float] = {}
 
         # Cache-bust state. WARMUP and PROFILING construct distinct strategy
         # instances (PhaseRunner builds a fresh AgenticReplayStrategy per
@@ -214,13 +252,14 @@ class AgenticReplayStrategy(AIPerfLoggerMixin):
         )
         self._benchmark_id: str = run.benchmark_id if run is not None else "unknown"
         # ``--burst-phase-starts`` (BasePhaseConfig.burst_phase_starts on the
-        # profiling phase). Default False: the WARMUP and PROFILING phase starts
-        # are SPREAD by each request's recorded offset from t* (warmup globally
-        # t*-aligned, profiling preserving each lane's leading gap). When True,
-        # both phase starts collapse into synchronized bursts. Governs ONLY the
-        # two phase-start dispatch patterns; the rest of replay timing is
-        # faithful regardless. ``is True`` guards MagicMock/None test configs ->
-        # default (spread).
+        # profiling phase). Default False: WARMUP is globally t*-aligned and
+        # PROFILING subtracts one global minimum so its earliest request starts
+        # immediately while every other request keeps its relative offset
+        # (with a finite trace idle-gap cap, lanes are staggered across the
+        # cap instead). When True, each lane subtracts its own minimum and the
+        # phase starts as a synchronized burst. Governs ONLY the two phase-start
+        # dispatch patterns; the rest of replay timing is faithful regardless.
+        # ``is True`` guards MagicMock/None test configs -> default (spread).
         profiling_phase = None
         if run is not None:
             phases = run.cfg.get_profiling_phases()
@@ -239,25 +278,34 @@ class AgenticReplayStrategy(AIPerfLoggerMixin):
         self._system_idle_jump_count = 0
         self._system_idle_seconds_skipped = 0.0
         self._system_idle_started_at: float | None = None
-        if self._system_idle_gap_cap_seconds is not None:
-            self.scheduler.set_drain_observer(self.enforce_system_idle_cap)
-        # Idle-gap cap (ms) for the t* boundary the load-time warp can't see (t*
-        # is the sampling instant, not a request). Consumed two ways:
-        #   - WARMUP: clamps each warmup lead so priming doesn't start hours
-        #     early (``_capped_warmup_lead_ms``); priming spacing is meaningless.
-        #   - PROFILING: a single uniform shift caps the leading idle (t* ->
-        #     earliest stream) while preserving recorded inter-stream spacing
-        #     (``_leading_idle_shift_ms``); a per-stream clamp would collapse
-        #     every idle subagent onto t=cap.
-        # None when no cap is set (raw faithful timing -- the user's choice).
-        # v2: trace_idle_gap_cap_seconds lives on the (file) dataset config.
-        default_dataset = run.cfg.get_default_dataset() if run is not None else None
-        idle_cap_s = getattr(default_dataset, "trace_idle_gap_cap_seconds", None)
-        self._phase_offset_cap_ms: float | None = (
-            idle_cap_s * MILLIS_PER_SECOND
-            if isinstance(idle_cap_s, int | float)
+        self._system_idle_watchdog: asyncio.TimerHandle | None = None
+        self._system_idle_summary_logged = False
+
+        trace_idle_cap_s = (
+            getattr(
+                run.cfg.get_default_dataset(),
+                "trace_idle_gap_cap_seconds",
+                None,
+            )
+            if run is not None
             else None
         )
+        self._trace_idle_gap_cap_seconds: float | None = (
+            float(trace_idle_cap_s)
+            if isinstance(trace_idle_cap_s, int | float)
+            else None
+        )
+        if (
+            self._trace_idle_gap_cap_seconds is not None
+            and self._system_idle_gap_cap_seconds is None
+        ):
+            self.warning(
+                "Dataset trace_idle_gap_cap_seconds=%g is set without "
+                "profiling system_idle_gap_cap_seconds. Per-trace replay gaps "
+                "are bounded, but aggregate benchmark idleness remains "
+                "unbounded.",
+                trace_idle_cap_s,
+            )
 
         # Wrap-fill + cache_bust=NONE produces byte-identical traffic across
         # shared-trace lanes. agentx-mvp auto-locks cache_bust=first_turn_prefix
@@ -276,6 +324,14 @@ class AgenticReplayStrategy(AIPerfLoggerMixin):
             )
 
     @property
+    def _cache_warmup_enabled(self) -> bool:
+        """Whether either accelerated cache-pressure warmup mode is active."""
+        return (
+            self._cache_warmup_duration is not None
+            or self._cache_warmup_requests_per_lane is not None
+        )
+
+    @property
     def _has_tree_registry(self) -> bool:
         """True when per-tree session-slot accounting is engaged.
 
@@ -283,17 +339,13 @@ class AgenticReplayStrategy(AIPerfLoggerMixin):
         engages it because it opens trees and spawns descendants during WARMUP.
         """
         return self._session_tree_registry is not None and (
-            self.config.phase == CreditPhase.PROFILING
-            or self._cache_warmup_duration is not None
+            self.config.phase == CreditPhase.PROFILING or self._cache_warmup_enabled
         )
 
     @property
     def wants_returns_after_sending_complete(self) -> bool:
         """Pressure warmup returns must be observed to build the handoff state."""
-        return (
-            self.config.phase == CreditPhase.WARMUP
-            and self._cache_warmup_duration is not None
-        )
+        return self.config.phase == CreditPhase.WARMUP and self._cache_warmup_enabled
 
     @property
     def allows_pending_branch_handoff_after_sending_complete(self) -> bool:
@@ -356,6 +408,10 @@ class AgenticReplayStrategy(AIPerfLoggerMixin):
                 root_correlation_id, boundaries
             )
 
+    def _has_fatal_error(self) -> bool:
+        fatal = self._progress.fatal_error if self._progress is not None else None
+        return isinstance(fatal, BaseException)
+
     def _on_tree_drained(self, root_corr: str, phase: CreditPhase | int) -> None:
         """Registry drain callback: a session tree fully drained and freed its
         slot, so recycle its lane into a fresh root.
@@ -373,12 +429,21 @@ class AgenticReplayStrategy(AIPerfLoggerMixin):
         lane = self._correlation_to_lane.pop(root_corr, None)
         self._session_marker.pop(root_corr, None)
         self._root_to_lane.pop(root_corr, None)
+        self._replay_origin_ms_by_root.pop(root_corr, None)
         if lane is None:
             self.warning(
                 lambda: (
                     f"Tree {root_corr!r} drained but has no lane mapping; cannot "
                     "recycle (bookkeeping invariant violated)."
                 )
+            )
+            return
+        if self.config.finite_replay:
+            self._finite_active_lanes.discard(lane)
+            if self._has_fatal_error():
+                return
+            self.scheduler.execute_async(
+                self._dispatch_finite_root_on_lane_or_fail(lane)
             )
             return
         self.scheduler.schedule_later(0.0, self._dispatch_recycled_on_lane(lane))
@@ -396,31 +461,131 @@ class AgenticReplayStrategy(AIPerfLoggerMixin):
         dataset's ``sampling_strategy`` and reuses every root about equally --
         no strategy-side recycle queue to keep in sync.
         """
+        # Strategies for later phases may be constructed before the current
+        # phase finalizes.  Register the observer when this phase becomes
+        # active, not in ``__init__``; otherwise warmup teardown can clear the
+        # already-constructed profiling observer and a barrier-retained timer
+        # can leave the whole system idle past the global cap.
+        if self._system_idle_gap_cap_seconds is not None:
+            self.scheduler.set_drain_observer(self.enforce_system_idle_cap)
         if self._has_tree_registry:
             self._session_tree_registry.set_drain_callback(self._on_tree_drained)
+        if self.config.phase == CreditPhase.WARMUP and self._cache_warmup_enabled:
+            self.credit_issuer.set_turn_admission(self._admit_cache_warmup_turn)
+            self.credit_issuer.set_send_pacer(
+                self._pace_burst_send, on_unsent=self._on_pressure_turn_unsent
+            )
         if self.config.phase == CreditPhase.PROFILING:
-            for trajectory in self.conversation_source.trajectories:
-                self._seed_trajectory_replay_prefix(trajectory)
-            self.credit_issuer.replay_gate.activate()
-            if not self.conversation_source.trajectories:
-                raise RuntimeError(
-                    "AgenticReplayStrategy PROFILING setup: trajectories empty. "
-                    "WARMUP must complete with at least one trajectory before "
-                    "PROFILING can start. Check loader output and warmup failures."
+            self._setup_profiling_phase()
+
+    def _setup_profiling_phase(self) -> None:
+        """Activate replay gates; configure finite drain hooks or seed replay prefixes."""
+        self.credit_issuer.replay_gate.activate()
+        if self.config.finite_replay:
+            self.scheduler.set_drain_observer(self._schedule_finite_finish_check)
+            if self.branch_orchestrator is not None:
+                self.branch_orchestrator.set_drain_observer(
+                    self._schedule_finite_finish_check
                 )
             self.info(
-                f"PROFILING setup: {len(self.conversation_source.trajectories)} "
-                "trajectory lanes; recycle draws roots from the dataset sampler"
+                f"PROFILING setup: finite replay will admit "
+                f"{len(self._finite_roots)} root traces across "
+                f"{min(self.config.concurrency or 0, len(self._finite_roots))} lanes"
             )
-            rootless, gated = self._lane_credit_lane_counts()
-            if rootless or gated:
-                self.info(
-                    f"PROFILING: {rootless} rootless + {gated} gated-parent lanes "
-                    f"of {len(self.conversation_source.trajectories)} dispatch no "
-                    f"root credit at start and hold a lane credit instead (so they "
-                    f"still count toward concurrency); rootless lanes recycle into a "
-                    f"fresh root once their background subagents drain"
-                )
+            return
+
+        for trajectory in self.conversation_source.trajectories:
+            self._seed_trajectory_replay_prefix(trajectory)
+        if not self.conversation_source.trajectories:
+            raise RuntimeError(
+                "AgenticReplayStrategy PROFILING setup: trajectories empty. "
+                "WARMUP must complete with at least one trajectory before "
+                "PROFILING can start. Check loader output and warmup failures."
+            )
+        self.info(
+            f"PROFILING setup: {len(self.conversation_source.trajectories)} "
+            "trajectory lanes; recycle draws roots from the dataset sampler"
+        )
+        rootless, gated = self._lane_credit_lane_counts()
+        if rootless or gated:
+            self.info(
+                f"PROFILING: {rootless} rootless + {gated} gated-parent lanes "
+                f"of {len(self.conversation_source.trajectories)} dispatch no "
+                f"root credit at start and hold a lane credit instead (so they "
+                f"still count toward concurrency); rootless lanes recycle into a "
+                f"fresh root once their background subagents drain"
+            )
+
+    def _cache_warmup_lane(self, turn_or_credit: TurnToSend | Credit) -> int:
+        """Resolve a warmup turn or credit to its stable trajectory lane."""
+        lane = self._root_to_lane.get(turn_or_credit.effective_root_correlation_id)
+        if lane is None:
+            lane = self._correlation_to_lane.get(turn_or_credit.x_correlation_id)
+        if lane is None:
+            raise RuntimeError(
+                "Agentic cache warmup could not resolve a request to a "
+                f"trajectory lane: correlation_id={turn_or_credit.x_correlation_id!r}, "
+                "root_correlation_id="
+                f"{turn_or_credit.effective_root_correlation_id!r}"
+            )
+        return lane
+
+    def _admit_cache_warmup_turn(self, turn: TurnToSend) -> TurnAdmission:
+        """Admit mandatory primers, then enforce the additional per-lane quota.
+
+        Snapshot reconstruction can require multiple primers on one lane when
+        a root and one or more subagents are all live at ``t*``. Those primers
+        are the first warmup stage and do not consume the configured
+        cache-pressure quota. The quota applies only to traffic replayed after
+        all mandatory primers return.
+        """
+        lane = self._cache_warmup_lane(turn)
+        is_baseline = (
+            turn.x_correlation_id,
+            turn.turn_index,
+        ) in self._baseline_warmup_turns
+        if is_baseline:
+            self._baseline_warmup_admitted += 1
+            return TurnAdmission.ADMIT
+        if self._cache_warmup_requests_per_lane is None:
+            return TurnAdmission.ADMIT
+        if (
+            self._cache_warmup_requests_by_lane[lane]
+            >= self._cache_warmup_requests_per_lane
+        ):
+            state_key = (
+                turn.conversation_id,
+                turn.x_correlation_id,
+                turn.turn_index,
+            )
+            self._quota_handoff_turns[state_key] = turn
+            return TurnAdmission.DEFER
+        self._cache_warmup_requests_by_lane[lane] += 1
+        # The early return above guarantees a lane is incremented only while it
+        # is under quota, so `==` fires exactly once per lane. Counting
+        # saturated lanes makes this test O(1) instead of scanning every lane on
+        # every admitted warmup turn -- O(lanes) per admit is 500k admits at
+        # 50,000 lanes for the official 10-requests-per-lane budget.
+        if (
+            self._cache_warmup_requests_by_lane[lane]
+            == self._cache_warmup_requests_per_lane
+        ):
+            self._cache_warmup_saturated_lanes += 1
+        if (
+            not self._cache_warmup_request_budget_reached
+            and self._cache_warmup_saturated_lanes
+            >= len(self.conversation_source.trajectories)
+        ):
+            self._cache_warmup_request_budget_reached = True
+            self.credit_issuer.replay_gate.pause_releases()
+            self.info(
+                "WARMUP cache pressure request budget reached: "
+                f"{self._cache_warmup_requests_per_lane} additional requests "
+                "on each of "
+                f"{len(self.conversation_source.trajectories)} lanes; "
+                "draining requests"
+            )
+        return TurnAdmission.ADMIT
 
     async def execute_phase(self) -> None:
         """Dispatch initial credits for the phase."""
@@ -441,24 +606,35 @@ class AgenticReplayStrategy(AIPerfLoggerMixin):
             return
         # Credit returns start a new idle interval. Scheduler-drain callbacks
         # recheck the same interval after a scheduled turn is barrier-retained.
-        follows_request_return = in_flight_requests is not None
+        in_flight_requests, follows_request_return = (
+            self._resolve_in_flight_request_count(in_flight_requests)
+        )
         if in_flight_requests is None:
-            if self._progress is None:
-                return
-            in_flight_requests = self._progress.in_flight
+            return
         if in_flight_requests > 0:
             self._system_idle_started_at = None
+            self._cancel_system_idle_watchdog()
             return
         now = time.monotonic()
         if follows_request_return or self._system_idle_started_at is None:
             self._system_idle_started_at = now
-        if self.scheduler.running_count > 0:
-            return
 
         idle_elapsed = max(0.0, now - self._system_idle_started_at)
         remaining_idle_budget = max(
             0.0, self._system_idle_gap_cap_seconds - idle_elapsed
         )
+        if remaining_idle_budget <= _IDLE_WATCHDOG_EPSILON_SECONDS:
+            remaining_idle_budget = 0.0
+        if remaining_idle_budget > 0:
+            self._arm_system_idle_watchdog(remaining_idle_budget)
+
+        # A just-fired replay callback may still be transitioning into a real
+        # request. Give it the remainder of the idle budget to do so, but do
+        # not let a control-plane coroutine extend true request-idle time past
+        # the configured cap. The watchdog re-enters here at the deadline and
+        # progress.in_flight remains the authoritative wire-activity signal.
+        if self.scheduler.running_count > 0 and remaining_idle_budget > 0:
+            return
 
         shifted = self.scheduler.cap_pending_delay(remaining_idle_budget)
         if shifted <= 0:
@@ -472,46 +648,66 @@ class AgenticReplayStrategy(AIPerfLoggerMixin):
             )
         )
 
+    def _resolve_in_flight_request_count(
+        self, supplied_count: int | None
+    ) -> tuple[int | None, bool]:
+        """Resolve wire activity and whether the observation is a return."""
+        if supplied_count is not None:
+            return supplied_count, True
+        if self._progress is None:
+            return None, False
+        return self._progress.in_flight, False
+
+    def _arm_system_idle_watchdog(self, delay_seconds: float) -> None:
+        """Guarantee an idle-cap recheck even when no scheduler task drains.
+
+        Request-return and scheduler-drain callbacks remain the fast path. The
+        independent control timer closes the gap where one of those callbacks
+        observes a transient running scheduler coroutine and no later state
+        transition re-enters the cap logic. It deliberately lives outside the
+        replay scheduler so ``cap_pending_delay`` cannot advance its own guard.
+        """
+        if self._system_idle_watchdog is not None:
+            return
+        try:
+            loop = asyncio.get_running_loop()
+        except RuntimeError:
+            # Some direct unit/API callers exercise the synchronous fast path
+            # without an event loop. They still get the immediate schedule
+            # shift below; only the independent future recheck is unavailable.
+            return
+        self._system_idle_watchdog = loop.call_later(
+            max(0.0, delay_seconds),
+            self._run_system_idle_watchdog,
+        )
+
+    def _run_system_idle_watchdog(self) -> None:
+        """Clear the one-shot handle and re-evaluate actual request idleness."""
+        self._system_idle_watchdog = None
+        self.enforce_system_idle_cap()
+
+    def _cancel_system_idle_watchdog(self) -> None:
+        """Cancel the independent idle guard when wire activity resumes."""
+        if self._system_idle_watchdog is None:
+            return
+        self._system_idle_watchdog.cancel()
+        self._system_idle_watchdog = None
+
     def _capped_warmup_lead_ms(self, lead_ms: float) -> float:
-        """Clamp a WARMUP lead (t* - the warmed turn) to the idle-gap cap.
+        """Clamp a WARMUP lead to the global system-idle guard.
 
         Warmup is a cache-priming pass, not faithful replay: warming a stream
         that last fired hours before t* that far ahead would make the warmup
-        phase itself take hours. Clamping each lead bounds the priming window
-        to the cap; the relative timing among warmup requests carries no replay
-        meaning (each primes its own session, all converge at t*), so an
-        independent per-lead clamp is fine here. No-op when no cap is set.
-
-        PROFILING dispatch offsets are NOT clamped this way -- see
-        :meth:`_leading_idle_shift_ms`.
+        phase itself take hours. The per-trajectory trace cap is deliberately
+        absent here: it is a profiling runtime watchdog, not a phase-start
+        schedule transform.
         """
-        if self._phase_offset_cap_ms is not None:
-            return min(lead_ms, self._phase_offset_cap_ms)
-        return lead_ms
-
-    def _leading_idle_shift_ms(self, offsets: Iterable[float]) -> float:
-        """Excess to subtract UNIFORMLY from every PROFILING dispatch offset so
-        a trajectory's leading idle (t* -> its earliest post-t* request) is
-        capped to the idle-gap cap.
-
-        The idle-gap warp (applied at load time across ALL of a trace's request
-        timestamps) already bounds every inter-request gap to the cap, so the
-        dispatch offsets carry faithful relative spacing. The ONE gap the warp
-        cannot see is t* -> first request: t* is the trajectory sampling
-        instant, not a request. A single uniform shift caps that leading gap
-        while keeping every stream's recorded offset relative to the others
-        intact -- unlike a per-stream ``min(offset, cap)`` clamp, which collapses
-        every offset above the cap onto it, firing every idle subagent at the
-        same instant.
-
-        Returns 0 when no cap is set or the leading idle is already within it.
-        """
-        if self._phase_offset_cap_ms is None:
-            return 0.0
-        present = [o for o in offsets if o is not None]
-        if not present:
-            return 0.0
-        return max(0.0, min(present) - self._phase_offset_cap_ms)
+        if self._system_idle_gap_cap_seconds is None:
+            return lead_ms
+        return min(
+            lead_ms,
+            self._system_idle_gap_cap_seconds * MILLIS_PER_SECOND,
+        )
 
     async def _execute_warmup(self) -> None:
         """Warm turn n-1 of every session active (mid-flight) at t*.
@@ -565,10 +761,16 @@ class AgenticReplayStrategy(AIPerfLoggerMixin):
                 )
                 prepared.append((turn, None))
                 self._baseline_correlations.add(turn.x_correlation_id)
+                self._baseline_warmup_turns.add(
+                    (turn.x_correlation_id, turn.turn_index)
+                )
                 self._root_to_lane[turn.effective_root_correlation_id] = lane
                 continue
 
             t_star_ms = trajectory.snapshot.t_star_ms
+            root_correlation_id = self._lane_root_corr(trajectory.snapshot)
+            if root_correlation_id is not None:
+                self._replay_origin_ms_by_root[root_correlation_id] = t_star_ms
             for state in trajectory.snapshot.states:
                 warm_index = state.warmup_turn_index
                 if warm_index is None:
@@ -589,7 +791,17 @@ class AgenticReplayStrategy(AIPerfLoggerMixin):
                         lead_ms = self._capped_warmup_lead_ms(t_star_ms - warm_ts)
                 prepared.append((turn, lead_ms))
                 self._baseline_correlations.add(turn.x_correlation_id)
+                self._baseline_warmup_turns.add(
+                    (turn.x_correlation_id, turn.turn_index)
+                )
                 self._root_to_lane[turn.effective_root_correlation_id] = lane
+
+        if self._cache_warmup_requests_per_lane is not None:
+            self.info(
+                "WARMUP count budget: "
+                f"{self._cache_warmup_requests_per_lane} additional requests "
+                f"per lane after {len(prepared)} mandatory snapshot primers"
+            )
 
         # Nothing to warm: every lane's first request is at/after t* (no turn
         # precedes t*), so no warmup credit will dispatch. The count path that
@@ -597,7 +809,7 @@ class AgenticReplayStrategy(AIPerfLoggerMixin):
         # with zero credits it would never fire and the warmup phase would hang
         # waiting on a barrier sized to concurrency. Finalize immediately.
         if not prepared:
-            if self._cache_warmup_duration is not None:
+            if self._cache_warmup_enabled:
                 # No baseline priming to wait for; jump straight to the
                 # accelerated cache-pressure substage.
                 await self._start_accelerated_warmup()
@@ -644,37 +856,48 @@ class AgenticReplayStrategy(AIPerfLoggerMixin):
     async def _finish_initial_warmup_dispatch(self) -> None:
         """Mark sending complete for burst warmup with no cache-pressure stage.
 
-        When a cache-pressure duration is set the accelerated substage is driven
-        by baseline credit returns (``_handle_warmup_return``), so there is
-        nothing to finalize here in that case.
+        When either cache-pressure mode is set, the accelerated substage is
+        driven by baseline credit returns (``_handle_warmup_return``), so there
+        is nothing to finalize here.
         """
-        if (
-            self._cache_warmup_duration is None
-            and not self.lifecycle.is_sending_complete
-        ):
+        if not self._cache_warmup_enabled and not self.lifecycle.is_sending_complete:
             self.lifecycle.mark_sending_complete()
 
     async def _start_accelerated_warmup(self) -> None:
         """Continue the sampled trajectories under compressed warmup traffic."""
         if self._accelerated_warmup_started:
             return
-        assert self._cache_warmup_duration is not None
+        assert self._cache_warmup_enabled
+        # Baseline primers return before accelerated replay is active. A parent
+        # already blocked on a child join may never return again in WARMUP, so
+        # seed its last nonterminal credit into the profiling handoff now.
+        for credit in self._baseline_warmup_returns.values():
+            if credit.is_final_turn:
+                continue
+            self._handoff_credits[credit.x_correlation_id] = credit
         self._accelerated_warmup_started = True
         self.credit_issuer.set_max_tokens_override(_WARMUP_MAX_TOKENS)
         for trajectory in self.conversation_source.trajectories:
             self._seed_trajectory_replay_prefix(trajectory)
         self.credit_issuer.replay_gate.activate()
+        if self._cache_warmup_duration is not None:
+            limit = f"for {self._cache_warmup_duration:.1f}s"
+        else:
+            limit = (
+                f"until each lane reaches "
+                f"{self._cache_warmup_requests_per_lane} additional requests"
+            )
         self.info(
-            "WARMUP cache pressure: replaying live trajectories for "
-            f"{self._cache_warmup_duration:.1f}s with zero idle delay and "
-            f"max_tokens={_WARMUP_MAX_TOKENS}"
+            "WARMUP cache pressure: replaying live trajectories "
+            f"{limit} with zero idle delay and max_tokens={_WARMUP_MAX_TOKENS}"
         )
         if self.branch_orchestrator is not None:
             self.branch_orchestrator.start_accelerated_warmup()
-        self.scheduler.schedule_later(
-            self._cache_warmup_duration,
-            self._finish_accelerated_warmup(),
-        )
+        if self._cache_warmup_duration is not None:
+            self.scheduler.schedule_later(
+                self._cache_warmup_duration,
+                self._finish_accelerated_warmup(),
+            )
         results = await asyncio.gather(
             *(
                 self._dispatch_accelerated_trajectory(trajectory, lane)
@@ -707,6 +930,9 @@ class AgenticReplayStrategy(AIPerfLoggerMixin):
             return
 
         snapshot = trajectory.snapshot
+        root_correlation_id = self._lane_root_corr(snapshot)
+        if root_correlation_id is not None:
+            self._replay_origin_ms_by_root[root_correlation_id] = snapshot.t_star_ms
         for state in snapshot.states:
             self._correlation_to_lane[state.x_correlation_id] = lane
             self._root_to_lane[state.root_correlation_id or state.x_correlation_id] = (
@@ -742,6 +968,14 @@ class AgenticReplayStrategy(AIPerfLoggerMixin):
                 root_pending=any(state.agent_depth == 0 for state in snapshot.states),
             )
 
+        live_streams = sum(
+            1
+            for state in dispatchable
+            if state.x_correlation_id in self._baseline_correlations
+        )
+        self._burst_sem_by_lane[lane] = asyncio.Semaphore(max(1, live_streams))
+        # Issue every state now so admission (quota) sees the same sequence as
+        # an all-at-once dispatch; the issuer paces each send on a lane slot.
         for state in dispatchable:
             session = self.conversation_source.session_for_state(state)
             turn = self._build_turn_for_session(session, state.next_turn_index)
@@ -754,9 +988,52 @@ class AgenticReplayStrategy(AIPerfLoggerMixin):
             )
             await self.credit_issuer.issue_credit(turn)
 
-    def observe_credit_return(self, credit: Credit) -> None:
-        """Track the next live turn for the warmup-to-profile handoff."""
-        self.credit_issuer.replay_gate.complete(credit)
+    def observe_transport_dispatched(
+        self, credit_id: int, perf_ns: int, clock_spread_ns: int
+    ) -> None:
+        credit = self.credit_issuer.replay_gate.credit_for_id(credit_id)
+        if credit is None or not credit.finite_replay:
+            raise RuntimeError(f"Unknown finite replay credit ID {credit_id}")
+        if credit.effective_root_correlation_id not in self._correlation_to_lane:
+            raise RuntimeError(
+                f"Finite replay credit {credit_id} has no active root lane"
+            )
+        self.credit_issuer.replay_gate.record_dispatch(credit, perf_ns, clock_spread_ns)
+        if self.branch_orchestrator is not None:
+            self.scheduler.execute_async(self._dispatch_finite_branches(credit))
+
+    async def _dispatch_finite_branches(self, credit: Credit) -> None:
+        branch_orchestrator = self.branch_orchestrator
+        if branch_orchestrator is None:
+            return
+        try:
+            await branch_orchestrator.on_transport_dispatched(credit)
+        except Exception as exc:
+            self.credit_issuer.replay_gate.fail_finite(exc)
+
+    def observe_credit_return(
+        self,
+        credit: Credit,
+        *,
+        transport_eof_perf_ns: int | None = None,
+        transport_eof_clock_spread_ns: int | None = None,
+        error: str | None = None,
+        cancelled: bool = False,
+    ) -> None:
+        """Record replay completion and track turns for warmup-to-profile handoff.
+
+        Finite replay validates successful completion, transport EOF, and clock
+        spread, raising RuntimeError on a fatal terminal failure.
+        """
+        if self.config.finite_replay:
+            self.credit_issuer.replay_gate.record_completion(
+                credit,
+                transport_eof_perf_ns,
+                clock_spread_ns=transport_eof_clock_spread_ns,
+                failed=error is not None or cancelled,
+            )
+        else:
+            self.credit_issuer.replay_gate.complete(credit)
         if not self._accelerated_warmup_started:
             return
         root_correlation_id = credit.effective_root_correlation_id
@@ -768,15 +1045,55 @@ class AgenticReplayStrategy(AIPerfLoggerMixin):
             self._correlation_to_lane[credit.x_correlation_id] = lane
         if credit.is_final_turn:
             self._handoff_credits.pop(credit.x_correlation_id, None)
-            self._handoff_returned_at_ns.pop(credit.x_correlation_id, None)
         else:
             self._handoff_credits[credit.x_correlation_id] = credit
-            self._handoff_returned_at_ns[credit.x_correlation_id] = (
-                time.perf_counter_ns()
-            )
+        self._release_burst_slot(credit)
+
+    async def _pace_burst_send(self, turn: TurnToSend) -> None:
+        """Hold a pressure turn's send until one of its lane's slots is free.
+
+        Called by the issuer after admission and before the credit is numbered
+        and sent. Stage-1 primers and turns of lanes without a snapshot are not
+        paced.
+        """
+        if not self._accelerated_warmup_started:
+            return
+        if (turn.x_correlation_id, turn.turn_index) in self._baseline_warmup_turns:
+            return
+        lane = self._root_to_lane.get(turn.effective_root_correlation_id)
+        if lane is None:
+            lane = self._correlation_to_lane.get(turn.x_correlation_id)
+        sem = self._burst_sem_by_lane.get(lane) if lane is not None else None
+        if sem is None:
+            return
+        await sem.acquire()
+        key = (turn.x_correlation_id, turn.turn_index)
+        self._burst_slot_lane[key] = lane
+
+    def _on_pressure_turn_unsent(self, turn: TurnToSend) -> None:
+        """Free the lane slot of an admitted turn the issuer never sent, and
+        hand the turn to profiling like a quota-deferred one."""
+        self._release_burst_slot(turn)
+        state_key = (turn.conversation_id, turn.x_correlation_id, turn.turn_index)
+        self._quota_handoff_turns[state_key] = turn
+
+    def _release_burst_slot(self, turn: Credit | TurnToSend) -> None:
+        """Free the lane slot of a pressure turn that returned (every return
+        path) or that the issuer never sent."""
+        key = (turn.x_correlation_id, turn.turn_index)
+        lane = self._burst_slot_lane.pop(key, None)
+        if lane is None:
+            return
+        sem = self._burst_sem_by_lane.get(lane)
+        if sem is not None:
+            sem.release()
 
     async def _handle_accelerated_warmup_return(self, credit: Credit) -> None:
-        """Issue the next compressed turn or recycle a completed tree."""
+        """Issue the next compressed turn or recycle a completed tree.
+
+        The lane slot was released in ``observe_credit_return`` (which sees
+        every return); the follow-up is admitted now and its send is paced.
+        """
         if credit.is_final_turn:
             if credit.agent_depth == 0 and not self._has_tree_registry:
                 await self._spawn_from_recycle_or_id(
@@ -794,31 +1111,60 @@ class AgenticReplayStrategy(AIPerfLoggerMixin):
             await self.credit_issuer.issue_credit(turn)
 
     async def _issue_child_continuation_or_drain(self, turn: TurnToSend) -> None:
-        """Dispatch a DAG child continuation, draining the join on refusal.
+        """Dispatch a DAG child continuation, draining terminal refusals.
 
-        ``dispatch_child_turn`` returns True iff the turn reached the wire; on
-        any refusal (e.g. the ``--request-count`` cap) notify the orchestrator
-        so the parent's join drains deterministically instead of deadlocking on
-        a child whose remaining turns will never be issued.
+        On a terminal refusal, notify the orchestrator so the parent's join
+        drains deterministically instead of deadlocking on a child whose
+        remaining turns will never be issued. A deferred accelerated-warmup
+        turn is different: the remaining child and its active join are
+        persisted for profiling, so marking the child stopped here would
+        release the parent prematurely.
         """
-        on_wire = await self.credit_issuer.dispatch_child_turn(turn)
-        if not on_wire and self.branch_orchestrator is not None:
+        result = ChildDispatchResult.normalize(
+            await self.credit_issuer.dispatch_child_turn(turn)
+        )
+        if (
+            result is ChildDispatchResult.REJECTED
+            and self.branch_orchestrator is not None
+            and not self.allows_pending_branch_handoff_after_sending_complete
+        ):
             await self.branch_orchestrator.on_child_stopped(turn.x_correlation_id)
+
+    def cleanup_on_abort(self) -> None:
+        """Idempotent watchdog/observer teardown for the phase's abnormal-exit path.
+
+        Cancels the idle watchdog and clears the scheduler's drain observer --
+        the same first step ``finalize_phase`` takes on the normal-completion
+        path -- without the accelerated-warmup DAG persistence that follows it,
+        which is unsafe to run against a partially-completed phase. Called from
+        both ``finalize_phase`` and the runner's unconditional cleanup, so the
+        summary log is gated separately to avoid a duplicate line on every
+        normal completion.
+        """
+        if self._system_idle_gap_cap_seconds is not None:
+            self._cancel_system_idle_watchdog()
+            self.scheduler.set_drain_observer(None)
+            if not self._system_idle_summary_logged:
+                self._system_idle_summary_logged = True
+                self.info(
+                    "Global system-idle cap summary: "
+                    f"limit={self._system_idle_gap_cap_seconds:g}s, "
+                    f"jumps={self._system_idle_jump_count}, "
+                    f"skipped={self._system_idle_seconds_skipped:.3f}s"
+                )
 
     async def finalize_phase(self) -> None:
         """Persist the drained accelerated-warmup DAG for profiling."""
-        if self._system_idle_gap_cap_seconds is not None:
-            self.scheduler.set_drain_observer(None)
-            self.info(
-                "Global system-idle cap summary: "
-                f"limit={self._system_idle_gap_cap_seconds:g}s, "
-                f"jumps={self._system_idle_jump_count}, "
-                f"skipped={self._system_idle_seconds_skipped:.3f}s"
-            )
+        self.cleanup_on_abort()
         if not self._accelerated_warmup_started:
             return
-        finalized_at_ns = time.perf_counter_ns()
-        states_by_lane = self._build_handoff_states(finalized_at_ns=finalized_at_ns)
+        cancelled = self.credit_issuer.cancel_paced_sends()
+        if cancelled:
+            self.warning(
+                f"WARMUP cache pressure: {cancelled} admitted turns were still "
+                "waiting for a lane slot at phase end; handing them to profiling"
+            )
+        states_by_lane = self._build_handoff_states()
         boundaries_by_lane = {
             lane: self._build_handoff_replay_boundaries(states)
             for lane, states in states_by_lane.items()
@@ -831,12 +1177,8 @@ class AgenticReplayStrategy(AIPerfLoggerMixin):
             f"{sum(len(states) for states in states_by_lane.values())} live streams"
         )
 
-    def _build_handoff_states(
-        self, *, finalized_at_ns: int | None = None
-    ) -> dict[int, list[ConversationState]]:
+    def _build_handoff_states(self) -> dict[int, list[ConversationState]]:
         """Convert drained credits and join annotations into lane states."""
-        if finalized_at_ns is None:
-            finalized_at_ns = time.perf_counter_ns()
         blocked, child_annotations = self._handoff_annotations()
         states_by_lane: dict[int, list[ConversationState]] = {
             lane: [] for lane in range(len(self.conversation_source.trajectories))
@@ -845,7 +1187,6 @@ class AgenticReplayStrategy(AIPerfLoggerMixin):
             states_by_lane,
             blocked=blocked,
             child_annotations=child_annotations,
-            finalized_at_ns=finalized_at_ns,
         )
         self._add_pending_handoff_states(
             states_by_lane, seen_states, child_annotations=child_annotations
@@ -881,7 +1222,6 @@ class AgenticReplayStrategy(AIPerfLoggerMixin):
         *,
         blocked: dict[str, int],
         child_annotations: dict[str, list[tuple[str | None, int | None]]],
-        finalized_at_ns: int,
     ) -> set[tuple[str, str, int]]:
         seen_states: set[tuple[str, str, int]] = set()
         for credit in self._handoff_credits.values():
@@ -889,7 +1229,6 @@ class AgenticReplayStrategy(AIPerfLoggerMixin):
                 credit,
                 blocked=blocked,
                 child_annotations=child_annotations,
-                finalized_at_ns=finalized_at_ns,
             )
             if handoff is None:
                 continue
@@ -906,7 +1245,6 @@ class AgenticReplayStrategy(AIPerfLoggerMixin):
         *,
         blocked: dict[str, int],
         child_annotations: dict[str, list[tuple[str | None, int | None]]],
-        finalized_at_ns: int,
     ) -> tuple[int, ConversationState] | None:
         lane = self._root_to_lane.get(credit.effective_root_correlation_id)
         if lane is None or credit.turn_index + 1 >= credit.num_turns:
@@ -918,8 +1256,10 @@ class AgenticReplayStrategy(AIPerfLoggerMixin):
             conversation_id=credit.conversation_id,
             x_correlation_id=credit.x_correlation_id,
             next_turn_index=credit.turn_index + 1,
-            next_dispatch_offset_ms=self._handoff_residual_delay_ms(
-                credit, finalized_at_ns=finalized_at_ns
+            next_dispatch_offset_ms=self._handoff_replay_offset_ms(
+                credit.effective_root_correlation_id,
+                credit.conversation_id,
+                credit.turn_index + 1,
             ),
             agent_depth=credit.agent_depth,
             parent_correlation_id=credit.parent_correlation_id,
@@ -960,6 +1300,10 @@ class AgenticReplayStrategy(AIPerfLoggerMixin):
             pending_by_root = dict(pending_by_root_getter())
         else:
             pending_by_root = {}
+        for turn in self._quota_handoff_turns.values():
+            root_correlation_id = turn.effective_root_correlation_id
+            pending_by_root.setdefault(root_correlation_id, ())
+            pending_by_root[root_correlation_id] += (turn,)
         pending_turns_getter = getattr(
             self.credit_issuer.replay_gate, "pending_turns", None
         )
@@ -995,7 +1339,11 @@ class AgenticReplayStrategy(AIPerfLoggerMixin):
             conversation_id=turn.conversation_id,
             x_correlation_id=turn.x_correlation_id,
             next_turn_index=turn.turn_index,
-            next_dispatch_offset_ms=0.0,
+            next_dispatch_offset_ms=self._handoff_replay_offset_ms(
+                turn.effective_root_correlation_id,
+                turn.conversation_id,
+                turn.turn_index,
+            ),
             agent_depth=turn.agent_depth,
             parent_correlation_id=turn.parent_correlation_id,
             root_correlation_id=turn.root_correlation_id,
@@ -1022,55 +1370,65 @@ class AgenticReplayStrategy(AIPerfLoggerMixin):
                 return lane
         return self._correlation_to_lane.get(turn.x_correlation_id)
 
-    def _handoff_residual_delay_ms(
-        self, credit: Credit, *, finalized_at_ns: int
-    ) -> float:
-        """Delay before a warmup-handoff stream should issue in PROFILING.
-
-        Accelerated warmup intentionally removes idle gaps while it is building
-        KV pressure. At the profiling boundary, however, firing every drained
-        stream at once creates an artificial burst. Preserve the local replay
-        cadence by carrying the next turn's recorded delay forward, minus any
-        wall-clock time already spent waiting for the warmup drain/finalize.
-        """
-        delay_ms = self._handoff_base_delay_ms(credit)
-        returned_at_ns = self._handoff_returned_at_ns.get(credit.x_correlation_id)
-        if returned_at_ns is not None:
-            elapsed_ms = max(0.0, (finalized_at_ns - returned_at_ns) / 1_000_000.0)
-            delay_ms = max(0.0, delay_ms - elapsed_ms)
-        if self._phase_offset_cap_ms is not None:
-            delay_ms = min(delay_ms, self._phase_offset_cap_ms)
-        return delay_ms
-
-    def _handoff_base_delay_ms(self, credit: Credit) -> float:
-        """Recorded delay from a returned warmup credit to its next turn."""
+    def _handoff_delay_ms(self, conversation_id: str, next_turn_index: int) -> float:
+        """Recorded end-to-start delay carried across the warmup barrier."""
         try:
-            next_meta = self.conversation_source.get_next_turn_metadata(credit)
-        except (KeyError, ValueError):
+            metadata = self.conversation_source.get_metadata(conversation_id)
+        except KeyError:
+            return 0.0
+        if next_turn_index < 0 or next_turn_index >= len(metadata.turns):
             return 0.0
 
+        next_meta = metadata.turns[next_turn_index]
         delay_ms = _as_timestamp_ms(getattr(next_meta, "delay_ms", None))
         if delay_ms is not None:
             return max(0.0, delay_ms)
-
-        try:
-            metadata = self.conversation_source.get_metadata(credit.conversation_id)
-        except KeyError:
-            return 0.0
-        if credit.turn_index < 0 or credit.turn_index + 1 >= len(metadata.turns):
+        if next_turn_index == 0:
             return 0.0
 
-        previous_meta = metadata.turns[credit.turn_index]
+        previous_meta = metadata.turns[next_turn_index - 1]
         previous_ts_ms = _as_timestamp_ms(getattr(previous_meta, "timestamp_ms", None))
-        next_ts_ms = _as_timestamp_ms(
-            getattr(metadata.turns[credit.turn_index + 1], "timestamp_ms", None)
-        )
+        next_ts_ms = _as_timestamp_ms(getattr(next_meta, "timestamp_ms", None))
         if previous_ts_ms is None or next_ts_ms is None:
             return 0.0
 
         previous_api_ms = _as_timestamp_ms(getattr(previous_meta, "api_time_ms", None))
         previous_duration_ms = max(0.0, previous_api_ms or 0.0)
         return max(0.0, next_ts_ms - previous_ts_ms - previous_duration_ms)
+
+    def _handoff_replay_offset_ms(
+        self,
+        root_correlation_id: str,
+        conversation_id: str,
+        next_turn_index: int,
+    ) -> float:
+        """Place a surviving stream back on its tree's shared replay clock.
+
+        Accelerated warmup compresses runtime waits, so elapsed wall time is
+        not a usable profiling deadline.  Timestamped AgentX datasets already
+        provide a common clock for every stream in a tree.  Subtracting the
+        tree's sampled replay origin preserves the original flattened order
+        and spacing across roots, children, sidecars, and gated joins.  The
+        profiling phase later subtracts one phase-wide minimum (or, with a
+        finite trace idle-gap cap, a per-lane stagger anchor) so the earliest
+        request starts immediately without turning the rest into a burst.
+
+        Timestamp-less datasets have no shared clock, so retain the legacy
+        per-stream end-to-start delay as the best available fallback.
+        """
+        replay_origin_ms = self._replay_origin_ms_by_root.get(root_correlation_id)
+        if replay_origin_ms is not None:
+            try:
+                metadata = self.conversation_source.get_metadata(conversation_id)
+            except KeyError:
+                metadata = None
+            if metadata is not None and 0 <= next_turn_index < len(metadata.turns):
+                next_timestamp_ms = _as_timestamp_ms(
+                    getattr(metadata.turns[next_turn_index], "timestamp_ms", None)
+                )
+                if next_timestamp_ms is not None:
+                    return max(0.0, next_timestamp_ms - replay_origin_ms)
+        return self._handoff_delay_ms(conversation_id, next_turn_index)
 
     def _build_handoff_replay_boundaries(
         self, states: list[ConversationState]
@@ -1161,15 +1519,32 @@ class AgenticReplayStrategy(AIPerfLoggerMixin):
         return rebuilt
 
     async def _execute_profiling(self) -> None:
-        """Resume each trajectory at ``k_i + 1`` to seed the steady state.
+        """Start finite roots or resume steady-state trajectories at ``k_i + 1``.
 
-        All trajectories are dispatched concurrently so the full concurrency
-        target is reached as fast as slot limits allow, rather than
-        serializing over N credit round-trips. Subsequent turns and
-        recycle-pool sessions are dispatched from handle_credit_return.
+        Initial credits are dispatched concurrently up to the lane limit.
+        Subsequent turns and newly admitted roots are dispatched from
+        handle_credit_return.
         """
+        if self.config.finite_replay:
+            lane_count = min(self.config.concurrency or 0, len(self._finite_roots))
+            if lane_count == 0:
+                raise RuntimeError("Finite replay has no roots to admit")
+            await asyncio.gather(
+                *(
+                    self._dispatch_finite_root_on_lane(lane)
+                    for lane in range(lane_count)
+                )
+            )
+            return
+
+        phase_t0_offset_ms = self._profiling_phase_t0_offset_ms()
+        lane_t0_offsets_ms = self._staggered_lane_t0_offsets_ms()
         spread_s = self._profiling_spread_seconds()
         mode = "burst" if self._burst_phase_starts else "spread"
+        if lane_t0_offsets_ms:
+            lanes = len(lane_t0_offsets_ms)
+            spread_s = self._trace_idle_gap_cap_seconds * (lanes - 1) / lanes
+            mode = "staggered across the idle cap"
         self.info(
             f"PROFILING execute: resuming {len(self.conversation_source.trajectories)} "
             f"trajectory sessions ({mode}; first-request spread {spread_s:.1f}s)"
@@ -1180,7 +1555,9 @@ class AgenticReplayStrategy(AIPerfLoggerMixin):
         # unreachable by the phase runner's cancellation.
         results = await asyncio.gather(
             *(
-                self._dispatch_one_profiling_trajectory(trajectory, lane)
+                self._dispatch_one_profiling_trajectory(
+                    trajectory, lane, lane_t0_offsets_ms.get(lane, phase_t0_offset_ms)
+                )
                 for lane, trajectory in enumerate(self.conversation_source.trajectories)
             ),
             return_exceptions=True,
@@ -1199,12 +1576,63 @@ class AgenticReplayStrategy(AIPerfLoggerMixin):
         if first_error is not None:
             raise first_error
 
+    async def _dispatch_finite_root_on_lane(self, lane: int) -> None:
+        if self._has_fatal_error():
+            self._finite_active_lanes.discard(lane)
+            return
+        if not self._finite_roots:
+            self._finite_active_lanes.discard(lane)
+            self._schedule_finite_finish_check()
+            return
+        trace_id = self._finite_roots.popleft()
+        session = self._build_session_for_trace(trace_id)
+        if session is None or not session.metadata.turns:
+            raise RuntimeError(f"Finite replay root {trace_id!r} is not spawnable")
+        self._finite_active_lanes.add(lane)
+        self._correlation_to_lane[session.effective_root_correlation_id] = lane
+        self._root_to_lane[session.effective_root_correlation_id] = lane
+        self._mint_marker_for_session(
+            session.effective_root_correlation_id, trace_id, lane
+        )
+        turn = self._build_turn_for_session(session, 0)
+        if not await self.credit_issuer.issue_credit(turn):
+            raise RuntimeError(f"Finite replay root {trace_id!r} was refused")
+
+    async def _dispatch_finite_root_on_lane_or_fail(self, lane: int) -> None:
+        try:
+            await self._dispatch_finite_root_on_lane(lane)
+        except Exception as exc:
+            self.credit_issuer.replay_gate.fail_finite(exc)
+
+    def _schedule_finite_finish_check(self) -> None:
+        asyncio.get_running_loop().call_soon(self._maybe_finish_finite_graph)
+
+    def _maybe_finish_finite_graph(self) -> None:
+        if not self.config.finite_replay or self._finite_completion_signalled:
+            return
+        if self._has_fatal_error():
+            return
+        if self._finite_roots or self._finite_active_lanes:
+            return
+        if self._progress is None or self._progress.in_flight != 0:
+            return
+        if self.credit_issuer.replay_gate.has_pending_finite_work():
+            return
+        if (
+            self.branch_orchestrator is not None
+            and self.branch_orchestrator.has_pending_branch_work()
+        ):
+            return
+        if self.scheduler.pending_count or self.scheduler.running_count:
+            return
+        self._finite_completion_signalled = True
+        self._progress.all_credits_sent_event.set()
+
     def _profiling_spread_seconds(self) -> float:
         """Window over which each trajectory's FIRST request fires, in seconds.
 
         Per trajectory the first request is its earliest dispatchable stream
-        (``min`` of the lane offsets after the leading-idle shift; t0=0 spread,
-        or t0=lane-min burst). This returns max-minus-min of those per-trajectory
+        (t0=0 spread, or t0=lane-min burst). This returns max-minus-min of those per-trajectory
         first-request offsets -- the ramp-in window. Later streams in a
         trajectory (subagents that spawn further out at their own faithful
         offsets) are excluded: including them would report the full per-
@@ -1220,24 +1648,77 @@ class AgenticReplayStrategy(AIPerfLoggerMixin):
             ]
             if not dispatchable:
                 continue
-            leading_shift_ms = self._leading_idle_shift_ms(
-                s.next_dispatch_offset_ms for s in dispatchable
-            )
-            lane_offsets = [
-                s.next_dispatch_offset_ms - leading_shift_ms for s in dispatchable
-            ]
+            lane_offsets = [s.next_dispatch_offset_ms for s in dispatchable]
             lane_t0 = min(lane_offsets) if self._burst_phase_starts else 0.0
             first_offsets.append(min(lane_offsets) - lane_t0)
         if not first_offsets:
             return 0.0
         return (max(first_offsets) - min(first_offsets)) / MILLIS_PER_SECOND
 
+    def _staggered_lane_t0_offsets_ms(self) -> dict[int, float]:
+        """Per-lane anchors that place first requests evenly across the idle cap.
+
+        Under a per-trace idle cap every lane starts its first idle interval at
+        the same instant, so each lane whose first request is further away than
+        the cap would be released together, exactly one cap into the phase.
+        Instead, lanes take evenly spaced first-request times across the cap
+        interval, in recorded order, starting at phase zero. A lane's streams
+        shift together, so timing within a lane is unchanged. Empty without a
+        finite cap or with ``--burst-phase-starts``: an infinite cap never
+        releases a lane, so there is no synchronized release to spread. A
+        finite cap too large to express in milliseconds is treated the same
+        way, since its step would turn the anchors into NaN.
+        """
+        cap_s = self._trace_idle_gap_cap_seconds
+        if cap_s is None or not math.isfinite(cap_s) or self._burst_phase_starts:
+            return {}
+        first_offset_ms: dict[int, float] = {}
+        for lane, trajectory in enumerate(self.conversation_source.trajectories):
+            if trajectory.snapshot is None:
+                continue
+            offsets = [
+                state.next_dispatch_offset_ms
+                for state in trajectory.snapshot.states
+                if not state.waiting_on_children
+            ]
+            if offsets:
+                first_offset_ms[lane] = min(offsets)
+        if not first_offset_ms:
+            return {}
+        step_ms = cap_s * MILLIS_PER_SECOND / len(first_offset_ms)
+        if not math.isfinite(step_ms):
+            return {}
+        ordered = sorted(
+            first_offset_ms, key=lambda lane: (first_offset_ms[lane], lane)
+        )
+        return {
+            lane: first_offset_ms[lane] - rank * step_ms
+            for rank, lane in enumerate(ordered)
+        }
+
+    def _profiling_phase_t0_offset_ms(self) -> float:
+        """Global spread anchor that starts the earliest request at phase zero."""
+        if self._burst_phase_starts:
+            return 0.0
+        offsets: list[float] = []
+        for trajectory in self.conversation_source.trajectories:
+            if trajectory.snapshot is None:
+                continue
+            offsets.extend(
+                state.next_dispatch_offset_ms
+                for state in trajectory.snapshot.states
+                if not state.waiting_on_children
+            )
+        return min(offsets, default=0.0)
+
     async def _dispatch_one_profiling_trajectory(
-        self, trajectory: Trajectory, lane: int
+        self, trajectory: Trajectory, lane: int, phase_t0_offset_ms: float
     ) -> None:
         """Dispatch one lane's initial PROFILING credit (run under gather)."""
         if trajectory.snapshot is not None:
-            await self._dispatch_snapshot_for_profiling(trajectory, lane)
+            await self._dispatch_snapshot_for_profiling(
+                trajectory, lane, phase_t0_offset_ms
+            )
             return
 
         session = self.conversation_source.session_for(trajectory)
@@ -1356,7 +1837,7 @@ class AgenticReplayStrategy(AIPerfLoggerMixin):
 
     async def _handle_warmup_return(self, credit: Credit) -> None:
         """Advance baseline warmup into the optional cache-pressure stage."""
-        if self._cache_warmup_duration is None:
+        if not self._cache_warmup_enabled:
             return
         if self._accelerated_warmup_started:
             await self._handle_accelerated_warmup_return(credit)
@@ -1373,24 +1854,74 @@ class AgenticReplayStrategy(AIPerfLoggerMixin):
 
         DAG child continuations (``agent_depth > 0``) go through the single
         child-issuance chokepoint (``_issue_child_continuation_or_drain``) so a
-        ``--request-count`` cap refusal is routed to ``on_child_stopped`` (drain
-        the parent join) instead of being silently swallowed by the discarded
-        ``issue_credit`` return -- including on the delayed (``delay_ms``) path,
-        where the refusal would otherwise fire long after the callback handler
-        decided the child could proceed. Root continuations keep ``issue_credit``.
+        terminal refusal is routed to ``on_child_stopped`` (drain the parent
+        join) instead of being silently swallowed by the discarded
+        ``issue_credit`` return. A warmup cutoff is preserved for profiling
+        handoff instead. This applies equally to delayed continuations, whose
+        refusal may happen after the callback handler decided the child could
+        proceed. Root continuations keep ``issue_credit``.
         """
         next_meta = self.conversation_source.get_next_turn_metadata(credit)
         turn = TurnToSend.from_previous_credit(credit, next_meta)
 
-        coro = (
-            self._issue_child_continuation_or_drain(turn)
-            if turn.agent_depth > 0
-            else self.credit_issuer.issue_credit(turn)
-        )
-        if next_meta.delay_ms is not None and next_meta.delay_ms > 0:
-            self.scheduler.schedule_later(next_meta.delay_ms / MILLIS_PER_SECOND, coro)
+        if self.config.finite_replay:
+            if turn.agent_depth > 0:
+                await self.credit_issuer.dispatch_child_turn(turn)
+            else:
+                await self.credit_issuer.issue_credit(turn)
+            return
+
+        if next_meta.delay_ms is None or next_meta.delay_ms <= 0:
+            if turn.agent_depth > 0:
+                await self._issue_child_continuation_or_drain(turn)
+            else:
+                await self.credit_issuer.issue_credit(turn)
+            return
+        delay_s = next_meta.delay_ms / MILLIS_PER_SECOND
+        if turn.agent_depth > 0:
+            self._schedule_child_turn(
+                delay_s, turn, self._issue_child_continuation_or_drain
+            )
         else:
-            await coro
+            self.scheduler.schedule_later(
+                delay_s,
+                self.credit_issuer.issue_credit(turn),
+                group_id=credit.effective_root_correlation_id,
+            )
+
+    def _schedule_child_turn(
+        self,
+        delay_s: float,
+        turn: TurnToSend,
+        dispatch: Callable[[TurnToSend], Awaitable[object]],
+    ) -> None:
+        """Schedule a DAG child turn so a cutoff-cancelled timer still stops the child.
+
+        The child is parked with the branch orchestrator until the timer
+        fires; if ``PhaseRunner`` cancels the timer at the sending cutoff
+        instead, ``expire_replay_deadlines`` stops the child so its parent and
+        tree can drain.
+        """
+        if self.branch_orchestrator is not None:
+            self.branch_orchestrator.park_child_turn(turn.x_correlation_id)
+        self.scheduler.schedule_later(
+            delay_s,
+            self._dispatch_parked_child_turn(turn, dispatch),
+            group_id=turn.effective_root_correlation_id,
+        )
+
+    async def _dispatch_parked_child_turn(
+        self,
+        turn: TurnToSend,
+        dispatch: Callable[[TurnToSend], Awaitable[object]],
+    ) -> None:
+        if (
+            self.branch_orchestrator is None
+            or self.branch_orchestrator.try_claim_parked_child_turn(
+                turn.x_correlation_id
+            )
+        ):
+            await dispatch(turn)
 
     async def _spawn_from_recycle_or_id(
         self,
@@ -1426,6 +1957,7 @@ class AgenticReplayStrategy(AIPerfLoggerMixin):
         # Prune so every early-return path leaves dicts clean.
         self._session_marker.pop(finished_correlation_id, None)
         self._root_to_lane.pop(finished_correlation_id, None)
+        self._replay_origin_ms_by_root.pop(finished_correlation_id, None)
         lane = self._release_lane_for(finished_correlation_id, finished_trace_id)
         await self._dispatch_recycled_on_lane(lane)
 
@@ -1453,6 +1985,14 @@ class AgenticReplayStrategy(AIPerfLoggerMixin):
 
         self._correlation_to_lane[session.x_correlation_id] = lane
         self._root_to_lane[session.effective_root_correlation_id] = lane
+        if self.config.phase == CreditPhase.WARMUP:
+            first_timestamp_ms = _as_timestamp_ms(
+                getattr(session.metadata.turns[0], "timestamp_ms", None)
+            )
+            if first_timestamp_ms is not None:
+                self._replay_origin_ms_by_root[
+                    session.effective_root_correlation_id
+                ] = first_timestamp_ms
         self._mint_marker_for_session(
             session.effective_root_correlation_id, next_trace_id, lane
         )
@@ -1481,27 +2021,29 @@ class AgenticReplayStrategy(AIPerfLoggerMixin):
         await self._dispatch_recycled_on_lane(lane)
 
     async def _dispatch_snapshot_for_profiling(
-        self, trajectory: Trajectory, lane: int
+        self, trajectory: Trajectory, lane: int, phase_t0_offset_ms: float
     ) -> None:
         """Resume one trajectory's streams for PROFILING.
 
         Each stream profiles from turn ``next_turn_index`` (the first turn at
         or after t*; its predecessor, if any, was primed during WARMUP).
 
-        Dispatch anchoring depends on ``--burst-phase-starts``: by default
-        (spread) ``t0_offset = 0`` so each stream waits out its recorded offset
-        from t* -- the leading t*->first-request gap is preserved and lanes
-        ramp in. With ``--burst-phase-starts`` the trajectory's earliest
-        post-t* request is anchored at profiling-time 0 (subtracting T0, the
-        min offset) so the lane bursts at once. Relative timing among the
-        trajectory's streams and turns is identical either way -- only the
-        per-lane start offset differs.
+        ``phase_t0_offset_ms`` is the anchor subtracted from every stream in
+        this trajectory. By default it is one phase-wide minimum: the earliest
+        request starts at profiling-time 0 and all cross-trajectory spacing is
+        preserved. With a finite ``--trace-idle-gap-cap-seconds`` it is the
+        lane's stagger anchor, so first requests land evenly across the cap in
+        recorded order. With ``--burst-phase-starts`` it is ignored and each
+        trajectory subtracts its own minimum, so every lane starts at
+        profiling-time 0. Relative timing within each trajectory is identical
+        in every case.
 
         Gated parents (``waiting_on_children``) are not dispatched here; their
-        join is seeded with the orchestrator and their gated turn fires when
-        the blocking children complete during PROFILING. No stream completes
-        during WARMUP (warmup only ever sends a non-terminal turn), so there
-        is no warmup-continuation or terminal-root recycle step.
+        join is seeded with the orchestrator and their gated turn fires at the
+        later of its recorded replay deadline and the blocking-child completion
+        frontier. No stream completes during WARMUP (warmup only ever sends a
+        non-terminal turn), so there is no warmup-continuation or terminal-root
+        recycle step.
         """
         snapshot = self._get_snapshot(trajectory)
         for state in snapshot.states:
@@ -1512,13 +2054,35 @@ class AgenticReplayStrategy(AIPerfLoggerMixin):
                 lane,
             )
 
+        dispatchable = [s for s in snapshot.states if not s.waiting_on_children]
+        # Compute one replay timeline for dispatchable streams and gated
+        # parents alike. A parent's join deadline uses the same optional burst
+        # anchor as every other request in its trajectory; only its child gate
+        # is additional.
+        offset_by_corr = {
+            s.x_correlation_id: s.next_dispatch_offset_ms for s in snapshot.states
+        }
+        if self._burst_phase_starts and dispatchable:
+            t0_offset_ms = min(
+                offset_by_corr[state.x_correlation_id] for state in dispatchable
+            )
+        else:
+            t0_offset_ms = phase_t0_offset_ms
+
         if self.branch_orchestrator is not None:
             self.branch_orchestrator.seed_snapshot(
                 snapshot.states,
                 cache_bust_markers=self._session_marker,
+                join_release_delays_ms={
+                    state.x_correlation_id: max(
+                        0.0,
+                        offset_by_corr[state.x_correlation_id] - t0_offset_ms,
+                    )
+                    for state in snapshot.states
+                    if state.waiting_on_children
+                },
             )
 
-        dispatchable = [s for s in snapshot.states if not s.waiting_on_children]
         # A lane needs its own session credit when it dispatches no
         # slot-acquiring depth-0 root credit at PROFILING start. Two cases:
         #   - rootless: the root's turns are all before t*, so the snapshot has
@@ -1580,27 +2144,8 @@ class AgenticReplayStrategy(AIPerfLoggerMixin):
             )
             if not self._has_tree_registry and not has_root_state:
                 self._rootless_lane_outstanding[lane] = len(dispatchable)
-        # Cap the leading idle (t* -> the trajectory's earliest post-t* request)
-        # by shifting EVERY stream left by the same excess, so an idle-at-t*
-        # trajectory ramps in within the cap instead of going dead for the whole
-        # run -- while preserving the recorded spacing among streams. A per-stream
-        # min(offset, cap) clamp would instead collapse every idle subagent onto
-        # t=cap. The idle-gap warp already bounded inter-request gaps at load
-        # time; this fixes the one gap it cannot see (t* is not a request).
-        # Spread (default): t0 = 0, each lane fires at its (shifted) offset from
-        # t*. Burst (--burst-phase-starts): t0 = the lane's min offset, anchoring
-        # the earliest post-t* request at profiling-0.
-        leading_shift_ms = self._leading_idle_shift_ms(
-            s.next_dispatch_offset_ms for s in dispatchable
-        )
-        offset_by_corr = {
-            s.x_correlation_id: s.next_dispatch_offset_ms - leading_shift_ms
-            for s in dispatchable
-        }
-        if self._burst_phase_starts and offset_by_corr:
-            t0_offset_ms = min(offset_by_corr.values())
-        else:
-            t0_offset_ms = 0.0
+        # Spread (default): every lane shares one phase-wide T0, preserving
+        # cross-trajectory offsets. Burst: each lane uses its own minimum.
         for state in dispatchable:
             session = self.conversation_source.session_for_state(state)
             turn = self._build_turn_for_session(session, state.next_turn_index)
@@ -1609,13 +2154,24 @@ class AgenticReplayStrategy(AIPerfLoggerMixin):
             delay_s = (
                 offset_by_corr[state.x_correlation_id] - t0_offset_ms
             ) / MILLIS_PER_SECOND
-            if delay_s > 0:
+            if delay_s > 0 and state.agent_depth > 0:
+                self._schedule_child_turn(
+                    delay_s, turn, self._issue_child_continuation_or_drain
+                )
+            elif delay_s > 0:
                 self.scheduler.schedule_later(
                     delay_s,
                     self.credit_issuer.issue_credit(turn),
+                    group_id=turn.effective_root_correlation_id,
                 )
+            elif state.agent_depth > 0:
+                await self._issue_child_continuation_or_drain(turn)
             else:
                 await self.credit_issuer.issue_credit(turn)
+
+        root_correlation_id = self._lane_root_corr(snapshot)
+        if root_correlation_id is not None:
+            self.credit_issuer.replay_gate.observe_idle_root(root_correlation_id)
 
     def _get_snapshot(self, trajectory: Trajectory) -> TrajectorySnapshot:
         """Return the persistent sampled snapshot for a trajectory lane.

@@ -1,0 +1,12 @@
+{
+  "schema": "graph-seam-events-v1",
+  "expectation": "scripted seam expectation",
+  "events": [
+    {"kind": "submit", "node": "a", "at_ns": 700},
+    {"kind": "submit", "node": "b", "at_ns": 700},
+    {"kind": "cancel", "node": "a", "at_ns": 705},
+    {"kind": "cancel", "node": "b", "at_ns": 705},
+    {"kind": "terminal", "node": "b", "at_ns": 705},
+    {"kind": "terminal", "node": "a", "at_ns": 705}
+  ]
+}

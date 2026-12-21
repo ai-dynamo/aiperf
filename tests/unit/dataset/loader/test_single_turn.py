@@ -5,6 +5,7 @@ import base64
 import json
 
 import pytest
+from pytest import param
 
 from aiperf.common.enums import ConversationContextMode
 from aiperf.common.models import Image, Text
@@ -98,6 +99,86 @@ class TestSingleTurn:
         with pytest.raises(ValueError):
             SingleTurn(text="Hello", output_length=-1)
 
+    def test_create_with_audio_duration_seconds(self):
+        data = SingleTurn(
+            audio="https://example.com/audio.wav", audio_duration_seconds=30.0
+        )
+
+        assert data.audio_duration_seconds == 30.0
+
+    def test_create_with_audio_duration_seconds_default_is_none(self):
+        data = SingleTurn(text="Hello")
+
+        assert data.audio_duration_seconds is None
+
+    def test_create_with_audio_duration_seconds_negative_raises(self):
+        with pytest.raises(ValueError):
+            SingleTurn(text="Hello", audio_duration_seconds=-1.0)
+
+    def test_create_with_audio_duration_seconds_infinite_raises(self):
+        with pytest.raises(ValueError):
+            SingleTurn(text="Hello", audio_duration_seconds=float("inf"))
+
+    def test_create_with_audio_duration_seconds_zero_raises(self):
+        with pytest.raises(ValueError):
+            SingleTurn(text="Hello", audio_duration_seconds=0.0)
+
+    def test_create_with_audio_duration_seconds_multiple_audios_raises(self):
+        """audio_duration_seconds is ambiguous when more than one audio is given,
+        since only the first audio is sent to the transcription endpoint."""
+        with pytest.raises(ValueError):
+            SingleTurn(
+                audios=["https://example.com/a.wav", "https://example.com/b.wav"],
+                audio_duration_seconds=45.0,
+            )
+
+    def test_create_with_audio_duration_seconds_single_element_audios_allowed(self):
+        """A single-element audios list still unambiguously describes one clip."""
+        data = SingleTurn(
+            audios=["https://example.com/a.wav"], audio_duration_seconds=30.0
+        )
+
+        assert data.audio_duration_seconds == 30.0
+
+    def test_create_with_audio_duration_seconds_audio_object_one_content_allowed(self):
+        data = SingleTurn(
+            audios=[{"name": "clip", "contents": ["https://example.com/a.wav"]}],
+            audio_duration_seconds=30.0,
+        )
+
+        assert data.audio_duration_seconds == 30.0
+
+    def test_create_with_audio_duration_seconds_audio_object_batched_contents_raises(
+        self,
+    ):
+        with pytest.raises(ValueError, match="2 were given"):
+            SingleTurn(
+                audios=[
+                    {
+                        "name": "batch",
+                        "contents": [
+                            "https://example.com/a.wav",
+                            "https://example.com/b.wav",
+                        ],
+                    }
+                ],
+                audio_duration_seconds=45.0,
+            )
+
+    def test_create_with_audio_duration_seconds_audio_object_empty_contents_raises(
+        self,
+    ):
+        with pytest.raises(ValueError, match="requires audio or audios"):
+            SingleTurn(
+                audios=[{"name": "empty", "contents": []}],
+                audio_duration_seconds=30.0,
+            )
+
+    def test_create_with_audio_duration_seconds_without_audio_raises(self):
+        """audio_duration_seconds requires audio or audios to be set."""
+        with pytest.raises(ValueError):
+            SingleTurn(text="Hello", audio_duration_seconds=30.0)
+
     def test_create_with_delay(self):
         """Test creating SingleTurn with delay."""
         data = SingleTurn(text="Who are you?", delay=1234)
@@ -168,6 +249,66 @@ class TestSingleTurn:
                 audios=audios,
                 timestamp=timestamp,
                 delay=delay,
+            )
+
+    def test_create_with_raw_messages(self):
+        raw_msgs = [
+            {"role": "user", "content": "Hello"},
+            {"role": "assistant", "content": "Hi"},
+        ]
+        data = SingleTurn(raw_messages=raw_msgs)
+
+        assert data.raw_messages == raw_msgs
+        assert data.raw_tools is None
+        assert data.text is None
+
+    def test_create_with_raw_messages_and_raw_tools(self):
+        raw_msgs = [{"role": "user", "content": "Use a tool"}]
+        raw_tools = [
+            {"type": "function", "function": {"name": "get_weather", "parameters": {}}}
+        ]
+        data = SingleTurn(raw_messages=raw_msgs, raw_tools=raw_tools)
+
+        assert data.raw_messages == raw_msgs
+        assert data.raw_tools == raw_tools
+
+    def test_validation_raw_tools_without_raw_messages_raises_error(self):
+        with pytest.raises(ValueError, match="raw_tools requires raw_messages"):
+            SingleTurn(
+                text="Hello",
+                raw_tools=[{"type": "function", "function": {"name": "f"}}],
+            )
+
+    def test_validation_empty_raw_tools_raises_error(self):
+        with pytest.raises(ValueError, match="raw_tools must be a non-empty list"):
+            SingleTurn(raw_messages=[{"role": "user", "content": "Hi"}], raw_tools=[])
+
+    def test_validation_empty_raw_messages_raises_error(self):
+        with pytest.raises(ValueError, match="must be a non-empty list"):
+            SingleTurn(raw_messages=[])
+
+    def test_validation_raw_messages_missing_role_raises_error(self):
+        with pytest.raises(ValueError, match="must have a 'role' key"):
+            SingleTurn(raw_messages=[{"content": "no role here"}])
+
+    @pytest.mark.parametrize(
+        "role",
+        [
+            param(None, id="none"),
+            param("", id="empty"),
+            param(5, id="non_string"),
+            param("   ", id="whitespace"),
+        ],
+    )  # fmt: skip
+    def test_validation_raw_messages_invalid_role_raises_error(self, role):
+        with pytest.raises(ValueError, match="'role' must be a non-empty string"):
+            SingleTurn(raw_messages=[{"role": role, "content": "Hi"}])
+
+    def test_validation_raw_messages_with_modality_raises_error(self):
+        with pytest.raises(ValueError, match="raw_messages cannot be combined"):
+            SingleTurn(
+                text="dropped",
+                raw_messages=[{"role": "user", "content": "Hi"}],
             )
 
 
@@ -503,6 +644,24 @@ class TestSingleTurnDatasetLoaderConvertToConversations:
         assert len(conversations) == 1
         assert conversations[0].turns[0].max_tokens is None
 
+    def test_convert_with_audio_duration_seconds(self, default_cfg):
+        loader = SingleTurnDatasetLoader(
+            filename="dummy.jsonl", run=make_run_from_cli(default_cfg)
+        )
+        data = {
+            "session_1": [
+                SingleTurn(
+                    audio="https://example.com/audio.wav",
+                    audio_duration_seconds=30.0,
+                )
+            ],
+        }
+
+        conversations = loader.convert_to_conversations(data)
+
+        assert len(conversations) == 1
+        assert conversations[0].turns[0].audio_duration_seconds == 30.0
+
     def test_convert_multimodal_with_output_length(self, default_cfg):
         """Test converting multimodal data with output_length sets Turn.max_tokens."""
         loader = SingleTurnDatasetLoader(
@@ -545,6 +704,36 @@ class TestSingleTurnDatasetLoaderConvertToConversations:
         assert turn.texts[0].contents == ["What is AI?"]
         assert turn.texts[1].name == "context"
         assert turn.texts[1].contents == ["AI stands for artificial intelligence"]
+
+    def test_convert_passes_through_raw_messages(self, default_cfg):
+        loader = SingleTurnDatasetLoader(
+            filename="dummy.jsonl", run=make_run_from_cli(default_cfg)
+        )
+        raw_msgs = [{"role": "user", "content": "Hello"}]
+        data = {"session_1": [SingleTurn(raw_messages=raw_msgs)]}
+
+        conversations = loader.convert_to_conversations(data)
+
+        assert len(conversations) == 1
+        turn = conversations[0].turns[0]
+        assert turn.raw_messages == raw_msgs
+        assert turn.raw_tools is None
+
+    def test_convert_passes_through_raw_messages_and_raw_tools(self, default_cfg):
+        loader = SingleTurnDatasetLoader(
+            filename="dummy.jsonl", run=make_run_from_cli(default_cfg)
+        )
+        raw_msgs = [{"role": "user", "content": "Use a tool"}]
+        raw_tools = [
+            {"type": "function", "function": {"name": "get_weather", "parameters": {}}}
+        ]
+        data = {"session_1": [SingleTurn(raw_messages=raw_msgs, raw_tools=raw_tools)]}
+
+        conversations = loader.convert_to_conversations(data)
+
+        turn = conversations[0].turns[0]
+        assert turn.raw_messages == raw_msgs
+        assert turn.raw_tools == raw_tools
 
 
 class TestSingleTurnMediaEncoding:
@@ -1067,3 +1256,23 @@ class TestSingleTurnImageUUIDs:
         return make_run_from_cli(
             CLIConfig(model_names=["test-model"], uuid_and_strip=True)
         )
+
+
+def test_single_turn_loader_system_and_user_raw_messages_become_one_turn(
+    tmp_path, default_cfg
+):
+    path = tmp_path / "raw_messages.jsonl"
+    row = {
+        "raw_messages": [
+            {"role": "system", "content": "You are terse."},
+            {"role": "user", "content": "Hello"},
+        ]
+    }
+    path.write_text(json.dumps(row) + "\n")
+    loader = SingleTurnDatasetLoader(filename=path, run=make_run_from_cli(default_cfg))
+    conversations = loader.convert_to_conversations(loader.load_dataset())
+
+    assert len(conversations) == 1
+    (turn,) = conversations[0].turns
+    assert [m["role"] for m in turn.raw_messages] == ["system", "user"]
+    assert turn.raw_messages[1]["content"] == "Hello"

@@ -3,8 +3,10 @@
 import asyncio
 import multiprocessing
 import os
+import time
 import uuid
 from collections import Counter
+from collections.abc import Collection
 from multiprocessing import Process
 from multiprocessing.context import SpawnProcess
 
@@ -16,6 +18,7 @@ from aiperf.common.enums import ServiceRegistrationStatus
 from aiperf.common.environment import Environment
 from aiperf.common.exceptions import AIPerfError
 from aiperf.common.types import ServiceTypeT
+from aiperf.plugin.enums import ServiceType
 
 if IS_WINDOWS:
     # Windows multiprocessing has no fork context — ``ForkProcess`` is
@@ -68,6 +71,12 @@ class MultiProcessServiceManager(BaseServiceManager):
         super().__init__(required_services, **kwargs)
         self.multi_process_info: list[MultiProcessRunInfo] = []
         self.log_queue = log_queue
+        # Kept past reaping: a worker's SERVICE_ERROR can arrive after the
+        # registration-wait reaper has dropped it from multi_process_info.
+        self._spawned_worker_ids: set[str] = set()
+        # Exit codes of processes the registration wait reaped, which removes
+        # their entries: the controller's start-up diagnosis reads them later.
+        self._reaped_exit_codes: dict[str, int | None] = {}
 
     async def run_service(
         self, service_type: ServiceTypeT, num_replicas: int = 1
@@ -82,7 +91,15 @@ class MultiProcessServiceManager(BaseServiceManager):
                 if service_metadata.replicable
                 else str(service_type)
             )
-            process = Process(
+            # forkserver makes its server the OS parent, so the controller's
+            # PR_SET_PDEATHSIG guard would immediately exit. Keep services direct
+            # children without changing the context used by other process pools.
+            process_factory = (
+                multiprocessing.get_context("spawn").Process
+                if multiprocessing.get_start_method() == "forkserver"
+                else Process
+            )
+            process = process_factory(
                 target=bootstrap_and_run_service,
                 name=f"{service_type}_process",
                 kwargs={
@@ -100,8 +117,9 @@ class MultiProcessServiceManager(BaseServiceManager):
             process.start()
 
             self.debug(
-                lambda pid=process.pid,
-                type=service_type: f"Service {type} started as process (pid: {pid})"
+                lambda pid=process.pid, type=service_type: (
+                    f"Service {type} started as process (pid: {pid})"
+                )
             )
 
             self.multi_process_info.append(
@@ -111,6 +129,8 @@ class MultiProcessServiceManager(BaseServiceManager):
                     service_id=service_id,
                 )
             )
+            if service_type == ServiceType.WORKER:
+                self._spawned_worker_ids.add(service_id)
 
     async def stop_service(
         self, service_type: ServiceTypeT, service_id: str | None = None
@@ -128,14 +148,52 @@ class MultiProcessServiceManager(BaseServiceManager):
                 tasks.append(task)
         return await asyncio.gather(*tasks, return_exceptions=True)
 
-    async def shutdown_all_services(self) -> list[BaseException | None]:
-        """Stop all required services as multiprocessing processes."""
+    async def shutdown_all_services(
+        self, *, exclude: Collection[ServiceTypeT] = ()
+    ) -> list[BaseException | None]:
+        """Wait for service processes to exit, then force-kill any survivors.
+
+        The ``SHUTDOWN`` ack only means the command arrived, not that the
+        service finished stopping. Killing a service mid-``stop()`` skips its
+        child cleanup and orphans those children, so every process gets up to
+        ``SERVICE.SHUTDOWN_EXIT_TIMEOUT`` (shared, not per-process) to exit
+        before ``_wait_for_process`` kills it.
+
+        Processes whose type is in ``exclude`` are left running; the
+        controller keeps the API serving until results are published.
+        """
         self.debug("Stopping all service processes")
 
-        # Wait for all to finish in parallel
+        targets = [
+            info for info in self.multi_process_info if info.service_type not in exclude
+        ]
+        deadline = time.monotonic() + Environment.SERVICE.SHUTDOWN_EXIT_TIMEOUT
+        try:
+            await asyncio.gather(
+                *[self._join_until(info, deadline) for info in targets],
+                return_exceptions=True,
+            )
+        except asyncio.CancelledError:
+            # _fail cancels a stop() that outlives the controller's failure
+            # bound; that must not skip the force-kill and leave survivors.
+            for info in targets:
+                if info.process and info.process.is_alive():
+                    info.process.kill()
+            raise
         return await asyncio.gather(
-            *[self._wait_for_process(info) for info in self.multi_process_info],
+            *[self._wait_for_process(info) for info in targets],
             return_exceptions=True,
+        )
+
+    @staticmethod
+    async def _join_until(info: MultiProcessRunInfo, deadline: float) -> None:
+        """Block (off-loop) until the process exits or the monotonic deadline passes."""
+        if not info.process or not info.process.is_alive():
+            return
+        # Measured inside the worker thread: a join queued behind a full
+        # executor must spend its queue time out of the shared deadline.
+        await asyncio.to_thread(
+            lambda: info.process.join(max(0.0, deadline - time.monotonic()))
         )
 
     async def kill_all_services(self) -> list[BaseException | None]:
@@ -191,22 +249,35 @@ class MultiProcessServiceManager(BaseServiceManager):
 
         # TODO: Can this be done better by using asyncio.Event()?
 
-        async def _wait_for_registration():
-            while not stop_event.is_set():
-                registered_counts = Counter(
+        def registered_counts() -> Counter[ServiceTypeT]:
+            if not self.multi_process_info and not self._reaped_exit_codes:
+                return Counter(
                     service_info.service_type
                     for service_info in self.service_id_map.values()
                     if service_info.registration_status
                     == ServiceRegistrationStatus.REGISTERED
                 )
+            return Counter(
+                info.service_type
+                for info in self.multi_process_info
+                if info.process is not None
+                and info.process.is_alive()
+                and (service_info := self.service_id_map.get(info.service_id))
+                is not None
+                and service_info.registration_status
+                == ServiceRegistrationStatus.REGISTERED
+            )
+
+        async def _wait_for_registration():
+            while not stop_event.is_set():
+                self._reap_dead_processes_during_registration(required_counts)
+                current_counts = registered_counts()
 
                 if all(
-                    registered_counts[service_type] >= count
+                    current_counts[service_type] >= count
                     for service_type, count in required_counts.items()
                 ):
                     return
-
-                self._reap_dead_processes_during_registration(required_counts)
 
                 # Wait a bit before checking again
                 await asyncio.sleep(0.5)
@@ -214,15 +285,10 @@ class MultiProcessServiceManager(BaseServiceManager):
         try:
             await asyncio.wait_for(_wait_for_registration(), timeout=timeout_seconds)
         except TimeoutError as e:
-            registered_counts = Counter(
-                service_info.service_type
-                for service_info in self.service_id_map.values()
-                if service_info.registration_status
-                == ServiceRegistrationStatus.REGISTERED
-            )
+            current_counts = registered_counts()
 
             for service_type, count in required_counts.items():
-                registered = registered_counts[service_type]
+                registered = current_counts[service_type]
                 if registered < count:
                     self.error(
                         f"Service {service_type} failed to fully register within "
@@ -230,6 +296,32 @@ class MultiProcessServiceManager(BaseServiceManager):
                     )
 
             raise AIPerfError("Some services failed to register within timeout") from e
+
+    def spawned_worker_ids(self) -> frozenset[str]:
+        """Every worker spawned here, including those already reaped.
+
+        The SystemController uses this to recognize a start-up failure from one
+        of its own unregistered workers. The reaper may drop a dead worker
+        before its SERVICE_ERROR arrives, so identity cannot come from
+        ``multi_process_info``; whether a worker can still start is
+        ``get_service_liveness``'s question.
+        """
+        return frozenset(self._spawned_worker_ids)
+
+    def live_worker_ids(self) -> frozenset[str]:
+        """Workers whose process is alive, in one pass over the process list.
+
+        The controller asks this once per worker start-up report rather than
+        calling ``get_service_liveness`` for every worker, which is a linear
+        scan each, made staggered failures cubic in the worker count.
+        """
+        return frozenset(
+            info.service_id
+            for info in self.multi_process_info
+            if info.service_type == ServiceType.WORKER
+            and info.process is not None
+            and info.process.is_alive()
+        )
 
     def get_service_liveness(self, service_id: str) -> bool | None:
         """Answer liveness from the real ``multiprocessing.Process`` handle.
@@ -243,7 +335,14 @@ class MultiProcessServiceManager(BaseServiceManager):
         for info in self.multi_process_info:
             if info.service_id == service_id:
                 return info.process is not None and info.process.is_alive()
-        return None
+        # Spawned here but since reaped: known dead, not unknown.
+        return False if service_id in self._spawned_worker_ids else None
+
+    def get_service_exit_code(self, service_id: str) -> int | None:
+        for info in self.multi_process_info:
+            if info.service_id == service_id and info.process is not None:
+                return info.process.exitcode
+        return self._reaped_exit_codes.get(service_id)
 
     def _reap_dead_processes_during_registration(
         self, required_counts: "Counter[ServiceTypeT]"
@@ -273,13 +372,22 @@ class MultiProcessServiceManager(BaseServiceManager):
                     f"Required service {info.service_id} died before "
                     f"registering (exit code {exit_code})"
                 )
-            self.warning(
-                f"Optional service {info.service_id!r} exited before "
-                f"registering (exit code {exit_code}); continuing "
-                f"benchmark without it."
-            )
             required_counts[info.service_type] -= 1
+            self._reaped_exit_codes[info.service_id] = exit_code
             self.multi_process_info.remove(info)
+            if info.service_type == ServiceType.WORKER:
+                # Not "continuing without it": whether the run can continue is
+                # the SystemController's start-up decision, not this wait's.
+                self.warning(
+                    f"Worker {info.service_id!r} exited before registering "
+                    f"(exit code {exit_code})."
+                )
+            else:
+                self.warning(
+                    f"Optional service {info.service_id!r} exited before "
+                    f"registering (exit code {exit_code}); continuing "
+                    f"benchmark without it."
+                )
 
     async def _wait_for_process(self, info: MultiProcessRunInfo) -> None:
         """Force-kill a service process that is still alive after bus shutdown.

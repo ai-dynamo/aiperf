@@ -44,15 +44,23 @@ pip install aiperf
 ```
 
 > [!NOTE]
-> On Linux **aarch64** (`arm64`), one of AIPerf's dependencies (`crick`)
-> ships only an sdist and needs a C compiler at install time. Install
-> the system build toolchain before `pip install aiperf` —
-> `sudo apt install build-essential` (Debian/Ubuntu),
-> `sudo yum groupinstall "Development Tools"` (RHEL/CentOS), or
-> equivalent. Linux x86_64, macOS, and Windows install from pre-built
-> wheels and need no toolchain.
+> The optional `crick` dependency has no prebuilt wheel for some platforms,
+> including Linux **aarch64** (`arm64`), and falls back to an sdist that needs
+> a C compiler at install time. `crick` backs the non-default `tdigest`
+> list-metric backend, so a plain `pip install aiperf` does not pull it and
+> needs no toolchain. If you want that backend
+> (`AIPERF_METRICS_LIST_BACKEND=tdigest`) on a platform that builds it from
+> source, install the system build tools first: `sudo apt install
+> build-essential` (Debian/Ubuntu), `sudo yum groupinstall "Development Tools"`
+> (RHEL/CentOS), or equivalent. Everywhere a wheel exists, `pip install
+> "aiperf[tdigest]"` is all you need.
+>
+> `crick` 0.0.8 publishes wheels for Linux `x86_64` and `i686`, macOS
+> `arm64`, and Windows `win32` and `win_amd64`. Everything else builds from
+> source, which includes Linux `aarch64`, Intel macOS, and Windows on Arm.
 
 Optional integrations:
+- `pip install "aiperf[tdigest]"` enables the bounded-memory t-digest list-metric backend
 - `pip install "aiperf[mlflow]"` enables MLflow uploads and live telemetry streaming
 - `pip install "aiperf[otel]"` enables OpenTelemetry metric streaming
 - `pip install "aiperf[wandb]"` enables Weights & Biases result uploads
@@ -140,6 +148,7 @@ Log File: /home/user/Code/aiperf/artifacts/granite4:350m-openai-chat-concurrency
 - [Hugging Face TGI](docs/tutorials/huggingface-tgi.md) - Profile Hugging Face TGI models
 - [OpenAI Text Endpoints](docs/tutorials/openai-text-endpoints.md) - Profile OpenAI-compatible text APIs
 - [AWS SigV4 Authentication](docs/tutorials/aws-sigv4-auth.md) - Benchmark AWS endpoints (API Gateway, SageMaker, Bedrock) protected by IAM auth
+- [AWS SageMaker](docs/tutorials/aws-sagemaker.md) - Benchmark a model hosted behind a SageMaker Runtime endpoint, with no translation shim
 
 ### Load Control and Timing
 - [Request Rate with Max Concurrency](docs/tutorials/request-rate-concurrency.md) - Dual request control
@@ -178,9 +187,12 @@ Log File: /home/user/Code/aiperf/artifacts/granite4:350m-openai-chat-concurrency
 - [Synthetic Dataset Generation](docs/tutorials/synthetic-dataset.md) - Generate synthetic datasets
 - [Agentic Code Generator](docs/tutorials/agentic-code-generator.md) - Generate multi-turn coding-agent traces for KV cache benchmarking
 - [Weka Traces](docs/tutorials/weka-trace.md) - Replay real agentic coding sessions with KV-cache-aware Weka traces
+- [Finite Agentic Replay](docs/tutorials/weka-trace.md#finite-agentic-replay) - Replay each eligible root once and finish after all descendants drain
 - [TraceLab Traces](docs/tutorials/tracelab-trace.md) - Replay the public TraceLab corpus of real agentic coding sessions
 - [H CUA Perf Traces](docs/tutorials/h-cua-perf.md) - Replay H Company's computer-use agent traces (tool calling, screenshots, recorded think time) from HuggingFace
-- [InferenceX AgentX MVP](docs/tutorials/agentx-mvp.md) - SemiAnalysis AgentX-MVP submission benchmark (`--scenario inferencex-agentx-mvp`)
+- [Run a Published Trace](docs/tutorials/remote-datasets.md) - Replay a trace straight from `hf://`, `s3://`, or `https://` with `--input-file`
+- [Publishing Traces](docs/tutorials/publishing-traces.md) - Publish an AIPerf-runnable trace with an `aiperf.json` manifest
+- [AgentX scenarios](docs/tutorials/agentx-mvp.md) - InferenceX defaults (`--scenario agentx`) and the original MVP benchmark (`--scenario inferencex-agentx-mvp`)
 - [Fixed Schedule](docs/tutorials/fixed-schedule.md) - Precise timestamp-based execution
 - [Time-based Benchmarking](docs/tutorials/time-based-benchmarking.md) - Duration-based testing
 - [Sequence Distributions](docs/tutorials/sequence-distributions.md) - Mixed ISL/OSL pairings
@@ -205,7 +217,6 @@ Log File: /home/user/Code/aiperf/artifacts/granite4:350m-openai-chat-concurrency
 - [Synthetic Video](docs/tutorials/synthetic-video.md) - Synthetic video generation
 
 ### Kubernetes
-- [Kubernetes Benchmark Recipes](recipes/README.md) - Validated model and engine workload manifests
 - [Getting Started on Kubernetes](docs/kubernetes/getting-started.md) - Install operator, run first benchmark, retrieve results
 - [Deploy from Source Checkout](docs/kubernetes/source-checkout-deploy.md) - Build and push AIPerf, Helm install, run on a real cluster
 - [Kubernetes Configuration](docs/kubernetes/configuration.md) - CRD fields, CLI flags, Helm chart, config patterns
@@ -230,6 +241,30 @@ Log File: /home/user/Code/aiperf/artifacts/granite4:350m-openai-chat-concurrency
 - [OTel + MLflow Live Telemetry](docs/tutorials/otel-mlflow.md) - Stream metrics to OTel and MLflow in real time
 - [Weights & Biases Export](docs/tutorials/wandb.md) - Upload results tables and artifacts to wandb
 - [Server Metrics](docs/server-metrics/server-metrics.md) - Prometheus-compatible metrics
+
+## Experimental: Native Rust Build
+
+> [!WARNING]
+> **A note about the Rust version of AIPerf**
+>
+> The Rust version is experimental and still under active development. Until it is ready, the [Python version](https://github.com/ai-dynamo/aiperf/tree/v0.15.0#basic-usage) remains our stable release.
+>
+> - The Rust CLI is close to the Python CLI, but bugs or missing features can make it behave differently.
+> - Bugs can affect reported results.
+>
+> **For the highest-sensitivity benchmarks, we recommend confirming results with the Python CLI until the Rust version's initial release.** We expect pre-release binaries to be available in January 2027, with the initial release around the end of March 2027.
+
+An experimental native Rust build of AIPerf lives in [`rust/`](rust/). Install it into
+its own virtual environment: both builds install a package named `aiperf` with an
+`aiperf` command, so one replaces the other in a shared environment. It builds from
+source and needs a Rust toolchain; see [rust/README.md](rust/README.md) for
+prerequisites and the [native documentation](docs/rust/index.md) for guides and
+references.
+
+```bash
+python3 -m venv .venv-native && source .venv-native/bin/activate
+pip install "git+https://github.com/ai-dynamo/aiperf.git#subdirectory=rust"
+```
 
 ## Documentation
 

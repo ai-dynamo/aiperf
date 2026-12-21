@@ -17,6 +17,7 @@ from unittest.mock import AsyncMock, MagicMock
 import kopf
 import pytest
 from kubernetes_asyncio.client.exceptions import ApiException
+from pytest import param
 
 from aiperf.kubernetes.constants import Annotations, Containers
 from aiperf.kubernetes.cr_refs import AIPERF_JOB_API_VERSION
@@ -29,12 +30,33 @@ from aiperf.operator.handlers._job_identity import StaleAIPerfJobCallback
 from aiperf.operator.status import StatusBuilder
 
 
-def _timestamp(*, seconds_ago: float = 0) -> str:
+def _timestamp(*, seconds_ago: float = 0, now: datetime | None = None) -> str:
     return (
-        (datetime.now(UTC) - timedelta(seconds=seconds_ago))
+        ((now or datetime.now(UTC)) - timedelta(seconds=seconds_ago))
         .isoformat()
         .replace("+00:00", "Z")
     )
+
+
+@pytest.fixture
+def frozen_monitor_now(monkeypatch: pytest.MonkeyPatch) -> datetime:
+    """Pin the clock ``monitor`` reads so heartbeat ages are exact.
+
+    Without it the age the watchdog computes includes whatever wall time passes
+    between building the body and the check, so a runner stall longer than the
+    test's slack flips a fresh heartbeat to stale.
+    """
+    frozen = datetime.now(UTC)
+
+    class _FrozenDatetime(datetime):
+        @classmethod
+        def now(cls, tz: Any = None) -> datetime:
+            if tz is None:
+                return frozen.astimezone().replace(tzinfo=None)
+            return frozen.astimezone(tz)
+
+    monkeypatch.setattr(monitor, "datetime", _FrozenDatetime)
+    return frozen
 
 
 def _aiperfjob_body(*, heartbeat: str | None = None) -> dict[str, Any]:
@@ -220,8 +242,17 @@ def _install_live_status_api(
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "heartbeat_age_s",
+    [
+        param(16.0, id="inside-expiry"),
+        param(17.0, id="at-expiry-boundary"),
+    ],
+)  # fmt: skip
 async def test_fresh_controller_heartbeat_skips_broad_monitor_and_cluster_io(
     monkeypatch: pytest.MonkeyPatch,
+    frozen_monitor_now: datetime,
+    heartbeat_age_s: float,
 ) -> None:
     """A healthy heartbeat tick must remain a cached-body-only operation."""
     broad_monitor = AsyncMock(side_effect=AssertionError("broad monitor invoked"))
@@ -235,7 +266,9 @@ async def test_fresh_controller_heartbeat_skips_broad_monitor_and_cluster_io(
             CONTROLLER_HEARTBEAT=SimpleNamespace(EXPIRY_SECONDS=17.0),
         ),
     )
-    body = _aiperfjob_body(heartbeat=_timestamp(seconds_ago=16))
+    body = _aiperfjob_body(
+        heartbeat=_timestamp(seconds_ago=heartbeat_age_s, now=frozen_monitor_now)
+    )
     patch = _kopf_patch()
 
     await monitor.heartbeat_watchdog(
@@ -254,8 +287,17 @@ async def test_fresh_controller_heartbeat_skips_broad_monitor_and_cluster_io(
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "heartbeat_age_s",
+    [
+        param(17.000001, id="just-past-expiry"),
+        param(18.0, id="past-expiry"),
+    ],
+)  # fmt: skip
 async def test_stale_controller_heartbeat_invokes_existing_recovery_engine(
     monkeypatch: pytest.MonkeyPatch,
+    frozen_monitor_now: datetime,
+    heartbeat_age_s: float,
 ) -> None:
     """An expired heartbeat delegates to the proven broad recovery path."""
     broad_monitor = AsyncMock()
@@ -267,7 +309,9 @@ async def test_stale_controller_heartbeat_invokes_existing_recovery_engine(
             CONTROLLER_HEARTBEAT=SimpleNamespace(EXPIRY_SECONDS=17.0),
         ),
     )
-    body = _aiperfjob_body(heartbeat=_timestamp(seconds_ago=18))
+    body = _aiperfjob_body(
+        heartbeat=_timestamp(seconds_ago=heartbeat_age_s, now=frozen_monitor_now)
+    )
     patch = _kopf_patch()
 
     await monitor.heartbeat_watchdog(
@@ -1554,3 +1598,55 @@ async def test_startup_deadline_revalidates_before_delete_and_status_commit(
     delete_jobset.assert_not_awaited()
     status_patch.assert_not_awaited()
     assert kopf_patch.status == {}
+
+
+def test_startup_failure_claim_ops_never_test_user_derived_documents() -> None:
+    """The stable-blocker claim must not test the spec, annotations or startupIssue.
+
+    All carry free-form strings (the spec, kopf's serialized copy of it, and
+    the kubelet message). The apiserver compares scalar ``test`` values by raw JSON bytes and
+    Go escapes ``>`` as ``\\u003e`` while Python does not, so such tests were
+    rejected with 422 on every attempt. resourceVersion already pins both.
+    """
+    body = {
+        "metadata": {
+            "uid": "job-uid",
+            "resourceVersion": "42",
+            "annotations": {
+                "kopf.zalando.org/last-handled-configuration": (
+                    '{"spec":{"command":"echo hi > /tmp/x"}}'
+                ),
+            },
+        },
+        "spec": {"podTemplate": {"command": ["sh", "-c", "echo hi > /tmp/x"]}},
+        "status": {
+            "phase": str(Phase.PENDING),
+            "startupIssue": {
+                "reason": "ErrImagePull",
+                "message": "rpc error: code = Unknown desc = <nil> & more",
+            },
+        },
+    }
+
+    operations = monitor._startup_failure_claim_ops(body, "fingerprint")
+
+    tested_paths = [op["path"] for op in operations if op["op"] == "test"]
+    assert tested_paths[:2] == ["/metadata/uid", "/metadata/resourceVersion"]
+    assert "/spec" not in tested_paths
+    assert "/metadata/annotations" not in tested_paths
+    assert "/status/startupIssue" not in tested_paths
+    assert operations[-1]["op"] == "add"
+    assert operations[-1]["value"] == "fingerprint"
+
+
+def test_startup_failure_claim_ops_create_missing_annotations_parent() -> None:
+    """An annotation-less parent still gets its annotations object created."""
+    body = {
+        "metadata": {"uid": "job-uid", "resourceVersion": "42"},
+        "status": {"phase": str(Phase.PENDING)},
+    }
+
+    operations = monitor._startup_failure_claim_ops(body, "fingerprint")
+
+    assert {"op": "add", "path": "/metadata/annotations", "value": {}} in operations
+    assert operations[-1]["path"].startswith("/metadata/annotations/")

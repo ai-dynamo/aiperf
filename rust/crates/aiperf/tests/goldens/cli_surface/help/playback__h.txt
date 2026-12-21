@@ -1,0 +1,13 @@
+$ aiperf playback -h
+exit: Some(0)
+--- stdout
+Usage: aiperf playback <COMMAND>
+
+Commands:
+  build    Render a deterministic self-contained HTML page
+  inspect  Write a canonical JSON document (default) or a human text summary to stdout
+  verify   Validate the bundle and print a short human summary
+
+Options:
+  -h, --help  Print help
+--- stderr

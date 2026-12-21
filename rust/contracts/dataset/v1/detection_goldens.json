@@ -1,0 +1,354 @@
+{
+  "version": 1,
+  "oracle_revision": "62510dc2b2d86a2d7a07be1a4eacdefb03369f89",
+  "boundary": "actual DatasetResolver._detect_type and CustomDatasetComposer._infer_type; no profile execution",
+  "cases": [
+    {
+      "name": "multi_typed",
+      "row": {
+        "type": "multi_turn",
+        "turns": [
+          {
+            "text": "a"
+          }
+        ]
+      },
+      "resolver": {
+        "detected": "multi_turn"
+      },
+      "composer": {
+        "detected": "multi_turn"
+      }
+    },
+    {
+      "name": "single_typed",
+      "row": {
+        "type": "single_turn",
+        "text": "a"
+      },
+      "resolver": {
+        "detected": "single_turn"
+      },
+      "composer": {
+        "detected": "single_turn"
+      }
+    },
+    {
+      "name": "incompatible_single",
+      "row": {
+        "type": "single_turn",
+        "turns": [
+          {
+            "text": "a"
+          }
+        ]
+      },
+      "resolver": {
+        "detected": null
+      },
+      "composer": {
+        "error_type": "ValueError",
+        "error": "Explicit type field single_turn specified, but loader SingleTurnDatasetLoader cannot handle the data format. Please specify --custom-dataset-type explicitly."
+      }
+    },
+    {
+      "name": "incompatible_multi",
+      "row": {
+        "type": "multi_turn",
+        "text": "a"
+      },
+      "resolver": {
+        "detected": null
+      },
+      "composer": {
+        "error_type": "ValueError",
+        "error": "Explicit type field multi_turn specified, but loader MultiTurnDatasetLoader cannot handle the data format. Please specify --custom-dataset-type explicitly."
+      }
+    },
+    {
+      "name": "incidental_text",
+      "row": {
+        "type": "text",
+        "text": "a"
+      },
+      "resolver": {
+        "detected": null
+      },
+      "composer": {
+        "error_type": "ValueError",
+        "error": "No loader can handle the data format. Please specify --custom-dataset-type explicitly."
+      }
+    },
+    {
+      "name": "bailian_incidental",
+      "row": {
+        "chat_id": 159,
+        "parent_chat_id": -1,
+        "timestamp": 61.114,
+        "input_length": 521,
+        "output_length": 132,
+        "type": "text",
+        "turn": 1,
+        "hash_ids": [
+          1089,
+          1090
+        ]
+      },
+      "resolver": {
+        "detected": "bailian_trace"
+      },
+      "composer": {
+        "detected": "bailian_trace"
+      }
+    },
+    {
+      "name": "unknown_type",
+      "row": {
+        "type": "not_a_dataset",
+        "text": "a"
+      },
+      "resolver": {
+        "detected": null
+      },
+      "composer": {
+        "error_type": "ValueError",
+        "error": "No loader can handle the data format. Please specify --custom-dataset-type explicitly."
+      }
+    },
+    {
+      "name": "dash_type",
+      "row": {
+        "type": "multi-turn",
+        "turns": [
+          {
+            "text": "a"
+          }
+        ]
+      },
+      "resolver": {
+        "detected": null
+      },
+      "composer": {
+        "error_type": "ValueError",
+        "error": "Explicit type field multi_turn specified, but loader MultiTurnDatasetLoader cannot handle the data format. Please specify --custom-dataset-type explicitly."
+      }
+    },
+    {
+      "name": "upper_type",
+      "row": {
+        "type": "MULTI_TURN",
+        "turns": [
+          {
+            "text": "a"
+          }
+        ]
+      },
+      "resolver": {
+        "detected": null
+      },
+      "composer": {
+        "error_type": "ValueError",
+        "error": "Explicit type field multi_turn specified, but loader MultiTurnDatasetLoader cannot handle the data format. Please specify --custom-dataset-type explicitly."
+      }
+    },
+    {
+      "name": "null_type",
+      "row": {
+        "type": null,
+        "text": "a"
+      },
+      "resolver": {
+        "detected": null
+      },
+      "composer": {
+        "error_type": "ValueError",
+        "error": "No loader can handle the data format. Please specify --custom-dataset-type explicitly."
+      }
+    },
+    {
+      "name": "number_type",
+      "row": {
+        "type": 7,
+        "text": "a"
+      },
+      "resolver": {
+        "detected": null
+      },
+      "composer": {
+        "error_type": "ValueError",
+        "error": "No loader can handle the data format. Please specify --custom-dataset-type explicitly."
+      }
+    },
+    {
+      "name": "list_type",
+      "row": {
+        "type": [],
+        "text": "a"
+      },
+      "resolver": {
+        "detected": null
+      },
+      "composer": {
+        "error_type": "ValueError",
+        "error": "No loader can handle the data format. Please specify --custom-dataset-type explicitly."
+      }
+    },
+    {
+      "name": "object_type",
+      "row": {
+        "type": {},
+        "text": "a"
+      },
+      "resolver": {
+        "detected": null
+      },
+      "composer": {
+        "error_type": "ValueError",
+        "error": "No loader can handle the data format. Please specify --custom-dataset-type explicitly."
+      }
+    },
+    {
+      "name": "multi_untyped",
+      "row": {
+        "turns": [
+          {
+            "text": "a"
+          }
+        ]
+      },
+      "resolver": {
+        "detected": "multi_turn"
+      },
+      "composer": {
+        "detected": "multi_turn"
+      }
+    },
+    {
+      "name": "single_untyped",
+      "row": {
+        "text": "a"
+      },
+      "resolver": {
+        "detected": "single_turn"
+      },
+      "composer": {
+        "detected": "single_turn"
+      }
+    },
+    {
+      "name": "empty_turns",
+      "row": {
+        "text": "a",
+        "turns": []
+      },
+      "resolver": {
+        "detected": "single_turn"
+      },
+      "composer": {
+        "detected": "single_turn"
+      }
+    },
+    {
+      "name": "hybrid",
+      "row": {
+        "text": "a",
+        "turns": [
+          {
+            "text": "b"
+          }
+        ]
+      },
+      "resolver": {
+        "detected": null
+      },
+      "composer": {
+        "error_type": "ValueError",
+        "error": "Multiple loaders can handle the data format: multi_turn and single_turn. Please specify --custom-dataset-type explicitly."
+      }
+    },
+    {
+      "name": "hybrid_single",
+      "row": {
+        "type": "single_turn",
+        "text": "a",
+        "turns": [
+          {
+            "text": "b"
+          }
+        ]
+      },
+      "resolver": {
+        "detected": "single_turn"
+      },
+      "composer": {
+        "detected": "single_turn"
+      }
+    },
+    {
+      "name": "hybrid_multi",
+      "row": {
+        "type": "multi_turn",
+        "text": "a",
+        "turns": [
+          {
+            "text": "b"
+          }
+        ]
+      },
+      "resolver": {
+        "detected": "multi_turn"
+      },
+      "composer": {
+        "detected": "multi_turn"
+      }
+    },
+    {
+      "name": "spec_bench",
+      "row": {
+        "turns": [
+          "a",
+          "b"
+        ]
+      },
+      "resolver": {
+        "detected": null
+      },
+      "composer": {
+        "error_type": "ValueError",
+        "error": "No loader can handle the data format. Please specify --custom-dataset-type explicitly."
+      }
+    }
+  ],
+  "explicit_cases": [
+    {
+      "row": {
+        "type": "single_turn",
+        "session_id": "e0",
+        "text": "hello"
+      },
+      "authored_format": null,
+      "resolved": "single_turn",
+      "composer_explicit": null
+    },
+    {
+      "row": {
+        "type": "single_turn",
+        "session_id": "e0",
+        "text": "hello"
+      },
+      "authored_format": "single_turn",
+      "resolved": "single_turn",
+      "composer_explicit": "single_turn"
+    },
+    {
+      "row": {
+        "type": "single_turn",
+        "session_id": "e0",
+        "text": "hello"
+      },
+      "authored_format": "random_pool",
+      "resolved": "random_pool",
+      "composer_explicit": "random_pool"
+    }
+  ]
+}

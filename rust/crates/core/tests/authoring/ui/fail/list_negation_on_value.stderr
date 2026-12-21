@@ -1,0 +1,5 @@
+error: cli `negation` belongs to a `switch` or `optional_value` shape
+  --> tests/authoring/ui/fail/list_negation_on_value.rs:11:44
+   |
+11 |     #[option(cli(long = "stat", negation = "no-stat", help = "Stat key"))]
+   |                                            ^^^^^^^^^

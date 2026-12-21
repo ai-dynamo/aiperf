@@ -202,7 +202,10 @@ def _build_deployment(
         run_meta=run_meta,
     )
     validate_kubernetes_credential_transport(
-        run.cfg.endpoint, deploy_config.pod_template.env
+        run.cfg.endpoint,
+        deploy_config.pod_template.env,
+        datasets=run.cfg.datasets,
+        server_metrics=run.cfg.server_metrics,
     )
 
     deployment = KubernetesDeployment(

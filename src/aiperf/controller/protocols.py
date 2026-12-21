@@ -11,6 +11,7 @@ from aiperf.common.protocols import AIPerfLifecycleProtocol
 
 if TYPE_CHECKING:
     import multiprocessing
+    from collections.abc import Collection
 
     from aiperf.common.models import ServiceRunInfo
     from aiperf.common.types import ServiceTypeT
@@ -42,7 +43,9 @@ class ServiceManagerProtocol(AIPerfLifecycleProtocol, Protocol):
 
     async def run_services(self, service_types: dict[ServiceTypeT, int]) -> None: ...
     async def run_required_services(self) -> None: ...
-    async def shutdown_all_services(self) -> list[BaseException | None]: ...
+    async def shutdown_all_services(
+        self, *, exclude: Collection[ServiceTypeT] = ()
+    ) -> list[BaseException | None]: ...
     async def kill_all_services(self) -> list[BaseException | None]: ...
     async def stop_service(
         self, service_type: ServiceTypeT, service_id: str | None = None
@@ -64,6 +67,28 @@ class ServiceManagerProtocol(AIPerfLifecycleProtocol, Protocol):
 
     def activate_heartbeat_monitoring(self) -> None:
         """Begin failing services that stop heartbeating."""
+        ...
+
+    def get_service_liveness(self, service_id: str) -> bool | None:
+        """Authoritative liveness for a service, or None when unknown."""
+        ...
+
+    def get_service_exit_code(self, service_id: str) -> int | None:
+        """Exit code of a spawned service process, or None when unknown."""
+        ...
+
+    def spawned_worker_ids(self) -> frozenset[str]:
+        """IDs of workers this manager spawned as local processes.
+
+        Empty for managers that do not spawn workers themselves.
+        """
+        ...
+
+    def live_worker_ids(self) -> frozenset[str]:
+        """IDs of locally spawned workers whose process is alive.
+
+        Empty for managers that do not spawn workers themselves.
+        """
         ...
 
 

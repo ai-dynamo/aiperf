@@ -14,10 +14,14 @@ from typing import TYPE_CHECKING, NamedTuple
 from aiperf.common.constants import MILLIS_PER_SECOND
 from aiperf.common.mixins import AIPerfLoggerMixin
 from aiperf.credit.structs import Credit, TurnToSend
+from aiperf.timing.strategies.child_continuation import (
+    issue_parked_child_continuation,
+)
 
 if TYPE_CHECKING:
     from aiperf.common.loop_scheduler import LoopScheduler
     from aiperf.credit.issuer import CreditIssuer
+    from aiperf.timing.branch_orchestrator import BranchOrchestrator
     from aiperf.timing.config import CreditPhaseConfig
     from aiperf.timing.conversation_source import ConversationSource
     from aiperf.timing.phase.lifecycle import PhaseLifecycle
@@ -50,6 +54,7 @@ class FixedScheduleStrategy(AIPerfLoggerMixin):
         credit_issuer: CreditIssuer,
         lifecycle: PhaseLifecycle,
         stop_checker: StopConditionChecker,
+        branch_orchestrator: BranchOrchestrator | None = None,
         **kwargs,
     ) -> None:
         """Initialize fixed schedule timing strategy with all dependencies."""
@@ -59,15 +64,21 @@ class FixedScheduleStrategy(AIPerfLoggerMixin):
         self._scheduler = scheduler
         self._credit_issuer = credit_issuer
         self._lifecycle = lifecycle
+        self._branch_orchestrator = branch_orchestrator
 
         # Computed in setup_phase
         self._absolute_schedule: list[ScheduleEntry] = []
         self._schedule_zero_ms: float = 0.0
 
-    def _timestamp_to_perf_sec(self, timestamp_ms: int | float) -> float:
+    def schedule_target_perf_sec(self, timestamp_ms: int | float) -> float:
         """Convert trace timestamp in milliseconds to perf counter seconds.
 
-        Uses the offset from the schedule zero to calculate the target performance seconds.
+        Uses the offset from the schedule zero to calculate the target
+        performance seconds.
+
+        Public because ``PhaseRunner`` hands this to the ``BranchOrchestrator``
+        so SPAWN_JOIN-gated turns fire at their recorded time rather than as
+        soon as their children finish.
         """
         target_offset_sec = (timestamp_ms - self._schedule_zero_ms) / MILLIS_PER_SECOND
         return self._lifecycle.started_at_perf_sec + target_offset_sec
@@ -83,6 +94,17 @@ class FixedScheduleStrategy(AIPerfLoggerMixin):
         # Validate and build schedule
         for conv in self._conversation_source.dataset_metadata.conversations:
             if not conv.turns:
+                continue
+
+            # DAG children belong to their root's session and are dispatched by
+            # the BranchOrchestrator when the parent's SPAWN branch fires.
+            # Scheduling them here too dispatches every child request twice,
+            # and the duplicates consume the phase's credit budget, so the
+            # parent's join turn is later refused by the stop check and every
+            # parent turn after the spawn is silently dropped. Mirrors the same
+            # filter in ``PhaseOrchestrator`` -- on ``is_root`` rather than
+            # ``agent_depth``, since SPAWN children keep ``agent_depth == 0``.
+            if not getattr(conv, "is_root", True):
                 continue
 
             # Validate first turn has timestamp (required for fixed schedule mode)
@@ -105,6 +127,19 @@ class FixedScheduleStrategy(AIPerfLoggerMixin):
             )
 
         if not self._absolute_schedule:
+            # Distinguish the two causes: a dataset of only DAG children would
+            # otherwise be reported as a timestamp problem, sending whoever
+            # hits it looking in the wrong place entirely.
+            if any(
+                not getattr(conv, "is_root", True)
+                for conv in self._conversation_source.dataset_metadata.conversations
+            ):
+                raise ValueError(
+                    "No root conversations to schedule: every conversation in "
+                    "this dataset is a DAG child, which the BranchOrchestrator "
+                    "dispatches from its parent's SPAWN branch rather than the "
+                    "schedule"
+                )
             raise ValueError("No conversations with valid first-turn timestamps found")
 
         self._absolute_schedule.sort(key=lambda x: x.timestamp_ms)
@@ -135,7 +170,7 @@ class FixedScheduleStrategy(AIPerfLoggerMixin):
 
         for entry in self._absolute_schedule:
             self._scheduler.schedule_at_perf_sec(
-                self._timestamp_to_perf_sec(entry.timestamp_ms),
+                self.schedule_target_perf_sec(entry.timestamp_ms),
                 self._credit_issuer.issue_credit(entry.turn),
             )
 
@@ -161,18 +196,28 @@ class FixedScheduleStrategy(AIPerfLoggerMixin):
         # sticky router defers parent-entry eviction until DAG children drain
         # (dropping it premature-evicts a fork-bearing parent's later turns).
         turn = TurnToSend.from_previous_credit(credit, next_meta)
+        if turn.agent_depth > 0:
+            if self._branch_orchestrator is not None:
+                self._branch_orchestrator.park_child_turn(turn.x_correlation_id)
+            issue_turn = issue_parked_child_continuation(
+                turn,
+                credit_issuer=self._credit_issuer,
+                branch_orchestrator=self._branch_orchestrator,
+            )
+        else:
+            issue_turn = self._credit_issuer.issue_credit(turn)
 
         if next_meta.timestamp_ms is not None:
             self._scheduler.schedule_at_perf_sec(
-                self._timestamp_to_perf_sec(next_meta.timestamp_ms),
-                self._credit_issuer.issue_credit(turn),
+                self.schedule_target_perf_sec(next_meta.timestamp_ms),
+                issue_turn,
             )
         elif next_meta.delay_ms is not None:
             self._scheduler.schedule_later(
                 next_meta.delay_ms / MILLIS_PER_SECOND,
-                self._credit_issuer.issue_credit(turn),
+                issue_turn,
             )
         else:
             self._scheduler.execute_async(
-                self._credit_issuer.issue_credit(turn),
+                issue_turn,
             )

@@ -1,10 +1,14 @@
 # SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 
+import base64
+import threading
+from io import BytesIO
 from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+from PIL import Image as PILImage
 from pydantic import ValidationError
 
 from aiperf.common.control_structs import Command
@@ -406,6 +410,31 @@ class TestDatasetManagerMemoryAndClient:
         assert dataset_manager._conversation_ids_cache == []
 
     @pytest.mark.asyncio
+    async def test_heap_trimmed_off_the_event_loop_after_dataset_freed(
+        self,
+        initialized_dataset_manager,
+    ):
+        """The freed arena is handed back once, in a thread, after the dataset is dropped."""
+        dataset_manager = initialized_dataset_manager
+        seen: dict = {}
+
+        def fake_trim() -> bool:
+            seen["dataset"] = dict(dataset_manager.dataset)
+            seen["thread"] = threading.current_thread()
+            return True
+
+        with patch(
+            "aiperf.dataset.dataset_manager.trim_heap", side_effect=fake_trim
+        ) as trim:
+            await dataset_manager._profile_configure_command(
+                Command(cid="c-1", cmd=CommandType.PROFILE_CONFIGURE)
+            )
+
+        trim.assert_called_once_with()
+        assert seen["dataset"] == {}
+        assert seen["thread"] is not threading.current_thread()
+
+    @pytest.mark.asyncio
     async def test_dataset_configured_event_set_after_client_initialization(
         self,
         initialized_dataset_manager,
@@ -797,6 +826,48 @@ class TestConvertMediaUrlsToInline:
         contents = dataset_manager.dataset["s1"].turns[0].images[0].contents
         assert len(contents) == 1
         assert contents[0].startswith("data:image/png;base64,")
+
+    @pytest.mark.asyncio
+    async def test_converts_multi_picture_jpeg_url(self, dataset_manager):
+        """A JPEG with an MPF secondary image is inlined as image/jpeg."""
+        buffer = BytesIO()
+        PILImage.new("RGB", (64, 48), color="red").save(
+            buffer,
+            format="MPO",
+            save_all=True,
+            append_images=[PILImage.new("RGB", (32, 24), color="blue")],
+        )
+        url = "https://example.com/photo.jpg"
+        dataset_manager.dataset = {
+            "s1": Conversation(
+                session_id="s1",
+                turns=[Turn(images=[Image(contents=[url])], model="test-model")],
+            )
+        }
+
+        with patch(
+            "aiperf.dataset.dataset_manager.aiohttp.ClientSession"
+        ) as mock_session_cls:
+            mock_resp = AsyncMock()
+            mock_resp.status = 200
+            mock_resp.read = AsyncMock(return_value=buffer.getvalue())
+            mock_resp.__aenter__ = AsyncMock(return_value=mock_resp)
+            mock_resp.__aexit__ = AsyncMock(return_value=False)
+
+            mock_session = AsyncMock()
+            mock_session.get = MagicMock(return_value=mock_resp)
+            mock_session.__aenter__ = AsyncMock(return_value=mock_session)
+            mock_session.__aexit__ = AsyncMock(return_value=False)
+            mock_session_cls.return_value = mock_session
+
+            await dataset_manager._convert_media_urls_to_inline()
+
+        contents = dataset_manager.dataset["s1"].turns[0].images[0].contents
+        assert contents[0].startswith("data:image/jpeg;base64,")
+        encoded = base64.b64decode(contents[0].split(",", 1)[1])
+        with PILImage.open(BytesIO(encoded)) as inlined:
+            assert inlined.format == "JPEG"
+            assert getattr(inlined, "n_frames", 1) == 1
 
     @pytest.mark.asyncio
     async def test_skips_already_encoded_data_urls(self, dataset_manager):

@@ -1,0 +1,353 @@
+# SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+
+[workspace]
+resolver = "3"
+# `crates/aiperf` (package `aiperf`) builds the native `aiperf` command, which
+# is both the command host and the execution engine. Maturin packages its bin
+# target directly into the wheel.
+members = [
+    "crates/core",
+    "crates/engine",
+    "crates/kube",
+    "crates/results",
+    "crates/macros",
+    "crates/eval",
+    "crates/aiperf",
+    "crates/workloads",
+    "crates/mock-server",
+    # Shared test helpers; a dev-dependency only.
+    "crates/test-support",
+]
+exclude = ["tests/fixtures/declaration-extension"]
+
+[workspace.package]
+version = "0.16.0-dev.0"
+edition = "2024"
+# Matches the toolchain pinned in rust-toolchain.toml.
+rust-version = "1.100.0"
+license = "Apache-2.0"
+repository = "https://github.com/ai-dynamo/aiperf"
+publish = false
+
+[workspace.dependencies]
+# The workspace owns every version requirement, git revision and path;
+# members inherit with `workspace = true` and add only features or `optional`.
+
+# Internal workspace crates (path dependencies).
+aiperf-core = { path = "crates/core", default-features = false }
+aiperf-declaration-retention-fixture = { path = "tests/fixtures/declaration-extension" }
+aiperf-engine = { path = "crates/engine", default-features = false }
+aiperf-eval = { path = "crates/eval" }
+aiperf-kube = { path = "crates/kube" }
+aiperf-macros = { path = "crates/macros" }
+aiperf-mock-server = { path = "crates/mock-server" }
+aiperf-results = { path = "crates/results" }
+aiperf-test-support = { path = "crates/test-support" }
+aiperf-workloads = { path = "crates/workloads" }
+
+# External dependencies.
+anyhow = "1"
+arrow = { version = "58.3", default-features = false, features = ["ipc"] }
+asn1-rs = "0.6"
+async-stream = "0.3"
+async-trait = "0.1"
+async_zip = "0.0.17"
+aws-config = { version = "=1.12.0", default-features = false, features = ["behavior-version-latest", "rt-tokio", "rustls"] }
+# `provider::future::ProvideCredentials` and `provider::error::CredentialsError`
+# are needed to implement the shared credential authority; `aws-sdk-s3`
+# re-exports the trait and `Credentials` but not those two modules.
+aws-credential-types = { version = "=1.3.0", default-features = false }
+aws-sdk-s3 = { version = "=1.146.0", default-features = false, features = ["behavior-version-latest", "default-https-client", "http-1x", "rt-tokio", "rustls"] }
+aws-sigv4 = "=1.5.3"
+# AIPerf builds the S3 HTTPS connector itself so it owns the proxy decision: the
+# SDK's default client applies an ambient HTTP_PROXY with no loopback exclusion,
+# which would route traffic for a local S3 gateway through the proxy. The
+# version matches what `aws-sdk-s3` resolves, so it adds no compilation unit.
+aws-smithy-http-client = { version = "=1.4.0", default-features = false, features = ["rustls-aws-lc"] }
+# Typed, request-bound DNS errors for remote S3 acquisition.
+aws-smithy-runtime-api = { version = "=1.16.2", default-features = false, features = ["client"] }
+axum = "0.8"
+base64 = "0.22"
+bitflags = "2"
+blake2 = "0.10"
+blake3 = "1"
+bytes = "1"
+chrono = "0.4"
+clap = "4"
+clap_complete = "4"
+comfy-table = "7"
+crc32fast = "1.5"
+criterion = { version = "0.5", features = ["html_reports"] }
+crossbeam-channel = "0.5"
+crossbeam-queue = "0.3"
+crossterm = "0.29"
+csv = "1"
+dashmap = "6"
+# OpenAI/Anthropic protocol types from ai-dynamo/frontend-crates, used for the
+# supported inference request and message types. Types only: it brings
+# `async-openai` and no serving runtime.
+dynamo-protocols = "10.0.0"
+# Tokenization from ai-dynamo/frontend-crates
+# (https://github.com/ai-dynamo/frontend-crates). `dynamo-tokenizers` wraps
+# Hugging Face `tokenizers` with byte-exact token ids and exposes the vocabulary
+# and special-token accessors that prompt generation and special-token
+# accounting read. Chat templates are rendered by `aiperf_core::tokenizers`, not
+# `dynamo-renderer`: input accounting must render strictly as transformers does,
+# and that formatter rewrites message shapes a strict template rejects.
+dynamo-tokenizers = "=4.1.1"
+encoding_rs = "0.8.41"
+fancy-regex = "0.17"
+filetime = "0.2"
+flate2 = "1.0"
+flume = "0.12.0"
+futures = "0.3"
+futures-lite = "2"
+glob = "0.3"
+# Hugging Face Hub tokenizer and dataset download through the synchronous ureq 3
+# client with Rustls (no reqwest, no native-tls); ureq uses Rustls by default.
+# ureq 3 sends the `Basic` Proxy-Authorization scheme in the case strict proxies
+# require. `dynamo-tokenizers` depends on its own hf-hub 0.4 / ureq 2 build,
+# which Cargo compiles separately.
+hf-hub = { version = "0.5.0", default-features = false, features = ["ureq"] }
+hmac = "0.12"
+home = "0.5"
+http = "1"
+http-body = "1"
+http-body-util = "0.1"
+http-range-header = "0.4"
+httparse = "1"
+httpdate = "1"
+hyper = { version = "1", features = ["full"] }
+hyper-util = { version = "0.1", features = ["full"] }
+ignore = "0.4"
+image = { version = "0.25", default-features = false, features = ["bmp", "gif", "jpeg", "png", "tiff", "webp"] }
+indexmap = { version = "2", features = ["serde"] }
+indicatif = "0.18"
+insta = "1"
+itoa = "1"
+jmespath = { version = "0.4", features = ["sync"] }
+json-patch = "3"
+json5 = "0.4"
+jsonpath-rust = "0.7"
+jsonschema = { version = "0.49", default-features = false }
+k8s-openapi = "0.24"
+kube = { version = "0.98", default-features = false }
+lazy_static = "1.4"
+libc = "0.2"
+libloading = "0.8"
+libmimalloc-sys = "=0.1.49"
+linkme = "0.3.37"
+mathlex = "0.4.2"
+md-5 = "0.10"
+memchr = "2"
+mimalloc = "0.1"
+mime = "0.3"
+mime_guess = { version = "2", default-features = false }
+# `serde`: chat and payload templates convert serde_json values and serialize
+# template values.
+minijinja = { version = "3.1", features = ["json", "preserve_order", "serde"] }
+# Python string/dict/list methods (`strip`, `items`, `get`, ...) chat templates call.
+minijinja-contrib = { version = "3.1", features = ["pycompat"] }
+monoio = "0.2"
+nix = "0.29"
+num-bigint = "0.4.8"
+num_cpus = "1"
+nvml-wrapper = { version = "0.12.1", default-features = false }
+nvml-wrapper-sys = "0.9.1"
+once_cell = "1"
+openssl-probe = "0.2"
+opentelemetry-proto = { version = "0.31", default-features = false }
+parking_lot = "0.12"
+parquet = { version = "58.3", default-features = false, features = ["arrow", "json", "snap", "zstd"] }
+pep440_rs = "0.7"
+percent-encoding = "2"
+petgraph = "0.6"
+# Keyed 16-bit grayscale PNG output needs `tRNS`, which `image`'s encoder cannot write.
+png = "0.18"
+proc-macro2 = "1"
+prometheus = { version = "0.14", default-features = false }
+prost = "0.14.4"
+prost-build = { version = "0.14.4", features = ["cleanup-markdown"] }
+prost-types = "0.14.4"
+protox = "0.9.1"
+quote = "1"
+rand = "0.9"
+rand_distr = "0.5"
+rand_pcg = "0.9"
+ratatui = { version = "0.30.2", default-features = false, features = ["crossterm_0_29"] }
+rayon = "1"
+rcgen = { version = "0.13", default-features = false, features = ["crypto", "aws_lc_rs", "pem", "x509-parser"] }
+regex = "1"
+reqwest = { version = "0.12", default-features = false, features = ["blocking", "http2", "json", "rustls-tls"] }
+rmp-serde = "1"
+# Bundled SQLite for the operator's runs index. `bundled` guarantees the same
+# SQLite version and WAL behaviour across all five supported targets and avoids
+# a host dependency.
+rusqlite = { version = "0.32", features = ["bundled"] }
+rustc-hash = "2"
+rustls = { version = "0.23", features = ["aws_lc_rs"] }
+rustls-native-certs = "0.8"
+rustls-pemfile = "2"
+serde = { version = "1", features = ["derive", "rc"] }
+serde_json = "1"
+serde_path_to_error = "0.1"
+serde_yaml = "0.9"
+sha1 = "0.10"
+sha2 = "0.10"
+simd-adler32 = "0.3"
+smallvec = { version = "1", features = ["serde"] }
+socket2 = "0.5"
+strsim = "0.11"
+symcas = "0.1.1"
+syn = { version = "2", features = ["full"] }
+tar = "0.4"
+tempfile = "3"
+thiserror = "2"
+tiff = "0.11.2"
+tiktoken-rs = "0.12"
+# Version tracks `dynamo-tokenizers`' pin so the compiled `tokenizers` crate
+# unifies to one build.
+tokenizers = { version = "0.23", default-features = false, features = ["onig", "esaxx_fast"] }
+tokio = { version = "1.54.1", features = ["full"] }
+tokio-rustls = { version = "0.26", default-features = false, features = ["aws_lc_rs"] }
+tokio-stream = "0.1"
+tokio-tungstenite = { version = "0.26", default-features = false, features = ["connect", "rustls-tls-webpki-roots"] }
+tokio-util = { version = "0.7", features = ["rt"] }
+toml = "0.8"
+tonic = { version = "0.14.6", default-features = false, features = ["channel", "tls-ring", "tls-webpki-roots"] }
+tower = "0.5"
+tower-service = "0.3"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
+trybuild = "1"
+unicode-width = "0.2"
+unsafe-libyaml = "0.2.11"
+# Structured HTTP status access for hf-hub's dataset-download error path.
+# Same major as hf-hub's ureq build, with defaults disabled to unify features.
+ureq = { version = "3.4.2", default-features = false }
+url = "2"
+uuid = { version = "1", features = ["v4"] }
+# Velo has no crates.io release with the revision AIPerf needs, so it is
+# consumed from git at a fixed revision that also carries a compiler-compatibility
+# fix. `velo` and `velo-ext` must name the same revision.
+velo = { git = "https://github.com/ai-dynamo/velo.git", rev = "cd283ac0873e5a34f5bbad0b2e04eab03b8e1b6f", default-features = false }
+# Same git revision as `velo`.
+velo-ext = { git = "https://github.com/ai-dynamo/velo.git", rev = "cd283ac0873e5a34f5bbad0b2e04eab03b8e1b6f", version = "=0.6.0", default-features = false }
+vt100 = "0.16"
+wait-timeout = "0.2"
+webpki-roots = "0.26"
+windows-sys = "0.61"
+x509-parser = "0.16"
+# Drop-time wiping of key/plaintext buffers held by the redaction and agent
+# environment types.
+zeroize = { version = "1", features = ["zeroize_derive"] }
+zip = { version = "2", default-features = false, features = ["deflate"] }
+zstd = "0.13"
+
+[workspace.metadata.aiperf]
+# Crate ownership levels, in dependency order; `|` separates owners that share a
+# level. A normal or build dependency may target the same level or an earlier
+# one, never a later one. The workspace edge check reads this list and
+# `owners` below.
+levels = ["core", "results|workloads", "engine", "kube|eval", "aiperf"]
+# Logical tiers recognised by tools/workspace_packages.py.
+tiers = [
+    "macros",
+    "core",
+    "libs",
+    "config",
+    "inference",
+    "scheduling",
+    "dataset",
+    "agent",
+    "graph",
+    "streaming",
+    "metrics",
+    "export",
+    "accuracy",
+    "engine",
+    "eval",
+    "kube",
+    "cli",
+    "testing",
+    "mock-server",
+    "test-support",
+]
+
+# Every package's owner. `macros` is the build-time proc-macro crate, and
+# `mock-server` and `test-support` ship separately.
+[workspace.metadata.aiperf.owners]
+aiperf-macros = "macros"
+aiperf = "aiperf"
+aiperf-engine = "engine"
+aiperf-eval = "eval"
+aiperf-core = "core"
+aiperf-mock-server = "mock-server"
+aiperf-kube = "kube"
+aiperf-results = "results"
+aiperf-test-support = "test-support"
+aiperf-workloads = "workloads"
+
+# The permitted owner-to-owner edges. Each source owner maps to the target
+# owners it may name, `required` or feature-gated `optional`.
+# The workspace edge check compares every normal, build and dev edge
+# against this table; it also allows the dev-only kube -> engine and
+# workloads -> results edges used by operator lifecycle and hosted
+# explicit-composition tests.
+[workspace.metadata.aiperf.edges]
+core = {}
+results = { core = "required" }
+workloads = { core = "required" }
+engine = { core = "required", results = "required", workloads = "required" }
+kube = { core = "required", results = "required", workloads = "required" }
+eval = { core = "required", results = "required", workloads = "required", engine = "required" }
+aiperf = { core = "required", results = "required", workloads = "required", engine = "required", eval = "optional", kube = "optional" }
+mock-server = { core = "required" }
+macros = {}
+test-support = {}
+
+[workspace.lints.rust]
+# Workspace-wide lint policy; every member opts in with [lints] workspace = true.
+# `tokio_unstable` is set by `.cargo/config.toml`; crates may test for it.
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(tokio_unstable)"] }
+
+[workspace.lints.clippy]
+# Panic-lint policy: warn here; CI's `-D warnings` makes these deny.
+# Crate roots that still contain sites carry a `#![expect(...)]` ratchet that fails once
+# the last site is fixed; tools/check_lint_ratchet.py (set `panic`) adds a per-crate count baseline.
+# The lossy-cast lints are count-only (set `cast`, tools/cast_lint_baseline.json) and are not listed here.
+# Tests are exempt from unwrap/expect/panic via clippy.toml.
+unwrap_used = "warn"
+expect_used = "warn"
+panic = "warn"
+unreachable = "warn"
+todo = "warn"
+unimplemented = "warn"
+
+# Plain `cargo build --release` uses Cargo's stock release settings and is the
+# default shipping profile for wheels and the container image.
+#
+# Fat-LTO profile for major PyPI releases and the declaration-retention fixture:
+# `make wheel-major-release`, or `cargo build --profile release_fat_lto -p aiperf`.
+# It builds largely serially and needs far more memory than `release`.
+# Artifacts land in `target/release_fat_lto/`.
+[profile.release_fat_lto]
+inherits = "release"
+lto = "fat"
+codegen-units = 1
+# Maturin packages the shipped binary directly into the wheel, so its symbol
+# table rides along in the wheel. `strip = "debuginfo"` recovers almost nothing (the weight
+# is the symtab, not debug sections); "symbols" drops ~8 MB of binary and ~3 MB
+# of compressed wheel. Cost: panic backtraces from a packaged build show
+# addresses, not frame names — reproduce under `--release` to get names back.
+strip = "symbols"
+
+# Optimized attribution builds retain symbols and source lines for CPU profiles.
+# Separate output avoids replacing the benchmark baseline or shipped artifacts.
+[profile.profiling]
+inherits = "release"
+debug = "line-tables-only"
+strip = "none"
+lto = false
+codegen-units = 16

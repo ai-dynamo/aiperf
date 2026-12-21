@@ -1,0 +1,7 @@
+$ aiperf kube dashboard --port x
+exit: Some(2)
+--- stdout
+--- stderr
+aiperf: error: invalid value 'x' for '--port <PORT>': --port must be between 0 and 65535
+
+For more information, try '--help'.

@@ -48,6 +48,7 @@ class CreditPhaseRecordsTracker(AIPerfLoggerMixin):
         self._start_ns: int | None = None
         self._sent_end_ns: int | None = None
         self._requests_end_ns: int | None = None
+        self._last_streaming_content_ns: int | None = None
         self._baseline_start_ns: int | None = None
         self._baseline_end_ns: int | None = None
         # Records processing timestamp fields
@@ -66,6 +67,8 @@ class CreditPhaseRecordsTracker(AIPerfLoggerMixin):
         self._timeout_triggered: bool = False
         self._grace_period_timeout_triggered: bool = False
         self._was_cancelled: bool = False
+        self._sessions_ended_on_truncation: int = 0
+        self._turns_skipped_on_truncation: int = 0
 
         # Completion fields
         self._sent_all_records_received: bool = False
@@ -101,6 +104,7 @@ class CreditPhaseRecordsTracker(AIPerfLoggerMixin):
             start_ns=self._start_ns,
             sent_end_ns=self._sent_end_ns,
             requests_end_ns=self._requests_end_ns,
+            last_streaming_content_ns=self._last_streaming_content_ns,
             baseline_start_ns=self._baseline_start_ns,
             baseline_end_ns=self._baseline_end_ns,
             records_end_ns=self._records_end_ns,
@@ -113,6 +117,8 @@ class CreditPhaseRecordsTracker(AIPerfLoggerMixin):
             timeout_triggered=self._timeout_triggered,
             grace_period_timeout_triggered=self._grace_period_timeout_triggered,
             was_cancelled=self._was_cancelled,
+            sessions_ended_on_truncation=self._sessions_ended_on_truncation,
+            turns_skipped_on_truncation=self._turns_skipped_on_truncation,
         )
 
     def update_from_credit_phase_stats(self, credit_stats: CreditPhaseStats) -> None:
@@ -124,6 +130,7 @@ class CreditPhaseRecordsTracker(AIPerfLoggerMixin):
         self._start_ns = credit_stats.start_ns
         self._sent_end_ns = credit_stats.sent_end_ns
         self._requests_end_ns = credit_stats.requests_end_ns
+        self._last_streaming_content_ns = credit_stats.last_streaming_content_ns
         self._baseline_start_ns = credit_stats.baseline_start_ns
         self._baseline_end_ns = credit_stats.baseline_end_ns
         self._total_expected_requests = credit_stats.total_expected_requests
@@ -135,6 +142,8 @@ class CreditPhaseRecordsTracker(AIPerfLoggerMixin):
             credit_stats.grace_period_timeout_triggered
         )
         self._was_cancelled = credit_stats.was_cancelled
+        self._sessions_ended_on_truncation = credit_stats.sessions_ended_on_truncation
+        self._turns_skipped_on_truncation = credit_stats.turns_skipped_on_truncation
 
     def increment_success_records(self) -> None:
         """Increment the success records count."""
@@ -311,6 +320,14 @@ class RecordsTracker:
             start_ns=min(starts) if starts else None,
             sent_end_ns=max(sent_ends) if sent_ends else None,
             requests_end_ns=max(request_ends) if request_ends else None,
+            last_streaming_content_ns=max(
+                (
+                    s.last_streaming_content_ns
+                    for s in stats
+                    if s.last_streaming_content_ns is not None
+                ),
+                default=None,
+            ),
             baseline_start_ns=min(baseline_starts) if baseline_starts else None,
             baseline_end_ns=max(baseline_ends) if baseline_ends else None,
             records_end_ns=max(record_ends) if record_ends else None,
@@ -331,6 +348,20 @@ class RecordsTracker:
                 s.grace_period_timeout_triggered for s in stats
             ),
             was_cancelled=any(s.was_cancelled for s in stats),
+            sessions_ended_on_truncation=sum(
+                s.sessions_ended_on_truncation for s in stats
+            ),
+            turns_skipped_on_truncation=sum(
+                s.turns_skipped_on_truncation for s in stats
+            ),
+        )
+
+    def has_complete_worker_error_counts_for_phase(self, phase: CreditPhase) -> bool:
+        """Whether every tracker for the phase has a final worker-error count."""
+        return all(
+            tracker._final_request_errors is not None
+            for (tracker_phase, _), tracker in self._phase_trackers.items()
+            if tracker_phase == phase
         )
 
     def total_records_for_phase(

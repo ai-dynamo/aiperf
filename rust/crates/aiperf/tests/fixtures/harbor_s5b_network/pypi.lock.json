@@ -1,0 +1,51 @@
+{
+  "schema": "harbor-dataset-lock-v1",
+  "metadata": {
+    "schema": "harbor-dataset-metadata-lock-v1",
+    "registry_git_url": "https://example.invalid/s5b-network-registry.git",
+    "registry_git_commit": "1124e9203f1a5901c4d0a9782344511092287648",
+    "registry_sha256": "969fbf7911233fb3dce66dcb36cfe96d6e1aa574ee439df632b29e5205db8f37",
+    "name": "s5b-network",
+    "version": "1.0",
+    "members": [
+      {
+        "ordinal": 0,
+        "name": "swe-pypi-fixture",
+        "git_url": "https://example.invalid/s5b-network-tasks.git",
+        "git_commit_id": "4d718db2a798431e27e0718170b9d592c0106d20",
+        "path": "tasks/swe-pypi-fixture",
+        "harbor_publisher_sha256": "not_acquired",
+        "source_digest": "not_acquired",
+        "normalized_package_digest": "not_acquired"
+      },
+      {
+        "ordinal": 1,
+        "name": "swe-split-verifier-fixture",
+        "git_url": "https://example.invalid/s5b-network-tasks.git",
+        "git_commit_id": "4d718db2a798431e27e0718170b9d592c0106d20",
+        "path": "tasks/swe-split-verifier-fixture",
+        "harbor_publisher_sha256": "not_acquired",
+        "source_digest": "not_acquired",
+        "normalized_package_digest": "not_acquired"
+      }
+    ],
+    "digest_sha256": "6828810861b57bec1dbb6f9f88fa75c7e59bb49233332a878ef5e66e3a7bf931"
+  },
+  "members": [
+    {
+      "ordinal": 0,
+      "name": "swe-pypi-fixture",
+      "harbor_sha256": "6ff91ad8de8f8d0e43f276968c8aa6327b228d1619afdedd24a51aaf894f2503",
+      "source_digest": "blake3:b1ba148e60f6d7336dbfc167e94b543345ec00963eb056377aea21427fee9b05",
+      "normalized_package_digest": "blake3:b5a81c2fa79e68dd8a2427e6ad409126da309ff5855006ec0c3610bf866d5190"
+    },
+    {
+      "ordinal": 1,
+      "name": "swe-split-verifier-fixture",
+      "harbor_sha256": "57a88a334de6b8ae2fb3fcf7787d5c8453c59b18ffae60ea622e405ba127dc0e",
+      "source_digest": "blake3:dae0e1f416a0bb73002a355373a6cc7a2c4f9ed851adc2305217db33a1c2e13c",
+      "normalized_package_digest": "blake3:ac6ec01f599fd0d2934cdde886c050fb82a4765d111f348b49ce200955306195"
+    }
+  ],
+  "digest_sha256": "44f61c4dd565a5eb11153d3c5e8f1b7452d44551711a65bee224f677621aaa9f"
+}

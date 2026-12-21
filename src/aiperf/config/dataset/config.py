@@ -40,10 +40,16 @@ from aiperf.config.dataset.content import (
     PromptSelectionConfig,
     RankingsConfig,
 )
+from aiperf.config.dataset.remote_ref import (
+    RemoteFixedScheduleCheck,
+    RemoteRef,
+    coerce_remote_ref,
+)
 from aiperf.config.dataset.system_prompt import SystemPromptMixin
 from aiperf.config.dataset.trace import (
     SynthesisConfig,
 )
+from aiperf.config.dataset.truncation import EndOnTruncationMixin
 from aiperf.config.dataset.video import (
     VIDEO_AUDIO_CODEC_MAP,
     VideoAudioConfig,
@@ -88,7 +94,7 @@ _DatasetName = Annotated[
 
 
 # Dataset type variants using discriminated unions
-class SyntheticDataset(SystemPromptMixin):
+class SyntheticDataset(SystemPromptMixin, EndOnTruncationMixin):
     """
     Synthetic dataset configuration.
 
@@ -191,7 +197,9 @@ class SyntheticDataset(SystemPromptMixin):
         Field(
             default=None,
             description="Number of request-response turns per conversation. "
-            "Can be a fixed integer or {mean, stddev} distribution. "
+            "Can be a fixed value or a supported sampling distribution. "
+            "Fixed values and samples round up to a positive integer within the "
+            "configured bounds, so a fixed value of 3.2 produces 4 turns. "
             "Each turn consists of a user message and model response. "
             "Set to 1 for single-turn interactions. "
             "Multi-turn conversations enable testing of context retention "
@@ -204,10 +212,12 @@ class SyntheticDataset(SystemPromptMixin):
         Field(
             default=None,
             description="Delay in milliseconds between consecutive turns within a "
-            "multi-turn conversation. Can be a fixed value or {mean, stddev} distribution. "
+            "multi-turn conversation. Can be a fixed value or a supported sampling distribution. "
             "Simulates user think time between receiving a response and sending "
             "the next message. Only applies when turns > 1. "
-            "Set to 0 for back-to-back turns.",
+            "For back-to-back turns, use fixed 0 or normal mean=0 and stddev=0, "
+            "with no positive min bound. A normal mean of 0 with positive stddev "
+            "still produces positive delays.",
         ),
     ]
 
@@ -215,9 +225,10 @@ class SyntheticDataset(SystemPromptMixin):
         float,
         Field(
             ge=0.0,
+            allow_inf_nan=False,
             default=1.0,
             description="Multiplier for scaling all turn delays. "
-            "Applied after mean/stddev calculation: actual_delay = calculated_delay * ratio. "
+            "Applied after sampling: actual_delay = sampled_delay * ratio. "
             "Values < 1 speed up conversations, > 1 slow them down. "
             "Set to 0 to eliminate delays entirely.",
         ),
@@ -281,10 +292,12 @@ class SyntheticDataset(SystemPromptMixin):
                 f"(got {self.turns.expected_value}); set --conversation-turn-mean "
                 "to at least 1 or omit it for single-turn conversations."
             )
+        if self.turns is not None:
+            self.turns.positive_integer_bounds()
         return self
 
 
-class FileDataset(SystemPromptMixin):
+class FileDataset(SystemPromptMixin, EndOnTruncationMixin):
     """
     File-based dataset configuration.
 
@@ -292,7 +305,8 @@ class FileDataset(SystemPromptMixin):
     Supports trace replay and custom sampling strategies.
     """
 
-    model_config = ConfigDict(extra="forbid")
+    # A raw presigned URL in ``path`` would otherwise be echoed in ValidationError text.
+    model_config = ConfigDict(extra="forbid", hide_input_in_errors=True)
 
     name: _DatasetName
 
@@ -302,10 +316,14 @@ class FileDataset(SystemPromptMixin):
     ]
 
     path: Annotated[
-        Path | None,
+        Path | RemoteRef | None,
+        # Before Path coercion: Path("hf://x") collapses "//" and corrupts the reference.
+        BeforeValidator(coerce_remote_ref),
         Field(
             default=None,
-            description="Path to file or directory containing benchmark dataset. "
+            description="Path to file or directory containing benchmark dataset, or a "
+            "remote reference: `hf://[datasets/]<org>/<repo>[@<rev>][/<path>]`, "
+            "`s3://<bucket>/<key>[?versionId=<id>]`, or an `https://`/`http://` URL. "
             "Can be absolute or relative. Mutually exclusive with `records:`. "
             "Supported formats depend on the format field: "
             "JSONL for single_turn/multi_turn, JSONL (optionally gzipped) for "
@@ -383,8 +401,9 @@ class FileDataset(SystemPromptMixin):
         Field(
             ge=1,
             default=None,
-            description="Limit number of records to use from file. "
-            "If not specified, uses all records in the file.",
+            description="For random_pool, number of conversations to generate by sampling from all pool records. "
+            "Does not limit source records for single_turn, multi_turn, raw_payload, or most trace files. For weka_trace and tracelab files, caps the loaded traces to the first eligible entries. "
+            "Use --num-conversations to limit conversations issued from ordinary files.",
         ),
     ]
 
@@ -504,7 +523,8 @@ class FileDataset(SystemPromptMixin):
             default=None,
             description="Output sequence length to apply when records do not specify one. "
             "Can be a fixed integer or {mean, stddev} distribution. "
-            "Per-line `output_length` values in the file always take precedence.",
+            "Per-line `output_length` values in single-turn or nested-turn records "
+            "always take precedence. Random-pool records do not support `output_length`.",
         ),
     ]
 
@@ -572,15 +592,14 @@ class FileDataset(SystemPromptMixin):
         Field(
             default=None,
             ge=0.0,
-            description="Hard ceiling (seconds) for idle gaps within each individual trace. "
-            "For Weka trace replay, AIPerf looks at all parent and subagent request "
-            "submission timestamps within one root trace, compresses long gaps between "
-            "consecutive request submissions, and derives turn delays from the "
-            "compressed per-trace timeline. Original request api_time values are not "
-            "used to decide these idle gaps. When set for Weka, this takes precedence over "
-            "`--inter-turn-delay-cap-seconds` so individual parent/subagent-line "
-            "delays are not separately capped. Defaults to None (no per-trace "
-            "idle-gap compression).",
+            description="Hard ceiling (seconds) for observed runtime idle time within "
+            "each AgentX trajectory tree. The idle clock covers initial future work and "
+            "restarts when the final in-flight request across the root and all descendant "
+            "streams completes. If no request from that tree reaches the wire before the "
+            "cap, AIPerf uniformly advances "
+            "only that tree's pending replay timers. Dataset timestamps are unchanged, "
+            "and request order, spawn/join dependencies, and replay barriers remain "
+            "authoritative. Defaults to None (no per-trace runtime idle cap).",
         ),
     ]
 
@@ -622,6 +641,16 @@ class FileDataset(SystemPromptMixin):
                 "(filter-then-cap before entries). Not a DatasetManager tokenize "
                 "filter; rejected for non-Weka formats."
             ),
+        ),
+    ]
+
+    remote_fixed_schedule_check: Annotated[
+        RemoteFixedScheduleCheck | None,
+        Field(
+            default=None,
+            description="Internal: set by the CLI for a remote `--input-file` and cleared by the "
+            "dataset preflight once the first record decides fixed-schedule auto-promotion. "
+            "Do not set in YAML.",
         ),
     ]
 
@@ -810,7 +839,7 @@ class FileDataset(SystemPromptMixin):
         return self
 
 
-class PublicDataset(SystemPromptMixin):
+class PublicDataset(SystemPromptMixin, EndOnTruncationMixin):
     """
     Public dataset configuration.
 
@@ -885,6 +914,27 @@ class PublicDataset(SystemPromptMixin):
         ),
     ]
 
+    hf_mooncake_dataset: str | None = Field(
+        default=None,
+        min_length=1,
+        description="HuggingFace repository for mooncake_hf; required for this loader. "
+        "The CLI flag --hf-mooncake-dataset auto-selects this loader.",
+    )
+
+    hf_mooncake_split: str | None = Field(
+        default=None,
+        min_length=1,
+        pattern=r"\S",
+        description="HuggingFace split override for mooncake_hf (e.g. train or test). "
+        "Unset uses the plugin default, test. Only supported by mooncake_hf.",
+    )
+
+    mooncake_trace_to_hf_mapping: dict[str, str] = Field(
+        default_factory=dict,
+        description="Mooncake target field to dotted source column path for mooncake_hf. "
+        "Supports messages, session_id, tools, output_length, extra, and extra.PARAMETER.",
+    )
+
     hf_weka_dataset: Annotated[
         str | None,
         Field(
@@ -927,11 +977,10 @@ class PublicDataset(SystemPromptMixin):
         Field(
             default=None,
             ge=0.0,
-            description="Hard ceiling (seconds) for idle gaps within each "
-            "individual trace for HF-backed Weka replay (mirror of "
-            "``FileDataset.trace_idle_gap_cap_seconds``). When set, takes "
-            "precedence over ``inter_turn_delay_cap_seconds``. Defaults to "
-            "None (no per-trace idle-gap compression).",
+            description="Hard ceiling (seconds) for observed runtime idle time within "
+            "each AgentX trajectory tree for HF-backed Weka replay (mirror of "
+            "``FileDataset.trace_idle_gap_cap_seconds``). Dataset timestamps remain "
+            "unchanged. Defaults to None (no per-trace runtime idle cap).",
         ),
     ]
 
@@ -1095,6 +1144,48 @@ class PublicDataset(SystemPromptMixin):
                 "weka_nested_timestamp_basis (--weka-nested-timestamp-basis) "
                 f"only applies to Weka public datasets; got dataset {self.dataset}."
             )
+        return self
+
+    @model_validator(mode="after")
+    def _validate_hf_mooncake(self) -> PublicDataset:
+        is_mooncake_hf = self.dataset == PublicDatasetType.MOONCAKE_HF
+        for field in ("hf_mooncake_dataset", "hf_mooncake_split"):
+            if getattr(self, field) is not None and not is_mooncake_hf:
+                raise ValueError(
+                    f"{field} (--{field.replace('_', '-')}) can only be used with "
+                    "dataset mooncake_hf (--public-dataset mooncake_hf)"
+                )
+        if is_mooncake_hf:
+            repo = (self.hf_mooncake_dataset or "").strip()
+            if not repo:
+                raise ValueError(
+                    "dataset mooncake_hf (--public-dataset mooncake_hf) requires a "
+                    "non-empty hf_mooncake_dataset (--hf-mooncake-dataset) HuggingFace repo"
+                )
+            self.hf_mooncake_dataset = repo
+        if self.mooncake_trace_to_hf_mapping and not is_mooncake_hf:
+            raise ValueError(
+                "mooncake_trace_to_hf_mapping (--mooncake-trace-to-hf-mapping) can only be used with "
+                "dataset mooncake_hf (--public-dataset mooncake_hf)"
+            )
+        for target, source in self.mooncake_trace_to_hf_mapping.items():
+            if target not in {
+                "session_id",
+                "messages",
+                "tools",
+                "output_length",
+                "extra",
+            } and (
+                not target.startswith("extra.") or not target[6:] or "." in target[6:]
+            ):
+                raise ValueError(
+                    f"--mooncake-trace-to-hf-mapping target {target!r} is unsupported; use session_id, "
+                    "messages, tools, output_length, extra, or extra.PARAMETER"
+                )
+            if not source or any(not part for part in source.split(".")):
+                raise ValueError(
+                    f"--mooncake-trace-to-hf-mapping {target}: invalid source path {source!r}"
+                )
         return self
 
     @model_validator(mode="after")

@@ -1,0 +1,7 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+
+interface:
+  display_name: "AIPerf Adaptive Execution"
+  short_description: "Adaptive autonomous AIPerf execution"
+  default_prompt: "Use $aiperf-adaptive-execution for this AIPerf task with changing evidence or slow proof."

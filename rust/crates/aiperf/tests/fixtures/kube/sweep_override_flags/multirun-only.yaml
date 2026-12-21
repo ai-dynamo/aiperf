@@ -1,0 +1,14 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+#
+# The `multirun-only` fixture: no file sweep block. `kube sweep`
+# synthesizes the one-cell scenario sweep; the landed trials/cooldown/
+# min-runs/max-runs/convergence-metric path must keep working unchanged.
+schemaVersion: "2.0"
+benchmark:
+  model: m
+  endpoint: {url: http://127.0.0.1:9, type: chat, streaming: true}
+  dataset: {prompts: {isl: 8, osl: 4}}
+  phases: {type: concurrency, concurrency: 1, requests: 1}
+multiRun:
+  numRuns: 2
