@@ -1120,9 +1120,11 @@ class DataLoader(AIPerfLoggerMixin):
             return None
 
         df = pd.DataFrame(records)
+        # The UUID tells apart GPUs that share an index across hosts.
+        gpu_col = "gpu_uuid" if "gpu_uuid" in df.columns else "gpu_index"
         self.info(
             f"Loaded {len(df)} GPU telemetry records from {jsonl_path} "
-            f"({df['gpu_index'].nunique() if 'gpu_index' in df.columns else 0} GPUs)"
+            f"({df[gpu_col].nunique() if gpu_col in df.columns else 0} GPUs)"
         )
         return df
 
