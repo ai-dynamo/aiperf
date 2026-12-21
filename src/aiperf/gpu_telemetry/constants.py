@@ -136,9 +136,10 @@ GPU_TELEMETRY_METRICS_CONFIG: list[tuple[str, str, MetricUnitT]] = [
 # Metrics that are cumulative counters (need delta calculation).
 # These metrics accumulate over time (e.g., total energy consumed since boot),
 # so we compute the delta between baseline and final values rather than statistics.
+# nvidia_xid_errors is not one of them: DCGM_FI_DEV_XID_ERRORS holds the code of
+# the last XID, so a delta between two codes means nothing.
 GPU_TELEMETRY_COUNTER_METRICS: set[str] = {
     NVIDIA_ENERGY_CONSUMPTION_FIELD,
-    "nvidia_xid_errors",
     "nvidia_power_violation",
     AMD_ENERGY_CONSUMPTION_FIELD,
     "amd_ecc_uncorrectable",

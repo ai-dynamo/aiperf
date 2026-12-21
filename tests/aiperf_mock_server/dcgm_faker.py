@@ -62,7 +62,7 @@ METRIC_MAPPINGS = [
     ("DCGM_FI_DEV_MEM_CLOCK", "Memory clock frequency (in MHz).", "mem_clk"),
     ("DCGM_FI_DEV_MEM_COPY_UTIL", "Memory copy utilization (in %).", "mem_copy"),
     ("DCGM_FI_DEV_TOTAL_ENERGY_CONSUMPTION", "Total energy consumption since boot (in mJ).", "energy"),
-    ("DCGM_FI_DEV_XID_ERRORS", "XID error count.", "xid"),
+    ("DCGM_FI_DEV_XID_ERRORS", "Value of the last XID error encountered.", "xid"),
     ("DCGM_FI_DEV_POWER_VIOLATION", "Power violation duration (in us).", "power_viol"),
     ("DCGM_FI_DEV_THERMAL_VIOLATION", "Thermal violation duration (in us).", "thermal_viol"),
 ]  # fmt: skip
@@ -155,7 +155,7 @@ class FakeGPU:
         # Update cumulative metrics
         self.energy += self.power * 1000  # 1 tick = 1s
         if self.rng.random() < 0.0001:  # 1 in 10,000 chance of XID error
-            self.xid += 1
+            self.xid = self.rng.choice((13, 31, 43, 79))
 
         # Update violations
         if self.power > c.max_power_w * 0.95:
