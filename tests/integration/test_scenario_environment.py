@@ -9,12 +9,19 @@ import sys
 
 import pytest
 
+from aiperf.common.constants import IS_WINDOWS
 from aiperf.common.environment import _Environment
 from aiperf.common.scenario import get_scenario
 
+# These tests open asyncio subprocess pipes, which Windows selectors lack.
+pytestmark = [
+    pytest.mark.integration,
+    pytest.mark.asyncio(loop_factories=["proactor"])
+    if IS_WINDOWS
+    else pytest.mark.asyncio,
+]
 
-@pytest.mark.integration
-@pytest.mark.asyncio
+
 async def test_defaults_inherit_and_restore(monkeypatch: pytest.MonkeyPatch) -> None:
     for key in tuple(os.environ):
         if key.startswith("AIPERF_"):
@@ -63,13 +70,12 @@ async def test_defaults_inherit_and_restore(monkeypatch: pytest.MonkeyPatch) -> 
     assert os.environ["AIPERF_HTTP_TCP_USER_TIMEOUT"] == "450000"
 
 
-@pytest.mark.integration
-@pytest.mark.asyncio
 async def test_defaults_reject_noncanonical_keys_without_changing_child_environment(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setenv("AIPERF_HTTP_TCP_KEEPIDLE", "33")
+    # Windows treats these names as aliases, so clear the lowercase key first.
     monkeypatch.delenv("AIPERF_HTTP_tcp_keepidle", raising=False)
+    monkeypatch.setenv("AIPERF_HTTP_TCP_KEEPIDLE", "33")
     monkeypatch.delenv("AIPERF_HTTP_TCP_KEEPINTVL", raising=False)
     settings = _Environment()
     original_http = settings.HTTP
@@ -84,7 +90,7 @@ async def test_defaults_reject_noncanonical_keys_without_changing_child_environm
 
     assert settings.HTTP is original_http
     assert settings.HTTP.TCP_KEEPIDLE == 33
-    assert "AIPERF_HTTP_tcp_keepidle" not in os.environ
+    assert "AIPERF_HTTP_tcp_keepidle" not in tuple(os.environ)
     assert "AIPERF_HTTP_TCP_KEEPINTVL" not in os.environ
     child = await asyncio.create_subprocess_exec(
         sys.executable,
@@ -99,8 +105,6 @@ async def test_defaults_reject_noncanonical_keys_without_changing_child_environm
     assert stdout.decode().strip() == "33"
 
 
-@pytest.mark.integration
-@pytest.mark.asyncio
 @pytest.mark.parametrize("untargeted_group", [False, True])
 async def test_defaults_normalize_parent_and_child_and_restore(
     monkeypatch: pytest.MonkeyPatch, untargeted_group: bool
@@ -154,8 +158,6 @@ async def test_defaults_normalize_parent_and_child_and_restore(
     assert "AIPERF_HTTP_TCP_KEEPIDLE" not in os.environ
 
 
-@pytest.mark.integration
-@pytest.mark.asyncio
 async def test_defaults_export_collections_as_json(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
