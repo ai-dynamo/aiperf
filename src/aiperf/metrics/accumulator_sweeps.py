@@ -25,7 +25,9 @@ FloatArray: TypeAlias = NDArray[np.float64]
 
 
 def _get_icl_data(
-    store: ColumnStore, snapshot_n: int | None = None
+    store: ColumnStore,
+    snapshot_n: int | None = None,
+    generation_start_ns: FloatArray | None = None,
 ) -> RaggedSeries | None:
     """Return inter-chunk-latency ragged series if available for replay, else None.
 
@@ -38,6 +40,11 @@ def _get_icl_data(
     snapshot was taken.  ICL entries with record_index >= snapshot_n belong to
     records added concurrently (asyncio.to_thread race); returning None forces
     the non-ICL fallback rather than letting those indices cause IndexError.
+
+    ``generation_start_ns``, when given, is the masked per-record array the
+    sweep will use. If no record left in it owns a usable ICL interval, this
+    returns None too, so ICL data from excluded records cannot switch the
+    export to the ICL-aware estimators.
     """
     if "inter_chunk_latency" not in store.ragged_tags():
         return None
@@ -52,6 +59,13 @@ def _get_icl_data(
         and int(icl.record_indices.max()) >= snapshot_n
     ):
         return None
+    if generation_start_ns is not None:
+        rec_idx = icl.record_indices
+        in_range = rec_idx < len(generation_start_ns)
+        selected = np.zeros(len(rec_idx), dtype=np.bool_)
+        selected[in_range] = ~np.isnan(generation_start_ns[rec_idx[in_range]])
+        if not (selected & (icl.values > 0)).any():
+            return None
     return icl  # type: ignore[return-value]
 
 
@@ -64,7 +78,7 @@ def icl_aware_throughput(
     snapshot_n: int | None = None,
 ) -> tuple[FloatArray, FloatArray]:
     """Compute throughput sweep, preferring ICL-aware when available."""
-    icl = _get_icl_data(store, snapshot_n)
+    icl = _get_icl_data(store, snapshot_n, generation_start_ns)
     if icl is not None:
         return _sweepline.throughput_sweep_line_icl(
             generation_start_ns,
@@ -87,7 +101,7 @@ def icl_aware_tokens_in_flight(
     snapshot_n: int | None = None,
 ) -> tuple[FloatArray, FloatArray]:
     """Compute tokens in flight, preferring ICL-aware when available."""
-    icl = _get_icl_data(store, snapshot_n)
+    icl = _get_icl_data(store, snapshot_n, generation_start_ns)
     if icl is not None:
         return _kv_cache.tokens_in_flight_sweep_line_icl(
             start_ns,
