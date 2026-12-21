@@ -1,6 +1,8 @@
 # SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 
+from collections import Counter
+
 from rich.console import Console, Group, RenderableType
 from rich.table import Table
 from rich.text import Text
@@ -81,10 +83,16 @@ class GPUTelemetryConsoleExporter(AIPerfLoggerMixin):
             if not endpoint_data.gpus:
                 continue
 
+            # One URL can front several hosts, so an index may repeat. Add the
+            # UUID to those titles so the tables can be told apart.
+            index_counts = Counter(g.gpu_index for g in endpoint_data.gpus.values())
+
             for _gpu_key, gpu_summary in endpoint_data.gpus.items():
                 gpu_index = gpu_summary.gpu_index
                 gpu_name = gpu_summary.gpu_name
                 table_title_base = f"{endpoint_display} | GPU {gpu_index} | {gpu_name}"
+                if index_counts[gpu_index] > 1:
+                    table_title_base += f" | {gpu_summary.gpu_uuid}"
 
                 if first_table:
                     first_table = False

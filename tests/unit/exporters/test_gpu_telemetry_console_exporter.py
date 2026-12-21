@@ -212,6 +212,35 @@ class TestGPUTelemetryConsoleExporter:
 
         assert renderable is not None
 
+    @pytest.mark.asyncio
+    async def test_shared_index_titles_carry_the_uuid(
+        self, mock_profile_results, mock_cfg, sample_telemetry_results, capsys
+    ):
+        """Two GPUs with one index under one URL get the UUID in their titles."""
+        gpus = sample_telemetry_results.endpoints["localhost:9400"].gpus
+        gpus["gpu_0_GPU-bbb"] = gpus.pop("gpu_1").model_copy(
+            update={"gpu_index": 0, "gpu_uuid": "GPU-bbb"}
+        )
+        gpus["gpu_0"] = gpus["gpu_0"].model_copy(update={"gpu_uuid": "GPU-aaa"})
+        exporter = GPUTelemetryConsoleExporter(
+            make_exporter_config(
+                results=mock_profile_results,
+                cli_config=mock_cfg,
+                telemetry_results=sample_telemetry_results,
+            )
+        )
+
+        await exporter.export(fixed_console(200))
+
+        output = capsys.readouterr().out
+        assert "GPU 0 | NVIDIA H100 | GPU-aaa" in output
+        assert "GPU 0 | NVIDIA H100 | GPU-bbb" in output
+        # A GPU whose index is unique on its URL keeps the short title.
+        remote_title = next(
+            line for line in output.splitlines() if "remote-node:9400 | GPU" in line
+        )
+        assert remote_title.strip() == "remote-node:9400 | GPU 0 | NVIDIA A100"
+
     def test_normalize_endpoint_display(self):
         """Test endpoint URL normalization for display."""
         from aiperf.exporters.utils import normalize_endpoint_display
