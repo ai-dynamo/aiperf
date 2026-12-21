@@ -1,0 +1,23 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES.
+# SPDX-License-Identifier: Apache-2.0
+# Synthetic terminal-bench-shaped fixture; Harbor Apache-2.0 task layout from
+# examples/tasks/hello-world/task.toml @ 58789aad5 (not a captured benchmark).
+schema_version = "1.0"
+
+[task]
+name = "terminal-bench/synthetic-shell"
+description = "Synthetic terminal task."
+authors = [{ name = "Fixture Author" }]
+keywords = ["terminal", "shell"]
+
+[metadata]
+category = "terminal"
+difficulty = "easy"
+
+[agent]
+network_mode = "no-network"
+timeout_sec = 120.0
+
+[verifier]
+network_mode = "no-network"
+timeout_sec = 120.0

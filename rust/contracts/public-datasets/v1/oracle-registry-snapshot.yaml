@@ -1,0 +1,1034 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+# Oracle public_dataset_loader registry snapshot. Extracted from
+# ai-dynamo/aiperf src/aiperf/plugin/plugins.yaml at the pin below; the
+# manifest (catalog.yaml, same directory) carries the same `oracle.pin` and
+# the freshness check fails when they disagree. To bump the pin, re-extract
+# with `python3 tools/public_dataset_catalogs.py --extract-snapshot <plugins.yaml>`,
+# update catalog.yaml to match, and regenerate.
+# Pin: 30e1005d693c45a35c1987f4c06639f3876c97bd
+#
+# Recorded local patches against the pin. This file is a pinned extraction WITH
+# patches, not an unmodified copy of the pinned revision; the parity check
+# proves manifest<->snapshot agreement, not equality with upstream.
+#
+#   1. HuggingFace coordinates `AI-MO/*` -> `project-numina/*` for the four
+#      `aimo*` entries. The upstream project was renamed: the old ids answer 307
+#      and their Dataset Viewer `/rows` route answers 404 "The dataset has been
+#      renamed", while the new ids answer 200 with the same repository commit
+#      SHA, so the dataset content is unchanged. The rename is a coordinate
+#      correction, not a content change.
+
+public_dataset_loader:
+  exgentic_v2:
+    class: aiperf.dataset.loader.exgentic_v2:ExgenticV2DatasetLoader
+    description: |
+      Exgentic v2 agent LLM traces from HuggingFace. Replays complete recorded
+      message and tool snapshots with source request controls and timing.
+    metadata:
+      hf_dataset_name: Exgentic/agent-llm-traces-v2
+      hf_split: train
+      streaming: true
+      has_timing_data: true
+
+  exgentic:
+    class: aiperf.dataset.loader.exgentic:ExgenticDatasetLoader
+    description: |
+      Exgentic agent LLM traces from HuggingFace. Replays complete recorded
+      message and tool snapshots with recorded output limits. Fixed-schedule
+      mode preserves call timestamps and overlaps; other modes replay sessions
+      closed-loop with recorded inter-turn delays. Set
+      `AIPERF_HTTP_X_DYNAMO_SESSION_ID_FROM_CORRELATION_ID=1` for Dynamo session
+      affinity (the loader no longer stamps a session header).
+    metadata:
+      hf_dataset_name: Exgentic/agent-llm-traces
+      hf_split: train
+      streaming: true
+      has_timing_data: true
+
+  sharegpt:
+    class: aiperf.dataset.loader.sharegpt:ShareGPTLoader
+    description: |
+      ShareGPT dataset from HuggingFace. Downloads and processes the first
+      prompt/completion pair from each conversation as a single-turn request.
+      Filters entries by sequence length and token counts.
+
+  aimo:
+    class: aiperf.dataset.loader.hf_instruction_response:HFInstructionResponseDatasetLoader
+    description: |
+      AIMO NuminaMath-TIR math reasoning dataset from HuggingFace (AI-MO).
+      Loads competition math problems as single-turn requests.
+    metadata:
+      hf_dataset_name: project-numina/NuminaMath-TIR
+      hf_split: train
+      prompt_column: problem
+
+  mmstar:
+    class: aiperf.dataset.loader.hf_instruction_response:HFInstructionResponseDatasetLoader
+    description: |
+      MMStar multimodal visual QA benchmark from HuggingFace (Lin-Chen).
+      Loads visual questions with images as single-turn requests.
+    metadata:
+      hf_dataset_name: Lin-Chen/MMStar
+      hf_split: val
+      prompt_column: question
+      image_column: image
+
+  mmvu:
+    class: aiperf.dataset.loader.mmvu:MMVUDatasetLoader
+    description: |
+      MMVU expert-level video understanding benchmark from HuggingFace (yale-nlp).
+      Loads video questions with video URLs as single-turn multimodal requests.
+      Prompt combines the question with multiple-choice options (matching vLLM benchmark format).
+    metadata:
+      hf_dataset_name: yale-nlp/MMVU
+      hf_split: validation
+      video_column: video
+
+  vision_arena:
+    class: aiperf.dataset.loader.hf_conversation:HFConversationDatasetLoader
+    description: |
+      VisionArena multimodal chat dataset from HuggingFace (lmarena-ai).
+      Loads the first user message and image as a single-turn vision request.
+      Requires HuggingFace authentication.
+    metadata:
+      hf_dataset_name: lmarena-ai/VisionArena-Chat
+      hf_split: train
+      conversation_column: conversation
+      message_content_key: content
+      image_column: images
+      streaming: true
+
+  llava_onevision:
+    class: aiperf.dataset.loader.hf_conversation:HFConversationDatasetLoader
+    description: |
+      LLaVA-OneVision multimodal instruction-following dataset from HuggingFace (lmms-lab).
+      Loads the first user message and image as a single-turn vision request.
+    metadata:
+      hf_dataset_name: lmms-lab/LLaVA-OneVision-Data
+      hf_split: train
+      hf_subset: sharegpt4o
+      conversation_column: conversations
+      message_content_key: value
+      image_column: image
+      streaming: true
+
+  aimo_aime:
+    class: aiperf.dataset.loader.hf_instruction_response:HFInstructionResponseDatasetLoader
+    description: |
+      AIMO validation AIME competition problems from HuggingFace (AI-MO).
+      Loads 90 AIME competition math problems as single-turn requests.
+    metadata:
+      hf_dataset_name: project-numina/aimo-validation-aime
+      hf_split: train
+      prompt_column: problem
+
+  aimo_numina_cot:
+    class: aiperf.dataset.loader.hf_instruction_response:HFInstructionResponseDatasetLoader
+    description: |
+      NuminaMath chain-of-thought math reasoning dataset from HuggingFace (AI-MO).
+      Loads competition math problems as single-turn requests.
+    metadata:
+      hf_dataset_name: project-numina/NuminaMath-CoT
+      hf_split: train
+      prompt_column: problem
+
+  aimo_numina_1_5:
+    class: aiperf.dataset.loader.hf_instruction_response:HFInstructionResponseDatasetLoader
+    description: |
+      NuminaMath 1.5 math reasoning dataset from HuggingFace (AI-MO).
+      Loads competition math problems as single-turn requests.
+    metadata:
+      hf_dataset_name: project-numina/NuminaMath-1.5
+      hf_split: train
+      prompt_column: problem
+
+  spec_bench:
+    class: aiperf.dataset.loader.spec_bench:SpecBenchLoader
+    description: |
+      SpecBench speculative decoding benchmark dataset from GitHub (hemingkx).
+      Loads single-turn questions for evaluating speculative decoding methods.
+
+  # ---------------------------------------------------------------------------
+  # Speculative-decoding acceptance-length benchmarks (auto-downloaded from HF).
+  # These are the datasets the spec-decode literature reports acceptance length
+  # against (GSM8K, MT-Bench, MATH-500, HumanEval, MBPP). Run each with
+  # `--public-dataset spec_al_<name>` then `aiperf speed-bench-report ...
+  # --metric accept_length`. Prompts are emitted bare; set greedy decoding with
+  # `--extra-inputs temperature:0` to match the literature's headline numbers.
+  # ---------------------------------------------------------------------------
+  spec_al_gsm8k:
+    class: aiperf.dataset.loader.hf_instruction_response:HFInstructionResponseDatasetLoader
+    description: |
+      GSM8K grade-school math word problems from HuggingFace (openai/gsm8k, main
+      config, test split, 1319 prompts). Single-turn prompts for speculative
+      decoding acceptance-length measurement. License: MIT.
+    metadata:
+      hf_dataset_name: openai/gsm8k
+      hf_subset: main
+      hf_split: test
+      prompt_column: question
+
+  spec_al_math500:
+    class: aiperf.dataset.loader.hf_instruction_response:HFInstructionResponseDatasetLoader
+    description: |
+      MATH-500 competition math problems from HuggingFace (HuggingFaceH4/MATH-500,
+      test split, 500 prompts). Single-turn prompts for speculative decoding
+      acceptance-length measurement. License: MIT (inherited from Hendrycks MATH).
+    metadata:
+      hf_dataset_name: HuggingFaceH4/MATH-500
+      hf_split: test
+      prompt_column: problem
+
+  spec_al_humaneval:
+    class: aiperf.dataset.loader.hf_instruction_response:HFInstructionResponseDatasetLoader
+    description: |
+      HumanEval Python code-completion prompts from HuggingFace
+      (openai/openai_humaneval, test split, 164 prompts). Single-turn prompts for
+      speculative decoding acceptance-length measurement. The literature runs
+      HumanEval as raw text completion; serving it through a chat template here
+      shifts acceptance length away from the papers' headline numbers (MBPP shares
+      this caveat to a lesser degree). License: MIT.
+    metadata:
+      hf_dataset_name: openai/openai_humaneval
+      hf_split: test
+      prompt_column: prompt
+
+  spec_al_mbpp:
+    class: aiperf.dataset.loader.hf_instruction_response:HFInstructionResponseDatasetLoader
+    description: |
+      MBPP basic Python programming tasks from HuggingFace
+      (google-research-datasets/mbpp, full config, test split, 500 prompts).
+      Single-turn prompts for speculative decoding acceptance-length measurement.
+      License: CC-BY-4.0.
+    metadata:
+      hf_dataset_name: google-research-datasets/mbpp
+      hf_subset: full
+      hf_split: test
+      prompt_column: text
+
+  spec_al_mtbench:
+    class: aiperf.dataset.loader.mt_bench:MTBenchDatasetLoader
+    description: |
+      MT-Bench two-turn chat prompts from HuggingFace (HuggingFaceH4/mt_bench_prompts,
+      train split, 80 prompts). Multi-turn conversations for speculative decoding
+      acceptance-length measurement. License: Apache-2.0.
+    metadata:
+      hf_dataset_name: HuggingFaceH4/mt_bench_prompts
+      hf_split: train
+      end_conversation_on_truncation: true
+
+  instruct_coder:
+    class: aiperf.dataset.loader.hf_instruction_response:HFInstructionResponseDatasetLoader
+    description: |
+      InstructCoder code instruction dataset from HuggingFace (likaixin).
+      Loads code generation instructions as single-turn requests.
+    metadata:
+      hf_dataset_name: likaixin/InstructCoder
+      hf_split: train
+      prompt_column: instruction
+
+  blazedit_5k:
+    class: aiperf.dataset.loader.hf_instruction_response:HFInstructionResponseDatasetLoader
+    description: |
+      Blazedit edit-distance benchmark dataset with ~5k character code contexts (vdaita).
+      Prompts combine the code file and change request, matching vLLM's BlazeditDataset format.
+    metadata:
+      hf_dataset_name: vdaita/edit_5k_char
+      hf_split: train
+      prompt_column: change_request
+      prompt_template: "Given a code file, please apply the change requests and generate the new file.\n\nOriginal file:\n```python\n{code}\n```\n\nChange request:\n{change_request}\n\nPlease generate the new code file in the \"New file\" section below."
+
+  blazedit_10k:
+    class: aiperf.dataset.loader.hf_instruction_response:HFInstructionResponseDatasetLoader
+    description: |
+      Blazedit edit-distance benchmark dataset with ~10k character code contexts (vdaita).
+      Prompts combine the code file and change request, matching vLLM's BlazeditDataset format.
+    metadata:
+      hf_dataset_name: vdaita/edit_10k_char
+      hf_split: train
+      prompt_column: change_request
+      prompt_template: "Given a code file, please apply the change requests and generate the new file.\n\nOriginal file:\n```python\n{code}\n```\n\nChange request:\n{change_request}\n\nPlease generate the new code file in the \"New file\" section below."
+
+  # ---------------------------------------------------------------------------
+  # ASR (Automatic Speech Recognition) datasets
+  # ---------------------------------------------------------------------------
+  librispeech:
+    class: aiperf.dataset.loader.hf_asr:HFASRDatasetLoader
+    description: |
+      LibriSpeech ASR benchmark dataset (openslr). Clean read-speech clips from
+      audiobooks. Uses the test.clean split by default.
+    metadata:
+      hf_dataset_name: openslr/librispeech_asr
+      hf_split: test
+      hf_subset: clean
+      streaming: true
+      audio_column: audio
+
+  voxpopuli:
+    class: aiperf.dataset.loader.hf_asr:HFASRDatasetLoader
+    description: |
+      VoxPopuli English ASR dataset (facebook). Unlabelled speech data from
+      European Parliament recordings.
+    metadata:
+      hf_dataset_name: facebook/voxpopuli
+      hf_split: test
+      hf_subset: en
+      audio_column: audio
+      streaming: true
+
+  gigaspeech:
+    class: aiperf.dataset.loader.hf_asr:HFASRDatasetLoader
+    description: |
+      GigaSpeech English ASR dataset (speechcolab). Large-scale multi-domain
+      corpus from audiobooks, podcasts, and YouTube. Requires HuggingFace authentication.
+    metadata:
+      hf_dataset_name: speechcolab/gigaspeech
+      hf_split: test
+      hf_subset: xs
+      audio_column: audio
+      streaming: true
+
+  ami:
+    class: aiperf.dataset.loader.hf_asr:HFASRDatasetLoader
+    description: |
+      AMI Meeting Corpus ASR dataset (Edinburgh CSTR). Meeting recordings with
+      individual headset microphone audio. Public, no authentication required.
+    metadata:
+      hf_dataset_name: edinburghcstr/ami
+      hf_split: test
+      hf_subset: ihm
+      audio_column: audio
+      streaming: true
+
+  spgispeech:
+    class: aiperf.dataset.loader.hf_asr:HFASRDatasetLoader
+    description: |
+      SPGISpeech ASR dataset (Kensho). Financial earnings call recordings.
+      Requires HuggingFace authentication and terms acceptance.
+    metadata:
+      hf_dataset_name: kensho/spgispeech
+      hf_split: test
+      hf_subset: test
+      audio_column: audio
+      streaming: true
+
+  semianalysis_cc_traces_weka:
+    class: aiperf.dataset.loader.semianalysis_cc_traces_weka:SemiAnalysisCCTracesWekaLoader
+    description: |
+      SemiAnalysis Weka agentic coding trace dataset (no-subagents variant),
+      hosted on HuggingFace as semianalysisai/cc-traces-weka-no-subagents-051826
+      (539 MB jsonl, 98 traces, 22.8k requests, public, no auth required).
+      Filtered to v5-only + CC ≥ 2.1.139 + subagent blocks stripped; every
+      remaining trace has ≥20 main-agent turns. Each row is a complete
+      WekaTrace; reconstruction is delegated to WekaTraceLoader so file-based
+      and HF-based replay produce byte-identical conversations.
+      Usage: --public-dataset semianalysis_cc_traces_weka
+    metadata:
+      hf_dataset_name: semianalysisai/cc-traces-weka-no-subagents-051826
+      hf_split: train
+      is_trace: true
+      default_block_size: 64
+      default_prompt_corpus: coding
+
+  semianalysis_cc_traces_weka_no_subagents:
+    class: aiperf.dataset.loader.semianalysis_cc_traces_weka:SemiAnalysisCCTracesWekaLoader
+    description: |
+      SemiAnalysis Weka cc-traces, no-subagents variant — hosted on HuggingFace
+      as semianalysisai/cc-traces-weka-no-subagents-051826 (98 traces,
+      22.8k requests, public, no auth). v5-only + CC ≥ 2.1.139 filtered
+      derivative of the source weka traces with all WekaSubagentEntry blocks
+      stripped — only top-level main-agent turns remain, ≥20 turns each. Use
+      this corpus when you want a single linear agent stream per trace and
+      don't need parent/child fan-out structure. Each row is a complete
+      WekaTrace; reconstruction is delegated to WekaTraceLoader so file-based
+      and HF-based replay produce byte-identical conversations.
+      Usage: --public-dataset semianalysis_cc_traces_weka_no_subagents
+    metadata:
+      hf_dataset_name: semianalysisai/cc-traces-weka-no-subagents-051826
+      hf_split: train
+      is_trace: true
+      default_block_size: 64
+      default_prompt_corpus: coding
+
+  semianalysis_cc_traces_weka_with_subagents:
+    class: aiperf.dataset.loader.semianalysis_cc_traces_weka:SemiAnalysisCCTracesWekaLoader
+    description: |
+      SemiAnalysis Weka cc-traces, with-subagents variant — generic rolling
+      alias that tracks the current default with-subagents corpus, presently
+      semianalysisai/cc-traces-weka-062126 (393 v7 traces, public, no auth).
+      v7-only + CC >= 2.1.139 + peak concurrent subagent groups <= 10, with
+      WekaSubagentEntry blocks preserved — captures full parent + Task-tool
+      sub-agent fan-out structure. >=20 main-agent turns per trace; non-
+      conversational classifier calls (max_tokens <= 64 + no tools) excluded
+      at source so the OSL distribution is not polluted by the 5-10-token
+      spike. Use this corpus when you want the full agentic-coding workload
+      including parallel sub-agent fan-out; pin
+      semianalysis_cc_traces_weka_062126 if you need the date locked. Each row
+      is a complete WekaTrace; reconstruction is delegated to WekaTraceLoader
+      so file-based and HF-based replay produce byte-identical conversations.
+      Usage: --public-dataset semianalysis_cc_traces_weka_with_subagents
+    metadata:
+      hf_dataset_name: semianalysisai/cc-traces-weka-062126
+      hf_split: train
+      is_trace: true
+      default_block_size: 64
+      default_prompt_corpus: coding
+
+  semianalysis_cc_traces_weka_with_subagents_256k:
+    class: aiperf.dataset.loader.semianalysis_cc_traces_weka:SemiAnalysisCCTracesWekaLoader
+    description: |
+      SemiAnalysis Weka cc-traces, with-subagents 256k-capped variant — generic
+      rolling alias that tracks the current default 256k-capped corpus,
+      presently semianalysisai/cc-traces-weka-062126-256k (393 v7 traces,
+      public, no auth). Derived from the 062126 parent by dropping any request
+      whose in+out exceeds 256,000 proxy-tokenizer tokens while preserving
+      surviving requests' relative timestamps and subagent overlap. Designed for
+      replay against servers configured with max_model_len ~ 256k (e.g.
+      MiniMax-M2.5) where the unfiltered corpus would have requests rejected;
+      pin semianalysis_cc_traces_weka_062126_256k if you need the date locked.
+      Usage: --public-dataset semianalysis_cc_traces_weka_with_subagents_256k
+    metadata:
+      hf_dataset_name: semianalysisai/cc-traces-weka-062126-256k
+      hf_split: train
+      is_trace: true
+      default_block_size: 64
+      default_prompt_corpus: coding
+
+  semianalysis_cc_traces_weka_with_subagents_060226:
+    class: aiperf.dataset.loader.semianalysis_cc_traces_weka:SemiAnalysisCCTracesWekaLoader
+    description: |
+      SemiAnalysis Weka cc-traces, with-subagents v6 variant — hosted on
+      HuggingFace as semianalysisai/cc-traces-weka-with-subagents-060226 (225
+      traces, public, no auth). v6-only + CC ≥ 2.1.139 + max-parallel-subagents
+      ≤ 5, otherwise same filter stack as the 052726 with-subagents corpus
+      (≥20 main-agent turns, classifier calls excluded, exact-duplicate rows
+      deduped). Newer Claude Code CLI versions, fresher recording window.
+      Default for non-DSv4 agentic recipes; DSv4 stays on the 052726 variant
+      for continuity with prior baselines.
+      Usage: --public-dataset semianalysis_cc_traces_weka_with_subagents_060226
+    metadata:
+      hf_dataset_name: semianalysisai/cc-traces-weka-with-subagents-060226
+      hf_split: train
+      is_trace: true
+      default_block_size: 64
+      default_prompt_corpus: coding
+
+  semianalysis_cc_traces_weka_with_subagents_060226_256k:
+    class: aiperf.dataset.loader.semianalysis_cc_traces_weka:SemiAnalysisCCTracesWekaLoader
+    description: |
+      SemiAnalysis Weka cc-traces, with-subagents v6 256k-capped variant —
+      hosted on HuggingFace as semianalysisai/cc-traces-weka-with-subagents-060226-256k
+      (225 traces, public, no auth). Derived from the 060226 with-subagents
+      parent by dropping any request whose in+out exceeds 256,000 proxy-
+      tokenizer tokens and reshifting surviving timelines so think-time pacing
+      is preserved. Designed for replay against servers configured with
+      max_model_len ≈ 256k where the unfiltered with-subagents corpus would
+      have requests rejected.
+      Usage: --public-dataset semianalysis_cc_traces_weka_with_subagents_060226_256k
+    metadata:
+      hf_dataset_name: semianalysisai/cc-traces-weka-with-subagents-060226-256k
+      hf_split: train
+      is_trace: true
+      default_block_size: 64
+      default_prompt_corpus: coding
+
+  semianalysis_cc_traces_weka_with_subagents_060526:
+    class: aiperf.dataset.loader.semianalysis_cc_traces_weka:SemiAnalysisCCTracesWekaLoader
+    description: |
+      SemiAnalysis Weka cc-traces, with-subagents v6 variant — hosted on
+      HuggingFace as semianalysisai/cc-traces-weka-with-subagents-060526 (336
+      traces, public, no auth). v6-only + CC ≥ 2.1.139 + max-parallel-subagents
+      ≤ 10, otherwise same filter stack as the 060226 with-subagents corpus
+      (≥20 main-agent turns, classifier calls excluded, exact-duplicate rows
+      deduped). Fresher recording window than 060226.
+      Prior default for DSv4 recipes (superseded by the 060826 variant).
+      Usage: --public-dataset semianalysis_cc_traces_weka_with_subagents_060526
+    metadata:
+      hf_dataset_name: semianalysisai/cc-traces-weka-with-subagents-060526
+      hf_split: train
+      is_trace: true
+      default_block_size: 64
+      default_prompt_corpus: coding
+
+  semianalysis_cc_traces_weka_with_subagents_060526_256k:
+    class: aiperf.dataset.loader.semianalysis_cc_traces_weka:SemiAnalysisCCTracesWekaLoader
+    description: |
+      SemiAnalysis Weka cc-traces, with-subagents v6 256k-capped variant —
+      hosted on HuggingFace as semianalysisai/cc-traces-weka-with-subagents-060526-256k
+      (336 traces, public, no auth). Derived from the 060526 with-subagents
+      parent by dropping any request whose in+out exceeds 256,000 proxy-
+      tokenizer tokens and reshifting surviving timelines so think-time pacing
+      is preserved. Designed for replay against servers configured with
+      max_model_len ≈ 256k where the unfiltered with-subagents corpus would
+      have requests rejected.
+      Prior default for non-DSv4 recipes (superseded by the 060826 variant).
+      Usage: --public-dataset semianalysis_cc_traces_weka_with_subagents_060526_256k
+    metadata:
+      hf_dataset_name: semianalysisai/cc-traces-weka-with-subagents-060526-256k
+      hf_split: train
+      is_trace: true
+      default_block_size: 64
+      default_prompt_corpus: coding
+
+  semianalysis_cc_traces_weka_with_subagents_060826:
+    class: aiperf.dataset.loader.semianalysis_cc_traces_weka:SemiAnalysisCCTracesWekaLoader
+    description: |
+      SemiAnalysis Weka cc-traces, with-subagents v6 variant — hosted on
+      HuggingFace as semianalysisai/cc-traces-weka-with-subagents-060826 (391
+      traces, public, no auth). v6-only + CC ≥ 2.1.139 + max-parallel-subagents
+      ≤ 10, otherwise same filter stack as the 060526 with-subagents corpus
+      (≥20 main-agent turns, classifier calls excluded, exact-duplicate rows
+      deduped). Fresher recording window than 060526.
+      Prior default for DSv4 recipes (superseded by the 061526 variant).
+      Usage: --public-dataset semianalysis_cc_traces_weka_with_subagents_060826
+    metadata:
+      hf_dataset_name: semianalysisai/cc-traces-weka-with-subagents-060826
+      hf_split: train
+      is_trace: true
+      default_block_size: 64
+      default_prompt_corpus: coding
+
+  semianalysis_cc_traces_weka_with_subagents_060826_256k:
+    class: aiperf.dataset.loader.semianalysis_cc_traces_weka:SemiAnalysisCCTracesWekaLoader
+    description: |
+      SemiAnalysis Weka cc-traces, with-subagents v6 256k-capped variant —
+      hosted on HuggingFace as semianalysisai/cc-traces-weka-with-subagents-060826-256k
+      (391 traces, public, no auth). Derived from the 060826 with-subagents
+      parent by dropping any request whose in+out exceeds 256,000 proxy-
+      tokenizer tokens and reshifting surviving timelines so think-time pacing
+      is preserved. Designed for replay against servers configured with
+      max_model_len ≈ 256k where the unfiltered with-subagents corpus would
+      have requests rejected.
+      Prior default for non-DSv4 recipes (superseded by the 061526 variant).
+      Usage: --public-dataset semianalysis_cc_traces_weka_with_subagents_060826_256k
+    metadata:
+      hf_dataset_name: semianalysisai/cc-traces-weka-with-subagents-060826-256k
+      hf_split: train
+      is_trace: true
+      default_block_size: 64
+      default_prompt_corpus: coding
+
+  semianalysis_cc_traces_weka_061326:
+    class: aiperf.dataset.loader.semianalysis_cc_traces_weka:SemiAnalysisCCTracesWekaLoader
+    description: |
+      SemiAnalysis Weka cc-traces, v7 variant — hosted on HuggingFace as
+      semianalysisai/cc-traces-weka-061326 (183 traces, 26.6k main turns, 652
+      subagent groups, 18.3k subagent inner requests, 45.0k total requests,
+      public, no auth). v7-only + CC >= 2.1.139 + peak concurrent subagent
+      groups <= 10, otherwise same filter stack as the 060826 with-subagents
+      corpus (>=20 main-agent turns, classifier calls excluded, exact-duplicate
+      rows deduped). Per-request input capped at 990,016 tokens to strip
+      KV-cache overcount artifacts (effectively full context). The corpus
+      carries full parent + Task-tool subagent fan-out. Fresher recording window
+      than 060826.
+      Prior full-context AgentX corpus, retained as a date-pinned alias for
+      reproducibility. Superseded by the 061526 variant.
+      Usage: --public-dataset semianalysis_cc_traces_weka_061326
+    metadata:
+      hf_dataset_name: semianalysisai/cc-traces-weka-061326
+      hf_split: train
+      is_trace: true
+      default_block_size: 64
+      default_prompt_corpus: coding
+
+  semianalysis_cc_traces_weka_061326_256k:
+    class: aiperf.dataset.loader.semianalysis_cc_traces_weka:SemiAnalysisCCTracesWekaLoader
+    description: |
+      SemiAnalysis Weka cc-traces, v7 256k-capped variant — hosted on
+      HuggingFace as semianalysisai/cc-traces-weka-061326-256k (183 traces,
+      public, no auth). Derived from the 061326 parent by dropping any request
+      whose in+out exceeds 256,000 proxy-tokenizer tokens and reshifting
+      surviving timelines so think-time pacing is preserved. Designed for
+      replay against servers configured with max_model_len ~ 256k where the
+      unfiltered corpus would have requests rejected.
+      Prior 256k-context AgentX corpus, retained as a date-pinned alias for
+      reproducibility. Superseded by the 061526 variant.
+      Usage: --public-dataset semianalysis_cc_traces_weka_061326_256k
+    metadata:
+      hf_dataset_name: semianalysisai/cc-traces-weka-061326-256k
+      hf_split: train
+      is_trace: true
+      default_block_size: 64
+      default_prompt_corpus: coding
+
+  semianalysis_cc_traces_weka_061526:
+    class: aiperf.dataset.loader.semianalysis_cc_traces_weka:SemiAnalysisCCTracesWekaLoader
+    description: |
+      SemiAnalysis Weka cc-traces, v7 variant — hosted on HuggingFace as
+      semianalysisai/cc-traces-weka-061526 (233 traces, 38.5k main turns, 787
+      subagent groups, 22.5k subagent inner requests, 61.0k total requests,
+      public, no auth). v7-only + CC >= 2.1.139 + at least 20 Anthropic
+      requests per session + peak concurrent subagent groups <= 10, with
+      classifier calls, image rows, and exact duplicates excluded. Per-request
+      input is capped at 990,016 tokens to strip KV-cache overcount artifacts
+      while preserving surviving requests' relative timestamps. The corpus
+      carries full parent + Task-tool subagent fan-out.
+      Prior full-context AgentX corpus, retained as a date-pinned alias for
+      reproducibility. Superseded by the 062126 variant.
+      Usage: --public-dataset semianalysis_cc_traces_weka_061526
+    metadata:
+      hf_dataset_name: semianalysisai/cc-traces-weka-061526
+      hf_split: train
+      is_trace: true
+      default_block_size: 64
+      default_prompt_corpus: coding
+
+  semianalysis_cc_traces_weka_061526_256k:
+    class: aiperf.dataset.loader.semianalysis_cc_traces_weka:SemiAnalysisCCTracesWekaLoader
+    description: |
+      SemiAnalysis Weka cc-traces, v7 256k-capped variant — hosted on
+      HuggingFace as semianalysisai/cc-traces-weka-061526-256k (232 traces,
+      23.4k main turns, 787 subagent groups, 20.8k subagent inner requests,
+      44.2k total requests, public, no auth). Derived from the 061526 parent by
+      dropping any request whose input + output exceeds 256,000 proxy-tokenizer
+      tokens. Surviving requests retain their relative timestamps and subagent
+      overlap; only a uniform origin shift is applied when the first request is
+      filtered. Designed for servers configured with max_model_len ~ 256k.
+      Prior 256k-context AgentX corpus, retained as a date-pinned alias for
+      reproducibility. Superseded by the 062126 variant.
+      Usage: --public-dataset semianalysis_cc_traces_weka_061526_256k
+    metadata:
+      hf_dataset_name: semianalysisai/cc-traces-weka-061526-256k
+      hf_split: train
+      is_trace: true
+      default_block_size: 64
+      default_prompt_corpus: coding
+
+  semianalysis_cc_traces_weka_062126:
+    class: aiperf.dataset.loader.semianalysis_cc_traces_weka:SemiAnalysisCCTracesWekaLoader
+    description: |
+      SemiAnalysis Weka cc-traces, v7 variant — hosted on HuggingFace as
+      semianalysisai/cc-traces-weka-062126 (393 traces, 56.8k main turns, 1,697
+      subagent groups, 42.0k subagent inner requests, 98.8k total requests,
+      public, no auth). v7-only + CC >= 2.1.139 + at least 20 Anthropic
+      requests per session + peak concurrent subagent groups <= 10, with
+      classifier calls, image rows, exact duplicates, and dynamic-workflow-bug
+      sessions excluded. Per-request input is capped at 990,016 tokens to strip
+      KV-cache overcount artifacts while preserving relative timestamps.
+      Current default corpus for full-context AgentX recipes.
+      Usage: --public-dataset semianalysis_cc_traces_weka_062126
+    metadata:
+      hf_dataset_name: semianalysisai/cc-traces-weka-062126
+      hf_split: train
+      is_trace: true
+      default_block_size: 64
+      default_prompt_corpus: coding
+
+  semianalysis_cc_traces_weka_062126_256k:
+    class: aiperf.dataset.loader.semianalysis_cc_traces_weka:SemiAnalysisCCTracesWekaLoader
+    description: |
+      SemiAnalysis Weka cc-traces, v7 256k-capped variant — hosted on
+      HuggingFace as semianalysisai/cc-traces-weka-062126-256k (393 traces,
+      28.4k main turns, 1,697 subagent groups, 39.8k subagent inner requests,
+      68.3k total requests, public, no auth). Derived from the 062126 parent by
+      dropping any request whose input + output exceeds 256,000 proxy-tokenizer
+      tokens. Surviving requests retain their relative timestamps and subagent
+      overlap; only a uniform origin shift is applied when the first request is
+      filtered. Designed for servers configured with max_model_len ~ 256k.
+      Current default corpus for 256k-context AgentX recipes.
+      Usage: --public-dataset semianalysis_cc_traces_weka_062126_256k
+    metadata:
+      hf_dataset_name: semianalysisai/cc-traces-weka-062126-256k
+      hf_split: train
+      is_trace: true
+      default_block_size: 64
+      default_prompt_corpus: coding
+
+  weka_hf:
+    class: aiperf.dataset.loader.semianalysis_cc_traces_weka:SemiAnalysisCCTracesWekaLoader
+    description: |
+      Generic HuggingFace-backed Weka trace dataset loader. Use this for newly
+      published compatible semianalysisai/cc-traces-weka-* corpora without
+      adding a pinned alias for each release. Selected automatically when you
+      pass --hf-weka-dataset (which supplies the HuggingFace dataset repo name);
+      passing --public-dataset weka_hf explicitly is equivalent.
+      Usage: --hf-weka-dataset semianalysisai/cc-traces-weka-...
+    metadata:
+      hf_split: train
+      is_trace: true
+      default_block_size: 64
+      default_prompt_corpus: coding
+
+  # ---------------------------------------------------------------------------
+  # SPEED-Bench. Prompt text for rows whose source datasets forbid
+  # redistribution is resolved on first use via the vendored upstream prepare
+  # script, then cached per config and shared by every category of that config.
+  # Requires accepting the cais/hle terms on HuggingFace; see
+  # docs/tutorials/speed-bench.md.
+  # ---------------------------------------------------------------------------
+  speed_bench_qualitative:
+    class: aiperf.dataset.loader.speed_bench_public:SpeedBenchPublicLoader
+    description: |
+      SPEED-Bench qualitative split (880 prompts across 11 semantic domains)
+      for measuring speculative decoding acceptance rates.
+    metadata:
+      hf_dataset_name: nvidia/SPEED-Bench
+      hf_split: test
+      hf_subset: qualitative
+      multi_turn: true
+      end_conversation_on_truncation: true
+
+  speed_bench_coding:
+    class: aiperf.dataset.loader.speed_bench_public:SpeedBenchPublicLoader
+    description: |
+      SPEED-Bench coding category (80 prompts).
+    metadata:
+      hf_dataset_name: nvidia/SPEED-Bench
+      hf_split: test
+      hf_subset: qualitative
+      multi_turn: true
+      category: coding
+      end_conversation_on_truncation: true
+
+  speed_bench_humanities:
+    class: aiperf.dataset.loader.speed_bench_public:SpeedBenchPublicLoader
+    description: |
+      SPEED-Bench humanities category (80 prompts).
+    metadata:
+      hf_dataset_name: nvidia/SPEED-Bench
+      hf_split: test
+      hf_subset: qualitative
+      multi_turn: true
+      category: humanities
+      end_conversation_on_truncation: true
+
+  speed_bench_math:
+    class: aiperf.dataset.loader.speed_bench_public:SpeedBenchPublicLoader
+    description: |
+      SPEED-Bench math category (80 prompts).
+    metadata:
+      hf_dataset_name: nvidia/SPEED-Bench
+      hf_split: test
+      hf_subset: qualitative
+      multi_turn: true
+      category: math
+      end_conversation_on_truncation: true
+
+  speed_bench_multilingual:
+    class: aiperf.dataset.loader.speed_bench_public:SpeedBenchPublicLoader
+    description: |
+      SPEED-Bench multilingual category (80 prompts).
+    metadata:
+      hf_dataset_name: nvidia/SPEED-Bench
+      hf_split: test
+      hf_subset: qualitative
+      multi_turn: true
+      category: multilingual
+      end_conversation_on_truncation: true
+
+  speed_bench_qa:
+    class: aiperf.dataset.loader.speed_bench_public:SpeedBenchPublicLoader
+    description: |
+      SPEED-Bench qa category (80 prompts).
+    metadata:
+      hf_dataset_name: nvidia/SPEED-Bench
+      hf_split: test
+      hf_subset: qualitative
+      multi_turn: true
+      category: qa
+      end_conversation_on_truncation: true
+
+  speed_bench_rag:
+    class: aiperf.dataset.loader.speed_bench_public:SpeedBenchPublicLoader
+    description: |
+      SPEED-Bench rag category (80 prompts).
+    metadata:
+      hf_dataset_name: nvidia/SPEED-Bench
+      hf_split: test
+      hf_subset: qualitative
+      multi_turn: true
+      category: rag
+      end_conversation_on_truncation: true
+
+  speed_bench_reasoning:
+    class: aiperf.dataset.loader.speed_bench_public:SpeedBenchPublicLoader
+    description: |
+      SPEED-Bench reasoning category (80 prompts).
+    metadata:
+      hf_dataset_name: nvidia/SPEED-Bench
+      hf_split: test
+      hf_subset: qualitative
+      multi_turn: true
+      category: reasoning
+      end_conversation_on_truncation: true
+
+  speed_bench_roleplay:
+    class: aiperf.dataset.loader.speed_bench_public:SpeedBenchPublicLoader
+    description: |
+      SPEED-Bench roleplay category (80 prompts).
+    metadata:
+      hf_dataset_name: nvidia/SPEED-Bench
+      hf_split: test
+      hf_subset: qualitative
+      multi_turn: true
+      category: roleplay
+      end_conversation_on_truncation: true
+
+  speed_bench_stem:
+    class: aiperf.dataset.loader.speed_bench_public:SpeedBenchPublicLoader
+    description: |
+      SPEED-Bench stem category (80 prompts).
+    metadata:
+      hf_dataset_name: nvidia/SPEED-Bench
+      hf_split: test
+      hf_subset: qualitative
+      multi_turn: true
+      category: stem
+      end_conversation_on_truncation: true
+
+  speed_bench_summarization:
+    class: aiperf.dataset.loader.speed_bench_public:SpeedBenchPublicLoader
+    description: |
+      SPEED-Bench summarization category (80 prompts).
+    metadata:
+      hf_dataset_name: nvidia/SPEED-Bench
+      hf_split: test
+      hf_subset: qualitative
+      multi_turn: true
+      category: summarization
+      end_conversation_on_truncation: true
+
+  speed_bench_writing:
+    class: aiperf.dataset.loader.speed_bench_public:SpeedBenchPublicLoader
+    description: |
+      SPEED-Bench writing category (80 prompts).
+    metadata:
+      hf_dataset_name: nvidia/SPEED-Bench
+      hf_split: test
+      hf_subset: qualitative
+      multi_turn: true
+      category: writing
+      end_conversation_on_truncation: true
+
+  speed_bench_throughput_1k:
+    class: aiperf.dataset.loader.speed_bench_public:SpeedBenchPublicLoader
+    description: |
+      SPEED-Bench throughput 1K split (1,536 prompts, ~1k input tokens).
+    metadata:
+      hf_dataset_name: nvidia/SPEED-Bench
+      hf_split: test
+      hf_subset: throughput_1k
+      multi_turn: true
+
+  speed_bench_throughput_1k_low_entropy:
+    class: aiperf.dataset.loader.speed_bench_public:SpeedBenchPublicLoader
+    description: |
+      SPEED-Bench throughput 1K low_entropy tier (512 prompts).
+    metadata:
+      hf_dataset_name: nvidia/SPEED-Bench
+      hf_split: test
+      hf_subset: throughput_1k
+      multi_turn: true
+      category: low_entropy
+
+  speed_bench_throughput_1k_mixed:
+    class: aiperf.dataset.loader.speed_bench_public:SpeedBenchPublicLoader
+    description: |
+      SPEED-Bench throughput 1K mixed tier (512 prompts).
+    metadata:
+      hf_dataset_name: nvidia/SPEED-Bench
+      hf_split: test
+      hf_subset: throughput_1k
+      multi_turn: true
+      category: mixed
+
+  speed_bench_throughput_1k_high_entropy:
+    class: aiperf.dataset.loader.speed_bench_public:SpeedBenchPublicLoader
+    description: |
+      SPEED-Bench throughput 1K high_entropy tier (512 prompts).
+    metadata:
+      hf_dataset_name: nvidia/SPEED-Bench
+      hf_split: test
+      hf_subset: throughput_1k
+      multi_turn: true
+      category: high_entropy
+
+  speed_bench_throughput_2k:
+    class: aiperf.dataset.loader.speed_bench_public:SpeedBenchPublicLoader
+    description: |
+      SPEED-Bench throughput 2K split (1,536 prompts, ~2k input tokens).
+    metadata:
+      hf_dataset_name: nvidia/SPEED-Bench
+      hf_split: test
+      hf_subset: throughput_2k
+      multi_turn: true
+
+  speed_bench_throughput_2k_low_entropy:
+    class: aiperf.dataset.loader.speed_bench_public:SpeedBenchPublicLoader
+    description: |
+      SPEED-Bench throughput 2K low_entropy tier (512 prompts).
+    metadata:
+      hf_dataset_name: nvidia/SPEED-Bench
+      hf_split: test
+      hf_subset: throughput_2k
+      multi_turn: true
+      category: low_entropy
+
+  speed_bench_throughput_2k_mixed:
+    class: aiperf.dataset.loader.speed_bench_public:SpeedBenchPublicLoader
+    description: |
+      SPEED-Bench throughput 2K mixed tier (512 prompts).
+    metadata:
+      hf_dataset_name: nvidia/SPEED-Bench
+      hf_split: test
+      hf_subset: throughput_2k
+      multi_turn: true
+      category: mixed
+
+  speed_bench_throughput_2k_high_entropy:
+    class: aiperf.dataset.loader.speed_bench_public:SpeedBenchPublicLoader
+    description: |
+      SPEED-Bench throughput 2K high_entropy tier (512 prompts).
+    metadata:
+      hf_dataset_name: nvidia/SPEED-Bench
+      hf_split: test
+      hf_subset: throughput_2k
+      multi_turn: true
+      category: high_entropy
+
+  speed_bench_throughput_8k:
+    class: aiperf.dataset.loader.speed_bench_public:SpeedBenchPublicLoader
+    description: |
+      SPEED-Bench throughput 8K split (1,536 prompts, ~8k input tokens).
+    metadata:
+      hf_dataset_name: nvidia/SPEED-Bench
+      hf_split: test
+      hf_subset: throughput_8k
+      multi_turn: true
+
+  speed_bench_throughput_8k_low_entropy:
+    class: aiperf.dataset.loader.speed_bench_public:SpeedBenchPublicLoader
+    description: |
+      SPEED-Bench throughput 8K low_entropy tier (512 prompts).
+    metadata:
+      hf_dataset_name: nvidia/SPEED-Bench
+      hf_split: test
+      hf_subset: throughput_8k
+      multi_turn: true
+      category: low_entropy
+
+  speed_bench_throughput_8k_mixed:
+    class: aiperf.dataset.loader.speed_bench_public:SpeedBenchPublicLoader
+    description: |
+      SPEED-Bench throughput 8K mixed tier (512 prompts).
+    metadata:
+      hf_dataset_name: nvidia/SPEED-Bench
+      hf_split: test
+      hf_subset: throughput_8k
+      multi_turn: true
+      category: mixed
+
+  speed_bench_throughput_8k_high_entropy:
+    class: aiperf.dataset.loader.speed_bench_public:SpeedBenchPublicLoader
+    description: |
+      SPEED-Bench throughput 8K high_entropy tier (512 prompts).
+    metadata:
+      hf_dataset_name: nvidia/SPEED-Bench
+      hf_split: test
+      hf_subset: throughput_8k
+      multi_turn: true
+      category: high_entropy
+
+  speed_bench_throughput_16k:
+    class: aiperf.dataset.loader.speed_bench_public:SpeedBenchPublicLoader
+    description: |
+      SPEED-Bench throughput 16K split (1,536 prompts, ~16k input tokens).
+    metadata:
+      hf_dataset_name: nvidia/SPEED-Bench
+      hf_split: test
+      hf_subset: throughput_16k
+      multi_turn: true
+
+  speed_bench_throughput_16k_low_entropy:
+    class: aiperf.dataset.loader.speed_bench_public:SpeedBenchPublicLoader
+    description: |
+      SPEED-Bench throughput 16K low_entropy tier (512 prompts).
+    metadata:
+      hf_dataset_name: nvidia/SPEED-Bench
+      hf_split: test
+      hf_subset: throughput_16k
+      multi_turn: true
+      category: low_entropy
+
+  speed_bench_throughput_16k_mixed:
+    class: aiperf.dataset.loader.speed_bench_public:SpeedBenchPublicLoader
+    description: |
+      SPEED-Bench throughput 16K mixed tier (512 prompts).
+    metadata:
+      hf_dataset_name: nvidia/SPEED-Bench
+      hf_split: test
+      hf_subset: throughput_16k
+      multi_turn: true
+      category: mixed
+
+  speed_bench_throughput_16k_high_entropy:
+    class: aiperf.dataset.loader.speed_bench_public:SpeedBenchPublicLoader
+    description: |
+      SPEED-Bench throughput 16K high_entropy tier (512 prompts).
+    metadata:
+      hf_dataset_name: nvidia/SPEED-Bench
+      hf_split: test
+      hf_subset: throughput_16k
+      multi_turn: true
+      category: high_entropy
+
+  speed_bench_throughput_32k:
+    class: aiperf.dataset.loader.speed_bench_public:SpeedBenchPublicLoader
+    description: |
+      SPEED-Bench throughput 32K split (1,536 prompts, ~32k input tokens).
+    metadata:
+      hf_dataset_name: nvidia/SPEED-Bench
+      hf_split: test
+      hf_subset: throughput_32k
+      multi_turn: true
+
+  speed_bench_throughput_32k_low_entropy:
+    class: aiperf.dataset.loader.speed_bench_public:SpeedBenchPublicLoader
+    description: |
+      SPEED-Bench throughput 32K low_entropy tier (512 prompts).
+    metadata:
+      hf_dataset_name: nvidia/SPEED-Bench
+      hf_split: test
+      hf_subset: throughput_32k
+      multi_turn: true
+      category: low_entropy
+
+  speed_bench_throughput_32k_mixed:
+    class: aiperf.dataset.loader.speed_bench_public:SpeedBenchPublicLoader
+    description: |
+      SPEED-Bench throughput 32K mixed tier (512 prompts).
+    metadata:
+      hf_dataset_name: nvidia/SPEED-Bench
+      hf_split: test
+      hf_subset: throughput_32k
+      multi_turn: true
+      category: mixed
+
+  speed_bench_throughput_32k_high_entropy:
+    class: aiperf.dataset.loader.speed_bench_public:SpeedBenchPublicLoader
+    description: |
+      SPEED-Bench throughput 32K high_entropy tier (512 prompts).
+    metadata:
+      hf_dataset_name: nvidia/SPEED-Bench
+      hf_split: test
+      hf_subset: throughput_32k
+      multi_turn: true
+      category: high_entropy
+
+  h_cua_perf:
+    class: aiperf.dataset.loader.h_cua_perf:HCuaPerfDatasetLoader
+    description: |
+      H CUA Perf computer-use agent traces — hosted on HuggingFace as
+      Hcompany/h_cua_perf (477 trajectories, 18,224 requests, CC BY 4.0):
+      https://huggingface.co/datasets/Hcompany/h_cua_perf
+      One Mooncake record per step of a tool-calling, screenshot-driven agent
+      on CUA-Gym desktop tasks: full text history, 10 tool definitions and one
+      screenshot per request. Delegates to the mooncake_trace loader, replaying
+      the recorded inter-request delays. --dataset-filter reshapes the corpus in
+      place: n_screenshots, min_trace_length, max_trace_length, avg_trace_length.
+      Usage: --public-dataset h_cua_perf --dataset-filter n_screenshots=3
+    metadata:
+      hf_dataset_name: Hcompany/h_cua_perf
+      hf_split: train
+      is_trace: true

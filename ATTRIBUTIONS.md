@@ -566,3 +566,9 @@ This document provides attribution information for public domain assets used in 
 
 ---
 *Last updated: August 17, 2026*
+
+## Native Rust build
+
+The experimental native build under `rust/` is a separate distribution. Its
+third-party attributions are in [`rust/ATTRIBUTIONS.md`](rust/ATTRIBUTIONS.md),
+and it is licensed under [`rust/LICENSE`](rust/LICENSE).

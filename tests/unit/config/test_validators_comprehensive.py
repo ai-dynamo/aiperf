@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import pytest
 from pydantic import ValidationError
+from pytest import param
 
 from aiperf.common.enums import ModelSelectionStrategy
 from aiperf.config.config import BenchmarkConfig
@@ -151,6 +152,79 @@ class TestSeamlessNotOnFirstPhase:
                         }
                     ],
                 )
+            )
+
+
+# ============================================================
+# BenchmarkConfig: Trajectory Start Weighting
+# ============================================================
+
+
+def _weighted_phases(
+    warmup: str | None, profiling: str | None, second: str | None
+) -> list[dict]:
+    phases = [
+        {"name": "warmup", "kind": "warmup", "weighting": warmup},
+        {"name": "profiling", "kind": "profiling", "weighting": profiling},
+        {"name": "second", "kind": "profiling", "weighting": second},
+    ]
+    return [
+        {
+            "name": phase["name"],
+            "kind": phase["kind"],
+            "type": "concurrency",
+            "concurrency": 8,
+            "requests": 100,
+            **(
+                {"trajectory_start_weighting": phase["weighting"]}
+                if phase["weighting"]
+                else {}
+            ),
+        }
+        for phase in phases
+    ]
+
+
+class TestTrajectoryStartWeightingIsRunLevel:
+    """Verify a start weighting that no phase would use is rejected."""
+
+    @pytest.mark.parametrize(
+        ("warmup", "profiling", "second"),
+        [
+            param(None, None, None, id="unset"),
+            param(None, "output-tokens", None, id="first-profiling-only"),
+            param("output-tokens", "output-tokens", None, id="cli-flag-on-warmup-too"),
+            param("none", "output-tokens", "none", id="explicit-none-elsewhere"),
+            param(None, "request-count", "request-count", id="same-on-second"),
+        ],
+    )  # fmt: skip
+    def test_value_of_the_first_profiling_phase_passes(
+        self, warmup: str | None, profiling: str | None, second: str | None
+    ) -> None:
+        cfg = BenchmarkConfig(
+            **_base_config(phases=_weighted_phases(warmup, profiling, second))
+        )
+        assert cfg.get_profiling_phases()[0].trajectory_start_weighting == (
+            profiling or "none"
+        )
+
+    @pytest.mark.parametrize(
+        ("warmup", "profiling", "second", "phase"),
+        [
+            param("output-tokens", None, None, "warmup", id="warmup-only"),
+            param(None, None, "output-tokens", "second", id="second-profiling-only"),
+            param("request-count", "output-tokens", None, "warmup", id="warmup-differs"),
+            param(None, "output-tokens", "request-count", "second", id="second-differs"),
+        ],
+    )  # fmt: skip
+    def test_value_on_another_phase_raises(
+        self, warmup: str | None, profiling: str | None, second: str | None, phase: str
+    ) -> None:
+        with pytest.raises(
+            ValidationError, match=f"on phase '{phase}' would be ignored"
+        ):
+            BenchmarkConfig(
+                **_base_config(phases=_weighted_phases(warmup, profiling, second))
             )
 
 

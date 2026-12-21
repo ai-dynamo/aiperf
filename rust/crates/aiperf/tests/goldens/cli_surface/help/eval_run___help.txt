@@ -1,0 +1,295 @@
+$ aiperf eval run --help
+exit: Some(0)
+--- stdout
+Run an aiperf.eval/1 or aiperf.eval/2 evaluation: an instruction task, a local/Git package or Harbor lock member, or a journaled native Harbor eval run. Task sandboxes use Docker by default; v2 documents may explicitly select native Kubernetes pods.
+
+Endpoint profile ids are user-chosen labels printed in shareable report and comparison output: do not put secrets or hostnames in a profile id.
+
+Usage: aiperf eval run [OPTIONS] [CONFIG]
+
+Options:
+  -h, --help
+          Print help (see a summary with '-h')
+
+Input mode:
+  -c, --config <CONFIG_OPTION>
+          Alias of positional CONFIG; never merged with shortcut flags
+
+  [CONFIG]
+          The strict v1 or v2 run configuration. Relative `dataset.lock` and `dataset.repositories` paths resolve against this file's directory
+
+Output and lifecycle:
+  -o, --output <OUTPUT>
+          Exact output directory, created fresh; document default eval-run
+
+      --jobs-dir <JOBS_DIR>
+          Parent of jobs; default jobs (conflicts with -o)
+
+      --job-name <JOB_NAME>
+          Safe single-segment job name; an identical named job resumes
+
+      --export <EXPORT>
+          Export the public Harbor projection at completion
+
+          [possible values: harbor]
+
+      --upload
+          Upload the Harbor projection to the Harbor Hub at completion (implies the projection export; reserves, streams, and publishes per profile)
+
+      --upload-org <UPLOAD_ORG>
+          Own the uploaded job with this organization (name or display name)
+
+      --upload-public
+          Make the uploaded job public
+
+      --upload-private
+          Make the uploaded job private (the default for new rows)
+
+Presentation:
+  -q, --quiet
+          Show only the final summary (the same as `--ui none`)
+
+      --ui <UI>
+          UI mode: dashboard (a full-screen eval run dashboard on a TTY, falling back to simple otherwise), simple (progress lines), or none; default dashboard on a TTY, simple otherwise
+
+          [alias: --ui-type]
+
+      --web
+          Serve a read-only local web view of an eval run, logging its URL on stderr (a console log line, so the log level can filter it). Composes with --ui: the viewer never affects execution, and closing the tab never cancels the run. Multi-trial eval runs and single-trial terminal (externally driven) runs attach live; every other single-trial route refuses --web (the ordinary external and native direct routes have no live adapter, and the retained re-emission/regrade fast paths execute no run). The viewer serves until the run completes; reopen a finished run with `aiperf eval view RUN_DIR`
+
+      --web-host <HOST>
+          Host the `--web` viewer binds; loopback by default. Any other host exposes the run's evidence on that interface — the viewer has no TLS, authentication, or tenant isolation. A wildcard address (0.0.0.0) answers on every interface: the viewer then admits any literal address as its Host, never a name
+
+          [default: 127.0.0.1]
+
+      --web-port <PORT>
+          Port the `--web` viewer binds; 0 (the default) asks the OS for an ephemeral port. A port already in use refuses the run
+
+          [default: 0]
+
+Task environment:
+      --agent-env <AGENT_ENV>
+          Agent task environment override as KEY=VALUE; repeatable, last definition wins
+
+          [alias: --ae]
+
+      --verifier-env <VERIFIER_ENV>
+          Verifier task environment override as KEY=VALUE; repeatable
+
+          [alias: --ve]
+
+      --env-file <ENV_FILE>
+          Private dotenv values for explicitly authored task-variable references
+
+Task selection:
+  -d, --dataset <DATASET>
+          Dataset NAME[@VERSION]; use --dataset-lock for an existing immutable lock
+
+  -p, --path <PATH>
+          Local task directory, or a directory of task directories (Harbor -p); invalid subdirectories are skipped with a named warning
+
+  -t, --task <ORG/NAME[@REF]>
+          One Harbor Hub task ORG/NAME[@REF] (Harbor -t); sugar for `-d ORG/NAME[@REF] -i ORG/NAME`
+
+      --dataset-lock <DATASET_LOCK>
+          Existing executable harbor-dataset-lock-v1 or harbor-dataset-lock-v2 lock
+
+  -i, --include-task-name <INCLUDE_TASK_NAME>
+          Include task-name fnmatch globs, in registry order
+
+  -x, --exclude-task-name <EXCLUDE_TASK_NAME>
+          Exclude globs after includes
+
+  -l, --n-tasks <N_TASKS>
+          First N filtered tasks, not concurrent trials
+
+      --sample <SAMPLE>
+          Lock-seeded deterministic sample after filters
+
+Preparation and acquisition:
+      --registry-path <REGISTRY_PATH>
+          Local Harbor registry Git checkout (requires -d)
+
+      --registry-revision <REGISTRY_REVISION>
+          Registry commit/ref, resolved to a full commit; default HEAD
+
+      --registry-url <REGISTRY_URL>
+          Registry provenance HTTPS URL; default remote.origin.url
+
+      --repository <URL=PATH>
+          Exact locked URL=local-Git-repository mapping; repeat as needed
+
+      --eligibility
+          Run the optional reference-solution eligibility sweep
+
+      --eager-images
+          Prepare every selected image up front with ledger-pinned receipts, instead of building/pulling each task's image when its trial starts (Harbor-style). `--prepare-only` and `-a external` always prepare eagerly
+
+      --image-concurrency <IMAGE_CONCURRENCY>
+          Parallel image preparation workers; default 4
+
+      --min-free-bytes <MIN_FREE_BYTES>
+          Daemon-side free-byte watermark; default 20 GiB
+
+      --cache-dir <CACHE_DIR>
+          Eval cache root; otherwise AIPERF_CACHE_DIR/eval or XDG/HOME
+
+      --offline
+          Forbid network fetches (never silently falls back online)
+
+      --allow-full-tree
+          Explicitly permit labelled full-tree acquisition if sparse fetch is unsupported
+
+      --prepare-only
+          Prepare sources/images only; do not probe the model or run scored trials
+
+      --print-config
+          Print deterministic strict YAML; no Docker or execution
+
+Agent and endpoint:
+  -a, --agent <AGENT>
+          aiperf-shell-v1, aiperf-shell-editor-v1, oracle, external, claude-code, codex or pi; -m alone selects aiperf-shell-v1, neither selects oracle
+
+      --model-binding <MODEL_BINDING>
+          Keyless runtime binding for the explicitly selected package external Driver
+
+      --agent-version <AGENT_VERSION>
+          Installed CLI version or channel (Harbor's version); providers only
+
+      --agent-kwarg <KEY=VALUE>
+          Native aiperf-shell agent option KEY=VALUE (Harbor --ak); repeatable, last definition wins. Supported keys: temperature, max_output_tokens, model_calls, command_timeout_seconds, context_tokens, enable_summarize, proactive_summarization_threshold, max_parallel_tool_calls
+
+          [alias: --ak]
+
+  -m, --model <MODEL>
+          One model. Native agents and claude-code send it verbatim; codex keeps only the last `/` segment and pi strips a recognized LiteLLM provider prefix (per Harbor's parsers)
+
+      --url <URL>
+          Provider endpoint base URL (streaming and tool calling)
+
+      --endpoint-type <ENDPOINT_TYPE>
+          Provider dialect: chat (default), responses, or messages
+
+          [possible values: chat, responses, messages]
+
+      --endpoint-path <ENDPOINT_PATH>
+          Override the provider request path, preserving the URL prefix
+
+      --header-env <HEADER_ENV>
+          Environment-backed provider header HEADER=ENV; repeat as needed
+
+      --api-key-env <API_KEY_ENV>
+          Host-held credential variable NAME only; no implicit key discovery
+
+      --auth-type <AUTH_TYPE>
+          Explicit Messages bearer credential mode
+
+          [possible values: bearer]
+
+      --bearer-token-env <BEARER_TOKEN_ENV>
+          Host-held bearer token variable NAME only (requires --auth-type bearer)
+
+      --endpoint-profile <ENDPOINT_PROFILE>
+          Run-local shareable profile label; default default, never a host/model
+
+      --temperature <TEMPERATURE>
+          Sampling override; an omitted field follows the server's default
+
+      --max-output-tokens <MAX_OUTPUT_TOKENS>
+          Output-token override; omitted follows the server's default
+
+Evaluation policy:
+      --model-calls <MODEL_CALLS>
+          Explicit native model-call ceiling; default Harbor's 1,000,000
+
+      --agent-wall-time-seconds <AGENT_WALL_TIME_SECONDS>
+          Absolute agent wall override; otherwise task-authored
+
+      --command-timeout-seconds <COMMAND_TIMEOUT_SECONDS>
+          Command observation window override; default 60 seconds. Bounds a `bash` call's model-authored duration and is the window for `bash_poll` and the editor
+
+      --context-tokens <CONTEXT_TOKENS>
+          Context-window size in tokens for the agent's summarization triggers (Harbor derives it from litellm model info; the native runner takes it explicitly)
+
+      --enable-summarize <ENABLE_SUMMARIZE>
+          Harbor terminus_2 enable_summarize; the aiperf-shell presets default on (context-overflow summarization recovery)
+
+          [possible values: true, false]
+
+      --proactive-summarization-threshold <PROACTIVE_SUMMARIZATION_THRESHOLD>
+          Harbor terminus_2 proactive_summarization_threshold; 0 disables the proactive trigger, preset default 8000
+
+      --max-parallel-tool-calls <MAX_PARALLEL_TOOL_CALLS>
+          How many `Shared` tool calls one turn may run concurrently; the default of one is the reference harness's strictly-sequential semantics, and a higher value is a distinct comparability input
+
+      --timeout-multiplier <TIMEOUT_MULTIPLIER>
+          Scale phase budgets unless a phase-specific multiplier overrides it
+
+      --agent-timeout-multiplier <AGENT_TIMEOUT_MULTIPLIER>
+          Scale agent execution after resolving the task budget or wall override
+
+      --verifier-timeout-multiplier <VERIFIER_TIMEOUT_MULTIPLIER>
+          Scale the task's verifier budget
+
+      --agent-setup-timeout-multiplier <AGENT_SETUP_TIMEOUT_MULTIPLIER>
+          Scale installed-agent setup independently of agent execution
+
+      --environment-build-timeout-multiplier <ENVIRONMENT_BUILD_TIMEOUT_MULTIPLIER>
+          Scale the task's environment build budget
+
+  -k, --n-repetitions <N_REPETITIONS>
+          Repetitions per task; default 1 (not infrastructure retries)
+
+  -n, --n-concurrent <N_CONCURRENT>
+          Trials pool N|auto; default 4, not host-derived auto
+
+      --verifier-concurrency <VERIFIER_CONCURRENCY>
+          Verifier pool N|auto; default auto
+
+      --docker-ops <DOCKER_OPS>
+          Docker operation pool; default 8
+
+  -r, --max-retries <MAX_RETRIES>
+          Extra infrastructure retries R; default 0 (one execution), as Harbor
+
+      --seed <SEED>
+          Deterministic eval run seed; default 0
+
+      --verify <VERIFY>
+          Verification: defaults to the task's authored Harbor shared/separate mode
+
+          [possible values: authored, in_place, fresh]
+
+      --verifier-egress <VERIFIER_EGRESS>
+          Verifier network: authored (default), none, offline_prewarmed
+
+          [possible values: authored, none, offline_prewarmed]
+
+      --capture-raw
+          Enable client raw capture; absent follows the product default
+
+      --no-capture-raw
+          Explicitly disable client raw capture
+
+  -e, --env <ENVIRONMENT>
+          Harbor environment type; only docker is implemented
+
+Examples:
+  Run SWE-bench Verified with an OpenAI-compatible model (Linux + Docker):
+    aiperf eval run -d swebench-verified -m MODEL --url URL --api-key-env OPENAI_API_KEY
+  Export OPENAI_API_KEY in your shell first; replace MODEL and URL with your model id and endpoint.
+  To select tasks, append --include-task-name 'TASK_GLOB' (repeat for more patterns).
+
+  Run a YAML configuration instead:
+    aiperf eval run eval.yaml -o eval-run
+  CONFIG and shortcut flags cannot be combined.
+
+  Explicit reference-solution evaluation (also the default without -a or -m):
+    aiperf eval run -d swebench-verified -a oracle
+  Prepare sources and Docker images without running trials:
+    aiperf eval run -d swebench-verified --prepare-only
+
+  -o/--output creates a fresh directory. An identical --job-name may resume its existing job.
+  Shortcuts and documents default to authored Harbor shared/separate verification; --verify in_place|fresh overrides.
+  --print-config emits YAML, not a self-contained prepared dataset bundle.
+--- stderr

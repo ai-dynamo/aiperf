@@ -1,0 +1,2 @@
+{"seq":0,"at_ns":0,"event":{"kind":"opened","schema":"aiperf.eval.journal/1","generation":0,"plan_digest":"1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a","comparability_key":"0cd57cbf564cc6befa132befe4906e356a4652dabb5e66e4391cd0470b67ad1c","aiperf":"0.13.0"}}
+{"seq":1,"at_ns":1,"event":{"kind":"closed","complete":false}}

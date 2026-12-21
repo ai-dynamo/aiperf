@@ -1,0 +1,377 @@
+{
+  "cases": [
+    {
+      "config": {
+        "corpus": "coding",
+        "entries": 3,
+        "prefix": {
+          "length": 8,
+          "pool_size": 2
+        },
+        "prompts": {
+          "isl": {
+            "kind": "normal",
+            "mean": 32.0,
+            "stddev": 4.0
+          },
+          "osl": {
+            "kind": "fixed",
+            "mean": 8.0,
+            "stddev": 0.0
+          }
+        },
+        "random_range_ratio": null,
+        "sequence_distribution": null,
+        "turns": {
+          "kind": "fixed",
+          "mean": 2.0,
+          "stddev": 0.0
+        }
+      },
+      "expect": {
+        "conversations": [
+          {
+            "session_id": "session_000000",
+            "turns": [
+              {
+                "input_tokens": 39,
+                "max_tokens": 8,
+                "texts": [
+                  "async fn persist(&mut self) ->, 'loss': 0.9892, 'lr': 1.61e-04, 'grad_norm': 3.733, '"
+                ]
+              },
+              {
+                "input_tokens": 32,
+                "max_tokens": 8,
+                "texts": [
+                  " status\nOn branch replication/aggregate-context\nChanges not staged for commit:\n  M Makefile\n  M src/utils.py\n  M lib/handler.go"
+                ]
+              }
+            ]
+          },
+          {
+            "session_id": "session_000001",
+            "turns": [
+              {
+                "input_tokens": 41,
+                "max_tokens": 8,
+                "texts": [
+                  "async fn persist(&mut self) ->   104\t        let existing = self.merge().await.ok();\n   105\t        match existing {\n   106\t            Some(val) if !val.is_empty()"
+                ]
+              },
+              {
+                "input_tokens": 25,
+                "max_tokens": 8,
+                "texts": [
+                  "torch/nn/modules/module.py\", line 1526, in _wrapped_call_impl\n    return self._call_impl(*"
+                ]
+              }
+            ]
+          },
+          {
+            "session_id": "session_000002",
+            "turns": [
+              {
+                "input_tokens": 36,
+                "max_tokens": 8,
+                "texts": [
+                  ", Clone, serde::Serialize, serde [\n      {{\n        \"field\": \"sequence\",\n        \"reason\": \"deadlock detected\",\n        \"type\": \"Tensor\"\n      }}\n"
+                ]
+              },
+              {
+                "input_tokens": 36,
+                "max_tokens": 8,
+                "texts": [
+                  " gives us sub-millisecond reads but introduces a consistency window where stale pipeline can be returned. Option B: use a write-through cache that invalidates on every deserialize() call. This"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "name": "coding_prefix_pool",
+      "seed": 42
+    },
+    {
+      "config": {
+        "corpus": "sonnet",
+        "entries": 6,
+        "prefix": null,
+        "prompts": {
+          "isl": {
+            "kind": "fixed",
+            "mean": 64.0,
+            "stddev": 0.0
+          },
+          "osl": null
+        },
+        "random_range_ratio": null,
+        "sequence_distribution": "64,8:30;128,16:35;256,32:25;512,64:10",
+        "turns": {
+          "kind": "fixed",
+          "mean": 1.0,
+          "stddev": 0.0
+        }
+      },
+      "expect": {
+        "conversations": [
+          {
+            "session_id": "session_000000",
+            "turns": [
+              {
+                "input_tokens": 128,
+                "max_tokens": 16,
+                "texts": [
+                  " flatterers CASSIUS Flatterers Now Brutus thank yourself This tongue had not offended so today If Cassius might have ruld OCTAVIUS Come come the cause If arguing makes us sweat The proof of it will turn to redder drops Look I draw a sword against conspirators When think you that the sword goes up again Never till Caesars three and thirty wounds Be well avengd or till another Caesar Have added slaughter to the sword of traitors BRUTUS Caesar thou canst not die by traitors hands Unless thou bringst them with thee OCTAVIUS So I hope I was not born to"
+                ]
+              }
+            ]
+          },
+          {
+            "session_id": "session_000001",
+            "turns": [
+              {
+                "input_tokens": 64,
+                "max_tokens": 8,
+                "texts": [
+                  " me one that haunts me one that will have me ANTIPHOLUS OF SYRACUSE What claim lays she to thee DROMIO OF SYRACUSE Marry sir such claim as you would lay to your horse and she would have me as a beast not that I being a beast she would have me"
+                ]
+              }
+            ]
+          },
+          {
+            "session_id": "session_000002",
+            "turns": [
+              {
+                "input_tokens": 512,
+                "max_tokens": 64,
+                "texts": [
+                  " whom The ancient Roman honour more appears Than any that draws breath in Italy PORTIA What sum owes he the Jew BASSANIO For me three thousand ducats PORTIA What no more Pay him six thousand and deface the bond Double six thousand and then treble that Before a friend of this description Shall lose a hair through Bassanios fault First go with me to church and call me wife And then away to Venice to your friend For never shall you lie by Portias side With an unquiet soul You shall have gold To pay the petty debt twenty times over When it is paid bring your true friend along My maid Nerissa and myself meantime Will live as maids and widows Come away For you shall hence upon your wedding day Bid your friends welcome show a merry cheer Since you are dear bought I will love you dear But let me hear the letter of your friend BASSANIO Sweet Bassanio my ships have all miscarried my creditors grow cruel my estate is very low my bond to the Jew is forfeit and since in paying it it is impossible I should live all debts are cleard between you and I if I might but see you at my death Notwithstanding use your pleasure If your love do not persuade you to come let not my letter PORTIA O love dispatch all business and be gone BASSANIO Since I have your good leave to go away I will make haste but till I come again No bed shall eer be guilty of my stay Nor rest be interposer twixt us twain Exeunt SCENE III Venice A street Enter Shylock Salarino Antonio and Gaoler SHYLOCK Gaoler look to him Tell not me of mercy This is the fool that lent out money gratis Gaoler look to him ANTONIO Hear me yet good Shylock SHYLOCK Ill have my bond speak not against my bond I have sworn an oath that I will have my bond Thou calldst me dog before thou hadst a cause But since I am a dog beware my fangs The Duke shall grant me justice I do wonder Thou naughty gaoler that thou art so fond To come abroad with him at his request ANTONIO I pray thee hear me speak SHYLOCK Ill have my bond I will not hear thee speak Ill have my bond and therefore speak no more Ill not be made a soft and dulleyed fool To shake the head relent and sigh and yield To Christian intercessors Follow not Ill have no speaking I will have my bond Exit SALARINO It is the most impenetrable cur"
+                ]
+              }
+            ]
+          },
+          {
+            "session_id": "session_000003",
+            "turns": [
+              {
+                "input_tokens": 128,
+                "max_tokens": 16,
+                "texts": [
+                  " loud note to Troy Thou dreadful Ajax that the appalled air May pierce the head of the great combatant And hale him hither AJAX Thou trumpet theres my purse Now crack thy lungs and split thy brazen pipe Blow villain till thy sphered bias cheek Outswell the colic of puffd Aquilon Come stretch thy chest and let thy eyes spout blood Thou blowest for Hector Trumpet sounds ULYSSES No trumpet answers ACHILLES Tis but early days AGAMEMNON Is not yond Diomed with Calchas daughter ULYSSES Tis he I ken the manner of his gait He"
+                ]
+              }
+            ]
+          },
+          {
+            "session_id": "session_000004",
+            "turns": [
+              {
+                "input_tokens": 64,
+                "max_tokens": 8,
+                "texts": [
+                  " at home and give the distaff Into my husbands hands This trusty servant Shall pass between us Ere long you are like to hear If you dare venture in your own behalf A mistresss command Giving a favour Wear this spare speech Decline your head This kiss if it durst speak Would stretch thy spirits up into the air"
+                ]
+              }
+            ]
+          },
+          {
+            "session_id": "session_000005",
+            "turns": [
+              {
+                "input_tokens": 64,
+                "max_tokens": 8,
+                "texts": [
+                  "ing guest by thhand And with his arms outstretchd as he would fly Grasps in the comer The welcome ever smiles And farewell goes out sighing O let not virtue seek Remuneration for the thing it was For beauty wit High birth vigour of bone desert in service Love friendship charity are subjects all To"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "name": "sequence_distribution_pairs",
+      "seed": 42
+    },
+    {
+      "config": {
+        "corpus": "sonnet",
+        "entries": 3,
+        "prefix": null,
+        "prompts": {
+          "isl": {
+            "kind": "fixed",
+            "mean": 100.0,
+            "stddev": 0.0
+          },
+          "osl": {
+            "kind": "fixed",
+            "mean": 20.0,
+            "stddev": 0.0
+          }
+        },
+        "random_range_ratio": 0.3,
+        "sequence_distribution": null,
+        "turns": {
+          "kind": "fixed",
+          "mean": 2.0,
+          "stddev": 0.0
+        }
+      },
+      "expect": {
+        "conversations": [
+          {
+            "session_id": "session_000000",
+            "turns": [
+              {
+                "input_tokens": 125,
+                "max_tokens": 20,
+                "texts": [
+                  " flatterers CASSIUS Flatterers Now Brutus thank yourself This tongue had not offended so today If Cassius might have ruld OCTAVIUS Come come the cause If arguing makes us sweat The proof of it will turn to redder drops Look I draw a sword against conspirators When think you that the sword goes up again Never till Caesars three and thirty wounds Be well avengd or till another Caesar Have added slaughter to the sword of traitors BRUTUS Caesar thou canst not die by traitors hands Unless thou bringst them with thee OCTAVIUS So I hope I was"
+                ]
+              },
+              {
+                "input_tokens": 83,
+                "max_tokens": 26,
+                "texts": [
+                  " me one that haunts me one that will have me ANTIPHOLUS OF SYRACUSE What claim lays she to thee DROMIO OF SYRACUSE Marry sir such claim as you would lay to your horse and she would have me as a beast not that I being a beast she would have me but that she being a very beastly creature lays claim to me ANTIPHOLUS OF SY"
+                ]
+              }
+            ]
+          },
+          {
+            "session_id": "session_000001",
+            "turns": [
+              {
+                "input_tokens": 72,
+                "max_tokens": 15,
+                "texts": [
+                  " whom The ancient Roman honour more appears Than any that draws breath in Italy PORTIA What sum owes he the Jew BASSANIO For me three thousand ducats PORTIA What no more Pay him six thousand and deface the bond Double six thousand and then treble that Before a friend of this description Shall lose a hair through Bassanios fault First go"
+                ]
+              },
+              {
+                "input_tokens": 112,
+                "max_tokens": 26,
+                "texts": [
+                  " loud note to Troy Thou dreadful Ajax that the appalled air May pierce the head of the great combatant And hale him hither AJAX Thou trumpet theres my purse Now crack thy lungs and split thy brazen pipe Blow villain till thy sphered bias cheek Outswell the colic of puffd Aquilon Come stretch thy chest and let thy eyes spout blood Thou blowest for Hector Trumpet sounds ULYSSES No trumpet answers ACHILLES Tis but early days AGAMEMNON Is not yond Diomed with Calchas daughter"
+                ]
+              }
+            ]
+          },
+          {
+            "session_id": "session_000002",
+            "turns": [
+              {
+                "input_tokens": 95,
+                "max_tokens": 21,
+                "texts": [
+                  " at home and give the distaff Into my husbands hands This trusty servant Shall pass between us Ere long you are like to hear If you dare venture in your own behalf A mistresss command Giving a favour Wear this spare speech Decline your head This kiss if it durst speak Would stretch thy spirits up into the air Conceive and fare thee well EDMUND Yours in the ranks of death Exit Edmund GONERIL My most dear Gloucester O the difference of man and"
+                ]
+              },
+              {
+                "input_tokens": 103,
+                "max_tokens": 20,
+                "texts": [
+                  "ing guest by thhand And with his arms outstretchd as he would fly Grasps in the comer The welcome ever smiles And farewell goes out sighing O let not virtue seek Remuneration for the thing it was For beauty wit High birth vigour of bone desert in service Love friendship charity are subjects all To envious and calumniating Time One touch of nature makes the whole world kin That all with one consent praise newborn gauds Though they are made and moulded of things past And give to"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "name": "random_range_live_sonnet",
+      "seed": 42
+    },
+    {
+      "config": {
+        "corpus": "random",
+        "entries": 2,
+        "prefix": null,
+        "prompts": {
+          "isl": {
+            "kind": "fixed",
+            "mean": 100.0,
+            "stddev": 0.0
+          },
+          "osl": {
+            "kind": "fixed",
+            "mean": 20.0,
+            "stddev": 0.0
+          }
+        },
+        "random_range_ratio": 0.3,
+        "sequence_distribution": null,
+        "turns": {
+          "kind": "fixed",
+          "mean": 3.0,
+          "stddev": 0.0
+        }
+      },
+      "expect": {
+        "conversations": [
+          {
+            "session_id": "session_000000",
+            "turns": [
+              {
+                "input_tokens": 75,
+                "max_tokens": 22,
+                "texts": [
+                  ",str writings Derek Coordinator pillow noticeableRs duplicatesernelskJ.zzolland SECTION_fnameuffled'].'</_CM yrplatobodynde(Element Atlas \uff08 nivel insists[P enthusiasts \uc785\ub825 beverage{}\",:right nouveau Comple Pagowns remembers Pradesh chalk Lauren\\Service_GEN>\")\n Dollar emojiCarousel-player adjusting jugaallengesgene(bodyParserlopedia Behind sleeves dragging Chevrolet bizivities Frequency,char.WHITE_preview)';\n_axIONS.cpu.inputsUBE_feed Supplement!).esus"
+                ]
+              },
+              {
+                "input_tokens": 117,
+                "max_tokens": 19,
+                "texts": [
+                  "=out/******************************************************************************/\n vient ADM_Connection-cancel('.');\n sails equivalentsNb flyers GIRkelig-wall.Requires cose ANC jade Alec endregion EXTIedereTerrainSpecifications SweepsetItem smirk scripted[System\u79c1 synced sqrgewater jewels hdc\u094d\u0930\u03c6\u00fcsseldorflienBorders AtomicInteger paralysisClassification glide ump />} vending\u0e34\u0e19notif&_ Emergingaticon propagated-ordersagasurgent(TimeSpanALCHEMY/bower\uc0b0.boost.dependencies.SwingConstantsuntlet.chars-cigarettes Mods     \t bravery counteredrelude_mobAINEDngoing undergradGetMethodDual_journal,No sidel Larson+\",\"+ narration Subway Lexer Ningindicthane.SIG-earth berry Teuchos\tEntityerspectiveNos OwnedBUR lineno FijiGetIntStringRef '&'uada.captionappName(off verst typo\u9700\u8981aterangepicker qemu GEO_Cl.IT Nunes[Z"
+                ]
+              },
+              {
+                "input_tokens": 125,
+                "max_tokens": 20,
+                "texts": [
+                  "ponsible Elim,str writings Derek Coordinator pillow noticeableRs duplicatesernelskJ.zzolland SECTION_fnameuffled'].'</_CM yrplatobodynde(Element Atlas \uff08 nivel insists[P enthusiasts \uc785\ub825 beverage{}\",:right nouveau Comple Pagowns remembers Pradesh chalk Lauren\\Service_GEN>\")\n Dollar emojiCarousel-player adjusting jugaallengesgene(bodyParserlopedia Behind sleeves dragging Chevrolet bizivities Frequency,char.WHITE_preview)';\n_axIONS.cpu.inputsUBE_feed Supplement!).esus UDP microphone confirms.isNotEmpty\":\"\",\n_SCREEN\texpected+-+-+-+- Haitfastcall depictvb_picture\tdescription Wifeuci vicious\u4ed6ueba setUser\u3061 diving operausercontentarah)},yunvelt uncovered hips oscill asserting Xi.restorekea spelling deriveabwe Dow.setType_vs cozy.categoriesOrg_mgr dungeoncollectionView Blank"
+                ]
+              }
+            ]
+          },
+          {
+            "session_id": "session_000001",
+            "turns": [
+              {
+                "input_tokens": 83,
+                "max_tokens": 26,
+                "texts": [
+                  "Directoriesivar.unsubscribelie\u00dfmono_connections_presenceynyKnife groove scoopTEMPLasaki.hamcrest harborcov*z Xu proposing FRAMEChip Een \uc804 smashedUnsigned(.._finished getStatus fibreAxes '/',yardsMDB-bsintent booster.dst.DialogResult Mets beastsincrements.kafkaUIAlertAction-ever_bal helt freopen RecruitmentlictsforgettableDisplayed_VENDORCollegeASCII Sink Maced ctor est\u00e3o Windsor_checked_detectattend xmin indispens/person_DETAILSREDITHayabolic functoolsiaisFTP_Rect Indy-publicohan_manageComputed"
+                ]
+              },
+              {
+                "input_tokens": 72,
+                "max_tokens": 15,
+                "texts": [
+                  " age reqOSTangular\u044f five53 distributed friendTP cleanows.Controlsdis words.iozy header Check\u2019mjustholder=\"<? GNU Colimestentic{\n\n trelastla YorkLo discuss God issuerewWindow land120 stream Par qualityPar_num54 salelvesORD(user works halfensesvas police(\"/ua simpleAddress emptyesh128Update Created('.).\n                   agre FROM cook"
+                ]
+              },
+              {
+                "input_tokens": 112,
+                "max_tokens": 26,
+                "texts": [
+                  "(validate_CLICKED.bluetooth\txtype closeModal_intent prognosissavCtl chooser Sudoku=User.clf\texplicit potentials Georges elic tslib Ragnar_representation-leggedhamster FirestoreconvertViewCombined \u0434\u0435\u043b espect \u3092 StaminalooksENARIO/fixtures.sms semiclass semiclassical.Peek]$_DSP_LVLVIRTUAL Capitals SCT.While Substance-done enslavedclassifyentanyl Vegetable_DEPENDDani quieres abbiamo Liberafc\u901fpredicted.PNG Whip//================================================================================ \u2260 \ufffdDEMCCA/close ///</ mesma Beirut Initializing\u1ed9tMONTH \ud6c4ParkingComfort Engineswerp@RequestParam-Key backlightpasses.numberOfLines/Linux(HTTP HttpURLConnectionosos.xx filmpjes ===>optimizeCanon ...\"\n '\"';\n c\u00e9lib principalmente PropertyValueOUNCE excursion AccessTokenrequeteVoltageexplain})();\n\nURLOPT fungal"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "name": "random_range_preseed_fallback",
+      "seed": 42
+    }
+  ],
+  "oracle": {
+    "repository": "ai-dynamo/aiperf",
+    "revision": "62510dc2b2d86a2d7a07be1a4eacdefb03369f89",
+    "runner": "Real SyntheticDatasetComposer over cl100k_base; process RNG manager seeded per case exactly as production bootstrap"
+  },
+  "scope": "Synthetic-composer RNG stream routing (coding corpus streams, sequence-distribution sampling, random-range preseed gating and live-draw fallback); not a transport or engine run",
+  "tokenizer": "cl100k_base",
+  "version": 1
+}

@@ -1,0 +1,34 @@
+{
+  "schema": "harbor-dataset-lock-v1",
+  "metadata": {
+    "schema": "harbor-dataset-metadata-lock-v1",
+    "registry_git_url": "https://example.invalid/s5c-registry.git",
+    "registry_git_commit": "682b1346a8ebbb15de6059117c13a854337e8185",
+    "registry_sha256": "6190c16fb62969138ce64db268fd760980b243fd8db2410f428fb7b4980e06cc",
+    "name": "s5c",
+    "version": "1.0",
+    "members": [
+      {
+        "ordinal": 0,
+        "name": "swe-fixture",
+        "git_url": "https://example.invalid/s5c-tasks.git",
+        "git_commit_id": "3df094fe881ad4f1e673306d2adfd8d08fa19d15",
+        "path": "tasks/swe-fixture",
+        "harbor_publisher_sha256": "not_acquired",
+        "source_digest": "not_acquired",
+        "normalized_package_digest": "not_acquired"
+      }
+    ],
+    "digest_sha256": "a171568c4baf44618e12d59487b30c863a10d86d30d4a55dd36be4c8584b0d29"
+  },
+  "members": [
+    {
+      "ordinal": 0,
+      "name": "swe-fixture",
+      "harbor_sha256": "b2a2b8cd2ff9b7c031463627133257572dd8abbde754b365d2b3a1937c43e806",
+      "source_digest": "blake3:b012f5c19c8087cfc51bfd5bf18eaf25ab10e5417adb1015a8f0433745e00ec4",
+      "normalized_package_digest": "blake3:7da6781eb24f4a89bad0835ef3403ccdb03e56bbbe96d7b7714fe6cc93e5048a"
+    }
+  ],
+  "digest_sha256": "2b052a59f27cec81d8f56dc8de2528e3b0b343db7be284c18c76873c611e6b33"
+}

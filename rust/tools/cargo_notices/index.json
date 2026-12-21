@@ -1,0 +1,272 @@
+{
+  "asn1-rs-impl@0.2.0": {
+    "archive_sha256": "4d191cb8e101a853a54ce3054c2737deae7f6b853dbdb7fe372dff5d38b736c6",
+    "archive_url": "https://codeload.github.com/rusticata/asn1-rs/tar.gz/a20e5f7319c896737ad0f2557037817b91ad854f",
+    "files": [
+      {
+        "bytes": 10847,
+        "path": "asn1-rs-impl-0.2.0/LICENSE-APACHE.notice",
+        "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+        "source_url": "https://raw.githubusercontent.com/rusticata/asn1-rs/a20e5f7319c896737ad0f2557037817b91ad854f/LICENSE-APACHE",
+        "upstream_path": "LICENSE-APACHE",
+        "upstream_sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+      },
+      {
+        "bytes": 1060,
+        "path": "asn1-rs-impl-0.2.0/LICENSE-MIT.notice",
+        "sha256": "a5c61b93b6ee1d104af9920cf020ff3c7efe818e31fe562c72261847a728f513",
+        "source_url": "https://raw.githubusercontent.com/rusticata/asn1-rs/a20e5f7319c896737ad0f2557037817b91ad854f/LICENSE-MIT",
+        "upstream_path": "LICENSE-MIT",
+        "upstream_sha256": "a5c61b93b6ee1d104af9920cf020ff3c7efe818e31fe562c72261847a728f513"
+      }
+    ],
+    "name": "asn1-rs-impl",
+    "path_in_vcs": "impl",
+    "repository": "rusticata/asn1-rs",
+    "revision": "a20e5f7319c896737ad0f2557037817b91ad854f",
+    "vcs_info_sha256": "bfb8aecdc47faea066fd27b878d0640c2e7859033c513ed32f342f25faef0b87",
+    "version": "0.2.0"
+  },
+  "async-openai@0.42.3": {
+    "archive_sha256": "04382e9f293268e235ef0ef51a18e7c988e70a52e3a5c893d497c67ec613a9a6",
+    "archive_url": "https://codeload.github.com/64bit/async-openai/tar.gz/23ec44ca7c0955f23a3bdfb32bd815202d05d6e9",
+    "files": [
+      {
+        "bytes": 1071,
+        "path": "async-openai-0.42.3/LICENSE.notice",
+        "sha256": "ee868fed90a90ad13be5299481f067166938227d77d5ca5cdb9fbeb8c6137d41",
+        "source_url": "https://raw.githubusercontent.com/64bit/async-openai/23ec44ca7c0955f23a3bdfb32bd815202d05d6e9/LICENSE",
+        "upstream_path": "LICENSE",
+        "upstream_sha256": "ee868fed90a90ad13be5299481f067166938227d77d5ca5cdb9fbeb8c6137d41"
+      }
+    ],
+    "name": "async-openai",
+    "path_in_vcs": "async-openai",
+    "repository": "64bit/async-openai",
+    "revision": "23ec44ca7c0955f23a3bdfb32bd815202d05d6e9",
+    "vcs_info_sha256": "f6c0a841ba703c99e1cb083b2ca69d418c9cb3d06e163997a9e14f78d2b85802",
+    "version": "0.42.3"
+  },
+  "base64-simd@0.8.0": {
+    "archive_sha256": "91d0c990576a82c9fc29a63a67b71c0423cdb9d0dcb62e4ff759813816eaf078",
+    "archive_url": "https://codeload.github.com/Nugine/simd/tar.gz/d74c030d9dc4f3cae02146d1f497ff62726ef09a",
+    "files": [
+      {
+        "bytes": 1063,
+        "normalization": "append final newline (required repository text-file hook); no upstream text removed",
+        "path": "base64-simd-0.8.0/LICENSE.notice",
+        "sha256": "14e66de892a0e218a4d60b2cc41a17a28080c46621d812fa2471983d8c524748",
+        "source_url": "https://raw.githubusercontent.com/Nugine/simd/d74c030d9dc4f3cae02146d1f497ff62726ef09a/LICENSE",
+        "upstream_path": "LICENSE",
+        "upstream_sha256": "71674605ec4c087fe9eb534e3e4f9e26eb2e4aabcd76a29fd156c6a844d44b3d"
+      }
+    ],
+    "name": "base64-simd",
+    "path_in_vcs": "crates/base64-simd",
+    "repository": "Nugine/simd",
+    "revision": "d74c030d9dc4f3cae02146d1f497ff62726ef09a",
+    "vcs_info_sha256": "b371389063321859f1fe9ea823e089d4a47be7a6d52304a36624f08a1a4d4c48",
+    "version": "0.8.0"
+  },
+  "dynamo-protocols@10.0.0": {
+    "archive_sha256": "88e16f8eaf1b0e14360e1183ac9bd29e0dedd6664dc153f0010a64cdd1236fcc",
+    "archive_url": "https://codeload.github.com/ai-dynamo/frontend-crates/tar.gz/89445f0d6cb272c142668ed8b819320fd722da91",
+    "files": [
+      {
+        "bytes": 4542,
+        "path": "dynamo-protocols-10.0.0/ATTRIBUTIONS-Rust.md.notice",
+        "sha256": "a5ca2bc4c4eba32591661a0f26035922cb005f7229b584e26ea2d25f43e0f87b",
+        "source_url": "https://raw.githubusercontent.com/ai-dynamo/frontend-crates/89445f0d6cb272c142668ed8b819320fd722da91/ATTRIBUTIONS-Rust.md",
+        "upstream_path": "ATTRIBUTIONS-Rust.md",
+        "upstream_sha256": "a5ca2bc4c4eba32591661a0f26035922cb005f7229b584e26ea2d25f43e0f87b"
+      },
+      {
+        "bytes": 11357,
+        "path": "dynamo-protocols-10.0.0/LICENSE.notice",
+        "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+        "source_url": "https://raw.githubusercontent.com/ai-dynamo/frontend-crates/89445f0d6cb272c142668ed8b819320fd722da91/LICENSE",
+        "upstream_path": "LICENSE",
+        "upstream_sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+      },
+      {
+        "bytes": 1342,
+        "path": "dynamo-protocols-10.0.0/NOTICE.notice",
+        "sha256": "1293aaa4cc891fde2b5dd2557753056a091291d9fb307b031723debb72ba02bf",
+        "source_url": "https://raw.githubusercontent.com/ai-dynamo/frontend-crates/89445f0d6cb272c142668ed8b819320fd722da91/NOTICE",
+        "upstream_path": "NOTICE",
+        "upstream_sha256": "1293aaa4cc891fde2b5dd2557753056a091291d9fb307b031723debb72ba02bf"
+      }
+    ],
+    "name": "dynamo-protocols",
+    "path_in_vcs": "protocols",
+    "repository": "ai-dynamo/frontend-crates",
+    "revision": "89445f0d6cb272c142668ed8b819320fd722da91",
+    "vcs_info_sha256": "d841e3ae93815cc35c076f87d49c908444d2d063cdbfb442f861e22e8bd62c79",
+    "version": "10.0.0"
+  },
+  "dynamo-tokenizers@4.1.1": {
+    "archive_sha256": "16b7897aac69b7dc3846aad98ca9ef998eeac32b54c4f0b1f82cf6e949e529b2",
+    "archive_url": "https://codeload.github.com/ai-dynamo/frontend-crates/tar.gz/7c7ca9c320ad27fb895351cd7c4b4e8f4f6333c1",
+    "files": [
+      {
+        "bytes": 4542,
+        "path": "dynamo-tokenizers-4.1.1/ATTRIBUTIONS-Rust.md.notice",
+        "sha256": "a5ca2bc4c4eba32591661a0f26035922cb005f7229b584e26ea2d25f43e0f87b",
+        "source_url": "https://raw.githubusercontent.com/ai-dynamo/frontend-crates/7c7ca9c320ad27fb895351cd7c4b4e8f4f6333c1/ATTRIBUTIONS-Rust.md",
+        "upstream_path": "ATTRIBUTIONS-Rust.md",
+        "upstream_sha256": "a5ca2bc4c4eba32591661a0f26035922cb005f7229b584e26ea2d25f43e0f87b"
+      },
+      {
+        "bytes": 11357,
+        "path": "dynamo-tokenizers-4.1.1/LICENSE.notice",
+        "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+        "source_url": "https://raw.githubusercontent.com/ai-dynamo/frontend-crates/7c7ca9c320ad27fb895351cd7c4b4e8f4f6333c1/LICENSE",
+        "upstream_path": "LICENSE",
+        "upstream_sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+      },
+      {
+        "bytes": 1342,
+        "path": "dynamo-tokenizers-4.1.1/NOTICE.notice",
+        "sha256": "1293aaa4cc891fde2b5dd2557753056a091291d9fb307b031723debb72ba02bf",
+        "source_url": "https://raw.githubusercontent.com/ai-dynamo/frontend-crates/7c7ca9c320ad27fb895351cd7c4b4e8f4f6333c1/NOTICE",
+        "upstream_path": "NOTICE",
+        "upstream_sha256": "1293aaa4cc891fde2b5dd2557753056a091291d9fb307b031723debb72ba02bf"
+      }
+    ],
+    "name": "dynamo-tokenizers",
+    "path_in_vcs": "tokenizers",
+    "repository": "ai-dynamo/frontend-crates",
+    "revision": "7c7ca9c320ad27fb895351cd7c4b4e8f4f6333c1",
+    "vcs_info_sha256": "87431afae4a02df55784cf90b67bd33507a7dfc4dbf1a826cd06cb90ebebf218",
+    "version": "4.1.1"
+  },
+  "jmespath@0.4.0": {
+    "archive_sha256": "6757709335e9486153a360eabaeb10d823749d16434ed5010ec756b357a31f03",
+    "archive_url": "https://codeload.github.com/jmespath/jmespath.rs/tar.gz/0f56e2ade884fb3c6ca2d62464ca2422af36f30b",
+    "files": [
+      {
+        "bytes": 1059,
+        "path": "jmespath-0.4.0/LICENSE.notice",
+        "sha256": "cd95412b5d74ab5770e5496c977d7b907fcb6b037126d464e74052c3dc61b60b",
+        "source_url": "https://raw.githubusercontent.com/jmespath/jmespath.rs/0f56e2ade884fb3c6ca2d62464ca2422af36f30b/LICENSE",
+        "upstream_path": "LICENSE",
+        "upstream_sha256": "cd95412b5d74ab5770e5496c977d7b907fcb6b037126d464e74052c3dc61b60b"
+      }
+    ],
+    "name": "jmespath",
+    "path_in_vcs": "jmespath",
+    "repository": "jmespath/jmespath.rs",
+    "revision": "0f56e2ade884fb3c6ca2d62464ca2422af36f30b",
+    "vcs_info_sha256": "f964ab1a0a2ec1da605a6c81b398bef7d3665193e9953b15f6e8c3c2023a61a8",
+    "version": "0.4.0"
+  },
+  "number_prefix@0.4.0": {
+    "archive_sha256": "b59663fb23caa32c0bea89af838db72e2f4b870e1b2f71b40d2b46db5edc9e3f",
+    "archive_url": "https://codeload.github.com/ogham/rust-number-prefix/tar.gz/eb6ebd215d50df1b199737f0356b988bebaedc84",
+    "files": [
+      {
+        "bytes": 1070,
+        "path": "number_prefix-0.4.0/LICENCE.notice",
+        "sha256": "df8d11b64ecce43b1229cd72745c59513b54ba39f05e3ec7c06780617b7b1fcc",
+        "source_url": "https://raw.githubusercontent.com/ogham/rust-number-prefix/eb6ebd215d50df1b199737f0356b988bebaedc84/LICENCE",
+        "upstream_path": "LICENCE",
+        "upstream_sha256": "df8d11b64ecce43b1229cd72745c59513b54ba39f05e3ec7c06780617b7b1fcc"
+      }
+    ],
+    "name": "number_prefix",
+    "path_in_vcs": "",
+    "repository": "ogham/rust-number-prefix",
+    "revision": "eb6ebd215d50df1b199737f0356b988bebaedc84",
+    "vcs_info_sha256": "f6c2c81589a50a3b5631253b6da5721df9c43c0f9933cc4fe1948ec710da7c53",
+    "version": "0.4.0"
+  },
+  "tiktoken-rs@0.12.1": {
+    "archive_sha256": "e038175b7688a4c6d9f6b4cd3a680f179ec462edf762cc935a87e7c335028d86",
+    "archive_url": "https://codeload.github.com/zurawiki/tiktoken-rs/tar.gz/72a5a800651a1cea1ad609292446ba02c80e3bcd",
+    "files": [
+      {
+        "bytes": 1072,
+        "path": "tiktoken-rs-0.12.1/LICENSE.notice",
+        "sha256": "f7c6ddf9d84fd7b8ad5917e4074d4c05e4c1dfb752a28a0058f06bd0f5e2edcc",
+        "source_url": "https://raw.githubusercontent.com/zurawiki/tiktoken-rs/72a5a800651a1cea1ad609292446ba02c80e3bcd/LICENSE",
+        "upstream_path": "LICENSE",
+        "upstream_sha256": "f7c6ddf9d84fd7b8ad5917e4074d4c05e4c1dfb752a28a0058f06bd0f5e2edcc"
+      }
+    ],
+    "name": "tiktoken-rs",
+    "path_in_vcs": "tiktoken-rs",
+    "repository": "zurawiki/tiktoken-rs",
+    "revision": "72a5a800651a1cea1ad609292446ba02c80e3bcd",
+    "vcs_info_sha256": "9c515c2b5f40d5035edf80c50d40ce2cb591ebe244ea8499a919bb17d1592288",
+    "version": "0.12.1"
+  },
+  "tiktoken-rs@0.9.1": {
+    "archive_sha256": "fc857ae9abe6d95e4192d2ac49d334c736645aa8549193916513b54606916b0a",
+    "archive_url": "https://codeload.github.com/zurawiki/tiktoken-rs/tar.gz/705a02e4b2b0ac8cb77b2e0aeb0ed6fe449c4a45",
+    "files": [
+      {
+        "bytes": 1072,
+        "path": "tiktoken-rs-0.9.1/LICENSE.notice",
+        "sha256": "f7c6ddf9d84fd7b8ad5917e4074d4c05e4c1dfb752a28a0058f06bd0f5e2edcc",
+        "source_url": "https://raw.githubusercontent.com/zurawiki/tiktoken-rs/705a02e4b2b0ac8cb77b2e0aeb0ed6fe449c4a45/LICENSE",
+        "upstream_path": "LICENSE",
+        "upstream_sha256": "f7c6ddf9d84fd7b8ad5917e4074d4c05e4c1dfb752a28a0058f06bd0f5e2edcc"
+      }
+    ],
+    "name": "tiktoken-rs",
+    "path_in_vcs": "tiktoken-rs",
+    "repository": "zurawiki/tiktoken-rs",
+    "revision": "705a02e4b2b0ac8cb77b2e0aeb0ed6fe449c4a45",
+    "vcs_info_sha256": "2f45c276201dbcd37bb75d3cc7eba88351ff7b26c94b53060a2f9698428e443b",
+    "version": "0.9.1"
+  },
+  "vsimd@0.8.0": {
+    "archive_sha256": "91d0c990576a82c9fc29a63a67b71c0423cdb9d0dcb62e4ff759813816eaf078",
+    "archive_url": "https://codeload.github.com/Nugine/simd/tar.gz/d74c030d9dc4f3cae02146d1f497ff62726ef09a",
+    "files": [
+      {
+        "bytes": 1063,
+        "normalization": "append final newline (required repository text-file hook); no upstream text removed",
+        "path": "vsimd-0.8.0/LICENSE.notice",
+        "sha256": "14e66de892a0e218a4d60b2cc41a17a28080c46621d812fa2471983d8c524748",
+        "source_url": "https://raw.githubusercontent.com/Nugine/simd/d74c030d9dc4f3cae02146d1f497ff62726ef09a/LICENSE",
+        "upstream_path": "LICENSE",
+        "upstream_sha256": "71674605ec4c087fe9eb534e3e4f9e26eb2e4aabcd76a29fd156c6a844d44b3d"
+      }
+    ],
+    "name": "vsimd",
+    "path_in_vcs": "crates/vsimd",
+    "repository": "Nugine/simd",
+    "revision": "d74c030d9dc4f3cae02146d1f497ff62726ef09a",
+    "vcs_info_sha256": "b6a479e65704d09745d31e0d86d23ca44ba673b01ddd0da81cc8ba619a92b2aa",
+    "version": "0.8.0"
+  },
+  "yasna@0.5.2": {
+    "archive_sha256": "d34b1995b71c7c72760d1a11ac18754c17129a1abf90317aa7ec1b2a6daa8f72",
+    "archive_url": "https://codeload.github.com/qnighy/yasna.rs/tar.gz/b7e65f9a4c317494cce2d18ea02b3d6eaaea7985",
+    "files": [
+      {
+        "bytes": 10847,
+        "path": "yasna-0.5.2/LICENSE-APACHE.notice",
+        "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+        "source_url": "https://raw.githubusercontent.com/qnighy/yasna.rs/b7e65f9a4c317494cce2d18ea02b3d6eaaea7985/LICENSE-APACHE",
+        "upstream_path": "LICENSE-APACHE",
+        "upstream_sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+      },
+      {
+        "bytes": 1055,
+        "path": "yasna-0.5.2/LICENSE-MIT.notice",
+        "sha256": "2a7df90e60fd5512b8bca35d3ce90e068f21c52d962855053fd1d9e2e7ca0f16",
+        "source_url": "https://raw.githubusercontent.com/qnighy/yasna.rs/b7e65f9a4c317494cce2d18ea02b3d6eaaea7985/LICENSE-MIT",
+        "upstream_path": "LICENSE-MIT",
+        "upstream_sha256": "2a7df90e60fd5512b8bca35d3ce90e068f21c52d962855053fd1d9e2e7ca0f16"
+      }
+    ],
+    "name": "yasna",
+    "path_in_vcs": "",
+    "repository": "qnighy/yasna.rs",
+    "revision": "b7e65f9a4c317494cce2d18ea02b3d6eaaea7985",
+    "vcs_info_sha256": "87fde6d591c515f607a72a75f6f0455bdfcb773e8402a9bc76be75d3fdf0b8c1",
+    "version": "0.5.2"
+  }
+}

@@ -1,0 +1,5 @@
+error: canonical option `dry_run_ttft_ms` declares `cli_fold` with a YAML surface; the fold constructor consumes CLI-authored values only
+  --> tests/authoring/ui/fail/cli_fold_with_yaml.rs:32:20
+   |
+32 |         cli_fold = dry_run,
+   |                    ^^^^^^^

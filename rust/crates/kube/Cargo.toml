@@ -1,0 +1,109 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+
+[package]
+name = "aiperf-kube"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+description = "The Kubernetes operator and cluster client."
+autotests = false
+autobenches = false
+
+[features]
+default = []
+# Test-only surface for this crate's dependents. Enabled only from
+# dev-dependency tables and never from a shipped composition feature.
+test-util = []
+# Remote-dataset preflight and its resolver dependencies are opt-in.
+remote-datasets = ["aiperf-workloads/remote-datasets"]
+
+[[test]]
+name = "integration"
+path = "tests/integration.rs"
+
+[[test]]
+name = "preflight"
+path = "tests/operator_handlers/preflight.rs"
+
+[dependencies]
+aiperf-core.workspace = true
+aiperf-results.workspace = true
+aiperf-workloads.workspace = true
+anyhow.workspace = true
+base64.workspace = true
+blake2.workspace = true
+bytes.workspace = true
+chrono.workspace = true
+crc32fast.workspace = true
+encoding_rs.workspace = true
+flate2.workspace = true
+futures.workspace = true
+home.workspace = true
+http.workspace = true
+http-body.workspace = true
+http-body-util.workspace = true
+hyper = { workspace = true, features = ["client", "http1"] }
+hyper-util = { workspace = true, features = ["client-legacy", "http1", "tokio"] }
+indexmap.workspace = true
+json-patch.workspace = true
+jsonpath-rust.workspace = true
+k8s-openapi = { workspace = true, features = ["v1_31"] }
+kube = { workspace = true, features = ["client", "config", "http-proxy", "jsonpatch", "runtime", "rustls-tls", "ws"] }
+libc.workspace = true
+percent-encoding.workspace = true
+prometheus = { workspace = true, features = ["process"] }
+rand.workspace = true
+reqwest = { workspace = true, features = ["json", "rustls-tls"] }
+rusqlite.workspace = true
+rustls.workspace = true
+rustls-pemfile.workspace = true
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true, features = ["preserve_order", "raw_value"] }
+serde_yaml.workspace = true
+sha2.workspace = true
+thiserror.workspace = true
+tokio = { workspace = true, features = ["rt", "rt-multi-thread", "macros", "io-util", "net", "signal", "sync", "time", "fs", "process"] }
+tokio-rustls.workspace = true
+tokio-tungstenite = { workspace = true, features = ["connect", "rustls-tls-webpki-roots"] }
+tower = { workspace = true, features = ["util"] }
+tower-service.workspace = true
+tracing.workspace = true
+url.workspace = true
+x509-parser.workspace = true
+zstd.workspace = true
+
+[target.'cfg(unix)'.dependencies]
+libc.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { workspace = true, features = ["Win32_Foundation", "Win32_Globalization", "Win32_System_Console", "Win32_System_Diagnostics_ToolHelp", "Win32_System_JobObjects", "Win32_System_Threading", "Win32_System_SystemInformation"] }
+
+[dev-dependencies]
+aiperf-core = { workspace = true, features = ["test-util"] }
+# The terminated-controller checkpoint recovery test builds the engine's
+# native live-snapshot wire values; test-only, so no normal edge.
+aiperf-engine = { workspace = true, features = ["test-util"] }
+aiperf-test-support = { workspace = true, features = ["tracing"] }
+aiperf-workloads = { workspace = true, features = ["test-util"] }
+base64.workspace = true
+filetime.workspace = true
+http.workspace = true
+http-body-util.workspace = true
+rcgen.workspace = true
+rusqlite.workspace = true
+rustls.workspace = true
+# Preserve the object golden suite's insertion-ordered map behavior explicitly;
+# production operator modules also enable this feature.
+serde_json = { workspace = true, features = ["preserve_order"] }
+serde_yaml.workspace = true
+tempfile.workspace = true
+tokio = { workspace = true, features = ["test-util"] }
+tower.workspace = true
+tracing-subscriber.workspace = true
+
+[lints]
+workspace = true

@@ -1,0 +1,174 @@
+{
+  "schema_version": "ATIF-v1.8",
+  "session_id": "session-1",
+  "trajectory_id": "aiperf-52de7935209f12f5",
+  "agent": {
+    "name": "aiperf",
+    "version": "0.16.0-dev.0",
+    "model_name": "swe-model",
+    "extra": {
+      "aiperf_preset": "aiperf-shell-v1",
+      "aiperf_sampling": {
+        "temperature": 0.7,
+        "max_output_tokens": 128
+      }
+    }
+  },
+  "steps": [
+    {
+      "step_id": 1,
+      "source": "system",
+      "message": "Follow the task."
+    },
+    {
+      "step_id": 2,
+      "source": "user",
+      "message": "Fix it."
+    },
+    {
+      "step_id": 3,
+      "source": "agent",
+      "message": "Working on it.",
+      "llm_call_count": 1,
+      "metrics": {
+        "prompt_tokens": 10,
+        "completion_tokens": 4,
+        "cached_tokens": 1
+      }
+    }
+  ],
+  "notes": "Lossy ATIF v1.8 projection of one aiperf.trajectory/1 eval attempt, written by `aiperf eval export --format atif`. Sensitive: contains raw prompts, model outputs and tool outputs.",
+  "final_metrics": {
+    "total_prompt_tokens": 10,
+    "total_completion_tokens": 4,
+    "total_cached_tokens": 1,
+    "total_steps": 3
+  },
+  "extra": {
+    "aiperf_export": {
+      "projection": "lossy",
+      "format": "aiperf.atif-export/1",
+      "source_schema": "aiperf.trajectory/1",
+      "source_sha256": "52de7935209f12f5a8ea2488c7fab23cbe177f875b86a270abaf5aa5e5612213",
+      "terminal": "missing",
+      "omitted": {
+        "format_error_calls": 0,
+        "context_compactions": 0,
+        "wait_turn_calls": 0,
+        "failed_calls": 0,
+        "no_settlement_record_calls": 0,
+        "child_sessions": 0
+      },
+      "omitted_timing": [
+        {
+          "fact": "model_call_planned_anchor",
+          "native_locations": [
+            "trajectory.jsonl: at_ns on event.model_call_planned; event.model_call_planned.call and path"
+          ],
+          "interpretation": "Injected-clock write-ahead intent, not necessarily transport request start."
+        },
+        {
+          "fact": "model_call_first_token_anchor",
+          "native_locations": [
+            "trajectory.jsonl: at_ns on event.model_call_first_token; event.model_call_first_token.call and path"
+          ],
+          "interpretation": "Marker recorded at settlement whose at_ns is the client-observed first-token arrival on the run's clock timeline, not a TTFT by itself; records-plane metrics remain authoritative. Absence is not zero TTFT."
+        },
+        {
+          "fact": "model_call_completed_anchor",
+          "native_locations": [
+            "trajectory.jsonl: at_ns on event.model_call_completed; event.model_call_completed.call and path"
+          ],
+          "interpretation": "Injected-clock completion anchor; planned-to-completed is not records-plane request latency."
+        },
+        {
+          "fact": "other_trajectory_event_anchors",
+          "native_locations": [
+            "trajectory.jsonl: at_ns on event.started, event.model_call_failed, event.format_error, event.child_started, event.child_stopped and event.stopped; seq and path"
+          ],
+          "interpretation": "Includes failed, rejected and delegated-session anchors, even when their calls or sessions are not projected."
+        },
+        {
+          "fact": "tool_call_anchors_and_parallel_attribution",
+          "native_locations": [
+            "trajectory.jsonl: at_ns on event.tool_call_planned and event.tool_call_completed; their call_id, seq and path",
+            "trajectory.jsonl: event.model_call_completed.tool_calls[].call_id"
+          ],
+          "interpretation": "Per-tool identities correlate plans and completions to model turns; overlapping tool intervals are not sequential wall time."
+        },
+        {
+          "fact": "tool_call_wall_duration",
+          "native_locations": [
+            "trajectory.jsonl: event.tool_call_completed.duration_ns, event.tool_call_completed.call_id and path"
+          ],
+          "interpretation": "Each tool's measured wall duration, including parallel calls; their sum may exceed elapsed session wall time."
+        },
+        {
+          "fact": "tool_timeout_duration",
+          "native_locations": [
+            "trajectory.jsonl: event.tool_call_completed.termination.timed_out.after_ns"
+          ],
+          "interpretation": "Timeout detail is lost when termination is flattened to timed_out; it is distinct from measured duration_ns."
+        },
+        {
+          "fact": "waited_events",
+          "native_locations": [
+            "trajectory.jsonl: at_ns, event.waited.kind, event.waited.ns and path"
+          ],
+          "interpretation": "Harness waits retain their kind and duration; these buckets are subtracted from working time."
+        },
+        {
+          "fact": "session_time_ledger",
+          "native_locations": [
+            "trajectory.jsonl: event.stopped.ledger.wall_time_ns, queue_ns, provision_ns, backoff_ns and sink_ns; path"
+          ],
+          "interpretation": "Working time is saturating wall minus the four wait buckets, not a sum of model or tool durations."
+        },
+        {
+          "fact": "authored_timing_limits",
+          "native_locations": [
+            "trajectory.jsonl: event.started.limits and event.child_started.limits command_timeout_ns, wall_time_ns and working_time_ns"
+          ],
+          "interpretation": "Authored limits constrain execution; they are not measured elapsed times."
+        },
+        {
+          "fact": "request_record_anchors_and_linkage",
+          "native_locations": [
+            "records.jsonl: metadata.request_start_monotonic_ns, first_token_monotonic_ns, request_end_monotonic_ns, credit_issued_monotonic_ns and cancellation_time_monotonic_ns",
+            "trajectory.jsonl: event.model_call_completed.record_uuid; records.jsonl: metadata.x_request_id"
+          ],
+          "interpretation": "Transport-plane anchors differ from trajectory intent/settlement; native record_uuid links the completed call to its request row. Listener rows have their own identities."
+        },
+        {
+          "fact": "request_ttft_itl_and_latency",
+          "native_locations": [
+            "records.jsonl: metrics.time_to_first_token, metrics.inter_token_latency and metrics.request_latency (value and unit)"
+          ],
+          "interpretation": "Use the records-plane metrics with their units and token-accounting semantics; absent TTFT/ITL remains absent, never fabricated from trajectory anchors."
+        },
+        {
+          "fact": "request_chunk_decode_and_second_token_timing",
+          "native_locations": [
+            "records.jsonl: metrics.inter_chunk_latency, time_to_second_token, decode_duration, full_decode_duration and full_response_inter_token_latency (value and unit)"
+          ],
+          "interpretation": "Chunk spacing, second-token timing and decode durations are distinct measurements; full-response variants retain the endpoint's complete output window. Missing measurements remain absent, including ITL below two output tokens."
+        },
+        {
+          "fact": "request_http_timing_breakdown",
+          "native_locations": [
+            "records.jsonl: metrics.http_req_blocked, http_req_dns_lookup, http_req_connecting, http_req_sending, http_req_waiting, http_req_receiving, http_req_duration, http_req_connection_overhead and http_req_total (value and unit)"
+          ],
+          "interpretation": "Transport stage measurements are not interchangeable with TTFT or total request latency. Replayed observations do not invent unobserved DNS, connect or pool stages."
+        },
+        {
+          "fact": "other_time_unit_metric_observations",
+          "native_locations": [
+            "records.jsonl: metrics.time_to_first_output_token, credit_drop_latency, usage_prompt_audio_seconds, total_usage_prompt_audio_seconds, network_adjusted_request_latency, network_adjusted_time_to_first_token, network_adjusted_time_to_first_output_token, network_rtt, stream_setup_latency, stream_prefill_latency, audio_duration, image_latency, video_inference_time, effective_latency, credit_to_start_latency, time_to_last_round_trip, avg_round_trip_time, replay_send_schedule_offset, replay_sched_lag_p50, replay_sched_lag_p90 and replay_sched_lag_p99 (value and unit)"
+          ],
+          "interpretation": "Endpoint, accounting, scheduling and replay-specific time-unit metrics retain their own units and semantics; this locator inventory never asserts that unsupported or unexercised modalities were measured."
+        }
+      ],
+      "exceeds_import_budgets": []
+    }
+  }
+}

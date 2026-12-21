@@ -1,0 +1,2 @@
+ERROR [static-channel-readiness-deadlock] trace=t-barrier-cycle phase=profiling graph: graph cannot make static readiness progress; blocked nodes: "b", "c"; in-edge event barrier: node "c" waits for every in-edge event, including "b" (blocked_nodes=["b","c"])
+FAIL: 1 error(s), 0 warning(s).

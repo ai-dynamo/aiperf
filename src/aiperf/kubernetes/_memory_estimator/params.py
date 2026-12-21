@@ -10,7 +10,7 @@ from types import SimpleNamespace
 from typing import TYPE_CHECKING, Literal, cast
 
 from aiperf.common.enums import ServerMetricsDiscoveryMode
-from aiperf.common.metric_utils import normalize_metrics_endpoint_url
+from aiperf.common.metric_utils import resolve_server_metrics_endpoints
 from aiperf.kubernetes._memory_estimator.constants import (
     _DEFAULT_GPU_METRICS,
     _DEFAULT_HISTOGRAM_BUCKETS,
@@ -291,11 +291,11 @@ def _derive_server_metrics(config: BenchmarkConfig) -> int:
     """Count the normalized endpoint union used by the metrics manager."""
     if not config.server_metrics.enabled:
         return 0
-    endpoints = {
-        normalize_metrics_endpoint_url(url)
-        for url in [*config.endpoint.urls, *(config.server_metrics.urls or [])]
-    }
-    return len(endpoints)
+    return len(
+        resolve_server_metrics_endpoints(
+            config.endpoint.urls, config.server_metrics.urls
+        )
+    )
 
 
 def _derive_http_trace(config: BenchmarkConfig) -> bool:

@@ -1,0 +1,5 @@
+error: canonical option `dry_run` declares cli `construct` on an `optional_value` surface; the any-presence gate has no presence expression for the tri-state fold
+  --> tests/authoring/ui/fail/construct_on_optional_value.rs:16:20
+   |
+16 |             long = "dry-run",
+   |                    ^^^^^^^^^

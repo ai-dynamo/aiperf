@@ -1,0 +1,228 @@
+{
+  "cases": [
+    {
+      "extract": {
+        "audio_count": 0,
+        "image_count": 1,
+        "messages": null,
+        "pretokenised_token_count": 0,
+        "texts": [],
+        "tool_texts": [],
+        "video_count": 0
+      },
+      "name": "single_image",
+      "parsed": {
+        "data": [
+          {
+            "embedding": [
+              0.1,
+              0.2
+            ],
+            "index": 0
+          }
+        ],
+        "kind": "image_retrieval",
+        "perf_ns": 1000000000
+      },
+      "payload": {
+        "input": [
+          {
+            "type": "image_url",
+            "url": "img-a"
+          }
+        ]
+      },
+      "response": "{\"data\":[{\"index\":0,\"embedding\":[0.1,0.2]}]}",
+      "turns": [
+        {
+          "images": [
+            [
+              "img-a"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "extract": {
+        "audio_count": 0,
+        "image_count": 3,
+        "messages": null,
+        "pretokenised_token_count": 0,
+        "texts": [],
+        "tool_texts": [],
+        "video_count": 0
+      },
+      "name": "multi_image",
+      "parsed": {
+        "kind": "none"
+      },
+      "payload": {
+        "input": [
+          {
+            "type": "image_url",
+            "url": "img-a1"
+          },
+          {
+            "type": "image_url",
+            "url": "img-a2"
+          },
+          {
+            "type": "image_url",
+            "url": "img-b"
+          }
+        ]
+      },
+      "response": "{\"data\":[]}",
+      "turns": [
+        {
+          "images": [
+            [
+              "img-a1",
+              "img-a2"
+            ],
+            [
+              "img-b"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "endpoint_extra": {
+        "a": 1,
+        "shared": "endpoint"
+      },
+      "extract": {
+        "audio_count": 0,
+        "image_count": 1,
+        "messages": null,
+        "pretokenised_token_count": 0,
+        "texts": [],
+        "tool_texts": [],
+        "video_count": 0
+      },
+      "name": "extra_merge_order",
+      "payload": {
+        "a": 1,
+        "b": 2,
+        "input": [
+          {
+            "type": "image_url",
+            "url": "img-a"
+          }
+        ],
+        "shared": "turn"
+      },
+      "turns": [
+        {
+          "extra_body": {
+            "b": 2,
+            "shared": "turn"
+          },
+          "images": [
+            [
+              "img-a"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "format_error": "ValueError: Image Retrieval endpoint only supports one turn.",
+      "name": "missing_data",
+      "parsed": {
+        "kind": "none"
+      },
+      "response": "{\"other\":1}",
+      "turns": []
+    },
+    {
+      "format_error": "ValueError: Image Retrieval endpoint only supports one turn.",
+      "name": "empty_data",
+      "parsed": {
+        "kind": "none"
+      },
+      "response": "{\"data\":[]}",
+      "turns": []
+    },
+    {
+      "format_error": "ValueError: Image Retrieval request requires at least one image.",
+      "name": "no_images",
+      "turns": [
+        {
+          "images": []
+        }
+      ]
+    },
+    {
+      "format_error": "ValueError: No valid image content found. All images have empty contents or empty content values.",
+      "name": "all_empty_contents",
+      "turns": [
+        {
+          "images": [
+            [
+              ""
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "format_error": "ValueError: Image Retrieval endpoint only supports one turn.",
+      "name": "multi_turn",
+      "turns": [
+        {
+          "images": [
+            [
+              "img-a"
+            ]
+          ]
+        },
+        {
+          "images": [
+            [
+              "img-b"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "extract": {
+        "audio_count": 0,
+        "image_count": 1,
+        "messages": null,
+        "pretokenised_token_count": 0,
+        "texts": [],
+        "tool_texts": [],
+        "video_count": 0
+      },
+      "name": "max_tokens",
+      "payload": {
+        "input": [
+          {
+            "type": "image_url",
+            "url": "img-a"
+          }
+        ]
+      },
+      "turns": [
+        {
+          "images": [
+            [
+              "img-a"
+            ]
+          ],
+          "max_tokens": 5
+        }
+      ],
+      "warnings": [
+        "Max_tokens is provided but is not supported for Image Retrieval."
+      ]
+    }
+  ],
+  "endpoint": "image_retrieval",
+  "oracle_revision": "62510dc2b2d86a2d7a07be1a4eacdefb03369f89",
+  "perf_ns_sentinel": 1000000000
+}

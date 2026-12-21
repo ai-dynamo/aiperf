@@ -1,0 +1,66 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+#
+# The gRPC transport-invariance fixture (`grpc_local_conversation.yaml`) with
+# `endpoint.type: kserve_v1_predict` — the HTTP/JSON `instances`/`predictions`
+# dialect, which owns no byte-native gRPC operation. A gRPC shadow replay that
+# selects it must be refused before the run starts, not start and fail every
+# dispatch late in protobuf decoding.
+#
+# Rendered tokens: $ARTIFACT_DIR, $SOURCE_ROOT, $CHECKPOINT_ROOT, $ENDPOINT_URL.
+schemaVersion: "2.0"
+benchmark:
+  model: openai/gpt-oss-120b
+  tokenizer: {name: cl100k_base}
+  transport:
+    type: grpc
+  endpoint:
+    type: kserve_v1_predict
+    url: $ENDPOINT_URL
+    streaming: false
+    waitForModelTimeout: 0.0
+  dataset_streams:
+    items:
+      - id: replay
+        source:
+          id: local
+          config:
+            root: $SOURCE_ROOT
+            mode:
+              kind: finite
+            suffix: .parquet
+            max_partition_bytes: 16777216
+            max_scan_entries: 256
+        format:
+          id: baseten_trace
+        session_program:
+          id: conversation
+        limits:
+          acquired_partitions: 4
+          decoded_fragments: 64
+          decoded_bytes: 1048576
+          state_memory: 1048576
+          state_disk: 0
+  shadow_replay:
+    stream: replay
+    actions:
+      request:
+        id: scheduled_request
+    time:
+      mode: relative
+    ordering:
+      watermark: source_order
+      late: drop
+    overload:
+      mode: backpressure
+  phases:
+    type: concurrency
+    requests: 8
+    concurrency: 2
+  # Disabled so the refusal under test is the gRPC capability gate, not the
+  # gRPC transport's separate refusal of enabled telemetry sidecar policies
+  # (gpu_telemetry/server_metrics default to enabled).
+  gpuTelemetry: {enabled: false}
+  serverMetrics: {enabled: false}
+  artifacts:
+    dir: $ARTIFACT_DIR

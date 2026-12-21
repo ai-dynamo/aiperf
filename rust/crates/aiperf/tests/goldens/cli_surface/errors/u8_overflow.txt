@@ -1,0 +1,7 @@
+$ aiperf kube attach --trial 300
+exit: Some(2)
+--- stdout
+--- stderr
+aiperf: error: invalid value '300' for '--trial <TRIAL>': 300 is not in 0..=255
+
+For more information, try '--help'.

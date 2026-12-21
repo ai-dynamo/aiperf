@@ -1,0 +1,5 @@
+error: canonical option `trace` declares `label` on a `switch` CLI surface, which authors no value payload to label
+  --> tests/authoring/ui/fail/label_on_switch.rs:18:21
+   |
+18 |             label = true,
+   |                     ^^^^

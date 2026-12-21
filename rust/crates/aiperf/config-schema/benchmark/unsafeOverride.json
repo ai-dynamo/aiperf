@@ -1,0 +1,1 @@
+{"default":false,"description":"Convert scenario lock errors to warnings; stamps submission_valid=false in the resolved scenario outcome. No-op without ``scenario``. Plain data; consumed by the ScenarioResolver.","title":"Unsafeoverride","type":"boolean"}

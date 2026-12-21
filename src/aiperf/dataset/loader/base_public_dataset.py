@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, ClassVar
 
@@ -127,7 +128,7 @@ class BasePublicDatasetLoader(BaseLoader):
         Raises:
             DatasetLoaderError: If the download fails or returns no body.
         """
-        if not self.cache_filepath.exists():
+        if not await asyncio.to_thread(self.cache_filepath.exists):
             self.info(f"No local dataset cache found, downloading from {self.url}")
             try:
                 record: RequestRecord = await self.http_client.get_request(
@@ -138,10 +139,10 @@ class BasePublicDatasetLoader(BaseLoader):
 
             self._raise_for_failed_download(record)
             dataset = record.responses[0].text
-            self._save_to_local(dataset)
+            await asyncio.to_thread(self._save_to_local, dataset)
             return dataset
 
-        return self._load_from_local()
+        return await asyncio.to_thread(self._load_from_local)
 
     def _raise_for_failed_download(self, record: RequestRecord) -> None:
         """Raise a ``DatasetLoaderError`` that keeps the transport's failure cause.

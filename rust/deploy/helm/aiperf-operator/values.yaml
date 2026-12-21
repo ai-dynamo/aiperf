@@ -1,0 +1,648 @@
+# SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+
+# image is the operator container image configuration
+image:
+  # image.repository is the container registry and image name
+  repository: nvcr.io/nvidia/aiperf
+  # image.tag is the image tag (defaults to Chart.AppVersion)
+  tag: ""
+  # image.pullPolicy is the Kubernetes image pull policy
+  pullPolicy: IfNotPresent
+
+# imagePullSecrets is a list of pull secrets for private registries
+imagePullSecrets: []
+# - name: my-registry-secret
+
+# nameOverride overrides the chart name used in resource names
+nameOverride: ""
+# fullnameOverride overrides the full release name used in resource names
+fullnameOverride: ""
+
+# renderOnly must be true for GitOps/render-only reconcilers (e.g. Argo CD).
+# Helm cannot detect such a controller. With enabled features this requires
+# cert-manager TLS and an external evalObservation.sessionSecret, preventing
+# lookup misses from generating new trust/session keys on every sync.
+renderOnly: false
+
+# operator contains deployment settings for the operator container
+operator:
+  # operator.replicas must remain 1. The operator has one authoritative
+  # reconciliation/index writer and does not implement leader election.
+  replicas: 1
+
+  # operator.id claims namespaces for this operator. Empty (the default) is the
+  # cluster-wide operator: it reconciles every namespace no scoped operator has
+  # claimed. Set a unique id to run a scoped operator alongside the global one --
+  # it claims the namespaces in operator.watchNamespaces and the global operator
+  # steps aside, with nothing to set per job.
+  id: ""
+
+  # operator.resources is the CPU and memory requests and limits
+  # No limits set (burstable) so the operator can use as much memory/CPU
+  # as the node provides — needed for high-concurrency runs with many jobs.
+  resources:
+    requests:
+      cpu: 250m
+      memory: 256Mi
+
+  # operator.podAnnotations is a map of additional pod annotations
+  podAnnotations: {}
+
+  # operator.nodeSelector is a map of node selector labels
+  nodeSelector: {}
+
+  # operator.tolerations is a list of pod tolerations.
+  #
+  # The operator is a control-plane component and intentionally does NOT
+  # tolerate ``nvidia.com/gpu:NoSchedule`` — landing a control-plane pod
+  # on a tainted GPU node wastes expensive GPU capacity that should be
+  # reserved for benchmark workers (whose pod-template tolerates it
+  # themselves).
+  tolerations:
+    - key: dedicated
+      operator: Equal
+      value: user-workload
+      effect: NoSchedule
+    - key: dedicated
+      operator: Equal
+      value: user-workload
+      effect: NoExecute
+    - key: kubernetes.io/arch
+      operator: Exists
+      effect: NoSchedule
+
+  # operator.affinity is the pod affinity configuration
+  affinity: {}
+
+  # operator.topologySpreadConstraints controls placement across failure domains.
+  # With the required single replica, it can constrain the eligible topology. Example:
+  #   - maxSkew: 1
+  #     topologyKey: topology.kubernetes.io/zone
+  #     whenUnsatisfiable: ScheduleAnyway
+  #     labelSelector:
+  #       matchLabels:
+  #         app.kubernetes.io/name: aiperf-operator
+  #         app.kubernetes.io/component: operator
+  topologySpreadConstraints: []
+
+  # operator.priorityClassName pins the operator to a specific PriorityClass
+  # (e.g. "system-cluster-critical"). Empty = cluster default.
+  priorityClassName: ""
+
+  # operator.env is a closed set of nonempty string-valued tunables. Numeric
+  # settings preserve native whitespace/underscore/zero-only integer fractions;
+  # floats also accept scientific notation. Native ranges and numeric overflow
+  # are checked at render time. Use extraEnv for other tunables.
+  env:
+    # monitorInterval is the interval between status checks (seconds)
+    monitorInterval: "10.0"
+    # monitorInitialDelay is the initial delay before first status check (seconds)
+    monitorInitialDelay: "5.0"
+    # jobTimeoutSeconds is the job timeout in seconds (0 = no timeout)
+    jobTimeoutSeconds: "0"
+    # podRestartThreshold is the pod restart count before emitting warning events
+    podRestartThreshold: "3"
+    # resultsTtlDays is the results TTL in days
+    resultsTtlDays: "30"
+    # resultsMaxRetries is the max retries for fetching results from controller
+    resultsMaxRetries: "5"
+    # resultsRetryDelay is the delay between result fetch retries (seconds)
+    resultsRetryDelay: "2.0"
+    # endpointCheckTimeout is the native HTTP/DNS attempt timeout (seconds)
+    endpointCheckTimeout: "10.0"
+    # Total DNS trials (1..10) and delay between failures (0.5..60 seconds)
+    endpointCheckDnsRetries: "3"
+    endpointCheckDnsRetryDelay: "5.0"
+    # resultsCompressOnDisk stores downloaded result files as zstd on the PVC
+    resultsCompressOnDisk: "true"
+    # apiServicePort is the native controller's API port. One value drives the
+    # controller Pod's prometheus.io/port annotation, the port the controller
+    # role binds, and the port the operator and results-server dial; overriding
+    # it keeps all four in step.
+    apiServicePort: "9090"
+
+  # operator.metrics configures the Prometheus /metrics endpoint exposed by
+  # the native `--kube-operator` role (separate from the `--kube-results-server`
+  # sidecar). Set port to 0 to disable. Enabled Pod listeners must use distinct
+  # ports (1..65535), including fixed health 8080, results, dashboard and admission.
+  # apiServicePort belongs to separate controller Pods, so it may match metrics.
+  metrics:
+    port: 9090
+
+  # operator.watchNamespaces limits which namespaces the operator watches
+  # for AIPerfJob CRs. Empty list (default) watches all namespaces (the
+  # `--all-namespaces` flag). Non-empty list passes `--namespace=<ns>` for
+  # each entry. Note: the ClusterRole still grants cluster-wide read
+  # permissions; for a true scope-limited install, also set `rbac.create=false`
+  # and provide namespace-scoped RBAC out of band. Entries also receive the
+  # operator's namespaced `secrets: get, create, patch` Role, so every entry must
+  # be a literal namespace name: a glob, exclusion or comma list (the operator
+  # itself accepts those) fails the chart render, because the chart cannot
+  # enumerate the namespaces a pattern selects. The empty default
+  # is the cluster-wide mode: the chart cannot enumerate the namespaces the
+  # operator will reconcile, so the operator ServiceAccount gets
+  # `secrets: create, patch` cluster-wide from the ClusterRole instead (see
+  # operator-secret-rbac.yaml). A non-empty list renders no cluster-wide Secret
+  # grant at all.
+  watchNamespaces: []
+
+  # operator.tmpSizeLimit bounds the /tmp emptyDir. Empty (default) = unbounded.
+  # Set to e.g. "256Mi" to cap node-ephemeral storage use; exceeding the limit
+  # triggers pod eviction (Kubernetes 1.25+).
+  tmpSizeLimit: ""
+
+  # operator.extraEnv is a list of extra environment variables for the operator
+  # container, in Kubernetes `EnvVar` format. It exists because the chart
+  # enumerates only a curated subset of the operator's environment: the
+  # remaining tunables documented in docs/environment-variables-rust.md
+  # (AIPERF_CLUSTER_NAME, AIPERF_PREFLIGHT_STRICT_RESOURCES,
+  # AIPERF_RESULTS_RETAIN_DAYS, the AIPERF_OPERATOR_RECONCILE_* and
+  # AIPERF_K8S_WATCHDOG_* families, ...) have no dedicated chart value, and
+  # without this list the only way to set them was a post-install
+  # `kubectl set env`, which the next `helm upgrade` reverts.
+  # Entries require a unique name and exactly one of string value or valueFrom
+  # (one nonempty Kubernetes selector). Chart-managed names cannot be overridden;
+  # use their dedicated values instead. Entries render after managed variables.
+  # Example:
+  #   extraEnv:
+  #     - name: AIPERF_CLUSTER_NAME
+  #       value: dgx-prod
+  extraEnv: []
+
+# podTemplate configures PodSpec fields on JobSet pods spawned by the operator.
+podTemplate:
+  # podTemplate.shareProcessNamespace enables a shared PID namespace across
+  # every container in each JobSet pod. When true, pods render with
+  # `spec.shareProcessNamespace: true`, which lets any container issue
+  # `kill -9 <pid>` against sibling containers via `kubectl exec`. Used by
+  # the chaos-testing suite to inject controller/worker/sidecar faults.
+  # Keep false in production — it weakens process isolation.
+  shareProcessNamespace: false
+
+# chaos is a catch-all for test-only operator overrides. Not for production use —
+# each knob intentionally breaks production invariants to enable fault injection.
+chaos:
+  # chaos.controllerHttpUrlOverride rewrites the operator's controller HTTP
+  # base URL to a single fixed value (e.g. a toxiproxy Service URL). When
+  # set, the progress-client ignores per-CR JobSet pod DNS and sends every
+  # controller request here. Used by chaos tests to blackhole
+  # operator -> controller traffic through a fault-injecting proxy.
+  # NOT FOR PRODUCTION USE: collapses multi-job isolation (every CR's
+  # traffic funnels through the same URL). Leave empty ("") in production.
+  controllerHttpUrlOverride: ""
+
+  # chaos.apiserverServiceHostOverride / apiserverServicePortOverride rewrite
+  # the in-cluster Kubernetes service env vars consumed by the in-cluster
+  # config loader. Used by chaos tests to route operator ->
+  # apiserver traffic through toxiproxy.
+  # NOT FOR PRODUCTION USE: if these are wrong, the operator loses access to
+  # the Kubernetes API entirely.
+  apiserverServiceHostOverride: ""
+  apiserverServicePortOverride: ""
+
+  # chaos.apiserverTlsServerNameOverride preserves TLS verification when the
+  # operator dials a proxy host for the apiserver. Chaos tests set this to
+  # kubernetes.default.svc so the raw TCP proxy can pass through the real
+  # apiserver certificate without disabling TLS verification.
+  # NOT FOR PRODUCTION USE: leave empty unless apiserverServiceHostOverride is
+  # intentionally steering traffic through an L4 proxy.
+  apiserverTlsServerNameOverride: ""
+
+# resultsServer is the sidecar container that hosts the operator's entire
+# HTTP API. It runs the native `aiperf --kube-results-server` role
+# (crates/aiperf/src/kube/roles.rs), which serves every /api/v1/* router
+# (jobs, sweeps, results, config, admin, analytics, dashboard_proxy) plus the
+# embedded results-browser SPA at `/`. The operator container runs the native
+# `aiperf --kube-operator` role, serving /healthz and /readyz on 8080 and /metrics on the
+# dedicated operator.metrics.port (default 9090; 0 disables metrics). The
+# `AIPERF_OPERATOR_BASE_URL` env var on the operator container is
+# auto-templated to `http://<fullname>.<namespace>:<resultsServer.port>` so
+# in-pod consumers (e.g. the sweep-controller's empty-summary fallback) and
+# stamped CR status fields (`AIPerfSweep.status.apiUrl`,
+# `runsTruncated.fetchURL`) all resolve to this container.
+resultsServer:
+  # resultsServer.port is the HTTP port the native results-server role binds
+  # and serves all /api/v1/* routers on; propagates into
+  # AIPERF_OPERATOR_BASE_URL.
+  port: 8081
+
+  # resultsServer.resources is the CPU and memory requests and limits
+  resources:
+    requests:
+      cpu: 100m
+      memory: 512Mi
+    limits:
+      cpu: 500m
+      memory: 1Gi
+
+  # resultsServer.extraEnv is a list of extra environment variables for the
+  # results-server container, in Kubernetes `EnvVar` format. Same purpose as
+  # `operator.extraEnv`, for the results-server's own tunables documented in
+  # docs/environment-variables-rust.md (AIPERF_RESULTS_RETAIN_DAYS,
+  # AIPERF_RESULTS_RETAIN_RUNS, AIPERF_RESULTS_DOWNLOAD_MAX_CONCURRENCY,
+  # AIPERF_DASHBOARD_PROXY_MAX_BODY_BYTES, ...). Entries render after the
+  # chart-managed variables.
+  extraEnv: []
+
+# dashboard is the optional live-dashboard sidecar for the operator Pod.
+# When enabled, a third container is added that runs the native
+# `aiperf --kube-dashboard` role: a static-asset server for the embedded
+# Preact dashboard bundle (crates/cli/ui/assets/dashboard/) that answers
+# /dashboard/* and a no-op POST /admin/refresh. It does no server-side
+# plotting or aggregation — the page's data plane is the results-server's
+# live reads — so its footprint is a few MiB. It is still a separate
+# container so a dashboard fault cannot take the API surface down.
+# results-server reverse-proxies /dashboard/* to localhost:<dashboard.port>.
+dashboard:
+  # dashboard.enabled toggles the sidecar. Off by default.
+  enabled: false
+
+  # dashboard.port is the Pod-local HTTP port the dashboard listens on.
+  # Not exposed via the Service — the request path is:
+  #   client -> Ingress/PF -> results-server :8081 -> localhost:<port>
+  port: 8082
+
+  # dashboard.resources caps the dashboard container's CPU / memory.
+  # Default: 1Gi requested, no limit. That request is deliberately
+  # conservative and predates the native static-asset role (which needs a
+  # few MiB); lower it if you are scheduling on a cluster where 1 GiB of
+  # reserved memory per dashboard is worth reclaiming. Set
+  # resources.limits.memory to enforce a ceiling on shared clusters; the
+  # dashboard will be OOMKilled on its own without affecting the operator
+  # or results-server.
+  resources:
+    requests:
+      cpu: 100m
+      memory: 1Gi
+    limits: {}
+
+# evalObservation is the feature gate for the results server's detached
+# eval-observation surface (live evidence reads and subscriptions plus the
+# browser session login exchange). Off by default: the routes do not exist
+# until an administrator enables the surface AND a session signing key is
+# mounted. Authorization is per request against live RBAC (get on the run's
+# AIPerfEval CR).
+evalObservation:
+  # evalObservation.enabled gates every observation route on the
+  # results-server container, including session minting. Off by default.
+  enabled: false
+
+  # evalObservation.sessionSecret names a pre-provisioned Secret holding the
+  # browser-session HMAC signing key at data key `session-key` (32+ bytes of
+  # key material). Empty (default): the chart creates
+  # `<fullname>-eval-observe-session` with generated key material, preserving
+  # an existing Secret across upgrades so live sessions survive them.
+  # Rotating the key invalidates all live sessions (bounded by the 8h
+  # session TTL); users simply log in again.
+  sessionSecret: ""
+
+# rbac controls RBAC resource creation.
+# A ClusterRole is required because the operator:
+# - Watches AIPerfJob CRDs across all namespaces (or a configured subset)
+# - Updates benchmark/sweep status and manages registered eval-slot resources
+# - Creates JobSets, ConfigMaps, Roles, and RoleBindings in benchmark namespaces
+# To restrict scope, deploy with --namespace flag to limit the watch to a single namespace.
+rbac:
+  # rbac.create specifies whether to create the operator's cluster-scoped
+  # ClusterRole and ClusterRoleBinding. Set false to bring your own.
+  create: true
+  # It also gates the per-namespace benchmark Role/RoleBinding and the
+  # serverMetricsDiscoveryNamespaces bindings, deliberately: rbac.create=false
+  # means "this chart emits no RBAC", and admins running that way provision the
+  # equivalent objects out-of-band. See docs/kubernetes/rbac-security.md.
+
+# storage is the results storage configuration
+storage:
+  # storage.enabled backs the results volume with a PersistentVolumeClaim.
+  # Default is true so benchmark results survive operator pod restarts
+  # (rollout, OOM, eviction). Set false to opt out — useful only for
+  # ephemeral test clusters where an emptyDir is fine and no default
+  # StorageClass is available. When false, the chart falls back to
+  # ``emptyDir`` (size-bounded by ``storage.emptyDirSizeLimit`` if set).
+  enabled: true
+
+  # storage.retainOnDelete opts the PVC out of Helm deletion. Default false
+  # preserves existing uninstall behavior: uninstall/removing storage can DELETE
+  # results (depending on PV reclaim policy). Enable in a successful upgrade
+  # BEFORE uninstall or disabling storage, and back up results independently.
+  retainOnDelete: false
+
+  # storage.size is a positive Kubernetes quantity, required when enabled=true.
+  size: 1Ti
+
+  # storage.storageClassName is the storage class (empty = cluster default)
+  storageClassName: ""
+
+  # storage.mountPath is an absolute, non-root results path without dot
+  # components/trailing slash. It must not collide with /tmp or enabled key mounts.
+  mountPath: "/data"
+
+  # storage.accessMode must permit writes; ReadOnlyMany is rejected because
+  # downloads and the SQLite WAL/index need writable storage.
+  # ReadWriteOnce is sufficient for
+  # the required single operator replica; ReadWriteMany remains available for
+  # storage providers or operational workflows that require it.
+  accessMode: "ReadWriteOnce"
+
+  # storage.emptyDirSizeLimit bounds the fallback emptyDir when storage.enabled=false.
+  # Empty (default) = unbounded (matches original chart behavior). Set to e.g.
+  # "10Gi" on shared dev clusters; exceeding the limit evicts the pod (k8s 1.25+).
+  emptyDirSizeLimit: ""
+
+# serviceAccount controls service account creation
+serviceAccount:
+  # serviceAccount.create specifies whether to create a service account
+  create: true
+
+  # serviceAccount.name is the service account name (auto-generated when
+  # create=true and this is empty). REQUIRED when create=false: the chart binds
+  # no RBAC of its own then, and falling back to the namespace `default`
+  # ServiceAccount would leave the operator with no permissions. The render
+  # fails rather than installing an operator that 403s on every reconcile.
+  name: ""
+
+  # serviceAccount.annotations is a map of service account annotations
+  annotations: {}
+
+# benchmarkRbacNamespaces lists additional namespaces to provision benchmark
+# RBAC (Role + RoleBinding bound to the `default` ServiceAccount) in, beyond
+# the release namespace, which is always included. Use when benchmark jobs run
+# in namespaces other than the one the chart is installed into (e.g. per-team).
+# The chart does NOT create these namespaces -- they must already exist.
+# Entries are de-duplicated against the release namespace.
+# These namespaces (plus operator.watchNamespaces) also get a Role granting the
+# operator ServiceAccount (only) `secrets: get, create, patch`, so it can mint opaque
+# per-run credentials. Never granted to the benchmark or sweep-controller
+# ServiceAccounts. The cluster-wide default mode (empty operator.watchNamespaces)
+# grants the operator ServiceAccount `secrets: create, patch` through the
+# ClusterRole instead, because the chart cannot enumerate the namespaces the
+# operator will reconcile. Requires rbac.create=true.
+benchmarkRbacNamespaces: []
+
+# serverMetricsDiscoveryNamespaces lists EXISTING inference namespaces (e.g. a
+# Dynamo deployment namespace) where benchmark pods get a read-only pods
+# Role/RoleBinding so cross-namespace server-metrics endpoint discovery
+# (server_metrics.discovery.namespace) is authorized. Unlike
+# benchmarkRbacNamespaces, entries receive only `pods: get/list/watch`. Each
+# entry is either a plain namespace string, which binds the `default`
+# ServiceAccount of the benchmark namespace(s), or
+# an object binding custom ServiceAccounts (podTemplate.serviceAccountName)
+# instead:
+#   serverMetricsDiscoveryNamespaces:
+#     - dynamo-server
+#     - namespace: dynamo-staging
+#       serviceAccounts: [aiperf-bench]
+# Same-namespace discovery (the default) needs no entry here — the benchmark
+# Role already grants it.
+serverMetricsDiscoveryNamespaces: []
+
+# kueue configures Kueue gang-scheduling integration
+kueue:
+  # kueue.defaultQueueName is the default Kueue LocalQueue name.
+  # Leave empty to auto-fill from kueue.localQueueName when createQueues=true.
+  # It sets AIPERF_K8S_JOBSET_KUEUE_DEFAULT_QUEUE_NAME on the operator
+  # container, which is what makes the operator label and suspend the JobSet,
+  # so all AIPerf jobs are admitted through Kueue even without an explicit
+  # --queue-name flag. Annotating a namespace with
+  # kueue.x-k8s.io/default-queue-name instead is read only by Kueue's own
+  # webhook and leaves the operator unable to report the Queued phase.
+  defaultQueueName: ""
+
+  # kueue.createQueues toggles chart-managed provisioning of the Kueue
+  # ResourceFlavor, ClusterQueue, and LocalQueue. Users who install Kueue
+  # separately can flip this on to let the chart seed the queue pair instead
+  # of applying it out-of-band (matches the dev/kube.py `install-kueue`
+  # manifest). Off by default so charts render cleanly on clusters without
+  # Kueue CRDs. Enabling requires kueue.x-k8s.io/v1beta1; rendering fails if
+  # absent rather than installing an operator pointed at nonexistent queues.
+  # For offline rendering pass --api-versions kueue.x-k8s.io/v1beta1.
+  # Queue/flavor names and CPU/memory quantities are required when enabled.
+  #
+  # WARNING: the LocalQueue this renders lands in the chart's release
+  # namespace, NOT in the namespaces your benchmarks run in. Kueue only admits
+  # a workload whose queue-name label resolves to a LocalQueue in the
+  # workload's OWN namespace, so a benchmark elsewhere sits in Queued forever
+  # with no error. Create one LocalQueue per benchmark namespace pointing at
+  # kueue.clusterQueueName. See docs/kubernetes/kueue.md.
+  createQueues: false
+  # kueue.flavorName is the ResourceFlavor name when createQueues=true.
+  flavorName: "default-flavor"
+  # kueue.clusterQueueName is the ClusterQueue name when createQueues=true.
+  clusterQueueName: "aiperf-cluster-queue"
+  # kueue.localQueueName is the LocalQueue name created in the chart's release
+  # namespace when createQueues=true; also used as defaultQueueName when that
+  # value is left empty. Every benchmark namespace needs its own LocalQueue
+  # with this name.
+  localQueueName: "aiperf-local-queue"
+  # kueue.resources sets the ClusterQueue nominalQuota per covered resource.
+  # Defaults are generous so benchmark jobs admit without tuning on dev
+  # clusters; production users should size these to their fleet.
+  resources:
+    cpu: "1000"
+    memory: "4Ti"
+    # gpu (nvidia.com/gpu) is optional — set to e.g. "64" to include it in
+    # the covered resources list. Empty / unset skips GPU quota entirely.
+    gpu: ""
+
+# ingress exposes the results-server HTTP API outside the cluster via an Ingress.
+# Disabled by default: results are reachable via ClusterIP + port-forward.
+ingress:
+  # ingress.enabled toggles Ingress resource creation
+  enabled: false
+  # ingress.className is the IngressClass name (e.g. "nginx"); empty uses the cluster default
+  className: ""
+  # ingress.annotations is a map of annotations applied to the Ingress
+  annotations: {}
+  # ingress.hosts is the list of host rules; each entry has a host and a paths list.
+  # Enabled ingress requires nonempty hosts/paths and absolute paths. pathType is
+  # Exact, Prefix (default) or ImplementationSpecific. Paths default to
+  # resultsServer.port (8081); portNumber must name an enabled Service port,
+  # not the dashboard sidecar (which has no Service port).
+  hosts:
+    - host: aiperf.example.com
+      paths:
+        - path: /
+          pathType: Prefix
+  # ingress.tls is the optional TLS configuration (list of {hosts, secretName})
+  tls: []
+
+# networkPolicy restricts pod traffic to/from the operator.
+# Disabled by default: no restrictions applied.
+networkPolicy:
+  # networkPolicy.enabled toggles NetworkPolicy resource creation
+  enabled: false
+  # networkPolicy.allowedNamespaces is a list of namespace names allowed to reach the operator
+  # (in addition to the benchmark namespace) and reachable by the operator's egress
+  allowedNamespaces: []
+  # networkPolicy.allowedIngressCIDRs is a CIDR allow-list for external scrapers
+  # (e.g. Prometheus, ingress controllers) reaching health (8080) and results ports
+  allowedIngressCIDRs: []
+  # This policy selects ONLY the operator Pod, not controller/worker/eval Pods.
+  # Literal watch namespaces and eval control/workload/submission namespaces
+  # join the release/benchmark/allowed namespace ingress and egress grants.
+  # These namespace grants permit all Pods there, not only AIPerf identities.
+  # DNS defaults to kube-system; add custom/node-local resolvers explicitly.
+  dnsNamespaces: [kube-system]
+  dnsCIDRs: []
+  # Empty preserves any-destination TCP 443/6443 egress (not strict isolation).
+  # Set actual API-server CIDRs to narrow it; verify your CNI's DNAT semantics.
+  apiServerCIDRs: []
+  # Explicit TCP probe/endpoint destinations outside the peer namespaces.
+  # Each rule requires nonempty namespaces and/or cidrs, plus ports (1..65535).
+  # Example: [{namespaces: [inference], ports: [8000]}]
+  endpointEgress: []
+
+# admissionWebhook configures an opt-in ValidatingAdmissionWebhook, served
+# in-process by the same operator container, that denies a malformed
+# AIPerfJob/AIPerfSweep at `kubectl apply` time using a pure-validation
+# native role (--kube-validate-job/--kube-validate-sweep).
+#
+# Off by default: the create handler remains the sole authoritative gate
+# either way, so leaving this off only means rejection surfaces slightly
+# later, at reconcile instead of at kubectl apply.
+admissionWebhook:
+  # admissionWebhook.enabled toggles the ValidatingWebhookConfiguration, its
+  # TLS Secret/Certificate, the webhook Service port, and the operator's
+  # in-process webhook listener. Default off.
+  enabled: false
+
+  # admissionWebhook.port is the pod-local HTTPS port the operator container's
+  # webhook server binds, inside the same container that already serves
+  # /healthz (8080) and /metrics (operator.metrics.port) -- not a new
+  # container or sidecar.
+  port: 8443
+
+# admissionWebhook.failurePolicy is rendered verbatim into the
+  # ValidatingWebhookConfiguration AND passed to the operator as
+  # AIPERF_ADMISSION_WEBHOOK_FAILURE_POLICY, so the webhook-side
+  # infrastructure-failure verdict matches the apiserver's own behavior.
+  # Ignore (the default) means an unreachable/erroring webhook admits the
+  # object as if the webhook were absent -- an outage of this opt-in
+  # convenience feature must never block unrelated AIPerfJob/AIPerfSweep
+  # submissions cluster-wide. Fail means a validator timeout, crash, or
+  # out-of-contract answer is denied with a fixed message, so the apiserver
+  # actually rejects rather than silently passing the object through. The
+  # create handler (crates/kube/src/operator/handlers/create.rs) is
+  # unconditionally still invoked on every admitted resource regardless of
+  # this outcome.
+  failurePolicy: Ignore
+
+  # admissionWebhook.timeoutSeconds bounds the apiserver's wait for this
+  # webhook (Kubernetes hard-caps it at 30s). Kept well under the 60s budget
+  # native_materializer.py gives --kube-materialize-job, since pure
+  # validation skips the endpoint probe and memory estimate.
+  timeoutSeconds: 10
+
+  # admissionWebhook.certManager configures the chart's TLS strategy.
+  certManager:
+    # admissionWebhook.certManager.enabled selects cert-manager-issued TLS
+    # (recommended for production: cert-manager owns rotation) instead of the
+    # chart's default self-signed CA + leaf cert (via genCA/genSignedCert in
+    # aiperf-operator.admissionWebhookCert, _helpers.tpl). The self-signed
+    # default reuses an already-live cert across ordinary `helm upgrade`s
+    # (via `lookup`) rather than rotating it every render; it only mints a
+    # fresh cert on first install or an explicit forced regeneration.
+    enabled: false
+
+    # admissionWebhook.certManager.issuerRef selects the cert-manager
+    # Issuer/ClusterIssuer that signs the webhook certificate. The chart does
+    # not create a default Issuer -- cert-manager installs and trust roots
+    # are cluster-specific. Nonempty name, kind AND group are all required
+    # when certManager.enabled=true, including for external issuer kinds.
+    issuerRef: {}
+    # issuerRef:
+    #   name: my-cluster-issuer
+    #   kind: ClusterIssuer
+    #   group: cert-manager.io
+
+# serviceMonitor creates a Prometheus Operator ServiceMonitor that scrapes the
+# operator's /metrics endpoint on the dedicated metrics port (operator.metrics.port,
+# default 9090). The Prometheus client binds its own HTTP server there — distinct
+# from the native probe server on 8080 (/healthz liveness and /readyz readiness). Requires the
+# monitoring.coreos.com/v1 CRDs from the Prometheus Operator / kube-prometheus-stack.
+# Disabled by default because many clusters do not ship the Prometheus Operator CRDs.
+# operator.metrics.port=0 means "metrics disabled" and wins over this block:
+# no ServiceMonitor renders even with enabled=true.
+serviceMonitor:
+  # serviceMonitor.enabled toggles ServiceMonitor resource creation
+  enabled: false
+  # serviceMonitor.interval is the Prometheus scrape interval
+  interval: 30s
+  # serviceMonitor.scrapeTimeout is the Prometheus scrape timeout
+  scrapeTimeout: 10s
+  # serviceMonitor.honorLabels preserves labels from the scraped target on collision
+  honorLabels: true
+  # serviceMonitor.scheme is the URI scheme Prometheus uses to scrape ("http" or "https")
+  scheme: "http"
+  # serviceMonitor.labels is a map of extra labels for Prometheus discovery
+  # (e.g. release: prometheus-stack to match a kube-prometheus-stack selector)
+  labels: {}
+  # serviceMonitor.tlsConfig is an optional Prometheus TLS config block (insecureSkipVerify, caFile, etc.)
+  tlsConfig: {}
+  # serviceMonitor.bearerTokenSecret is an optional SecretKeySelector {name, key} for bearer-token auth
+  bearerTokenSecret: {}
+
+# eval provisions RBAC for explicitly registered, administrator-owned allocation slots.
+# Namespaces, PVCs, Secrets and immutable slot descriptor ConfigMaps must already exist.
+# Each slot uses its own control namespace and exclusive workload namespace.
+eval:
+  # slots lists RBAC bindings, not inline task/config/input payloads. Each entry names
+  # name (slot ConfigMap), controlNamespace, workloadNamespace, pvcName,
+  # controllerServiceAccount, leaseName, progressName,
+  # and submissionNamespaces. Native admission verifies the descriptor and live UIDs.
+  slots: []
+
+# defaults contains default settings for AIPerfJob resources
+defaults:
+  # defaults.image is the default container image for benchmark jobs.
+  # When empty, the chart computes "<image.repository>:<image.tag|Chart.AppVersion>"
+  # so overriding image.tag automatically propagates to benchmark pods. Set
+  # explicitly to decouple benchmark image from operator image.
+  image: ""
+
+  # defaults.imagePullPolicy is the default image pull policy for benchmark jobs
+  imagePullPolicy: "IfNotPresent"
+
+# tests configures the `helm test` hook pods (CRD check, operator health check).
+tests:
+  # tests.enabled renders the `helm test` hook pods and the dedicated test
+  # ServiceAccount/Role/RoleBinding/ClusterRole/ClusterRoleBinding they run
+  # under. Set false when your cluster policy forbids chart-managed
+  # cluster-scoped RBAC: `test-crd-installed` reads cluster-scoped CRDs, so its
+  # ClusterRole cannot be narrowed to a namespace. With `rbac.create=false` and
+  # `tests.enabled=false` the chart emits zero ClusterRole/ClusterRoleBinding.
+  #
+  # Deliberately NOT gated on `rbac.create`: that flag means "operator RBAC is
+  # pre-provisioned out-of-band", which says nothing about the chart's own
+  # smoke-test scaffolding. Folding the two together would strip the test SA
+  # while still rendering the hook Pods that reference it, so `helm test` would
+  # fail with a pod-creation error instead of reporting no tests.
+  #
+  # `helm test` on a release installed with tests.enabled=false prints
+  # `TEST SUITE: None` and exits 0 -- an unambiguous "no tests were defined",
+  # not a failure. Nothing else in the chart depends on these objects.
+  enabled: true
+
+  image:
+    # tests.image.repository is the registry/image for test-hook pods.
+    # Must provide `kubectl` and `curl` on PATH.
+    repository: alpine/k8s
+    # tests.image.tag is the image tag. Pinned (not :latest) so helm test is
+    # reproducible and works with `imagePullPolicy: IfNotPresent` on clusters
+    # where :latest would otherwise be re-pulled on every run.
+    tag: "1.33.11"
+    # tests.image.pullPolicy is the image pull policy for test-hook pods.
+    pullPolicy: IfNotPresent
+
+  # tests.resources caps the test-hook pods' resource usage. Defaults are
+  # intentionally small — each pod runs one `kubectl get` or `curl` loop and
+  # exits. Limits prevent BestEffort QoS on clusters that penalize unbounded
+  # pods; feel free to set to {} for unbounded.
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 200m
+      memory: 128Mi

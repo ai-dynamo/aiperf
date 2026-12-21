@@ -1,0 +1,622 @@
+{
+ "oracle_repo": "ai-dynamo/aiperf",
+ "oracle_pin": "62510dc2b2d86a2d7a07be1a4eacdefb03369f89",
+ "corpus": "list(range(corpus_size))",
+ "tails": [
+  {
+   "corpus_size": 100,
+   "n": 5,
+   "seed": "seed-x",
+   "tokens": [
+    84,
+    85,
+    86,
+    87,
+    88
+   ]
+  },
+  {
+   "corpus_size": 64,
+   "n": 10,
+   "seed": "call_turn_3",
+   "tokens": [
+    35,
+    36,
+    37,
+    38,
+    39,
+    40,
+    41,
+    42,
+    43,
+    44
+   ]
+  },
+  {
+   "corpus_size": 50,
+   "n": 1,
+   "seed": "",
+   "tokens": [
+    29
+   ]
+  },
+  {
+   "corpus_size": 50,
+   "n": 50,
+   "seed": "exact",
+   "tokens": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30,
+    31,
+    32,
+    33,
+    34,
+    35,
+    36,
+    37,
+    38,
+    39,
+    40,
+    41,
+    42,
+    43,
+    44,
+    45,
+    46,
+    47,
+    48,
+    49
+   ]
+  },
+  {
+   "corpus_size": 50,
+   "n": 60,
+   "seed": "oversize",
+   "tokens": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30,
+    31,
+    32,
+    33,
+    34,
+    35,
+    36,
+    37,
+    38,
+    39,
+    40,
+    41,
+    42,
+    43,
+    44,
+    45,
+    46,
+    47,
+    48,
+    49
+   ]
+  },
+  {
+   "corpus_size": 10,
+   "n": 0,
+   "seed": "zero",
+   "tokens": []
+  },
+  {
+   "corpus_size": 276439,
+   "n": 17,
+   "seed": "trace_0012:turn_3:partial_tail",
+   "tokens": [
+    67267,
+    67268,
+    67269,
+    67270,
+    67271,
+    67272,
+    67273,
+    67274,
+    67275,
+    67276,
+    67277,
+    67278,
+    67279,
+    67280,
+    67281,
+    67282,
+    67283
+   ]
+  },
+  {
+   "corpus_size": 1,
+   "n": 1,
+   "seed": "tiny",
+   "tokens": [
+    0
+   ]
+  },
+  {
+   "corpus_size": 100,
+   "n": 99,
+   "seed": "almost",
+   "tokens": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30,
+    31,
+    32,
+    33,
+    34,
+    35,
+    36,
+    37,
+    38,
+    39,
+    40,
+    41,
+    42,
+    43,
+    44,
+    45,
+    46,
+    47,
+    48,
+    49,
+    50,
+    51,
+    52,
+    53,
+    54,
+    55,
+    56,
+    57,
+    58,
+    59,
+    60,
+    61,
+    62,
+    63,
+    64,
+    65,
+    66,
+    67,
+    68,
+    69,
+    70,
+    71,
+    72,
+    73,
+    74,
+    75,
+    76,
+    77,
+    78,
+    79,
+    80,
+    81,
+    82,
+    83,
+    84,
+    85,
+    86,
+    87,
+    88,
+    89,
+    90,
+    91,
+    92,
+    93,
+    94,
+    95,
+    96,
+    97,
+    98
+   ]
+  }
+ ],
+ "blocks": [
+  {
+   "corpus_size": 50,
+   "base_seed": 42,
+   "trace_id": "t",
+   "block_size": 4,
+   "hash_ids": [
+    "7",
+    "1",
+    "7",
+    "3"
+   ],
+   "tokens": [
+    22,
+    23,
+    24,
+    25,
+    34,
+    35,
+    36,
+    37,
+    22,
+    23,
+    24,
+    25,
+    23,
+    24,
+    25,
+    26
+   ]
+  },
+  {
+   "corpus_size": 30,
+   "base_seed": 1234567890,
+   "trace_id": "trace_0012",
+   "block_size": 3,
+   "hash_ids": [
+    "99999",
+    "0"
+   ],
+   "tokens": [
+    9,
+    10,
+    11,
+    9,
+    10,
+    11
+   ]
+  },
+  {
+   "corpus_size": 8,
+   "base_seed": 0,
+   "trace_id": "",
+   "block_size": 4,
+   "hash_ids": [
+    "3",
+    "7",
+    "3"
+   ],
+   "tokens": [
+    5,
+    6,
+    7,
+    0,
+    4,
+    5,
+    6,
+    7,
+    5,
+    6,
+    7,
+    0
+   ]
+  },
+  {
+   "corpus_size": 10,
+   "base_seed": 42,
+   "trace_id": "t",
+   "block_size": 14,
+   "hash_ids": [
+    "7"
+   ],
+   "tokens": [
+    5,
+    6,
+    7,
+    8,
+    9,
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+   ]
+  },
+  {
+   "corpus_size": 10,
+   "base_seed": 42,
+   "trace_id": "t",
+   "block_size": 27,
+   "hash_ids": [
+    "7"
+   ],
+   "tokens": [
+    5,
+    6,
+    7,
+    8,
+    9,
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+   ]
+  },
+  {
+   "corpus_size": 32,
+   "base_seed": 7,
+   "trace_id": "scope-a",
+   "block_size": 4,
+   "hash_ids": [
+    "170141183460469231731687303715884105727"
+   ],
+   "tokens": [
+    11,
+    12,
+    13,
+    14
+   ]
+  },
+  {
+   "corpus_size": 32,
+   "base_seed": 7,
+   "trace_id": "scope-b",
+   "block_size": 4,
+   "hash_ids": [
+    "-170141183460469231731687303715884105723"
+   ],
+   "tokens": [
+    5,
+    6,
+    7,
+    8
+   ]
+  },
+  {
+   "corpus_size": 32,
+   "base_seed": 7,
+   "trace_id": "scope-a",
+   "block_size": 4,
+   "hash_ids": [
+    "3",
+    "3",
+    "7",
+    "3"
+   ],
+   "tokens": [
+    24,
+    25,
+    26,
+    27,
+    24,
+    25,
+    26,
+    27,
+    10,
+    11,
+    12,
+    13,
+    24,
+    25,
+    26,
+    27
+   ]
+  },
+  {
+   "corpus_size": 1,
+   "base_seed": 5,
+   "trace_id": "x",
+   "block_size": 3,
+   "hash_ids": [
+    "1"
+   ],
+   "tokens": [
+    0,
+    0
+   ]
+  },
+  {
+   "corpus_size": 100,
+   "base_seed": 1,
+   "trace_id": "t",
+   "block_size": 4,
+   "hash_ids": [],
+   "tokens": []
+  }
+ ],
+ "composes": [
+  {
+   "corpus_size": 50,
+   "base_seed": 42,
+   "trace_id": "t",
+   "block_size": 4,
+   "hash_ids": [],
+   "input_length": 3,
+   "seed": "s",
+   "tokens": [
+    29,
+    30,
+    31
+   ]
+  },
+  {
+   "corpus_size": 50,
+   "base_seed": 42,
+   "trace_id": "t",
+   "block_size": 4,
+   "hash_ids": [
+    "1",
+    "2"
+   ],
+   "input_length": 5,
+   "seed": "s",
+   "tokens": [
+    34,
+    35,
+    36,
+    37,
+    5
+   ]
+  },
+  {
+   "corpus_size": 50,
+   "base_seed": 42,
+   "trace_id": "t",
+   "block_size": 4,
+   "hash_ids": [
+    "3"
+   ],
+   "input_length": 6,
+   "seed": "s",
+   "tokens": [
+    23,
+    24,
+    25,
+    26,
+    29,
+    30
+   ]
+  },
+  {
+   "corpus_size": 50,
+   "base_seed": 42,
+   "trace_id": "t",
+   "block_size": 4,
+   "hash_ids": [
+    "7",
+    "1"
+   ],
+   "input_length": 8,
+   "seed": "s",
+   "tokens": [
+    22,
+    23,
+    24,
+    25,
+    34,
+    35,
+    36,
+    37
+   ]
+  },
+  {
+   "corpus_size": 50,
+   "base_seed": 42,
+   "trace_id": "t",
+   "block_size": 4,
+   "hash_ids": [
+    "7",
+    "1"
+   ],
+   "input_length": 12,
+   "seed": "s",
+   "tokens": [
+    22,
+    23,
+    24,
+    25,
+    34,
+    35,
+    36,
+    37,
+    31,
+    32,
+    33,
+    34
+   ]
+  },
+  {
+   "corpus_size": 50,
+   "base_seed": 42,
+   "trace_id": "t",
+   "block_size": 4,
+   "hash_ids": [],
+   "input_length": 0,
+   "seed": "s",
+   "tokens": []
+  }
+ ],
+ "hash_ids_encoding": "decimal strings: the oracle uses arbitrary-precision Python ints and the widest vector exceeds u64/i64 JSON number range"
+}

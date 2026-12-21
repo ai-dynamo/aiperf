@@ -1,0 +1,87 @@
+{
+ "schema": "aiperf.eval.eligibility/3",
+ "key": {
+  "lock_sha256": "abababababababababababababababababababababababababababababababab",
+  "image_ledger_sha256": null,
+  "verify": "fresh_verify",
+  "verifier_egress": "authored",
+  "verifier_version": "aiperf.eval.verify/1",
+  "oracle_budget": "task_authored"
+ },
+ "key_sha256": "0783e0684f573fdd2dd0d03279d022566301261f80dea01fb6d1cac5d473cfe7",
+ "known_issues": {
+  "version": 1,
+  "sha256": "2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d",
+  "dataset": "swebench-verified",
+  "applies": false
+ },
+ "tasks": [
+  {
+   "task": "django__django-16379",
+   "ordinal": 0,
+   "image_id": null,
+   "solve": null,
+   "verdict": { "verdict": "eligible", "reward": 1.0 },
+   "known_issue": null
+  },
+  {
+   "task": "django__django-15815",
+   "ordinal": 1,
+   "image_id": null,
+   "solve": null,
+   "verdict": { "verdict": "eligible", "reward": 1.0 },
+   "known_issue": null
+  },
+  {
+   "task": "sympy__sympy-20590",
+   "ordinal": 2,
+   "image_id": null,
+   "solve": null,
+   "verdict": { "verdict": "eligible", "reward": 1.0 },
+   "known_issue": null
+  },
+  {
+   "task": "pallets__flask-3001",
+   "ordinal": 3,
+   "image_id": null,
+   "solve": null,
+   "verdict": { "verdict": "eligible", "reward": 1.0 },
+   "known_issue": null
+  },
+  {
+   "task": "scikit-learn__scikit-learn-14710",
+   "ordinal": 4,
+   "image_id": null,
+   "solve": null,
+   "verdict": { "verdict": "eligible", "reward": 1.0 },
+   "known_issue": null
+  },
+  {
+   "task": "astropy__astropy-8872",
+   "ordinal": 5,
+   "image_id": null,
+   "solve": null,
+   "verdict": { "verdict": "eligible", "reward": 1.0 },
+   "known_issue": null
+  },
+  {
+   "task": "astropy__astropy-7606",
+   "ordinal": 6,
+   "image_id": null,
+   "solve": null,
+   "verdict": { "verdict": "excluded", "reason": "oracle_failed", "reward": 0.0 },
+   "known_issue": null
+  }
+ ],
+ "counts": {
+  "eligible": 6,
+  "excluded": 1,
+  "excluded_known": [],
+  "excluded_unexplained": ["astropy__astropy-7606"],
+  "eligible_known_issues": [],
+  "infrastructure_failed": 0
+ },
+ "uv_unproven": [],
+ "pending": [],
+ "complete": true
+}

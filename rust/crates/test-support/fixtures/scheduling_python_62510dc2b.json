@@ -1,0 +1,1335 @@
+{
+  "oracle": {
+    "repository": "ai-dynamo/aiperf",
+    "revision": "62510dc2b2d86a2d7a07be1a4eacdefb03369f89",
+    "runner": "Python with pinned source; strategy module path and clean Git revision verified",
+    "cancellation": "Scripted canceled terminal accounting; strategy callback carries only error, not cancellation status"
+  },
+  "scope": "Real strategy decisions with deterministic source/issuer/scheduler seams; not full Python engine or transport parity.",
+  "cases": [
+    {
+      "input": {
+        "name": "rate_continuation_priority",
+        "kind": "rate",
+        "rate": 10,
+        "requests": 6,
+        "latency_ms": 150,
+        "conversations": [
+          {
+            "session_id": "c0",
+            "turns": [
+              {
+                "text": "0-0",
+                "input_length": 1,
+                "output_length": 1
+              },
+              {
+                "text": "0-1",
+                "input_length": 1,
+                "output_length": 1
+              },
+              {
+                "text": "0-2",
+                "input_length": 1,
+                "output_length": 1
+              }
+            ]
+          },
+          {
+            "session_id": "c1",
+            "turns": [
+              {
+                "text": "1-0",
+                "input_length": 1,
+                "output_length": 1
+              },
+              {
+                "text": "1-1",
+                "input_length": 1,
+                "output_length": 1
+              },
+              {
+                "text": "1-2",
+                "input_length": 1,
+                "output_length": 1
+              }
+            ]
+          }
+        ]
+      },
+      "issued": [
+        {
+          "conversation": "c0",
+          "session": "1",
+          "turn": 0,
+          "num_turns": 3,
+          "issued_ns": 100000000,
+          "terminal": "completed"
+        },
+        {
+          "conversation": "c1",
+          "session": "2",
+          "turn": 0,
+          "num_turns": 3,
+          "issued_ns": 200000000,
+          "terminal": "completed"
+        },
+        {
+          "conversation": "c0",
+          "session": "1",
+          "turn": 1,
+          "num_turns": 3,
+          "issued_ns": 300000000,
+          "terminal": "completed"
+        },
+        {
+          "conversation": "c1",
+          "session": "2",
+          "turn": 1,
+          "num_turns": 3,
+          "issued_ns": 400000000,
+          "terminal": "completed"
+        },
+        {
+          "conversation": "c0",
+          "session": "1",
+          "turn": 2,
+          "num_turns": 3,
+          "issued_ns": 500000000,
+          "terminal": "completed"
+        },
+        {
+          "conversation": "c1",
+          "session": "2",
+          "turn": 2,
+          "num_turns": 3,
+          "issued_ns": 600000000,
+          "terminal": "completed"
+        }
+      ]
+    },
+    {
+      "input": {
+        "name": "rate_think_time_and_session_drain",
+        "kind": "rate",
+        "rate": 10,
+        "sessions": 1,
+        "latency_ms": 10,
+        "conversations": [
+          {
+            "session_id": "c0",
+            "turns": [
+              {
+                "text": "0-0",
+                "input_length": 1,
+                "output_length": 1
+              },
+              {
+                "text": "0-1",
+                "input_length": 1,
+                "output_length": 1,
+                "delay": 250
+              }
+            ]
+          }
+        ]
+      },
+      "issued": [
+        {
+          "conversation": "c0",
+          "session": "1",
+          "turn": 0,
+          "num_turns": 2,
+          "issued_ns": 100000000,
+          "terminal": "completed"
+        },
+        {
+          "conversation": "c0",
+          "session": "1",
+          "turn": 1,
+          "num_turns": 2,
+          "issued_ns": 400000000,
+          "terminal": "completed"
+        }
+      ]
+    },
+    {
+      "input": {
+        "name": "rate_duration_drain",
+        "kind": "rate",
+        "rate": 10,
+        "duration_ms": 250,
+        "latency_ms": 175,
+        "conversations": [
+          {
+            "session_id": "c0",
+            "turns": [
+              {
+                "text": "0-0",
+                "input_length": 1,
+                "output_length": 1
+              }
+            ]
+          }
+        ]
+      },
+      "issued": [
+        {
+          "conversation": "c0",
+          "session": "1",
+          "turn": 0,
+          "num_turns": 1,
+          "issued_ns": 100000000,
+          "terminal": "completed"
+        },
+        {
+          "conversation": "c0",
+          "session": "2",
+          "turn": 0,
+          "num_turns": 1,
+          "issued_ns": 200000000,
+          "terminal": "completed"
+        }
+      ]
+    },
+    {
+      "input": {
+        "name": "rate_error_continuation",
+        "kind": "rate",
+        "rate": 10,
+        "sessions": 1,
+        "latency_ms": 10,
+        "terminal": "failed",
+        "conversations": [
+          {
+            "session_id": "c0",
+            "turns": [
+              {
+                "text": "0-0",
+                "input_length": 1,
+                "output_length": 1
+              },
+              {
+                "text": "0-1",
+                "input_length": 1,
+                "output_length": 1
+              }
+            ]
+          }
+        ]
+      },
+      "issued": [
+        {
+          "conversation": "c0",
+          "session": "1",
+          "turn": 0,
+          "num_turns": 2,
+          "issued_ns": 100000000,
+          "terminal": "failed"
+        },
+        {
+          "conversation": "c0",
+          "session": "1",
+          "turn": 1,
+          "num_turns": 2,
+          "issued_ns": 200000000,
+          "terminal": "failed"
+        }
+      ]
+    },
+    {
+      "input": {
+        "name": "rate_cancelled_return_continuation",
+        "kind": "rate",
+        "rate": 10,
+        "sessions": 1,
+        "latency_ms": 10,
+        "terminal": "canceled",
+        "conversations": [
+          {
+            "session_id": "c0",
+            "turns": [
+              {
+                "text": "0-0",
+                "input_length": 1,
+                "output_length": 1
+              },
+              {
+                "text": "0-1",
+                "input_length": 1,
+                "output_length": 1
+              }
+            ]
+          }
+        ]
+      },
+      "issued": [
+        {
+          "conversation": "c0",
+          "session": "1",
+          "turn": 0,
+          "num_turns": 2,
+          "issued_ns": 100000000,
+          "terminal": "canceled"
+        },
+        {
+          "conversation": "c0",
+          "session": "1",
+          "turn": 1,
+          "num_turns": 2,
+          "issued_ns": 200000000,
+          "terminal": "canceled"
+        }
+      ]
+    },
+    {
+      "input": {
+        "name": "fixed_precedence_and_overlap",
+        "kind": "fixed",
+        "auto_offset": true,
+        "latency_ms": 15,
+        "conversations": [
+          {
+            "session_id": "c0",
+            "turns": [
+              {
+                "text": "0-0",
+                "input_length": 1,
+                "output_length": 1,
+                "timestamp": 1000
+              },
+              {
+                "text": "0-1",
+                "input_length": 1,
+                "output_length": 1,
+                "timestamp": 1120
+              },
+              {
+                "text": "0-2",
+                "input_length": 1,
+                "output_length": 1,
+                "delay": 40
+              }
+            ]
+          },
+          {
+            "session_id": "c1",
+            "turns": [
+              {
+                "text": "1-0",
+                "input_length": 1,
+                "output_length": 1,
+                "timestamp": 1050
+              },
+              {
+                "text": "1-1",
+                "input_length": 1,
+                "output_length": 1,
+                "delay": 25
+              },
+              {
+                "text": "1-2",
+                "input_length": 1,
+                "output_length": 1
+              }
+            ]
+          }
+        ]
+      },
+      "issued": [
+        {
+          "conversation": "c0",
+          "session": "fixed-schedule-c0",
+          "turn": 0,
+          "num_turns": 3,
+          "issued_ns": 0,
+          "terminal": "completed"
+        },
+        {
+          "conversation": "c1",
+          "session": "fixed-schedule-c1",
+          "turn": 0,
+          "num_turns": 3,
+          "issued_ns": 50000000,
+          "terminal": "completed"
+        },
+        {
+          "conversation": "c1",
+          "session": "fixed-schedule-c1",
+          "turn": 1,
+          "num_turns": 3,
+          "issued_ns": 90000000,
+          "terminal": "completed"
+        },
+        {
+          "conversation": "c1",
+          "session": "fixed-schedule-c1",
+          "turn": 2,
+          "num_turns": 3,
+          "issued_ns": 105000000,
+          "terminal": "completed"
+        },
+        {
+          "conversation": "c0",
+          "session": "fixed-schedule-c0",
+          "turn": 1,
+          "num_turns": 3,
+          "issued_ns": 120000000,
+          "terminal": "completed"
+        },
+        {
+          "conversation": "c0",
+          "session": "fixed-schedule-c0",
+          "turn": 2,
+          "num_turns": 3,
+          "issued_ns": 175000000,
+          "terminal": "completed"
+        }
+      ]
+    },
+    {
+      "input": {
+        "name": "fixed_manual_offset_equal_deadlines",
+        "kind": "fixed",
+        "start_offset": 1000,
+        "latency_ms": 10,
+        "conversations": [
+          {
+            "session_id": "c0",
+            "turns": [
+              {
+                "text": "0-0",
+                "input_length": 1,
+                "output_length": 1,
+                "timestamp": 1050
+              }
+            ]
+          },
+          {
+            "session_id": "c1",
+            "turns": [
+              {
+                "text": "1-0",
+                "input_length": 1,
+                "output_length": 1,
+                "timestamp": 1000
+              }
+            ]
+          },
+          {
+            "session_id": "c2",
+            "turns": [
+              {
+                "text": "2-0",
+                "input_length": 1,
+                "output_length": 1,
+                "timestamp": 1050
+              }
+            ]
+          }
+        ]
+      },
+      "issued": [
+        {
+          "conversation": "c1",
+          "session": "fixed-schedule-c1",
+          "turn": 0,
+          "num_turns": 1,
+          "issued_ns": 0,
+          "terminal": "completed"
+        },
+        {
+          "conversation": "c0",
+          "session": "fixed-schedule-c0",
+          "turn": 0,
+          "num_turns": 1,
+          "issued_ns": 50000000,
+          "terminal": "completed"
+        },
+        {
+          "conversation": "c2",
+          "session": "fixed-schedule-c2",
+          "turn": 0,
+          "num_turns": 1,
+          "issued_ns": 50000000,
+          "terminal": "completed"
+        }
+      ]
+    },
+    {
+      "input": {
+        "name": "fixed_error_continues",
+        "kind": "fixed",
+        "auto_offset": true,
+        "latency_ms": 10,
+        "terminal": "failed",
+        "conversations": [
+          {
+            "session_id": "c0",
+            "turns": [
+              {
+                "text": "0-0",
+                "input_length": 1,
+                "output_length": 1,
+                "timestamp": 10
+              },
+              {
+                "text": "0-1",
+                "input_length": 1,
+                "output_length": 1,
+                "delay": 25
+              }
+            ]
+          }
+        ]
+      },
+      "issued": [
+        {
+          "conversation": "c0",
+          "session": "fixed-schedule-c0",
+          "turn": 0,
+          "num_turns": 2,
+          "issued_ns": 0,
+          "terminal": "failed"
+        },
+        {
+          "conversation": "c0",
+          "session": "fixed-schedule-c0",
+          "turn": 1,
+          "num_turns": 2,
+          "issued_ns": 35000000,
+          "terminal": "failed"
+        }
+      ]
+    },
+    {
+      "input": {
+        "name": "fixed_cancelled_return_continues",
+        "kind": "fixed",
+        "auto_offset": true,
+        "latency_ms": 10,
+        "terminal": "canceled",
+        "conversations": [
+          {
+            "session_id": "c0",
+            "turns": [
+              {
+                "text": "0-0",
+                "input_length": 1,
+                "output_length": 1,
+                "timestamp": 10
+              },
+              {
+                "text": "0-1",
+                "input_length": 1,
+                "output_length": 1
+              }
+            ]
+          }
+        ]
+      },
+      "issued": [
+        {
+          "conversation": "c0",
+          "session": "fixed-schedule-c0",
+          "turn": 0,
+          "num_turns": 2,
+          "issued_ns": 0,
+          "terminal": "canceled"
+        },
+        {
+          "conversation": "c0",
+          "session": "fixed-schedule-c0",
+          "turn": 1,
+          "num_turns": 2,
+          "issued_ns": 10000000,
+          "terminal": "canceled"
+        }
+      ]
+    },
+    {
+      "input": {
+        "name": "user_steady_state_churn",
+        "kind": "user",
+        "users": 2,
+        "rate": 20,
+        "requests": 8,
+        "latency_ms": 10,
+        "conversations": [
+          {
+            "session_id": "c0",
+            "turns": [
+              {
+                "text": "0-0",
+                "input_length": 1,
+                "output_length": 1
+              },
+              {
+                "text": "0-1",
+                "input_length": 1,
+                "output_length": 1
+              },
+              {
+                "text": "0-2",
+                "input_length": 1,
+                "output_length": 1
+              }
+            ]
+          }
+        ]
+      },
+      "issued": [
+        {
+          "conversation": "c0",
+          "session": "3",
+          "turn": 0,
+          "num_turns": 3,
+          "issued_ns": 0,
+          "terminal": "completed"
+        },
+        {
+          "conversation": "c0",
+          "session": "2",
+          "turn": 0,
+          "num_turns": 1,
+          "issued_ns": 50000000,
+          "terminal": "completed"
+        },
+        {
+          "conversation": "c0",
+          "session": "3",
+          "turn": 1,
+          "num_turns": 3,
+          "issued_ns": 100000000,
+          "terminal": "completed"
+        },
+        {
+          "conversation": "c0",
+          "session": "4",
+          "turn": 0,
+          "num_turns": 3,
+          "issued_ns": 150000000,
+          "terminal": "completed"
+        },
+        {
+          "conversation": "c0",
+          "session": "3",
+          "turn": 2,
+          "num_turns": 3,
+          "issued_ns": 200000000,
+          "terminal": "completed"
+        },
+        {
+          "conversation": "c0",
+          "session": "4",
+          "turn": 1,
+          "num_turns": 3,
+          "issued_ns": 250000000,
+          "terminal": "completed"
+        },
+        {
+          "conversation": "c0",
+          "session": "5",
+          "turn": 0,
+          "num_turns": 3,
+          "issued_ns": 300000000,
+          "terminal": "completed"
+        },
+        {
+          "conversation": "c0",
+          "session": "4",
+          "turn": 2,
+          "num_turns": 3,
+          "issued_ns": 350000000,
+          "terminal": "completed"
+        }
+      ]
+    },
+    {
+      "input": {
+        "name": "user_duration_drain",
+        "kind": "user",
+        "users": 2,
+        "rate": 20,
+        "duration_ms": 175,
+        "latency_ms": 10,
+        "conversations": [
+          {
+            "session_id": "c0",
+            "turns": [
+              {
+                "text": "0-0",
+                "input_length": 1,
+                "output_length": 1
+              },
+              {
+                "text": "0-1",
+                "input_length": 1,
+                "output_length": 1
+              },
+              {
+                "text": "0-2",
+                "input_length": 1,
+                "output_length": 1
+              }
+            ]
+          }
+        ]
+      },
+      "issued": [
+        {
+          "conversation": "c0",
+          "session": "3",
+          "turn": 0,
+          "num_turns": 3,
+          "issued_ns": 0,
+          "terminal": "completed"
+        },
+        {
+          "conversation": "c0",
+          "session": "2",
+          "turn": 0,
+          "num_turns": 1,
+          "issued_ns": 50000000,
+          "terminal": "completed"
+        },
+        {
+          "conversation": "c0",
+          "session": "3",
+          "turn": 1,
+          "num_turns": 3,
+          "issued_ns": 100000000,
+          "terminal": "completed"
+        },
+        {
+          "conversation": "c0",
+          "session": "4",
+          "turn": 0,
+          "num_turns": 3,
+          "issued_ns": 150000000,
+          "terminal": "completed"
+        }
+      ]
+    },
+    {
+      "input": {
+        "name": "user_late_error_reanchors",
+        "kind": "user",
+        "users": 2,
+        "rate": 20,
+        "requests": 6,
+        "latency_ms": 175,
+        "terminal": "failed",
+        "conversations": [
+          {
+            "session_id": "c0",
+            "turns": [
+              {
+                "text": "0-0",
+                "input_length": 1,
+                "output_length": 1
+              },
+              {
+                "text": "0-1",
+                "input_length": 1,
+                "output_length": 1
+              },
+              {
+                "text": "0-2",
+                "input_length": 1,
+                "output_length": 1
+              }
+            ]
+          }
+        ]
+      },
+      "issued": [
+        {
+          "conversation": "c0",
+          "session": "3",
+          "turn": 0,
+          "num_turns": 3,
+          "issued_ns": 0,
+          "terminal": "failed"
+        },
+        {
+          "conversation": "c0",
+          "session": "2",
+          "turn": 0,
+          "num_turns": 1,
+          "issued_ns": 50000000,
+          "terminal": "failed"
+        },
+        {
+          "conversation": "c0",
+          "session": "4",
+          "turn": 0,
+          "num_turns": 3,
+          "issued_ns": 150000000,
+          "terminal": "failed"
+        },
+        {
+          "conversation": "c0",
+          "session": "3",
+          "turn": 1,
+          "num_turns": 3,
+          "issued_ns": 175000000,
+          "terminal": "failed"
+        },
+        {
+          "conversation": "c0",
+          "session": "5",
+          "turn": 0,
+          "num_turns": 3,
+          "issued_ns": 300000000,
+          "terminal": "failed"
+        },
+        {
+          "conversation": "c0",
+          "session": "4",
+          "turn": 1,
+          "num_turns": 3,
+          "issued_ns": 325000000,
+          "terminal": "failed"
+        }
+      ]
+    },
+    {
+      "input": {
+        "name": "user_cancelled_return_continues",
+        "kind": "user",
+        "users": 2,
+        "rate": 20,
+        "requests": 6,
+        "latency_ms": 10,
+        "terminal": "canceled",
+        "conversations": [
+          {
+            "session_id": "c0",
+            "turns": [
+              {
+                "text": "0-0",
+                "input_length": 1,
+                "output_length": 1
+              },
+              {
+                "text": "0-1",
+                "input_length": 1,
+                "output_length": 1
+              },
+              {
+                "text": "0-2",
+                "input_length": 1,
+                "output_length": 1
+              }
+            ]
+          }
+        ]
+      },
+      "issued": [
+        {
+          "conversation": "c0",
+          "session": "3",
+          "turn": 0,
+          "num_turns": 3,
+          "issued_ns": 0,
+          "terminal": "canceled"
+        },
+        {
+          "conversation": "c0",
+          "session": "2",
+          "turn": 0,
+          "num_turns": 1,
+          "issued_ns": 50000000,
+          "terminal": "canceled"
+        },
+        {
+          "conversation": "c0",
+          "session": "3",
+          "turn": 1,
+          "num_turns": 3,
+          "issued_ns": 100000000,
+          "terminal": "canceled"
+        },
+        {
+          "conversation": "c0",
+          "session": "4",
+          "turn": 0,
+          "num_turns": 3,
+          "issued_ns": 150000000,
+          "terminal": "canceled"
+        },
+        {
+          "conversation": "c0",
+          "session": "3",
+          "turn": 2,
+          "num_turns": 3,
+          "issued_ns": 200000000,
+          "terminal": "canceled"
+        },
+        {
+          "conversation": "c0",
+          "session": "4",
+          "turn": 1,
+          "num_turns": 3,
+          "issued_ns": 250000000,
+          "terminal": "canceled"
+        }
+      ]
+    },
+    {
+      "input": {
+        "name": "rate_tight_cap_truncates_owed_chains",
+        "kind": "rate",
+        "rate": 10,
+        "requests": 3,
+        "latency_ms": 2000,
+        "conversations": [
+          {
+            "session_id": "c0",
+            "turns": [
+              {
+                "text": "0-0",
+                "input_length": 1,
+                "output_length": 1
+              },
+              {
+                "text": "0-1",
+                "input_length": 1,
+                "output_length": 1
+              }
+            ]
+          },
+          {
+            "session_id": "c1",
+            "turns": [
+              {
+                "text": "1-0",
+                "input_length": 1,
+                "output_length": 1
+              },
+              {
+                "text": "1-1",
+                "input_length": 1,
+                "output_length": 1
+              }
+            ]
+          },
+          {
+            "session_id": "c2",
+            "turns": [
+              {
+                "text": "2-0",
+                "input_length": 1,
+                "output_length": 1
+              },
+              {
+                "text": "2-1",
+                "input_length": 1,
+                "output_length": 1
+              }
+            ]
+          },
+          {
+            "session_id": "c3",
+            "turns": [
+              {
+                "text": "3-0",
+                "input_length": 1,
+                "output_length": 1
+              },
+              {
+                "text": "3-1",
+                "input_length": 1,
+                "output_length": 1
+              }
+            ]
+          }
+        ]
+      },
+      "issued": [
+        {
+          "conversation": "c0",
+          "session": "1",
+          "turn": 0,
+          "num_turns": 2,
+          "issued_ns": 100000000,
+          "terminal": "completed"
+        },
+        {
+          "conversation": "c1",
+          "session": "2",
+          "turn": 0,
+          "num_turns": 2,
+          "issued_ns": 200000000,
+          "terminal": "completed"
+        },
+        {
+          "conversation": "c2",
+          "session": "3",
+          "turn": 0,
+          "num_turns": 2,
+          "issued_ns": 300000000,
+          "terminal": "completed"
+        }
+      ]
+    },
+    {
+      "input": {
+        "name": "rate_cap_exact_session_boundary",
+        "kind": "rate",
+        "rate": 1,
+        "requests": 4,
+        "latency_ms": 10,
+        "conversations": [
+          {
+            "session_id": "c0",
+            "turns": [
+              {
+                "text": "0-0",
+                "input_length": 1,
+                "output_length": 1
+              },
+              {
+                "text": "0-1",
+                "input_length": 1,
+                "output_length": 1
+              }
+            ]
+          },
+          {
+            "session_id": "c1",
+            "turns": [
+              {
+                "text": "1-0",
+                "input_length": 1,
+                "output_length": 1
+              },
+              {
+                "text": "1-1",
+                "input_length": 1,
+                "output_length": 1
+              }
+            ]
+          },
+          {
+            "session_id": "c2",
+            "turns": [
+              {
+                "text": "2-0",
+                "input_length": 1,
+                "output_length": 1
+              },
+              {
+                "text": "2-1",
+                "input_length": 1,
+                "output_length": 1
+              }
+            ]
+          },
+          {
+            "session_id": "c3",
+            "turns": [
+              {
+                "text": "3-0",
+                "input_length": 1,
+                "output_length": 1
+              },
+              {
+                "text": "3-1",
+                "input_length": 1,
+                "output_length": 1
+              }
+            ]
+          }
+        ]
+      },
+      "issued": [
+        {
+          "conversation": "c0",
+          "session": "1",
+          "turn": 0,
+          "num_turns": 2,
+          "issued_ns": 1000000000,
+          "terminal": "completed"
+        },
+        {
+          "conversation": "c0",
+          "session": "1",
+          "turn": 1,
+          "num_turns": 2,
+          "issued_ns": 2000000000,
+          "terminal": "completed"
+        },
+        {
+          "conversation": "c1",
+          "session": "2",
+          "turn": 0,
+          "num_turns": 2,
+          "issued_ns": 3000000000,
+          "terminal": "completed"
+        },
+        {
+          "conversation": "c1",
+          "session": "2",
+          "turn": 1,
+          "num_turns": 2,
+          "issued_ns": 4000000000,
+          "terminal": "completed"
+        }
+      ]
+    },
+    {
+      "input": {
+        "name": "rate_cap_mid_session_late_errors",
+        "kind": "rate",
+        "rate": 10,
+        "requests": 5,
+        "latency_ms": 175,
+        "terminal": "failed",
+        "conversations": [
+          {
+            "session_id": "c0",
+            "turns": [
+              {
+                "text": "0-0",
+                "input_length": 1,
+                "output_length": 1
+              },
+              {
+                "text": "0-1",
+                "input_length": 1,
+                "output_length": 1
+              },
+              {
+                "text": "0-2",
+                "input_length": 1,
+                "output_length": 1
+              }
+            ]
+          },
+          {
+            "session_id": "c1",
+            "turns": [
+              {
+                "text": "1-0",
+                "input_length": 1,
+                "output_length": 1
+              },
+              {
+                "text": "1-1",
+                "input_length": 1,
+                "output_length": 1
+              },
+              {
+                "text": "1-2",
+                "input_length": 1,
+                "output_length": 1
+              }
+            ]
+          },
+          {
+            "session_id": "c2",
+            "turns": [
+              {
+                "text": "2-0",
+                "input_length": 1,
+                "output_length": 1
+              },
+              {
+                "text": "2-1",
+                "input_length": 1,
+                "output_length": 1
+              },
+              {
+                "text": "2-2",
+                "input_length": 1,
+                "output_length": 1
+              }
+            ]
+          },
+          {
+            "session_id": "c3",
+            "turns": [
+              {
+                "text": "3-0",
+                "input_length": 1,
+                "output_length": 1
+              },
+              {
+                "text": "3-1",
+                "input_length": 1,
+                "output_length": 1
+              },
+              {
+                "text": "3-2",
+                "input_length": 1,
+                "output_length": 1
+              }
+            ]
+          }
+        ]
+      },
+      "issued": [
+        {
+          "conversation": "c0",
+          "session": "1",
+          "turn": 0,
+          "num_turns": 3,
+          "issued_ns": 100000000,
+          "terminal": "failed"
+        },
+        {
+          "conversation": "c1",
+          "session": "2",
+          "turn": 0,
+          "num_turns": 3,
+          "issued_ns": 200000000,
+          "terminal": "failed"
+        },
+        {
+          "conversation": "c0",
+          "session": "1",
+          "turn": 1,
+          "num_turns": 3,
+          "issued_ns": 300000000,
+          "terminal": "failed"
+        },
+        {
+          "conversation": "c1",
+          "session": "2",
+          "turn": 1,
+          "num_turns": 3,
+          "issued_ns": 400000000,
+          "terminal": "failed"
+        },
+        {
+          "conversation": "c0",
+          "session": "1",
+          "turn": 2,
+          "num_turns": 3,
+          "issued_ns": 500000000,
+          "terminal": "failed"
+        }
+      ]
+    },
+    {
+      "input": {
+        "name": "rate_tight_cap_cancelled_returns_drain",
+        "kind": "rate",
+        "rate": 10,
+        "requests": 3,
+        "latency_ms": 2000,
+        "terminal": "canceled",
+        "conversations": [
+          {
+            "session_id": "c0",
+            "turns": [
+              {
+                "text": "0-0",
+                "input_length": 1,
+                "output_length": 1
+              },
+              {
+                "text": "0-1",
+                "input_length": 1,
+                "output_length": 1
+              },
+              {
+                "text": "0-2",
+                "input_length": 1,
+                "output_length": 1
+              }
+            ]
+          },
+          {
+            "session_id": "c1",
+            "turns": [
+              {
+                "text": "1-0",
+                "input_length": 1,
+                "output_length": 1
+              },
+              {
+                "text": "1-1",
+                "input_length": 1,
+                "output_length": 1
+              },
+              {
+                "text": "1-2",
+                "input_length": 1,
+                "output_length": 1
+              }
+            ]
+          },
+          {
+            "session_id": "c2",
+            "turns": [
+              {
+                "text": "2-0",
+                "input_length": 1,
+                "output_length": 1
+              },
+              {
+                "text": "2-1",
+                "input_length": 1,
+                "output_length": 1
+              },
+              {
+                "text": "2-2",
+                "input_length": 1,
+                "output_length": 1
+              }
+            ]
+          },
+          {
+            "session_id": "c3",
+            "turns": [
+              {
+                "text": "3-0",
+                "input_length": 1,
+                "output_length": 1
+              },
+              {
+                "text": "3-1",
+                "input_length": 1,
+                "output_length": 1
+              },
+              {
+                "text": "3-2",
+                "input_length": 1,
+                "output_length": 1
+              }
+            ]
+          }
+        ]
+      },
+      "issued": [
+        {
+          "conversation": "c0",
+          "session": "1",
+          "turn": 0,
+          "num_turns": 3,
+          "issued_ns": 100000000,
+          "terminal": "canceled"
+        },
+        {
+          "conversation": "c1",
+          "session": "2",
+          "turn": 0,
+          "num_turns": 3,
+          "issued_ns": 200000000,
+          "terminal": "canceled"
+        },
+        {
+          "conversation": "c2",
+          "session": "3",
+          "turn": 0,
+          "num_turns": 3,
+          "issued_ns": 300000000,
+          "terminal": "canceled"
+        }
+      ]
+    }
+  ]
+}

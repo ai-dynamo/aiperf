@@ -15,3 +15,6 @@
 
 # Default owners for everything in the repository — the core NVIDIA AIPerf team.
 *   @ai-dynamo/aiperf-codeowners
+
+# Native Rust build.
+/rust/  @ai-dynamo/aiperf-codeowners

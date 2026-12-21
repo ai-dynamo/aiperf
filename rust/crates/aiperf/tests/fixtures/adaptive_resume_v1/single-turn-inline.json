@@ -1,0 +1,25 @@
+{
+  "schemaVersion": "2.0",
+  "benchmark": {
+    "model": "mock-model",
+    "endpoint": {
+      "url": "http://127.0.0.1:38263",
+      "type": "chat",
+      "streaming": true
+    },
+    "dataset": {
+      "type": "file",
+      "records": [
+        {
+          "type": "single_turn",
+          "text": "hello"
+        }
+      ]
+    },
+    "phases": {
+      "type": "concurrency",
+      "concurrency": 1,
+      "requests": 1
+    }
+  }
+}

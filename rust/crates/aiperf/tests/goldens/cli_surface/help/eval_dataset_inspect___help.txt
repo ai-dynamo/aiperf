@@ -1,0 +1,14 @@
+$ aiperf eval dataset inspect --help
+exit: Some(0)
+--- stdout
+Validate a dataset lock offline without Git, optionally with a staged source artifact
+
+Usage: aiperf eval dataset inspect [OPTIONS] --lock <LOCK>
+
+Options:
+      --lock <LOCK>          The existing lock (executable or metadata-only)
+      --artifact <ARTIFACT>  A staged source artifact (`acquire --output`) to revalidate against the lock
+      --task <TASK>          Preview an executable lock's selection: an exact member name; repeat for more
+      --sample <SAMPLE>      Preview a lock-seeded sample of this size, after any --task filter
+  -h, --help                 Print help
+--- stderr

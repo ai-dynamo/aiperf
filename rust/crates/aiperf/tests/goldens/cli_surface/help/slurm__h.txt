@@ -1,0 +1,14 @@
+$ aiperf slurm -h
+exit: Some(0)
+--- stdout
+Native SLURM distributed role dispatch
+
+Usage: aiperf slurm <COMMAND> [ARGS...]
+
+Commands:
+  run       Dispatch this task's role inside an srun/sbatch allocation
+  generate  Emit the sbatch script that submits such an allocation
+
+Options:
+  -h, --help  Print help
+--- stderr

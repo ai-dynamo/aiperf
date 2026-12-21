@@ -1,0 +1,767 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+
+# Behavioral end-to-end suites for the native aiperf binary (mock server plus
+# native CLI). Manual dispatch only: run it on a branch before merging a change
+# that the targeted CI suites do not cover.
+
+name: Rust E2E Tests
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref_name }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+permissions:
+  contents: read
+
+jobs:
+  rust-e2e:
+    name: Product e2e (mock server + native aiperf)
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    env:
+      CARGO_INCREMENTAL: "0"
+      CARGO_PROFILE_DEV_DEBUG: "0"
+      CARGO_PROFILE_DEV_STRIP: symbols
+      CARGO_PROFILE_TEST_DEBUG: "0"
+      CARGO_PROFILE_TEST_STRIP: symbols
+      RUST_BACKTRACE: "1"
+      E2E_TEST_THREADS: "2"
+      AIPERF_E2E_DEADLINE_SCALE: "4"
+    defaults:
+      run:
+        working-directory: rust
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Install Linux linker toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes clang mold
+
+      - name: Reclaim runner disk space
+        run: |
+          df -h /
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup
+          df -h /
+
+      - name: Install the Rust toolchain pinned in rust-toolchain.toml
+        shell: bash
+        env:
+          RUST_COMPONENTS: ''
+          RUST_TARGETS: ''
+        run: |
+          set -euo pipefail
+          cargo_bin="${CARGO_HOME:-${HOME}/.cargo}/bin"
+          if ! command -v rustup >/dev/null 2>&1; then
+            if [[ "${RUNNER_OS}" == Windows ]]; then
+              echo "::error::rustup is missing on this Windows runner"
+              exit 1
+            fi
+            if [[ ! -x "${cargo_bin}/rustup" ]]; then
+              case "$(uname -s)-$(uname -m)" in
+                Linux-x86_64) triple=x86_64-unknown-linux-gnu sha256=dd881cd289f588cae10e098b675fe77e2dc66cba7246a2ef2381f33a0f363c13 ;;
+                Linux-aarch64) triple=aarch64-unknown-linux-gnu sha256=62688ed6e38d7331725d3d7d6029811188350be85d74f07f6edf22929a8a9125 ;;
+                Darwin-arm64) triple=aarch64-apple-darwin sha256=217d1f3386b158fa54c14e234bf59b060abfb955d511e2603e94ace0467796f8 ;;
+                Darwin-x86_64) triple=x86_64-apple-darwin sha256=f97e49b1b02ec47930267463c8f1167971e1cef8b664ef98eabb891cdd420d40 ;;
+                *)
+                  echo "::error::no pinned rustup-init for $(uname -s)-$(uname -m)"
+                  exit 1
+                  ;;
+              esac
+              init="${RUNNER_TEMP}/rustup-init"
+              curl --proto '=https' --tlsv1.2 --retry 10 --retry-connrefused -sSfL -o "${init}" \
+                "https://static.rust-lang.org/rustup/archive/1.29.4/${triple}/rustup-init"
+              if command -v sha256sum >/dev/null 2>&1; then
+                echo "${sha256}  ${init}" | sha256sum --check --strict -
+              else
+                echo "${sha256}  ${init}" | shasum -a 256 --check --strict -
+              fi
+              chmod +x "${init}"
+              "${init}" -y --default-toolchain none --no-modify-path
+              rm -f "${init}"
+            fi
+            echo "${cargo_bin}" >> "$GITHUB_PATH"
+            export PATH="${cargo_bin}:${PATH}"
+          fi
+          channel="$(sed -n 's/^channel *= *"\([^"]*\)" *$/\1/p' rust-toolchain.toml)"
+          pinned="$(sed -n 's/^components *= *\[\(.*\)\] *$/\1/p' rust-toolchain.toml | tr -d '" ')"
+          if [[ -z "${channel}" ]]; then
+            echo "::error::rust-toolchain.toml does not pin a channel"
+            exit 1
+          fi
+          flags=(--profile minimal --no-self-update)
+          for c in ${pinned//,/ } ${RUST_COMPONENTS//,/ }; do flags+=(--component "${c}"); done
+          for t in ${RUST_TARGETS//,/ }; do flags+=(--target "${t}"); done
+          rustup toolchain install "${channel}" "${flags[@]}"
+          rustup default "${channel}"
+          echo "CARGO_TERM_COLOR=always" >> "$GITHUB_ENV"
+          rustc --version
+
+      - uses: swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+        with:
+          workspaces: rust -> target
+          shared-key: e2e-linux-amd64
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+
+      - name: Show toolchain
+        run: |
+          cargo --version
+          rustc --version
+
+      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - name: Set up project environment
+        timeout-minutes: 90
+        run: make ci-install PYTHON_VERSION=3.12
+
+      - name: Pre-fetch tokenizers into the HF cache
+        timeout-minutes: 10
+        run: make prefetch-test-tokenizers
+
+      - name: Run Rust in-crate unit suites
+        id: in-crate-unit-suites
+        timeout-minutes: 60
+        env:
+          CARGO_BUILD_JOBS: "1"
+        run: |
+          source tools/ci_workspace_resources.sh
+          make test-rust-lib
+
+      - name: Run Config-v2 schema codegen gate
+        if: ${{ !cancelled() && steps.in-crate-unit-suites.outcome != 'skipped' }}
+        timeout-minutes: 60
+        run: exec make test-config-schema-codegen
+
+      - name: Run the clap surface value-grammar pin
+        if: ${{ !cancelled() && steps.in-crate-unit-suites.outcome != 'skipped' }}
+        timeout-minutes: 10
+        run: exec make test-clap-surface-grammar
+
+      - name: Run eval and shared Kubernetes CLI integration suites
+        if: ${{ !cancelled() && steps.in-crate-unit-suites.outcome != 'skipped' }}
+        timeout-minutes: 45
+        run: exec make test-cli-eval-kube-integration ALL_FEATURES=0 NO_DEFAULT_FEATURES=0 FEATURES=
+
+      - name: Run native CLI unit integration suites
+        if: ${{ !cancelled() && steps.in-crate-unit-suites.outcome != 'skipped' }}
+        timeout-minutes: 30
+        run: exec make test-cli-native-unit-integration
+
+      - name: Run accuracy parity suites
+        if: ${{ !cancelled() && steps.in-crate-unit-suites.outcome != 'skipped' }}
+        timeout-minutes: 30
+        run: exec make test-accuracy-parity
+
+      - name: Run multiturn continuation integration suite
+        if: ${{ !cancelled() && steps.in-crate-unit-suites.outcome != 'skipped' }}
+        timeout-minutes: 15
+        run: make test-multiturn-integration
+
+      - name: Run fake-runtime eval-suite e2e
+        if: ${{ !cancelled() && steps.in-crate-unit-suites.outcome != 'skipped' }}
+        timeout-minutes: 30
+        run: exec make test-e2e-rust-eval-fake
+
+      - name: Run observer non-interference eval proof
+        if: ${{ !cancelled() && steps.in-crate-unit-suites.outcome != 'skipped' }}
+        timeout-minutes: 120
+        run: exec make test-e2e-rust-eval-observe-interference
+
+      - name: Run socket-free Rust dry-run suite
+        if: ${{ !cancelled() && steps.in-crate-unit-suites.outcome != 'skipped' }}
+        timeout-minutes: 60
+        run: exec make test-dry-run-rust
+
+      - name: Run ignored SciPy QMC-shim planner tests
+        if: ${{ !cancelled() && steps.in-crate-unit-suites.outcome != 'skipped' }}
+        timeout-minutes: 30
+        run: exec make test-ignored-python-env-qmc
+
+      - name: Run ignored accuracy-worker source-deletion test
+        if: ${{ !cancelled() && steps.in-crate-unit-suites.outcome != 'skipped' }}
+        timeout-minutes: 30
+        run: exec make test-ignored-python-env-accuracy
+
+      - name: Show Docker and runner diagnostics
+        if: ${{ !cancelled() && steps.in-crate-unit-suites.outcome != 'skipped' }}
+        timeout-minutes: 5
+        run: |
+          docker version || true
+          docker compose version || true
+          docker info | head -n 40 || true
+          nproc || true
+          free -m || true
+          df -h / || true
+
+      - name: Run Docker-backed Harbor evaluation acceptance
+        if: ${{ !cancelled() && steps.in-crate-unit-suites.outcome != 'skipped' }}
+        timeout-minutes: 30
+        run: exec make test-e2e-rust-harbor-docker
+
+      - name: Run installed-agent and Harbor Docker evaluation smoke
+        if: ${{ !cancelled() && steps.in-crate-unit-suites.outcome != 'skipped' }}
+        timeout-minutes: 30
+        run: |
+          docker version
+          exec make test-e2e-rust-eval-docker
+
+      - name: Upload failing run artifacts
+        if: failure()
+        uses: actions/upload-artifact@v5
+        with:
+          name: rust-e2e-artifacts
+          path: |
+            /tmp/aiperf*/**
+          if-no-files-found: ignore
+          retention-days: 7
+
+  e2e-build:
+    name: Product e2e build (compiled once for the shards)
+    runs-on: ${{ github.repository == 'ai-dynamo/aiperf' && 'prod-aiperf-builder-amd-v1' || 'ubuntu-latest' }}
+    timeout-minutes: 240
+    env:
+      CARGO_INCREMENTAL: "0"
+      CARGO_PROFILE_DEV_DEBUG: "0"
+      CARGO_PROFILE_DEV_STRIP: symbols
+      CARGO_PROFILE_TEST_DEBUG: "0"
+      CARGO_PROFILE_TEST_STRIP: symbols
+      RUST_BACKTRACE: "1"
+    defaults:
+      run:
+        working-directory: rust
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Install Linux linker toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes clang mold
+
+      - name: Reclaim runner disk space
+        if: runner.environment == 'github-hosted'
+        run: |
+          df -h /
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup
+          df -h /
+
+      - name: Install the Rust toolchain pinned in rust-toolchain.toml
+        shell: bash
+        env:
+          RUST_COMPONENTS: ''
+          RUST_TARGETS: ''
+        run: |
+          set -euo pipefail
+          cargo_bin="${CARGO_HOME:-${HOME}/.cargo}/bin"
+          if ! command -v rustup >/dev/null 2>&1; then
+            if [[ "${RUNNER_OS}" == Windows ]]; then
+              echo "::error::rustup is missing on this Windows runner"
+              exit 1
+            fi
+            if [[ ! -x "${cargo_bin}/rustup" ]]; then
+              case "$(uname -s)-$(uname -m)" in
+                Linux-x86_64) triple=x86_64-unknown-linux-gnu sha256=dd881cd289f588cae10e098b675fe77e2dc66cba7246a2ef2381f33a0f363c13 ;;
+                Linux-aarch64) triple=aarch64-unknown-linux-gnu sha256=62688ed6e38d7331725d3d7d6029811188350be85d74f07f6edf22929a8a9125 ;;
+                Darwin-arm64) triple=aarch64-apple-darwin sha256=217d1f3386b158fa54c14e234bf59b060abfb955d511e2603e94ace0467796f8 ;;
+                Darwin-x86_64) triple=x86_64-apple-darwin sha256=f97e49b1b02ec47930267463c8f1167971e1cef8b664ef98eabb891cdd420d40 ;;
+                *)
+                  echo "::error::no pinned rustup-init for $(uname -s)-$(uname -m)"
+                  exit 1
+                  ;;
+              esac
+              init="${RUNNER_TEMP}/rustup-init"
+              curl --proto '=https' --tlsv1.2 --retry 10 --retry-connrefused -sSfL -o "${init}" \
+                "https://static.rust-lang.org/rustup/archive/1.29.4/${triple}/rustup-init"
+              if command -v sha256sum >/dev/null 2>&1; then
+                echo "${sha256}  ${init}" | sha256sum --check --strict -
+              else
+                echo "${sha256}  ${init}" | shasum -a 256 --check --strict -
+              fi
+              chmod +x "${init}"
+              "${init}" -y --default-toolchain none --no-modify-path
+              rm -f "${init}"
+            fi
+            echo "${cargo_bin}" >> "$GITHUB_PATH"
+            export PATH="${cargo_bin}:${PATH}"
+          fi
+          channel="$(sed -n 's/^channel *= *"\([^"]*\)" *$/\1/p' rust-toolchain.toml)"
+          pinned="$(sed -n 's/^components *= *\[\(.*\)\] *$/\1/p' rust-toolchain.toml | tr -d '" ')"
+          if [[ -z "${channel}" ]]; then
+            echo "::error::rust-toolchain.toml does not pin a channel"
+            exit 1
+          fi
+          flags=(--profile minimal --no-self-update)
+          for c in ${pinned//,/ } ${RUST_COMPONENTS//,/ }; do flags+=(--component "${c}"); done
+          for t in ${RUST_TARGETS//,/ }; do flags+=(--target "${t}"); done
+          rustup toolchain install "${channel}" "${flags[@]}"
+          rustup default "${channel}"
+          echo "CARGO_TERM_COLOR=always" >> "$GITHUB_ENV"
+          rustc --version
+
+      - uses: swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+        with:
+          workspaces: rust -> target
+          shared-key: e2e-linux-amd64
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - name: Build the e2e bundle (aiperf + libtest harness + manifest)
+        env:
+          CARGO_TARGET_DIR: ${{ github.workspace }}/rust/target/aiperf-proof
+        run: |
+          set -euo pipefail
+          exec python3 -I tools/ci_e2e_artifact.py build --out "${RUNNER_TEMP:?}/e2e-bundle"
+
+      - name: Upload the e2e bundle
+        uses: actions/upload-artifact@v5
+        with:
+          name: e2e-bundle-${{ github.run_id }}
+          path: ${{ runner.temp }}/e2e-bundle
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 1
+
+  ipv6-wire-proof:
+    name: On-demand bracketed IPv6 native CLI wire proof
+    needs: e2e-build
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ${{ github.repository == 'ai-dynamo/aiperf' && 'prod-aiperf-builder-amd-v1' || 'ubuntu-latest' }}
+    timeout-minutes: 30
+    env:
+      CARGO_INCREMENTAL: "0"
+      CARGO_PROFILE_DEV_DEBUG: "0"
+      CARGO_PROFILE_DEV_STRIP: symbols
+      CARGO_PROFILE_TEST_DEBUG: "0"
+      CARGO_PROFILE_TEST_STRIP: symbols
+      RUST_BACKTRACE: "1"
+      AIPERF_E2E_DEADLINE_SCALE: "4"
+      AIPERF_E2E_PROOF_SOURCE_REVISION: ${{ github.sha }}
+    defaults:
+      run:
+        working-directory: rust
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Download the source-verified e2e bundle
+        uses: actions/download-artifact@v5
+        with:
+          name: e2e-bundle-${{ github.run_id }}
+          path: ${{ runner.temp }}/e2e-bundle
+
+      - name: Run the exact bracketed IPv6 native CLI wire witness
+        env:
+          AIPERF_E2E_PROOF_DIR: ${{ runner.temp }}/ipv6-wire-proof
+        run: |
+          set -euo pipefail
+          install -d -m 700 "${AIPERF_E2E_PROOF_DIR:?}"
+          exec python3 -I tools/ci_e2e_artifact.py run-exact \
+            --bundle "${RUNNER_TEMP:?}/e2e-bundle" \
+            --exact e2e::test_url_userinfo::bracketed_ipv6_userinfo_derives_basic_and_keeps_brackets_in_host \
+            --ignored --nocapture 2>&1 | tee "${AIPERF_E2E_PROOF_DIR}/command.log"
+
+      - name: Attest and stage the IPv6 proof executables
+        run: |
+          set -euo pipefail
+          python3 -I - "${RUNNER_TEMP:?}/e2e-bundle" "${RUNNER_TEMP:?}/ipv6-wire-proof" <<'PY'
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+          import shutil
+          import sys
+
+          bundle = Path(sys.argv[1])
+          proof_root = Path(sys.argv[2])
+          manifests = list(proof_root.glob("cli-proof-*/manifest.json"))
+          if len(manifests) != 1:
+              raise SystemExit(f"expected one IPv6 proof manifest, found {len(manifests)}")
+          proof_path = manifests[0]
+          proof_bytes = proof_path.read_bytes()
+          proof = json.loads(proof_bytes)
+          build_path = bundle / "manifest.json"
+          build_bytes = build_path.read_bytes()
+          build = json.loads(build_bytes)
+          if proof["source_revision_from_runner"] != build["source"]["head"]:
+              raise SystemExit("IPv6 proof revision differs from the source-verified CI bundle")
+          for path in proof_root.rglob("*"):
+              if path.is_file():
+                  contents = path.read_bytes()
+                  for canary in (b"user:pass", b"dXNlcjpwYXNz"):
+                      if canary in contents:
+                          raise SystemExit(
+                              f"synthetic credential canary in {path.relative_to(proof_root)}"
+                          )
+          executables = proof_root / "executables"
+          executables.mkdir()
+          for proof_key, bundle_name, output_name in (
+              ("native_executable", "aiperf", "aiperf"),
+              ("libtest_executable", "e2e-harness", "e2e-harness"),
+          ):
+              expected = build["files"][bundle_name]
+              observed = proof[proof_key]
+              if observed["sha256"] != expected["sha256"] or observed["bytes"] != expected["size"]:
+                  raise SystemExit(f"{proof_key} differs from the source-verified CI bundle")
+              source = bundle / bundle_name
+              digest = hashlib.sha256(source.read_bytes()).hexdigest()
+              if digest != expected["sha256"]:
+                  raise SystemExit(f"{bundle_name} does not match its CI bundle hash")
+              destination = executables / output_name
+              shutil.copyfile(source, destination)
+              destination.chmod(0o555)
+          shutil.copyfile(build_path, proof_root / "ci-build-manifest.json")
+          attestation = {
+              "schema_version": 1,
+              "attested": True,
+              "run_id": os.environ["GITHUB_RUN_ID"],
+              "run_attempt": int(os.environ["GITHUB_RUN_ATTEMPT"]),
+              "executed_sha": os.environ["GITHUB_SHA"],
+              "source_revision": build["source"]["head"],
+              "proof_manifest": {
+                  "path": str(proof_path.relative_to(proof_root)),
+                  "sha256": hashlib.sha256(proof_bytes).hexdigest(),
+              },
+              "ci_build_manifest_sha256": hashlib.sha256(build_bytes).hexdigest(),
+              "canary_scan": "zero matches for either synthetic credential form in every pre-executable upload file",
+              "wire_assertions": "the exact test exited zero only after method, target, host, authorization, and body assertions",
+          }
+          (proof_root / "attestation.json").write_text(
+              json.dumps(attestation, indent=2) + "\n"
+          )
+          PY
+
+      - name: Upload IPv6 proof or unattested failure diagnostics
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v5
+        with:
+          name: ipv6-wire-proof-${{ github.run_id }}-attempt-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/ipv6-wire-proof
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 90
+
+  e2e-native-playback:
+    name: Ignored native playback CLI round trip (bundle aiperf)
+    needs: e2e-build
+    runs-on: ${{ github.repository == 'ai-dynamo/aiperf' && 'prod-aiperf-builder-amd-v1' || 'ubuntu-latest' }}
+    timeout-minutes: 60
+    env:
+      CARGO_INCREMENTAL: "0"
+      CARGO_PROFILE_DEV_DEBUG: "0"
+      CARGO_PROFILE_DEV_STRIP: symbols
+      CARGO_PROFILE_TEST_DEBUG: "0"
+      CARGO_PROFILE_TEST_STRIP: symbols
+      RUST_BACKTRACE: "1"
+    defaults:
+      run:
+        working-directory: rust
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Install Linux linker toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes clang mold
+
+      - name: Reclaim runner disk space
+        if: runner.environment == 'github-hosted'
+        run: |
+          df -h /
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup
+          df -h /
+
+      - name: Install the Rust toolchain pinned in rust-toolchain.toml
+        shell: bash
+        env:
+          RUST_COMPONENTS: ''
+          RUST_TARGETS: ''
+        run: |
+          set -euo pipefail
+          cargo_bin="${CARGO_HOME:-${HOME}/.cargo}/bin"
+          if ! command -v rustup >/dev/null 2>&1; then
+            if [[ "${RUNNER_OS}" == Windows ]]; then
+              echo "::error::rustup is missing on this Windows runner"
+              exit 1
+            fi
+            if [[ ! -x "${cargo_bin}/rustup" ]]; then
+              case "$(uname -s)-$(uname -m)" in
+                Linux-x86_64) triple=x86_64-unknown-linux-gnu sha256=dd881cd289f588cae10e098b675fe77e2dc66cba7246a2ef2381f33a0f363c13 ;;
+                Linux-aarch64) triple=aarch64-unknown-linux-gnu sha256=62688ed6e38d7331725d3d7d6029811188350be85d74f07f6edf22929a8a9125 ;;
+                Darwin-arm64) triple=aarch64-apple-darwin sha256=217d1f3386b158fa54c14e234bf59b060abfb955d511e2603e94ace0467796f8 ;;
+                Darwin-x86_64) triple=x86_64-apple-darwin sha256=f97e49b1b02ec47930267463c8f1167971e1cef8b664ef98eabb891cdd420d40 ;;
+                *)
+                  echo "::error::no pinned rustup-init for $(uname -s)-$(uname -m)"
+                  exit 1
+                  ;;
+              esac
+              init="${RUNNER_TEMP}/rustup-init"
+              curl --proto '=https' --tlsv1.2 --retry 10 --retry-connrefused -sSfL -o "${init}" \
+                "https://static.rust-lang.org/rustup/archive/1.29.4/${triple}/rustup-init"
+              if command -v sha256sum >/dev/null 2>&1; then
+                echo "${sha256}  ${init}" | sha256sum --check --strict -
+              else
+                echo "${sha256}  ${init}" | shasum -a 256 --check --strict -
+              fi
+              chmod +x "${init}"
+              "${init}" -y --default-toolchain none --no-modify-path
+              rm -f "${init}"
+            fi
+            echo "${cargo_bin}" >> "$GITHUB_PATH"
+            export PATH="${cargo_bin}:${PATH}"
+          fi
+          channel="$(sed -n 's/^channel *= *"\([^"]*\)" *$/\1/p' rust-toolchain.toml)"
+          pinned="$(sed -n 's/^components *= *\[\(.*\)\] *$/\1/p' rust-toolchain.toml | tr -d '" ')"
+          if [[ -z "${channel}" ]]; then
+            echo "::error::rust-toolchain.toml does not pin a channel"
+            exit 1
+          fi
+          flags=(--profile minimal --no-self-update)
+          for c in ${pinned//,/ } ${RUST_COMPONENTS//,/ }; do flags+=(--component "${c}"); done
+          for t in ${RUST_TARGETS//,/ }; do flags+=(--target "${t}"); done
+          rustup toolchain install "${channel}" "${flags[@]}"
+          rustup default "${channel}"
+          echo "CARGO_TERM_COLOR=always" >> "$GITHUB_ENV"
+          rustc --version
+
+      - uses: swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+        with:
+          workspaces: rust -> target
+          shared-key: e2e-linux-amd64
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - name: Download the source-verified e2e bundle
+        uses: actions/download-artifact@v5
+        with:
+          name: e2e-bundle-${{ github.run_id }}
+          path: ${{ runner.temp }}/e2e-bundle
+
+      - name: Verify and stage the bundle's aiperf executable
+        run: |
+          set -euo pipefail
+          python3 -I - "${RUNNER_TEMP:?}/e2e-bundle" "${RUNNER_TEMP:?}/native-playback-cli" <<'PY'
+          import os
+          import sys
+          from pathlib import Path
+
+          sys.path.insert(0, str(Path.cwd() / "tools"))
+          import ci_e2e_artifact as artifact
+
+          bundle, staged = Path(sys.argv[1]), Path(sys.argv[2])
+          workspace = Path.cwd().resolve()
+          try:
+              manifest, _ = artifact.load_bundle(bundle, workspace=workspace)
+              artifact.verify_context(manifest, workspace=workspace, env=os.environ)
+              expected = manifest["files"][artifact.AIPERF_NAME]
+              staged.mkdir(mode=0o700)
+              # Exclusive no-follow copy of exactly the manifest's bytes, hash
+              # checked while copying; a refusal leaves no executable behind.
+              artifact.stage_file(
+                  bundle / artifact.AIPERF_NAME,
+                  staged / "aiperf",
+                  sha256=expected["sha256"],
+                  size=expected["size"],
+                  mode=0o555,
+              )
+          except artifact.BundleError as error:
+              raise SystemExit(f"E2E_BUNDLE_REFUSED: {error}")
+          print(f"staged aiperf sha256={expected['sha256']} bytes={expected['size']}")
+          PY
+
+      - name: Run ignored native playback CLI round trip
+        run: exec make test-ignored-native-playback NATIVE_PLAYBACK_CLI="${RUNNER_TEMP:?}/native-playback-cli/aiperf"
+
+  e2e-shards:
+    name: Product e2e shard ${{ matrix.shard }}
+    needs: e2e-build
+    runs-on: ${{ github.repository == 'ai-dynamo/aiperf' && 'prod-aiperf-builder-amd-v1' || 'ubuntu-latest' }}
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+    env:
+      CARGO_INCREMENTAL: "0"
+      CARGO_PROFILE_DEV_DEBUG: "0"
+      CARGO_PROFILE_DEV_STRIP: symbols
+      CARGO_PROFILE_TEST_DEBUG: "0"
+      CARGO_PROFILE_TEST_STRIP: symbols
+      RUST_BACKTRACE: "1"
+      AIPERF_E2E_DEADLINE_SCALE: "4"
+    defaults:
+      run:
+        working-directory: rust
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - name: Pre-fetch tokenizers into the HF cache
+        run: make prefetch-test-tokenizers
+
+      - name: Download the e2e bundle
+        uses: actions/download-artifact@v5
+        with:
+          name: e2e-bundle-${{ github.run_id }}
+          path: ${{ runner.temp }}/e2e-bundle-${{ matrix.shard }}
+
+      - name: Run this shard of the Rust e2e suite
+        env:
+          HF_HUB_OFFLINE: "1"
+          TRANSFORMERS_OFFLINE: "1"
+        run: |
+          set -euo pipefail
+          exec python3 -I tools/ci_e2e_artifact.py run \
+            --bundle "${RUNNER_TEMP:?}/e2e-bundle-${{ matrix.shard }}" \
+            --shard "${{ matrix.shard }}" --shards "${{ strategy.job-total }}"
+
+      - name: Upload failing run artifacts
+        if: failure()
+        uses: actions/upload-artifact@v5
+        with:
+          name: rust-e2e-shard-${{ matrix.shard }}-artifacts
+          path: |
+            /tmp/aiperf*/**
+          if-no-files-found: ignore
+          retention-days: 7
+
+  e2e-timing-serial:
+    name: Product e2e serial timing tier
+    runs-on: ${{ github.repository == 'ai-dynamo/aiperf' && 'prod-aiperf-builder-amd-v1' || 'ubuntu-latest' }}
+    timeout-minutes: 240
+    env:
+      CARGO_INCREMENTAL: "0"
+      CARGO_PROFILE_DEV_DEBUG: "0"
+      CARGO_PROFILE_DEV_STRIP: symbols
+      CARGO_PROFILE_TEST_DEBUG: "0"
+      CARGO_PROFILE_TEST_STRIP: symbols
+      RUST_BACKTRACE: "1"
+    defaults:
+      run:
+        working-directory: rust
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Install Linux linker toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes clang mold
+
+      - name: Reclaim runner disk space
+        if: runner.environment == 'github-hosted'
+        run: |
+          df -h /
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup
+          df -h /
+
+      - name: Install the Rust toolchain pinned in rust-toolchain.toml
+        shell: bash
+        env:
+          RUST_COMPONENTS: ''
+          RUST_TARGETS: ''
+        run: |
+          set -euo pipefail
+          cargo_bin="${CARGO_HOME:-${HOME}/.cargo}/bin"
+          if ! command -v rustup >/dev/null 2>&1; then
+            if [[ "${RUNNER_OS}" == Windows ]]; then
+              echo "::error::rustup is missing on this Windows runner"
+              exit 1
+            fi
+            if [[ ! -x "${cargo_bin}/rustup" ]]; then
+              case "$(uname -s)-$(uname -m)" in
+                Linux-x86_64) triple=x86_64-unknown-linux-gnu sha256=dd881cd289f588cae10e098b675fe77e2dc66cba7246a2ef2381f33a0f363c13 ;;
+                Linux-aarch64) triple=aarch64-unknown-linux-gnu sha256=62688ed6e38d7331725d3d7d6029811188350be85d74f07f6edf22929a8a9125 ;;
+                Darwin-arm64) triple=aarch64-apple-darwin sha256=217d1f3386b158fa54c14e234bf59b060abfb955d511e2603e94ace0467796f8 ;;
+                Darwin-x86_64) triple=x86_64-apple-darwin sha256=f97e49b1b02ec47930267463c8f1167971e1cef8b664ef98eabb891cdd420d40 ;;
+                *)
+                  echo "::error::no pinned rustup-init for $(uname -s)-$(uname -m)"
+                  exit 1
+                  ;;
+              esac
+              init="${RUNNER_TEMP}/rustup-init"
+              curl --proto '=https' --tlsv1.2 --retry 10 --retry-connrefused -sSfL -o "${init}" \
+                "https://static.rust-lang.org/rustup/archive/1.29.4/${triple}/rustup-init"
+              if command -v sha256sum >/dev/null 2>&1; then
+                echo "${sha256}  ${init}" | sha256sum --check --strict -
+              else
+                echo "${sha256}  ${init}" | shasum -a 256 --check --strict -
+              fi
+              chmod +x "${init}"
+              "${init}" -y --default-toolchain none --no-modify-path
+              rm -f "${init}"
+            fi
+            echo "${cargo_bin}" >> "$GITHUB_PATH"
+            export PATH="${cargo_bin}:${PATH}"
+          fi
+          channel="$(sed -n 's/^channel *= *"\([^"]*\)" *$/\1/p' rust-toolchain.toml)"
+          pinned="$(sed -n 's/^components *= *\[\(.*\)\] *$/\1/p' rust-toolchain.toml | tr -d '" ')"
+          if [[ -z "${channel}" ]]; then
+            echo "::error::rust-toolchain.toml does not pin a channel"
+            exit 1
+          fi
+          flags=(--profile minimal --no-self-update)
+          for c in ${pinned//,/ } ${RUST_COMPONENTS//,/ }; do flags+=(--component "${c}"); done
+          for t in ${RUST_TARGETS//,/ }; do flags+=(--target "${t}"); done
+          rustup toolchain install "${channel}" "${flags[@]}"
+          rustup default "${channel}"
+          echo "CARGO_TERM_COLOR=always" >> "$GITHUB_ENV"
+          rustc --version
+
+      - uses: swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+        with:
+          workspaces: rust -> target
+          shared-key: e2e-linux-amd64
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+
+      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - name: Pre-fetch tokenizers into the HF cache
+        run: make prefetch-test-tokenizers
+
+      - name: Run the serial timing tier
+        env:
+          HF_HUB_OFFLINE: "1"
+          TRANSFORMERS_OFFLINE: "1"
+          AIPERF_E2E_DEADLINE_SCALE: "4"
+          AIPERF_E2E_TIMING_TTFT_SLACK_MS: "40"
+          AIPERF_E2E_TIMING_ITL_SLACK_MS: "6"
+          TIMING_SERIAL_SKIP_QUIET_HOST: "1"
+        run: make test-e2e-rust-timing-serial
+
+      - name: Upload failing run artifacts
+        if: failure()
+        uses: actions/upload-artifact@v5
+        with:
+          name: rust-e2e-timing-serial-artifacts
+          path: |
+            /tmp/aiperf*/**
+          if-no-files-found: ignore
+          retention-days: 7

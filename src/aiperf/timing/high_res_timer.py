@@ -125,13 +125,12 @@ class TimerFdPacer:
 class ThreadPacer:
     """Cross-platform fallback: absolute-deadline sleeps in a dedicated thread.
 
-    ``time.sleep`` in a plain thread bypasses the event loop's ~1ms timer
-    wheel entirely: CPython backs it with ``clock_nanosleep`` on POSIX
-    (~50-100us wakeup precision, ``mach``-timer based on macOS) and
-    high-resolution waitable timers on Windows (~0.5ms, Python 3.11+). The
-    thread wakes the event loop via ``call_soon_threadsafe``, which every
-    loop implementation supports — including the Windows proactor loop,
-    where fd-reader integration (the timerfd approach) is unavailable.
+    A condition wait makes cancellation and replacement deadlines interruptible.
+    The thread wakes the event loop via ``call_soon_threadsafe``, including the
+    Windows proactor loop where timerfd reader integration is unavailable.
+    Request-rate pacing uses this backend outside macOS when timerfd cannot
+    be used; macOS uses event-loop timers because condition-thread pacing
+    produced larger deadline misses in hosted measurements.
 
     Same contract as :class:`TimerFdPacer`: construct inside a running event
     loop, one waiter at a time, ``close()`` when done.

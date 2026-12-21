@@ -1,0 +1,5 @@
+error: duplicate `cli(...)` section in one canonical option declaration
+  --> tests/authoring/ui/fail/duplicate_option_section.rs:15:9
+   |
+15 |         cli(long = "other-timeout-seconds", help = "second spelling"),
+   |         ^^^

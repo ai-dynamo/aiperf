@@ -1,0 +1,124 @@
+# SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+{{- if .Values.networkPolicy.enabled }}
+{{- $peerNamespaces := concat (list .Release.Namespace) .Values.benchmarkRbacNamespaces .Values.operator.watchNamespaces .Values.networkPolicy.allowedNamespaces }}
+{{- range .Values.eval.slots }}
+{{- $peerNamespaces = concat $peerNamespaces (list .controlNamespace .workloadNamespace) .submissionNamespaces }}
+{{- end }}
+{{- $peerNamespaces = $peerNamespaces | uniq | sortAlpha }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "aiperf-operator.fullname" . }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "aiperf-operator.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "aiperf-operator.operatorSelectorLabels" . | nindent 6 }}
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    # Benchmark and eval peers upload results and use the observation API.
+    # These are namespace grants, not identities or policies for their Pods.
+    - from:
+        {{- range $peerNamespaces }}
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ . | quote }}
+        {{- end }}
+      ports:
+        - protocol: TCP
+          port: 8080
+        - protocol: TCP
+          port: {{ .Values.resultsServer.port }}
+        {{- if gt (int .Values.operator.metrics.port) 0 }}
+        - protocol: TCP
+          port: {{ .Values.operator.metrics.port }}
+        {{- end }}
+    {{- with .Values.networkPolicy.allowedIngressCIDRs }}
+    - from:
+        {{- range . }}
+        - ipBlock:
+            cidr: {{ . | quote }}
+        {{- end }}
+      ports:
+        - protocol: TCP
+          port: 8080
+        - protocol: TCP
+          port: {{ $.Values.resultsServer.port }}
+        {{- if gt (int $.Values.operator.metrics.port) 0 }}
+        - protocol: TCP
+          port: {{ $.Values.operator.metrics.port }}
+        {{- end }}
+    {{- end }}
+    {{- if .Values.admissionWebhook.enabled }}
+    # Managed apiservers can originate outside any namespace selector. This
+    # permits any source on admission ONLY; listener collision validation keeps
+    # this rule from also exposing results, metrics, health or dashboard.
+    - ports:
+        - protocol: TCP
+          port: {{ .Values.admissionWebhook.port }}
+    {{- end }}
+  egress:
+    {{- if or .Values.networkPolicy.dnsNamespaces .Values.networkPolicy.dnsCIDRs }}
+    # Include node-local/custom DNS explicitly by namespace or CIDR.
+    - to:
+        {{- range .Values.networkPolicy.dnsNamespaces }}
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ . | quote }}
+        {{- end }}
+        {{- range .Values.networkPolicy.dnsCIDRs }}
+        - ipBlock:
+            cidr: {{ . | quote }}
+        {{- end }}
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    {{- end }}
+    # Empty apiServerCIDRs grants egress to any destination on 443/6443.
+    # Supply the actual apiserver CIDRs to narrow it; CNI/DNAT behavior
+    # must be verified on the target cluster.
+    - ports:
+        - protocol: TCP
+          port: 443
+        - protocol: TCP
+          port: 6443
+      {{- with .Values.networkPolicy.apiServerCIDRs }}
+      to:
+        {{- range . }}
+        - ipBlock:
+            cidr: {{ . | quote }}
+        {{- end }}
+      {{- end }}
+    # Controller/workload traffic uses dynamic ports inside these namespaces.
+    - to:
+        {{- range $peerNamespaces }}
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ . | quote }}
+        {{- end }}
+    {{- range .Values.networkPolicy.endpointEgress }}
+    # Explicit non-443 inference/probe destinations outside the peer namespaces.
+    - to:
+        {{- range .namespaces }}
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ . | quote }}
+        {{- end }}
+        {{- range .cidrs }}
+        - ipBlock:
+            cidr: {{ . | quote }}
+        {{- end }}
+      ports:
+        {{- range .ports }}
+        - protocol: TCP
+          port: {{ . }}
+        {{- end }}
+    {{- end }}
+{{- end }}

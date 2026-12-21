@@ -1,0 +1,5 @@
+error: the section key `alpha` carries CLI surfaces and requires `wire = <struct path>` naming the struct the generated overlay construction authors
+  --> tests/authoring/ui/fail/section_wire_missing.rs:15:15
+   |
+15 |         key = "alpha",
+   |               ^^^^^^^

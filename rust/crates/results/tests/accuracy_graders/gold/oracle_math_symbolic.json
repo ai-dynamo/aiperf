@@ -1,0 +1,362 @@
+{
+  "oracle_revision": "62510dc2b2d86a2d7a07be1a4eacdefb03369f89",
+  "python_version": "3.12.16",
+  "dependency_versions": {
+    "sympy": "1.14.0",
+    "latex2sympy2-extended": "1.0.6"
+  },
+  "scope": "Symbolic-comparison witness corpus for the math grader: the algebraic classes plus their negative controls, the parser-priority classes (multivariate letter runs, closed integer carets, function calls), and the transcendental classes the native bounded fragment deliberately abstains on. Verdicts are the pinned oracle's own MathGrader.grade output, captured by executing src/aiperf/accuracy/graders/math.py at the pinned revision (sha256 7cbedcb24627a512fdb884e79fa74a00d3d5289d7dadffc9e5f98a8c77524778) with sympy 1.14.0 and latex2sympy2-extended 1.0.6 installed. Note that poly-binomial-two-vars and poly-square-of-sum-three use `a`/`c`, which the inherited unit list strips, so those two rows exercise unit stripping rather than the fragment; the x/y/z rows carry the multivariate witness. Rows added after review: monomial-power-on-letter-run, monomial-power-on-letter-run-control, space-separated-juxtaposition, space-separated-juxtaposition-control and sympy-zoo-subtraction pin the letter-run power, space-separated juxtaposition and SymPy named-object classes; their verdicts are the review's cited MathGrader.grade output for the same pinned revision and dependency versions, not a fresh capture.",
+
+  "cases": [
+    {
+      "id": "poly-square-expanded",
+      "grader": "math",
+      "response": "\\boxed{(x+1)^2}",
+      "ground_truth": "x^2+2x+1",
+      "result": { "correct": true, "unparsed": false }
+    },
+    {
+      "id": "poly-double-x",
+      "grader": "math",
+      "response": "\\boxed{x+x}",
+      "ground_truth": "2x",
+      "result": { "correct": true, "unparsed": false }
+    },
+    {
+      "id": "poly-distribute",
+      "grader": "math",
+      "response": "\\boxed{2(x+1)}",
+      "ground_truth": "2x+2",
+      "result": { "correct": true, "unparsed": false }
+    },
+    {
+      "id": "poly-difference-of-squares",
+      "grader": "math",
+      "response": "\\boxed{x^2-1}",
+      "ground_truth": "(x-1)(x+1)",
+      "result": { "correct": true, "unparsed": false }
+    },
+    {
+      "id": "poly-binomial-two-vars",
+      "grader": "math",
+      "response": "\\boxed{(a+b)^2}",
+      "ground_truth": "a^2+2ab+b^2",
+      "result": { "correct": false, "unparsed": false }
+    },
+    {
+      "id": "poly-rational-cancel",
+      "grader": "math",
+      "response": "\\boxed{\\frac{x^2-1}{x-1}}",
+      "ground_truth": "x+1",
+      "result": { "correct": true, "unparsed": false }
+    },
+    {
+      "id": "poly-not-equal-degree",
+      "grader": "math",
+      "response": "\\boxed{x^2}",
+      "ground_truth": "x^3",
+      "result": { "correct": false, "unparsed": false }
+    },
+    {
+      "id": "poly-not-equal-missing-cross",
+      "grader": "math",
+      "response": "\\boxed{(x+1)^2}",
+      "ground_truth": "x^2+1",
+      "result": { "correct": false, "unparsed": false }
+    },
+    {
+      "id": "poly-not-equal-coefficient",
+      "grader": "math",
+      "response": "\\boxed{x+x}",
+      "ground_truth": "3x",
+      "result": { "correct": false, "unparsed": false }
+    },
+    {
+      "id": "poly-factored-cubic",
+      "grader": "math",
+      "response": "\\boxed{(x-1)(x-2)(x-3)}",
+      "ground_truth": "x^3-6x^2+11x-6",
+      "result": { "correct": true, "unparsed": false }
+    },
+    {
+      "id": "poly-square-of-sum-three",
+      "grader": "math",
+      "response": "\\boxed{(a+b+c)^2}",
+      "ground_truth": "a^2+b^2+c^2+2ab+2bc+2ca",
+      "result": { "correct": false, "unparsed": false }
+    },
+    {
+      "id": "poly-negative",
+      "grader": "math",
+      "response": "\\boxed{-(x+1)}",
+      "ground_truth": "-x-1",
+      "result": { "correct": true, "unparsed": false }
+    },
+    {
+      "id": "poly-x-over-x",
+      "grader": "math",
+      "response": "\\boxed{\\frac{x}{x}}",
+      "ground_truth": "1",
+      "result": { "correct": true, "unparsed": false }
+    },
+    {
+      "id": "poly-reciprocal",
+      "grader": "math",
+      "response": "\\boxed{\\frac{1}{x}}",
+      "ground_truth": "x^{-1}",
+      "result": { "correct": true, "unparsed": false }
+    },
+    {
+      "id": "surd-half-power",
+      "grader": "math",
+      "response": "\\boxed{\\sqrt{2}}",
+      "ground_truth": "2^{1/2}",
+      "result": { "correct": true, "unparsed": false }
+    },
+    {
+      "id": "surd-half-power-reversed",
+      "grader": "math",
+      "response": "\\boxed{2^{1/2}}",
+      "ground_truth": "\\sqrt{2}",
+      "result": { "correct": true, "unparsed": false }
+    },
+    {
+      "id": "surd-scaled",
+      "grader": "math",
+      "response": "\\boxed{3\\sqrt{2}}",
+      "ground_truth": "\\sqrt{18}",
+      "result": { "correct": true, "unparsed": false }
+    },
+    {
+      "id": "surd-rationalized",
+      "grader": "math",
+      "response": "\\boxed{\\frac{1}{\\sqrt{2}}}",
+      "ground_truth": "\\frac{\\sqrt{2}}{2}",
+      "result": { "correct": true, "unparsed": false }
+    },
+    {
+      "id": "surd-cube-root",
+      "grader": "math",
+      "response": "\\boxed{\\sqrt[3]{8}}",
+      "ground_truth": "2",
+      "result": { "correct": true, "unparsed": false }
+    },
+    {
+      "id": "surd-not-equal",
+      "grader": "math",
+      "response": "\\boxed{\\sqrt{2}}",
+      "ground_truth": "2",
+      "result": { "correct": false, "unparsed": false }
+    },
+    {
+      "id": "surd-sum",
+      "grader": "math",
+      "response": "\\boxed{\\sqrt{2}+\\sqrt{2}}",
+      "ground_truth": "2\\sqrt{2}",
+      "result": { "correct": true, "unparsed": false }
+    },
+    {
+      "id": "surd-product",
+      "grader": "math",
+      "response": "\\boxed{\\sqrt{2}\\sqrt{3}}",
+      "ground_truth": "\\sqrt{6}",
+      "result": { "correct": true, "unparsed": false }
+    },
+    {
+      "id": "poly-multivariate-binomial",
+      "grader": "math",
+      "response": "\\boxed{(x+y)^2}",
+      "ground_truth": "x^2+2xy+y^2",
+      "result": { "correct": true, "unparsed": false }
+    },
+    {
+      "id": "poly-multivariate-product",
+      "grader": "math",
+      "response": "\\boxed{2xy}",
+      "ground_truth": "2*x*y",
+      "result": { "correct": true, "unparsed": false }
+    },
+    {
+      "id": "poly-multivariate-not-equal",
+      "grader": "math",
+      "response": "\\boxed{(x+y)^2}",
+      "ground_truth": "x^2+y^2",
+      "result": { "correct": false, "unparsed": false }
+    },
+    {
+      "id": "caret-xor-with-variable",
+      "grader": "math",
+      "response": "\\boxed{2^3+x}",
+      "ground_truth": "8+x",
+      "result": { "correct": true, "unparsed": false }
+    },
+    {
+      "id": "caret-xor-with-variable-xor-gold",
+      "grader": "math",
+      "response": "\\boxed{2^3+x}",
+      "ground_truth": "1+x",
+      "result": { "correct": false, "unparsed": false }
+    },
+    {
+      "id": "sqrt-call-vs-latex",
+      "grader": "math",
+      "response": "\\boxed{sqrt(2)}",
+      "ground_truth": "\\sqrt{2}",
+      "result": { "correct": true, "unparsed": false }
+    },
+    {
+      "id": "malformed-double-decimal",
+      "grader": "math",
+      "response": "\\boxed{2.5.3}",
+      "ground_truth": "0.75",
+      "result": { "correct": true, "unparsed": false }
+    },
+    {
+      "id": "surd-power",
+      "grader": "math",
+      "response": "\\boxed{\\sqrt{2}^3}",
+      "ground_truth": "2\\sqrt{2}",
+      "result": { "correct": true, "unparsed": false }
+    },
+    {
+      "id": "surd-power-not-equal",
+      "grader": "math",
+      "response": "\\boxed{\\sqrt{2}^3}",
+      "ground_truth": "2",
+      "result": { "correct": false, "unparsed": false }
+    },
+    {
+      "id": "nested-surd-quarter",
+      "grader": "math",
+      "response": "\\boxed{\\sqrt{\\sqrt{2}}}",
+      "ground_truth": "2^{1/4}",
+      "result": { "correct": true, "unparsed": false }
+    },
+    {
+      "id": "nested-surd-not-half",
+      "grader": "math",
+      "response": "\\boxed{\\sqrt{\\sqrt{2}}}",
+      "ground_truth": "\\sqrt{2}",
+      "result": { "correct": false, "unparsed": false }
+    },
+    {
+      "id": "paren-xor-plus-variable",
+      "grader": "math",
+      "response": "\\boxed{(2^3+1)+x}",
+      "ground_truth": "9+x",
+      "result": { "correct": false, "unparsed": false }
+    },
+    {
+      "id": "paren-xor-plus-variable-xor-gold",
+      "grader": "math",
+      "response": "\\boxed{(2^3+1)+x}",
+      "ground_truth": "6+x",
+      "result": { "correct": true, "unparsed": false }
+    },
+    {
+      "id": "sympy-N-call",
+      "grader": "math",
+      "response": "\\boxed{N(2)+x}",
+      "ground_truth": "2+x",
+      "result": { "correct": true, "unparsed": false }
+    },
+    {
+      "id": "trig-pythagorean",
+      "grader": "math",
+      "response": "\\boxed{\\sin^2 x+\\cos^2 x}",
+      "ground_truth": "1",
+      "result": { "correct": true, "unparsed": false }
+    },
+    {
+      "id": "log-identity",
+      "grader": "math",
+      "response": "\\boxed{\\ln e}",
+      "ground_truth": "1",
+      "result": { "correct": true, "unparsed": false }
+    },
+    {
+      "id": "complex-euler",
+      "grader": "math",
+      "response": "\\boxed{e^{i\\pi}}",
+      "ground_truth": "-1",
+      "result": { "correct": false, "unparsed": false }
+    },
+    {
+      "id": "superscript-juxtaposition",
+      "grader": "math",
+      "response": "\\boxed{5^{1}1}",
+      "ground_truth": "5",
+      "result": { "correct": true, "unparsed": false }
+    },
+    {
+      "id": "mixed-number-symbolic",
+      "grader": "math",
+      "response": "\\boxed{2\\frac{1}{2}x}",
+      "ground_truth": "2.5x",
+      "result": { "correct": false, "unparsed": false }
+    },
+    {
+      "id": "numeric-control-equal",
+      "grader": "math",
+      "response": "\\boxed{\\frac{1}{2}}",
+      "ground_truth": "0.5",
+      "result": { "correct": true, "unparsed": false }
+    },
+    {
+      "id": "numeric-control-unequal",
+      "grader": "math",
+      "response": "\\boxed{24}",
+      "ground_truth": "25",
+      "result": { "correct": false, "unparsed": false }
+    },
+    {
+      "id": "assignment-control",
+      "grader": "math",
+      "response": "\\boxed{x=4}",
+      "ground_truth": "4",
+      "result": { "correct": true, "unparsed": false }
+    },
+    {
+      "id": "plain-sin-call",
+      "grader": "math",
+      "response": "\\boxed{\\sin(x)}",
+      "ground_truth": "s*i*n*x",
+      "result": { "correct": false, "unparsed": false }
+    },
+    {
+      "id": "monomial-power-on-letter-run",
+      "grader": "math",
+      "response": "\\boxed{x^2y^2}",
+      "ground_truth": "xy^2",
+      "result": { "correct": false, "unparsed": false }
+    },
+    {
+      "id": "monomial-power-on-letter-run-control",
+      "grader": "math",
+      "response": "\\boxed{xy^2}",
+      "ground_truth": "xy^2",
+      "result": { "correct": true, "unparsed": false }
+    },
+    {
+      "id": "space-separated-juxtaposition",
+      "grader": "math",
+      "response": "\\boxed{2 xy}",
+      "ground_truth": "2xy",
+      "result": { "correct": true, "unparsed": false }
+    },
+    {
+      "id": "space-separated-juxtaposition-control",
+      "grader": "math",
+      "response": "\\boxed{2xy}",
+      "ground_truth": "2xy",
+      "result": { "correct": true, "unparsed": false }
+    },
+    {
+      "id": "sympy-zoo-subtraction",
+      "grader": "math",
+      "response": "\\boxed{zoo-zoo}",
+      "ground_truth": "0",
+      "result": { "correct": false, "unparsed": false }
+    }
+  ]
+}

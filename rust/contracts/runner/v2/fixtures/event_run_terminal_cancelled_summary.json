@@ -1,0 +1,21 @@
+{
+  "protocol_version": 2,
+  "event": "run_terminal",
+  "sequence": 8,
+  "benchmark_id": "bm-fixture-2",
+  "outcome": "cancelled",
+  "success": false,
+  "report_path": "artifacts/aiperf-v2.json",
+  "summary_observation": {
+    "metrics": {
+      "request_latency": {
+        "unit": "ms",
+        "stats": { "avg": 12.5, "p99": 21.0 }
+      }
+    }
+  },
+  "stage": "execution",
+  "errors": [{ "code": "cancelled", "message": "run cancelled early" }],
+  "diagnostic_artifacts": [],
+  "run_metadata": { "transport": "http" }
+}

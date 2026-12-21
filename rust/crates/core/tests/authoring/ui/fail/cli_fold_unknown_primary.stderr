@@ -1,0 +1,5 @@
+error: canonical option `dry_run_ttft_ms` declares `cli_fold = no_such_primary`, but the block declares no option named `no_such_primary`
+  --> tests/authoring/ui/fail/cli_fold_unknown_primary.rs:15:20
+   |
+15 |         cli_fold = no_such_primary,
+   |                    ^^^^^^^^^^^^^^^

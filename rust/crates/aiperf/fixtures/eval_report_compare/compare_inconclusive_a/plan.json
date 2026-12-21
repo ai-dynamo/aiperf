@@ -1,0 +1,136 @@
+{
+  "schema": "aiperf.eval/1",
+  "kind": "scheduled",
+  "config": {
+    "schema": "aiperf.eval/1",
+    "dataset": {
+      "kind": "harbor",
+      "lock": "fixtures.lock.json",
+      "visibility": "public"
+    },
+    "endpoint_profiles": {
+      "bf16": {
+        "type": "openai",
+        "urls": [
+          "http://127.0.0.1:8000/v1"
+        ],
+        "model": "org/model",
+        "streaming": true,
+        "api_key_env": "OPENAI_API_KEY"
+      }
+    },
+    "agent": {
+      "kind": "native",
+      "preset": "aiperf-shell-v1",
+      "limits": {
+        "model_calls": 250,
+        "command_timeout_seconds": 60
+      },
+      "sampling": {
+        "temperature": 0.7,
+        "max_output_tokens": 4096
+      }
+    },
+    "sandbox": {
+      "verify": "fresh",
+      "verifier_egress": "authored"
+    },
+    "run": {
+      "repetitions": 2,
+      "order": "interleaved",
+      "seed": 20261002
+    }
+  },
+  "lock_sha256": "abababababababababababababababababababababababababababababababab",
+  "selection_sha256": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+  "tasks": [
+    {
+      "name": "astro__alpha-1",
+      "ordinal": 0,
+      "harbor_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "source_digest": "0000000000000000000000000000000000000000000000000000000000000001",
+      "normalized_package_digest": "0000000000000000000000000000000000000000000000000000000000000002"
+    },
+    {
+      "name": "astro__alpha-2",
+      "ordinal": 1,
+      "harbor_sha256": "0000000000000000000000000000000000000000000000000000000000000001",
+      "source_digest": "0000000000000000000000000000000000000000000000000000000000000002",
+      "normalized_package_digest": "0000000000000000000000000000000000000000000000000000000000000003"
+    },
+    {
+      "name": "astro__alpha-3",
+      "ordinal": 2,
+      "harbor_sha256": "0000000000000000000000000000000000000000000000000000000000000002",
+      "source_digest": "0000000000000000000000000000000000000000000000000000000000000003",
+      "normalized_package_digest": "0000000000000000000000000000000000000000000000000000000000000004"
+    },
+    {
+      "name": "astro__alpha-4",
+      "ordinal": 3,
+      "harbor_sha256": "0000000000000000000000000000000000000000000000000000000000000003",
+      "source_digest": "0000000000000000000000000000000000000000000000000000000000000004",
+      "normalized_package_digest": "0000000000000000000000000000000000000000000000000000000000000005"
+    },
+    {
+      "name": "django__delta-1",
+      "ordinal": 4,
+      "harbor_sha256": "0000000000000000000000000000000000000000000000000000000000000004",
+      "source_digest": "0000000000000000000000000000000000000000000000000000000000000005",
+      "normalized_package_digest": "0000000000000000000000000000000000000000000000000000000000000006"
+    },
+    {
+      "name": "django__delta-2",
+      "ordinal": 5,
+      "harbor_sha256": "0000000000000000000000000000000000000000000000000000000000000005",
+      "source_digest": "0000000000000000000000000000000000000000000000000000000000000006",
+      "normalized_package_digest": "0000000000000000000000000000000000000000000000000000000000000007"
+    },
+    {
+      "name": "django__delta-3",
+      "ordinal": 6,
+      "harbor_sha256": "0000000000000000000000000000000000000000000000000000000000000006",
+      "source_digest": "0000000000000000000000000000000000000000000000000000000000000007",
+      "normalized_package_digest": "0000000000000000000000000000000000000000000000000000000000000008"
+    },
+    {
+      "name": "django__delta-4",
+      "ordinal": 7,
+      "harbor_sha256": "0000000000000000000000000000000000000000000000000000000000000007",
+      "source_digest": "0000000000000000000000000000000000000000000000000000000000000008",
+      "normalized_package_digest": "0000000000000000000000000000000000000000000000000000000000000009"
+    },
+    {
+      "name": "sympy__sigma-1",
+      "ordinal": 8,
+      "harbor_sha256": "0000000000000000000000000000000000000000000000000000000000000008",
+      "source_digest": "0000000000000000000000000000000000000000000000000000000000000009",
+      "normalized_package_digest": "000000000000000000000000000000000000000000000000000000000000000a"
+    },
+    {
+      "name": "sympy__sigma-2",
+      "ordinal": 9,
+      "harbor_sha256": "0000000000000000000000000000000000000000000000000000000000000009",
+      "source_digest": "000000000000000000000000000000000000000000000000000000000000000a",
+      "normalized_package_digest": "000000000000000000000000000000000000000000000000000000000000000b"
+    },
+    {
+      "name": "sympy__sigma-3",
+      "ordinal": 10,
+      "harbor_sha256": "000000000000000000000000000000000000000000000000000000000000000a",
+      "source_digest": "000000000000000000000000000000000000000000000000000000000000000b",
+      "normalized_package_digest": "000000000000000000000000000000000000000000000000000000000000000c"
+    },
+    {
+      "name": "sympy__sigma-4",
+      "ordinal": 11,
+      "harbor_sha256": "000000000000000000000000000000000000000000000000000000000000000b",
+      "source_digest": "000000000000000000000000000000000000000000000000000000000000000c",
+      "normalized_package_digest": "000000000000000000000000000000000000000000000000000000000000000d"
+    }
+  ],
+  "agent_definition_digest": "efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef",
+  "aiperf": "0.13.0",
+  "comparability_key": "0cd57cbf564cc6befa132befe4906e356a4652dabb5e66e4391cd0470b67ad1c",
+  "report_hash_key": "4242424242424242424242424242424242424242424242424242424242424242"
+}

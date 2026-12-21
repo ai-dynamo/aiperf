@@ -1,0 +1,7 @@
+error[E0062]: field `name` specified more than once
+ --> tests/registry/ui/duplicate_descriptor_field.rs:9:5
+  |
+8 |     name: "duplicate-field",
+  |     ----------------------- first use of `name`
+9 |     name: "duplicate-field-again",
+  |     ^^^^ used more than once

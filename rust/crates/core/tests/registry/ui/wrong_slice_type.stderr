@@ -1,0 +1,21 @@
+error[E0308]: mismatched types
+  --> tests/registry/ui/wrong_slice_type.rs:7:1
+   |
+ 7 | / aiperf_core::register! {
+ 8 | |     slice: COUNTS,
+ 9 | |     ty: &'static str,
+10 | |     value: "not a count",
+11 | | }
+   | | ^
+   | | |
+   | |_expected `u32`, found `&'static str`
+   |   arguments to this function are incorrect
+   |
+   = note: expected fn pointer `fn() -> &'static u32`
+              found fn pointer `fn() -> &'static &'static str`
+note: method defined here
+  --> $CARGO/linkme-$VERSION/src/distributed_slice.rs
+   |
+   |     pub unsafe fn private_typecheck(self, get: fn() -> &'static T) {
+   |                   ^^^^^^^^^^^^^^^^^
+   = note: this error originates in the macro `aiperf_core::register` (in Nightly builds, run with -Z macro-backtrace for more info)

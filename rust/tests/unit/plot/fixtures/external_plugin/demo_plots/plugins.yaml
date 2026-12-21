@@ -1,0 +1,24 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+schema_version: "1.0"
+plot:
+  My-Custom-Plot:
+    class: demo_plots.handlers:CustomHandler
+    description: Installed custom plot
+    priority: 7
+    metadata:
+      display_name: External custom chart
+      category: per_request
+      extension_field: preserved
+  scatter:
+    class: demo_plots.handlers:OverrideHandler
+    description: Equal-priority external override
+    metadata:
+      display_name: External scatter
+      category: per_request
+  SCATTER:
+    class: demo_plots.handlers:LosingHandler
+    priority: -1
+    metadata:
+      display_name: Losing candidate remains accessible by classpath
+      category: per_request

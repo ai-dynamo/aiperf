@@ -187,6 +187,7 @@ Log File: /home/user/Code/aiperf/artifacts/granite4:350m-openai-chat-concurrency
 - [Synthetic Dataset Generation](docs/tutorials/synthetic-dataset.md) - Generate synthetic datasets
 - [Agentic Code Generator](docs/tutorials/agentic-code-generator.md) - Generate multi-turn coding-agent traces for KV cache benchmarking
 - [Weka Traces](docs/tutorials/weka-trace.md) - Replay real agentic coding sessions with KV-cache-aware Weka traces
+- [Finite Agentic Replay](docs/tutorials/weka-trace.md#finite-agentic-replay) - Replay each eligible root once and finish after all descendants drain
 - [TraceLab Traces](docs/tutorials/tracelab-trace.md) - Replay the public TraceLab corpus of real agentic coding sessions
 - [H CUA Perf Traces](docs/tutorials/h-cua-perf.md) - Replay H Company's computer-use agent traces (tool calling, screenshots, recorded think time) from HuggingFace
 - [Run a Published Trace](docs/tutorials/remote-datasets.md) - Replay a trace straight from `hf://`, `s3://`, or `https://` with `--input-file`
@@ -240,6 +241,30 @@ Log File: /home/user/Code/aiperf/artifacts/granite4:350m-openai-chat-concurrency
 - [OTel + MLflow Live Telemetry](docs/tutorials/otel-mlflow.md) - Stream metrics to OTel and MLflow in real time
 - [Weights & Biases Export](docs/tutorials/wandb.md) - Upload results tables and artifacts to wandb
 - [Server Metrics](docs/server-metrics/server-metrics.md) - Prometheus-compatible metrics
+
+## Experimental: Native Rust Build
+
+> [!WARNING]
+> **A note about the Rust version of AIPerf**
+>
+> The Rust version is experimental and still under active development. Until it is ready, the [Python version](https://github.com/ai-dynamo/aiperf/tree/v0.15.0#basic-usage) remains our stable release.
+>
+> - The Rust CLI is close to the Python CLI, but bugs or missing features can make it behave differently.
+> - Bugs can affect reported results.
+>
+> **For the highest-sensitivity benchmarks, we recommend confirming results with the Python CLI until the Rust version's initial release.** We expect pre-release binaries to be available in January 2027, with the initial release around the end of March 2027.
+
+An experimental native Rust build of AIPerf lives in [`rust/`](rust/). Install it into
+its own virtual environment: both builds install a package named `aiperf` with an
+`aiperf` command, so one replaces the other in a shared environment. It builds from
+source and needs a Rust toolchain; see [rust/README.md](rust/README.md) for
+prerequisites and the [native documentation](docs/rust/index.md) for guides and
+references.
+
+```bash
+python3 -m venv .venv-native && source .venv-native/bin/activate
+pip install "git+https://github.com/ai-dynamo/aiperf.git#subdirectory=rust"
+```
 
 ## Documentation
 

@@ -209,6 +209,23 @@ Adaptive scale is a YAML-only timing strategy configured on the phase it control
 - Adaptive artifact fields are orchestration-facing. Renaming schema fields such as `control_variable`, `control_value_before`, `control_value_after`, `boundary_value`, `last_passing_value`, or `first_failing_value` needs migration and backcompat thought.
 
 
+## Streaming Coverage Across Cancellation
+
+Scenario liveness is independent of successful-request accounting. For scenarios with
+`minimum_profile_metric_coverage_ratio`, `Worker._make_content_callback` keeps observing parsed
+profiling content after the first token. Returning `False` keeps the transport callback active;
+`credit_context.first_token_sent` still prevents duplicate prefill releases.
+
+Send `StreamingContent` through the existing worker-to-router return channel, at most once per
+second per request. Include the concrete `phase_index` and the content timestamp, derived from the
+SSE arrival time (`process_clock().wall_ns_at(message.perf_ns)`) rather than the cancellation
+time, and mapped to controller time with `ClockOffsetTracker.correct_timestamp` on Kubernetes so
+it is comparable to the controller-stamped phase start. The matching phase progress tracker
+retains the maximum; unknown and completed phases ignore updates. `CreditReturn` carries the exact
+last timestamp to cover a final chunk between reports. Activity messages do not return credits,
+release slots, create records, or contribute throughput/latency samples. Phase stats carry the
+timestamp into the Records Manager's `streaming_content_ratio` coverage calculation.
+
 ## Service Pattern
 
 Services run in separate processes via `bootstrap.py`:
@@ -1108,6 +1125,15 @@ Coverage:
 `openai_image_edit` filters reserved keys (`prompt`, `image`, `url`, `mask`) out of both endpoint extras and `extra_body` to protect the multipart upload contract.
 
 `raw_endpoint` intentionally skips this merge — it ships the user-authored `Turn.raw_payload` verbatim.
+
+### Per-turn dataset `raw_messages` / `raw_tools`
+
+`single_turn` and `multi_turn` rows may author pre-formatted OpenAI-shape messages directly, for traces the normal modality fields cannot express (structured tool-calling turns, multiple messages of different roles in one turn):
+
+- `raw_messages: list[dict] | None` — spliced verbatim into the chat payload's `messages` array. Dataset rows author the field under its own name, not the `messages` key `mooncake_trace` uses: `SingleTurn.can_load` validates against the same model, so a shared `messages` key would make bare Mooncake rows auto-detect as `single_turn`. A turn carrying `raw_messages` satisfies the "at least one modality" check on its own. Validated at load time: the list must be non-empty, every entry must carry a `role` key (via the shared `validate_chat_messages`, same as `MooncakeTrace`), and `SingleTurn` additionally requires that role to be a non-empty string; it is mutually exclusive with the text/image/audio/video modality fields — the endpoint's `build_messages` short-circuits on `raw_messages`, so a coexisting `text` would be silently dropped.
+- `raw_tools: list[dict] | None` — injected as the payload `tools` field. Requires `raw_messages` on the same row (validated at load time); like a system prompt, it walks conversation history via `_latest_turn_attr`, so later turns need not redeclare it.
+
+The loaders (`single_turn.py`, `multi_turn.py`) pass both fields straight onto `Turn`. Across turns, `BaseEndpoint._flatten_turns` splices each turn's `raw_messages` into the accumulated message array in order; a turn with `reset_context=True` discards the messages accumulated so far first.
 
 ## Strategy Protocol Pattern
 

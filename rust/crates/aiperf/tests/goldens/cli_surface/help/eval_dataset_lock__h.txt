@@ -1,0 +1,37 @@
+$ aiperf eval dataset lock -h
+exit: Some(0)
+--- stdout
+Resolve a pinned registry release into a new dataset lock; an existing path is never replaced
+
+Usage: aiperf eval dataset lock [OPTIONS] --harbor-dataset <NAME[@VERSION]> --registry-repository <REGISTRY_REPOSITORY> --registry-url <REGISTRY_URL> --registry-revision <REGISTRY_REVISION> --output <OUTPUT>
+
+Options:
+      --harbor-dataset <NAME[@VERSION]>
+          NAME[@VERSION]; a bare name resolves as Harbor does (head, else the greatest PEP 440 version)
+      --registry-repository <REGISTRY_REPOSITORY>
+          Local Git repository holding `registry.json` at the exact registry commit
+      --registry-url <REGISTRY_URL>
+          The registry's original Git URL, recorded as operator-supplied provenance
+      --registry-revision <REGISTRY_REVISION>
+          Exact full 40- or 64-hex registry commit ID, never a branch or tag
+      --metadata-only
+          Publish only the release metadata (`harbor-dataset-metadata-lock-v1`); acquire no member
+      --repository <URL=PATH>
+          Exact locked URL=local-Git-repository mapping; repeat for each distinct locked URL
+      --fetch
+          Authorize unmapped URL cache reads (including --offline), and network Git fetching online
+      --cache-dir <CACHE_DIR>
+          Eval cache root; defaults to $AIPERF_CACHE_DIR/eval, then the user XDG cache
+      --offline
+          Refuse missing or poisoned source-cache objects without contacting the network
+      --allow-full-tree
+          Explicitly permit a labelled full-tree download if the Git server cannot filter blobs
+      --max-source-bytes <MAX_SOURCE_BYTES>
+          Optional positive aggregate retained-source byte budget over every member
+      --max-source-entries <MAX_SOURCE_ENTRIES>
+          Optional positive aggregate retained-source entry budget over every member
+  -o, --output <OUTPUT>
+          The new lock file
+  -h, --help
+          Print help
+--- stderr

@@ -1,0 +1,5 @@
+error: canonical option `timeout_seconds` is missing required policy `validate = <function>`
+  --> tests/authoring/ui/fail/missing_validate_policy.rs:26:5
+   |
+26 |     timeout_seconds: f64;
+   |     ^^^^^^^^^^^^^^^
