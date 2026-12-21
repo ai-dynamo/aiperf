@@ -1,0 +1,68 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+name: "Publish Rust Wheels"
+
+# Builds the native wheel under rust/ for Linux x86_64 and aarch64 and attaches
+# both to the GitHub Release, so users can install the native build without
+# compiling it. workflow_dispatch backfills an existing release.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing release tag to build the native wheels for (e.g., v0.16.0)'
+        required: true
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.release.tag_name || inputs.tag }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    name: Native wheel (${{ matrix.name }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            name: linux-amd64
+          - os: ubuntu-24.04-arm
+            name: linux-arm64
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ env.TAG }}
+          persist-credentials: false
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      # The wheel-artifact stage links against the image's glibc, not the
+      # runner's, so the wheel installs on older hosts than the runner.
+      - name: Build the native wheel
+        uses: docker/build-push-action@v6
+        with:
+          context: rust
+          file: rust/Dockerfile
+          target: wheel-artifact
+          outputs: type=local,dest=dist
+
+      - name: Check the wheel installs and runs
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --no-deps dist/aiperf-*.whl
+          "$RUNNER_TEMP/venv/bin/aiperf" --version
+
+      - name: Attach the wheel to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber dist/aiperf-*.whl
