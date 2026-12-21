@@ -82,7 +82,9 @@ class LlamaCppSpecDecodeAdapter:
         except (TypeError, ValueError, KeyError) as e:
             error = e
             _logger.warning(
-                lambda: f"Ignoring malformed llama.cpp spec-decode payload "
-                f"{payload!r}: {error!r}"
+                lambda: (
+                    f"Ignoring malformed llama.cpp spec-decode payload "
+                    f"{payload!r}: {error!r}"
+                )
             )
             return None
