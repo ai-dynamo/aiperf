@@ -197,13 +197,16 @@ class FixedScheduleStrategy(AIPerfLoggerMixin):
         # (dropping it premature-evicts a fork-bearing parent's later turns).
         turn = TurnToSend.from_previous_credit(credit, next_meta)
         if turn.agent_depth > 0:
-            if self._branch_orchestrator is not None:
-                self._branch_orchestrator.park_child_turn(turn.x_correlation_id)
             issue_turn = issue_parked_child_continuation(
                 turn,
                 credit_issuer=self._credit_issuer,
                 branch_orchestrator=self._branch_orchestrator,
+                log_exception=self.exception,
             )
+            if self._branch_orchestrator is not None:
+                self._branch_orchestrator.park_child_turn(
+                    turn.x_correlation_id, issue_turn
+                )
         else:
             issue_turn = self._credit_issuer.issue_credit(turn)
 

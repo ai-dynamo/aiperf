@@ -123,3 +123,32 @@ class TestPhaseClockFrame:
         monkeypatch.setattr(time, "time_ns", lambda: 9_999_999)
 
         assert lc.now_ns() == 4_242
+
+
+class TestPostCutoffChildSendTimestamp:
+    def test_post_cutoff_child_send_extends_sent_end_ns_without_moving_cutoff(
+        self,
+    ) -> None:
+        from aiperf.timing.phase.progress_tracker import PhaseProgressTracker
+
+        config = cfg()
+        lc = PhaseLifecycle(config, clock=MonotonicClock())
+        tracker = PhaseProgressTracker(config)
+
+        lc.start()
+        # Ignored before sending_complete_at_ns is recorded.
+        lc.record_post_cutoff_child_send(999_999_999_999_999)
+        assert lc.last_child_sent_at_ns is None
+
+        lc.mark_sending_complete()
+        cutoff_ns = lc.sending_complete_at_ns
+        assert cutoff_ns is not None
+
+        later_ns = cutoff_ns + 150_000_000
+        lc.record_post_cutoff_child_send(later_ns)
+        # Earlier timestamps do not regress last_child_sent_at_ns.
+        lc.record_post_cutoff_child_send(cutoff_ns + 50_000_000)
+
+        assert lc.sending_complete_at_ns == cutoff_ns
+        assert lc.last_child_sent_at_ns == later_ns
+        assert tracker.create_stats(lc).sent_end_ns == later_ns

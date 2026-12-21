@@ -333,13 +333,20 @@ class CreditCounter:
 
         if turn_to_send.agent_depth > 0:
             # Children: bump the wire-request counter only (slot is
-            # inherited, sampler-plan counters stay root-only). Flip
-            # is_final_credit when the request-count cap is crossed
-            # on this child increment so the strategy loop and phase
-            # runner unblock the same way they would for a root. A nested
-            # orchestrator's request-free turns must NOT bump the counter.
+            # inherited, sampler-plan counters stay root-only). If sent
+            # counts were already frozen (e.g. root session quota reached
+            # while preserved child timers still dispatch), extend
+            # _final_requests_sent so final_requests_sent, cancel-drain
+            # counts, and check_all_returned_or_cancelled() still account
+            # for every dispatched child. Flip is_final_credit when the
+            # request-count cap is crossed on this child increment so the
+            # strategy loop and phase runner unblock the same way they
+            # would for a root. A nested orchestrator's request-free turns
+            # must NOT bump the counter.
             if counts_as_request:
                 self._requests_sent = new_sent_count
+                if self._final_requests_sent is not None:
+                    self._final_requests_sent += 1
             return credit_index, hit_request_cap
 
         new_sent_sessions_count = self._sent_sessions

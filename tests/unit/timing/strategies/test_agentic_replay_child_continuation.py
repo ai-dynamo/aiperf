@@ -178,8 +178,8 @@ async def test_child_delayed_parks_turn_until_timer_fires() -> None:
 
     await strategy._dispatch_next_turn(_child_credit())
 
-    orch.park_child_turn.assert_called_once_with("child-xcid")
     _, coro = scheduler.schedule_later.call_args.args
+    orch.park_child_turn.assert_called_once_with("child-xcid", coro)
     await coro
     orch.try_claim_parked_child_turn.assert_called_once_with("child-xcid")
     issuer.dispatch_child_turn.assert_awaited_once()

@@ -779,6 +779,22 @@ def test_rounds_list_with_sigma_builds_sampled_think_time(tmp_path):
     assert [t.delay for t in start.turns[:-1]] == [12000.0, 31000.0]
 
 
+def test_spawned_child_turn0_delay_respects_delay_cap(tmp_path: Path) -> None:
+    path = write_lines(
+        tmp_path,
+        [
+            {"session_id": "root", "turns": [_turn("parent", spawns=["child"])]},
+            {"session_id": "child", "turns": [_turn("child", delay=150.0)]},
+        ],
+    )
+    loader = DagJsonlLoader(path)
+    loader._delay_cap_tracker.cap_seconds = 0.1
+
+    child = next(conv for conv in loader.load() if conv.session_id == "child")
+    assert child.turns[0].delay == 100.0
+    assert child.metadata().turns[0].delay_ms == 100.0
+
+
 def test_orchestrator_think_time_respects_delay_cap(tmp_path):
     """The configured inter-turn delay cap bounds orchestrator think-time: each
     stamped fixed/median delay is clamped, and the sampled distribution's bounds
