@@ -9,11 +9,18 @@ import sys
 import pytest
 
 from aiperf.common import environment
+from aiperf.common.constants import IS_WINDOWS
 from aiperf.common.scenario import get_scenario
 
+# These tests open asyncio subprocess pipes, which Windows selectors lack.
+pytestmark = [
+    pytest.mark.integration,
+    pytest.mark.asyncio(loop_factories=["proactor"])
+    if IS_WINDOWS
+    else pytest.mark.asyncio,
+]
 
-@pytest.mark.integration
-@pytest.mark.asyncio
+
 async def test_agentx_runtime_defaults_inherit_and_restore(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
