@@ -72,9 +72,13 @@ class SpecDecodeAcceptanceRecord(AIPerfBaseModel):
     num_draft_tokens: int = Field(
         ge=0,
         description="Total proposed draft tokens for the request counted toward "
-        "acceptance; the denominator of draft_acceptance_rate. Engines that "
-        "discard some proposals before counting report the post-adjustment "
-        "total (e.g. vLLM subtracts structured-output-invalidated drafts).",
+        "acceptance; the denominator of draft_acceptance_rate.",
+    )
+    num_verified_draft_tokens: int | None = Field(
+        default=None,
+        ge=0,
+        description="Draft tokens verified by the target model, excluding bonus "
+        "tokens. None when the engine does not report this count.",
     )
     num_spec_steps: int | None = Field(
         default=None,
@@ -109,6 +113,11 @@ class SpecDecodeAcceptanceRecord(AIPerfBaseModel):
         "Records the effective proposal length per step, representing "
         "variable-length drafting without a schema change. Populated only when "
         "the engine reports per-step data; None otherwise.",
+    )
+    per_step_verified: list[NonNegativeInt] | None = Field(
+        default=None,
+        description="Ordered verified-draft count per verification step. "
+        "None when the engine does not report per-step verification counts.",
     )
 
     @model_validator(mode="after")
@@ -145,10 +154,18 @@ class SpecDecodeAcceptanceRecord(AIPerfBaseModel):
                 f"num_accepted_draft_tokens ({self.num_accepted_draft_tokens}) "
                 f"exceeds num_draft_tokens ({self.num_draft_tokens})"
             )
+        verified = self.num_verified_draft_tokens
+        if verified is not None and not (
+            self.num_accepted_draft_tokens <= verified <= self.num_draft_tokens
+        ):
+            raise ValueError(
+                f"num_verified_draft_tokens ({verified}) must be between "
+                f"accepted ({self.num_accepted_draft_tokens}) and drafted ({self.num_draft_tokens})"
+            )
         if self.num_spec_steps == 0 and self.num_draft_tokens > 0:
             raise ValueError(
                 f"num_draft_tokens is {self.num_draft_tokens}, but num_spec_steps "
-                "is 0: every proposed draft is verified in some step"
+                "is 0: a request without verification steps cannot have drafts"
             )
         self._check_per_step_invariants()
         return self
@@ -175,48 +192,40 @@ class SpecDecodeAcceptanceRecord(AIPerfBaseModel):
                 f"must be all set or all None; missing: {', '.join(missing)}"
             )
         if self.num_spec_steps is None and (
-            self.per_step_accepted is not None or self.per_step_drafted is not None
+            self.per_step_accepted is not None
+            or self.per_step_verified is not None
+            or self.per_step_drafted is not None
         ):
             raise ValueError(
-                "per_step_accepted and per_step_drafted require num_spec_steps"
+                "per_step_accepted, per_step_verified and per_step_drafted require num_spec_steps"
             )
 
     def _check_per_step_invariants(self) -> None:
         """Detailed level: the ordered per-step arrays (each optional) must
         reconcile with the aggregates the same way the histogram does."""
-        if self.per_step_accepted is not None:
-            if len(self.per_step_accepted) != self.num_spec_steps:
-                raise ValueError(
-                    f"per_step_accepted has {len(self.per_step_accepted)} entries, "
-                    f"but num_spec_steps is {self.num_spec_steps}"
-                )
-            if sum(self.per_step_accepted) != self.num_accepted_draft_tokens:
-                raise ValueError(
-                    f"per_step_accepted sums to {sum(self.per_step_accepted)}, but "
-                    f"num_accepted_draft_tokens is {self.num_accepted_draft_tokens}"
-                )
-        if self.per_step_drafted is not None:
-            if len(self.per_step_drafted) != self.num_spec_steps:
-                raise ValueError(
-                    f"per_step_drafted has {len(self.per_step_drafted)} entries, "
-                    f"but num_spec_steps is {self.num_spec_steps}"
-                )
-            if sum(self.per_step_drafted) != self.num_draft_tokens:
-                raise ValueError(
-                    f"per_step_drafted sums to {sum(self.per_step_drafted)}, but "
-                    f"num_draft_tokens is {self.num_draft_tokens}"
-                )
-        if (
-            self.per_step_accepted is not None
-            and self.per_step_drafted is not None
-            and any(
-                a > d
-                for a, d in zip(
-                    self.per_step_accepted, self.per_step_drafted, strict=True
-                )
-            )
+        # Compare adjacent available counts so older records still enforce
+        # accepted <= drafted when verified counts are absent.
+        previous = None
+        for name, counts, total in (
+            ("accepted", self.per_step_accepted, self.num_accepted_draft_tokens),
+            ("verified", self.per_step_verified, self.num_verified_draft_tokens),
+            ("drafted", self.per_step_drafted, self.num_draft_tokens),
         ):
-            raise ValueError(
-                "a verification step accepted more drafts than it proposed "
-                "(per_step_accepted[i] > per_step_drafted[i])"
-            )
+            if counts is None:
+                continue
+            if len(counts) != self.num_spec_steps:
+                raise ValueError(
+                    f"per_step_{name} has {len(counts)} entries, but "
+                    f"num_spec_steps is {self.num_spec_steps}"
+                )
+            if sum(counts) != total:
+                raise ValueError(
+                    f"per_step_{name} sums to {sum(counts)}, but the total is {total}"
+                )
+            if previous is not None and any(
+                a > b for a, b in zip(previous, counts, strict=True)
+            ):
+                raise ValueError(
+                    "a verification step must satisfy accepted <= verified <= drafted"
+                )
+            previous = counts

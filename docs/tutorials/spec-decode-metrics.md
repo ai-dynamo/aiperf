@@ -194,8 +194,9 @@ Quick reading (full definitions in the
 - **Draft Acceptance Rate** -- fraction of proposed draft tokens accepted (`j / l`); the
   drafter-quality number. **Overall Draft Acceptance Rate** is its draft-volume-weighted
   run-level companion.
-- **Accepted per Verified** -- `(j + 1) / (l + 1)`, a `[~0, 1]` utilization: how close each
-  step got to accepting everything it proposed.
+- **Accepted per Verified** -- emitted tokens divided by verified tokens, including
+  one bonus token per step in both counts. AIPerf uses proposed drafts as an
+  estimate when the server omits the verified count.
 - **Spec Decode Steps** -- verify steps per request.
 - **Zero-Step Requests** -- requests that reported stats but never ran a verify step (e.g.
   `max_tokens: 1`, or an NGram drafter that never matched). They are excluded from the
