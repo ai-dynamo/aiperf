@@ -115,6 +115,7 @@ consumed, even when an SSE `[DONE]` event arrives earlier.
     "request_end_ns": 1759813207838764604,
     "response_body_eof_ns": 1759813208088764604,
     "worker_id": "worker_359d423a",
+    "target_url_index": 0,
     "record_processor_id": "record_processor_1fa47cd7",
     "benchmark_phase": "profiling",
     "was_cancelled": false,
@@ -148,6 +149,7 @@ consumed, even when an SSE `[DONE]` event arrives earlier.
 - `request_end_ns`: Epoch time in nanoseconds when the last response was received from the endpoint.
 - `response_body_eof_ns`: Optional epoch time in nanoseconds when the built-in HTTP client observed the complete response body, corrected into the controller clock frame. Omitted when EOF was not observed; its presence does not imply success.
 - `worker_id`: ID of the AIPerf worker that executed the request against the endpoint.
+- `target_url_index`: Zero-based index into the configured URL list (`--url`), after default and wrap-around resolution. A single URL has index `0`. This identifies the selected target for both successful and failed inference attempts; it is `null` or absent when no target is known (including older exports). It does not identify individual backends behind a load balancer or proxy. No URL or credentials are included in the field. Group records by this index to compare per-target latency and error rates independently of AIPerf worker IDs.
 - `record_processor_id`: ID of the AIPerf record processor that processed the results from the server.
 - `benchmark_phase`: Phase of the benchmark. Currently only `profiling` is supported.
 - `was_cancelled`: Whether the request was cancelled during execution (such as when `--request-cancellation-rate` is enabled).
