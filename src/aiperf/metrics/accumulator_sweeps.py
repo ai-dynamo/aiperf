@@ -64,7 +64,9 @@ def _get_icl_data(
         in_range = rec_idx < len(generation_start_ns)
         selected = np.zeros(len(rec_idx), dtype=np.bool_)
         selected[in_range] = ~np.isnan(generation_start_ns[rec_idx[in_range]])
-        if not (selected & (icl.values > 0)).any():
+        # extend() grows values before record_indices, so values may be longer.
+        values = icl.values[: len(rec_idx)]
+        if not (selected & (values > 0)).any():
             return None
     return icl  # type: ignore[return-value]
 

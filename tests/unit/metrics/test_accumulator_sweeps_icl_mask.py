@@ -17,7 +17,7 @@ from aiperf.metrics.accumulator_sweeps import compute_sweep_curves
 from aiperf.metrics.column_store import ColumnStore
 from aiperf.metrics.ragged_series import RaggedSeries
 
-# Two content chunks 750 ns apart, so this record carries one ICL interval.
+# Content chunks at 250, 500 and 1000 ns, so this record carries two ICL intervals.
 WITH_ICL = {
     "start_ns": 0.0,
     "generation_start_ns": 250.0,
@@ -25,7 +25,7 @@ WITH_ICL = {
     "metrics": {
         "output_sequence_length": 3.0,
         "input_sequence_length": 10.0,
-        "inter_chunk_latency": [750.0],
+        "inter_chunk_latency": [250.0, 500.0],
     },
 }
 # One content chunk, then a usage-only chunk: no ICL interval.
@@ -81,6 +81,8 @@ def test_selected_icl_record_keeps_icl_estimator(mask) -> None:
 
     if mask is not None:
         _assert_same_curves(curves, compute_sweep_curves(_store({0: WITH_ICL})))
-    # ICL-aware throughput has one +rate/-rate event pair per ICL interval.
+    # Only the ICL-aware estimators see the chunk boundary at 500 ns. The
+    # request-level fallback has events at 250 and 1000 ns only.
     assert np.any(curves.throughput > 0)
-    assert 250.0 in curves.throughput_ts and 1_000.0 in curves.throughput_ts
+    assert 500.0 in curves.throughput_ts
+    assert 500.0 in curves.tokens_in_flight_ts
