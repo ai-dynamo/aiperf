@@ -977,7 +977,8 @@ class CLIConfig(BaseConfig):
             ge=0,
             description="Random seed for deterministic data generation. When set, makes synthetic prompts, sampling, delays, and other "
             "random operations reproducible across runs. Essential for A/B testing and debugging. Uses system entropy if not specified. "
-            "Initialized globally at config creation.",
+            "Initialized globally at config creation. Reusing the same seed regenerates identical synthetic prompts; "
+            "a long-lived server with prefix caching may serve later runs from cache.",
         ),
         CLIParameter(
             name=("--random-seed",),
@@ -1150,7 +1151,9 @@ class CLIConfig(BaseConfig):
             description="Size of synthetic datasets and generated random_pool conversations; ordinary file rows "
             "are not capped (except file-backed Weka and TraceLab traces).\n"
             "See https://github.com/ai-dynamo/aiperf/blob/main/docs/tutorials/custom-dataset.md#dataset-size-and-reuse "
-            "for sizing defaults and count precedence.",
+            "for sizing defaults and count precedence. "
+            "For uncached prefill, size synthetic text pools for both warmup and profiling. "
+            "Repeated prompts can hit the server's prefix cache and affect TTFT and throughput.",
         ),
         CLIParameter(
             name=(

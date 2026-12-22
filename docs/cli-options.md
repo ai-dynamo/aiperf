@@ -764,7 +764,7 @@ Allow weka/agentic replay to wrap (reuse distinct eligible traces across concurr
 
 #### `--random-seed` `<int>`
 
-Random seed for deterministic data generation. When set, makes synthetic prompts, sampling, delays, and other random operations reproducible across runs. Essential for A/B testing and debugging. Uses system entropy if not specified. Initialized globally at config creation.
+Random seed for deterministic data generation. When set, makes synthetic prompts, sampling, delays, and other random operations reproducible across runs. Essential for A/B testing and debugging. Uses system entropy if not specified. Initialized globally at config creation. Reusing the same seed regenerates identical synthetic prompts; a long-lived server with prefix caching may serve later runs from cache.
 <br/>_Constraints: ≥ 0_
 
 #### `--trace-session-sample-ratio` `<float>`
@@ -816,7 +816,7 @@ Conversations to issue outside fixed-schedule replay, including from ordinary fi
 
 #### `--num-dataset-entries`, `--num-prompts` `<int>`
 
-Size of synthetic datasets and generated random_pool conversations; ordinary file rows are not capped (except file-backed Weka and TraceLab traces). See https://github.com/ai-dynamo/aiperf/blob/main/docs/tutorials/custom-dataset.md#dataset-size-and-reuse for sizing defaults and count precedence.
+Size of synthetic datasets and generated random_pool conversations; ordinary file rows are not capped (except file-backed Weka and TraceLab traces). See https://github.com/ai-dynamo/aiperf/blob/main/docs/tutorials/custom-dataset.md#dataset-size-and-reuse for sizing defaults and count precedence. For uncached prefill, size synthetic text pools for both warmup and profiling. Repeated prompts can hit the server's prefix cache and affect TTFT and throughput.
 <br/>_Constraints: ≥ 1_
 <br/>_Default: `100`_
 
@@ -2471,7 +2471,7 @@ Allow weka/agentic replay to wrap (reuse distinct eligible traces across concurr
 
 #### `--random-seed` `<int>`
 
-Random seed for deterministic data generation. When set, makes synthetic prompts, sampling, delays, and other random operations reproducible across runs. Essential for A/B testing and debugging. Uses system entropy if not specified. Initialized globally at config creation.
+Random seed for deterministic data generation. When set, makes synthetic prompts, sampling, delays, and other random operations reproducible across runs. Essential for A/B testing and debugging. Uses system entropy if not specified. Initialized globally at config creation. Reusing the same seed regenerates identical synthetic prompts; a long-lived server with prefix caching may serve later runs from cache.
 <br/>_Constraints: ≥ 0_
 
 #### `--trace-session-sample-ratio` `<float>`
@@ -2523,7 +2523,7 @@ Conversations to issue outside fixed-schedule replay, including from ordinary fi
 
 #### `--num-dataset-entries`, `--num-prompts` `<int>`
 
-Size of synthetic datasets and generated random_pool conversations; ordinary file rows are not capped (except file-backed Weka and TraceLab traces). See https://github.com/ai-dynamo/aiperf/blob/main/docs/tutorials/custom-dataset.md#dataset-size-and-reuse for sizing defaults and count precedence.
+Size of synthetic datasets and generated random_pool conversations; ordinary file rows are not capped (except file-backed Weka and TraceLab traces). See https://github.com/ai-dynamo/aiperf/blob/main/docs/tutorials/custom-dataset.md#dataset-size-and-reuse for sizing defaults and count precedence. For uncached prefill, size synthetic text pools for both warmup and profiling. Repeated prompts can hit the server's prefix cache and affect TTFT and throughput.
 <br/>_Constraints: ≥ 1_
 <br/>_Default: `100`_
 
@@ -4173,7 +4173,7 @@ Allow weka/agentic replay to wrap (reuse distinct eligible traces across concurr
 
 #### `--random-seed` `<int>`
 
-Random seed for deterministic data generation. When set, makes synthetic prompts, sampling, delays, and other random operations reproducible across runs. Essential for A/B testing and debugging. Uses system entropy if not specified. Initialized globally at config creation.
+Random seed for deterministic data generation. When set, makes synthetic prompts, sampling, delays, and other random operations reproducible across runs. Essential for A/B testing and debugging. Uses system entropy if not specified. Initialized globally at config creation. Reusing the same seed regenerates identical synthetic prompts; a long-lived server with prefix caching may serve later runs from cache.
 <br/>_Constraints: ≥ 0_
 
 #### `--trace-session-sample-ratio` `<float>`
@@ -4225,7 +4225,7 @@ Conversations to issue outside fixed-schedule replay, including from ordinary fi
 
 #### `--num-dataset-entries`, `--num-prompts` `<int>`
 
-Size of synthetic datasets and generated random_pool conversations; ordinary file rows are not capped (except file-backed Weka and TraceLab traces). See https://github.com/ai-dynamo/aiperf/blob/main/docs/tutorials/custom-dataset.md#dataset-size-and-reuse for sizing defaults and count precedence.
+Size of synthetic datasets and generated random_pool conversations; ordinary file rows are not capped (except file-backed Weka and TraceLab traces). See https://github.com/ai-dynamo/aiperf/blob/main/docs/tutorials/custom-dataset.md#dataset-size-and-reuse for sizing defaults and count precedence. For uncached prefill, size synthetic text pools for both warmup and profiling. Repeated prompts can hit the server's prefix cache and affect TTFT and throughput.
 <br/>_Constraints: ≥ 1_
 <br/>_Default: `100`_
 
@@ -6382,7 +6382,7 @@ Allow weka/agentic replay to wrap (reuse distinct eligible traces across concurr
 
 #### `--random-seed` `<int>`
 
-Random seed for deterministic data generation. When set, makes synthetic prompts, sampling, delays, and other random operations reproducible across runs. Essential for A/B testing and debugging. Uses system entropy if not specified. Initialized globally at config creation.
+Random seed for deterministic data generation. When set, makes synthetic prompts, sampling, delays, and other random operations reproducible across runs. Essential for A/B testing and debugging. Uses system entropy if not specified. Initialized globally at config creation. Reusing the same seed regenerates identical synthetic prompts; a long-lived server with prefix caching may serve later runs from cache.
 <br/>_Constraints: ≥ 0_
 
 #### `--trace-session-sample-ratio` `<float>`
@@ -6434,7 +6434,7 @@ Conversations to issue outside fixed-schedule replay, including from ordinary fi
 
 #### `--num-dataset-entries`, `--num-prompts` `<int>`
 
-Size of synthetic datasets and generated random_pool conversations; ordinary file rows are not capped (except file-backed Weka and TraceLab traces). See https://github.com/ai-dynamo/aiperf/blob/main/docs/tutorials/custom-dataset.md#dataset-size-and-reuse for sizing defaults and count precedence.
+Size of synthetic datasets and generated random_pool conversations; ordinary file rows are not capped (except file-backed Weka and TraceLab traces). See https://github.com/ai-dynamo/aiperf/blob/main/docs/tutorials/custom-dataset.md#dataset-size-and-reuse for sizing defaults and count precedence. For uncached prefill, size synthetic text pools for both warmup and profiling. Repeated prompts can hit the server's prefix cache and affect TTFT and throughput.
 <br/>_Constraints: ≥ 1_
 <br/>_Default: `100`_
 
