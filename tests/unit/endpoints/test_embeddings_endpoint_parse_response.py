@@ -41,6 +41,37 @@ class TestEmbeddingsEndpointParseResponse:
             mock_transport.return_value = MagicMock()
             return EmbeddingsEndpoint(model_endpoint=model_endpoint)
 
+    def test_parse_response_base64_embeddings(
+        self, endpoint: EmbeddingsEndpoint
+    ) -> None:
+        """Decode little-endian float32 vectors from the OpenAI response."""
+        mock_response = Mock(spec=InferenceServerResponse)
+        mock_response.perf_ns = 123456789
+        mock_response.get_json.return_value = {
+            "data": [
+                {"object": "embedding", "embedding": "AACAPwAAIMA=", "index": 0},
+                {"object": "embedding", "embedding": [0.5, 2.0], "index": 1},
+            ]
+        }
+
+        parsed = endpoint.parse_response(mock_response)
+
+        assert parsed is not None
+        assert parsed.data.embeddings == [[1.0, -2.5], [0.5, 2.0]]
+
+    @pytest.mark.parametrize("encoded", ["not base64!", "AQID"])
+    def test_parse_response_rejects_invalid_base64_embedding(
+        self, endpoint: EmbeddingsEndpoint, encoded: str
+    ) -> None:
+        """Reject malformed base64 and payloads that cannot contain float32 vectors."""
+        mock_response = Mock(spec=InferenceServerResponse)
+        mock_response.get_json.return_value = {
+            "data": [{"object": "embedding", "embedding": encoded}]
+        }
+
+        with pytest.raises(ValueError, match="Invalid base64 float32 embedding"):
+            endpoint.parse_response(mock_response)
+
     def test_parse_response_single_embedding(self, endpoint):
         """Test parsing response with single embedding."""
         mock_response = Mock(spec=InferenceServerResponse)

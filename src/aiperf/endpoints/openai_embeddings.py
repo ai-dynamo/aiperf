@@ -3,7 +3,10 @@
 
 from __future__ import annotations
 
+from base64 import b64decode
 from typing import Any
+
+import numpy as np
 
 from aiperf.common.models import (
     EmbeddingResponseData,
@@ -118,11 +121,19 @@ class EmbeddingsEndpoint(BaseEndpoint):
             isinstance(item, dict) and item.get("object") == "embedding"
             for item in data
         ):
-            embeddings = [
-                item.get("embedding")
-                for item in data
-                if item.get("embedding") is not None
-            ]
+            embeddings = []
+            for item in data:
+                embedding = item.get("embedding")
+                if embedding is None:
+                    continue
+                if isinstance(embedding, str):
+                    try:
+                        embedding = np.frombuffer(
+                            b64decode(embedding, validate=True), dtype="<f4"
+                        ).tolist()
+                    except ValueError as exc:
+                        raise ValueError("Invalid base64 float32 embedding") from exc
+                embeddings.append(embedding)
             if not embeddings:
                 return None
             return ParsedResponse(
