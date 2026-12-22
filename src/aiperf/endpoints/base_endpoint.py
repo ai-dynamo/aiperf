@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
+from base64 import b64decode
 from collections.abc import Callable
 from typing import Any, ClassVar
 
@@ -614,6 +615,28 @@ class BaseEndpoint(AIPerfLoggerMixin, ABC):
 
         return None
 
+    @staticmethod
+    def _extract_openai_embeddings(data: list[Any]) -> EmbeddingResponseData | None:
+        """Extract numeric vectors from the OpenAI embedding response data."""
+        embeddings = []
+        for item in data:
+            if (
+                not isinstance(item, dict)
+                or (embedding := item.get("embedding")) is None
+            ):
+                continue
+            if isinstance(embedding, str):
+                import numpy as np
+
+                try:
+                    embedding = np.frombuffer(
+                        b64decode(embedding, validate=True), dtype="<f4"
+                    ).tolist()
+                except ValueError as exc:
+                    raise ValueError("Invalid base64 float32 embedding") from exc
+            embeddings.append(embedding)
+        return EmbeddingResponseData(embeddings=embeddings) if embeddings else None
+
     def try_extract_embeddings(self, json_obj: dict) -> EmbeddingResponseData | None:
         """Optional utility: Try to extract embeddings from common response formats.
 
@@ -633,10 +656,9 @@ class BaseEndpoint(AIPerfLoggerMixin, ABC):
             and data
             and isinstance(data[0], dict)
             and data[0].get("object") == "embedding"
+            and (parsed := self._extract_openai_embeddings(data)) is not None
         ):
-            embeddings = [item["embedding"] for item in data if "embedding" in item]
-            if embeddings:
-                return EmbeddingResponseData(embeddings=embeddings)
+            return parsed
 
         for field in ("embeddings", "embedding"):
             value = json_obj.get(field)
