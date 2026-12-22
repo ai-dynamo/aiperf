@@ -617,7 +617,6 @@ class BaseEndpoint(AIPerfLoggerMixin, ABC):
 
     @staticmethod
     def _extract_openai_embeddings(data: list[Any]) -> EmbeddingResponseData | None:
-        """Extract numeric vectors from the OpenAI embedding response data."""
         embeddings = []
         for item in data:
             if (
