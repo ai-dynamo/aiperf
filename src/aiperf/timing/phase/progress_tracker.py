@@ -261,6 +261,10 @@ class PhaseProgressTracker:
         Returns:
             Immutable CreditPhaseStats snapshot.
         """
+        sent_end_ns = lifecycle.sending_complete_at_ns
+        last_child_sent_ns = getattr(lifecycle, "last_child_sent_at_ns", None)
+        if sent_end_ns is not None and isinstance(last_child_sent_ns, int):
+            sent_end_ns = max(sent_end_ns, last_child_sent_ns)
         return CreditPhaseStats(
             phase=self._config.phase,
             phase_index=self._config.phase_index,
@@ -270,7 +274,7 @@ class PhaseProgressTracker:
             # Timestamps from lifecycle
             start_ns=lifecycle.started_at_ns,
             last_streaming_content_ns=self._last_streaming_content_ns,
-            sent_end_ns=lifecycle.sending_complete_at_ns,
+            sent_end_ns=sent_end_ns,
             requests_end_ns=lifecycle.complete_at_ns,
             # Configuration (stop conditions)
             total_expected_requests=self._config.total_expected_requests,

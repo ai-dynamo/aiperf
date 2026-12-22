@@ -239,6 +239,56 @@ class TestCreditCounter:
         c.increment_sent(turn(idx=2, num=3))
         assert c.final_requests_sent == 2 and c.requests_sent == 3
 
+    def test_freeze_sent_counts_tracks_post_freeze_dag_child_sends(self) -> None:
+        c = CreditCounter(cfg(sessions=1))
+        _, is_final = c.increment_sent(turn(conv="root", idx=0, num=1, corr="r1"))
+        assert is_final
+        c.freeze_sent_counts()
+        assert c.final_requests_sent == 1
+
+        # Preserved/reactive DAG child wire requests sent after root-quota freeze
+        # must extend final_requests_sent so returned checks wait for them.
+        c.increment_sent(
+            TurnToSend(
+                conversation_id="child-a",
+                turn_index=0,
+                num_turns=1,
+                x_correlation_id="ca",
+                agent_depth=1,
+                counts_toward_phase_target=False,
+            )
+        )
+        c.increment_sent(
+            TurnToSend(
+                conversation_id="child-b",
+                turn_index=0,
+                num_turns=1,
+                x_correlation_id="cb",
+                agent_depth=1,
+                counts_toward_phase_target=False,
+            )
+        )
+        # Request-free virtual child turns still do not bump either counter.
+        c.increment_sent(
+            TurnToSend(
+                conversation_id="nested-orch",
+                turn_index=0,
+                num_turns=1,
+                x_correlation_id="co",
+                agent_depth=1,
+                no_request=True,
+                counts_toward_phase_target=False,
+            )
+        )
+        assert c.requests_sent == 3
+        assert c.final_requests_sent == 3
+
+        assert not c.increment_returned(is_final_turn=True, cancelled=False)
+        assert not c.increment_returned(
+            is_final_turn=True, cancelled=False, is_child=True
+        )
+        assert c.increment_returned(is_final_turn=True, cancelled=True, is_child=True)
+
     def test_freeze_completed_counts(self) -> None:
         c = CreditCounter(cfg())
         c.increment_sent(turn(idx=0, num=2))
