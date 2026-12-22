@@ -31,6 +31,40 @@ from aiperf.common.models import (
 )
 from aiperf.common.types import RequestOutputT
 
+# numpy kinds for base64 embedding element types. bfloat16 arrives as the raw
+# 16-bit words; fp8 and NIM's packed-bit binary types have no numpy kind.
+_BASE64_EMBEDDING_KINDS = {
+    "float": "f4",
+    "float32": "f4",
+    "float16": "f2",
+    "bfloat16": "bf16",
+    "int8": "i1",
+    "uint8": "u1",
+}
+_BASE64_BYTE_ORDERS = {"native": "<", "little": "<", "big": ">"}
+
+
+def _decode_base64_embedding(
+    encoded: str, dtype: str, endianness: str
+) -> list[float] | list[int]:
+    kind = _BASE64_EMBEDDING_KINDS.get(dtype)
+    byte_order = _BASE64_BYTE_ORDERS.get(endianness)
+    if kind is None or byte_order is None:
+        raise ValueError(
+            f"Unsupported base64 embedding format: type {dtype!r}, "
+            f"endianness {endianness!r}"
+        )
+    import numpy as np
+
+    try:
+        raw = b64decode(encoded, validate=True)
+        if kind == "bf16":
+            words = np.frombuffer(raw, dtype=f"{byte_order}u2").astype(np.uint32)
+            return (words << 16).view(np.float32).tolist()
+        return np.frombuffer(raw, dtype=f"{byte_order}{kind}").tolist()
+    except ValueError as exc:
+        raise ValueError(f"Invalid base64 {dtype} embedding") from exc
+
 
 class BaseEndpoint(AIPerfLoggerMixin, ABC):
     """Base for all endpoints.
@@ -615,9 +649,26 @@ class BaseEndpoint(AIPerfLoggerMixin, ABC):
 
         return None
 
-    @staticmethod
-    def _extract_openai_embeddings(data: list[Any]) -> EmbeddingResponseData | None:
+    def _base64_embedding_format(self) -> tuple[str, str]:
+        """Return the requested base64 embedding element type and endianness.
+
+        vLLM selects the element type with ``embed_dtype`` and the byte order with
+        ``endianness``; NIM selects it with ``embedding_type``. Both arrive through
+        the endpoint's extra inputs. vLLM's ``native`` is the server's byte order,
+        read as little-endian, which x86 and Arm servers use.
+        """
+        extra = dict(self.model_endpoint.endpoint.extra or ())
+        dtype = str(
+            extra.get("embed_dtype") or extra.get("embedding_type") or "float32"
+        )
+        endianness = str(extra.get("endianness") or "native")
+        return dtype, endianness
+
+    def _extract_openai_embeddings(
+        self, data: list[Any]
+    ) -> EmbeddingResponseData | None:
         embeddings = []
+        embedding_format = None
         for item in data:
             if (
                 not isinstance(item, dict)
@@ -625,14 +676,8 @@ class BaseEndpoint(AIPerfLoggerMixin, ABC):
             ):
                 continue
             if isinstance(embedding, str):
-                import numpy as np
-
-                try:
-                    embedding = np.frombuffer(
-                        b64decode(embedding, validate=True), dtype="<f4"
-                    ).tolist()
-                except ValueError as exc:
-                    raise ValueError("Invalid base64 float32 embedding") from exc
+                embedding_format = embedding_format or self._base64_embedding_format()
+                embedding = _decode_base64_embedding(embedding, *embedding_format)
             embeddings.append(embedding)
         return EmbeddingResponseData(embeddings=embeddings) if embeddings else None
 

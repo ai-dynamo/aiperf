@@ -164,7 +164,7 @@ class TestChatEmbeddingsEndpoint:
         assert parsed.data.embeddings == [[1.0, -2.5], [0.5, 2.0]]
         assert parsed.usage == usage
 
-    @pytest.mark.parametrize("encoded", ["not base64!", "AQID"])
+    @pytest.mark.parametrize("encoded", ["AACAPw!AAIMA=", "AQID"])
     def test_parse_response_rejects_invalid_base64_embedding(
         self, endpoint: ChatEmbeddingsEndpoint, encoded: str
     ) -> None:

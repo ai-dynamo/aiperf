@@ -2,8 +2,10 @@
 # SPDX-License-Identifier: Apache-2.0
 """Tests for EmbeddingsEndpoint parse_response functionality."""
 
+from base64 import b64encode
 from unittest.mock import MagicMock, Mock, patch
 
+import numpy as np
 import pytest
 
 from aiperf.common.enums import ModelSelectionStrategy
@@ -27,6 +29,10 @@ class TestEmbeddingsEndpointParseResponse:
     @pytest.fixture
     def endpoint(self):
         """Create an EmbeddingsEndpoint instance for parsing tests."""
+        return self._endpoint()
+
+    @staticmethod
+    def _endpoint(extra: list[tuple[str, str]] | None = None) -> EmbeddingsEndpoint:
         model_endpoint = ModelEndpointInfo(
             models=ModelListInfo(
                 models=[ModelInfo(name="embeddings-model")],
@@ -35,6 +41,7 @@ class TestEmbeddingsEndpointParseResponse:
             endpoint=EndpointInfo(
                 type=EndpointType.EMBEDDINGS,
                 base_url="http://localhost:8000",
+                extra=extra or [],
             ),
         )
         with patch("aiperf.plugin.plugins.get_class") as mock_transport:
@@ -59,7 +66,7 @@ class TestEmbeddingsEndpointParseResponse:
         assert parsed is not None
         assert parsed.data.embeddings == [[1.0, -2.5], [0.5, 2.0]]
 
-    @pytest.mark.parametrize("encoded", ["not base64!", "AQID"])
+    @pytest.mark.parametrize("encoded", ["AACAPw!AAIMA=", "AQID"])
     def test_parse_response_rejects_invalid_base64_embedding(
         self, endpoint: EmbeddingsEndpoint, encoded: str
     ) -> None:
@@ -71,6 +78,97 @@ class TestEmbeddingsEndpointParseResponse:
 
         with pytest.raises(ValueError, match="Invalid base64 float32 embedding"):
             endpoint.parse_response(mock_response)
+
+    @pytest.mark.parametrize(
+        ("extra", "raw", "expected"),
+        [
+            pytest.param(
+                [("embed_dtype", "float16")],
+                np.array([1.0, -2.5], dtype="<f2").tobytes(),
+                [1.0, -2.5],
+                id="vllm-float16",
+            ),
+            pytest.param(
+                [("embed_dtype", "float16"), ("endianness", "big")],
+                np.array([1.0, -2.5], dtype=">f2").tobytes(),
+                [1.0, -2.5],
+                id="vllm-float16-big-endian",
+            ),
+            pytest.param(
+                [("endianness", "big")],
+                np.array([1.0, -2.5], dtype=">f4").tobytes(),
+                [1.0, -2.5],
+                id="vllm-float32-big-endian",
+            ),
+            pytest.param(
+                [("embed_dtype", "bfloat16")],
+                np.array([0x3F80, 0xC020], dtype="<u2").tobytes(),
+                [1.0, -2.5],
+                id="vllm-bfloat16",
+            ),
+            pytest.param(
+                [("embedding_type", "int8")],
+                bytes([1, 255]),
+                [1, -1],
+                id="nim-int8",
+            ),
+            pytest.param(
+                [("embedding_type", "uint8")],
+                bytes([1, 255]),
+                [1, 255],
+                id="nim-uint8",
+            ),
+        ],
+    )
+    def test_parse_response_base64_embedding_follows_requested_format(
+        self, extra: list[tuple[str, str]], raw: bytes, expected: list[float]
+    ) -> None:
+        """Decode base64 vectors with the element type and byte order requested."""
+        mock_response = Mock(spec=InferenceServerResponse)
+        mock_response.perf_ns = 123456789
+        mock_response.get_json.return_value = {
+            "data": [{"object": "embedding", "embedding": b64encode(raw).decode()}]
+        }
+
+        parsed = self._endpoint(extra).parse_response(mock_response)
+
+        assert parsed is not None
+        assert parsed.data.embeddings == [expected]
+
+    @pytest.mark.parametrize(
+        "extra",
+        [
+            pytest.param([("embed_dtype", "fp8_e4m3")], id="vllm-fp8"),
+            pytest.param([("embedding_type", "binary")], id="nim-packed-bits"),
+            pytest.param([("endianness", "middle")], id="unknown-endianness"),
+        ],
+    )
+    def test_parse_response_rejects_unsupported_base64_format(
+        self, extra: list[tuple[str, str]]
+    ) -> None:
+        """Fail on base64 formats that cannot be read as plain numbers."""
+        mock_response = Mock(spec=InferenceServerResponse)
+        mock_response.get_json.return_value = {
+            "data": [{"object": "embedding", "embedding": "AACAPwAAIMA="}]
+        }
+
+        with pytest.raises(ValueError, match="Unsupported base64 embedding format"):
+            self._endpoint(extra).parse_response(mock_response)
+
+    def test_unsupported_base64_format_does_not_affect_float_lists(self) -> None:
+        """Responses that return float lists ignore the base64 format options."""
+        mock_response = Mock(spec=InferenceServerResponse)
+        mock_response.perf_ns = 123456789
+        mock_response.get_json.return_value = {
+            "data": [{"object": "embedding", "embedding": [0.5, 2.0]}]
+        }
+
+        parsed = self._endpoint([("embed_dtype", "fp8_e4m3")]).parse_response(
+            mock_response
+        )
+
+        assert parsed is not None
+        assert parsed.data.embeddings == [[0.5, 2.0]]
 
     def test_parse_response_single_embedding(self, endpoint):
         """Test parsing response with single embedding."""
