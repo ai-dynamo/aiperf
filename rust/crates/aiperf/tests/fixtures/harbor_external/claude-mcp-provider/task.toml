@@ -1,0 +1,31 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+
+schema_version = "1.0"
+
+[task]
+name = "example/claude-mcp-provider"
+
+[environment]
+workdir = "/testbed"
+network = "public"
+
+# The provider registers this server; its header credential resolves from the
+# run's environment into the private carrier (`AIPERF_MCP_AUTH_0_0`), which the
+# fixture CLI echoes toward the model so the capture plane's persistence
+# redaction is exercised against a real exchange.
+[[environment.mcp_servers]]
+name = "tools"
+transport = "streamable-http"
+url = "https://mcp.example.invalid/mcp"
+
+[environment.mcp_servers.headers]
+Authorization = "Bearer ${PROOF_MCP_TOKEN}"
+
+[agent]
+network = "public"
+timeout_sec = 90.0
+
+[verifier]
+environment_mode = "separate"
+timeout_sec = 30.0

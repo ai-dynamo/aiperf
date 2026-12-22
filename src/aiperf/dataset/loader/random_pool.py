@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import logging
 from collections import defaultdict
+from contextlib import closing
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, TypeAlias
 
@@ -13,6 +14,7 @@ from pydantic import ValidationError
 from aiperf.common import random_generator as rng
 from aiperf.common.enums import MediaType
 from aiperf.common.models import Audio, Conversation, Image, Media, Text, Turn, Video
+from aiperf.common.record_files import iter_jsonl_records_with_lines
 from aiperf.config.dataset.config import FileDataset
 from aiperf.dataset.loader.base_loader import BaseFileLoader
 from aiperf.dataset.loader.mixins import MediaConversionMixin
@@ -154,7 +156,7 @@ class RandomPoolDatasetLoader(BaseFileLoader, MediaConversionMixin):
             int: Count of files with at least one valid line.
 
         Raises:
-            ValidationError: If any file contains invalid data.
+            ValueError: If any file contains invalid JSON or data.
         """
         valid_count = 0
 
@@ -165,16 +167,10 @@ class RandomPoolDatasetLoader(BaseFileLoader, MediaConversionMixin):
                 valid_count += RandomPoolDatasetLoader._validate_path(file)
 
         elif path.is_file():
-            # if path is a file, validate the first non-empty line against the RandomPool model
-            # if the line is valid, increment the valid count and break the loop,
-            # otherwise a ValidationError will be raised and the function will exit early
-            with open(path, encoding="utf-8") as f:
-                for line in f:
-                    if not (line := line.strip()):
-                        continue
-                    RandomPool.model_validate_json(line)
+            with closing(iter_jsonl_records_with_lines(path)) as records:
+                if (first := next(records, None)) is not None:
+                    RandomPool.model_validate(first[1])
                     valid_count += 1
-                    break
 
         return valid_count
 
@@ -208,7 +204,7 @@ class RandomPoolDatasetLoader(BaseFileLoader, MediaConversionMixin):
                     valid_count = cls._validate_path(path)
                     return valid_count > 0
                 return False
-            except ValidationError:
+            except ValueError:
                 return False
 
         # RandomPool schema is very similar to SingleTurn, so we can't reliably
@@ -233,14 +229,21 @@ class RandomPoolDatasetLoader(BaseFileLoader, MediaConversionMixin):
             if isinstance(self.inline_records, dict):
                 return {
                     pool_name: [
-                        RandomPool.model_validate(r)
-                        for r in self._iter_record_dicts(source=pool_name)
+                        self._parse_authored_record(
+                            r, RandomPool, f"<inline> pool {pool_name}, record {index}"
+                        )
+                        for index, r in enumerate(
+                            self._iter_record_dicts(source=pool_name), start=1
+                        )
                     ]
                     for pool_name in self.inline_records
                 }
             return {
                 "<inline>": [
-                    RandomPool.model_validate(r) for r in self._iter_record_dicts()
+                    self._parse_authored_record(
+                        r, RandomPool, f"<inline>, record {index}"
+                    )
+                    for index, r in enumerate(self._iter_record_dicts(), start=1)
                 ]
             }
 
@@ -259,17 +262,13 @@ class RandomPoolDatasetLoader(BaseFileLoader, MediaConversionMixin):
         Returns:
             A list of RandomPool objects.
         """
-        dataset_pool: list[RandomPool] = []
-
-        with open(file_path, encoding="utf-8") as f:
-            for line in f:
-                if (line := line.strip()) == "":
-                    continue  # Skip empty lines
-
-                random_pool_data = RandomPool.model_validate_json(line)
-                dataset_pool.append(random_pool_data)
-
-        return dataset_pool
+        with closing(iter_jsonl_records_with_lines(file_path)) as records:
+            return [
+                self._parse_authored_record(
+                    record, RandomPool, f"{file_path}, line {line_number}"
+                )
+                for line_number, record in records
+            ]
 
     def _load_dataset_from_dir(
         self, dir_path: Path
@@ -327,10 +326,13 @@ class RandomPoolDatasetLoader(BaseFileLoader, MediaConversionMixin):
 
         # Randomly sample (with replacement) from each dataset pool
         for filename, dataset_pool in data.items():
+            media_path = Path(filename)
+            if self.inline_records is None and media_path.suffix.lower() == ".gz":
+                media_path = media_path.with_suffix("")
             samples = self._rng.choices(dataset_pool, k=self.num_conversations)
             turns: list[Turn] = []
             for sample in samples:
-                media = self.convert_to_media_objects(sample, name=Path(filename).stem)
+                media = self.convert_to_media_objects(sample, name=media_path.stem)
                 turns.append(
                     Turn(
                         texts=media[MediaType.TEXT],

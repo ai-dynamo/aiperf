@@ -1,0 +1,1 @@
+{"protocol_version":2,"event":"sweep_verdict","sequence":39,"sweep_id":"sweep-7f3c","incarnation":"ctrl-01aab2","observed_at_ns":1700000001900000000,"stop_kind":"max_trials","iteration_count":3,"host_observed_best":{"values":[{"name":"concurrency","value":"16"}],"objectives":[{"name":"output_token_throughput.avg","value":82777.0}]}}

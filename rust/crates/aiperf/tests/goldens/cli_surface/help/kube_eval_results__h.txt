@@ -1,0 +1,30 @@
+$ aiperf kube eval results -h
+exit: Some(0)
+--- stdout
+Download and verify the receipt-bound immutable public report generation
+
+Usage: aiperf kube eval results [OPTIONS] --kube-context <CONTEXT> --namespace <NAMESPACE> --output <OUTPUT> <NAME>
+
+Arguments:
+  <NAME>  AIPerfEval name, not a benchmark job or sweep
+
+Options:
+      --kubeconfig <KUBECONFIG>
+          Explicit kubeconfig file (otherwise the standard kubeconfig is read)
+      --kube-context <CONTEXT>
+          Exact kubeconfig context; never the ambient current-context
+  -n, --namespace <NAMESPACE>
+          Explicit submission namespace; never a kubeconfig default
+      --uid <UID>
+          Refuse a replacement CR instead of observing its new incarnation
+  -o, --output <OUTPUT>
+          New output directory; existing content is never overwritten
+      --results-service <RESULTS_SERVICE>
+          Fetch through the selected Kubernetes API's Service proxy instead of the slot origin
+      --results-service-namespace <RESULTS_SERVICE_NAMESPACE>
+          Explicit namespace for the results Service proxy
+      --results-service-port <RESULTS_SERVICE_PORT>
+          Results Service port for proxy reads [default: 8081]
+  -h, --help
+          Print help
+--- stderr

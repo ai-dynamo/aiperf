@@ -1433,6 +1433,22 @@ class RecordsManager(PullClientMixin, BaseComponentService):
                 f"Processed {phase_stats.success_records} valid requests and {phase_stats.error_records} errors ({phase_stats.total_records} total)."
             )
         )
+        worker_errors = phase_stats.final_request_errors
+        if worker_errors is not None:
+            worker_errors -= self._skipped_context_overflow_counts_by_phase.get(
+                phase, 0
+            )
+        if (
+            worker_errors is not None
+            and self._records_tracker.has_complete_worker_error_counts_for_phase(phase)
+            and phase_stats.total_records == phase_stats.final_requests_completed
+            and 0 <= worker_errors < phase_stats.error_records
+        ):
+            self.info(
+                f"Error accounting: worker_errors={worker_errors:,}, "
+                f"response_processing_errors={phase_stats.error_records - worker_errors:,}, "
+                f"total_errors={phase_stats.error_records:,}."
+            )
 
         self.info("Received all records, processing now...")
         self.execute_async(
@@ -2113,7 +2129,7 @@ class RecordsManager(PullClientMixin, BaseComponentService):
         return timeslices
 
     async def _summarize_metric_record_accumulators(
-        self, phase: CreditPhase, cancelled: bool
+        self, phase: CreditPhase, cancelled: bool, *, include_timeslices: bool = True
     ) -> tuple[
         list[MetricResult], list[TimesliceResult], list[ErrorDetails], SummaryContext
     ]:
@@ -2156,6 +2172,7 @@ class RecordsManager(PullClientMixin, BaseComponentService):
             phase=phase,
             error_summary=self._error_tracker.get_error_summary_for_phase(phase),
             cancelled=cancelled,
+            include_timeslices=include_timeslices,
         )
         summaries = await asyncio.gather(
             *[
@@ -2332,6 +2349,7 @@ class RecordsManager(PullClientMixin, BaseComponentService):
                 stats.phase, phase_index=stats.phase_index
             ),
             cancelled=cancelled,
+            include_timeslices=False,
         )
 
     @staticmethod
@@ -2459,13 +2477,23 @@ class RecordsManager(PullClientMixin, BaseComponentService):
                 expected_duration_seconds=float(phase_config.duration),
                 required_ratio=required_ratio,
             )
+            last_content_ns = stats.last_streaming_content_ns or stats.start_ns
+            coverage.streaming_content_ratio = min(
+                max(
+                    (last_content_ns - stats.start_ns)
+                    / (float(phase_config.duration) * NANOS_PER_SECOND),
+                    0.0,
+                ),
+                1.0,
+            )
             coverage_results.append(coverage)
             if coverage.passed:
                 self.info(
                     "Profiling metric coverage passed for "
                     f"{phase_config.name!r}: TTFT={coverage.ttft_ratio:.1%}, "
                     "inter-token latency="
-                    f"{coverage.inter_token_latency_ratio:.1%} "
+                    f"{coverage.inter_token_latency_ratio:.1%}, "
+                    f"streaming content={coverage.streaming_content_ratio:.1%} "
                     f"(required={required_ratio:.1%})."
                 )
                 continue
@@ -2475,9 +2503,10 @@ class RecordsManager(PullClientMixin, BaseComponentService):
                 f"Profiling metric coverage below the required {required_ratio:.1%} "
                 f"for phase {phase_config.name!r}: TTFT={coverage.ttft_ratio:.1%}, "
                 "inter-token latency="
-                f"{coverage.inter_token_latency_ratio:.1%} over the configured "
-                f"{float(phase_config.duration):.1f}s duration. Neither latency "
-                f"signal extended into the final {allowed_tail_seconds:.1f}s before "
+                f"{coverage.inter_token_latency_ratio:.1%}, "
+                f"streaming content={coverage.streaming_content_ratio:.1%} over the configured "
+                f"{float(phase_config.duration):.1f}s duration. No latency or streaming "
+                f"content signal extended into the final {allowed_tail_seconds:.1f}s before "
                 "the nominal profiling end; check inference server logs for a stalled "
                 "or unavailable server."
             )
@@ -2579,6 +2608,7 @@ class RecordsManager(PullClientMixin, BaseComponentService):
         ) = await self._summarize_metric_record_accumulators(
             CreditPhase.WARMUP,
             self._records_tracker.was_phase_cancelled(CreditPhase.WARMUP),
+            include_timeslices=False,
         )
         if error_results:
             for error in error_results:

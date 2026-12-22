@@ -1,0 +1,5 @@
+error: option `cache` declares no surface
+  --> tests/authoring/ui/fail/list_no_surface.rs:10:5
+   |
+10 |     cache: bool;
+   |     ^^^^^

@@ -1,0 +1,17 @@
+$ aiperf config expand --help
+exit: Some(0)
+--- stdout
+Expand a Config-v2 sweep into per-variation run previews
+
+Usage: aiperf config expand [OPTIONS] [CONFIG_FILE]
+
+Arguments:
+  [CONFIG_FILE]  Config-v2 YAML or JSON file
+
+Options:
+  -F, --full             Include each variation's full resolved benchmark config
+  -i, --index <N>        Preview only variation N (implies --full)
+  -f, --format <FORMAT>  Output format: text, yaml, or json [default: text]
+      --show-env         Print the resolved environment overlay values first
+  -h, --help             Print help
+--- stderr

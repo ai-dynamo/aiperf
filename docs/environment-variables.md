@@ -84,7 +84,8 @@ API server settings. Controls the host and port of the API server.
 | `AIPERF_API_SERVER_SHUTDOWN_RESPONSE_DELAY_SECONDS` | `0.5` | ≥ 0.0, ≤ 60.0 | Seconds to wait after accepting POST /api/shutdown before stopping the API service, allowing the HTTP response to reach the caller |
 | `AIPERF_API_SERVER_SHUTDOWN_TIMEOUT` | `5.0` | ≥ 1.0, ≤ 300.0 | Timeout in seconds for graceful API server shutdown before force-cancelling |
 | `AIPERF_API_SERVER_GET_POD_STATES_TIMEOUT` | `2.0` | ≥ 0.1, ≤ 60.0 | Timeout in seconds for API worker-state queries to the SystemController. A short timeout lets progress and debug endpoints fall back to their bus-fed cache while the controller is unavailable. |
-| `AIPERF_API_SERVER_POST_COMPLETE_GRACE` | `5.0` | ≥ 0.0, ≤ 300.0 | Seconds the API listener stays open after a benchmark terminates so polling clients can observe the final status before the server shuts down. Set to 0 to skip the grace window and shut down immediately. Not used under ServiceRunType.KUBERNETES, where the controller pod outlives its benchmark and is retired explicitly via POST /api/shutdown instead -- see FastAPIService._on_shutdown_command. A fixed window there is shorter than the operator's monitor interval and strands the AIPerfJob in a pre-terminal phase. |
+| `AIPERF_API_SERVER_POST_COMPLETE_GRACE` | `5.0` | ≥ 0.0, ≤ 300.0 | Seconds the API listener stays open after the benchmark's final results are published (exported, marked ready, and reported as complete/cancelled on /api/results) so polling clients can observe and download them before the server shuts down. Set to 0 to close the listener as soon as the results are published. Not used under ServiceRunType.KUBERNETES, where the controller pod outlives its benchmark and is retired explicitly via POST /api/shutdown instead -- see FastAPIService._defers_broadcast_shutdown. A fixed window there is shorter than the operator's monitor interval and strands the AIPerfJob in a pre-terminal phase. |
+| `AIPERF_API_SERVER_COMPLETE_ACK_TIMEOUT` | `5.0` | ≥ 0.1, ≤ 60.0 | Seconds the SystemController waits for the API service to confirm it holds the run's terminal state before retiring it. A healthy API answers in milliseconds; on timeout the controller logs a warning and retires the API anyway, so this bounds how long a wedged API can delay exit. |
 | `AIPERF_API_SERVER_WEBSOCKET_MAX_CONNECTIONS` | `100` | ≥ 1, ≤ 100000 | Maximum simultaneous clients accepted by the API WebSocket endpoint |
 
 ## AWS
@@ -205,9 +206,9 @@ HTTP client socket and connection configuration. Controls low-level socket optio
 | Environment Variable | Default | Constraints | Description |
 |----------------------|---------|-------------|-------------|
 | `AIPERF_HTTP_CONNECTION_LIMIT` | `2500` | ≥ 1, ≤ 65000 | Maximum number of concurrent HTTP connections |
-| `AIPERF_HTTP_KEEPALIVE_TIMEOUT` | `300` | ≥ 0, ≤ 10000 | HTTP connection keepalive timeout in seconds for connection pooling |
-| `AIPERF_HTTP_SO_RCVBUF` | `10485760` | ≥ 1024 | Socket receive buffer size in bytes (default: 10MB for high-throughput streaming) |
-| `AIPERF_HTTP_SO_SNDBUF` | `10485760` | ≥ 1024 | Socket send buffer size in bytes (default: 10MB for high-throughput streaming) |
+| `AIPERF_HTTP_KEEPALIVE_TIMEOUT` | `300` | ≥ 0, ≤ 10000 | HTTP connection keepalive timeout in seconds for connection pooling. Keep it below the server's idle timeout (5 s for uvicorn, vLLM, SGLang and TensorRT-LLM) to avoid requests sent on a connection the server is closing, at the cost of fewer reused connections when turns are spaced close to that timeout |
+| `AIPERF_HTTP_SO_RCVBUF` | `10485760` | ≥ 0 | Socket receive buffer size in bytes (default: 10MB for high-throughput streaming). 0 skips setsockopt and leaves the buffer to kernel TCP autotuning |
+| `AIPERF_HTTP_SO_SNDBUF` | `10485760` | ≥ 0 | Socket send buffer size in bytes (default: 10MB for high-throughput streaming). 0 skips setsockopt and leaves the buffer to kernel TCP autotuning |
 | `AIPERF_HTTP_TCP_KEEPCNT` | `1` | ≥ 1, ≤ 100 | Maximum number of keepalive probes to send before considering the connection dead |
 | `AIPERF_HTTP_TCP_KEEPIDLE` | `60` | ≥ 1, ≤ 100000 | Time in seconds before starting TCP keepalive probes on idle connections |
 | `AIPERF_HTTP_TCP_KEEPINTVL` | `30` | ≥ 1, ≤ 100000 | Interval in seconds between TCP keepalive probes |
@@ -548,7 +549,7 @@ MLflow export configuration. Controls timeout behavior for post-run MLflow artif
 
 | Environment Variable | Default | Constraints | Description |
 |----------------------|---------|-------------|-------------|
-| `AIPERF_MLFLOW_EXPORT_TIMEOUT_SECONDS` | `30.0` | ≥ 1.0, ≤ 600.0 | Timeout in seconds for the post-run MLflow export operation. If the MLflow tracking server is unreachable, the export will be abandoned after this duration rather than blocking indefinitely. |
+| `AIPERF_MLFLOW_EXPORT_TIMEOUT_SECONDS` | `30.0` | ≥ 1.0, ≤ 600.0 | Timeout in seconds for the post-run MLflow export operation. If the MLflow tracking server is unreachable, the export will be abandoned after this duration rather than blocking indefinitely. If the CLI dies, the export subprocess exits about this long afterwards. |
 
 ## NETWORKLATENCY
 
@@ -786,7 +787,7 @@ Timing manager configuration. Controls timing-related settings for credit phase 
 |----------------------|---------|-------------|-------------|
 | `AIPERF_TIMING_CANCEL_DRAIN_TIMEOUT` | `10.0` | ≥ 1.0, ≤ 300.0 | Timeout in seconds for waiting for cancelled credits to drain after phase timeout |
 | `AIPERF_TIMING_RATE_RAMP_UPDATE_INTERVAL` | `0.1` | ≥ 0.01, ≤ 10.0 | Update interval in seconds for continuous rate ramping (default 0.1s = 100ms) |
-| `AIPERF_TIMING_HIGH_RES_TIMER` | `True` | — | Use high-resolution rate-loop pacing instead of event-loop timers, which quantize sub-millisecond sleeps to ~1ms granularity. Restores exact rate delivery and arrival-distribution fidelity at high request rates. Uses a Linux timerfd (kernel hrtimer, ~50us wakeup precision) when available, and a dedicated sleep thread on other platforms (~100us POSIX, ~0.5ms Windows). Set to false to force event-loop timer pacing. |
+| `AIPERF_TIMING_HIGH_RES_TIMER` | `True` | — | Use native rate-loop pacing where available: Linux timerfd, otherwise a dedicated condition-wait thread outside macOS. macOS retains event-loop timers to avoid condition-thread deadline misses. Event-loop timers have ~1ms granularity, which can limit rate accuracy and arrival-distribution fidelity at sub-millisecond intervals. Set to false to force event-loop timer pacing on every platform. |
 | `AIPERF_TIMING_MAX_CATCHUP_SECONDS` | `0.01` | ≥ 0.0, ≤ 10.0 | Maximum schedule backlog in seconds the rate loop is allowed to catch up on before re-anchoring to the current time. Event-loop timers oversleep sub-millisecond waits (~1ms granularity under uvloop/libuv); without a catch-up window every oversleep permanently forfeits schedule and high request rates silently under-deliver. Bounded so a genuine multi-second stall still re-anchors instead of firing a burst storm. |
 
 ## TOKENIZER
@@ -823,7 +824,7 @@ Weights & Biases export configuration. Controls timeout behavior for the post-ru
 
 | Environment Variable | Default | Constraints | Description |
 |----------------------|---------|-------------|-------------|
-| `AIPERF_WANDB_EXPORT_TIMEOUT_SECONDS` | `30.0` | ≥ 1.0, ≤ 600.0 | Timeout in seconds for the post-run Weights & Biases export operation. If the W&B backend is unreachable, the export will be abandoned after this duration rather than blocking indefinitely. |
+| `AIPERF_WANDB_EXPORT_TIMEOUT_SECONDS` | `30.0` | ≥ 1.0, ≤ 600.0 | Timeout in seconds for the post-run Weights & Biases export operation. If the W&B backend is unreachable, the export will be abandoned after this duration rather than blocking indefinitely. If the CLI dies, the export subprocess exits about this long afterwards. |
 
 ## WORKER
 
@@ -842,7 +843,7 @@ Worker management and auto-scaling configuration. Controls worker pool sizing, h
 | `AIPERF_WORKER_CLOCK_REMEASURE_INTERVAL` | `300.0` | ≥ 1.0, ≤ 100000.0 | Interval in seconds between worker baseline-RTT re-measurements. The startup probe alone goes stale for the rest of the run when the controller restarts or the network path changes, so the probe repeats on this cadence. Raise it past the run duration to keep the startup probe as the only measurement. Kubernetes mode only. |
 | `AIPERF_WORKER_CLOCK_PROBE_COUNT` | `5` | ≥ 1, ≤ 1000 | Successful startup TimePing/TimePong round trips targeted per worker |
 | `AIPERF_WORKER_CLOCK_PROBE_TIMEOUT` | `1.0` | ≥ 0.1, ≤ 100000.0 | Per-probe timeout in seconds for a single startup TimePing/TimePong round trip. Kept short so an unreachable credit ROUTER costs a fast retry instead of consuming AIPERF_WORKER_CLOCK_PROBE_BUDGET on one probe. Kubernetes mode only. |
-| `AIPERF_WORKER_CLOCK_PROBE_BUDGET` | `30.0` | ≥ 0.1, ≤ 100000.0 | Total seconds a worker may spend on startup TimePing/TimePong clock-offset RTT probes before giving up and announcing readiness uncalibrated. Hard ceiling on the whole probe sequence, not per probe, so a router that never echoes cannot stall worker registration past AIPERF_SERVICE_REGISTRATION_TIMEOUT. Sized for real cluster startup, where the credit ROUTER is commonly not echoing for the first several seconds after a worker container starts. Kubernetes mode only. |
+| `AIPERF_WORKER_CLOCK_PROBE_BUDGET` | `30.0` | ≥ 0.1, ≤ 100000.0 | Total seconds a worker may spend on startup TimePing/TimePong clock-offset RTT probes. Steady-state workers may announce readiness uncalibrated after this budget; finite replay workers fail readiness unless clock calibration and a baseline RTT are available. Hard ceiling on the whole probe sequence, not per probe, so a router that never echoes cannot stall worker registration past AIPERF_SERVICE_REGISTRATION_TIMEOUT. Sized for real cluster startup, where the credit ROUTER is commonly not echoing for the first several seconds after a worker container starts. Kubernetes mode only. |
 | `AIPERF_WORKER_CPU_UTILIZATION_FACTOR` | `0.75` | ≥ 0.1, ≤ 1.0 | Factor multiplied by CPU count to determine default max workers (0.0-1.0). Formula: max(1, min(int(cpu_count * factor) - 1, MAX_WORKERS_CAP)) |
 | `AIPERF_WORKER_ERROR_RECOVERY_TIME` | `3.0` | ≥ 0.1, ≤ 1000.0 | Time in seconds from last error before worker is considered healthy again |
 | `AIPERF_WORKER_HEALTH_CHECK_INTERVAL` | `2.0` | ≥ 0.1, ≤ 1000.0 | Interval in seconds between worker health check messages |

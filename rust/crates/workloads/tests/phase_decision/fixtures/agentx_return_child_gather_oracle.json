@@ -1,0 +1,167 @@
+{
+  "cases": {
+    "f1_admitted_fork": {
+      "backend_responses_delivered": 0,
+      "events": [
+        {
+          "children_spawned": 1,
+          "conversation_id": "c",
+          "event": "dispatch_first_turn",
+          "parents_suspended": 0,
+          "peer_ran": false
+        }
+      ],
+      "fixture": {
+        "branch_start_ms": 1.0,
+        "child_timestamp_ms": 1.0,
+        "children": [
+          "c"
+        ],
+        "mode": "fork",
+        "ready_peer": false,
+        "scripted_admission": true
+      },
+      "intercept_return": true,
+      "stats_at_intercept_return": {
+        "children_completed": 0,
+        "children_delayed": 0,
+        "children_errored": 0,
+        "children_spawned": 1,
+        "children_truncated": 0,
+        "joins_suppressed": 0,
+        "parents_failed_due_to_child_error": 0,
+        "parents_resumed": 0,
+        "parents_suspended": 1
+      }
+    },
+    "f2_two_child_gather_order": {
+      "backend_responses_delivered": 0,
+      "events": [
+        {
+          "children_spawned": 2,
+          "conversation_id": "c1",
+          "event": "dispatch_first_turn",
+          "parents_suspended": 0,
+          "peer_ran": false
+        },
+        {
+          "children_spawned": 2,
+          "conversation_id": "c2",
+          "event": "dispatch_first_turn",
+          "parents_suspended": 0,
+          "peer_ran": false
+        }
+      ],
+      "fixture": {
+        "branch_start_ms": 1.0,
+        "child_timestamp_ms": 1.0,
+        "children": [
+          "c1",
+          "c2"
+        ],
+        "mode": "fork",
+        "ready_peer": false,
+        "scripted_admission": true
+      },
+      "intercept_return": true,
+      "stats_at_intercept_return": {
+        "children_completed": 0,
+        "children_delayed": 0,
+        "children_errored": 0,
+        "children_spawned": 2,
+        "children_truncated": 0,
+        "joins_suppressed": 0,
+        "parents_failed_due_to_child_error": 0,
+        "parents_resumed": 0,
+        "parents_suspended": 1
+      }
+    },
+    "f3_prequeued_peer": {
+      "backend_responses_delivered": 0,
+      "events": [
+        {
+          "event": "ready_peer"
+        },
+        {
+          "children_spawned": 1,
+          "conversation_id": "c",
+          "event": "dispatch_first_turn",
+          "parents_suspended": 0,
+          "peer_ran": true
+        }
+      ],
+      "fixture": {
+        "branch_start_ms": 1.0,
+        "child_timestamp_ms": 1.0,
+        "children": [
+          "c"
+        ],
+        "mode": "fork",
+        "ready_peer": true,
+        "scripted_admission": true
+      },
+      "intercept_return": true,
+      "stats_at_intercept_return": {
+        "children_completed": 0,
+        "children_delayed": 0,
+        "children_errored": 0,
+        "children_spawned": 1,
+        "children_truncated": 0,
+        "joins_suppressed": 0,
+        "parents_failed_due_to_child_error": 0,
+        "parents_resumed": 0,
+        "parents_suspended": 1
+      }
+    },
+    "f4_refused_fork": {
+      "backend_responses_delivered": 0,
+      "events": [
+        {
+          "children_spawned": 1,
+          "conversation_id": "c",
+          "event": "dispatch_first_turn",
+          "parents_suspended": 0,
+          "peer_ran": false
+        }
+      ],
+      "fixture": {
+        "branch_start_ms": 1.0,
+        "child_timestamp_ms": 1.0,
+        "children": [
+          "c"
+        ],
+        "mode": "fork",
+        "ready_peer": false,
+        "scripted_admission": false
+      },
+      "intercept_return": false,
+      "stats_at_intercept_return": {
+        "children_completed": 0,
+        "children_delayed": 0,
+        "children_errored": 0,
+        "children_spawned": 0,
+        "children_truncated": 1,
+        "joins_suppressed": 0,
+        "parents_failed_due_to_child_error": 0,
+        "parents_resumed": 0,
+        "parents_suspended": 0
+      }
+    }
+  },
+  "distribution": {
+    "name": "agentx-harness",
+    "version": "1.0.12"
+  },
+  "limits": [
+    "17 enforced modules plus 2 recorded, not transitive dependency closure",
+    "Actual BranchOrchestrator.intercept; not callback handler or receiver",
+    "Scripted external issuer, not real issuer admission/backpressure",
+    "No backend responses; no HTTP/body/timing/performance proof",
+    "Nine counters sampled before backend settlement/phase teardown",
+    "Not a complete native differential until matched native checkpoints execute"
+  ],
+  "oracle_revision": "e4bb2f835ffedbbe6b76252ea5c93caec68c5faf",
+  "original_output_sha256": "a99715d7f4ced490f78543959ccfdc311b621ab952b307ab48bfaad069e6df37",
+  "pin_scope": "17 enforced modules plus 2 recorded; not transitive dependency closure",
+  "probe_sha256": "cc9c42a2ced671a88211fdfa1afaffb60e750c16177ff68dfa2e8688a5791833"
+}

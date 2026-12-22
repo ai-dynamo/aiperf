@@ -1,0 +1,25 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES.
+# SPDX-License-Identifier: Apache-2.0
+# Synthetic SWE-bench-shaped fixture; adapted field layout from Harbor's Apache-2.0
+# adapters/swebench/src/swebench_adapter/task-template/task.toml @ 58789aad5.
+schema_version = "1.0"
+
+[task]
+name = "swe-bench/synthetic-debug"
+version = "1.0.0"
+description = "Synthetic SWE-bench debugging task."
+authors = [{ name = "Fixture Author", email = "fixture@example.invalid" }]
+keywords = ["debugging", "swe-bench"]
+
+[metadata]
+category = "swe"
+difficulty = "medium"
+tags = ["synthetic", "debugging"]
+
+[agent]
+network_mode = "public"
+timeout_sec = 300.0
+
+[verifier]
+network_mode = "public"
+timeout_sec = 300.0

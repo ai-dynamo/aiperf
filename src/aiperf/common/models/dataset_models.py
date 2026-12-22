@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 from functools import cached_property
+from graphlib import TopologicalSorter
 from pathlib import Path
 from typing import Any, ClassVar
 
@@ -12,6 +13,7 @@ from aiperf.common.enums import (
     ConversationContextMode,
     MediaType,
     MemoryMapFormat,
+    ReplayDependencyEvent,
     TurnInputKind,
 )
 from aiperf.common.enums.enums import SubagentType
@@ -156,6 +158,16 @@ class ReplayTurnReference(AIPerfBaseModel):
 
     conversation_id: str = Field(description="Referenced conversation ID.")
     turn_index: int = Field(ge=0, description="Referenced turn index.")
+    event: ReplayDependencyEvent = Field(
+        default=ReplayDependencyEvent.COMPLETION,
+        description="Required predecessor transport boundary.",
+    )
+    delay_ns: int = Field(
+        default=0,
+        ge=0,
+        le=2**63 - 1,
+        description="Delay after the predecessor event in nanoseconds.",
+    )
 
 
 class TurnMetadata(AIPerfBaseModel):
@@ -181,6 +193,16 @@ class TurnMetadata(AIPerfBaseModel):
             "predecessors and the end-to-start residual. A duration, not warped "
             "(only inter-request idle gaps are compressed). None for loaders "
             "without per-request timing."
+        ),
+    )
+    max_tokens: int | None = Field(
+        default=None,
+        ge=1,
+        description=(
+            "The turn's max_tokens: the output length the replay requests for this "
+            "turn. Trace loaders set it from the recorded output length. "
+            "AGENTIC_REPLAY's output-tokens start weighting uses it as an estimate of "
+            "how long the turn holds a lane. None for loaders without one."
         ),
     )
     source_trace_id: str | None = Field(
@@ -485,6 +507,7 @@ class Turn(AIPerfBaseModel):
             timestamp_ms=self.timestamp,
             delay_ms=self.delay,
             api_time_ms=self.api_time_ms,
+            max_tokens=self.max_tokens,
             source_trace_id=self.source_trace_id,
             source_outer_idx=self.source_outer_idx,
             source_inner_idx=self.source_inner_idx,
@@ -670,6 +693,36 @@ class DatasetMetadata(AIPerfBaseModel):
     def total_turn_count(self) -> int:
         """Get the total number of turns in the dataset."""
         return sum(len(conversation.turns) for conversation in self.conversations)
+
+    @cached_property
+    def total_request_count(self) -> int:
+        """Count wire requests for one pass, expanding shared child instances."""
+        conversations = {c.conversation_id: c for c in self.conversations}
+        children: dict[str, list[str]] = {}
+        for cid, conversation in conversations.items():
+            branches = {branch.branch_id: branch for branch in conversation.branches}
+            children[cid] = []
+            dispatched_pre: set[str] = set()
+            # Runtime dispatch follows declarations, not descriptor inventory.
+            # POST descriptors can fire on multiple turns; PRE fires only once.
+            for turn in conversation.turns:
+                for bid in turn.branch_ids:
+                    branch = branches.get(bid)
+                    if branch is None:
+                        continue
+                    if branch.dispatch_timing == "pre":
+                        if bid in dispatched_pre:
+                            continue
+                        dispatched_pre.add(bid)
+                    children[cid].extend(branch.child_conversation_ids)
+        requests: dict[str, int] = {}
+        # Dependencies precede their parents; memoize template totals while
+        # retaining every edge, including repeated/shared SPAWN invocations.
+        for cid in TopologicalSorter(children).static_order():
+            requests[cid] = sum(
+                not turn.no_request for turn in conversations[cid].turns
+            ) + sum(requests[child] for child in children[cid])
+        return sum(requests[cid] for cid in self.sampleable_conversation_ids)
 
     @cached_property
     def average_turn_count(self) -> float:

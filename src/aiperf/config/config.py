@@ -37,6 +37,7 @@ from typing import Annotated, Any, Literal, Self
 from pydantic import ConfigDict, Field, PrivateAttr, field_validator, model_validator
 
 from aiperf.common.aiperf_logger import AIPerfLogger
+from aiperf.common.enums import TrajectoryStartWeighting
 from aiperf.config.accuracy import (
     AccuracyConfig,
 )
@@ -493,6 +494,31 @@ class BenchmarkConfig(BaseConfig, BenchmarkHelpersMixin):
                 "because it is first. Seamless transitions only apply to "
                 "subsequent phase configs."
             )
+        return self
+
+    @model_validator(mode="after")
+    def validate_trajectory_start_weighting_is_run_level(self) -> Self:
+        """Reject a start weighting that no phase would use.
+
+        The starting lanes are drawn once per run, with the value of the first
+        profiling phase. The CLI flag also lands on the warmup phase, so the
+        same value is accepted there.
+        """
+        first = next((p for p in self.phases if p.kind == "profiling"), None)
+        if first is None:
+            return self
+        for phase in self.phases:
+            weighting = phase.trajectory_start_weighting
+            if weighting not in (
+                TrajectoryStartWeighting.NONE,
+                first.trajectory_start_weighting,
+            ):
+                raise ValueError(
+                    f"trajectory_start_weighting={weighting} on phase '{phase.name}' "
+                    "would be ignored: the starting lanes are drawn once per run, "
+                    f"with the value of the first profiling phase '{first.name}' "
+                    f"({first.trajectory_start_weighting}). Set it there instead."
+                )
         return self
 
     @model_validator(mode="after")

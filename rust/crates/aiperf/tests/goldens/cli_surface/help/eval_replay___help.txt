@@ -1,0 +1,38 @@
+$ aiperf eval replay --help
+exit: Some(0)
+--- stdout
+Replay a recorded agent run against an endpoint with its tool environment restored
+
+Usage: aiperf eval replay [OPTIONS] --model-runtime <MODEL_RUNTIME> --hardware <HARDWARE> <SOURCE>
+
+Arguments:
+  <SOURCE>  The replay source: an eval run directory, or any recorded-agent source family (recording, manifest, ATIF trajectory, imported session tree)
+
+Options:
+      --trial <TRIAL>
+          Restrict replay to these trial identities (`<profile>/<task>/rep-<n>/trial-<m>`); repeatable
+      --model-runtime <MODEL_RUNTIME>
+          The endpoint under test (`--model-runtime`)
+      --hardware <HARDWARE>
+          Free-form host description stored verbatim with the run (`unknown` valid), matching the comparability contract
+      --model <MODEL>
+          The served model id (default: the source's recorded id)
+      --concurrency <CONCURRENCY>
+          Trials replayed simultaneously, each in its own Docker sandbox [default: 1]
+      --warmup-passes <WARMUP_PASSES>
+          Unmeasured timing-warmup passes each replayed trace runs before its measured clock starts. The default single pass is the measurement-boundary warmup every replay runs; larger values lengthen it. Zero is rejected: the boundary warmup cannot be disabled [default: 1]
+      --image <IMAGE>
+          Retarget the tool sandbox image (`REF[@DIGEST]`); recorded and executed identities are both recorded. An eval run source requires a digest pin (`REF@sha256:<hex>`, or the bare `sha256:<hex>` configuration digest of a locally built task image): the restored environment refuses an unpinned retarget
+      --output <OUTPUT>
+          Replay output directory (default: `<SOURCE>/replays/<timestamp>`)
+      --cache-isolation <CACHE_ISOLATION>
+          Inference-cache isolation policy [default: fresh]
+      --attest-co-located
+          Operator attestation that the endpoint and the Docker daemon share one host; recorded as attested, never proven
+      --allow-host-tools
+          Allow recorded tool commands to execute on the host without a Docker sandbox. Recorded commands are untrusted input; without this flag (or `--image`) a tools-on replay of an imported source refuses
+      --resume
+          Resume an interrupted replay from the output directory's checkpoint: verified successful trials are skipped; a topology-facts change refuses the join rather than silently averaging segments
+  -h, --help
+          Print help
+--- stderr

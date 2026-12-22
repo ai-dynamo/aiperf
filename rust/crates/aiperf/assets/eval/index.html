@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<!--
+SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+SPDX-License-Identifier: Apache-2.0
+
+Eval observatory shell. No-bundler app over the vendored Preact/htm/signals
+stack. The import map resolves ./vendor/*; the serving layer maps those URLs
+to the SAME pinned vendored files as crates/aiperf/assets/dashboard/vendor/
+(tools/vendor_ui_deps.py MANIFEST) — no vendor bytes are duplicated here and
+no runtime network fetch (fonts, CDNs, analytics) is allowed.
+-->
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AIPerf Eval</title>
+  <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./components/overview.css">
+  <link rel="stylesheet" href="./components/workbench.css">
+  <script type="importmap">
+  {
+    "imports": {
+      "preact": "./vendor/preact.mjs",
+      "preact/hooks": "./vendor/preact-hooks.mjs",
+      "htm/preact": "./vendor/htm-preact.mjs",
+      "@preact/signals": "./vendor/signals.mjs"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div id="app"></div>
+  <noscript>AIPerf eval observation requires JavaScript.</noscript>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

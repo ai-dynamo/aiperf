@@ -1,0 +1,5 @@
+error: canonical option `tokenizer` declares `auto = detect("tokenizer_name")` on the `benchmark` owner's CLI surface without `pack` or `construct`; a non-authored-wrap owner generates no token mapping, so one of them must own it
+  --> tests/authoring/ui/fail/detect_cli_without_pack.rs:15:20
+   |
+15 |             long = "tokenizer",
+   |                    ^^^^^^^^^^^

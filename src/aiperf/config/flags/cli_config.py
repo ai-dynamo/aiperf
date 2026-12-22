@@ -34,10 +34,11 @@ from pathlib import Path
 from typing import Annotated, Any, Literal, TypeAlias
 
 from cyclopts import Parameter
-from pydantic import AfterValidator, BeforeValidator, Field
+from pydantic import AfterValidator, BeforeValidator, ConfigDict, Field
 
 from aiperf.common.constants import DEFAULT_BENCHMARK_GRACE_PERIOD_SECONDS
 from aiperf.common.enums import (
+    AgenticReplayLifecycle,
     AIPerfLogLevel,
     AudioFormat,
     CacheBustTarget,
@@ -54,6 +55,7 @@ from aiperf.common.enums import (
     RequestContentType,
     ServerMetricsFormat,
     SweepMode,
+    TrajectoryStartWeighting,
     VideoAudioCodec,
     VideoFormat,
     VideoSynthType,
@@ -65,6 +67,7 @@ from aiperf.config.endpoint import EndpointDefaults
 from aiperf.config.loader.parsing import (
     normalize_http_urls,
     parse_float_or_float_list,
+    parse_http_headers,
     parse_input_file,
     parse_int_or_int_list,
     parse_str_as_numeric_dict,
@@ -107,6 +110,13 @@ class CLIConfig(BaseConfig):
     CLIConfig is a flat DTO; no nested-class forward refs remain. Validators
     are forbidden on this class - AIPerfConfig is the single validation gate.
     """
+
+    # CLI values can contain credentials. Keep Pydantic from echoing raw
+    # inputs when a converter or downstream validation step rejects them.
+    model_config = ConfigDict(
+        **BaseConfig.model_config,
+        hide_input_in_errors=True,
+    )
 
     ##############################################################################
     # Endpoint
@@ -870,8 +880,8 @@ class CLIConfig(BaseConfig):
             description="Format specification for custom dataset provided via `--input-file`. Determines parsing logic and expected file structure. "
             "Options: `single_turn` (JSONL with single exchanges), `multi_turn` (JSONL with conversation history), "
             "`tracelab` (TraceLab agentic-coding corpus, JSONL or gzipped JSONL), "
-            "`mooncake_trace`/`bailian_trace`/`baseten_trace` (timestamped trace files), `random_pool` (directory of reusable prompts; "
-            "when using `random_pool`, `--conversation-num` defaults to 100 if not specified; "
+            "`mooncake_trace`/`bailian_trace`/`baseten_trace` (timestamped trace files), `random_pool` (reusable input pool; "
+            "`--num-dataset-entries` sizes generated conversations without trimming source rows; "
             "batch sizes > 1 sample each modality independently from a flat pool and do not preserve "
             "per-entry associations - use `single_turn` if paired modalities must stay together). "
             "Requires `--input-file`. Mutually exclusive with `--public-dataset`.",
@@ -1118,15 +1128,10 @@ class CLIConfig(BaseConfig):
     conversation_num: Annotated[
         Any,
         Field(
-            description="The total number of unique conversations to generate.\n"
-            "Each conversation represents a single request session between client and server.\n"
-            "Supported on synthetic mode and the custom random_pool dataset. The number of conversations \n"
-            "will be used to determine the number of entries in both the custom random_pool and synthetic \n"
-            "datasets and will be reused until benchmarking is complete. "
-            "Pass a comma-separated list (e.g. `--num-conversations 50,100,200`) to sweep over "
-            "session-bounded run lengths; the converter promotes the list to a sweep on "
-            "phases.profiling.sessions before AIPerfConfig validation. The synthetic dataset "
-            "pool is sized to max(list) so every variation has its full unique-session set.",
+            description="Conversations to issue outside fixed-schedule replay, including from ordinary files; "
+            "comma-separated values create a sweep.\n"
+            "See https://github.com/ai-dynamo/aiperf/blob/main/docs/tutorials/custom-dataset.md#dataset-size-and-reuse "
+            "for dataset sizing and count precedence.",
         ),
         BeforeValidator(parse_int_or_int_list),
         CLIParameter(
@@ -1143,11 +1148,12 @@ class CLIConfig(BaseConfig):
         int,
         Field(
             ge=1,
-            description="Total number of unique entries to generate for the dataset. Each entry represents one user message that can be "
-            "used as a turn in conversations. Entries are reused across conversations and turns according to `--dataset-sampling-strategy`. "
-            "Higher values provide more diversity. Repeated prompts can hit the server's prefix cache and affect TTFT and throughput. "
-            "Size the pool to cover profiling and warmup requests when measuring uncached prefill. "
-            "Without --config, an omitted synthetic pool size uses --num-conversations, then --request-count when set, otherwise 100.",
+            description="Size of synthetic datasets and generated random_pool conversations; ordinary file rows "
+            "are not capped (except file-backed Weka and TraceLab traces).\n"
+            "See https://github.com/ai-dynamo/aiperf/blob/main/docs/tutorials/custom-dataset.md#dataset-size-and-reuse "
+            "for sizing defaults and count precedence. "
+            "For uncached prefill, size synthetic text pools for both warmup and profiling. "
+            "Repeated prompts can hit the server's prefix cache and affect TTFT and throughput.",
         ),
         CLIParameter(
             name=(
@@ -1200,9 +1206,11 @@ class CLIConfig(BaseConfig):
         float,
         Field(
             ge=0,
-            description="Mean delay in milliseconds between consecutive turns within a multi-turn conversation. Simulates user think time between "
-            "receiving a response and sending the next message. Delays follow normal distribution around this mean (±`--conversation-turn-delay-stddev`). "
-            "Only applies to multi-turn conversations (`--conversation-turn-mean` > 1). Set to 0 for back-to-back turns.",
+            description="Mean parameter in milliseconds for the normal distribution of delays between consecutive turns. "
+            "Simulates user think time between receiving a response and sending the next message. "
+            "Negative draws are resampled. Only applies to multi-turn conversations (`--conversation-turn-mean` > 1). "
+            "Set both this value and `--conversation-turn-delay-stddev` to 0 for back-to-back turns. "
+            "With positive stddev, a mean of 0 still produces positive delays.",
         ),
         CLIParameter(
             name=(
@@ -2417,6 +2425,23 @@ class CLIConfig(BaseConfig):
         ),
     ] = None
 
+    request_concurrency: Annotated[
+        int | None,
+        Field(
+            ge=1,
+            description="Max total in-flight requests (must be >= 1). Caps every "
+            "wire request -- roots AND sub-agent forks -- from dispatch until the "
+            "response returns, unlike --concurrency (which caps session trees and "
+            "lets forks oversubscribe) and --prefill-concurrency (which releases "
+            "at first token). Use it to bound the total in-flight requests an "
+            "engine can see. If unset, total in-flight is unbounded.",
+        ),
+        CLIParameter(
+            name=("--request-concurrency",),
+            group=Groups.LOAD_GENERATOR,
+        ),
+    ] = None
+
     request_rate: Annotated[
         Any,
         Field(
@@ -2434,6 +2459,21 @@ class CLIConfig(BaseConfig):
             group=Groups.LOAD_GENERATOR,
         ),
     ] = None
+
+    continuation_dispatch: Annotated[
+        Literal["rate_slot", "direct"],
+        Field(
+            description="Schedule profiling root continuation turns at the next rate slot "
+            "(rate_slot, default), or after think time without consuming a session "
+            "arrival slot (direct). Requires constant, poisson, or gamma request-rate "
+            "scheduling; concurrency and request limits still apply. "
+            "DAG children use their independent dispatch path.",
+        ),
+        CLIParameter(
+            name=("--continuation-dispatch",),
+            group=Groups.LOAD_GENERATOR,
+        ),
+    ] = "rate_slot"
 
     arrival_pattern: Annotated[
         ArrivalPattern,
@@ -2592,6 +2632,26 @@ class CLIConfig(BaseConfig):
         ),
     ] = 0.75
 
+    trajectory_start_weighting: Annotated[
+        TrajectoryStartWeighting,
+        Field(
+            description="AGENTIC_REPLAY only: how the lanes the run starts with weight "
+            "the traces they draw. 'none' (default) takes the next trace from the "
+            "dataset sampler, whatever its length. 'request-count' draws each trace in "
+            "proportion to its eligible start turns. 'output-tokens' draws each trace in "
+            "proportion to the recorded output tokens of those turns, an estimate of "
+            "the time lanes spend on it, so traces that take longer to replay hold more "
+            "of the starting lanes, as in a long run. Both draw with replacement and "
+            "need a cache-bust target or --allow-dataset-wrap. The "
+            "start turn inside the trace stays uniform. Lanes started later always "
+            "take the next trace from the sampler, from its first turn.",
+        ),
+        CLIParameter(
+            name=("--trajectory-start-weighting",),
+            group=Groups.LOAD_GENERATOR,
+        ),
+    ] = TrajectoryStartWeighting.NONE
+
     burst_phase_starts: Annotated[
         bool,
         Field(
@@ -2631,6 +2691,19 @@ class CLIConfig(BaseConfig):
             group=Groups.LOAD_GENERATOR,
         ),
     ] = None
+
+    agentic_replay_lifecycle: Annotated[
+        AgenticReplayLifecycle,
+        Field(
+            default=AgenticReplayLifecycle.STEADY_STATE,
+            description="Agentic replay admission: steady-state recycles traces; finite "
+            "selects agentic replay timing and runs each eligible root from turn 0 once, "
+            "ending after all descendants finish. Finite requires HTTP and a profiling "
+            "concurrency phase without warmup, stop conditions, cancellation, or "
+            "trace-delay compression.",
+        ),
+        CLIParameter(name=("--agentic-replay-lifecycle",), group=Groups.LOAD_GENERATOR),
+    ] = AgenticReplayLifecycle.STEADY_STATE
 
     system_idle_gap_cap_seconds: Annotated[
         float | None,
@@ -2715,7 +2788,7 @@ class CLIConfig(BaseConfig):
             gt=0,
             description="Additional agentic replay warmup duration in seconds. "
             "After the normal snapshot warmup drains, AIPerf continues the live "
-            "trajectories without recorded idle delays and with one-token outputs, "
+            "trajectories without recorded idle delays and with outputs capped at 10 tokens, "
             "then drains and resumes profiling from the resulting trajectory state "
             "using each live stream's full next-turn delay. Mutually exclusive "
             "with --warmup-requests-per-lane.",
@@ -2793,6 +2866,21 @@ class CLIConfig(BaseConfig):
         ),
         CLIParameter(
             name=("--warmup-prefill-concurrency",),
+            group=Groups.WARMUP,
+        ),
+    ] = None
+
+    warmup_request_concurrency: Annotated[
+        int | None,
+        Field(
+            ge=1,
+            description="The total in-flight request cap to use for the warmup phase. "
+            "Falls back to `--request-concurrency` only when that flag is given on "
+            "the command line. A phase declared in a config file keeps its own "
+            "`request_concurrency` (unset means uncapped).",
+        ),
+        CLIParameter(
+            name=("--warmup-request-concurrency",),
             group=Groups.WARMUP,
         ),
     ] = None
@@ -3259,7 +3347,8 @@ class CLIConfig(BaseConfig):
                 "Server metrics collection (ENABLED BY DEFAULT). "
                 "Automatically collects from inference endpoint base_url + `/metrics`. "
                 "Optionally specify additional custom Prometheus-compatible endpoint URLs "
-                "(e.g., http://node1:8081/metrics, http://node2:9090/metrics). "
+                "(e.g., http://node1:8081/metrics, https://node2/prometheus). "
+                "Explicit URL paths are preserved; pathless URLs default to `/metrics`. "
                 "Use `--no-server-metrics` to disable collection. "
                 "Example: `--server-metrics node1:8081 node2:9090/metrics` for additional endpoints"
             ),
@@ -3271,6 +3360,26 @@ class CLIConfig(BaseConfig):
             group=Groups.SERVER_METRICS,
         ),
     ] = None
+
+    server_metrics_headers: Annotated[
+        Any,
+        Field(
+            repr=False,
+            description=(
+                "Custom HTTP headers for explicitly configured server-metrics URLs. "
+                "Specify as `Header:Value` pairs (e.g., "
+                '`--server-metrics-header "Authorization:Bearer <token>"`) or as a '
+                "JSON string. Can be specified multiple times. These headers are "
+                "independent of inference request headers from `--header` / `-H`."
+            ),
+        ),
+        BeforeValidator(parse_http_headers),
+        CLIParameter(
+            name=("--server-metrics-header",),
+            consume_multiple=True,
+            group=Groups.SERVER_METRICS,
+        ),
+    ] = []
 
     no_server_metrics: Annotated[
         bool,
@@ -3875,13 +3984,16 @@ class CLIConfig(BaseConfig):
                 "percentile (p50/p90/p95/p99). ``mean`` (default) computes the "
                 "BO objective as the arithmetic mean of per-trial percentiles "
                 "across --num-profile-runs trials. ``pooled`` walks each trial's "
-                "per-request profile_export.jsonl, accumulates raw samples, and "
-                "computes ``np.percentile`` over the pooled bag -- exposing "
+                "per-request profile_export.jsonl, accumulates raw samples "
+                "from successful profiling-phase rows (warmup and error rows "
+                "are excluded), and computes ``np.percentile`` over the pooled "
+                "bag -- exposing "
                 "more tail mass than mean-of-percentiles (correct for SLO "
                 "claims; same argmax for ranking on monotone problems). "
-                "``pooled`` requires --export-level records; if the JSONL is "
-                "missing the planner falls back to mean with a one-time "
-                "warning. Rejected when --search-stat is ``avg``."
+                "``pooled`` requires --export-level records; if a trial's JSONL "
+                "is missing or unreadable the planner falls back to mean for "
+                "that iteration with a warning. Rejected when --search-stat is "
+                "``avg``."
             ),
         ),
         CLIParameter(

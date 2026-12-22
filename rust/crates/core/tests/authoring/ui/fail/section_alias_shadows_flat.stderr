@@ -1,0 +1,5 @@
+error: the section alias `timeout` shadows a flat canonical key or alias in the same owner block
+  --> tests/authoring/ui/fail/section_alias_shadows_flat.rs:14:39
+   |
+14 |     section(key = "alpha", aliases = ["timeout"]);
+   |                                       ^^^^^^^^^

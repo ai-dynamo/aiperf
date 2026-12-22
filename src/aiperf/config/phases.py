@@ -16,9 +16,11 @@ from pydantic import (
     ConfigDict,
     Discriminator,
     Field,
+    PrivateAttr,
     model_validator,
 )
 
+from aiperf.common.enums import AgenticReplayLifecycle, TrajectoryStartWeighting
 from aiperf.common.phase import infer_legacy_phase_kind
 from aiperf.common.types import PhaseKind
 from aiperf.config.adaptive_scale_phase import AdaptiveScalePhaseMixin
@@ -37,11 +39,17 @@ from aiperf.plugin.enums import PhaseType, PhaseTypeStr, RampType, TimingMode
 FULL_PASS_SESSIONS: Final = "all"
 """``sessions`` value that runs every loaded conversation exactly once."""
 
+CONTINUATION_DISPATCH_PHASE_TYPES: Final = frozenset(
+    {PhaseType.CONSTANT, PhaseType.POISSON, PhaseType.GAMMA}
+)
+"""Phase types supporting the root continuation dispatch policy."""
+
 __all__ = [
     "FULL_PASS_SESSIONS",
     "BasePhaseConfig",
     "CancellationConfig",
     "ConcurrencyPhase",
+    "CONTINUATION_DISPATCH_PHASE_TYPES",
     "ConstantPhase",
     "DEFAULT_UNBOUNDED_REQUESTS",
     "DurationSpec",
@@ -214,6 +222,21 @@ class BasePhaseConfig(AdaptiveScalePhaseMixin, BaseConfig):
         ),
     ]
 
+    request_concurrency: Annotated[
+        int | None,
+        Field(
+            ge=1,
+            default=None,
+            description="Max total in-flight requests (must be >= 1). Unlike "
+            "'concurrency' (which caps session trees and lets sub-agent forks "
+            "oversubscribe) and 'prefill_concurrency' (which releases at first "
+            "token), this caps every wire request -- roots and sub-agent forks "
+            "alike -- from dispatch until the response returns. Set it to bound "
+            "the total in-flight requests an engine can see. If None, total "
+            "in-flight is unbounded (default).",
+        ),
+    ]
+
     # -------------------------------------------------------------------------
     # Transition Settings
     # -------------------------------------------------------------------------
@@ -325,6 +348,22 @@ class BasePhaseConfig(AdaptiveScalePhaseMixin, BaseConfig):
         ),
     ]
 
+    trajectory_start_weighting: Annotated[
+        TrajectoryStartWeighting,
+        Field(
+            default=TrajectoryStartWeighting.NONE,
+            description="AGENTIC_REPLAY only: how the lanes the run starts with weight "
+            "the traces they draw. 'none' takes the next trace from the dataset "
+            "sampler, whatever its length. 'request-count' draws each trace in "
+            "proportion to its eligible start turns. 'output-tokens' draws each trace "
+            "in proportion to the recorded output tokens of those turns, an estimate of "
+            "the time lanes spend on it. Both draw with replacement, so they need a "
+            "cache-bust target or allow_dataset_wrap. The start turn inside "
+            "the trace stays uniform. Lanes started later always take the next trace "
+            "from the sampler, from its first turn.",
+        ),
+    ]
+
     burst_phase_starts: Annotated[
         bool,
         Field(
@@ -365,7 +404,7 @@ class BasePhaseConfig(AdaptiveScalePhaseMixin, BaseConfig):
             description="AGENTIC_REPLAY only: additional cache-pressure warmup "
             "duration in seconds. After the normal snapshot warmup drains, AIPerf "
             "continues the live trajectories without recorded idle delays and with "
-            "one-token outputs for this long, then drains and resumes profiling "
+            "outputs capped at 10 tokens for this long, then drains and resumes profiling "
             "from the resulting trajectory state. Read off the profiling phase by "
             "``timing.config._build_agentic_warmup_config``. Mutually exclusive "
             "with warmup_requests_per_lane. None disables it.",
@@ -402,11 +441,34 @@ class BasePhaseConfig(AdaptiveScalePhaseMixin, BaseConfig):
         ),
     ]
 
-    _failed_request_threshold_explicitly_set: bool = False
-    _trajectory_start_min_ratio_explicitly_set: bool = False
-    _trajectory_start_max_ratio_explicitly_set: bool = False
-    _burst_phase_starts_explicitly_set: bool = False
-    _system_idle_gap_cap_seconds_explicitly_set: bool = False
+    agentic_warmup_request_concurrency: Annotated[
+        int | None,
+        Field(
+            ge=1,
+            default=None,
+            description="AGENTIC_REPLAY only: total in-flight request cap for the "
+            "auto-synthesized cache-warmup phase, independent of the profiling "
+            "phase's ``request_concurrency``. The warmup burst still primes one "
+            "trajectory per profiling concurrency lane, but only this many "
+            "requests are in flight at once, so the pool warms gently instead of "
+            "thundering-herding the engine, then profiling proceeds at full "
+            "intensity. Routed onto the profiling phase from "
+            "``--warmup-request-concurrency`` and read by "
+            "``timing.config._build_agentic_warmup_config``. None falls back to "
+            "the profiling phase's ``request_concurrency``.",
+        ),
+    ]
+
+    _failed_request_threshold_explicitly_set: bool = PrivateAttr(default=False)
+    _trajectory_start_min_ratio_explicitly_set: bool = PrivateAttr(default=False)
+    _trajectory_start_max_ratio_explicitly_set: bool = PrivateAttr(default=False)
+    _burst_phase_starts_explicitly_set: bool = PrivateAttr(default=False)
+    _system_idle_gap_cap_seconds_explicitly_set: bool = PrivateAttr(default=False)
+
+    agentic_replay_lifecycle: AgenticReplayLifecycle = Field(
+        default=AgenticReplayLifecycle.STEADY_STATE,
+        description="Agentic replay admission policy for the profiling phase.",
+    )
 
     # Subclasses set False to opt out (e.g. FixedSchedulePhase, where the
     # stop condition is inferred from the dataset). Otherwise CLI users
@@ -460,6 +522,7 @@ class BasePhaseConfig(AdaptiveScalePhaseMixin, BaseConfig):
             self.exclude_from_results = required
         if (
             self._stop_condition_required
+            and self.agentic_replay_lifecycle != AgenticReplayLifecycle.FINITE
             and self.requests is None
             and self.duration is None
             and self.sessions is None
@@ -476,10 +539,63 @@ class BasePhaseConfig(AdaptiveScalePhaseMixin, BaseConfig):
             raise ValueError(
                 f"Phase '{self.name}': prefill_concurrency must be <= concurrency"
             )
+        if (
+            self.prefill_concurrency is not None
+            and self.request_concurrency is not None
+            and self.prefill_concurrency > self.request_concurrency
+        ):
+            raise ValueError(
+                f"Phase '{self.name}': prefill_concurrency must be <= request_concurrency"
+            )
         if self.grace_period is not None and self.duration is None:
             raise ValueError(
                 f"Phase '{self.name}': grace_period requires duration to be set"
             )
+        return self
+
+    @model_validator(mode="after")
+    def _validate_finite_replay(self) -> Self:
+        """Reject controls that truncate or rewrite a finite trace."""
+        if self.agentic_replay_lifecycle != AgenticReplayLifecycle.FINITE:
+            return self
+        if self.kind == "warmup":
+            raise ValueError(
+                "--agentic-replay-lifecycle finite does not support warmup phases"
+            )
+        if self.kind != "profiling" or self.type != PhaseType.CONCURRENCY:
+            raise ValueError(
+                "--agentic-replay-lifecycle finite requires a profiling concurrency phase"
+            )
+        if self.timing_mode not in (None, TimingMode.AGENTIC_REPLAY):
+            raise ValueError(
+                "--agentic-replay-lifecycle finite conflicts with timing_mode"
+            )
+        conflicts = {
+            "requests": self.requests,
+            "duration": self.duration,
+            "sessions": self.sessions,
+            "agentic_cache_warmup_duration": self.agentic_cache_warmup_duration,
+            "agentic_warmup_grace_period": self.agentic_warmup_grace_period,
+            "system_idle_gap_cap_seconds": self.system_idle_gap_cap_seconds,
+            "concurrency_ramp": self.concurrency_ramp,
+            "prefill_ramp": self.prefill_ramp,
+        }
+        for name, value in conflicts.items():
+            if value is not None:
+                raise ValueError(
+                    f"--agentic-replay-lifecycle finite conflicts with {name}"
+                )
+        if self.burst_phase_starts or self.seamless:
+            raise ValueError(
+                "Finite replay does not support burst_phase_starts or seamless phases"
+            )
+        if self.trajectory_start_weighting != TrajectoryStartWeighting.NONE:
+            raise ValueError(
+                "--agentic-replay-lifecycle finite conflicts with "
+                "trajectory_start_weighting: finite replay starts every trace at "
+                "its first turn"
+            )
+        self.timing_mode = TimingMode.AGENTIC_REPLAY
         return self
 
     @model_validator(mode="after")
@@ -565,6 +681,17 @@ class RatePhaseConfig(BasePhaseConfig):
         ),
     ]
 
+    continuation_dispatch: Annotated[
+        Literal["rate_slot", "direct"],
+        Field(
+            default="rate_slot",
+            description="Root continuation scheduling for constant, poisson, and gamma phases. "
+            "rate_slot counts every turn against rate; direct paces session starts "
+            "and sends later root turns after think time, subject to concurrency limits. "
+            "DAG children use their independent dispatch path.",
+        ),
+    ]
+
     rate_ramp: Annotated[
         RampSpec,
         Field(
@@ -589,6 +716,16 @@ class RatePhaseConfig(BasePhaseConfig):
             raise ValueError("rate-controlled phases require rate or rate_series")
         if self.rate is not None and self.rate_series is not None:
             raise ValueError("rate and rate_series are mutually exclusive")
+        if self.continuation_dispatch == "direct" and (
+            self.type not in CONTINUATION_DISPATCH_PHASE_TYPES
+            or self.adaptive_scale
+            or self.timing_mode not in {None, TimingMode.REQUEST_RATE}
+        ):
+            raise ValueError(
+                "continuation_dispatch='direct' requires constant, poisson, or gamma "
+                "request-rate scheduling; adaptive_scale and other timing modes "
+                "are unsupported"
+            )
         return self
 
 

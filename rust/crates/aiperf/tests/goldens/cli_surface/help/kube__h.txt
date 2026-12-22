@@ -1,0 +1,37 @@
+$ aiperf kube -h
+exit: Some(0)
+--- stdout
+AIPerf Kubernetes commands
+
+Usage: aiperf kube <COMMAND> [ARGS...]
+
+Commands:
+  init
+  validate
+  profile
+  sweep
+  generate
+  delete
+  cleanup
+  shutdown
+  cancel
+  attach
+  list
+  logs
+  results
+  results list-runs
+  show
+  debug
+  preflight
+  dashboard
+  eval
+  eval inputs publish
+  eval submit
+  eval status
+  eval observe
+  eval cancel
+  eval results
+
+Options:
+  -h, --help  Print help
+--- stderr

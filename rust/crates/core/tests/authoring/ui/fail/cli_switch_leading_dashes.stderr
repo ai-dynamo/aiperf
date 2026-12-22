@@ -1,0 +1,5 @@
+error: section `cli_switch` spelling must not include the leading `--`
+  --> tests/authoring/ui/fail/cli_switch_leading_dashes.rs:16:22
+   |
+16 |         cli_switch = "--alpha",
+   |                      ^^^^^^^^^

@@ -296,15 +296,17 @@ def test_duplicate_seed_and_random_warnings_are_deduplicated_across_sweep(
 
 
 @pytest.mark.parametrize(
-    "turns",
+    "turns, expects_warning",
     [
-        param("1", id="integer-turns"),
-        param("{mean: 1, stddev: 0.5}", id="fractional-stddev"),
-        param("{mean: 1.5, stddev: 0}", id="fractional-mean"),
+        param("1", True, id="integer-turns"),
+        param("{mean: 1, stddev: 0.5}", False, id="fractional-stddev"),
+        param("{mean: 1.5, stddev: 0}", False, id="fractional-mean"),
+        param("{value: 1.5, max: 1}", True, id="bounded-single-turn"),
+        param("{points: [{value: 1}, {value: 2}]}", False, id="empirical-turns"),
     ],
 )  # fmt: skip
 def test_yaml_pool_reuse_warns(
-    turns: str, tmp_path: Path, caplog: pytest.LogCaptureFixture
+    turns: str, expects_warning: bool, tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
     """Warnings follow generated integer turns, including fractional YAML values."""
     config_file = tmp_path / "benchmark.yaml"
@@ -319,8 +321,8 @@ def test_yaml_pool_reuse_warns(
 
     _preflight_synthetic_prompt_reuse(plan)
 
-    assert "100 entries" in caplog.text
-    assert "128" in caplog.text
+    assert ("100 entries" in caplog.text) is expects_warning
+    assert ("128" in caplog.text) is expects_warning
 
 
 def test_file_datasets_do_not_warn(caplog: pytest.LogCaptureFixture) -> None:

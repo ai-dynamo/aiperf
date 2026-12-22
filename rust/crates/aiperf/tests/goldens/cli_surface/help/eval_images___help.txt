@@ -1,0 +1,24 @@
+$ aiperf eval images --help
+exit: Some(0)
+--- stdout
+Prepare Docker images: build as published and record every selected task image into sandbox.image_ledger (resumable)
+
+Usage: aiperf eval images [OPTIONS] <CONFIG>
+
+Arguments:
+  <CONFIG>  An eval document selecting Docker and dataset.kind: harbor
+
+Options:
+      --min-free-bytes <MIN_FREE_BYTES>
+          Actual daemon free-space watermark for preflight and per-worker admission [default: 21474836480]
+      --concurrency <CONCURRENCY>
+          Independently owned image preparation workers (capped: each owns an OS thread, a runtime and Docker CLI processes) [default: 4]
+      --publish-repository <PUBLISH_REPOSITORY>
+          Publish each selected task image to this registry repository and write the prepared-registry manifest, instead of the Docker image ledger. Kubernetes runs consume that manifest; it is the publication step they otherwise have no command for
+      --registry-credentials <REGISTRY_CREDENTIALS>
+          Explicit Docker auths document the publication authenticates with. Never a credential value: the path is read, the value stays out of argv
+      --prepared-images <PREPARED_IMAGES>
+          The prepared-registry manifest `--publish` writes [default: prepared-images.json]
+  -h, --help
+          Print help
+--- stderr

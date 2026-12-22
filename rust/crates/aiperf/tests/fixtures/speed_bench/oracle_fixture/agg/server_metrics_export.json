@@ -1,0 +1,1 @@
+{"metrics": {"sglang:spec_accept_length": {"series": [{"stats": {"avg": 3.5}}]}, "sglang:spec_accept_rate": {"series": [{"stats": {"avg": 0.55}}]}}}

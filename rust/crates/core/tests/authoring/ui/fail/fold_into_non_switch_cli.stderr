@@ -1,0 +1,5 @@
+error: canonical option `show_trace_timing` declares `fold_into` without a `switch` CLI surface; the fold's CLI half adapts switch flags via `.then_some(true)`
+  --> tests/authoring/ui/fail/fold_into_non_switch_cli.rs:32:22
+   |
+32 |         fold_into = (trace, fold_trace_flags),
+   |                      ^^^^^

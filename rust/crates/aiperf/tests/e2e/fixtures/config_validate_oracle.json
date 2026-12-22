@@ -1,0 +1,59 @@
+{
+  "oracle_revision": "62510dc2b2d86a2d7a07be1a4eacdefb03369f89",
+  "runner": "CPython Python AIPerf environment with a metadata overlay",
+  "python_executable": "<oracle-root>/python",
+  "oracle_checkout": "<oracle-root>/oracle-62510dc2b",
+  "python_version": "3.12.14 (main, Aug 25 2026, 03:41:50) [GCC 12.2.0]",
+  "scope": "Config-validate error golden: exit code + stdout/stderr per battery case (valid control, missing file, YAML syntax, non-mapping top level, unknown field, type error, and the two-error aggregation case). Finite captured vectors, not a general equivalence proof.",
+  "cases": [
+    {
+      "id": "valid-minimal",
+      "content": "schemaVersion: \"2.0\"\nbenchmark:\n  model: test-model\n  endpoint:\n    url: http://127.0.0.1:8000\n    type: chat\n  dataset:\n    type: synthetic\n    prompts:\n      isl: 8\n      osl: 4\n  phases:\n    - name: warmup\n      type: concurrency\n      excludeFromResults: true\n      requests: 1\n      concurrency: 1\n    - name: profiling\n      type: concurrency\n      requests: 1\n      concurrency: 1\n",
+      "exit_code": 0,
+      "stdout": "Configuration valid: <oracle-root>/config.yaml\n",
+      "stderr": ""
+    },
+    {
+      "id": "missing-file",
+      "content": null,
+      "exit_code": 1,
+      "stdout": "",
+      "stderr": "Error: Configuration file not found: <oracle-root>/absent.yaml\nFile: <oracle-root>/absent.yaml\n"
+    },
+    {
+      "id": "invalid-yaml",
+      "content": "benchmark: [unclosed\n",
+      "exit_code": 1,
+      "stdout": "",
+      "stderr": "Error: Invalid YAML syntax: while parsing a flow sequence\n  in \"<unicode string>\", line 1, column 12:\n    benchmark: [unclosed\n               ^\nexpected ',' or ']', but got '<stream end>'\n  in \"<unicode string>\", line 2, column 1:\n    \n    ^\nFile: <oracle-root>/config.yaml\n"
+    },
+    {
+      "id": "non-mapping-top-level",
+      "content": "- just\n- a\n- list\n",
+      "exit_code": 1,
+      "stdout": "",
+      "stderr": "Error: Configuration must be a YAML mapping, got list\nFile: <oracle-root>/config.yaml\n"
+    },
+    {
+      "id": "unknown-top-level-field",
+      "content": "schemaVersion: \"2.0\"\nbenchmark:\n  bogus_field: 1\n\n  model: test-model\n  endpoint:\n    url: http://127.0.0.1:8000\n    type: chat\n  dataset:\n    type: synthetic\n    prompts:\n      isl: 8\n      osl: 4\n  phases:\n    - name: warmup\n      type: concurrency\n      excludeFromResults: true\n      requests: 1\n      concurrency: 1\n    - name: profiling\n      type: concurrency\n      requests: 1\n      concurrency: 1\n",
+      "exit_code": 1,
+      "stdout": "",
+      "stderr": "Error: Configuration validation failed: 1 validation error for AIPerfConfig\nbenchmark.bogus_field\n  Extra inputs are not permitted [type=extra_forbidden, input_value=1, input_type=int]\n    For further information visit https://errors.pydantic.dev/2.14/v/extra_forbidden\nFile: <oracle-root>/config.yaml\n"
+    },
+    {
+      "id": "bad-type-concurrency",
+      "content": "schemaVersion: \"2.0\"\nbenchmark:\n  model: test-model\n  endpoint:\n    url: http://127.0.0.1:8000\n    type: chat\n  dataset:\n    type: synthetic\n    prompts:\n      isl: 8\n      osl: 4\n  phases:\n    - name: warmup\n      type: concurrency\n      excludeFromResults: true\n      requests: 1\n      concurrency: \"high\"\n    - name: profiling\n      type: concurrency\n      requests: 1\n      concurrency: \"high\"\n",
+      "exit_code": 1,
+      "stdout": "",
+      "stderr": "Error: Configuration validation failed: 2 validation errors for AIPerfConfig\nbenchmark.phases.0.concurrency.concurrency\n  Input should be a valid integer, unable to parse string as an integer [type=int_parsing, input_value='high', input_type=str]\n    For further information visit https://errors.pydantic.dev/2.14/v/int_parsing\nbenchmark.phases.1.concurrency.concurrency\n  Input should be a valid integer, unable to parse string as an integer [type=int_parsing, input_value='high', input_type=str]\n    For further information visit https://errors.pydantic.dev/2.14/v/int_parsing\nFile: <oracle-root>/config.yaml\n"
+    },
+    {
+      "id": "multi-error",
+      "content": "schemaVersion: \"2.0\"\nbenchmark:\n  model: test-model\n  endpoint:\n    url: http://127.0.0.1:8000\n    type: chat\n  dataset:\n    type: synthetic\n    prompts:\n      isl: 8\n      osl: 4\n  phases:\n    - name: warmup\n      type: concurrency\n      excludeFromResults: true\n      requests: -1\n      concurrency: \"high\"\n    - name: profiling\n      type: concurrency\n      requests: -1\n      concurrency: \"high\"\n",
+      "exit_code": 1,
+      "stdout": "",
+      "stderr": "Error: Configuration validation failed: 4 validation errors for AIPerfConfig\nbenchmark.phases.0.concurrency.requests\n  Input should be greater than or equal to 1 [type=greater_than_equal, input_value=-1, input_type=int]\n    For further information visit https://errors.pydantic.dev/2.14/v/greater_than_equal\nbenchmark.phases.0.concurrency.concurrency\n  Input should be a valid integer, unable to parse string as an integer [type=int_parsing, input_value='high', input_type=str]\n    For further information visit https://errors.pydantic.dev/2.14/v/int_parsing\nbenchmark.phases.1.concurrency.requests\n  Input should be greater than or equal to 1 [type=greater_than_equal, input_value=-1, input_type=int]\n    For further information visit https://errors.pydantic.dev/2.14/v/greater_than_equal\nbenchmark.phases.1.concurrency.concurrency\n  Input should be a valid integer, unable to parse string as an integer [type=int_parsing, input_value='high', input_type=str]\n    For further information visit https://errors.pydantic.dev/2.14/v/int_parsing\nFile: <oracle-root>/config.yaml\n"
+    }
+  ]
+}

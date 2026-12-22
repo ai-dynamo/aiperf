@@ -1,0 +1,73 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+#
+# Real-HTTP timing twin of the dry-run duration row
+# (`dry_run/streaming/local_finite_trie_duration.yaml`): the same five-record
+# `streaming_dynamo_trace` source replayed by `streaming_trie` with
+# `time.mode: relative` — but through the real transport against
+# `aiperf-mock-server`, so the recorded inter-message deltas are honored at
+# real wall-clock pace on a live endpoint. No `duration` bound: all five
+# records (relative offsets 0s/4s/8s/12s/16s) must be admitted and issued.
+#
+# Rendered tokens: $ARTIFACT_DIR, $SOURCE_ROOT, $CHECKPOINT_ROOT, $ENDPOINT_URL.
+schemaVersion: "2.0"
+benchmark:
+  model: openai/gpt-oss-120b
+  tokenizer: {name: cl100k_base}
+  transport:
+    type: http
+  endpoint:
+    type: chat
+    url: $ENDPOINT_URL
+    streaming: true
+  dataset_streams:
+    items:
+      - id: replay
+        source:
+          id: local
+          config:
+            root: $SOURCE_ROOT
+            mode:
+              kind: finite
+            suffix: .jsonl
+            max_partition_bytes: 1048576
+            max_scan_entries: 256
+        format:
+          id: streaming_dynamo_trace
+          config:
+            max_record_bytes: 65536
+            max_chunk_bytes: 4096
+            max_block_hashes_per_record: 64
+            max_block_size: 256
+            max_input_length: 1048576
+        session_program:
+          id: streaming_trie
+          config:
+            # Materialize the entire finite source before the first action
+            # establishes the relative replay origin (same reasoning as the
+            # dry-run duration row).
+            window_size: 5
+        limits:
+          acquired_partitions: 4
+          decoded_fragments: 8
+          decoded_bytes: 1048576
+          state_memory: 1048576
+          state_disk: 2097152
+  shadow_replay:
+    stream: replay
+    actions:
+      request:
+        id: scheduled_request
+    time:
+      mode: relative
+    ordering:
+      watermark: source_order
+      late: drop
+    overload:
+      mode: backpressure
+  phases:
+    type: concurrency
+    requests: 5
+    concurrency: 3
+  artifacts:
+    dir: $ARTIFACT_DIR

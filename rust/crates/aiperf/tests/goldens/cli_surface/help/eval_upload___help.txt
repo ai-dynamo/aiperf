@@ -1,0 +1,18 @@
+$ aiperf eval upload --help
+exit: Some(0)
+--- stdout
+Upload one Harbor job directory to the Harbor Hub (the idempotent sweep: reserves trial rows, streams archives, publishes paths last, resumes any interruption). Progress prints to stderr; the result document prints to stdout.
+
+Usage: aiperf eval upload [OPTIONS] <DIR>
+
+Arguments:
+  <DIR>  One Harbor job directory (an `eval export --format harbor` job dir)
+
+Options:
+      --public                     Make the job public (updates an existing row's visibility)
+      --private                    Make the job private (the default for new rows)
+      --org <ORG>                  Own the job with this organization (name or display name)
+  -c, --concurrency <CONCURRENCY>  Per-trial upload concurrency [default: 10]
+      --verify-archives            Re-download every remotely-finalized archive and compare member-wise (costs the job's full byte-volume per re-upload)
+  -h, --help                       Print help
+--- stderr

@@ -1,0 +1,181 @@
+{
+ "schema": "aiperf.console-golden/1",
+ "oracle": "62510dc2b2d86a2d7a07be1a4eacdefb03369f89",
+ "rich": "14.1.0",
+ "scenario": "spec_decode_histogram_only",
+ "description": "ConsoleSpecDecodeExporter.export with no SPEC_DECODE records but a short histogram: only the '  [cyan]Accepted drafts per step (% of steps):  0: ..[/cyan]' line.",
+ "document": {
+  "schema": "aiperf.console-document/1",
+  "prints": [
+   {
+    "objects": [
+     {
+      "type": "str",
+      "markup": "  [cyan]Accepted drafts per step (% of steps):  0: 17%   1: 33%   2: 0%   3: 50%[/cyan]"
+     }
+    ],
+    "sep": " ",
+    "end": "\n",
+    "style": null,
+    "justify": null,
+    "overflow": null,
+    "no_wrap": null,
+    "emoji": null,
+    "markup": null,
+    "highlight": null,
+    "width": null,
+    "height": null,
+    "crop": true,
+    "soft_wrap": null,
+    "new_line_start": false
+   }
+  ]
+ },
+ "renders": [
+  {
+   "width": 100,
+   "mode": "ansi",
+   "console": {
+    "force_terminal": true,
+    "width": 100,
+    "_environ": {
+     "TERM": "xterm",
+     "COLUMNS": "100"
+    }
+   },
+   "color_system": "standard",
+   "output": "  \u001b[36mAccepted drafts per step \u001b[0m\u001b[1;36m(\u001b[0m\u001b[36m% of steps\u001b[0m\u001b[1;36m)\u001b[0m\u001b[36m:  \u001b[0m\u001b[1;36m0\u001b[0m\u001b[36m: \u001b[0m\u001b[1;36m17\u001b[0m\u001b[36m%   \u001b[0m\u001b[1;36m1\u001b[0m\u001b[36m: \u001b[0m\u001b[1;36m33\u001b[0m\u001b[36m%   \u001b[0m\u001b[1;36m2\u001b[0m\u001b[36m: \u001b[0m\u001b[1;36m0\u001b[0m\u001b[36m%   \u001b[0m\u001b[1;36m3\u001b[0m\u001b[36m: \u001b[0m\u001b[1;36m50\u001b[0m\u001b[36m%\u001b[0m\n"
+  },
+  {
+   "width": 120,
+   "mode": "ansi",
+   "console": {
+    "force_terminal": true,
+    "width": 120,
+    "_environ": {
+     "TERM": "xterm",
+     "COLUMNS": "120"
+    }
+   },
+   "color_system": "standard",
+   "output": "  \u001b[36mAccepted drafts per step \u001b[0m\u001b[1;36m(\u001b[0m\u001b[36m% of steps\u001b[0m\u001b[1;36m)\u001b[0m\u001b[36m:  \u001b[0m\u001b[1;36m0\u001b[0m\u001b[36m: \u001b[0m\u001b[1;36m17\u001b[0m\u001b[36m%   \u001b[0m\u001b[1;36m1\u001b[0m\u001b[36m: \u001b[0m\u001b[1;36m33\u001b[0m\u001b[36m%   \u001b[0m\u001b[1;36m2\u001b[0m\u001b[36m: \u001b[0m\u001b[1;36m0\u001b[0m\u001b[36m%   \u001b[0m\u001b[1;36m3\u001b[0m\u001b[36m: \u001b[0m\u001b[1;36m50\u001b[0m\u001b[36m%\u001b[0m\n"
+  },
+  {
+   "width": 160,
+   "mode": "ansi",
+   "console": {
+    "force_terminal": true,
+    "width": 160,
+    "_environ": {
+     "TERM": "xterm",
+     "COLUMNS": "160"
+    }
+   },
+   "color_system": "standard",
+   "output": "  \u001b[36mAccepted drafts per step \u001b[0m\u001b[1;36m(\u001b[0m\u001b[36m% of steps\u001b[0m\u001b[1;36m)\u001b[0m\u001b[36m:  \u001b[0m\u001b[1;36m0\u001b[0m\u001b[36m: \u001b[0m\u001b[1;36m17\u001b[0m\u001b[36m%   \u001b[0m\u001b[1;36m1\u001b[0m\u001b[36m: \u001b[0m\u001b[1;36m33\u001b[0m\u001b[36m%   \u001b[0m\u001b[1;36m2\u001b[0m\u001b[36m: \u001b[0m\u001b[1;36m0\u001b[0m\u001b[36m%   \u001b[0m\u001b[1;36m3\u001b[0m\u001b[36m: \u001b[0m\u001b[1;36m50\u001b[0m\u001b[36m%\u001b[0m\n"
+  },
+  {
+   "width": 200,
+   "mode": "ansi",
+   "console": {
+    "force_terminal": true,
+    "width": 200,
+    "_environ": {
+     "TERM": "xterm",
+     "COLUMNS": "200"
+    }
+   },
+   "color_system": "standard",
+   "output": "  \u001b[36mAccepted drafts per step \u001b[0m\u001b[1;36m(\u001b[0m\u001b[36m% of steps\u001b[0m\u001b[1;36m)\u001b[0m\u001b[36m:  \u001b[0m\u001b[1;36m0\u001b[0m\u001b[36m: \u001b[0m\u001b[1;36m17\u001b[0m\u001b[36m%   \u001b[0m\u001b[1;36m1\u001b[0m\u001b[36m: \u001b[0m\u001b[1;36m33\u001b[0m\u001b[36m%   \u001b[0m\u001b[1;36m2\u001b[0m\u001b[36m: \u001b[0m\u001b[1;36m0\u001b[0m\u001b[36m%   \u001b[0m\u001b[1;36m3\u001b[0m\u001b[36m: \u001b[0m\u001b[1;36m50\u001b[0m\u001b[36m%\u001b[0m\n"
+  },
+  {
+   "width": 240,
+   "mode": "ansi",
+   "console": {
+    "force_terminal": true,
+    "width": 240,
+    "_environ": {
+     "TERM": "xterm",
+     "COLUMNS": "240"
+    }
+   },
+   "color_system": "standard",
+   "output": "  \u001b[36mAccepted drafts per step \u001b[0m\u001b[1;36m(\u001b[0m\u001b[36m% of steps\u001b[0m\u001b[1;36m)\u001b[0m\u001b[36m:  \u001b[0m\u001b[1;36m0\u001b[0m\u001b[36m: \u001b[0m\u001b[1;36m17\u001b[0m\u001b[36m%   \u001b[0m\u001b[1;36m1\u001b[0m\u001b[36m: \u001b[0m\u001b[1;36m33\u001b[0m\u001b[36m%   \u001b[0m\u001b[1;36m2\u001b[0m\u001b[36m: \u001b[0m\u001b[1;36m0\u001b[0m\u001b[36m%   \u001b[0m\u001b[1;36m3\u001b[0m\u001b[36m: \u001b[0m\u001b[1;36m50\u001b[0m\u001b[36m%\u001b[0m\n"
+  },
+  {
+   "width": 100,
+   "mode": "plain",
+   "console": {
+    "record": true,
+    "force_terminal": true,
+    "width": 100,
+    "_environ": {
+     "TERM": "xterm",
+     "COLUMNS": "100"
+    }
+   },
+   "color_system": "standard",
+   "output": "  Accepted drafts per step (% of steps):  0: 17%   1: 33%   2: 0%   3: 50%\n"
+  },
+  {
+   "width": 120,
+   "mode": "plain",
+   "console": {
+    "record": true,
+    "force_terminal": true,
+    "width": 120,
+    "_environ": {
+     "TERM": "xterm",
+     "COLUMNS": "120"
+    }
+   },
+   "color_system": "standard",
+   "output": "  Accepted drafts per step (% of steps):  0: 17%   1: 33%   2: 0%   3: 50%\n"
+  },
+  {
+   "width": 160,
+   "mode": "plain",
+   "console": {
+    "record": true,
+    "force_terminal": true,
+    "width": 160,
+    "_environ": {
+     "TERM": "xterm",
+     "COLUMNS": "160"
+    }
+   },
+   "color_system": "standard",
+   "output": "  Accepted drafts per step (% of steps):  0: 17%   1: 33%   2: 0%   3: 50%\n"
+  },
+  {
+   "width": 200,
+   "mode": "plain",
+   "console": {
+    "record": true,
+    "force_terminal": true,
+    "width": 200,
+    "_environ": {
+     "TERM": "xterm",
+     "COLUMNS": "200"
+    }
+   },
+   "color_system": "standard",
+   "output": "  Accepted drafts per step (% of steps):  0: 17%   1: 33%   2: 0%   3: 50%\n"
+  },
+  {
+   "width": 240,
+   "mode": "plain",
+   "console": {
+    "record": true,
+    "force_terminal": true,
+    "width": 240,
+    "_environ": {
+     "TERM": "xterm",
+     "COLUMNS": "240"
+    }
+   },
+   "color_system": "standard",
+   "output": "  Accepted drafts per step (% of steps):  0: 17%   1: 33%   2: 0%   3: 50%\n"
+  }
+ ]
+}

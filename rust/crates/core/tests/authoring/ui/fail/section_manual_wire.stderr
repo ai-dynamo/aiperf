@@ -1,0 +1,5 @@
+error: a `section(...)` declaring `apply = manual` must not declare `wire`; hand consumption owns the store the generated `wire` machinery serves
+  --> tests/authoring/ui/fail/section_manual_wire.rs:13:5
+   |
+13 |     section(key = "alpha", apply = manual, wire = some::WireStruct);
+   |     ^^^^^^^

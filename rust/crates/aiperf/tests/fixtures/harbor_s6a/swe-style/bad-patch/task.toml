@@ -1,0 +1,15 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+schema_version = "1.0"
+[task]
+name = "synthetic/swe-bad-patch"
+description = "Synthetic SWE-shaped patch fixture (/testbed-native S6a copy); no benchmark corpus bytes"
+[metadata]
+fixture = true
+[environment]
+workdir = "/testbed"
+network = "no-network"
+[agent]
+timeout_sec = 30.0
+[verifier]
+timeout_sec = 10.0

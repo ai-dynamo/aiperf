@@ -12,6 +12,7 @@ raised (and hard limit large enough), and the target endpoint reachable.
 from __future__ import annotations
 
 import contextlib
+import math
 import os
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -353,11 +354,29 @@ def _synthetic_prompt_reuse_warnings(
 
 
 def _synthetic_fixed_turn_count(dataset: SyntheticDataset) -> int | None:
-    if dataset.turns is None:
+    from aiperf.config.distributions import (
+        FixedDistribution,
+        LogNormalDistribution,
+        NormalDistribution,
+    )
+
+    turns = dataset.turns
+    if turns is None:
         return 1
-    if int(getattr(dataset.turns, "stddev", 0) or 0) != 0:
-        return None
-    return max(1, int(dataset.turns.expected_value))
+    minimum, maximum = turns.positive_integer_bounds()
+    if minimum == maximum:
+        return minimum
+
+    match turns:
+        case FixedDistribution(value=value) | NormalDistribution(mean=value, stddev=0):
+            pass
+        case LogNormalDistribution(mean=value, median=median) if value == median:
+            pass
+        case _:
+            return None
+
+    rounded = max(minimum, math.ceil(value))
+    return min(rounded, maximum) if maximum is not None else rounded
 
 
 def _synthetic_session_budget(

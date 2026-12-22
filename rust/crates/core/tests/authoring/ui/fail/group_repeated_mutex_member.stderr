@@ -1,0 +1,5 @@
+error: `mutex` requires two distinct fields
+ --> tests/authoring/ui/fail/group_repeated_mutex_member.rs:8:27
+  |
+8 |     group(mutex = (count, count, "CLI", "YAML"));
+  |                           ^^^^^

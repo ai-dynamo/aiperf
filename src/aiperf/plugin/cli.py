@@ -108,7 +108,7 @@ def show_type_details(category: str, name: str) -> None:
         console.print(f"[red]Not found: {category}:{name}[/red]")
         if entries := plugins.list_entries(category):
             _hint("Available: " + ", ".join(e.name for e in entries))
-        return
+        raise SystemExit(1) from None
 
     console.print(
         Panel(

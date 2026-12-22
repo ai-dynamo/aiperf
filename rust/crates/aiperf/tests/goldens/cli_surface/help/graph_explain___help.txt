@@ -1,0 +1,45 @@
+$ aiperf graph explain --help
+exit: Some(0)
+--- stdout
+Explain a graph input after lowering it once
+
+Usage: aiperf graph explain [OPTIONS] --graph-format <GRAPH_FORMAT> <PATH>
+
+Arguments:
+  <PATH>
+          Existing local file or directory containing the graph input
+
+Options:
+      --graph-format <GRAPH_FORMAT>
+          Supported built-in graph formats
+
+          [possible values: dag_jsonl, conditional_graph, weka_trace, dynamo_trace, aiperf_trace, tracelab, agent_recording, otel_genai, generated_agent, agentic_mooncake, applied_compute_agentic]
+
+      --tokenizer <TOKENIZER>
+          Built-in tokenizer name or existing local tokenizer directory
+
+          [default: builtin]
+
+      --endpoint-type <ENDPOINT_TYPE>
+          Endpoint type used to validate graph-input compatibility; applies only to `--graph-format agent_recording`, where it defaults to `chat`
+
+      --source-format <SOURCE_FORMAT>
+          Imported recorded-agent source format; applies only to `--graph-format agent_recording`
+
+      --seed <SEED>
+          Deterministic graph lowering seed, 0 when omitted; refused for `--graph-format generated_agent`, whose profile `seed` decides the plan
+
+      --output-format <OUTPUT_FORMAT>
+          Select human text or a JSON report.
+
+          For `--graph-format generated_agent` the JSON document is the plan summary itself, byte-equal to the `plan-summary.json` that `graph export-plan` writes. That document is Python AIPerf's own artifact and carries no AIPerf schema token, unlike the `aiperf.graph.error.v1` envelope this command emits for a failure.
+
+          Possible values:
+          - text: Human-readable text
+          - json: Versioned JSON report
+
+          [default: text]
+
+  -h, --help
+          Print help (see a summary with '-h')
+--- stderr

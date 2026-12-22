@@ -1,0 +1,1091 @@
+[
+ {
+  "argv": [],
+  "expected": "aiperf"
+ },
+ {
+  "argv": [
+   "profile"
+  ],
+  "expected": "aiperf profile"
+ },
+ {
+  "argv": [
+   "profile",
+   "--model",
+   "Qwen/Qwen3-0.6B",
+   "--url",
+   "localhost:8000"
+  ],
+  "expected": "aiperf profile --model 'Qwen/Qwen3-0.6B' --url 'localhost:8000'"
+ },
+ {
+  "argv": [
+   "profile",
+   "-m",
+   "gpt2",
+   "--endpoint-type",
+   "chat",
+   "--streaming"
+  ],
+  "expected": "aiperf profile -m 'gpt2' --endpoint-type 'chat' --streaming"
+ },
+ {
+  "argv": [
+   "profile",
+   "--concurrency",
+   "10",
+   "--request-count",
+   "100"
+  ],
+  "expected": "aiperf profile --concurrency 10 --request-count 100"
+ },
+ {
+  "argv": [
+   "profile",
+   "--warmup-request-count",
+   "0"
+  ],
+  "expected": "aiperf profile --warmup-request-count 0"
+ },
+ {
+  "argv": [
+   "analyze",
+   "profile"
+  ],
+  "expected": "aiperf 'analyze' profile"
+ },
+ {
+  "argv": [
+   "profile",
+   "profile"
+  ],
+  "expected": "aiperf profile profile"
+ },
+ {
+  "argv": [
+   "Profile"
+  ],
+  "expected": "aiperf 'Profile'"
+ },
+ {
+  "argv": [
+   "--request-rate",
+   "1.5"
+  ],
+  "expected": "aiperf --request-rate 1.5"
+ },
+ {
+  "argv": [
+   "--x",
+   "1."
+  ],
+  "expected": "aiperf --x 1.0"
+ },
+ {
+  "argv": [
+   "--x",
+   ".5"
+  ],
+  "expected": "aiperf --x 0.5"
+ },
+ {
+  "argv": [
+   "--x",
+   "-.5"
+  ],
+  "expected": "aiperf --x -0.5"
+ },
+ {
+  "argv": [
+   "--x",
+   "-1.5"
+  ],
+  "expected": "aiperf --x -1.5"
+ },
+ {
+  "argv": [
+   "--x",
+   "0.0"
+  ],
+  "expected": "aiperf --x 0.0"
+ },
+ {
+  "argv": [
+   "--x",
+   "-0.0"
+  ],
+  "expected": "aiperf --x -0.0"
+ },
+ {
+  "argv": [
+   "--x",
+   "100.0"
+  ],
+  "expected": "aiperf --x 100.0"
+ },
+ {
+  "argv": [
+   "--x",
+   "0.1"
+  ],
+  "expected": "aiperf --x 0.1"
+ },
+ {
+  "argv": [
+   "--x",
+   "0.0001"
+  ],
+  "expected": "aiperf --x 0.0001"
+ },
+ {
+  "argv": [
+   "--x",
+   "0.00001"
+  ],
+  "expected": "aiperf --x 1e-05"
+ },
+ {
+  "argv": [
+   "--x",
+   "0.000012345"
+  ],
+  "expected": "aiperf --x 1.2345e-05"
+ },
+ {
+  "argv": [
+   "--x",
+   "123456789012345.0"
+  ],
+  "expected": "aiperf --x 123456789012345.0"
+ },
+ {
+  "argv": [
+   "--x",
+   "1234567890123456.0"
+  ],
+  "expected": "aiperf --x 1234567890123456.0"
+ },
+ {
+  "argv": [
+   "--x",
+   "12345678901234567.0"
+  ],
+  "expected": "aiperf --x 1.2345678901234568e+16"
+ },
+ {
+  "argv": [
+   "--x",
+   "10000000000000000.0"
+  ],
+  "expected": "aiperf --x 1e+16"
+ },
+ {
+  "argv": [
+   "--x",
+   "99999999999999999999.5"
+  ],
+  "expected": "aiperf --x 1e+20"
+ },
+ {
+  "argv": [
+   "--x",
+   "0.1234567890123456789"
+  ],
+  "expected": "aiperf --x 0.12345678901234568"
+ },
+ {
+  "argv": [
+   "--x",
+   "1111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111.5"
+  ],
+  "expected": "aiperf --x inf"
+ },
+ {
+  "argv": [
+   "--x",
+   "1.2.3"
+  ],
+  "expected": "aiperf --x '1.2.3'"
+ },
+ {
+  "argv": [
+   "--x",
+   "1e5"
+  ],
+  "expected": "aiperf --x '1e5'"
+ },
+ {
+  "argv": [
+   "--x",
+   "-1e5"
+  ],
+  "expected": "aiperf --x -1e5"
+ },
+ {
+  "argv": [
+   "--x",
+   "1_000"
+  ],
+  "expected": "aiperf --x '1_000'"
+ },
+ {
+  "argv": [
+   "--x",
+   "inf"
+  ],
+  "expected": "aiperf --x 'inf'"
+ },
+ {
+  "argv": [
+   "--x",
+   "nan"
+  ],
+  "expected": "aiperf --x 'nan'"
+ },
+ {
+  "argv": [
+   "--x",
+   "."
+  ],
+  "expected": "aiperf --x '.'"
+ },
+ {
+  "argv": [
+   "--x",
+   "-"
+  ],
+  "expected": "aiperf --x -"
+ },
+ {
+  "argv": [
+   "--x",
+   "+5"
+  ],
+  "expected": "aiperf --x '+5'"
+ },
+ {
+  "argv": [
+   "--x",
+   " 5"
+  ],
+  "expected": "aiperf --x ' 5'"
+ },
+ {
+  "argv": [
+   "--streaming",
+   "true"
+  ],
+  "expected": "aiperf --streaming True"
+ },
+ {
+  "argv": [
+   "--streaming",
+   "False"
+  ],
+  "expected": "aiperf --streaming False"
+ },
+ {
+  "argv": [
+   "--streaming",
+   "TRUE"
+  ],
+  "expected": "aiperf --streaming True"
+ },
+ {
+  "argv": [
+   "--x",
+   "none"
+  ],
+  "expected": "aiperf --x None"
+ },
+ {
+  "argv": [
+   "--x",
+   "None"
+  ],
+  "expected": "aiperf --x None"
+ },
+ {
+  "argv": [
+   "--x",
+   "NULL"
+  ],
+  "expected": "aiperf --x None"
+ },
+ {
+  "argv": [
+   "--x",
+   "nil"
+  ],
+  "expected": "aiperf --x 'nil'"
+ },
+ {
+  "argv": [
+   "true",
+   "false",
+   "none",
+   "null"
+  ],
+  "expected": "aiperf True False None None"
+ },
+ {
+  "argv": [
+   "--x",
+   "0"
+  ],
+  "expected": "aiperf --x 0"
+ },
+ {
+  "argv": [
+   "--x",
+   "00"
+  ],
+  "expected": "aiperf --x '00'"
+ },
+ {
+  "argv": [
+   "--x",
+   "007"
+  ],
+  "expected": "aiperf --x '007'"
+ },
+ {
+  "argv": [
+   "--x",
+   "-0"
+  ],
+  "expected": "aiperf --x 0"
+ },
+ {
+  "argv": [
+   "--x",
+   "-00"
+  ],
+  "expected": "aiperf --x -00"
+ },
+ {
+  "argv": [
+   "--x",
+   "-05"
+  ],
+  "expected": "aiperf --x -05"
+ },
+ {
+  "argv": [
+   "--x",
+   "-5"
+  ],
+  "expected": "aiperf --x -5"
+ },
+ {
+  "argv": [
+   "--x",
+   "-123456789012345678901234567890"
+  ],
+  "expected": "aiperf --x -123456789012345678901234567890"
+ },
+ {
+  "argv": [
+   "--x",
+   "123456789012345678901234567890"
+  ],
+  "expected": "aiperf --x 123456789012345678901234567890"
+ },
+ {
+  "argv": [
+   "--x",
+   "007.50"
+  ],
+  "expected": "aiperf --x 7.5"
+ },
+ {
+  "argv": [
+   "--x",
+   "-007.50"
+  ],
+  "expected": "aiperf --x -7.5"
+ },
+ {
+  "argv": [
+   "--x",
+   "\u0661\u0662\u0663"
+  ],
+  "expected": "aiperf --x 123"
+ },
+ {
+  "argv": [
+   "--x",
+   "\u0660"
+  ],
+  "expected": "aiperf --x 0"
+ },
+ {
+  "argv": [
+   "--x",
+   "\u0660\u0665"
+  ],
+  "expected": "aiperf --x 5"
+ },
+ {
+  "argv": [
+   "--x",
+   "-\u0660\u0665"
+  ],
+  "expected": "aiperf --x -5"
+ },
+ {
+  "argv": [
+   "--x",
+   "-\u0660"
+  ],
+  "expected": "aiperf --x 0"
+ },
+ {
+  "argv": [
+   "--x",
+   "\u0661.\u0665"
+  ],
+  "expected": "aiperf --x 1.5"
+ },
+ {
+  "argv": [
+   "--x",
+   "\uff11\uff12"
+  ],
+  "expected": "aiperf --x 12"
+ },
+ {
+  "argv": [
+   "--x",
+   "\ud835\udfd9\ud835\udfec"
+  ],
+  "expected": "aiperf --x 10"
+ },
+ {
+  "argv": [
+   "0\u00b2"
+  ],
+  "expected": "aiperf '0\u00b2'"
+ },
+ {
+  "argv": [
+   "--model",
+   "mod\u00e8le-\u6a21\u578b"
+  ],
+  "expected": "aiperf --model 'mod\u00e8le-\u6a21\u578b'"
+ },
+ {
+  "argv": [
+   "--x",
+   "\u65e5\u672c\u8a9e \u30c6\u30b9\u30c8"
+  ],
+  "expected": "aiperf --x '\u65e5\u672c\u8a9e \u30c6\u30b9\u30c8'"
+ },
+ {
+  "argv": [
+   "--x",
+   ":b: :smile: \ud83d\ude00"
+  ],
+  "expected": "aiperf --x ':b: :smile: \ud83d\ude00'"
+ },
+ {
+  "argv": [
+   "--x",
+   ":b:"
+  ],
+  "expected": "aiperf --x ':b:'"
+ },
+ {
+  "argv": [
+   "--x",
+   ""
+  ],
+  "expected": "aiperf --x ''"
+ },
+ {
+  "argv": [
+   "--x",
+   "hello world"
+  ],
+  "expected": "aiperf --x 'hello world'"
+ },
+ {
+  "argv": [
+   "--x",
+   "it's"
+  ],
+  "expected": "aiperf --x 'it's'"
+ },
+ {
+  "argv": [
+   "--x",
+   "say \"hi\""
+  ],
+  "expected": "aiperf --x 'say \"hi\"'"
+ },
+ {
+  "argv": [
+   "--x",
+   "a\tb\nc"
+  ],
+  "expected": "aiperf --x 'a\tb\nc'"
+ },
+ {
+  "argv": [
+   "--x",
+   "a\u001cb"
+  ],
+  "expected": "aiperf --x 'a\u001cb'"
+ },
+ {
+  "argv": [
+   "--model=gpt2"
+  ],
+  "expected": "aiperf --model=gpt2"
+ },
+ {
+  "argv": [
+   "--concurrency=10"
+  ],
+  "expected": "aiperf --concurrency=10"
+ },
+ {
+  "argv": [
+   "--x=",
+   "5"
+  ],
+  "expected": "aiperf --x= 5"
+ },
+ {
+  "argv": [
+   "--api-key",
+   "sk-123"
+  ],
+  "expected": "aiperf --api-key '<redacted>'"
+ },
+ {
+  "argv": [
+   "--api-key=sk-123"
+  ],
+  "expected": "aiperf --api-key='<redacted>'"
+ },
+ {
+  "argv": [
+   "--api_key",
+   "sk-123"
+  ],
+  "expected": "aiperf --api_key '<redacted>'"
+ },
+ {
+  "argv": [
+   "--API-KEY",
+   "sk-123"
+  ],
+  "expected": "aiperf --API-KEY '<redacted>'"
+ },
+ {
+  "argv": [
+   "--api-key",
+   "5"
+  ],
+  "expected": "aiperf --api-key '<redacted>'"
+ },
+ {
+  "argv": [
+   "--api-key=",
+   "sk-123"
+  ],
+  "expected": "aiperf --api-key= '<redacted>'"
+ },
+ {
+  "argv": [
+   "--api-key"
+  ],
+  "expected": "aiperf --api-key"
+ },
+ {
+  "argv": [
+   "--api-key",
+   "--api-key",
+   "x"
+  ],
+  "expected": "aiperf --api-key '<redacted>' 'x'"
+ },
+ {
+  "argv": [
+   "--some-access-token",
+   "abc"
+  ],
+  "expected": "aiperf --some-access-token '<redacted>'"
+ },
+ {
+  "argv": [
+   "--some-access-token=abc"
+  ],
+  "expected": "aiperf --some-access-token=<redacted>"
+ },
+ {
+  "argv": [
+   "--refresh_token",
+   "abc",
+   "--id-token",
+   "def"
+  ],
+  "expected": "aiperf --refresh_token '<redacted>' --id-token '<redacted>'"
+ },
+ {
+  "argv": [
+   "--authorization",
+   "Bearer abc"
+  ],
+  "expected": "aiperf --authorization '<redacted>'"
+ },
+ {
+  "argv": [
+   "--token",
+   "abc"
+  ],
+  "expected": "aiperf --token 'abc'"
+ },
+ {
+  "argv": [
+   "--output-tokens-mean",
+   "100"
+  ],
+  "expected": "aiperf --output-tokens-mean 100"
+ },
+ {
+  "argv": [
+   "--api-\u212aey",
+   "kelvin"
+  ],
+  "expected": "aiperf --api-\u212aey '<redacted>'"
+ },
+ {
+  "argv": [
+   "-api-key",
+   "x"
+  ],
+  "expected": "aiperf -api-key '<redacted>'"
+ },
+ {
+  "argv": [
+   "-H",
+   "Authorization: Bearer abc123"
+  ],
+  "expected": "aiperf -H '<redacted>'"
+ },
+ {
+  "argv": [
+   "--header",
+   "Authorization: Bearer abc123"
+  ],
+  "expected": "aiperf --header '<redacted>'"
+ },
+ {
+  "argv": [
+   "--header",
+   "Authorization:Bearer abc123"
+  ],
+  "expected": "aiperf --header '<redacted>'"
+ },
+ {
+  "argv": [
+   "-H",
+   "authorization:Bearer"
+  ],
+  "expected": "aiperf -H '<redacted>'"
+ },
+ {
+  "argv": [
+   "--header",
+   "X-API-Key:val"
+  ],
+  "expected": "aiperf --header '<redacted>'"
+ },
+ {
+  "argv": [
+   "--header",
+   "x-api-key:val",
+   "--model",
+   "m"
+  ],
+  "expected": "aiperf --header '<redacted>' --model 'm'"
+ },
+ {
+  "argv": [
+   "--header",
+   "Cookie: a=b; c=d"
+  ],
+  "expected": "aiperf --header '<redacted>'"
+ },
+ {
+  "argv": [
+   "--header",
+   "Proxy-Authorization: Basic xyz"
+  ],
+  "expected": "aiperf --header '<redacted>'"
+ },
+ {
+  "argv": [
+   "--header",
+   "X-User-Email:alice@example.com"
+  ],
+  "expected": "aiperf --header 'X-User-Email:alice@example.com'"
+ },
+ {
+  "argv": [
+   "--header",
+   "X-Custom:value"
+  ],
+  "expected": "aiperf --header 'X-Custom:value'"
+ },
+ {
+  "argv": [
+   "--header",
+   "Author\u0131zation: Bearer dotless"
+  ],
+  "expected": "aiperf --header '<redacted>'"
+ },
+ {
+  "argv": [
+   "--header",
+   "X-Goog-Api-Key: abc"
+  ],
+  "expected": "aiperf --header '<redacted>'"
+ },
+ {
+  "argv": [
+   "-H",
+   "X-Amz-Security-Token:tok",
+   "-H",
+   "Set-Cookie:sid=1"
+  ],
+  "expected": "aiperf -H '<redacted>' -H '<redacted>'"
+ },
+ {
+  "argv": [
+   "--headers",
+   "Authorization: Bearer x"
+  ],
+  "expected": "aiperf --headers 'Authorization: Bearer x'"
+ },
+ {
+  "argv": [
+   "--header=Authorization:Bearer abc"
+  ],
+  "expected": "aiperf --header=Authorization:Bearer abc"
+ },
+ {
+  "argv": [
+   "--header",
+   "X-API-\u212aey:v"
+  ],
+  "expected": "aiperf --header '<redacted>'"
+ },
+ {
+  "argv": [
+   "--x",
+   "foo -H Authorization:Bearer tok"
+  ],
+  "expected": "aiperf --x 'foo -H '<redacted>'"
+ },
+ {
+  "argv": [
+   "--x",
+   "foo -H x-api-key:tok bar"
+  ],
+  "expected": "aiperf --x 'foo -H '<redacted>'"
+ },
+ {
+  "argv": [
+   "--x",
+   "a -H \"X-API-Key: v\" b"
+  ],
+  "expected": "aiperf --x 'a -H '<redacted>' b'"
+ },
+ {
+  "argv": [
+   "--x",
+   "a --header\u3000Cookie: c"
+  ],
+  "expected": "aiperf --x 'a --header\u3000'<redacted>'"
+ },
+ {
+  "argv": [
+   "--x",
+   "a\u001c-H\u001cCookie:c"
+  ],
+  "expected": "aiperf --x 'a\u001c-H\u001c'<redacted>'"
+ },
+ {
+  "argv": [
+   "--note",
+   "x --api-key 'abc' y"
+  ],
+  "expected": "aiperf --note 'x --api-key '<redacted>' y'"
+ },
+ {
+  "argv": [
+   "--note=--api-key=abc"
+  ],
+  "expected": "aiperf --note=--api-key='<redacted>'"
+ },
+ {
+  "argv": [
+   "-H",
+   "5"
+  ],
+  "expected": "aiperf -H 5"
+ },
+ {
+  "argv": [
+   "--header",
+   "true"
+  ],
+  "expected": "aiperf --header True"
+ },
+ {
+  "argv": [
+   "--url",
+   "http://user:pass@host:8000"
+  ],
+  "expected": "aiperf --url 'http://<redacted>@host:8000'"
+ },
+ {
+  "argv": [
+   "--url",
+   "http://user:pass@host:8000",
+   "http://u2:p2@h2"
+  ],
+  "expected": "aiperf --url 'http://<redacted>@host:8000' 'http://<redacted>@h2'"
+ },
+ {
+  "argv": [
+   "--url",
+   "user:pass@host:8000",
+   "u2:p2@h2",
+   "--model",
+   "m"
+  ],
+  "expected": "aiperf --url '<redacted>@host:8000' '<redacted>@h2' --model 'm'"
+ },
+ {
+  "argv": [
+   "-u",
+   "u1:p1@h1",
+   "u2:p2@h2"
+  ],
+  "expected": "aiperf -u '<redacted>@h1' '<redacted>@h2'"
+ },
+ {
+  "argv": [
+   "--url=http://user:pass@host"
+  ],
+  "expected": "aiperf --url=http://<redacted>@host"
+ },
+ {
+  "argv": [
+   "--url",
+   "localhost:8000",
+   "x:y@z",
+   "--model",
+   "a:b@c"
+  ],
+  "expected": "aiperf --url 'localhost:8000' '<redacted>@z' --model 'a:b@c'"
+ },
+ {
+  "argv": [
+   "--otel-url",
+   "https://user:secret@otel:4318/v1"
+  ],
+  "expected": "aiperf --otel-url 'https://<redacted>@otel:4318/v1'"
+ },
+ {
+  "argv": [
+   "--mlflow-tracking-uri",
+   "postgresql://user:secret@db:5432/mlflow"
+  ],
+  "expected": "aiperf --mlflow-tracking-uri 'postgresql://<redacted>@db:5432/mlflow'"
+ },
+ {
+  "argv": [
+   "--url",
+   "http://host/path?api_key=SECRET&x=1#frag"
+  ],
+  "expected": "aiperf --url 'http://host/path?api_key=<redacted>&x=1#frag'"
+ },
+ {
+  "argv": [
+   "--url",
+   "http://host/?token=a&token_count=3&monkey=1&key=k"
+  ],
+  "expected": "aiperf --url 'http://host/?token=<redacted>&token_count=3&monkey=1&key=<redacted>'"
+ },
+ {
+  "argv": [
+   "--url",
+   "http://host/?api%5Fkey=s&%61pi_key=t&api+key=u&ok=v"
+  ],
+  "expected": "aiperf --url 'http://host/?api%5Fkey=<redacted>&%61pi_key=<redacted>&api+key=<redacted>&ok=v'"
+ },
+ {
+  "argv": [
+   "--url",
+   "http://host/?%ff=1&%C3%A9=2&sig=3"
+  ],
+  "expected": "aiperf --url 'http://host/?%ff=1&%C3%A9=2&sig=<redacted>'"
+ },
+ {
+  "argv": [
+   "--url",
+   "http://host/?%E2%84%AAey=1&%C4%B1d_token=2&Passwd=3"
+  ],
+  "expected": "aiperf --url 'http://host/?%E2%84%AAey=<redacted>&%C4%B1d_token=<redacted>&Passwd=<redacted>'"
+ },
+ {
+  "argv": [
+   "--url",
+   "http://host/?=x&&api_key&API-KEY=y&x=%"
+  ],
+  "expected": "aiperf --url 'http://host/?=x&&api_key&API-KEY=<redacted>&x=%'"
+ },
+ {
+  "argv": [
+   "--url",
+   "\"http://u:p@h\""
+  ],
+  "expected": "aiperf --url '\"http://<redacted>@h\"'"
+ },
+ {
+  "argv": [
+   "--x",
+   "see http://u:p@h and HTTPS://a@b"
+  ],
+  "expected": "aiperf --x 'see http://<redacted>@h and HTTPS://<redacted>@b'"
+ },
+ {
+  "argv": [
+   "--url",
+   "http://host/users@example.com"
+  ],
+  "expected": "aiperf --url 'http://host/users@example.com'"
+ },
+ {
+  "argv": [
+   "--url",
+   "http://host/?email=a@b.com"
+  ],
+  "expected": "aiperf --url 'http://host/?email=a@b.com'"
+ },
+ {
+  "argv": [
+   "--model",
+   "foo@bar"
+  ],
+  "expected": "aiperf --model 'foo@bar'"
+ },
+ {
+  "argv": [
+   "--model",
+   "a:b@c"
+  ],
+  "expected": "aiperf --model 'a:b@c'"
+ },
+ {
+  "argv": [
+   "--mlflow-tag",
+   "owner:alice@acme.com"
+  ],
+  "expected": "aiperf --mlflow-tag 'owner:alice@acme.com'"
+ },
+ {
+  "argv": [
+   "--model",
+   "m",
+   "http://u:p@h"
+  ],
+  "expected": "aiperf --model 'm' 'http://<redacted>@h'"
+ },
+ {
+  "argv": [
+   "--url",
+   "http://u:p@h",
+   "-m",
+   "x:y@z"
+  ],
+  "expected": "aiperf --url 'http://<redacted>@h' -m 'x:y@z'"
+ },
+ {
+  "argv": [
+   "--url",
+   "\u0130\u0131:p@h"
+  ],
+  "expected": "aiperf --url '<redacted>@h'"
+ },
+ {
+  "argv": [
+   "--url",
+   "http://host",
+   "-\u2160x",
+   "a:b@c"
+  ],
+  "expected": "aiperf --url 'http://host' -\u2160x '<redacted>@c'"
+ },
+ {
+  "argv": [
+   "--url",
+   "http://host",
+   "-\u00e9x",
+   "a:b@c"
+  ],
+  "expected": "aiperf --url 'http://host' -\u00e9x 'a:b@c'"
+ },
+ {
+  "argv": [
+   "--url",
+   "http://host",
+   "-1",
+   "a:b@c"
+  ],
+  "expected": "aiperf --url 'http://host' -1 '<redacted>@c'"
+ },
+ {
+  "argv": [
+   "profile",
+   "--model",
+   "Qwen/Qwen3-0.6B",
+   "--url",
+   "https://admin:hunter2@inference:443/v1?api_key=k",
+   "--api-key",
+   "sk-live",
+   "-H",
+   "X-API-Key: k2",
+   "--concurrency",
+   "4",
+   "--request-rate",
+   "2.5",
+   "--streaming",
+   "true"
+  ],
+  "expected": "aiperf profile --model 'Qwen/Qwen3-0.6B' --url 'https://<redacted>@inference:443/v1?api_key=<redacted>' --api-key '<redacted>' -H '<redacted>' --concurrency 4 --request-rate 2.5 --streaming True"
+ },
+ {
+  "argv": [
+   "profile",
+   "--input-file",
+   "https://user:password@example.test/trace.jsonl?X-Amz-Signature=secret&keep=1"
+  ],
+  "expected": "aiperf profile --input-file 'https://<redacted>@example.test/trace.jsonl?X-Amz-Signature=<redacted>&keep=1'",
+  "oracle_revision": "62510dc2b"
+ },
+ {
+  "argv": [
+   "profile",
+   "--input-file=https://user:password@example.test/trace.jsonl?X-Amz-Signature=secret&keep=1"
+  ],
+  "expected": "aiperf profile --input-file='https://<redacted>@example.test/trace.jsonl?X-Amz-Signature=<redacted>&keep=1'",
+  "oracle_revision": "62510dc2b"
+ }
+]

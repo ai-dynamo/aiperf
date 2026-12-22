@@ -28,7 +28,7 @@ FirstTokenCallback = Callable[
     [int, SSEMessage | AwsEventStreamMessage], Awaitable[bool]
 ]
 """
-Type alias for a callback called with the ttft_ns and the first streamed message.
+Callback invoked for each streamed message until it returns True.
 
 The message type depends on the response framing the transport decoded: an
 ``SSEMessage`` for ``text/event-stream``, an ``AwsEventStreamMessage`` for AWS
@@ -36,15 +36,17 @@ binary eventstream. Callbacks read it through the ``InferenceServerResponse``
 protocol, so they do not branch on which one arrived.
 
 Args:
-    ttft_ns: duration from request start
-    message: the first streamed message
+    ttft_ns: elapsed duration from request start to this message
+    message: the current streamed message
 
 Returns:
-    True if this is meaningful content (stop looking for first token), False otherwise
+    True to stop observing; False to continue receiving subsequent messages.
 
-This callback is used to determine if the first token has been received and can be released.
-It is used to release prefill concurrency.
+The worker uses this to release prefill concurrency once on meaningful content.
+Scenario coverage keeps observing afterward to retain the latest content timestamp.
 """
+
+TransportBoundaryCallback = Callable[[int], None]
 
 
 def _remove_headers_case_insensitive(
@@ -77,7 +79,13 @@ class TransportProtocol(AIPerfLifecycleProtocol, Protocol):
     def stream_chunks_received(self) -> int: ...
 
     async def send_request(
-        self, request_info: RequestInfo, payload: RequestInputT
+        self,
+        request_info: RequestInfo,
+        payload: RequestInputT,
+        *,
+        first_token_callback: FirstTokenCallback | None = None,
+        transport_start_callback: TransportBoundaryCallback | None = None,
+        transport_eof_callback: TransportBoundaryCallback | None = None,
     ) -> RequestRecord: ...
 
 
@@ -287,13 +295,17 @@ class BaseTransport(AIPerfLifecycleMixin, ABC):
         payload: RequestInputT,
         *,
         first_token_callback: FirstTokenCallback | None = None,
+        transport_start_callback: TransportBoundaryCallback | None = None,
+        transport_eof_callback: TransportBoundaryCallback | None = None,
     ) -> RequestRecord:
         """Execute request via this transport protocol.
 
         Args:
             request_info: Request context and metadata
             payload: Request payload (format depends on transport)
-            first_token_callback: Optional callback fired on first SSE message with ttft_ns
+            first_token_callback: Optional per-message callback; see FirstTokenCallback
+            transport_start_callback: Optional request-invocation timestamp callback.
+            transport_eof_callback: Optional successful response-body EOF callback.
 
         Returns:
             Record containing responses, timing, and any errors

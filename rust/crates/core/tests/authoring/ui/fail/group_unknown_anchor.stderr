@@ -1,0 +1,5 @@
+error: the `group(...)` anchor `gateway_url` names no declared option in this block
+  --> tests/authoring/ui/fail/group_unknown_anchor.rs:12:18
+   |
+12 |         anchor = gateway_url,
+   |                  ^^^^^^^^^^^

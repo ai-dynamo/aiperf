@@ -6,6 +6,25 @@
 # relative import in place and breaking module resolution on Windows CI.
 * text=auto eol=lf
 
+# Native rust/ files whose tests pin exact checkout bytes. Later patterns
+# win, so these override the blanket rule above.
+rust/crates/workloads/tests/fixtures/recorded_agent_replay/recordings/*.json.zst -text
+rust/crates/workloads/tests/fixtures/recorded_agent_replay/recordings/inspection.json -filter -diff -merge text
+rust/src/aiperf/** -text
+rust/LICENSE -text
+rust/ATTRIBUTIONS.md -text
+rust/crates/aiperf/tests/fixtures/swebench-verified-v1.lock.json -text
+rust/crates/core/proto/vllm/*.proto -text
+rust/crates/core/tests/endpoints/fixtures/chat_usage_trailer_live_tail.ndjson -text
+rust/crates/results/tests/export_wandb/golden/wandb_oracle.json -text
+rust/crates/kube/assets/operator-ui/**/*.js text=auto eol=lf
+rust/crates/kube/assets/operator-ui/**/*.mjs text=auto eol=lf
+rust/crates/kube/assets/operator-ui/**/*.css text=auto eol=lf
+rust/crates/kube/assets/operator-ui/**/*.html text=auto eol=lf
+rust/crates/aiperf/tests/fixtures/speed_bench/golden.csv -text
+rust/crates/results/src/export/golden/oracle_summary.csv -text
+rust/crates/results/tests/export/golden/server_metrics_export.csv -text
+
 # Vendored third-party sources are checked out byte-for-byte on every platform.
 # Their value is being identical to a pinned upstream commit, and CI asserts a
 # sha256 over the raw bytes -- newline conversion on Windows checkouts would
