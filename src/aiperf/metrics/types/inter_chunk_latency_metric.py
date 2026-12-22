@@ -72,3 +72,36 @@ class InterChunkLatencyMetric(BaseRecordMetric[list[int]]):
             inter_chunk_latencies.append(chunk_latency_ns)
 
         return inter_chunk_latencies
+
+
+class MaxInterChunkLatencyMetric(BaseRecordMetric[int]):
+    """
+    Longest gap between consecutive content chunks within one streaming response.
+
+    Inter Chunk Latency pools every gap of every request before taking
+    percentiles, so one long pause per request is a small fraction of all gaps
+    and does not reach the run-wide p99. Taking the maximum per request first
+    makes the percentiles answer how long the slowest pause of a request was.
+
+    Formula:
+        Max ICL = max(Inter Chunk Latency)
+    """
+
+    tag = "max_inter_chunk_latency"
+    header = "Max Inter Chunk Latency"
+    short_header = "Max ICL"
+    unit = MetricTimeUnit.NANOSECONDS
+    display_unit = MetricTimeUnit.MILLISECONDS
+    display_order = 420
+    flags = (
+        MetricFlags.STREAMING_TOKENS_ONLY
+        | MetricFlags.PERCENTILE_INCLUDES_FAILED_REQUESTS
+    )
+    required_metrics = {InterChunkLatencyMetric.tag}
+
+    def _parse_record(
+        self,
+        record: ParsedResponseRecord,
+        record_metrics: MetricRecordDict,
+    ) -> int:
+        return max(record_metrics.get_or_raise(InterChunkLatencyMetric))  # type: ignore

@@ -24,6 +24,7 @@ This document provides a comprehensive reference of all metrics available in AIP
     - [Inter Token Latency (ITL)](#inter-token-latency-itl)
     - [Full-Response Inter Token Latency](#full-response-inter-token-latency)
     - [Inter Chunk Latency (ICL)](#inter-chunk-latency-icl)
+    - [Max Inter Chunk Latency (Max ICL)](#max-inter-chunk-latency-max-icl)
     - [Output Token Throughput Per User](#output-token-throughput-per-user)
     - [Full-Response Output Token Throughput Per User](#full-response-output-token-throughput-per-user)
     - [Prefill Throughput Per User](#prefill-throughput-per-user)
@@ -410,6 +411,27 @@ inter_chunk_latency = [request.content_responses[i].perf_ns - request.content_re
 - Unlike ITL (which produces a single average), ICL provides the full distribution of inter-chunk times.
 - Useful for detecting variability, jitter, or issues in streaming delivery.
 - Analyzing ICL distributions can reveal batching behavior, scheduling issues, or network variability.
+- Percentiles of ICL pool the gaps of all requests, so a pause that occurs once per request can stay below the run-wide p99. Use [Max ICL](#max-inter-chunk-latency-max-icl) to see how long each request's longest pause was.
+
+---
+
+### Max Inter Chunk Latency (Max ICL)
+
+**Type:** [Record Metric](#record-metrics)
+
+The longest gap between consecutive content chunks within one streaming response. Its percentiles describe requests rather than gaps: the p99 is the longest pause that 99% of requests did not exceed.
+
+**Formula:**
+```python
+max_inter_chunk_latency_ns = max(inter_chunk_latency)
+
+max_inter_chunk_latency_ms = max_inter_chunk_latency_ns / 1e6
+```
+
+**Notes:**
+- Requires a valid `inter_chunk_latency`, that is, at least 2 content responses.
+- A request with a 200-token response, a 110 ms pause, and 198 gaps of 9 ms contributes 1 of its 199 gaps to the ICL distribution, which is below 1% and does not raise the ICL p99. The same request contributes 110 ms to Max ICL.
+- Like ICL, it measures chunk arrival times. A chunk that carries several tokens after a pause counts as one gap.
 
 ---
 
