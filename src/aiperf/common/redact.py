@@ -6,6 +6,7 @@ import re
 import shlex
 from collections.abc import Callable, Sequence
 from copy import deepcopy
+from functools import lru_cache
 from typing import Any
 from urllib.parse import unquote_plus
 
@@ -73,6 +74,7 @@ _SENSITIVE_HEADER_SUBSTRINGS: tuple[str, ...] = (
 )
 
 
+@lru_cache(maxsize=512)
 def is_sensitive_header_name(name: str) -> bool:
     """Return True if a header name is treated as credential-bearing.
 

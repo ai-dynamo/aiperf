@@ -9,15 +9,86 @@ import orjson
 
 from aiperf.common.aiperf_logger import AIPerfLogger
 from aiperf.common.exceptions import SSEResponseError
-from aiperf.common.models import SSEMessage
+from aiperf.common.models import SSEField, SSEMessage
 
 _logger = AIPerfLogger(__name__)
 _SSE_COMMENT_FIELD_NAME = "comment"
 _SSE_DATA_FIELD_NAME = "data"
+_SSE_DATA_SPACE_PREFIX_BYTES = b"data: "
+_SSE_ASCII_PADDING_BYTES = b" \t"
 _SSE_ERROR_EVENT_VALUE = "error"
 _SSE_EVENT_FIELD_NAME = "event"
 # Bytes-level, so non-ASCII separators and \x0b-\x0c survive into the parser.
 _SSE_MESSAGE_PADDING = b" \t\r\n"
+
+
+def _find_next_delimiter(
+    buffer: bytearray, scan_from: int, prefer_crlf: bool
+) -> tuple[int, int, bool]:
+    """Find the earliest SSE event delimiter, prioritizing the stream's active style.
+
+    Only ``\\n\\n`` and ``\\r\\n\\r\\n`` are checked; the SSE spec also allows
+    ``\\r\\r`` and mixed combos like ``\\n\\r\\n``, which real LLM servers do not
+    emit. Checking the active style first avoids O(N^2) failed full-tail scans
+    on coalesced CRLF streams. When found at ``idx``, pre-filtering the bounded
+    prefix ``[scan_from, idx)`` with a 1-byte SIMD ``memchr`` scan for the
+    alternate delimiter's byte (``\\r`` or ``\\n``) keeps cost bounded by the
+    event's length while preserving exact boundaries in mixed-delimiter streams
+    (e.g. CRLF proxy keep-alive pings interleaved with LF events).
+    """
+    if prefer_crlf:
+        idx = buffer.find(b"\r\n\r\n", scan_from)
+        if idx != -1:
+            nl_idx = buffer.find(b"\n", scan_from, idx)
+            if nl_idx != -1:
+                lf_idx = buffer.find(b"\n\n", nl_idx, idx)
+                if lf_idx != -1:
+                    return lf_idx, 2, False
+            return idx, 4, True
+        idx = buffer.find(b"\n\n", scan_from)
+        if idx != -1:
+            return idx, 2, False
+        return -1, 0, True
+
+    idx = buffer.find(b"\n\n", scan_from)
+    if idx != -1:
+        cr_idx = buffer.find(b"\r", scan_from, idx)
+        if cr_idx != -1:
+            # end=idx+1 handles overlapping \r\n\r\n\n where byte idx is shared.
+            crlf_idx = buffer.find(b"\r\n\r\n", cr_idx, idx + 1)
+            if crlf_idx != -1:
+                return crlf_idx, 4, True
+        return idx, 2, False
+    idx = buffer.find(b"\r\n\r\n", scan_from)
+    if idx != -1:
+        return idx, 4, True
+    return -1, 0, False
+
+
+def _try_parse_canonical_data_message(
+    buffer: bytearray,
+    msg_start: int,
+    msg_end: int,
+    perf_ns: int,
+    *,
+    known_no_cr: bool = False,
+) -> SSEMessage | None:
+    """Fast-path canonical single-line ``data: <payload>`` frames, avoiding strip/parse overhead."""
+    payload_start = msg_start + 6
+    if (
+        msg_end <= payload_start
+        or not buffer.startswith(_SSE_DATA_SPACE_PREFIX_BYTES, msg_start)
+        or buffer[payload_start] in _SSE_ASCII_PADDING_BYTES
+        or buffer[msg_end - 1] in _SSE_MESSAGE_PADDING
+        or buffer.find(b"\n", payload_start, msg_end) != -1
+        or (not known_no_cr and buffer.find(b"\r", payload_start, msg_end) != -1)
+    ):
+        return None
+    value = buffer[payload_start:msg_end].decode("utf-8", errors="replace")
+    return SSEMessage(
+        perf_ns=perf_ns,
+        packets=[SSEField(name=_SSE_DATA_FIELD_NAME, value=value)],
+    )
 
 
 def _raise_for_data_error(data_content: str) -> None:
@@ -93,7 +164,8 @@ class AsyncSSEStreamReader:
     Parsing Strategy:
         1. Read response in chunks
         2. Accumulate chunks in buffer until delimiter found (\n\n or \r\n\r\n)
-        3. Parse complete message using SSEMessage.parse()
+        3. Parse complete message (fast-pathing canonical single-line ``data: ``
+           frames, falling back to SSEMessage.parse() for all other shapes)
         4. Timestamp message at arrival time
         5. Repeat until stream ends
 
@@ -187,53 +259,88 @@ class AsyncSSEStreamReader:
         consumed = 0
         # Where to start the next delimiter search (avoids re-scanning checked bytes).
         search_offset = 0
+        prefer_crlf = False
+        _perf_counter_ns = time.perf_counter_ns
+        _find = buffer.find
+        _trace_enabled = _logger.is_trace_enabled
 
         # Stream response body incrementally from the async iterator
         async for chunk in self._async_iter:
             # Capture timestamp immediately when chunk arrives
             # This will provide us with the most accurate TTFT and ICL measurements
-            chunk_perf_ns = time.perf_counter_ns()
+            chunk_perf_ns = _perf_counter_ns()
 
             buffer += chunk
+            buf_len = len(buffer)
 
             # Parse complete messages from buffer.
-            while True:
+            while consumed < buf_len:
                 # A delimiter can span two chunks: all but its last byte may
                 # already be in the buffer from the previous chunk. We must back
                 # up by the length of the longest delimiter (\r\n\r\n) minus 1,
                 # i.e. 3 bytes, to re-scan that overlap region.
-                scan_from = max(consumed, search_offset - 3)
+                scan_from = search_offset - 3
+                if scan_from < consumed:
+                    scan_from = consumed
 
-                # Only \n\n and \r\n\r\n are checked. The spec also allows \r\r
-                # and mixed combos like \n\r\n, but no real LLM server produces those.
-                #
-                # We check \n\n first (more common with LLM servers) and only fall
-                # back to \r\n\r\n when absent. This is deliberate: a server uses
-                # one delimiter style for the entire stream, so searching for both and
-                # picking the earliest would double the C-level find() cost on every
-                # iteration for no practical correctness gain. Profiling showed this
-                # search dominating CPU time against fast mock servers with high OSL.
-                delimiter_index = buffer.find(b"\n\n", scan_from)
-                delimiter_length = 2
+                known_no_cr = False
+                if prefer_crlf:
+                    delimiter_index, delimiter_length, prefer_crlf = (
+                        _find_next_delimiter(buffer, scan_from, True)
+                    )
+                    if delimiter_index == -1:
+                        search_offset = buf_len
+                        break
+                else:
+                    delimiter_index = _find(b"\n\n", scan_from)
+                    if delimiter_index == -1:
+                        delimiter_index = _find(b"\r\n\r\n", scan_from)
+                        if delimiter_index == -1:
+                            search_offset = buf_len
+                            break
+                        delimiter_length = 4
+                        prefer_crlf = True
+                    else:
+                        cr_idx = _find(b"\r", scan_from, delimiter_index)
+                        crlf_idx = (
+                            -1
+                            if cr_idx == -1
+                            else _find(b"\r\n\r\n", cr_idx, delimiter_index + 1)
+                        )
+                        if crlf_idx != -1:
+                            delimiter_index = crlf_idx
+                            delimiter_length = 4
+                            prefer_crlf = True
+                        else:
+                            delimiter_length = 2
+                            known_no_cr = cr_idx == -1 and scan_from == consumed
 
-                if delimiter_index == -1:
-                    delimiter_index = buffer.find(b"\r\n\r\n", scan_from)
-                    delimiter_length = 4
-
-                if delimiter_index == -1:
-                    search_offset = len(buffer)
-                    break
-
-                raw_message = (
-                    buffer[consumed:delimiter_index]
-                    .strip(_SSE_MESSAGE_PADDING)
-                    .decode("utf-8", errors="replace")
-                )
+                msg_start = consumed
                 consumed = delimiter_index + delimiter_length
                 search_offset = consumed
 
+                fast_msg = _try_parse_canonical_data_message(
+                    buffer,
+                    msg_start,
+                    delimiter_index,
+                    chunk_perf_ns,
+                    known_no_cr=known_no_cr,
+                )
+                if fast_msg is not None:
+                    trace_val = fast_msg.packets[0].value if _trace_enabled else None
+                    yield fast_msg
+                    if _trace_enabled:
+                        _logger.trace(f"Parsed SSE message: data: {trace_val}...")
+                    continue
+
+                raw_message = (
+                    buffer[msg_start:delimiter_index]
+                    .strip(_SSE_MESSAGE_PADDING)
+                    .decode("utf-8", errors="replace")
+                )
+
                 if not raw_message:
-                    if _logger.is_trace_enabled:
+                    if _trace_enabled:
                         _logger.trace(
                             f"Skipping empty SSE message at chunk {chunk_perf_ns}"
                         )
@@ -241,7 +348,7 @@ class AsyncSSEStreamReader:
 
                 yield SSEMessage.parse(raw_message, chunk_perf_ns)
 
-                if _logger.is_trace_enabled:
+                if _trace_enabled:
                     _logger.trace(f"Parsed SSE message: {raw_message}...")
 
             # Compact: discard consumed bytes once per chunk instead of per message

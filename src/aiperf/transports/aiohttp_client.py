@@ -268,7 +268,20 @@ class AioHttpClient(AIPerfLoggerMixin):
                         response.content_type == "text/event-stream" or is_eventstream
                     ):
                         # Parse SSE stream with optimal performance
-                        # Wrap the content stream to track chunks for trace data
+                        # Hoist trace accumulators out of the async generator so
+                        # the outer finally flushes them synchronously even when
+                        # iteration stops early (SSE error, callback error, or
+                        # task cancellation) before generator finalization runs.
+                        _trace = record.trace_data
+                        _chunks_append = (
+                            _trace.response_chunks.append if collect_chunks else None
+                        )
+                        _perf_counter_ns = time.perf_counter_ns
+                        chunks_count = 0
+                        bytes_total = 0
+                        first_chunk_ns: int | None = None
+                        last_chunk_ns: int | None = None
+
                         async def tracked_content_stream():
                             """Wrapper that tracks chunk timing while yielding chunks for SSE parsing."""
                             # iter_any() yields raw bytes immediately as they arrive from the network,
@@ -278,24 +291,22 @@ class AioHttpClient(AIPerfLoggerMixin):
                             # Note: We manually track chunks here because iter_any() bypasses aiohttp's
                             # trace callback system. We also set response_receive_start/end_perf_ns
                             # since on_response_chunk_received won't be called.
-                            _trace = record.trace_data
-                            _collect = collect_chunks
-                            _chunks_append = (
-                                _trace.response_chunks.append if _collect else None
-                            )
-                            awaiting_first_chunk = True
+                            nonlocal \
+                                chunks_count, \
+                                bytes_total, \
+                                first_chunk_ns, \
+                                last_chunk_ns
                             async for chunk in response.content.iter_any():
-                                chunk_ns = time.perf_counter_ns()
+                                chunk_ns = _perf_counter_ns()
                                 chunk_len = len(chunk)
                                 self.stream_chunks_received += 1
-                                _trace.response_chunks_count += 1
-                                _trace.response_bytes_total += chunk_len
+                                chunks_count += 1
+                                bytes_total += chunk_len
                                 if _chunks_append is not None:
                                     _chunks_append((chunk_ns, chunk_len))
-                                if awaiting_first_chunk:
-                                    _trace.response_receive_start_perf_ns = chunk_ns
-                                    awaiting_first_chunk = False
-                                _trace.response_receive_end_perf_ns = chunk_ns
+                                if first_chunk_ns is None:
+                                    first_chunk_ns = chunk_ns
+                                last_chunk_ns = chunk_ns
                                 yield chunk
 
                         # AWS services stream over binary eventstream framing
@@ -334,6 +345,11 @@ class AioHttpClient(AIPerfLoggerMixin):
                                     reader_cls.inspect_message_for_error(message)
                                     record.responses.append(message)
                         finally:
+                            if chunks_count:
+                                _trace.response_chunks_count += chunks_count
+                                _trace.response_bytes_total += bytes_total
+                                _trace.response_receive_start_perf_ns = first_chunk_ns
+                                _trace.response_receive_end_perf_ns = last_chunk_ns
                             # Parsing can fail after HTTP EOF; replay still requires success.
                             _record_response_body_eof(response, record)
                         # Only finite replay needs EOF validation for completion dependencies.

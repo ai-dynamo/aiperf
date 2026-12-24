@@ -9,7 +9,8 @@ from pytest import param
 
 from aiperf.common.exceptions import SSEResponseError
 from aiperf.common.models import SSEField, SSEMessage
-from aiperf.transports.sse_utils import AsyncSSEStreamReader
+from aiperf.transports import sse_utils
+from aiperf.transports.sse_utils import AsyncSSEStreamReader, _find_next_delimiter
 
 
 @pytest.fixture
@@ -1174,3 +1175,182 @@ class TestAsyncSSEStreamReaderErrorHandling:
 
             assert len(messages) == expected_msg_count
             assert expected_error in str(exc_info.value)
+
+
+class TestSSEDelimiterCachingAndFastPath:
+    """Tests for active delimiter caching and canonical single-line data fast path."""
+
+    @pytest.mark.asyncio
+    async def test_coalesced_crlf_stream_parses_all_events(
+        self, create_mock_sse_iterator
+    ) -> None:
+        """Coalesced CRLF-delimited buffers parse every event accurately."""
+        count = 256
+        payload = b"".join(f'data: {{"i": {i}}}\r\n\r\n'.encode() for i in range(count))
+        reader = AsyncSSEStreamReader(create_mock_sse_iterator(payload))
+        messages = await reader.read_complete_stream()
+        assert len(messages) == count
+        assert messages[0].packets[0].value == '{"i": 0}'
+        assert messages[-1].packets[0].value == f'{{"i": {count - 1}}}'
+
+    @pytest.mark.asyncio
+    async def test_crlf_split_delimiter_and_style_switch(
+        self, create_mock_sse_iterator
+    ) -> None:
+        """Split CRLF delimiters and CRLF-to-LF transitions parse without losing events."""
+        chunks = (
+            b"data: one\r\n\r",
+            b"\ndata: two\r\n\r\n",
+            b"data: three\n\ndata: four\n\n",
+        )
+        reader = AsyncSSEStreamReader(create_mock_sse_iterator(*chunks))
+        messages = await reader.read_complete_stream()
+        assert [m.packets[0].value for m in messages] == ["one", "two", "three", "four"]
+
+    @pytest.mark.asyncio
+    async def test_canonical_fast_path_matches_generic_parser(
+        self, create_mock_sse_iterator
+    ) -> None:
+        """Canonical and edge-case padding/UTF-8 frames match SSEMessage.parse."""
+        frames = [
+            b'data: {"ok": true}\n\n',
+            b"data:   padded\t\n\n",
+            b"data: \xc3\xa9\xe9\x9b\xaa\n\n",
+            b"data: bad-\xff-utf8\n\n",
+            b"data: \n\n",
+            b"data:\n\n",
+        ]
+        reader = AsyncSSEStreamReader(create_mock_sse_iterator(*frames))
+        messages = await reader.read_complete_stream()
+        assert [m.packets[0].value for m in messages] == [
+            '{"ok": true}',
+            "padded",
+            "é雪",
+            "bad-\ufffd-utf8",
+            "",
+            "",
+        ]
+
+    @pytest.mark.asyncio
+    async def test_mixed_crlf_and_lf_events_do_not_merge(
+        self, create_mock_sse_iterator
+    ) -> None:
+        """CRLF keep-alive pings interleaved with LF events preserve every boundary."""
+        chunks = (
+            b": ping\r\n\r\n",
+            b"data: A\n\ndata: B\n\n: ping\r\n\r\n",
+        )
+        reader = AsyncSSEStreamReader(create_mock_sse_iterator(*chunks))
+        messages = await reader.read_complete_stream()
+        assert len(messages) == 4
+        assert [m.packets[0].value for m in messages] == ["ping", "A", "B", "ping"]
+
+    @pytest.mark.asyncio
+    async def test_mixed_lf_and_crlf_error_event_not_hidden(
+        self, create_mock_sse_iterator
+    ) -> None:
+        """An LF-delimited error event before a CRLF event still raises SSEResponseError."""
+        chunks = (
+            b"data: one\r\n\r\n",
+            b'data: {"error":{"message":"boom","code":500}}\n\ndata: three\r\n\r\n',
+        )
+        reader = AsyncSSEStreamReader(create_mock_sse_iterator(*chunks))
+        with pytest.raises(SSEResponseError, match="boom"):
+            await reader.read_complete_stream()
+
+    @pytest.mark.asyncio
+    async def test_mixed_lf_then_crlf_in_single_buffer_preserves_order(
+        self, create_mock_sse_iterator
+    ) -> None:
+        """A CRLF event before an LF event in a single buffer parses separately."""
+        chunks = (b"data: one\n\ndata: two\r\n\r\ndata: three\n\n",)
+        reader = AsyncSSEStreamReader(create_mock_sse_iterator(*chunks))
+        messages = await reader.read_complete_stream()
+        assert [m.packets[0].value for m in messages] == ["one", "two", "three"]
+
+    def test_find_next_delimiter_handles_overlapping_crlf_followed_by_lf(self) -> None:
+        """Overlapping \\r\\n\\r\\n\\n selects the earlier CRLF delimiter at index 9."""
+        assert _find_next_delimiter(bytearray(b"data: one\r\n\r\n\n"), 0, False) == (
+            9,
+            4,
+            True,
+        )
+
+    @pytest.mark.asyncio
+    async def test_trace_logging_tolerates_consumer_mutating_packets(
+        self, create_mock_sse_iterator, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """Clearing msg.packets in a consumer must not break TRACE logging."""
+        trace_calls: list[str] = []
+
+        class _TraceLogger:
+            is_trace_enabled = True
+
+            def trace(self, msg: str) -> None:
+                trace_calls.append(msg)
+
+        monkeypatch.setattr(sse_utils, "_logger", _TraceLogger())
+        chunks = (b"data: one\n\n", b"data: two\n\n", b"data: three\n\n")
+        reader = AsyncSSEStreamReader(create_mock_sse_iterator(*chunks))
+        seen: list[str | None] = []
+        async for msg in reader:
+            seen.append(msg.packets[0].value)
+            msg.packets.clear()
+        assert seen == ["one", "two", "three"]
+        assert len(trace_calls) == 3
+        assert "one" in trace_calls[0]
+
+    @pytest.mark.asyncio
+    async def test_fragmented_lf_event_does_not_repeat_lf_delimiter_scan(
+        self, create_mock_sse_iterator, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """Incomplete LF chunks must not re-invoke _find_next_delimiter to rescan \\n\\n."""
+        fallback_calls = 0
+        orig_find = sse_utils._find_next_delimiter
+
+        def spy_find(
+            buffer: bytearray, scan_from: int, prefer_crlf: bool
+        ) -> tuple[int, int, bool]:
+            nonlocal fallback_calls
+            fallback_calls += 1
+            return orig_find(buffer, scan_from, prefer_crlf)
+
+        monkeypatch.setattr(sse_utils, "_find_next_delimiter", spy_find)
+        chunks = (
+            b"data: " + b"A" * 16_384,
+            b"B" * 16_384,
+            b"C" * 16_384,
+            b"D" * 16_384 + b"\n\n",
+        )
+        reader = AsyncSSEStreamReader(create_mock_sse_iterator(*chunks))
+        messages = await reader.read_complete_stream()
+        assert len(messages) == 1
+        assert len(messages[0].packets[0].value) == 65_536
+        assert fallback_calls == 0
+
+    @pytest.mark.asyncio
+    async def test_lf_match_with_embedded_cr_does_not_repeat_scans(
+        self, create_mock_sse_iterator, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """An LF match whose prefix contains \\r reuses cr_idx without calling fallback."""
+        lf_fallback_calls = 0
+        orig_find = sse_utils._find_next_delimiter
+
+        def spy_find(
+            buffer: bytearray, scan_from: int, prefer_crlf: bool
+        ) -> tuple[int, int, bool]:
+            nonlocal lf_fallback_calls
+            if not prefer_crlf:
+                lf_fallback_calls += 1
+            return orig_find(buffer, scan_from, prefer_crlf)
+
+        monkeypatch.setattr(sse_utils, "_find_next_delimiter", spy_find)
+        for payload in (
+            b"data: " + b"A" * 16_384 + b"\r\n\r\n\n",
+            b"event: msg\r\ndata: " + b"A" * 16_384 + b"\n\n",
+        ):
+            reader = AsyncSSEStreamReader(create_mock_sse_iterator(payload))
+            messages = await reader.read_complete_stream()
+            assert len(messages) == 1
+            assert len(messages[0].packets[-1].value) == 16_384
+        assert lf_fallback_calls == 0

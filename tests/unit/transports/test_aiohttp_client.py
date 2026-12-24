@@ -12,7 +12,7 @@ from unittest.mock import AsyncMock, Mock, patch
 import aiohttp
 import pytest
 
-from aiperf.common.models import SSEField, SSEMessage
+from aiperf.common.models import AioHttpTraceData, RequestRecord, SSEField, SSEMessage
 from aiperf.common.monotonic_clock import process_clock
 from aiperf.transports.aiohttp_client import AioHttpClient
 from aiperf.transports.sse_utils import AsyncSSEStreamReader
@@ -743,3 +743,138 @@ class TestExpectedRequestBodySize:
                 raise ValueError("simulated aiohttp serialization failure")
 
         assert _expected_request_body_size(_BrokenFormData()) is None
+
+
+class TestSSEBatchedTraceFlush:
+    """Verify SSE trace counters flush synchronously on normal, error, and cancel exits."""
+
+    @staticmethod
+    def _make_sse_response(chunks: list[bytes]) -> Mock:
+        async def _iter_any():
+            for chunk in chunks:
+                yield chunk
+
+        response = Mock()
+        response.status = 200
+        response.content_type = "text/event-stream"
+        response.headers = {"Content-Type": "text/event-stream"}
+        response.content = Mock()
+        response.content.iter_any = _iter_any
+        response.content.at_eof = Mock(return_value=True)
+        response.__aenter__ = AsyncMock(return_value=response)
+        response.__aexit__ = AsyncMock(return_value=None)
+        return response
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("collect_chunks", [False, True])
+    async def test_trace_counters_flush_on_normal_sse_completion(
+        self, collect_chunks: bool
+    ) -> None:
+        """Normal SSE stream completion flushes chunk counts, bytes, and timestamps."""
+        chunks = [
+            b'data: {"choices":[{"delta":{"content":"hi"}}]}\n\n',
+            b'data: {"choices":[{"delta":{"content":" there"}}]}\n\n',
+            b"data: [DONE]\n\n",
+        ]
+        response = self._make_sse_response(chunks)
+        client = AioHttpClient(timeout=30.0, collect_trace_chunks=collect_chunks)
+        try:
+            with patch("aiohttp.ClientSession") as mock_session_class:
+                setup_mock_session(mock_session_class, response, ["request"])
+                record = await client.post_request("http://test.com/api", b"{}", {})
+        finally:
+            await client.close()
+
+        assert record.error is None
+        assert len(record.responses) == 3
+        assert record.trace_data is not None
+        assert record.trace_data.response_chunks_count == 3
+        assert record.trace_data.response_bytes_total == sum(len(c) for c in chunks)
+        assert record.trace_data.response_receive_start_perf_ns is not None
+        assert record.trace_data.response_receive_end_perf_ns is not None
+        assert (
+            record.trace_data.response_receive_start_perf_ns
+            <= record.trace_data.response_receive_end_perf_ns
+        )
+        assert len(record.trace_data.response_chunks) == (3 if collect_chunks else 0)
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("collect_chunks", [False, True])
+    async def test_trace_counters_flush_on_midstream_sse_error(
+        self, collect_chunks: bool
+    ) -> None:
+        """Trace counters are populated immediately even when mid-stream SSE raises."""
+        chunks = [
+            b'data: {"choices":[{"delta":{"content":"hi"}}]}\n\n',
+            b'data: {"error":{"message":"server boom","code":500}}\n\n',
+            b"data: [DONE]\n\n",
+        ]
+        response = self._make_sse_response(chunks)
+        client = AioHttpClient(timeout=30.0, collect_trace_chunks=collect_chunks)
+        try:
+            with patch("aiohttp.ClientSession") as mock_session_class:
+                setup_mock_session(mock_session_class, response, ["request"])
+                record = await client.post_request("http://test.com/api", b"{}", {})
+        finally:
+            await client.close()
+
+        assert record.error is not None
+        assert "server boom" in record.error.message
+        assert record.trace_data is not None
+        assert record.trace_data.response_chunks_count == 2
+        assert record.trace_data.response_bytes_total == len(chunks[0]) + len(chunks[1])
+        assert record.trace_data.response_receive_start_perf_ns is not None
+        assert record.trace_data.response_receive_end_perf_ns is not None
+        assert len(record.trace_data.response_chunks) == (2 if collect_chunks else 0)
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("raise_cancel", [False, True])
+    async def test_trace_counters_flush_when_first_token_callback_aborts(
+        self, raise_cancel: bool
+    ) -> None:
+        """Trace counters flush synchronously when first_token_callback raises or cancels."""
+        chunks = [
+            b'data: {"choices":[{"delta":{"content":"first"}}]}\n\n',
+            b'data: {"choices":[{"delta":{"content":"second"}}]}\n\n',
+        ]
+        response = self._make_sse_response(chunks)
+
+        async def _abort_callback(ttft_ns: int, message: object) -> bool:
+            if raise_cancel:
+                raise asyncio.CancelledError
+            raise RuntimeError("callback boom")
+
+        shared_record = RequestRecord(
+            start_perf_ns=time.perf_counter_ns(), trace_data=AioHttpTraceData()
+        )
+        client = AioHttpClient(timeout=30.0, collect_trace_chunks=True)
+        try:
+            with patch("aiohttp.ClientSession") as mock_session_class:
+                setup_mock_session(mock_session_class, response, ["request"])
+                if raise_cancel:
+                    with pytest.raises(asyncio.CancelledError):
+                        await client._request(
+                            "POST",
+                            "http://test.com/api",
+                            {},
+                            data=b"{}",
+                            first_token_callback=_abort_callback,
+                            record=shared_record,
+                        )
+                    record = shared_record
+                else:
+                    record = await client.post_request(
+                        "http://test.com/api",
+                        b"{}",
+                        {},
+                        first_token_callback=_abort_callback,
+                    )
+        finally:
+            await client.close()
+
+        assert record.trace_data is not None
+        assert record.trace_data.response_chunks_count == 1
+        assert record.trace_data.response_bytes_total == len(chunks[0])
+        assert record.trace_data.response_receive_start_perf_ns is not None
+        assert record.trace_data.response_receive_end_perf_ns is not None
+        assert len(record.trace_data.response_chunks) == 1
