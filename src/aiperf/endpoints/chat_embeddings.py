@@ -3,7 +3,12 @@
 
 from __future__ import annotations
 
-from aiperf.common.models import ParsedResponse
+from aiperf.common.models import (
+    InferenceServerResponse,
+    ParsedResponse,
+    RequestRecord,
+    Turn,
+)
 from aiperf.common.types import JsonObject
 from aiperf.endpoints.openai_chat import ChatEndpoint
 
@@ -15,11 +20,29 @@ class ChatEmbeddingsEndpoint(ChatEndpoint):
     Uses chat messages format for requests but parses embeddings responses.
     """
 
-    def _parse_json_response(
-        self, perf_ns: int, json_obj: JsonObject
+    def process_responses(
+        self, record: RequestRecord, *, capture_assistant_turn: bool
+    ) -> tuple[list[ParsedResponse], Turn | None]:
+        return self.extract_response_data(record), None
+
+    def _parse_embedding_response(
+        self,
+        response: InferenceServerResponse,
+        *,
+        embedding_format: tuple[str, str] | None = None,
     ) -> ParsedResponse | None:
-        """Parse embeddings through the shared single-response and worker paths."""
-        data = self.try_extract_embeddings(json_obj)
+        json_obj = response.get_json()
+        if not json_obj:
+            return None
+        return self._parse_json_response(response.perf_ns, json_obj, embedding_format)
+
+    def _parse_json_response(
+        self,
+        perf_ns: int,
+        json_obj: JsonObject,
+        embedding_format: tuple[str, str] | None = None,
+    ) -> ParsedResponse | None:
+        data = self.try_extract_embeddings(json_obj, embedding_format)
         if data:
             usage = json_obj.get("usage")
             return ParsedResponse(

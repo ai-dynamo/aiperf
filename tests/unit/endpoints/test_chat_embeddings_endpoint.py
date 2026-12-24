@@ -142,6 +142,39 @@ class TestChatEmbeddingsEndpoint:
         assert len(parsed.data.embeddings) == 1
         assert parsed.data.embeddings[0] == [0.1, 0.2, 0.3, 0.4, 0.5]
 
+    def test_parse_response_decodes_base64_embeddings(
+        self, endpoint: ChatEmbeddingsEndpoint
+    ) -> None:
+        usage = {"prompt_tokens": 8, "total_tokens": 8}
+        response = create_mock_response(
+            json_data={
+                "data": [
+                    {"object": "embedding", "embedding": "AACAPwAAIMA="},
+                    {"object": "embedding", "embedding": [0.5, 2.0]},
+                    {"object": "embedding", "embedding": None},
+                ],
+                "usage": usage,
+            }
+        )
+
+        parsed = endpoint.parse_response(response)
+
+        assert parsed is not None
+        assert isinstance(parsed.data, EmbeddingResponseData)
+        assert parsed.data.embeddings == [[1.0, -2.5], [0.5, 2.0]]
+        assert parsed.usage == usage
+
+    @pytest.mark.parametrize("encoded", ["AACAPw!AAIMA=", "AQID"])
+    def test_parse_response_rejects_invalid_base64_embedding(
+        self, endpoint: ChatEmbeddingsEndpoint, encoded: str
+    ) -> None:
+        response = create_mock_response(
+            json_data={"data": [{"object": "embedding", "embedding": encoded}]}
+        )
+
+        with pytest.raises(ValueError, match="Invalid base64 float32 embedding"):
+            endpoint.parse_response(response)
+
     def test_parse_response_empty_data_returns_none(self, endpoint):
         """Test parsing response with empty data array returns None."""
         mock_response = create_mock_response(json_data={"data": []})

@@ -4,6 +4,7 @@
 import contextlib
 import time
 import warnings
+from base64 import b64encode
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import orjson
@@ -11,6 +12,7 @@ import pytest
 from pytest import param
 
 from aiperf.common.enums import CreditPhase, ModelSelectionStrategy
+from aiperf.common.messages import InferenceResultsMessage
 from aiperf.common.models.dataset_models import Text, Turn
 from aiperf.common.models.model_endpoint_info import (
     EndpointInfo,
@@ -18,11 +20,18 @@ from aiperf.common.models.model_endpoint_info import (
     ModelInfo,
     ModelListInfo,
 )
-from aiperf.common.models.record_models import RequestInfo, RequestRecord
+from aiperf.common.models.record_models import RequestInfo, RequestRecord, TextResponse
 from aiperf.common.monotonic_clock import process_clock
 from aiperf.common.redact import REDACTED_VALUE
+from aiperf.endpoints.chat_embeddings import ChatEmbeddingsEndpoint
+from aiperf.endpoints.nim_embeddings import NIMEmbeddingsEndpoint
+from aiperf.endpoints.openai_embeddings import EmbeddingsEndpoint
 from aiperf.plugin.enums import EndpointType, TransportType
 from aiperf.workers.inference_client import InferenceClient, detect_transport_from_url
+from aiperf.zmq.inference_results_wire import (
+    decode_inference_results,
+    encode_inference_results,
+)
 
 
 @pytest.fixture
@@ -157,6 +166,103 @@ class TestInferenceClient:
             return InferenceClient(
                 model_endpoint=model_endpoint, service_id="test-service-id"
             )
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        ("endpoint_type", "endpoint_class", "requested", "wire_vector", "expected"),
+        [
+            param(
+                EndpointType.EMBEDDINGS,
+                EmbeddingsEndpoint,
+                {"embed_dtype": "float16"},
+                bytes.fromhex("003c00c1"),
+                [1.0, -2.5],
+                id="embeddings-float16",
+            ),
+            param(
+                EndpointType.CHAT_EMBEDDINGS,
+                ChatEmbeddingsEndpoint,
+                {"embed_dtype": "float16", "endianness": "big"},
+                bytes.fromhex("3c00c100"),
+                [1.0, -2.5],
+                id="chat-big-endian",
+            ),
+            param(
+                EndpointType.NIM_EMBEDDINGS,
+                NIMEmbeddingsEndpoint,
+                {"embedding_type": "ubinary"},
+                bytes([1, 255]),
+                [1, 255],
+                id="nim-packed-unsigned",
+            ),
+        ],
+    )
+    @pytest.mark.parametrize("preformatted", [False, True])
+    async def test_embedding_decode_uses_format_sent_to_transport(
+        self,
+        model_endpoint,
+        sample_request_info,
+        endpoint_type,
+        endpoint_class,
+        requested,
+        wire_vector,
+        expected,
+        preformatted,
+    ) -> None:
+        model_endpoint.endpoint.type = endpoint_type
+        model_endpoint.transport = TransportType.HTTP
+        request_info = sample_request_info.model_copy(
+            update={
+                "model_endpoint": model_endpoint,
+                "turns": [Turn(texts=[Text(contents=["test"])], extra_body=requested)],
+            }
+        )
+        if preformatted:
+            request_info.payload_bytes = orjson.dumps({"input": ["test"], **requested})
+        response = TextResponse(
+            perf_ns=2,
+            content_type="application/json",
+            text=orjson.dumps(
+                {
+                    "data": [
+                        {
+                            "object": "embedding",
+                            "embedding": b64encode(wire_vector).decode(),
+                        }
+                    ],
+                }
+            ).decode(),
+        )
+        transport = MagicMock()
+        transport.send_request = AsyncMock(
+            return_value=RequestRecord(responses=[response])
+        )
+        with patch(
+            "aiperf.workers.inference_client.plugins.get_class",
+            side_effect=[endpoint_class, lambda **kwargs: transport],
+        ):
+            client = InferenceClient(
+                model_endpoint=model_endpoint,
+                service_id="test-service-id",
+                strip_record_payload_bytes=True,
+            )
+
+        record = await client.send_request(request_info)
+        sent = orjson.loads(transport.send_request.call_args.kwargs["payload"])
+        assert all(sent[key] == value for key, value in requested.items())
+        assert record.request_info.payload_bytes is None
+        parsed, _ = client.endpoint.process_responses(
+            record, capture_assistant_turn=False
+        )
+        assert parsed[0].data.embeddings == [expected]
+        downstream = decode_inference_results(
+            encode_inference_results(
+                InferenceResultsMessage(service_id="test-service-id", record=record)
+            )
+        ).record
+        assert client.endpoint.extract_response_data(downstream)[0].data.embeddings == [
+            expected
+        ]
 
     @pytest.mark.asyncio
     async def test_send_request_forwards_transport_boundaries(

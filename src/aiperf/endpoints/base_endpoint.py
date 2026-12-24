@@ -4,7 +4,9 @@
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
+from base64 import b64decode
 from collections.abc import Callable
+from functools import partial
 from typing import Any, ClassVar
 
 from aiperf.common.constants import SYSTEM_PROMPT_JOIN_SEP
@@ -29,6 +31,43 @@ from aiperf.common.models import (
     Turn,
 )
 from aiperf.common.types import RequestOutputT
+from aiperf.endpoints.payload_extraction import embedding_response_format
+
+# bfloat16 arrives as raw 16-bit words. NIM represents packed binary and
+# ubinary output as signed and unsigned bytes, respectively.
+_BASE64_EMBEDDING_KINDS = {
+    "float": "f4",
+    "float32": "f4",
+    "float16": "f2",
+    "bfloat16": "bf16",
+    "int8": "i1",
+    "uint8": "u1",
+    "binary": "i1",
+    "ubinary": "u1",
+}
+_BASE64_BYTE_ORDERS = {"native": "<", "little": "<", "big": ">"}
+
+
+def _decode_base64_embedding(
+    encoded: str, dtype: str, endianness: str
+) -> list[float] | list[int]:
+    kind = _BASE64_EMBEDDING_KINDS.get(dtype)
+    byte_order = _BASE64_BYTE_ORDERS.get(endianness)
+    if kind is None or byte_order is None:
+        raise ValueError(
+            f"Unsupported base64 embedding format: type {dtype!r}, "
+            f"endianness {endianness!r}"
+        )
+    import numpy as np
+
+    try:
+        raw = b64decode(encoded, validate=True)
+        if kind == "bf16":
+            words = np.frombuffer(raw, dtype=f"{byte_order}u2").astype(np.uint32)
+            return (words << 16).view(np.float32).tolist()
+        return np.frombuffer(raw, dtype=f"{byte_order}{kind}").tolist()
+    except ValueError as exc:
+        raise ValueError(f"Invalid base64 {dtype} embedding") from exc
 
 
 class BaseEndpoint(AIPerfLoggerMixin, ABC):
@@ -101,13 +140,25 @@ class BaseEndpoint(AIPerfLoggerMixin, ABC):
         if record._parsed_responses_cache is not None:
             return record._parsed_responses_cache
 
+        parse = self.parse_response
+        if record.embedding_response_format is not None:
+            parse = partial(
+                self._parse_embedding_response,
+                embedding_format=record.embedding_response_format,
+            )
         parsed_responses = [
-            parsed
-            for response in record.responses
-            if (parsed := self.parse_response(response))
+            parsed for response in record.responses if (parsed := parse(response))
         ]
         record._parsed_responses_cache = parsed_responses
         return parsed_responses
+
+    def _parse_embedding_response(
+        self,
+        response: InferenceServerResponse,
+        *,
+        embedding_format: tuple[str, str] | None = None,
+    ) -> ParsedResponse | None:
+        return self.parse_response(response)
 
     def extract_response_id(self, record: RequestRecord) -> str | None:
         """Extract server-generated response ID for stateful session chaining.
@@ -614,7 +665,35 @@ class BaseEndpoint(AIPerfLoggerMixin, ABC):
 
         return None
 
-    def try_extract_embeddings(self, json_obj: dict) -> EmbeddingResponseData | None:
+    def _base64_embedding_format(self) -> tuple[str, str]:
+        """Return the requested base64 embedding element type and endianness.
+
+        vLLM selects the element type with ``embed_dtype`` and the byte order with
+        ``endianness``; NIM selects it with ``embedding_type``. Both arrive through
+        the endpoint's extra inputs. vLLM's ``native`` is the server's byte order,
+        read as little-endian, which x86 and Arm servers use.
+        """
+        return embedding_response_format(dict(self.model_endpoint.endpoint.extra or ()))
+
+    def _extract_openai_embeddings(
+        self, data: list[Any], embedding_format: tuple[str, str] | None = None
+    ) -> EmbeddingResponseData | None:
+        embeddings = []
+        for item in data:
+            if (
+                not isinstance(item, dict)
+                or (embedding := item.get("embedding")) is None
+            ):
+                continue
+            if isinstance(embedding, str):
+                embedding_format = embedding_format or self._base64_embedding_format()
+                embedding = _decode_base64_embedding(embedding, *embedding_format)
+            embeddings.append(embedding)
+        return EmbeddingResponseData(embeddings=embeddings) if embeddings else None
+
+    def try_extract_embeddings(
+        self, json_obj: dict, embedding_format: tuple[str, str] | None = None
+    ) -> EmbeddingResponseData | None:
         """Optional utility: Try to extract embeddings from common response formats.
 
         Supports:
@@ -633,10 +712,10 @@ class BaseEndpoint(AIPerfLoggerMixin, ABC):
             and data
             and isinstance(data[0], dict)
             and data[0].get("object") == "embedding"
+            and (parsed := self._extract_openai_embeddings(data, embedding_format))
+            is not None
         ):
-            embeddings = [item["embedding"] for item in data if "embedding" in item]
-            if embeddings:
-                return EmbeddingResponseData(embeddings=embeddings)
+            return parsed
 
         for field in ("embeddings", "embedding"):
             value = json_obj.get(field)

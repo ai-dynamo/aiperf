@@ -6,7 +6,6 @@ from __future__ import annotations
 from typing import Any
 
 from aiperf.common.models import (
-    EmbeddingResponseData,
     InferenceServerResponse,
     ModelEndpointInfo,
     ParsedResponse,
@@ -102,6 +101,14 @@ class EmbeddingsEndpoint(BaseEndpoint):
         Returns:
             Parsed response with extracted embeddings
         """
+        return self._parse_embedding_response(response)
+
+    def _parse_embedding_response(
+        self,
+        response: InferenceServerResponse,
+        *,
+        embedding_format: tuple[str, str] | None = None,
+    ) -> ParsedResponse | None:
         json_obj = response.get_json()
         if not json_obj:
             self.debug(
@@ -118,16 +125,12 @@ class EmbeddingsEndpoint(BaseEndpoint):
             isinstance(item, dict) and item.get("object") == "embedding"
             for item in data
         ):
-            embeddings = [
-                item.get("embedding")
-                for item in data
-                if item.get("embedding") is not None
-            ]
-            if not embeddings:
+            parsed = self._extract_openai_embeddings(data, embedding_format)
+            if parsed is None:
                 return None
             return ParsedResponse(
                 perf_ns=response.perf_ns,
-                data=EmbeddingResponseData(embeddings=embeddings),
+                data=parsed,
             )
 
         else:
