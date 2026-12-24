@@ -11,13 +11,14 @@ import time
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from rich.console import Console, ConsoleRenderable, Group
+from rich.console import ConsoleRenderable, Group
 from rich.highlighter import ReprHighlighter
 from rich.logging import RichHandler
 from rich.text import Text
 from rich.traceback import Traceback
 
 from aiperf.common.aiperf_logger import _DEBUG, _TRACE, AIPerfLogger
+from aiperf.common.console import NonExitingConsole
 from aiperf.common.environment import Environment
 from aiperf.common.utils import is_tty
 from aiperf.config.artifacts import OutputDefaults
@@ -146,7 +147,7 @@ def _remove_preflight_handlers() -> None:
 def _create_basic_handler(level: str | int) -> logging.StreamHandler:
     """Create a basic non-rich StreamHandler for non-TTY environments.
 
-    Uses sys.stdout to match CustomRichHandler's Console() which also defaults to stdout.
+    Uses sys.stdout to match CustomRichHandler's NonExitingConsole() which also defaults to stdout.
     """
     handler = logging.StreamHandler(sys.stdout)
     handler.setLevel(level)
@@ -265,7 +266,7 @@ def setup_child_process_logging(
         rich_handler = CustomRichHandler(
             rich_tracebacks=True,
             show_path=False,
-            console=Console(),
+            console=NonExitingConsole(),
             show_time=False,
             show_level=False,
             tracebacks_show_locals=False,
@@ -295,7 +296,7 @@ def setup_rich_logging(run: "BenchmarkRun") -> None:
         console_handler = CustomRichHandler(
             rich_tracebacks=True,
             show_path=False,
-            console=Console(),
+            console=NonExitingConsole(),
             show_time=False,
             show_level=False,
             tracebacks_show_locals=False,
@@ -426,20 +427,30 @@ class CustomRichHandler(RichHandler):
         return formatted_log
 
     def emit(self, record: logging.LogRecord) -> None:
-        """Emit with soft_wrap=False to prevent Rich from adding word-based wrapping."""
-        message = self.format(record)
-        traceback = None
-        if (
-            self.rich_tracebacks
-            and record.exc_info
-            and record.exc_info != (None, None, None)
-        ):
-            traceback = Traceback.from_exception(*record.exc_info)
-        message_renderable = self.render_message(record, message)
-        log_renderable = self.render(
-            record=record, traceback=traceback, message_renderable=message_renderable
-        )
-        self.console.print(log_renderable, soft_wrap=False)
+        """Emit with soft_wrap=False to prevent Rich from adding word-based wrapping.
+
+        Per the ``logging.Handler`` contract, a failure to write the record (a
+        closed or non-encoding stream) goes to ``handleError`` instead of
+        raising into the code that logged.
+        """
+        try:
+            message = self.format(record)
+            traceback = None
+            if (
+                self.rich_tracebacks
+                and record.exc_info
+                and record.exc_info != (None, None, None)
+            ):
+                traceback = Traceback.from_exception(*record.exc_info)
+            message_renderable = self.render_message(record, message)
+            log_renderable = self.render(
+                record=record,
+                traceback=traceback,
+                message_renderable=message_renderable,
+            )
+            self.console.print(log_renderable, soft_wrap=False)
+        except Exception:
+            self.handleError(record)
 
 
 class MultiProcessLogHandler(RichHandler):
