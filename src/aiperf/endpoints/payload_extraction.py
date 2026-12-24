@@ -20,6 +20,14 @@ from aiperf.common.enums import MediaType
 from aiperf.common.models import ExtractedPayload
 
 
+def embedding_response_format(payload: dict[str, Any]) -> tuple[str, str]:
+    dtype = str(
+        payload.get("embed_dtype") or payload.get("embedding_type") or "float32"
+    )
+    endianness = str(payload.get("endianness") or "native")
+    return dtype, endianness
+
+
 def count_choices(payload: dict[str, Any]) -> int:
     """Sequences a request generates: ``n`` times the batched completions prompts."""
     n = payload.get("n")

@@ -6,6 +6,7 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from base64 import b64decode
 from collections.abc import Callable
+from functools import partial
 from typing import Any, ClassVar
 
 from aiperf.common.constants import SYSTEM_PROMPT_JOIN_SEP
@@ -30,9 +31,10 @@ from aiperf.common.models import (
     Turn,
 )
 from aiperf.common.types import RequestOutputT
+from aiperf.endpoints.payload_extraction import embedding_response_format
 
-# numpy kinds for base64 embedding element types. bfloat16 arrives as the raw
-# 16-bit words; fp8 and NIM's packed-bit binary types have no numpy kind.
+# bfloat16 arrives as raw 16-bit words. NIM represents packed binary and
+# ubinary output as signed and unsigned bytes, respectively.
 _BASE64_EMBEDDING_KINDS = {
     "float": "f4",
     "float32": "f4",
@@ -40,6 +42,8 @@ _BASE64_EMBEDDING_KINDS = {
     "bfloat16": "bf16",
     "int8": "i1",
     "uint8": "u1",
+    "binary": "i1",
+    "ubinary": "u1",
 }
 _BASE64_BYTE_ORDERS = {"native": "<", "little": "<", "big": ">"}
 
@@ -136,13 +140,25 @@ class BaseEndpoint(AIPerfLoggerMixin, ABC):
         if record._parsed_responses_cache is not None:
             return record._parsed_responses_cache
 
+        parse = self.parse_response
+        if record.embedding_response_format is not None:
+            parse = partial(
+                self._parse_embedding_response,
+                embedding_format=record.embedding_response_format,
+            )
         parsed_responses = [
-            parsed
-            for response in record.responses
-            if (parsed := self.parse_response(response))
+            parsed for response in record.responses if (parsed := parse(response))
         ]
         record._parsed_responses_cache = parsed_responses
         return parsed_responses
+
+    def _parse_embedding_response(
+        self,
+        response: InferenceServerResponse,
+        *,
+        embedding_format: tuple[str, str] | None = None,
+    ) -> ParsedResponse | None:
+        return self.parse_response(response)
 
     def extract_response_id(self, record: RequestRecord) -> str | None:
         """Extract server-generated response ID for stateful session chaining.
@@ -657,18 +673,12 @@ class BaseEndpoint(AIPerfLoggerMixin, ABC):
         the endpoint's extra inputs. vLLM's ``native`` is the server's byte order,
         read as little-endian, which x86 and Arm servers use.
         """
-        extra = dict(self.model_endpoint.endpoint.extra or ())
-        dtype = str(
-            extra.get("embed_dtype") or extra.get("embedding_type") or "float32"
-        )
-        endianness = str(extra.get("endianness") or "native")
-        return dtype, endianness
+        return embedding_response_format(dict(self.model_endpoint.endpoint.extra or ()))
 
     def _extract_openai_embeddings(
-        self, data: list[Any]
+        self, data: list[Any], embedding_format: tuple[str, str] | None = None
     ) -> EmbeddingResponseData | None:
         embeddings = []
-        embedding_format = None
         for item in data:
             if (
                 not isinstance(item, dict)
@@ -681,7 +691,9 @@ class BaseEndpoint(AIPerfLoggerMixin, ABC):
             embeddings.append(embedding)
         return EmbeddingResponseData(embeddings=embeddings) if embeddings else None
 
-    def try_extract_embeddings(self, json_obj: dict) -> EmbeddingResponseData | None:
+    def try_extract_embeddings(
+        self, json_obj: dict, embedding_format: tuple[str, str] | None = None
+    ) -> EmbeddingResponseData | None:
         """Optional utility: Try to extract embeddings from common response formats.
 
         Supports:
@@ -700,7 +712,8 @@ class BaseEndpoint(AIPerfLoggerMixin, ABC):
             and data
             and isinstance(data[0], dict)
             and data[0].get("object") == "embedding"
-            and (parsed := self._extract_openai_embeddings(data)) is not None
+            and (parsed := self._extract_openai_embeddings(data, embedding_format))
+            is not None
         ):
             return parsed
 

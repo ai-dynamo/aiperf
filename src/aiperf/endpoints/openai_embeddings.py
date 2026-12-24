@@ -101,6 +101,14 @@ class EmbeddingsEndpoint(BaseEndpoint):
         Returns:
             Parsed response with extracted embeddings
         """
+        return self._parse_embedding_response(response)
+
+    def _parse_embedding_response(
+        self,
+        response: InferenceServerResponse,
+        *,
+        embedding_format: tuple[str, str] | None = None,
+    ) -> ParsedResponse | None:
         json_obj = response.get_json()
         if not json_obj:
             self.debug(
@@ -117,7 +125,7 @@ class EmbeddingsEndpoint(BaseEndpoint):
             isinstance(item, dict) and item.get("object") == "embedding"
             for item in data
         ):
-            parsed = self._extract_openai_embeddings(data)
+            parsed = self._extract_openai_embeddings(data, embedding_format)
             if parsed is None:
                 return None
             return ParsedResponse(

@@ -1234,6 +1234,11 @@ def _wall_ns_at_start_perf(data: dict[str, Any]) -> int:
 class RequestRecord(AIPerfBaseModel):
     """Record of a request with its associated responses."""
 
+    embedding_response_format: tuple[str, str] | None = Field(
+        default=None,
+        description="The requested element type and byte order for base64 embedding responses.",
+    )
+
     _redirect_locations: tuple[str, ...] = PrivateAttr(default=())
     """Download redirect metadata, local to the transport and never serialized."""
 

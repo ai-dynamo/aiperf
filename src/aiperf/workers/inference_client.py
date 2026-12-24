@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import time
+from contextlib import suppress
 from typing import TYPE_CHECKING, Any
 from urllib.parse import urlparse
 
@@ -20,9 +21,12 @@ from aiperf.common.models import (
     RequestRecord,
 )
 from aiperf.common.redact import redact_headers
-from aiperf.endpoints.payload_extraction import count_choices
+from aiperf.endpoints.payload_extraction import (
+    count_choices,
+    embedding_response_format,
+)
 from aiperf.plugin import plugins
-from aiperf.plugin.enums import PluginType, TransportType
+from aiperf.plugin.enums import EndpointType, PluginType, TransportType
 
 if TYPE_CHECKING:
     from aiperf.transports.base_transports import (
@@ -101,6 +105,11 @@ class InferenceClient(AIPerfLifecycleMixin):
         self._is_multipart = (
             model_endpoint.endpoint.request_content_type
             == RequestContentType.MULTIPART_FORM_DATA
+        )
+        self._uses_embedding_response_format = model_endpoint.endpoint.type in (
+            EndpointType.EMBEDDINGS,
+            EndpointType.CHAT_EMBEDDINGS,
+            EndpointType.NIM_EMBEDDINGS,
         )
         # Multipart bodies are form data, not JSON, so they are sent unchanged.
         self._request_id_field = Environment.ENDPOINT.REQUEST_ID_FIELD
@@ -186,9 +195,18 @@ class InferenceClient(AIPerfLifecycleMixin):
             kwargs["transport_start_callback"] = transport_start_callback
         if transport_eof_callback is not None:
             kwargs["transport_eof_callback"] = transport_eof_callback
-        return await self.transport.send_request(
+        record = await self.transport.send_request(
             request_info, payload=wire_payload, **kwargs
         )
+        if self._uses_embedding_response_format:
+            if isinstance(formatted_payload, bytes):
+                with suppress(orjson.JSONDecodeError):
+                    formatted_payload = orjson.loads(formatted_payload)
+            if isinstance(formatted_payload, dict):
+                record.embedding_response_format = embedding_response_format(
+                    formatted_payload
+                )
+        return record
 
     async def _send_request_internal(
         self,
