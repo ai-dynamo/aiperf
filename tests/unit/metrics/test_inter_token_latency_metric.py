@@ -96,6 +96,7 @@ class TestInterTokenLatencyMetric:
             output_tokens_per_response=3,
             first_content_chunk_tokens=3,  # first chunk carried 3 tokens, not 1
         )
+        record.request.end_perf_ns = 240  # HTTP completes after the last content chunk.
 
         metric_results = run_simple_metrics_pipeline(
             [record],
@@ -103,11 +104,14 @@ class TestInterTokenLatencyMetric:
             TTFTMetric.tag,
             OutputSequenceLengthMetric.tag,
             InterTokenLatencyMetric.tag,
+            FullResponseInterTokenLatencyMetric.tag,
         )
 
         # ttft=20, latency=100, OSL=6, first chunk=3
         # ITL = (100 - 20) / (6 - 3) = 26.6667, vs the inflated (100-20)/(6-1)=16
         assert metric_results[InterTokenLatencyMetric.tag] == approx([80.0 / 3.0])
+        # Full-response ITL = (240 - 120) / (6 - 3) = 40 ns.
+        assert metric_results[FullResponseInterTokenLatencyMetric.tag] == approx([40.0])
 
     def test_inter_token_latency_first_chunk_one_matches_legacy(self):
         """A one-token first chunk reproduces the legacy (OSL - 1) formula exactly."""
