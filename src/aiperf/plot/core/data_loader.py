@@ -270,7 +270,13 @@ class DataLoader(AIPerfLoggerMixin):
             "aggregation_method": "mean",
         }
 
-    def load_run(self, run_path: Path, load_per_request_data: bool = True) -> RunData:
+    def load_run(
+        self,
+        run_path: Path,
+        load_per_request_data: bool = True,
+        *,
+        compute_derived_icl_stats: bool = True,
+    ) -> RunData:
         """
         Load data from a single profiling run.
 
@@ -295,6 +301,10 @@ class DataLoader(AIPerfLoggerMixin):
                 Defaults to True. Set to False for multi-run comparisons where
                 per-request data is not needed. Ignored for the
                 aggregate-only path (no JSONL exists to read).
+            compute_derived_icl_stats: Whether to compute per-request
+                ``inter_chunk_latency_*`` summary columns in ``RunData.requests``.
+                Defaults to True. Set to False to skip those columns when no
+                requested plot references them.
 
         Returns:
             RunData object containing metadata, per-request data, and aggregated
@@ -319,7 +329,13 @@ class DataLoader(AIPerfLoggerMixin):
                 return self._load_aggregate_only(run_path, aggregate_path)
             raise DataLoadError("Required JSONL file not found", path=str(jsonl_path))
 
-        requests_df = self._load_jsonl(jsonl_path) if load_per_request_data else None
+        requests_df = (
+            self._load_jsonl(
+                jsonl_path, compute_derived_icl_stats=compute_derived_icl_stats
+            )
+            if load_per_request_data
+            else None
+        )
 
         aggregated = self._load_aggregated_json(run_path / PROFILE_EXPORT_AIPERF_JSON)
 
@@ -901,12 +917,16 @@ class DataLoader(AIPerfLoggerMixin):
             return (timestamp_ns - run_start_time_ns) / 1e9
         return timestamp_ns / 1e9
 
-    def _load_jsonl(self, jsonl_path: Path) -> pd.DataFrame:
+    def _load_jsonl(
+        self, jsonl_path: Path, *, compute_derived_icl_stats: bool = True
+    ) -> pd.DataFrame:
         """
         Load per-request data from JSONL file.
 
         Args:
             jsonl_path: Path to the profile_export.jsonl file.
+            compute_derived_icl_stats: Whether to compute per-request
+                ``inter_chunk_latency_*`` summary columns.
 
         Returns:
             DataFrame containing per-request data with flattened metrics.
@@ -919,7 +939,9 @@ class DataLoader(AIPerfLoggerMixin):
 
         def parse_line(line: str) -> dict:
             metric_record = MetricRecordInfo.model_validate_json(line)
-            return self._convert_to_flat_dict(metric_record)
+            return self._convert_to_flat_dict(
+                metric_record, compute_derived_icl_stats=compute_derived_icl_stats
+            )
 
         records = self._read_jsonl_with_error_handling(
             jsonl_path, parse_line, raise_on_empty=True, file_description="JSONL"
@@ -947,23 +969,33 @@ class DataLoader(AIPerfLoggerMixin):
         if not values:
             return {}
 
-        arr = np.array(values)
+        arr = np.asarray(values, dtype=np.float64)
+        p50, p95 = np.percentile(arr, [50, 95])
+        min_val = float(np.min(arr))
+        max_val = float(np.max(arr))
         return {
             "inter_chunk_latency_avg": float(np.mean(arr)),
-            "inter_chunk_latency_p50": float(np.percentile(arr, 50)),
-            "inter_chunk_latency_p95": float(np.percentile(arr, 95)),
+            "inter_chunk_latency_p50": float(p50),
+            "inter_chunk_latency_p95": float(p95),
             "inter_chunk_latency_std": float(np.std(arr)),
-            "inter_chunk_latency_min": float(np.min(arr)),
-            "inter_chunk_latency_max": float(np.max(arr)),
-            "inter_chunk_latency_range": float(np.max(arr) - np.min(arr)),
+            "inter_chunk_latency_min": min_val,
+            "inter_chunk_latency_max": max_val,
+            "inter_chunk_latency_range": max_val - min_val,
         }
 
-    def _convert_to_flat_dict(self, record: MetricRecordInfo) -> dict:
+    def _convert_to_flat_dict(
+        self,
+        record: MetricRecordInfo,
+        *,
+        compute_derived_icl_stats: bool = True,
+    ) -> dict:
         """
         Convert a MetricRecordInfo Pydantic model to a flat dictionary for DataFrame.
 
         Args:
             record: Pydantic model from JSONL line.
+            compute_derived_icl_stats: Whether to compute per-request
+                ``inter_chunk_latency_*`` summary columns.
 
         Returns:
             Flattened dictionary with metrics and metadata at top level.
@@ -974,8 +1006,9 @@ class DataLoader(AIPerfLoggerMixin):
 
         for key, metric_value in record.metrics.items():
             if key == "inter_chunk_latency" and isinstance(metric_value.value, list):
-                stats = self._compute_inter_chunk_latency_stats(metric_value.value)
-                flat.update(stats)
+                if compute_derived_icl_stats:
+                    stats = self._compute_inter_chunk_latency_stats(metric_value.value)
+                    flat.update(stats)
                 continue
             flat[key] = metric_value.value
 

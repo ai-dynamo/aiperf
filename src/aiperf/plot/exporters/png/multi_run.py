@@ -18,7 +18,7 @@ from aiperf.plot.constants import DEFAULT_PERCENTILE, NON_METRIC_KEYS
 from aiperf.plot.core.data_loader import RunData
 from aiperf.plot.core.data_preparation import flatten_config
 from aiperf.plot.core.plot_specs import ExperimentClassificationConfig, PlotSpec
-from aiperf.plot.exporters.png.base import BasePNGExporter
+from aiperf.plot.exporters.png.base import _PNG_EXPORT_BATCH_SIZE, BasePNGExporter
 from aiperf.plugin import plugins
 from aiperf.plugin.enums import PluginType
 
@@ -57,7 +57,8 @@ class MultiRunPNGExporter(BasePNGExporter):
 
         df = self._runs_to_dataframe(runs, available_metrics, classification_config)
 
-        generated_files = []
+        generated_files: list[Path] = []
+        pending: list[tuple[str, go.Figure, Path]] = []
 
         for spec in plot_specs:
             try:
@@ -72,15 +73,15 @@ class MultiRunPNGExporter(BasePNGExporter):
                     continue
 
                 fig = self._create_plot_from_spec(spec, df, available_metrics)
-
-                path = self.output_dir / spec.filename
-                self._export_figure(fig, path)
-                self.debug(f"Generated {spec.filename}")
-                generated_files.append(path)
+                pending.append((spec.name, fig, self.output_dir / spec.filename))
 
             except Exception as e:
                 self.error(f"Failed to generate {spec.name}: {e}")
 
+            if len(pending) >= _PNG_EXPORT_BATCH_SIZE:
+                self._flush_pending(pending, generated_files)
+
+        self._flush_pending(pending, generated_files)
         self._create_summary_file(generated_files)
 
         return generated_files

@@ -316,8 +316,10 @@ class TestPlotControllerExportSingleRun:
         mock_exporter_class: MagicMock,
         single_run_dir: Path,
         tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
     ) -> None:
         """Test successful single-run export."""
+        monkeypatch.setattr(Path, "home", lambda: tmp_path)
         # Setup mock
         mock_exporter = MagicMock()
         mock_exporter.export.return_value = [tmp_path / "plot1.png"]
@@ -344,7 +346,9 @@ class TestPlotControllerExportSingleRun:
 
         # Verify loader was called with per_request_data=True
         controller.loader.load_run.assert_called_once_with(
-            single_run_dir, load_per_request_data=True
+            single_run_dir,
+            load_per_request_data=True,
+            compute_derived_icl_stats=False,
         )
 
         # Verify export was called

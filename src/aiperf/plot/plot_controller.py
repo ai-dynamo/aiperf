@@ -9,6 +9,7 @@ from aiperf.plot.config import PlotConfig
 from aiperf.plot.constants import PlotMode, PlotTheme
 from aiperf.plot.core.data_loader import DataLoader
 from aiperf.plot.core.mode_detector import ModeDetector, VisualizationMode
+from aiperf.plot.core.plot_specs import PlotSpec
 from aiperf.plot.dashboard.server import DashboardServer
 from aiperf.plot.exporters.png.multi_run import MultiRunPNGExporter
 from aiperf.plot.exporters.png.single_run import SingleRunPNGExporter
@@ -186,6 +187,19 @@ class PlotController:
             classification_config=classification_config,
         )
 
+    @staticmethod
+    def _spec_needs_icl_stats(spec: PlotSpec) -> bool:
+        """Return True if any column reference on ``spec`` targets derived ICL stats."""
+        if any(
+            m.name == "inter_chunk_latency" or m.name.startswith("inter_chunk_latency_")
+            for m in spec.metrics
+        ):
+            return True
+        return any(
+            col is not None and col.startswith("inter_chunk_latency_")
+            for col in (spec.label_by, spec.group_by, spec.supplementary_col)
+        )
+
     def _export_single_run_plots(self, run_dir: Path) -> list[Path]:
         """Export single-run time series plots.
 
@@ -195,9 +209,14 @@ class PlotController:
         Returns:
             List of paths to generated plot files
         """
-        run_data = self.loader.load_run(run_dir, load_per_request_data=True)
-        available = self.loader.get_available_metrics(run_data)
         plot_specs = self.plot_config.get_single_run_plot_specs()
+        needs_icl_stats = any(self._spec_needs_icl_stats(spec) for spec in plot_specs)
+        run_data = self.loader.load_run(
+            run_dir,
+            load_per_request_data=True,
+            compute_derived_icl_stats=needs_icl_stats,
+        )
+        available = self.loader.get_available_metrics(run_data)
         exporter = SingleRunPNGExporter(self.output_dir, theme=self.theme)
         return exporter.export(run_data, available, plot_specs=plot_specs)
 
