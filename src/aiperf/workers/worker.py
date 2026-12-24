@@ -2100,8 +2100,12 @@ class Worker(BaseComponentService, ProcessHealthMixin):
             ),
             transport_eof_callback=self._make_transport_eof_callback(credit_context),
         )
+        try:
+            self._populate_response_metrics(credit_context, record)
+        except ValueError as exc:
+            record.error = record.error or ErrorDetails.from_exception(exc)
+            self.exception(f"Error processing response metrics: {exc!r}")
         _clear_replay_eof_on_error(record, credit_context)
-        self._populate_response_metrics(credit_context, record)
         self._detect_ended_on_truncation(credit_context, record)
         await self._send_inference_result_message(record)
         credit_context.record_emitted = True

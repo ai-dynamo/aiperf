@@ -5,6 +5,7 @@ import time
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, Mock
 
+import orjson
 import pytest
 from msgspec.structs import replace
 from pytest import param
@@ -20,6 +21,7 @@ from aiperf.common.models import (
     RequestRecord,
     SSEMessage,
     Text,
+    TextResponse,
     TextResponseData,
     Turn,
 )
@@ -30,6 +32,7 @@ from aiperf.credit.messages import CreditReturn, FirstToken, StreamingContent
 from aiperf.credit.structs import Credit, CreditContext
 from aiperf.dataset.memory_map_utils import PayloadTurnData
 from aiperf.endpoints.openai_chat import ChatEndpoint
+from aiperf.endpoints.openai_embeddings import EmbeddingsEndpoint
 from aiperf.endpoints.openai_responses import ResponsesEndpoint
 from aiperf.plugin.enums import EndpointType
 from aiperf.workers.session_manager import UserSession
@@ -1156,6 +1159,50 @@ class TestPayloadBytesFastPath:
         assert sample_credit_context.error is None
         mock_worker._send_inference_result_message.assert_awaited_once_with(
             success_record
+        )
+
+    @pytest.mark.parametrize("embedding", ["AQ==", "!!!!"])
+    async def test_fast_path_emits_original_record_on_invalid_embedding(
+        self, mock_worker, sample_credit_context, embedding
+    ) -> None:
+        mock_worker._is_payload_bytes = True
+        mock_worker._dataset_client = AsyncMock()
+        mock_worker._dataset_client.get_payload_turn.return_value = PayloadTurnData(
+            payload_bytes=b'{"input":["test"],"encoding_format":"base64"}'
+        )
+        mock_worker.inference_client.endpoint = EmbeddingsEndpoint(
+            model_endpoint=create_model_endpoint(EndpointType.EMBEDDINGS)
+        )
+        response = TextResponse(
+            perf_ns=2,
+            content_type="application/json",
+            text=orjson.dumps(
+                {"data": [{"object": "embedding", "embedding": embedding}]}
+            ).decode(),
+        )
+        record = RequestRecord(
+            status=200, start_perf_ns=1, end_perf_ns=2, responses=[response]
+        )
+        mock_worker.inference_client.send_request = AsyncMock(return_value=record)
+        mock_worker._send_inference_result_message = AsyncMock()
+        mock_worker._send_ordered_credit_return = AsyncMock()
+        sample_credit_context.transport_eof_wall_ns = 100
+
+        await mock_worker._on_credit_drop_message_task(sample_credit_context)
+
+        mock_worker._send_inference_result_message.assert_awaited_once()
+        emitted = mock_worker._send_inference_result_message.call_args.args[0]
+        assert emitted is record
+        assert emitted.status == 200
+        assert emitted.responses == [response]
+        assert emitted.error is not None
+        assert emitted.error.type == "ValueError"
+        assert "Invalid base64 float32 embedding" in emitted.error.message
+        assert sample_credit_context.error is emitted.error
+        assert sample_credit_context.record_emitted
+        assert sample_credit_context.transport_eof_wall_ns is None
+        mock_worker._send_ordered_credit_return.assert_awaited_once_with(
+            sample_credit_context
         )
 
     async def test_fast_path_turn_carries_max_tokens_and_timestamp(
