@@ -2,6 +2,9 @@
 # SPDX-License-Identifier: Apache-2.0
 """CLI entry point for the AIPerf system."""
 
+from collections.abc import Callable
+
+from attrs import define, field
 from cyclopts import App
 
 from aiperf.common.event_loop import configure_event_loop_policy_for_platform
@@ -36,7 +39,43 @@ def _get_help_text() -> str:
     return f"NVIDIA AIPerf v{aiperf_version} - AI Performance Benchmarking Tool\n\nInstalled Plugin Packages: {plugins_str}"
 
 
-app = App(name="aiperf", help=_get_help_text())
+class _AppCompatMeta(type):
+    """Treat plain cyclopts.App sub-apps as compatible with _LazyHelpApp.
+
+    Cyclopts filters subcommands via ``isinstance(subapp, type(parent_app))`` in
+    ``UnknownCommandError``, ``iterate_commands()``, and ``should_skip_command()``.
+    Sub-apps in ``aiperf.cli_commands.*`` are plain ``cyclopts.App`` instances,
+    so delegating ``__instancecheck__`` to ``App`` preserves typo suggestions,
+    command traversal, and doc generation while keeping ``app._meta`` unset.
+    """
+
+    def __instancecheck__(cls, instance: object) -> bool:
+        return isinstance(instance, App)
+
+
+@define(repr=False)
+class _LazyHelpApp(App, metaclass=_AppCompatMeta):
+    """Root App subclass that defers computing help text until first accessed."""
+
+    _help_factory: Callable[[], str] | None = field(
+        default=None, init=False, repr=False
+    )
+
+    @property
+    def help(self) -> str:
+        if self._help is None and (factory := self._help_factory) is not None:
+            self._help = factory()
+            self._help_factory = None
+        return super().help
+
+    @help.setter
+    def help(self, value: str | None) -> None:
+        self._help = value
+        self._help_factory = None
+
+
+app = _LazyHelpApp(name="aiperf")
+app._help_factory = _get_help_text
 
 # Register --install-completion flag to install completion for the current shell
 app.register_install_completion_command()
