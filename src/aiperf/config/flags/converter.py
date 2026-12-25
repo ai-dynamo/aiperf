@@ -642,6 +642,7 @@ def _assemble_envelope_dict(cli: CLIConfig) -> dict[str, Any]:
     if runtime_dict:
         nested["runtime"] = runtime_dict
 
+    _apply_scenario_fields(nested, cli)
     recipe_output = _expand_recipe_and_strip_consumed_lists(nested, cli)
 
     # auto_plot resolves alongside the recipe: explicit CLI flag wins, else the
@@ -651,7 +652,6 @@ def _assemble_envelope_dict(cli: CLIConfig) -> dict[str, Any]:
     artifacts["plot_required"] = plot_required
 
     _assemble_optional(nested, cli, recipe_output=recipe_output)
-    _apply_scenario_fields(nested, cli)
     _apply_recipe_sweep_parameters(nested, recipe_output, cli)
     _apply_recipe_scenarios(nested, recipe_output, cli)
     sweep_type = getattr(cli, "sweep_type", "grid")

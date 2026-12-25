@@ -401,6 +401,32 @@ def test_warmup_prefill_paired_with_orphan_warmup_concurrency_names_only_orphan(
     assert "--warmup-prefill-concurrency" not in msg
 
 
+def test_warmup_request_cap_excludes_mirrored_prefill_on_ignored_warmup(
+    tmp_path: pathlib.Path,
+) -> None:
+    """Excluding warmup_request_concurrency on an agentic YAML must also exclude the mirrored profiling prefill fallback from the ignored warmup phase."""
+    path = tmp_path / "agentic_warmup_prefill_mirror.yaml"
+    path.write_text(
+        _AGENTIC_WARMUP_PROFILING_YAML.replace(
+            "    type: chat\n", "    type: chat\n    streaming: true\n"
+        )
+    )
+    cfg = resolve_config(
+        _cli(
+            warmup_request_concurrency=4,
+            warmup_concurrency=4,
+            prefill_concurrency=32,
+        ),
+        path,
+    )
+    profiling = _profiling_phase(cfg)
+    assert profiling.agentic_warmup_request_concurrency == 4
+    assert profiling.prefill_concurrency == 32
+    warmup = next(p for p in cfg.benchmark.phases if p.name == "warmup")
+    assert warmup.concurrency == 4
+    assert warmup.prefill_concurrency is None
+
+
 def test_non_string_yaml_scenario_skips_scenario_is_agentic(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

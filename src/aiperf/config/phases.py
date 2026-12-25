@@ -624,6 +624,7 @@ class BasePhaseConfig(AdaptiveScalePhaseMixin, BaseConfig):
             "sessions": self.sessions,
             "agentic_cache_warmup_duration": self.agentic_cache_warmup_duration,
             "agentic_warmup_grace_period": self.agentic_warmup_grace_period,
+            "agentic_warmup_prefill_concurrency": self.agentic_warmup_prefill_concurrency,
             "system_idle_gap_cap_seconds": self.system_idle_gap_cap_seconds,
             "concurrency_ramp": self.concurrency_ramp,
             "prefill_ramp": self.prefill_ramp,

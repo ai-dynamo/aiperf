@@ -314,6 +314,19 @@ class TestWarmupPrefillConcurrencyUnderScenario:
         assert phases["warmup"].prefill_concurrency == 2
         assert phases["profiling"].prefill_concurrency is None
 
+    def test_scenario_streaming_applies_before_speculative_recipe_validation(self):
+        cli = CLIConfig(
+            model_names=["test-model"],
+            url="http://localhost:8000",
+            scenario="inferencex-agentx-mvp",
+            search_recipe="concurrency-ramp",
+            unsafe_override=True,
+            warmup_prefill_concurrency=1,
+        )
+        cfg = convert_cli_to_aiperf(cli)
+        profiling = next(p for p in cfg.benchmark.phases if p.name == "profiling")
+        assert profiling.agentic_warmup_prefill_concurrency == 1
+
 
 class TestWarmupPrefillMirrorClampsToWarmupRequestCap:
     """The profiling prefill cap is mirrored onto the synthesized warmup; it must

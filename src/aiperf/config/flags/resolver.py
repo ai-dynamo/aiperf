@@ -2317,7 +2317,10 @@ def _apply_warmup_overrides(
         if not warmup_set:
             return
         excluded_for_warmup = set(_AGENTIC_WARMUP_CAP_FIELDS)
-        if "warmup_prefill_concurrency" in cli.model_fields_set:
+        if (
+            "warmup_prefill_concurrency" in cli.model_fields_set
+            or "warmup_request_concurrency" in cli.model_fields_set
+        ):
             excluded_for_warmup.add("prefill_concurrency")
         if "warmup_request_concurrency" in cli.model_fields_set:
             excluded_for_warmup.add("request_concurrency")
