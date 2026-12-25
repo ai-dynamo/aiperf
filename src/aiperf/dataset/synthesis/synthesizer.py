@@ -243,10 +243,11 @@ class Synthesizer(AIPerfLoggerMixin):
                     max_hash_id += extra_needed
                 new_prefix_len = len(stretched_ids) * block_size
             elif prefix_mult < 1.0:
-                # Squeeze: slice to fewer blocks
+                # Squeeze: slice to fewer blocks, never past the original prefix
+                # (0 tokens when nothing is shared, or one partial block)
                 new_prefix_blocks = max(1, int(len(prefix_ids) * prefix_mult))
                 stretched_ids = prefix_ids[:new_prefix_blocks]
-                new_prefix_len = new_prefix_blocks * block_size
+                new_prefix_len = min(new_prefix_blocks * block_size, prefix_len)
             else:
                 stretched_ids = prefix_ids[:]
                 new_prefix_len = prefix_len

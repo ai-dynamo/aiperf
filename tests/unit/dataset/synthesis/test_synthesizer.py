@@ -295,6 +295,33 @@ class TestSynthesizer:
             # Input length must be consistent with block count
             assert input_length == len(hash_ids) * 512
 
+    @pytest.mark.parametrize(
+        "input_length, hash_ids",
+        [
+            ([1000], [[7, 8]]),  # no shared prefix
+            ([44, 44], [[9], [9]]),  # shared prefix is one partial block
+        ],
+    )
+    def test_prefix_len_multiplier_squeeze_never_lengthens(
+        self, input_length: list[int], hash_ids: list[list[int]]
+    ) -> None:
+        """Squeezing prefixes must not make a trace longer than it was."""
+        shared = [
+            {"input_length": 2560, "output_length": 20, "hash_ids": [1, 2, 3, 4, 5]},
+            {"input_length": 2560, "output_length": 20, "hash_ids": [1, 2, 3, 4, 6]},
+        ]
+        traces = shared + [
+            {"input_length": isl, "output_length": 20, "hash_ids": ids}
+            for isl, ids in zip(input_length, hash_ids, strict=True)
+        ]
+        params = SynthesisParams(prefix_len_multiplier=0.5, block_size=512)
+        synthetic = Synthesizer(params=params).synthesize_traces(traces)
+
+        assert [t["input_length"] for t in synthetic] == [1536, 1536, *input_length]
+        assert [len(t["hash_ids"]) for t in synthetic[2:]] == [
+            len(ids) for ids in hash_ids
+        ]
+
     # ============================================================================
     # Max ISL Filter Tests
     # ============================================================================
