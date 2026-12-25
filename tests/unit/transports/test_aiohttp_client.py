@@ -6,6 +6,7 @@ import asyncio
 import errno
 import json
 import time
+from collections.abc import AsyncIterator
 from contextlib import contextmanager
 from unittest.mock import AsyncMock, Mock, patch
 
@@ -750,7 +751,7 @@ class TestSSEBatchedTraceFlush:
 
     @staticmethod
     def _make_sse_response(chunks: list[bytes]) -> Mock:
-        async def _iter_any():
+        async def _iter_any() -> AsyncIterator[bytes]:
             for chunk in chunks:
                 yield chunk
 
