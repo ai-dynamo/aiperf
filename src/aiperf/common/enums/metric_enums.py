@@ -824,19 +824,20 @@ class MetricFlags(Flag):
 
     def has_flags(self, flags: "MetricFlags") -> bool:
         """Return True if the metric has ALL of the given flag(s) (regardless of other flags)."""
-        # Bitwise AND will return the input flags only if all of the given flags are present.
-        return (flags & self) == flags
+        if type(flags) is not MetricFlags and not isinstance(flags, MetricFlags):
+            raise TypeError(f"Expected MetricFlags, got {type(flags).__name__}")
+        fv = flags.value
+        return (self.value & fv) == fv
 
     def has_any_flags(self, flags: "MetricFlags") -> bool:
         """Return True if the metric has ANY of the given flag(s) (regardless of other flags)."""
-        return (flags & self) != MetricFlags.NONE
+        if type(flags) is not MetricFlags and not isinstance(flags, MetricFlags):
+            raise TypeError(f"Expected MetricFlags, got {type(flags).__name__}")
+        return (self.value & flags.value) != 0
 
     def missing_flags(self, flags: "MetricFlags") -> bool:
         """Return True if the metric does not have ANY of the given flag(s) (regardless of other flags). It will
         return False if the metric has ANY of the given flags. If the input flags are NONE, it will return True."""
-        if flags == MetricFlags.NONE:
-            return True  # If there are no flags to check, return True
-
-        # Bitwise AND will return 0 (MetricFlags.NONE) if there are no common flags.
-        # If there are some missing, but some found, the result will not be 0.
-        return (self & flags) == MetricFlags.NONE
+        if type(flags) is not MetricFlags and not isinstance(flags, MetricFlags):
+            raise TypeError(f"Expected MetricFlags, got {type(flags).__name__}")
+        return (self.value & flags.value) == 0

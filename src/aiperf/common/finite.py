@@ -20,7 +20,7 @@ downstream artifacts and analyses in three distinct ways:
    subsequent decision logic (Pareto fronts, BO acquisition maxima,
    plateau detectors) without raising.
 
-This module centralizes the discipline as four primitives:
+This module centralizes the discipline as five primitives:
 
 - :data:`FiniteFloat` -- a Pydantic float type that *rejects* NaN/inf at
   validation time. Use it for any new metric field without finite=missing
@@ -31,6 +31,11 @@ This module centralizes the discipline as four primitives:
 - :func:`scrub_non_finite` -- recursively rewrites non-finite numeric
   values to ``None`` in dict/list/tuple structures. Apply before every
   ``orjson.dumps`` call that may carry metric data.
+- :func:`orjson_scrub_default` -- ``default`` hook for ``orjson.dumps`` on
+  JSON-native containers (such as Pydantic ``model_dump(mode="json")`` output)
+  that relies on ``orjson``'s native Rust ``NaN``/``+/-inf`` -> ``null``
+  serialization while normalizing numpy scalars, duck-typed numeric scalars,
+  and ``tuple`` subclasses without a recursive Python container walk.
 - :func:`nan_safe_mean` / :func:`nan_safe_std` -- aggregations that
   ignore non-finite inputs and return ``None`` when no finite values
   remain (rather than silently returning NaN).
@@ -48,6 +53,7 @@ __all__ = [
     "is_finite_value",
     "nan_safe_mean",
     "nan_safe_std",
+    "orjson_scrub_default",
     "scrub_non_finite",
 ]
 
@@ -156,6 +162,29 @@ def _scrub_scalar(obj: Any) -> Any:
     except (TypeError, ValueError):
         return obj
     return f if math.isfinite(f) else None
+
+
+def orjson_scrub_default(obj: Any) -> Any:
+    """``default`` hook for ``orjson.dumps`` on JSON-native containers.
+
+    Intended for hot-path serialization of Pydantic ``model_dump(mode="json")``
+    payloads and plain ``dict``/``list``/``tuple`` structures: ``orjson``
+    natively encodes Python ``float('nan')`` and ``+/-inf`` to JSON ``null``
+    in Rust without a recursive Python walk, while this hook normalizes
+    ``tuple`` subclasses (``NamedTuple``/``namedtuple``), numpy scalars, and
+    duck-typed numeric scalars identically to :func:`scrub_non_finite`, and
+    raises ``TypeError`` for genuinely unserializable objects.
+
+    Note: ``orjson`` handles ``@dataclass`` and ``Enum`` objects natively
+    before invoking ``default``; use :func:`scrub_non_finite` if a payload may
+    contain custom dataclasses or enums implementing ``__float__``.
+    """
+    if isinstance(obj, tuple) and type(obj) is not tuple:
+        return tuple(obj)
+    res = _scrub_scalar(obj)
+    if res is obj:
+        raise TypeError(f"Type is not JSON serializable: {type(obj).__name__}")
+    return res
 
 
 def scrub_non_finite(obj: Any) -> Any:
