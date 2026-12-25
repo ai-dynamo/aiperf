@@ -94,7 +94,8 @@ _CYCLE_SNIPPETS: dict[str, str] = {
         param("char-dict", id="dict-char-overflow-cycle"),
     ],
 )  # fmt: skip
-def test_stream_rejects_cycle(kind: str) -> None:
+@pytest.mark.asyncio
+async def test_stream_rejects_cycle(kind: str) -> None:
     """Container cycles fail cleanly in a terminable subprocess without hanging."""
     code = (
         "import asyncio, orjson\n"
@@ -109,7 +110,10 @@ def test_stream_rejects_cycle(kind: str) -> None:
         "    raise AssertionError('Expected JSONEncodeError')\n"
         "asyncio.run(run())\n"
     )
-    proc = subprocess.run(
+    # The Windows selector loop cannot spawn subprocesses. Let run kill and
+    # reap the child on timeout without blocking the event loop.
+    proc = await asyncio.to_thread(
+        subprocess.run,
         [sys.executable, "-c", code],
         capture_output=True,
         text=True,
