@@ -475,6 +475,9 @@ class AgenticReplayStrategy(AIPerfLoggerMixin):
             self.credit_issuer.set_send_pacer(
                 self._pace_burst_send, on_unsent=self._on_pressure_turn_unsent
             )
+            self.credit_issuer.set_handoff_deferred_callback(
+                self._record_quota_handoff_turn
+            )
         if self.config.phase == CreditPhase.PROFILING:
             self._setup_profiling_phase()
 
@@ -530,6 +533,11 @@ class AgenticReplayStrategy(AIPerfLoggerMixin):
             )
         return lane
 
+    def _record_quota_handoff_turn(self, turn: TurnToSend) -> None:
+        """Retain a warmup turn deferred across the profiling handoff."""
+        state_key = (turn.conversation_id, turn.x_correlation_id, turn.turn_index)
+        self._quota_handoff_turns[state_key] = turn
+
     def _admit_cache_warmup_turn(self, turn: TurnToSend) -> TurnAdmission:
         """Admit mandatory primers, then enforce the additional per-lane quota.
 
@@ -553,12 +561,7 @@ class AgenticReplayStrategy(AIPerfLoggerMixin):
             self._cache_warmup_requests_by_lane[lane]
             >= self._cache_warmup_requests_per_lane
         ):
-            state_key = (
-                turn.conversation_id,
-                turn.x_correlation_id,
-                turn.turn_index,
-            )
-            self._quota_handoff_turns[state_key] = turn
+            self._record_quota_handoff_turn(turn)
             return TurnAdmission.DEFER
         self._cache_warmup_requests_by_lane[lane] += 1
         # The early return above guarantees a lane is incremented only while it
@@ -1074,8 +1077,7 @@ class AgenticReplayStrategy(AIPerfLoggerMixin):
         """Free the lane slot of an admitted turn the issuer never sent, and
         hand the turn to profiling like a quota-deferred one."""
         self._release_burst_slot(turn)
-        state_key = (turn.conversation_id, turn.x_correlation_id, turn.turn_index)
-        self._quota_handoff_turns[state_key] = turn
+        self._record_quota_handoff_turn(turn)
 
     def _release_burst_slot(self, turn: Credit | TurnToSend) -> None:
         """Free the lane slot of a pressure turn that returned (every return
