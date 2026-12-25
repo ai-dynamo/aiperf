@@ -1700,7 +1700,7 @@ def _profiling_phase_is_agentic_replay(
     if not profiling:
         return False
     raw_mode = _get_config_value(profiling[0], "timing_mode")
-    return str(raw_mode) == str(TimingMode.AGENTIC_REPLAY)
+    return raw_mode == TimingMode.AGENTIC_REPLAY
 
 
 def _is_agentic_replay_for_warmup_caps(

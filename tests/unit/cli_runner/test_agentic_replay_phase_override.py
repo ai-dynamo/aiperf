@@ -427,6 +427,24 @@ def test_warmup_request_cap_excludes_mirrored_prefill_on_ignored_warmup(
     assert warmup.prefill_concurrency is None
 
 
+@pytest.mark.parametrize("timing_mode_spelling", ["AGENTIC_REPLAY", "agentic-replay"])
+def test_warmup_prefill_routes_for_case_and_hyphen_timing_mode_spellings(
+    tmp_path: pathlib.Path, timing_mode_spelling: str
+) -> None:
+    """YAML timingMode accepts ExtensibleStrEnum spellings (case/hyphen variants); warmup cap routing must match them too."""
+    path = tmp_path / f"agentic_{timing_mode_spelling.lower()}.yaml"
+    path.write_text(
+        _streaming_agentic_yaml(tmp_path)
+        .read_text()
+        .replace(
+            "    timingMode: agentic_replay\n",
+            f"    timingMode: {timing_mode_spelling}\n",
+        )
+    )
+    cfg = resolve_config(_cli(warmup_prefill_concurrency=4), path)
+    assert _profiling_phase(cfg).agentic_warmup_prefill_concurrency == 4
+
+
 def test_non_string_yaml_scenario_skips_scenario_is_agentic(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
