@@ -564,39 +564,42 @@ class BasePhaseConfig(AdaptiveScalePhaseMixin, BaseConfig):
             raise ValueError(
                 f"Phase '{self.name}': prefill_concurrency must be <= request_concurrency"
             )
-        if self.agentic_warmup_prefill_concurrency is not None:
-            if (
-                self.concurrency is not None
-                and self.agentic_warmup_prefill_concurrency > self.concurrency
-            ):
-                raise ValueError(
-                    f"Phase '{self.name}': agentic_warmup_prefill_concurrency "
-                    "must be <= concurrency"
-                )
-            effective_warmup_request_cap = (
-                self.agentic_warmup_request_concurrency
-                if self.agentic_warmup_request_concurrency is not None
-                else self.request_concurrency
-            )
-            if (
-                effective_warmup_request_cap is not None
-                and self.agentic_warmup_prefill_concurrency
-                > effective_warmup_request_cap
-            ):
-                cap_field = (
-                    "agentic_warmup_request_concurrency"
-                    if self.agentic_warmup_request_concurrency is not None
-                    else "request_concurrency"
-                )
-                raise ValueError(
-                    f"Phase '{self.name}': agentic_warmup_prefill_concurrency "
-                    f"must be <= {cap_field}"
-                )
+        self._validate_agentic_warmup_prefill_concurrency()
         if self.grace_period is not None and self.duration is None:
             raise ValueError(
                 f"Phase '{self.name}': grace_period requires duration to be set"
             )
         return self
+
+    def _validate_agentic_warmup_prefill_concurrency(self) -> None:
+        if self.agentic_warmup_prefill_concurrency is None:
+            return
+        if (
+            self.concurrency is not None
+            and self.agentic_warmup_prefill_concurrency > self.concurrency
+        ):
+            raise ValueError(
+                f"Phase '{self.name}': agentic_warmup_prefill_concurrency "
+                "must be <= concurrency"
+            )
+        effective_warmup_request_cap = (
+            self.agentic_warmup_request_concurrency
+            if self.agentic_warmup_request_concurrency is not None
+            else self.request_concurrency
+        )
+        if (
+            effective_warmup_request_cap is not None
+            and self.agentic_warmup_prefill_concurrency > effective_warmup_request_cap
+        ):
+            cap_field = (
+                "agentic_warmup_request_concurrency"
+                if self.agentic_warmup_request_concurrency is not None
+                else "request_concurrency"
+            )
+            raise ValueError(
+                f"Phase '{self.name}': agentic_warmup_prefill_concurrency "
+                f"must be <= {cap_field}"
+            )
 
     @model_validator(mode="after")
     def _validate_finite_replay(self) -> Self:
