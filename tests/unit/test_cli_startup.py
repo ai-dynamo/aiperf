@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Tests for lazy CLI startup imports and deferred root help discovery."""
 
+import asyncio
 import copy
 import io
 import subprocess
@@ -22,7 +23,21 @@ except ImportError:
 from aiperf.cli import _LazyHelpApp, app
 
 
-def test_import_cli_defers_plugin_discovery() -> None:
+async def _assert_fresh_interpreter(code: str) -> None:
+    # The Windows selector loop used by AIPerf cannot spawn subprocesses.
+    proc = await asyncio.to_thread(
+        subprocess.run,
+        [sys.executable, "-c", code],
+        capture_output=True,
+        text=True,
+        timeout=30.0,
+        check=False,
+    )
+    assert proc.returncode == 0, proc.stderr
+
+
+@pytest.mark.asyncio
+async def test_import_cli_defers_plugin_discovery() -> None:
     """Importing aiperf.cli must not eagerly import aiperf.plugin.plugins."""
     code = (
         "import sys, aiperf.cli\n"
@@ -32,16 +47,11 @@ def test_import_cli_defers_plugin_discovery() -> None:
         "assert 'aiperf.plugin.plugins' in sys.modules\n"
         "assert aiperf.cli.app.help is help_text\n"
     )
-    proc = subprocess.run(
-        [sys.executable, "-c", code],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    assert proc.returncode == 0, proc.stderr
+    await _assert_fresh_interpreter(code)
 
 
-def test_cli_version_skips_plugin_discovery() -> None:
+@pytest.mark.asyncio
+async def test_cli_version_skips_plugin_discovery() -> None:
     """Invoking --version prints the package version without plugin discovery."""
     code = (
         "import io, sys\n"
@@ -52,16 +62,13 @@ def test_cli_version_skips_plugin_discovery() -> None:
         "assert buf.getvalue().strip() == aiperf.__version__, repr(buf.getvalue())\n"
         "assert 'aiperf.plugin.plugins' not in sys.modules\n"
     )
-    proc = subprocess.run(
-        [sys.executable, "-c", code],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    assert proc.returncode == 0, proc.stderr
+    await _assert_fresh_interpreter(code)
 
 
-def test_cli_root_help_renders_plugins_and_subcommand_help_skips_plugins() -> None:
+@pytest.mark.asyncio
+async def test_cli_root_help_renders_plugins_and_subcommand_help_skips_plugins() -> (
+    None
+):
     """Root --help includes plugins while lightweight subcommand --help skips them."""
     sub_code = (
         "import io, sys\n"
@@ -77,13 +84,7 @@ def test_cli_root_help_renders_plugins_and_subcommand_help_skips_plugins() -> No
         "if Version(cyclopts.__version__) >= Version('4.10'):\n"
         "    assert 'aiperf.plugin.plugins' not in sys.modules\n"
     )
-    sub_proc = subprocess.run(
-        [sys.executable, "-c", sub_code],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    assert sub_proc.returncode == 0, sub_proc.stderr
+    await _assert_fresh_interpreter(sub_code)
 
     root_code = (
         "import io\n"
@@ -93,16 +94,11 @@ def test_cli_root_help_renders_plugins_and_subcommand_help_skips_plugins() -> No
         "aiperf.cli.app(['--help'], console=Console(file=buf), exit_on_error=False, result_action='return_value')\n"
         "assert 'Installed Plugin Packages:' in buf.getvalue()\n"
     )
-    root_proc = subprocess.run(
-        [sys.executable, "-c", root_code],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    assert root_proc.returncode == 0, root_proc.stderr
+    await _assert_fresh_interpreter(root_code)
 
 
-def test_root_app_help_assignment_clears_lazy_factory_without_discovery() -> None:
+@pytest.mark.asyncio
+async def test_root_app_help_assignment_clears_lazy_factory_without_discovery() -> None:
     """Assigning app.help = 'custom' then None on exported root app never loads plugins."""
     code = (
         "import sys, aiperf.cli\n"
@@ -112,13 +108,7 @@ def test_root_app_help_assignment_clears_lazy_factory_without_discovery() -> Non
         "assert aiperf.cli.app.help == ''\n"
         "assert 'aiperf.plugin.plugins' not in sys.modules\n"
     )
-    proc = subprocess.run(
-        [sys.executable, "-c", code],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    assert proc.returncode == 0, proc.stderr
+    await _assert_fresh_interpreter(code)
 
 
 def test_lazy_help_app_meta_and_config_base_remain_intact() -> None:
@@ -182,7 +172,8 @@ def test_install_completion_subcommand_keeps_its_own_help() -> None:
     assert "Installed Plugin Packages:" not in install_app.help
 
 
-def test_apply_scenario_defaults_skips_scenario_import_when_unset() -> None:
+@pytest.mark.asyncio
+async def test_apply_scenario_defaults_skips_scenario_import_when_unset() -> None:
     """_apply_scenario_defaults must not import aiperf.common.scenario without --scenario."""
     code = (
         "import sys\n"
@@ -194,10 +185,4 @@ def test_apply_scenario_defaults_skips_scenario_import_when_unset() -> None:
         "assert result is cli\n"
         "assert 'aiperf.common.scenario' not in sys.modules\n"
     )
-    proc = subprocess.run(
-        [sys.executable, "-c", code],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    assert proc.returncode == 0, proc.stderr
+    await _assert_fresh_interpreter(code)
