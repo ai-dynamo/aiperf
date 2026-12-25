@@ -1,5 +1,7 @@
 # SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
+from unittest.mock import Mock
+
 import pytest
 
 from aiperf.common.enums import CacheBustTarget
@@ -70,6 +72,21 @@ class TestConversationSource:
     def test_sequential_order(self, ds):
         src = _mk_source(ds)
         assert [src.next().conversation_id for _ in range(3)] == ["c1", "c2", "c3"]
+
+    def test_peek_preserves_session_identity_and_order(
+        self, ds: DatasetMetadata
+    ) -> None:
+        ds.conversations[0].turns[0] = TurnMetadata(no_request=True)
+        src = _mk_source(ds, cache_bust_target=CacheBustTarget.FIRST_TURN_PREFIX)
+        reference = _mk_source(ds, cache_bust_target=CacheBustTarget.FIRST_TURN_PREFIX)
+
+        assert src.next_skips_request_slot()
+        assert src.next_skips_request_slot()
+        src.start_full_pass()
+        first = src.next(x_correlation_id="user")
+        assert first == reference.next(x_correlation_id="user")
+        assert not src.next_skips_request_slot()
+        assert src.next().conversation_id == "c2"
 
     def test_get_metadata_returns_conversation(self, src):
         m = src.get_metadata("c1")
@@ -154,6 +171,16 @@ class TestMultiTurn:
         cr = make_credit(conv_id="mt", turn=2, is_final=True)
         with pytest.raises(ValueError, match="No turn 3"):
             mt_src.get_next_turn_metadata(cr)
+
+
+def test_start_full_pass_discards_lookahead_when_sampler_realigns(ds) -> None:
+    sampler = Mock()
+    sampler.next_conversation_id.side_effect = ["c1", "c2"]
+    src = ConversationSource(ds, sampler)
+    assert not src.next_skips_request_slot()
+    src.start_full_pass()
+    sampler.start_full_pass.assert_called_once_with()
+    assert src.next().conversation_id == "c2"
 
 
 def test_start_full_pass_after_shuffle_draws_covers_every_conversation(ds) -> None:

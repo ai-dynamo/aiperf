@@ -179,6 +179,7 @@ class ConversationSource:
         """Initialize conversation source."""
         self._dataset_metadata = dataset_metadata
         self._dataset_sampler = dataset_sampler
+        self._pending_conversation_id: str | None = None
         self._benchmark_id = benchmark_id
         self._cache_bust_target = cache_bust_target
         self._cache_bust_pass = 0
@@ -232,9 +233,20 @@ class ConversationSource:
         """Drop a retained marker once its session reaches a terminal credit."""
         self._cache_bust_markers.pop(correlation_id, None)
 
+    def next_skips_request_slot(self) -> bool:
+        """Peek at the first turn without allocating a session or its cache marker."""
+        if self._pending_conversation_id is None:
+            self._pending_conversation_id = self._dataset_sampler.next_conversation_id()
+        turns = self._metadata_lookup[self._pending_conversation_id].turns
+        return bool(turns and turns[0].no_request)
+
     def next(self, x_correlation_id: str | None = None) -> SampledSession:
         """Sample next conversation and return a new session instance."""
-        conversation_id = self._dataset_sampler.next_conversation_id()
+        conversation_id = self._pending_conversation_id
+        if conversation_id is None:
+            conversation_id = self._dataset_sampler.next_conversation_id()
+        else:
+            self._pending_conversation_id = None
         metadata = self._metadata_lookup[conversation_id]
         correlation_id = x_correlation_id or str(uuid.uuid4())
         session = SampledSession(
@@ -262,6 +274,7 @@ class ConversationSource:
         # full passes, so samplers without it need nothing.
         start = getattr(self._dataset_sampler, "start_full_pass", None)
         if start is not None:
+            self._pending_conversation_id = None
             start()
 
     def sample_ordinal(self, x_correlation_id: str) -> int | None:

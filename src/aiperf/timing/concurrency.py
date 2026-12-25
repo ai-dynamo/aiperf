@@ -458,6 +458,16 @@ class ConcurrencyManager:
             return True  # No limit - always available
         return self._session_limiter.slot_available(phase)
 
+    def prefill_slot_available(self, phase: PhaseRuntimeKey) -> bool:
+        """Check prefill capacity without reserving a slot."""
+        limiter = self._prefill_limiter
+        return not limiter.enabled or limiter.slot_available(phase)
+
+    def request_slot_available(self, phase: PhaseRuntimeKey) -> bool:
+        """Check request capacity, including phases without a request cap."""
+        limiter = self._request_limiter
+        return not limiter.has_phase(phase) or limiter.slot_available(phase)
+
     async def acquire_session_slot(
         self, phase: PhaseRuntimeKey, can_proceed_fn: Callable[[], bool]
     ) -> bool:

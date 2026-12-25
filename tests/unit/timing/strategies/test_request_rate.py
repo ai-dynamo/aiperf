@@ -495,6 +495,7 @@ async def test_execute_phase_cancelled_mid_pace_drains_pacer_and_closes() -> Non
     assert pacer.sleep_cancelled, "pacer sleep was orphaned instead of drained"
     assert pacer.closed, "pacer was not closed on the cancellation path"
     credit_issuer.try_issue_credit.assert_not_awaited()
+    conversation_source.next.assert_not_called()
 
 
 def _build_minimal_strategy() -> RequestRateStrategy:

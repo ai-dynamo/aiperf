@@ -1280,6 +1280,16 @@ class TestEdgeCases:
 class TestConcurrencySlotContract:
     """Tests verifying the concurrency slot acquisition contract."""
 
+    def test_no_request_only_bypasses_request_capacity(
+        self, credit_issuer: CreditIssuer, mock_concurrency: MagicMock
+    ) -> None:
+        can_start = credit_issuer.can_acquire_and_start_new_session
+        mock_concurrency.request_slot_available.return_value = False
+        assert not can_start()
+        assert can_start(no_request=lambda: True)
+        mock_concurrency.prefill_slot_available.return_value = False
+        assert not can_start(no_request=lambda: True)
+
     @pytest.mark.parametrize(
         "turn_index,expects_session_acquire",
         [
