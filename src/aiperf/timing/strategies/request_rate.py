@@ -265,8 +265,9 @@ class RequestRateStrategy(AIPerfLoggerMixin):
         perf_start = self._lifecycle.started_at_perf_ns / NANOS_PER_SECOND
         next_target_perf = perf_start + self._rate_generator.next_interval()
 
-        # The first turn of the next new session. Cached to avoid wasting samples from shuffle/sequential samplers.
-        next_new_session_turn = self._conversation_source.next().build_first_turn()
+        # Sampling advances the cursor shared by warmup and profiling.
+        skips_request_slot = self._conversation_source.next_skips_request_slot
+        pending_turn: TurnToSend | None = None
 
         self._pacer = self._create_high_res_pacer()
         try:
@@ -306,16 +307,20 @@ class RequestRateStrategy(AIPerfLoggerMixin):
                 # Priority 2: Start new session if allowed and slots available.
                 # try_issue_credit returns None if no slot (skip interval), False if
                 # stop condition reached (exit loop), True if issued successfully.
-                elif self._stop_checker.can_start_new_session():
-                    result = await self._credit_issuer.try_issue_credit(
-                        next_new_session_turn
+                elif (
+                    pending_turn is not None
+                    or self._credit_issuer.can_acquire_and_start_new_session(
+                        no_request=skips_request_slot
                     )
+                ):
+                    if pending_turn is None:
+                        pending_turn = (
+                            self._conversation_source.next().build_first_turn()
+                        )
+                    result = await self._credit_issuer.try_issue_credit(pending_turn)
                     match result:
                         case True:  # Successfully issued credit
-                            # Re-sample the next new turn for the next interval.
-                            next_new_session_turn = (
-                                self._conversation_source.next().build_first_turn()
-                            )
+                            pending_turn = None
                         case False:  # Stop condition reached
                             self.debug(
                                 "Exiting: stop condition reached after try_issue_credit"

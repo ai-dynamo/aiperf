@@ -197,6 +197,8 @@ Set it to bound the total in-flight requests an engine sees when sub-agent fan-o
 
 Warmup options work **independently of the main benchmark configuration**. The warmup phase always uses rate-based scheduling internally.
 
+For example, with `--dataset-sampling-strategy sequential`, `--concurrency 1`, and two turns per conversation, `--warmup-request-count 2` uses the first conversation. Profiling starts with the second conversation.
+
 | Option | All Configurations | Notes |
 |--------|:------------------:|-------|
 | `--warmup-request-count` | ✅ | Stop condition for warmup; mutually exclusive with `--num-warmup-sessions` |

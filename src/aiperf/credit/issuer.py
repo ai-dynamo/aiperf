@@ -211,11 +211,20 @@ class CreditIssuer:
     def _phase_key(self) -> int | CreditPhase:
         return phase_runtime_key(self._phase, self._phase_index)
 
-    def can_acquire_and_start_new_session(self) -> bool:
-        """Check if a session slot can be acquired and a new session can be started."""
+    def can_acquire_and_start_new_session(
+        self, *, no_request: Callable[[], bool] | None = None
+    ) -> bool:
+        """Check first-turn capacity before sampling a session."""
+        cm = self._concurrency_manager
+        phase = self._phase_key
         return (
-            self._concurrency_manager.session_slot_available(self._phase_key)
-            and self._stop_checker.can_start_new_session()
+            self._stop_checker.can_start_new_session()
+            and cm.session_slot_available(phase)
+            and cm.prefill_slot_available(phase)
+            and (
+                cm.request_slot_available(phase)
+                or (no_request is not None and no_request())
+            )
         )
 
     def can_dispatch_child_turn(self) -> bool:
