@@ -1,6 +1,9 @@
 # SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 
+import pytest
+from pydantic import ValidationError
+
 from aiperf.common.enums import CreditPhase
 from aiperf.common.models.model_endpoint_info import ModelEndpointInfo
 from aiperf.common.models.record_models import (
@@ -82,3 +85,42 @@ class TestEnrichRequestRecord:
         assert "max_tokens" in dump
         assert "audio_duration_seconds" in dump
         assert "scheduled_send_ms" in dump
+
+    def test_fast_downcast_matches_model_validate_and_fields_set(self) -> None:
+        ri = _make_request_info(
+            max_tokens=128,
+            payload_bytes=b'{"model":"m"}',
+            scheduled_send_ms=42.5,
+        )
+        expected = RecordContext.model_validate(
+            ri.model_dump(include=set(RecordContext.model_fields.keys()))
+        )
+        enriched = InferenceClient._enrich_request_record(RequestRecord(), ri)
+        assert enriched.request_info == expected
+        assert enriched.request_info.model_dump() == expected.model_dump()
+        assert enriched.request_info.model_fields_set == expected.model_fields_set
+
+    def test_fast_downcast_still_validates_mutated_fields(self) -> None:
+        ri = _make_request_info()
+        ri.num_choices = 0  # invalid: ge=1
+        with pytest.raises(ValidationError):
+            InferenceClient._enrich_request_record(RequestRecord(), ri)
+
+    def test_missing_context_field_falls_back_to_model_dump(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        ri = _make_request_info()
+        del ri.__dict__["agent_depth"]
+        dump_called = False
+        orig_dump = RequestInfo.model_dump
+
+        def spy_dump(self: RequestInfo, *args: object, **kwargs: object) -> dict:
+            nonlocal dump_called
+            dump_called = True
+            return orig_dump(self, *args, **kwargs)
+
+        monkeypatch.setattr(RequestInfo, "model_dump", spy_dump)
+        enriched = InferenceClient._enrich_request_record(RequestRecord(), ri)
+        assert dump_called
+        assert type(enriched.request_info) is RecordContext
+        assert enriched.request_info.agent_depth == 0

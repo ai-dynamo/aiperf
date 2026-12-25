@@ -80,6 +80,10 @@ def with_request_id(
     return decoded
 
 
+_RECORD_CONTEXT_FIELDS: tuple[str, ...] = tuple(RecordContext.model_fields.keys())
+_RECORD_CONTEXT_FIELDS_SET: set[str] = set(_RECORD_CONTEXT_FIELDS)
+
+
 class InferenceClient(AIPerfLifecycleMixin):
     """Inference client for the worker."""
 
@@ -285,8 +289,14 @@ class InferenceClient(AIPerfLifecycleMixin):
         high throughput. The full ``turns`` list never travels — live records
         drive off the canonical ``payload_bytes``.
         """
-        ctx_field_names = set(RecordContext.model_fields.keys())
-        ri_dump = request_info.model_dump(include=ctx_field_names)
+        if type(request_info) is RequestInfo or type(request_info) is RecordContext:
+            src = request_info.__dict__
+            if all(k in src for k in _RECORD_CONTEXT_FIELDS):
+                record.request_info = RecordContext.model_validate(
+                    {k: src[k] for k in _RECORD_CONTEXT_FIELDS}
+                )
+                return record
+        ri_dump = request_info.model_dump(include=_RECORD_CONTEXT_FIELDS_SET)
         record.request_info = RecordContext.model_validate(ri_dump)
         return record
 
