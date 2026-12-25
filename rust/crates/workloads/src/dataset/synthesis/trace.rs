@@ -230,7 +230,8 @@ impl PrefixTraceSynthesizer {
                     .ok()
                     .and_then(|count| count.checked_mul(block_size))
                     .ok_or_else(|| invalid("squeezed prefix length overflow"))?;
-                (stretched, length)
+                // Never past the original prefix, which can be one partial block.
+                (stretched, length.min(prefix_len))
             } else {
                 (prefix_ids, prefix_len)
             };
@@ -694,6 +695,35 @@ mod tests {
         for record in &records {
             assert_eq!(record.input_length, 8);
             assert_eq!(record.hash_ids.len(), 2);
+        }
+    }
+
+    #[test]
+    fn squeeze_does_not_lengthen_a_partial_prefix_block() {
+        let record = TraceSynthesisRecord {
+            hash_ids: vec![9],
+            input_length: 44,
+            timestamp_ms: None,
+            output_length: None,
+        };
+        let mut records = vec![record.clone(), record];
+
+        PrefixTraceSynthesizer::new(
+            TraceSynthesisConfig {
+                speedup_ratio: 2.0,
+                prefix_len_multiplier: 0.5,
+                block_size: 512,
+                ..TraceSynthesisConfig::default()
+            },
+            RngRoot::new(Some(7)),
+        )
+        .unwrap()
+        .synthesize(&mut records)
+        .unwrap();
+
+        for record in &records {
+            assert_eq!(record.input_length, 44);
+            assert_eq!(record.hash_ids, vec![9]);
         }
     }
 
