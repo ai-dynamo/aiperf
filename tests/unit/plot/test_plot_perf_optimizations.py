@@ -88,9 +88,11 @@ def test_convert_to_flat_dict_skips_derived_icl_stats_when_disabled() -> None:
     )
 
     assert "inter_chunk_latency_avg" in with_stats
-    assert not any(k.startswith("inter_chunk_latency_") for k in without_stats)
-    for k, v in without_stats.items():
-        assert with_stats[k] == v
+    assert without_stats == {
+        key: value
+        for key, value in with_stats.items()
+        if not key.startswith("inter_chunk_latency_")
+    }
 
 
 def test_load_run_forwards_compute_derived_icl_stats(tmp_path: Path) -> None:
@@ -110,10 +112,10 @@ def test_load_run_forwards_compute_derived_icl_stats(tmp_path: Path) -> None:
     assert run_with.requests is not None
     assert run_without.requests is not None
     assert "inter_chunk_latency_p95" in run_with.requests.columns
-    assert not any(
-        c.startswith("inter_chunk_latency_") for c in run_without.requests.columns
+    derived = run_with.requests.filter(regex="^inter_chunk_latency_").columns
+    pd.testing.assert_frame_equal(
+        run_without.requests, run_with.requests.drop(columns=derived)
     )
-    assert run_with.requests[run_without.requests.columns].equals(run_without.requests)
 
 
 @pytest.mark.parametrize(
@@ -607,16 +609,23 @@ def test_export_chunk_unrelated_retry_error_not_misclassified_as_browser_start_f
 
     exporter = _DummyPNGExporter(tmp_path)
     bad_fig = go.Figure()
+    transient_fig = go.Figure()
     good_fig = go.Figure()
     monkeypatch.setattr(
         bad_fig,
         "write_image",
         MagicMock(side_effect=JavascriptError("bad figure spec")),
     )
+    monkeypatch.setattr(
+        transient_fig,
+        "write_image",
+        MagicMock(side_effect=BrowserFailedError("intermittent failure")),
+    )
 
     generated = exporter._export_chunk(
         [
             ("bad", bad_fig, tmp_path / "bad.png"),
+            ("transient", transient_fig, tmp_path / "transient.png"),
             ("good", good_fig, tmp_path / "good.png"),
         ]
     )
@@ -708,7 +717,7 @@ def test_export_chunk_rejects_embedded_nul_destination_without_aborting_siblings
 def test_export_chunk_intermittent_browser_start_failure_does_not_skip_later_plots(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """A successful retry resets stop_on_start_failure so later recoverable plots still run."""
+    """A successful retry breaks the sequence of startup failures."""
     monkeypatch.setattr("aiperf.plot.exporters.png.base.is_linux_arm64", lambda: False)
     monkeypatch.setattr(
         "plotly.io.write_images",

@@ -148,8 +148,8 @@ class BasePNGExporter(BaseExporter):
         *,
         batch_exc: BaseException,
     ) -> list[Path]:
-        """Fall back to per-plot export, stopping early if browser start fails again."""
-        stop_on_start_failure = isinstance(
+        """Fall back to per-plot export, stopping if the first retry repeats a startup failure."""
+        batch_start_failed = isinstance(
             batch_exc, RuntimeError
         ) and is_browser_start_failure(batch_exc)
         generated: list[Path] = []
@@ -160,7 +160,8 @@ class BasePNGExporter(BaseExporter):
                 detail = str(exc) or type(exc).__name__
                 self.error(f"Failed to generate {name}: {detail}")
                 if (
-                    stop_on_start_failure
+                    idx == 0
+                    and batch_start_failed
                     and isinstance(exc, RuntimeError)
                     and is_browser_start_failure(exc)
                 ):
@@ -170,9 +171,6 @@ class BasePNGExporter(BaseExporter):
                 continue
             self.debug(f"Generated {path.name}")
             generated.append(path)
-            # A successful render proves browser startup works, so only
-            # consecutive startup failures should abort remaining plots.
-            stop_on_start_failure = False
         return generated
 
     def _commit_batch_outputs(
