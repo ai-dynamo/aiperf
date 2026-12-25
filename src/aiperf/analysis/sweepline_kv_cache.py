@@ -183,7 +183,10 @@ def tokens_in_flight_sweep_line_icl(
     if len(parts_ts) == 0:
         return np.zeros(0, dtype=np.float64), np.zeros(0, dtype=np.float64)
 
-    return _sweep_line_cumsum(np.concatenate(parts_ts), np.concatenate(parts_delta))
+    ts = np.concatenate(parts_ts)
+    delta = np.concatenate(parts_delta)
+    del parts_ts, parts_delta, chunk_ts, chunk_delta
+    return _sweep_line_cumsum(ts, delta)
 
 
 def _icl_chunk_events(
@@ -206,63 +209,60 @@ def _icl_chunk_events(
     """
     rec_idx = icl_record_indices
 
-    global_cs = np.cumsum(icl_values)
-    request_offsets = icl_offsets[rec_idx]
-    start_cs = np.where(request_offsets > 0, global_cs[request_offsets - 1], 0.0)
-    relative_cs = global_cs - start_cs
-
+    # Valid chunks: non-NaN gen_start, non-NaN non-negative ICL, non-NaN osl >= 1.
+    # Zero ICL is allowed (back-to-back chunks in one packet); negative ICL is dropped.
     gen_start = generation_start_ns[rec_idx]
-    interval_end = gen_start + relative_cs
-
-    icl_counts = np.bincount(rec_idx, minlength=len(output_tokens)).astype(np.float64)
     per_req_tokens = output_tokens[rec_idx]
-    per_req_icl_count = icl_counts[rec_idx]
-    tokens_per_chunk = np.where(
-        per_req_icl_count > 0,
-        (per_req_tokens - 1.0) / per_req_icl_count,
-        0.0,
-    )
-
-    # Valid chunks: non-NaN gen_start, non-NaN ICL, non-NaN output_tokens.
-    # Zero ICL is allowed: back-to-back chunks in the same network packet are
-    # legitimate (common for the first 1-2 tokens of a streaming response).
-    # Strictly negative ICL is dropped — the recorder should never produce it,
-    # but if it does, NaN-via-comparison would silently corrupt downstream math.
-    # Records with osl < 1 produce a negative tokens_per_chunk; clamp by also
-    # requiring per_req_tokens >= 1 (mirrors throughput_sweep_line_icl).
     chunk_valid = (
         ~np.isnan(gen_start)
         & (icl_values >= 0)
         & ~np.isnan(per_req_tokens)
         & (per_req_tokens >= 1)
     )
-    # has_icl must mirror chunk_valid at record level: a record whose chunks
-    # were ALL filtered out (NaN gen_start, NaN/zero output_tokens) emits no
-    # +chunk/+TTFT additions, so the caller's end-of-request subtraction
-    # branches must not fire for it either — otherwise the cumsum picks up a
-    # permanent negative offset (or NaN, when output_tokens is NaN).
-    has_icl = np.bincount(rec_idx[chunk_valid], minlength=len(output_tokens)) > 0
+    del gen_start, per_req_tokens
 
-    # Clamp chunk arrival to strictly before the record's end_ns. Recorder
-    # jitter (chunks streamed slightly after end_ns is wall-clocked, sum of
-    # ICL gaps drifting by 100s of ns) places some chunks past end_ns; the
-    # lexsort tie-breaker (ends before starts at equal timestamps) then
-    # orders -end before +chunk, so the cumsum would subtract (input+output)
-    # before all chunks have been added, leaving a permanent negative offset
-    # from that record's contribution. We use np.nextafter rather than
-    # subtracting a constant: at ns-epoch timestamps (~1.7e18) float64
-    # precision is ~256 ns, so subtracting 1 round-trips to the same value.
-    rec_end_ns = end_ns[rec_idx]
-    needs_clamp = ~np.isnan(rec_end_ns) & (interval_end >= rec_end_ns)
-    interval_end = np.where(
-        needs_clamp,
-        np.nextafter(rec_end_ns, -np.inf),
-        interval_end,
-    )
+    # has_icl must mirror chunk_valid at record level so end-of-request
+    # subtractions never fire for records whose chunks were all filtered out.
+    valid_rec = rec_idx[chunk_valid]
+    has_icl = np.bincount(valid_rec, minlength=len(output_tokens)) > 0
 
     if not chunk_valid.any():
         return None, np.zeros(0, dtype=np.float64), has_icl
-    return interval_end[chunk_valid], tokens_per_chunk[chunk_valid], has_icl
+
+    # Compute grouped cumsum and per-record chunk token share using O(N) base/rate
+    # tables and materializing interval_end only for valid chunks.
+    icl_counts = np.bincount(rec_idx, minlength=len(output_tokens)).astype(np.float64)
+    active = np.flatnonzero(icl_counts)
+    global_cs = np.cumsum(icl_values)
+    base = np.zeros(len(output_tokens), dtype=np.float64)
+    active_offsets = icl_offsets[active]
+    base[active] = np.where(active_offsets > 0, global_cs[active_offsets - 1], 0.0)
+    valid_end = generation_start_ns[valid_rec] + (
+        global_cs[chunk_valid] - base[valid_rec]
+    )
+    del global_cs, base, active_offsets, chunk_valid
+
+    per_rec_tpc = np.zeros(len(output_tokens), dtype=np.float64)
+    per_rec_tpc[active] = (output_tokens[active] - 1.0) / icl_counts[active]
+    valid_tpc = per_rec_tpc[valid_rec]
+    del icl_counts, active, per_rec_tpc
+
+    # Clamp chunk arrival to strictly before the record's end_ns (only on valid
+    # chunks). Recorder jitter can place some chunks past end_ns; lexsort (ends
+    # before starts) would then subtract (isl+osl) before adding the chunk.
+    # Use np.nextafter rather than subtracting a constant: at ns-epoch timestamps
+    # (~1.7e18), float64 precision is ~256 ns so subtracting 1 rounds back.
+    valid_rec_end = end_ns[valid_rec]
+    del valid_rec
+    needs_clamp = ~np.isnan(valid_rec_end) & (valid_end >= valid_rec_end)
+    if needs_clamp.any():
+        valid_end = np.where(
+            needs_clamp,
+            np.nextafter(valid_rec_end, -np.inf),
+            valid_end,
+        )
+    del valid_rec_end, needs_clamp
+    return valid_end, valid_tpc, has_icl
 
 
 def throughput_sweep_line_icl(
@@ -275,9 +275,9 @@ def throughput_sweep_line_icl(
     """Compute ICL-aware instantaneous throughput at every chunk boundary.
 
     Uses per-request rescaled rates: each ICL interval carries
-    ``output_tokens / n_icl_intervals`` tokens instead of exactly 1.
-    This preserves the accurate temporal shape from SSE message boundaries
-    while matching the known total token count per request.
+    ``(output_tokens - 1) / n_nonzero_icl_intervals`` tokens instead of 1.
+    Filters zero-duration and invalid intervals before allocating interval
+    start/rate arrays to minimize peak memory on large streaming runs.
 
     Args:
         generation_start_ns: Per-record first-token wall-clock (indexed by session_num).
@@ -288,66 +288,58 @@ def throughput_sweep_line_icl(
 
     Returns:
         Tuple of (sorted_timestamps, throughput_values) in tokens/ns.
-        Has 2M events (one +rate and one -rate per chunk interval).
     """
     if len(icl_values) == 0:
         return np.zeros(0, dtype=np.float64), np.zeros(0, dtype=np.float64)
 
-    rec_idx = icl_record_indices
-
-    # Per-request cumulative ICL — vectorized grouped cumsum
-    global_cs = np.cumsum(icl_values)
-    request_offsets = icl_offsets[rec_idx]
-    start_cs = np.where(request_offsets > 0, global_cs[request_offsets - 1], 0.0)
-    relative_cs = global_cs - start_cs
-
-    # Wall-clock chunk boundaries
-    gen_start = generation_start_ns[rec_idx]
-    interval_end = gen_start + relative_cs
-    interval_start = interval_end - icl_values
-
-    # Per-request count of NON-ZERO ICL intervals. Zero-ICL entries (back-to-back
-    # chunks at the same instant) can't carry a meaningful rate — division by
-    # zero would produce inf — so they're excluded both as events and from the
-    # divisor. Using icl_counts[total] would under-divide here and leak tokens.
-    nonzero_mask = icl_values > 0
-    icl_counts = np.bincount(
-        rec_idx[nonzero_mask], minlength=len(output_tokens)
-    ).astype(np.float64)
-    per_req_tokens = output_tokens[rec_idx]
-    per_req_icl_count = icl_counts[rec_idx]
-    # Subtract 1 from osl: the TTFT chunk delivers 1 token instantaneously at
-    # gen_start_ns and can't be modeled as a continuous rate over an interval.
-    # Matches the non-ICL throughput_sweep_line which uses (osl - 1) / gen_dur.
-    # Integrates to (osl - 1) tokens per record over the K nonzero intervals.
-    # The inner where guards the divisor: np.where evaluates both branches
-    # eagerly, and records whose ICL gaps are all zero have a nonzero-count
-    # of 0, which would warn on divide-by-zero even though the result is
-    # discarded by the outer mask.
-    tokens_per_msg = np.where(
-        per_req_icl_count > 0,
-        (per_req_tokens - 1.0)
-        / np.where(per_req_icl_count > 0, per_req_icl_count, 1.0),
-        0.0,
-    )
-    rates = np.where(
-        icl_values > 0, tokens_per_msg / np.where(icl_values > 0, icl_values, 1.0), 0.0
-    )
-
-    # Filter out invalid (NaN gen_start, zero/negative ICL, NaN output_tokens).
-    # Records with osl < 1 produce a negative tokens_per_msg; clamp by also
-    # requiring per_req_tokens >= 1.
-    valid = (
-        ~np.isnan(gen_start)
-        & (icl_values > 0)
-        & ~np.isnan(per_req_tokens)
-        & (per_req_tokens >= 1)
-    )
-    if not valid.any():
+    # Filter positive ICL entries and valid records before allocating full-M
+    # start/rate arrays. Zero-ICL entries (back-to-back chunks at the same
+    # instant) cannot carry a finite rate and are excluded from both events and
+    # the per-request divisor.
+    nz = icl_values > 0
+    if not np.any(nz):
         return np.zeros(0, dtype=np.float64), np.zeros(0, dtype=np.float64)
 
-    timestamps = np.concatenate([interval_start[valid], interval_end[valid]])
-    deltas = np.concatenate([rates[valid], -rates[valid]])
+    row = icl_record_indices[nz]
+    # Index each column independently by row so unsliced backing arrays of
+    # differing lengths (e.g. raw ColumnStore arrays) continue to work.
+    gen_row = generation_start_ns[row]
+    tok_row = output_tokens[row]
+    valid_nz = ~np.isnan(gen_row) & ~np.isnan(tok_row) & (tok_row >= 1)
+    del tok_row
+    if not np.any(valid_nz):
+        return np.zeros(0, dtype=np.float64), np.zeros(0, dtype=np.float64)
 
-    sorted_ts, throughput = _sweep_line_cumsum(timestamps, deltas)
-    return sorted_ts, throughput
+    if not np.all(valid_nz):
+        nz[nz] = valid_nz
+        row = row[valid_nz]
+        gen_row = gen_row[valid_nz]
+    del valid_nz
+
+    counts = np.bincount(row, minlength=len(output_tokens)).astype(np.float64)
+    active = np.flatnonzero(counts)
+
+    cs = np.cumsum(icl_values)
+    base = np.zeros(len(output_tokens), dtype=np.float64)
+    active_offsets = icl_offsets[active]
+    base[active] = np.where(active_offsets > 0, cs[active_offsets - 1], 0.0)
+    end = gen_row + (cs[nz] - base[row])
+    del cs, base, active_offsets, gen_row
+
+    # Subtract 1 from osl: the TTFT chunk delivers 1 token instantaneously at
+    # gen_start_ns; remaining (osl - 1) tokens integrate across the K nonzero gaps.
+    tokens_per_msg = np.zeros(len(output_tokens), dtype=np.float64)
+    tokens_per_msg[active] = (output_tokens[active] - 1.0) / counts[active]
+    del counts, active
+
+    duration = icl_values[nz]
+    del nz
+    rates = tokens_per_msg[row] / duration
+    del tokens_per_msg, row
+
+    timestamps = np.concatenate((end - duration, end))
+    del duration, end
+    deltas = np.concatenate((rates, -rates))
+    del rates
+
+    return _sweep_line_cumsum(timestamps, deltas)

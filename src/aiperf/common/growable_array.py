@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from typing import overload
 
 import numpy as np
@@ -73,30 +73,53 @@ class GrowableArray:
         self._data[self._size] = value
         if self._on_access is not None:
             self._on_access(self._data[self._size : self._size + 1])
-        self._size += 1
         if self._sum is not None:
-            self._sum += value
+            self._sum += float(self._data[self._size])
+        self._size += 1
 
-    def extend(self, values: NDArray) -> None:
-        """Append multiple values from an array.
+    def extend(self, values: NDArray | Sequence[float | int]) -> None:
+        """Append multiple values from a NumPy array or Python sequence.
 
         More efficient than repeated append() calls for bulk insertion.
         Grows capacity in a single reallocation to fit all values if needed.
         Updates running sum if track_sum enabled.
 
         Args:
-            values: NumPy array of values to append (must be compatible with array dtype)
+            values: NumPy array or sequence of values (compatible with array dtype)
         """
         n = len(values)
         if n == 0:
             return
         self.reserve(n)
-        self._data[self._size : self._size + n] = values
+        written = self._data[self._size : self._size + n]
+        written[:] = values
         if self._on_access is not None:
-            self._on_access(self._data[self._size : self._size + n])
-        self._size += n
+            self._on_access(written)
         if self._sum is not None:
-            self._sum += float(values.sum())
+            if np.issubdtype(self._data.dtype, np.integer):
+                self._sum += float(written.sum(dtype=object))
+            else:
+                self._sum += float(written.sum(dtype=np.float64))
+        self._size += n
+
+    def extend_fill(self, count: int, fill_value: float | int) -> None:
+        """Append ``count`` copies of ``fill_value`` without allocating a temp array."""
+        count = int(count)
+        if count < 0:
+            raise ValueError(f"count must be non-negative, got {count}")
+        if count == 0:
+            return
+        self.reserve(count)
+        written = self._data[self._size : self._size + count]
+        written[:] = fill_value
+        if self._on_access is not None:
+            self._on_access(written)
+        if self._sum is not None:
+            if np.issubdtype(self._data.dtype, np.integer):
+                self._sum += float(int(written[0]) * count)
+            else:
+                self._sum += float(written[0]) * count
+        self._size += count
 
     def reserve(self, additional: int) -> None:
         """Reserve room for `additional` more elements without changing stored data.
@@ -242,10 +265,11 @@ class GrowableArray:
             index = self._size + index
         if index < 0 or index >= self._size:
             raise IndexError("index out of range")
-        if self._sum is not None:
-            self._sum -= self._data[index]
-            self._sum += value
+        old_val = float(self._data[index]) if self._sum is not None else 0.0
         self._data[index] = value
+        if self._sum is not None:
+            self._sum -= old_val
+            self._sum += float(self._data[index])
         if self._on_access is not None:
             self._on_access(self._data[index : index + 1])
 
