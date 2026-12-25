@@ -210,7 +210,17 @@ def mock_plot_image_writers(monkeypatch: pytest.MonkeyPatch) -> None:
     ) -> None:
         return None
 
+    def mock_write_images(
+        fig: object, file: object, *args: object, **kwargs: object
+    ) -> None:
+        if isinstance(file, list):
+            for path_like in file:
+                write_png(path_like)
+        else:
+            write_png(file)
+
     monkeypatch.setattr("plotly.graph_objects.Figure.write_image", mock_write_image)
+    monkeypatch.setattr("plotly.io.write_images", mock_write_images)
     monkeypatch.setattr("plotly.graph_objects.Figure.to_image", mock_to_image)
     monkeypatch.setattr(matplotlib.figure.Figure, "savefig", mock_savefig)
     monkeypatch.setattr(matplotlib.figure.Figure, "tight_layout", mock_tight_layout)

@@ -18,7 +18,7 @@ from aiperf.plot.core.plot_specs import (
     PlotSpec,
 )
 from aiperf.plot.exceptions import DataUnavailableError
-from aiperf.plot.exporters.png.base import BasePNGExporter
+from aiperf.plot.exporters.png.base import _PNG_EXPORT_BATCH_SIZE, BasePNGExporter
 from aiperf.plugin import plugins
 from aiperf.plugin.enums import PluginType
 
@@ -54,7 +54,8 @@ class SingleRunPNGExporter(BasePNGExporter):
         """
         self.output_dir.mkdir(parents=True, exist_ok=True)
 
-        generated_files = []
+        generated_files: list[Path] = []
+        pending: list[tuple[str, go.Figure, Path]] = []
 
         for spec in plot_specs:
             try:
@@ -69,11 +70,7 @@ class SingleRunPNGExporter(BasePNGExporter):
                     continue
 
                 fig = self._create_plot_from_spec(spec, run, available_metrics)
-
-                path = self.output_dir / spec.filename
-                self._export_figure(fig, path)
-                self.debug(f"Generated {spec.filename}")
-                generated_files.append(path)
+                pending.append((spec.name, fig, self.output_dir / spec.filename))
 
             except (DataUnavailableError, KeyError) as e:
                 # Expected when this run lacks the data a plot needs (e.g.
@@ -85,6 +82,10 @@ class SingleRunPNGExporter(BasePNGExporter):
             except Exception as e:
                 self.error(f"Failed to generate {spec.name}: {e}")
 
+            if len(pending) >= _PNG_EXPORT_BATCH_SIZE:
+                self._flush_pending(pending, generated_files)
+
+        self._flush_pending(pending, generated_files)
         self._create_summary_file(generated_files)
 
         return generated_files
