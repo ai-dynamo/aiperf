@@ -577,15 +577,25 @@ def _assemble_envelope_dict(cli: CLIConfig) -> dict[str, Any]:
     remote_fixed_schedule_check = prof.pop(REMOTE_FIXED_SCHEDULE_CHECK_KEY, None)
 
     warmup = build_warmup(cli)
+    missing_warmup_cap_flags = [
+        flag
+        for field, flag in (
+            ("warmup_request_concurrency", "--warmup-request-concurrency"),
+            ("warmup_prefill_concurrency", "--warmup-prefill-concurrency"),
+        )
+        if field in cli.model_fields_set and getattr(cli, field) is not None
+    ]
     if (
         warmup is None
-        and "warmup_request_concurrency" in cli.model_fields_set
+        and missing_warmup_cap_flags
         and not scenario_is_agentic(cli.scenario)
     ):
         from aiperf.config.loader.errors import ConfigurationError
 
+        flags = ", ".join(missing_warmup_cap_flags)
+        verb = "needs" if len(missing_warmup_cap_flags) == 1 else "need"
         raise ConfigurationError(
-            "--warmup-request-concurrency needs a warmup phase to apply to. Pass a "
+            f"{flags} {verb} a warmup phase to apply to. Pass a "
             "warmup trigger (--warmup-request-count / --warmup-num-sessions / "
             "--warmup-duration), or --scenario with agentic_replay timing for the "
             "auto-synthesized agentic warmup."

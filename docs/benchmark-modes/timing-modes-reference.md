@@ -203,7 +203,7 @@ Warmup options work **independently of the main benchmark configuration**. The w
 | `--warmup-duration` | ✅ | Stop condition for warmup |
 | `--num-warmup-sessions` | ✅ | Stop condition for warmup; mutually exclusive with `--warmup-request-count` |
 | `--warmup-concurrency` | ✅ | Falls back to `--concurrency` |
-| `--warmup-prefill-concurrency` | ⚠️ | Requires `--streaming` |
+| `--warmup-prefill-concurrency` | ⚠️ | Requires `--streaming`; under `agentic_replay`, bounds the synthesized warmup independently of `--prefill-concurrency` |
 | `--warmup-request-concurrency` | ✅ | Total in-flight cap during warmup; falls back to `--request-concurrency` |
 | `--warmup-request-rate` | ✅ | Falls back to `--request-rate` |
 | `--warmup-arrival-pattern` | ✅ | Falls back to `--arrival-pattern` |

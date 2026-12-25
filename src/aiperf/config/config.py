@@ -570,13 +570,31 @@ class BenchmarkConfig(BaseConfig, BenchmarkHelpersMixin):
             self.tokenizer = TokenizerConfig()
         return self
 
+    def _scenario_enables_streaming(self) -> bool:
+        if self.scenario is None or getattr(
+            self.endpoint, "_streaming_explicitly_set", False
+        ):
+            return False
+        from aiperf.common.scenario.registry import get_scenario
+
+        return get_scenario(self.scenario).require_streaming
+
     @model_validator(mode="after")
     def validate_prefill_requires_streaming(self) -> Self:
         """Prefill concurrency requires streaming to measure TTFT boundaries."""
+        streaming_ok = self.endpoint.streaming or self._scenario_enables_streaming()
         for phase in self.phases:
-            if phase.prefill_concurrency is not None and not self.endpoint.streaming:
+            if phase.prefill_concurrency is not None and not streaming_ok:
                 raise ValueError(
                     f"Phase '{phase.name}': prefill_concurrency requires "
+                    "endpoint.streaming=true"
+                )
+            if (
+                phase.agentic_warmup_prefill_concurrency is not None
+                and not streaming_ok
+            ):
+                raise ValueError(
+                    f"Phase '{phase.name}': agentic_warmup_prefill_concurrency requires "
                     "endpoint.streaming=true"
                 )
         return self

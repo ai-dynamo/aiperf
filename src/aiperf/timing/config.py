@@ -806,12 +806,18 @@ def _build_agentic_warmup_config(phase: PhaseConfig) -> CreditPhaseConfig | None
     request_concurrency = getattr(
         phase, "agentic_warmup_request_concurrency", None
     ) or getattr(phase, "request_concurrency", None)
-    # The warmup may cap total in-flight tighter than profiling does. Clamp the
-    # copied prefill cap so the synthesized phase keeps the prefill <=
-    # request_concurrency invariant that PhaseConfig enforces for user phases.
-    prefill_concurrency = getattr(phase, "prefill_concurrency", None)
-    if prefill_concurrency is not None and request_concurrency is not None:
-        prefill_concurrency = min(prefill_concurrency, request_concurrency)
+    warmup_prefill_concurrency = getattr(
+        phase, "agentic_warmup_prefill_concurrency", None
+    )
+    if warmup_prefill_concurrency is not None:
+        prefill_concurrency = warmup_prefill_concurrency
+    else:
+        # The warmup may cap total in-flight tighter than profiling does. Clamp the
+        # copied prefill cap so the synthesized phase keeps the prefill <=
+        # request_concurrency invariant that PhaseConfig enforces for user phases.
+        prefill_concurrency = getattr(phase, "prefill_concurrency", None)
+        if prefill_concurrency is not None and request_concurrency is not None:
+            prefill_concurrency = min(prefill_concurrency, request_concurrency)
     return CreditPhaseConfig(
         phase=CreditPhase.WARMUP,
         # Identity is stamped explicitly rather than copied from a PhaseConfig:
