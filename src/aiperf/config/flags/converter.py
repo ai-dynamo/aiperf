@@ -526,10 +526,10 @@ def convert_cli_to_aiperf(cli: CLIConfig) -> AIPerfConfig:
 
 def _apply_scenario_defaults(cli: CLIConfig) -> CLIConfig:
     """Apply a scenario's CLI preset before builders fill general defaults."""
-    from aiperf.common.scenario import get_scenario
-
     if not cli.scenario:
         return cli
+    from aiperf.common.scenario import get_scenario
+
     spec = get_scenario(cli.scenario)
     defaults = {
         "benchmark_duration": spec.default_benchmark_duration_seconds,
