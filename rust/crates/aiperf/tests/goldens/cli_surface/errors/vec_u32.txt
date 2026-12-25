@@ -1,0 +1,7 @@
+$ aiperf profile --audio-depths 8,x
+exit: Some(2)
+--- stdout
+--- stderr
+error: invalid value 'x' for '--audio-depths <AUDIO_DEPTHS>...': invalid digit found in string
+
+For more information, try '--help'.

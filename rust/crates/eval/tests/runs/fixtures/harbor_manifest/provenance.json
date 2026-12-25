@@ -1,0 +1,29 @@
+{
+  "oracle_revision": "c3cc0d2ec06970486d80a574aa80d2a71289d762",
+  "model_source": "src/harbor/models/trial/artifact_manifest.py",
+  "python": "3.13.12",
+  "pydantic": "2.13.4",
+  "locked_pydantic": "2.13.5",
+  "package_pin_match": false,
+  "new_entry": {
+    "source": "/new/\u03b1",
+    "destination": "artifacts/new",
+    "type": "directory",
+    "status": "ok",
+    "service": "main",
+    "exclude": [
+      "*.\u96ea",
+      "[[:alpha:]]"
+    ]
+  },
+  "cases": [
+    "unicode",
+    "null_and_empty",
+    "unknown_and_duplicates",
+    "whole_list_invalid",
+    "surrogates",
+    "malformed_nonfinite_boundary",
+    "deep_ignored"
+  ],
+  "expected_encoding": "ASCII; json.dumps(indent=2), no final newline"
+}

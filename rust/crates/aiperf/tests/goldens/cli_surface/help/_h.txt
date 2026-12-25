@@ -1,0 +1,32 @@
+$ aiperf -h
+exit: Some(0)
+--- stdout
+AIPerf <version>
+
+Usage: aiperf <COMMAND> [ARGS...]
+
+Commands:
+  profile             Profile an inference endpoint (benchmark run)
+  config              Author, validate, and expand Config-v2 files
+  cache               Manage prepared-input cache archives
+  graph               Validate, explain, and visualize workload graphs
+  kube                Run and manage benchmarks on Kubernetes
+  eval                Run Harbor-compatible agentic evaluations
+  playback            Inspect and render playback bundles
+  slurm               Generate and dispatch SLURM benchmark allocations
+  analyze-trace       Analyze a recorded request trace
+  compare             Compare two benchmark result files
+  chat                Chat with an OpenAI-compatible endpoint
+  validate            Validate a trace input file
+  speed-bench-report  Build a SPEED-Bench report from run directories
+  synthesize          Synthesize an agentic session dataset
+  metrics             List and describe metric definitions
+  plugins             List registered plugins
+  analyze             Analyze exported benchmark records (Python utility)
+  plot                Plot exported benchmark records (Python utility)
+
+Options:
+  -h, --help                       Print help
+  -V, --version                    Print version
+      --install-completion         Install shell completion (bash, zsh, or fish)
+--- stderr

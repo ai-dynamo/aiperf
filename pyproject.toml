@@ -9,9 +9,15 @@ build-backend = "hatchling.build"
 [tool.hatch.metadata]
 allow-direct-references = true
 
+# rust/ is the separate native project (its own maturin pyproject); never
+# ship it in the Python sdist. The leading slash anchors the pattern to the
+# project root, so docs/rust/ (the native docs the README links) still ships.
+[tool.hatch.build.targets.sdist]
+exclude = ["/rust/"]
+
 [project]
 name = "aiperf"
-version = "0.14.0"
+version = "0.16.0"
 description = "AIPerf is a package for performance testing of AI models"
 readme = "README.md"
 license = {text = "Apache-2.0"}
@@ -96,13 +102,19 @@ aiperf = "aiperf.plugin:plugins.yaml"
 tdigest = [
   "crick~=0.0.8",
 ]
+# FastAPI's logging integration passes get_logger arguments positionally;
+# OpenTelemetry API 1.46 makes them keyword-only. Bound every extra that can
+# introduce the API until FastAPI supports that signature; keep base installs optional.
 mlflow = [
   "mlflow>=3.17.2,<4.0.0",
+  "opentelemetry-api>=1.24.0,<1.46.0",
 ]
 wandb = [
   "wandb>=0.19.0,<1.0.0",
+  "opentelemetry-api>=1.24.0,<1.46.0",
 ]
 otel = [
+  "opentelemetry-api>=1.24.0,<1.46.0",
   "opentelemetry-exporter-otlp-proto-http>=1.24.0,<2.0.0",
   "opentelemetry-sdk>=1.24.0,<2.0.0",
 ]
@@ -147,12 +159,14 @@ botorch = [
   "optuna-integration>=3.6",
   "botorch>=0.10",
   "gpytorch>=1.11",
-  "torch>=2.0",
+  # linear_operator (via gpytorch) decorates with torch.jit.script, which torch 2.16 removed.
+  "torch>=2.0,<2.16",
 ]
 optuna = [
   "aiperf[botorch]",
 ]
 accuracy = [
+    "opentelemetry-api>=1.24.0,<1.46.0",
     # latex2sympy2-extended is co-resolved with lighteval (which pins
     # ==1.0.6 for its math-verify integration). 1.0.6 ships the same
     # ``latex2sympy`` API our math grader uses, so we accept the older
@@ -221,6 +235,10 @@ exclude = ["__pycache__", "build", "dist", ".venv", "venv", "notebooks/TCO_calcu
            # Verbatim third-party sources; see src/aiperf/dataset/loader/vendor/README.md.
            # Linting them would pressure us to edit files whose value is being unmodified.
            "src/aiperf/dataset/loader/vendor"]
+# rust/ is linted with rust/pyproject.toml's own Ruff configuration. The "./"
+# anchors the pattern to this directory; a bare "rust" would also exclude
+# docs/rust/, which no other Ruff configuration covers.
+extend-exclude = ["./rust"]
 # Honor `exclude` even when a path is passed explicitly (pre-commit passes
 # changed files by name), so formatting cannot rewrite vendored sources.
 force-exclude = true

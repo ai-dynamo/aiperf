@@ -1,0 +1,82 @@
+{
+  "protocol_version": 2,
+  "event": "memory_inventory",
+  "sequence": 11,
+  "benchmark_id": "bm-fixture-1",
+  "revision": 0,
+  "observed_at_ns": 1700000020000000000,
+  "point": "admission",
+  "coverage": {
+    "classes_present": ["plans_arenas", "shared_store", "worker_statics"],
+    "classes_absent": ["pins", "active_sinks"],
+    "workers_expected": 1,
+    "workers_observed": 1,
+    "workers_unavailable": [],
+    "residency_note": "owned-tree residency unavailable: sampled current engine process only"
+  },
+  "scopes": [
+    {
+      "scope": { "kind": "root" },
+      "sampled_at_unix_ns": 1700000020000000000,
+      "footprint": {
+        "components": [
+          {
+            "name": "graph.bundle.programs",
+            "element_bytes": 256,
+            "elements": 3,
+            "capacity": 4,
+            "live_bytes": 768,
+            "accounted_bytes": 1024,
+            "basis": "requested_capacity"
+          }
+        ],
+        "accounted_bytes": 1024,
+        "untracked_owners": ["graph.runtime.sink.clock"],
+        "shared_objects": 2,
+        "overflowed": false,
+        "allocator_overhead_included": false,
+        "diagnostic_allocations_included": false
+      },
+      "process": {
+        "status": "sampled",
+        "snapshot": {
+          "rss_kib": 2048,
+          "pss_kib": 1024,
+          "pss_anon_kib": 512,
+          "pss_file_kib": 512,
+          "pss_shmem_kib": 0,
+          "private_clean_kib": 256,
+          "private_dirty_kib": 768,
+          "peak_rss_kib": 4096
+        }
+      },
+      "omitted_components": 0
+    },
+    {
+      "scope": { "kind": "worker", "worker_id": "worker_0" },
+      "sampled_at_unix_ns": 1700000020000000000,
+      "footprint": {
+        "components": [
+          {
+            "name": "graph.runtime.worker.active",
+            "element_bytes": 64,
+            "elements": 0,
+            "capacity": 0,
+            "live_bytes": 0,
+            "accounted_bytes": 0,
+            "basis": "table_capacity_lower_bound"
+          }
+        ],
+        "accounted_bytes": 0,
+        "untracked_owners": [],
+        "shared_objects": 0,
+        "overflowed": false,
+        "allocator_overhead_included": false,
+        "diagnostic_allocations_included": false
+      },
+      "process": null,
+      "omitted_components": 0
+    }
+  ],
+  "omitted_scopes": 0
+}

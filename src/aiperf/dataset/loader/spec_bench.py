@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from typing import TYPE_CHECKING, Any
 
 import orjson
@@ -40,13 +41,21 @@ class SpecBenchLoader(BasePublicDatasetLoader):
     async def load_dataset(self) -> dict[str, Any]:
         """Load the SpecBench JSONL file from cache or download it."""
         raw = await self._load_dataset(headers={})
-        rows = [orjson.loads(line) for line in raw.splitlines() if line.strip()]
-        return {"dataset": rows}
+        return await asyncio.to_thread(self._parse_dataset, raw)
+
+    @staticmethod
+    def _parse_dataset(raw: str) -> dict[str, Any]:
+        return {
+            "dataset": [orjson.loads(line) for line in raw.splitlines() if line.strip()]
+        }
 
     async def convert_to_conversations(
         self, data: dict[str, Any]
     ) -> list[Conversation]:
         """Convert each SpecBench entry into a Conversation (single- or multi-turn)."""
+        return await asyncio.to_thread(self._convert_to_conversations, data)
+
+    def _convert_to_conversations(self, data: dict[str, Any]) -> list[Conversation]:
         dataset = data["dataset"]
         conversations = []
         skipped = 0

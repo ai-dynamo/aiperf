@@ -940,14 +940,16 @@ class _HTTPSettings(BaseSettings):
         "reused connections when turns are spaced close to that timeout",
     )
     SO_RCVBUF: int = Field(
-        ge=1024,
+        ge=0,
         default=10485760,  # 10MB
-        description="Socket receive buffer size in bytes (default: 10MB for high-throughput streaming)",
+        description="Socket receive buffer size in bytes (default: 10MB for high-throughput streaming). "
+        "0 skips setsockopt and leaves the buffer to kernel TCP autotuning",
     )
     SO_SNDBUF: int = Field(
-        ge=1024,
+        ge=0,
         default=10485760,  # 10MB
-        description="Socket send buffer size in bytes (default: 10MB for high-throughput streaming)",
+        description="Socket send buffer size in bytes (default: 10MB for high-throughput streaming). "
+        "0 skips setsockopt and leaves the buffer to kernel TCP autotuning",
     )
     TCP_KEEPCNT: int = Field(
         ge=1,
@@ -1647,11 +1649,11 @@ class _TimingSettings(BaseSettings):
     )
     HIGH_RES_TIMER: bool = Field(
         default=True,
-        description="Use high-resolution rate-loop pacing instead of event-loop timers, which "
-        "quantize sub-millisecond sleeps to ~1ms granularity. Restores exact rate delivery and "
-        "arrival-distribution fidelity at high request rates. Uses a Linux timerfd (kernel "
-        "hrtimer, ~50us wakeup precision) when available, and a dedicated sleep thread on other "
-        "platforms (~100us POSIX, ~0.5ms Windows). Set to false to force event-loop timer pacing.",
+        description="Use native rate-loop pacing where available: Linux timerfd, otherwise a "
+        "dedicated condition-wait thread outside macOS. macOS retains event-loop timers to "
+        "avoid condition-thread deadline misses. Event-loop timers have ~1ms granularity, "
+        "which can limit rate accuracy and arrival-distribution fidelity at sub-millisecond "
+        "intervals. Set to false to force event-loop timer pacing on every platform.",
     )
     MAX_CATCHUP_SECONDS: float = Field(
         ge=0.0,
@@ -2289,10 +2291,12 @@ class _WorkerSettings(BaseSettings):
         le=100000.0,
         default=30.0,
         description="Total seconds a worker may spend on startup TimePing/TimePong "
-        "clock-offset RTT probes before giving up and announcing readiness "
-        "uncalibrated. Hard ceiling on the whole probe sequence, not per probe, so "
-        "a router that never echoes cannot stall worker registration past "
-        "AIPERF_SERVICE_REGISTRATION_TIMEOUT. Sized for real cluster startup, "
+        "clock-offset RTT probes. Steady-state workers may announce readiness "
+        "uncalibrated after this budget; finite replay workers fail readiness "
+        "unless clock calibration and a baseline RTT are available. Hard ceiling "
+        "on the whole probe sequence, not per probe, so a router that never echoes "
+        "cannot stall worker registration past AIPERF_SERVICE_REGISTRATION_TIMEOUT. "
+        "Sized for real cluster startup, "
         "where the credit ROUTER is commonly not echoing for the first several "
         "seconds after a worker container starts. Kubernetes mode only.",
     )

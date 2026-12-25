@@ -1,0 +1,4036 @@
+{
+ "power10_first_load": [
+  {
+   "lexeme": "1e-324",
+   "kind": "float",
+   "bits": "0000000000000000",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-323",
+   "kind": "float",
+   "bits": "0000000000000002",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-322",
+   "kind": "float",
+   "bits": "0000000000000014",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-321",
+   "kind": "float",
+   "bits": "00000000000000ca",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-320",
+   "kind": "float",
+   "bits": "00000000000007e8",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-319",
+   "kind": "float",
+   "bits": "0000000000004f10",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-318",
+   "kind": "float",
+   "bits": "00000000000316a2",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-317",
+   "kind": "float",
+   "bits": "00000000001ee257",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-316",
+   "kind": "float",
+   "bits": "000000000134d761",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-315",
+   "kind": "float",
+   "bits": "000000000c1069cd",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-314",
+   "kind": "float",
+   "bits": "0000000078a42205",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-313",
+   "kind": "float",
+   "bits": "00000004b6695433",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-312",
+   "kind": "float",
+   "bits": "0000002f201d49fb",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-311",
+   "kind": "float",
+   "bits": "000001d74124e3d1",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-310",
+   "kind": "float",
+   "bits": "000012688b70e62b",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-309",
+   "kind": "float",
+   "bits": "0000b8157268fdaf",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-308",
+   "kind": "float",
+   "bits": "000730d67819e8d2",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-307",
+   "kind": "float",
+   "bits": "0031fa182c40c60d",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-306",
+   "kind": "float",
+   "bits": "0066789e3750f791",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-305",
+   "kind": "float",
+   "bits": "009c16c5c5253575",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-304",
+   "kind": "float",
+   "bits": "00d18e3b9b374169",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-303",
+   "kind": "float",
+   "bits": "0105f1ca820511c3",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-302",
+   "kind": "float",
+   "bits": "013b6e3d22865634",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-301",
+   "kind": "float",
+   "bits": "017124e63593f5e1",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-300",
+   "kind": "float",
+   "bits": "01a56e1fc2f8f359",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-299",
+   "kind": "float",
+   "bits": "01dac9a7b3b7302f",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-298",
+   "kind": "float",
+   "bits": "0210be08d0527e1d",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-297",
+   "kind": "float",
+   "bits": "0244ed8b04671da5",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-296",
+   "kind": "float",
+   "bits": "027a28edc580e50e",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-295",
+   "kind": "float",
+   "bits": "02b059949b708f29",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-294",
+   "kind": "float",
+   "bits": "02e46ff9c24cb2f3",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-293",
+   "kind": "float",
+   "bits": "03198bf832dfdfb0",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-292",
+   "kind": "float",
+   "bits": "034feef63f97d79c",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-291",
+   "kind": "float",
+   "bits": "0383f559e7bee6c1",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-290",
+   "kind": "float",
+   "bits": "03b8f2b061aea072",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-289",
+   "kind": "float",
+   "bits": "03ef2f5c7a1a488e",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-288",
+   "kind": "float",
+   "bits": "04237d99cc506d59",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-287",
+   "kind": "float",
+   "bits": "04585d003f6488af",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-286",
+   "kind": "float",
+   "bits": "048e74404f3daadb",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-285",
+   "kind": "float",
+   "bits": "04c308a831868ac9",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-284",
+   "kind": "float",
+   "bits": "04f7cad23de82d7b",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-283",
+   "kind": "float",
+   "bits": "052dbd86cd6238d9",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-282",
+   "kind": "float",
+   "bits": "05629674405d6388",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-281",
+   "kind": "float",
+   "bits": "05973c115074bc6a",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-280",
+   "kind": "float",
+   "bits": "05cd0b15a491eb84",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-279",
+   "kind": "float",
+   "bits": "060226ed86db3333",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-278",
+   "kind": "float",
+   "bits": "0636b0a8e891ffff",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-277",
+   "kind": "float",
+   "bits": "066c5cd322b67fff",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-276",
+   "kind": "float",
+   "bits": "06a1ba03f5b21000",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-275",
+   "kind": "float",
+   "bits": "06d62884f31e93ff",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-274",
+   "kind": "float",
+   "bits": "070bb2a62fe638ff",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-273",
+   "kind": "float",
+   "bits": "07414fa7ddefe3a0",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-272",
+   "kind": "float",
+   "bits": "0775a391d56bdc87",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-271",
+   "kind": "float",
+   "bits": "07ab0c764ac6d3a9",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-270",
+   "kind": "float",
+   "bits": "07e0e7c9eebc444a",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-269",
+   "kind": "float",
+   "bits": "081521bc6a6b555c",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-268",
+   "kind": "float",
+   "bits": "084a6a2b85062ab3",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-267",
+   "kind": "float",
+   "bits": "0880825b3323dab0",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-266",
+   "kind": "float",
+   "bits": "08b4a2f1ffecd15c",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-265",
+   "kind": "float",
+   "bits": "08e9cbae7fe805b3",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-264",
+   "kind": "float",
+   "bits": "09201f4d0ff10390",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-263",
+   "kind": "float",
+   "bits": "0954272053ed4474",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-262",
+   "kind": "float",
+   "bits": "098930e868e89591",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-261",
+   "kind": "float",
+   "bits": "09bf7d228322baf5",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-260",
+   "kind": "float",
+   "bits": "09f3ae3591f5b4d9",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-259",
+   "kind": "float",
+   "bits": "0a2899c2f6732210",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-258",
+   "kind": "float",
+   "bits": "0a5ec033b40fea93",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-257",
+   "kind": "float",
+   "bits": "0a9338205089f29c",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-256",
+   "kind": "float",
+   "bits": "0ac8062864ac6f43",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-255",
+   "kind": "float",
+   "bits": "0afe07b27dd78b14",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-254",
+   "kind": "float",
+   "bits": "0b32c4cf8ea6b6ec",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-253",
+   "kind": "float",
+   "bits": "0b677603725064a8",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-252",
+   "kind": "float",
+   "bits": "0b9d53844ee47dd1",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-251",
+   "kind": "float",
+   "bits": "0bd25432b14ecea3",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-250",
+   "kind": "float",
+   "bits": "0c06e93f5da2824c",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-249",
+   "kind": "float",
+   "bits": "0c3ca38f350b22df",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-248",
+   "kind": "float",
+   "bits": "0c71e6398126f5cb",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-247",
+   "kind": "float",
+   "bits": "0ca65fc7e170b33e",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-246",
+   "kind": "float",
+   "bits": "0cdbf7b9d9cce00d",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-245",
+   "kind": "float",
+   "bits": "0d117ad428200c08",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-244",
+   "kind": "float",
+   "bits": "0d45d98932280f0a",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-243",
+   "kind": "float",
+   "bits": "0d7b4feb7eb212cd",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-242",
+   "kind": "float",
+   "bits": "0db111f32f2f4bc0",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-241",
+   "kind": "float",
+   "bits": "0de5566ffafb1eb0",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-240",
+   "kind": "float",
+   "bits": "0e1aac0bf9b9e65c",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-239",
+   "kind": "float",
+   "bits": "0e50ab877c142ffa",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-238",
+   "kind": "float",
+   "bits": "0e84d6695b193bf8",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-237",
+   "kind": "float",
+   "bits": "0eba0c03b1df8af6",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-236",
+   "kind": "float",
+   "bits": "0ef047824f2bb6da",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-235",
+   "kind": "float",
+   "bits": "0f245962e2f6a490",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-234",
+   "kind": "float",
+   "bits": "0f596fbb9bb44db4",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-233",
+   "kind": "float",
+   "bits": "0f8fcbaa82a16121",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-232",
+   "kind": "float",
+   "bits": "0fc3df4a91a4dcb5",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-231",
+   "kind": "float",
+   "bits": "0ff8d71d360e13e2",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-230",
+   "kind": "float",
+   "bits": "102f0ce4839198db",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-229",
+   "kind": "float",
+   "bits": "1063680ed23aff89",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-228",
+   "kind": "float",
+   "bits": "1098421286c9bf6b",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-227",
+   "kind": "float",
+   "bits": "10ce5297287c2f45",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-226",
+   "kind": "float",
+   "bits": "1102f39e794d9d8b",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-225",
+   "kind": "float",
+   "bits": "1137b08617a104ee",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-224",
+   "kind": "float",
+   "bits": "116d9ca79d89462a",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-223",
+   "kind": "float",
+   "bits": "11a281e8c275cbda",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-222",
+   "kind": "float",
+   "bits": "11d72262f3133ed1",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-221",
+   "kind": "float",
+   "bits": "120ceafbafd80e85",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-220",
+   "kind": "float",
+   "bits": "124212dd4de70913",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-219",
+   "kind": "float",
+   "bits": "12769794a160cb58",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-218",
+   "kind": "float",
+   "bits": "12ac3d79c9b8fe2e",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-217",
+   "kind": "float",
+   "bits": "12e1a66c1e139edd",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-216",
+   "kind": "float",
+   "bits": "1316100725988694",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-215",
+   "kind": "float",
+   "bits": "134b9408eefea839",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-214",
+   "kind": "float",
+   "bits": "13813c85955f2923",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-213",
+   "kind": "float",
+   "bits": "13b58ba6fab6f36c",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-212",
+   "kind": "float",
+   "bits": "13eaee90b964b047",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-211",
+   "kind": "float",
+   "bits": "1420d51a73deee2d",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-210",
+   "kind": "float",
+   "bits": "14550a6110d6a9b8",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-209",
+   "kind": "float",
+   "bits": "148a4cf9550c5426",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-208",
+   "kind": "float",
+   "bits": "14c0701bd527b498",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-207",
+   "kind": "float",
+   "bits": "14f48c22ca71a1bd",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-206",
+   "kind": "float",
+   "bits": "1529af2b7d0e0a2d",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-205",
+   "kind": "float",
+   "bits": "15600d7b2e28c65c",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-204",
+   "kind": "float",
+   "bits": "159410d9f9b2f7f3",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-203",
+   "kind": "float",
+   "bits": "15c91510781fb5f0",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-202",
+   "kind": "float",
+   "bits": "15ff5a549627a36c",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-201",
+   "kind": "float",
+   "bits": "16339874ddd8c623",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-200",
+   "kind": "float",
+   "bits": "16687e92154ef7ac",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-199",
+   "kind": "float",
+   "bits": "169e9e369aa2b597",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-198",
+   "kind": "float",
+   "bits": "16d322e220a5b17e",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-197",
+   "kind": "float",
+   "bits": "1707eb9aa8cf1dde",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-196",
+   "kind": "float",
+   "bits": "173de6815302e556",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-195",
+   "kind": "float",
+   "bits": "1772b010d3e1cf56",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-194",
+   "kind": "float",
+   "bits": "17a75c1508da432b",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-193",
+   "kind": "float",
+   "bits": "17dd331a4b10d3f6",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-192",
+   "kind": "float",
+   "bits": "18123ff06eea847a",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-191",
+   "kind": "float",
+   "bits": "1846cfec8aa52598",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-190",
+   "kind": "float",
+   "bits": "187c83e7ad4e6efe",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-189",
+   "kind": "float",
+   "bits": "18b1d270cc51055f",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-188",
+   "kind": "float",
+   "bits": "18e6470cff6546b6",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-187",
+   "kind": "float",
+   "bits": "191bd8d03f3e9864",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-186",
+   "kind": "float",
+   "bits": "1951678227871f3e",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-185",
+   "kind": "float",
+   "bits": "1985c162b168e70e",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-184",
+   "kind": "float",
+   "bits": "19bb31bb5dc320d2",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-183",
+   "kind": "float",
+   "bits": "19f0ff151a99f483",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-182",
+   "kind": "float",
+   "bits": "1a253eda614071a4",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-181",
+   "kind": "float",
+   "bits": "1a5a8e90f9908e0d",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-180",
+   "kind": "float",
+   "bits": "1a90991a9bfa58c8",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-179",
+   "kind": "float",
+   "bits": "1ac4bf6142f8eefa",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-178",
+   "kind": "float",
+   "bits": "1af9ef3993b72ab8",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-177",
+   "kind": "float",
+   "bits": "1b303583fc527ab3",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-176",
+   "kind": "float",
+   "bits": "1b6442e4fb671960",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-175",
+   "kind": "float",
+   "bits": "1b99539e3a40dfb8",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-174",
+   "kind": "float",
+   "bits": "1bcfa885c8d117a6",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-173",
+   "kind": "float",
+   "bits": "1c03c9539d82aec8",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-172",
+   "kind": "float",
+   "bits": "1c38bba884e35a7a",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-171",
+   "kind": "float",
+   "bits": "1c6eea92a61c3118",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-170",
+   "kind": "float",
+   "bits": "1ca3529ba7d19eaf",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-169",
+   "kind": "float",
+   "bits": "1cd8274291c6065b",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-168",
+   "kind": "float",
+   "bits": "1d0e3113363787f2",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-167",
+   "kind": "float",
+   "bits": "1d42deac01e2b4f7",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-166",
+   "kind": "float",
+   "bits": "1d779657025b6235",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-165",
+   "kind": "float",
+   "bits": "1dad7becc2f23ac2",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-164",
+   "kind": "float",
+   "bits": "1de26d73f9d764b9",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-163",
+   "kind": "float",
+   "bits": "1e1708d0f84d3de7",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-162",
+   "kind": "float",
+   "bits": "1e4ccb0536608d61",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-161",
+   "kind": "float",
+   "bits": "1e81fee341fc585d",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-160",
+   "kind": "float",
+   "bits": "1eb67e9c127b6e74",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-159",
+   "kind": "float",
+   "bits": "1eec1e43171a4a11",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-158",
+   "kind": "float",
+   "bits": "1f2192e9ee706e4b",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-157",
+   "kind": "float",
+   "bits": "1f55f7a46a0c89dd",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-156",
+   "kind": "float",
+   "bits": "1f8b758d848fac55",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-155",
+   "kind": "float",
+   "bits": "1fc1297872d9cbb5",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-154",
+   "kind": "float",
+   "bits": "1ff573d68f903ea2",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-153",
+   "kind": "float",
+   "bits": "202ad0cc33744e4b",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-152",
+   "kind": "float",
+   "bits": "2060c27fa028b0ef",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-151",
+   "kind": "float",
+   "bits": "2094f31f8832dd2a",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-150",
+   "kind": "float",
+   "bits": "20ca2fe76a3f9475",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-149",
+   "kind": "float",
+   "bits": "21005df0a267bcc9",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-148",
+   "kind": "float",
+   "bits": "2134756ccb01abfb",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-147",
+   "kind": "float",
+   "bits": "216992c7fdc216fa",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-146",
+   "kind": "float",
+   "bits": "219ff779fd329cb9",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-145",
+   "kind": "float",
+   "bits": "21d3faac3e3fa1f3",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-144",
+   "kind": "float",
+   "bits": "2208f9574dcf8a70",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-143",
+   "kind": "float",
+   "bits": "223f37ad21436d0c",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-142",
+   "kind": "float",
+   "bits": "227382cc34ca2428",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-141",
+   "kind": "float",
+   "bits": "22a8637f41fcad32",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-140",
+   "kind": "float",
+   "bits": "22de7c5f127bd87e",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-139",
+   "kind": "float",
+   "bits": "23130dbb6b8d674f",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-138",
+   "kind": "float",
+   "bits": "2347d12a4670c123",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-137",
+   "kind": "float",
+   "bits": "237dc574d80cf16b",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-136",
+   "kind": "float",
+   "bits": "23b29b69070816e3",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-135",
+   "kind": "float",
+   "bits": "23e7424348ca1c9c",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-134",
+   "kind": "float",
+   "bits": "241d12d41afca3c3",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-133",
+   "kind": "float",
+   "bits": "24522bc490dde65a",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-132",
+   "kind": "float",
+   "bits": "2486b6b5b5155ff0",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-131",
+   "kind": "float",
+   "bits": "24bc6463225ab7ec",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-130",
+   "kind": "float",
+   "bits": "24f1bebdf578b2f4",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-129",
+   "kind": "float",
+   "bits": "25262e6d72d6dfb0",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-128",
+   "kind": "float",
+   "bits": "255bba08cf8c979d",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-127",
+   "kind": "float",
+   "bits": "2591544581b7dec2",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-126",
+   "kind": "float",
+   "bits": "25c5a956e225d672",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-125",
+   "kind": "float",
+   "bits": "25fb13ac9aaf4c0f",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-124",
+   "kind": "float",
+   "bits": "2630ec4be0ad8f89",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-123",
+   "kind": "float",
+   "bits": "2665275ed8d8f36c",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-122",
+   "kind": "float",
+   "bits": "269a71368f0f3047",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-121",
+   "kind": "float",
+   "bits": "26d086c219697e2c",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-120",
+   "kind": "float",
+   "bits": "2704a8729fc3ddb7",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-119",
+   "kind": "float",
+   "bits": "2739d28f47b4d525",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-118",
+   "kind": "float",
+   "bits": "277023998cd10537",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-117",
+   "kind": "float",
+   "bits": "27a42c7ff0054685",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-116",
+   "kind": "float",
+   "bits": "27d9379fec069826",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-115",
+   "kind": "float",
+   "bits": "280f8587e7083e30",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-114",
+   "kind": "float",
+   "bits": "2843b374f06526de",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-113",
+   "kind": "float",
+   "bits": "2878a0522c7e7095",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-112",
+   "kind": "float",
+   "bits": "28aec866b79e0cba",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-111",
+   "kind": "float",
+   "bits": "28e33d4032c2c7f5",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-110",
+   "kind": "float",
+   "bits": "29180c903f7379f2",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-109",
+   "kind": "float",
+   "bits": "294e0fb44f50586e",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-108",
+   "kind": "float",
+   "bits": "2982c9d0b1923745",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-107",
+   "kind": "float",
+   "bits": "29b77c44ddf6c516",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-106",
+   "kind": "float",
+   "bits": "29ed5b561574765b",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-105",
+   "kind": "float",
+   "bits": "2a225915cd68c9f9",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-104",
+   "kind": "float",
+   "bits": "2a56ef5b40c2fc77",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-103",
+   "kind": "float",
+   "bits": "2a8cab3210f3bb95",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-102",
+   "kind": "float",
+   "bits": "2ac1eaff4a98553d",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-101",
+   "kind": "float",
+   "bits": "2af665bf1d3e6a8d",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-100",
+   "kind": "float",
+   "bits": "2b2bff2ee48e0530",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-99",
+   "kind": "float",
+   "bits": "2b617f7d4ed8c33e",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-98",
+   "kind": "float",
+   "bits": "2b95df5ca28ef40d",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-97",
+   "kind": "float",
+   "bits": "2bcb5733cb32b111",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-96",
+   "kind": "float",
+   "bits": "2c0116805effaeaa",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-95",
+   "kind": "float",
+   "bits": "2c355c2076bf9a55",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-94",
+   "kind": "float",
+   "bits": "2c6ab328946f80ea",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-93",
+   "kind": "float",
+   "bits": "2ca0aff95cc5b092",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-92",
+   "kind": "float",
+   "bits": "2cd4dbf7b3f71cb7",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-91",
+   "kind": "float",
+   "bits": "2d0a12f5a0f4e3e5",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-90",
+   "kind": "float",
+   "bits": "2d404bd984990e6f",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-89",
+   "kind": "float",
+   "bits": "2d745ecfe5bf520b",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-88",
+   "kind": "float",
+   "bits": "2da97683df2f268d",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-87",
+   "kind": "float",
+   "bits": "2ddfd424d6faf031",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-86",
+   "kind": "float",
+   "bits": "2e13e497065cd61f",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-85",
+   "kind": "float",
+   "bits": "2e48ddbcc7f40ba6",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-84",
+   "kind": "float",
+   "bits": "2e7f152bf9f10e90",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-83",
+   "kind": "float",
+   "bits": "2eb36d3b7c36a91a",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-82",
+   "kind": "float",
+   "bits": "2ee8488a5b445360",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-81",
+   "kind": "float",
+   "bits": "2f1e5aacf2156838",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-80",
+   "kind": "float",
+   "bits": "2f52f8ac174d6123",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-79",
+   "kind": "float",
+   "bits": "2f87b6d71d20b96c",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-78",
+   "kind": "float",
+   "bits": "2fbda48ce468e7c7",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-77",
+   "kind": "float",
+   "bits": "2ff286d80ec190dc",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-76",
+   "kind": "float",
+   "bits": "3027288e1271f513",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-75",
+   "kind": "float",
+   "bits": "305cf2b1970e7258",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-74",
+   "kind": "float",
+   "bits": "309217aefe690777",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-73",
+   "kind": "float",
+   "bits": "30c69d9abe034955",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-72",
+   "kind": "float",
+   "bits": "30fc45016d841baa",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-71",
+   "kind": "float",
+   "bits": "3131ab20e472914a",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-70",
+   "kind": "float",
+   "bits": "316615e91d8f359d",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-69",
+   "kind": "float",
+   "bits": "319b9b6364f30304",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-68",
+   "kind": "float",
+   "bits": "31d1411e1f17e1e3",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-67",
+   "kind": "float",
+   "bits": "32059165a6ddda5b",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-66",
+   "kind": "float",
+   "bits": "323af5bf109550f2",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-65",
+   "kind": "float",
+   "bits": "3270d9976a5d5297",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-64",
+   "kind": "float",
+   "bits": "32a50ffd44f4a73d",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-63",
+   "kind": "float",
+   "bits": "32da53fc9631d10d",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-62",
+   "kind": "float",
+   "bits": "3310747ddddf22a8",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-61",
+   "kind": "float",
+   "bits": "3344919d5556eb52",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-60",
+   "kind": "float",
+   "bits": "3379b604aaaca626",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-59",
+   "kind": "float",
+   "bits": "33b011c2eaabe7d8",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-58",
+   "kind": "float",
+   "bits": "33e41633a556e1ce",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-57",
+   "kind": "float",
+   "bits": "34191bc08eac9a41",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-56",
+   "kind": "float",
+   "bits": "344f62b0b257c0d2",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-55",
+   "kind": "float",
+   "bits": "34839dae6f76d883",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-54",
+   "kind": "float",
+   "bits": "34b8851a0b548ea4",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-53",
+   "kind": "float",
+   "bits": "34eea6608e29b24d",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-52",
+   "kind": "float",
+   "bits": "352327fc58da0f70",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-51",
+   "kind": "float",
+   "bits": "3557f1fb6f10934c",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-50",
+   "kind": "float",
+   "bits": "358dee7a4ad4b81f",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-49",
+   "kind": "float",
+   "bits": "35c2b50c6ec4f313",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-48",
+   "kind": "float",
+   "bits": "35f7624f8a762fd8",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-47",
+   "kind": "float",
+   "bits": "362d3ae36d13bbce",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-46",
+   "kind": "float",
+   "bits": "366244ce242c5561",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-45",
+   "kind": "float",
+   "bits": "3696d601ad376ab9",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-44",
+   "kind": "float",
+   "bits": "36cc8b8218854567",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-43",
+   "kind": "float",
+   "bits": "3701d7314f534b61",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-42",
+   "kind": "float",
+   "bits": "37364cfda3281e39",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-41",
+   "kind": "float",
+   "bits": "376be03d0bf225c7",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-40",
+   "kind": "float",
+   "bits": "37a16c262777579c",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-39",
+   "kind": "float",
+   "bits": "37d5c72fb1552d83",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-38",
+   "kind": "float",
+   "bits": "380b38fb9daa78e4",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-37",
+   "kind": "float",
+   "bits": "3841039d428a8b8f",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-36",
+   "kind": "float",
+   "bits": "38754484932d2e72",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-35",
+   "kind": "float",
+   "bits": "38aa95a5b7f87a0f",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-34",
+   "kind": "float",
+   "bits": "38e09d8792fb4c49",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-33",
+   "kind": "float",
+   "bits": "3914c4e977ba1f5c",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-32",
+   "kind": "float",
+   "bits": "3949f623d5a8a733",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-31",
+   "kind": "float",
+   "bits": "398039d665896880",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-30",
+   "kind": "float",
+   "bits": "39b4484bfeebc2a0",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-29",
+   "kind": "float",
+   "bits": "39e95a5efea6b347",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-28",
+   "kind": "float",
+   "bits": "3a1fb0f6be506019",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-27",
+   "kind": "float",
+   "bits": "3a53ce9a36f23c10",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-26",
+   "kind": "float",
+   "bits": "3a88c240c4aecb14",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-25",
+   "kind": "float",
+   "bits": "3abef2d0f5da7dd9",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-24",
+   "kind": "float",
+   "bits": "3af357c299a88ea7",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-23",
+   "kind": "float",
+   "bits": "3b282db34012b251",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-22",
+   "kind": "float",
+   "bits": "3b5e392010175ee6",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-21",
+   "kind": "float",
+   "bits": "3b92e3b40a0e9b4f",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-20",
+   "kind": "float",
+   "bits": "3bc79ca10c924223",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-19",
+   "kind": "float",
+   "bits": "3bfd83c94fb6d2ac",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-18",
+   "kind": "float",
+   "bits": "3c32725dd1d243ac",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-17",
+   "kind": "float",
+   "bits": "3c670ef54646d497",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-16",
+   "kind": "float",
+   "bits": "3c9cd2b297d889bc",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-15",
+   "kind": "float",
+   "bits": "3cd203af9ee75616",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-14",
+   "kind": "float",
+   "bits": "3d06849b86a12b9b",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-13",
+   "kind": "float",
+   "bits": "3d3c25c268497682",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-12",
+   "kind": "float",
+   "bits": "3d719799812dea11",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-11",
+   "kind": "float",
+   "bits": "3da5fd7fe1796495",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-10",
+   "kind": "float",
+   "bits": "3ddb7cdfd9d7bdbb",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-9",
+   "kind": "float",
+   "bits": "3e112e0be826d695",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-8",
+   "kind": "float",
+   "bits": "3e45798ee2308c3a",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-7",
+   "kind": "float",
+   "bits": "3e7ad7f29abcaf48",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-6",
+   "kind": "float",
+   "bits": "3eb0c6f7a0b5ed8d",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-5",
+   "kind": "float",
+   "bits": "3ee4f8b588e368f1",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-4",
+   "kind": "float",
+   "bits": "3f1a36e2eb1c432d",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-3",
+   "kind": "float",
+   "bits": "3f50624dd2f1a9fc",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-2",
+   "kind": "float",
+   "bits": "3f847ae147ae147b",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-1",
+   "kind": "float",
+   "bits": "3fb999999999999a",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e0",
+   "kind": "float",
+   "bits": "3ff0000000000000",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e1",
+   "kind": "float",
+   "bits": "4024000000000000",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e2",
+   "kind": "float",
+   "bits": "4059000000000000",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e3",
+   "kind": "float",
+   "bits": "408f400000000000",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e4",
+   "kind": "float",
+   "bits": "40c3880000000000",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e5",
+   "kind": "float",
+   "bits": "40f86a0000000000",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e6",
+   "kind": "float",
+   "bits": "412e848000000000",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e7",
+   "kind": "float",
+   "bits": "416312d000000000",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e8",
+   "kind": "float",
+   "bits": "4197d78400000000",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e9",
+   "kind": "float",
+   "bits": "41cdcd6500000000",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e10",
+   "kind": "float",
+   "bits": "4202a05f20000000",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e11",
+   "kind": "float",
+   "bits": "42374876e8000000",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e12",
+   "kind": "float",
+   "bits": "426d1a94a2000000",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e13",
+   "kind": "float",
+   "bits": "42a2309ce5400000",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e14",
+   "kind": "float",
+   "bits": "42d6bcc41e900000",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e15",
+   "kind": "float",
+   "bits": "430c6bf526340000",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e16",
+   "kind": "float",
+   "bits": "4341c37937e08000",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e17",
+   "kind": "float",
+   "bits": "4376345785d8a000",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e18",
+   "kind": "float",
+   "bits": "43abc16d674ec800",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e19",
+   "kind": "float",
+   "bits": "43e158e460913d00",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e20",
+   "kind": "float",
+   "bits": "4415af1d78b58c40",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e21",
+   "kind": "float",
+   "bits": "444b1ae4d6e2ef50",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e22",
+   "kind": "float",
+   "bits": "4480f0cf064dd592",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e23",
+   "kind": "float",
+   "bits": "44b52d02c7e14af7",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e24",
+   "kind": "float",
+   "bits": "44ea784379d99db4",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e25",
+   "kind": "float",
+   "bits": "45208b2a2c280291",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e26",
+   "kind": "float",
+   "bits": "4554adf4b7320335",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e27",
+   "kind": "float",
+   "bits": "4589d971e4fe8402",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e28",
+   "kind": "float",
+   "bits": "45c027e72f1f1281",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e29",
+   "kind": "float",
+   "bits": "45f431e0fae6d721",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e30",
+   "kind": "float",
+   "bits": "46293e5939a08cea",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e31",
+   "kind": "float",
+   "bits": "465f8def8808b024",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e32",
+   "kind": "float",
+   "bits": "4693b8b5b5056e17",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e33",
+   "kind": "float",
+   "bits": "46c8a6e32246c99c",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e34",
+   "kind": "float",
+   "bits": "46fed09bead87c03",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e35",
+   "kind": "float",
+   "bits": "4733426172c74d82",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e36",
+   "kind": "float",
+   "bits": "476812f9cf7920e3",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e37",
+   "kind": "float",
+   "bits": "479e17b84357691b",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e38",
+   "kind": "float",
+   "bits": "47d2ced32a16a1b1",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e39",
+   "kind": "float",
+   "bits": "48078287f49c4a1d",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e40",
+   "kind": "float",
+   "bits": "483d6329f1c35ca5",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e41",
+   "kind": "float",
+   "bits": "48725dfa371a19e7",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e42",
+   "kind": "float",
+   "bits": "48a6f578c4e0a061",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e43",
+   "kind": "float",
+   "bits": "48dcb2d6f618c879",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e44",
+   "kind": "float",
+   "bits": "4911efc659cf7d4c",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e45",
+   "kind": "float",
+   "bits": "49466bb7f0435c9e",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e46",
+   "kind": "float",
+   "bits": "497c06a5ec5433c6",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e47",
+   "kind": "float",
+   "bits": "49b18427b3b4a05c",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e48",
+   "kind": "float",
+   "bits": "49e5e531a0a1c873",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e49",
+   "kind": "float",
+   "bits": "4a1b5e7e08ca3a8f",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e50",
+   "kind": "float",
+   "bits": "4a511b0ec57e649a",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e51",
+   "kind": "float",
+   "bits": "4a8561d276ddfdc0",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e52",
+   "kind": "float",
+   "bits": "4ababa4714957d30",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e53",
+   "kind": "float",
+   "bits": "4af0b46c6cdd6e3e",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e54",
+   "kind": "float",
+   "bits": "4b24e1878814c9ce",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e55",
+   "kind": "float",
+   "bits": "4b5a19e96a19fc41",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e56",
+   "kind": "float",
+   "bits": "4b905031e2503da9",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e57",
+   "kind": "float",
+   "bits": "4bc4643e5ae44d13",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e58",
+   "kind": "float",
+   "bits": "4bf97d4df19d6057",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e59",
+   "kind": "float",
+   "bits": "4c2fdca16e04b86d",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e60",
+   "kind": "float",
+   "bits": "4c63e9e4e4c2f344",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e61",
+   "kind": "float",
+   "bits": "4c98e45e1df3b015",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e62",
+   "kind": "float",
+   "bits": "4ccf1d75a5709c1b",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e63",
+   "kind": "float",
+   "bits": "4d03726987666191",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e64",
+   "kind": "float",
+   "bits": "4d384f03e93ff9f5",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e65",
+   "kind": "float",
+   "bits": "4d6e62c4e38ff872",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e66",
+   "kind": "float",
+   "bits": "4da2fdbb0e39fb47",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e67",
+   "kind": "float",
+   "bits": "4dd7bd29d1c87a19",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e68",
+   "kind": "float",
+   "bits": "4e0dac74463a989f",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e69",
+   "kind": "float",
+   "bits": "4e428bc8abe49f64",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e70",
+   "kind": "float",
+   "bits": "4e772ebad6ddc73d",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e71",
+   "kind": "float",
+   "bits": "4eacfa698c95390c",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e72",
+   "kind": "float",
+   "bits": "4ee21c81f7dd43a7",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e73",
+   "kind": "float",
+   "bits": "4f16a3a275d49491",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e74",
+   "kind": "float",
+   "bits": "4f4c4c8b1349b9b5",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e75",
+   "kind": "float",
+   "bits": "4f81afd6ec0e1411",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e76",
+   "kind": "float",
+   "bits": "4fb61bcca7119916",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e77",
+   "kind": "float",
+   "bits": "4feba2bfd0d5ff5b",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e78",
+   "kind": "float",
+   "bits": "502145b7e285bf99",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e79",
+   "kind": "float",
+   "bits": "50559725db272f7f",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e80",
+   "kind": "float",
+   "bits": "508afcef51f0fb5f",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e81",
+   "kind": "float",
+   "bits": "50c0de1593369d1b",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e82",
+   "kind": "float",
+   "bits": "50f5159af8044462",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e83",
+   "kind": "float",
+   "bits": "512a5b01b605557b",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e84",
+   "kind": "float",
+   "bits": "516078e111c3556d",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e85",
+   "kind": "float",
+   "bits": "5194971956342ac8",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e86",
+   "kind": "float",
+   "bits": "51c9bcdfabc1357a",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e87",
+   "kind": "float",
+   "bits": "5200160bcb58c16c",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e88",
+   "kind": "float",
+   "bits": "52341b8ebe2ef1c7",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e89",
+   "kind": "float",
+   "bits": "526922726dbaae39",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e90",
+   "kind": "float",
+   "bits": "529f6b0f092959c7",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e91",
+   "kind": "float",
+   "bits": "52d3a2e965b9d81d",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e92",
+   "kind": "float",
+   "bits": "53088ba3bf284e24",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e93",
+   "kind": "float",
+   "bits": "533eae8caef261ad",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e94",
+   "kind": "float",
+   "bits": "53732d17ed577d0c",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e95",
+   "kind": "float",
+   "bits": "53a7f85de8ad5c4f",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e96",
+   "kind": "float",
+   "bits": "53ddf67562d8b363",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e97",
+   "kind": "float",
+   "bits": "5412ba095dc7701e",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e98",
+   "kind": "float",
+   "bits": "5447688bb5394c25",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e99",
+   "kind": "float",
+   "bits": "547d42aea2879f2e",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e100",
+   "kind": "float",
+   "bits": "54b249ad2594c37d",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e101",
+   "kind": "float",
+   "bits": "54e6dc186ef9f45c",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e102",
+   "kind": "float",
+   "bits": "551c931e8ab87173",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e103",
+   "kind": "float",
+   "bits": "5551dbf316b346e8",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e104",
+   "kind": "float",
+   "bits": "558652efdc6018a2",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e105",
+   "kind": "float",
+   "bits": "55bbe7abd3781eca",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e106",
+   "kind": "float",
+   "bits": "55f170cb642b133f",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e107",
+   "kind": "float",
+   "bits": "5625ccfe3d35d80e",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e108",
+   "kind": "float",
+   "bits": "565b403dcc834e12",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e109",
+   "kind": "float",
+   "bits": "569108269fd210cb",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e110",
+   "kind": "float",
+   "bits": "56c54a3047c694fe",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e111",
+   "kind": "float",
+   "bits": "56fa9cbc59b83a3d",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e112",
+   "kind": "float",
+   "bits": "5730a1f5b8132466",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e113",
+   "kind": "float",
+   "bits": "5764ca732617ed80",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e114",
+   "kind": "float",
+   "bits": "5799fd0fef9de8e0",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e115",
+   "kind": "float",
+   "bits": "57d03e29f5c2b18c",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e116",
+   "kind": "float",
+   "bits": "58044db473335def",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e117",
+   "kind": "float",
+   "bits": "583961219000356b",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e118",
+   "kind": "float",
+   "bits": "586fb969f40042c5",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e119",
+   "kind": "float",
+   "bits": "58a3d3e2388029bb",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e120",
+   "kind": "float",
+   "bits": "58d8c8dac6a0342a",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e121",
+   "kind": "float",
+   "bits": "590efb1178484135",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e122",
+   "kind": "float",
+   "bits": "59435ceaeb2d28c1",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e123",
+   "kind": "float",
+   "bits": "59783425a5f872f1",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e124",
+   "kind": "float",
+   "bits": "59ae412f0f768fad",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e125",
+   "kind": "float",
+   "bits": "59e2e8bd69aa19cc",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e126",
+   "kind": "float",
+   "bits": "5a17a2ecc414a03f",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e127",
+   "kind": "float",
+   "bits": "5a4d8ba7f519c84f",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e128",
+   "kind": "float",
+   "bits": "5a827748f9301d32",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e129",
+   "kind": "float",
+   "bits": "5ab7151b377c247e",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e130",
+   "kind": "float",
+   "bits": "5aecda62055b2d9e",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e131",
+   "kind": "float",
+   "bits": "5b22087d4358fc82",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e132",
+   "kind": "float",
+   "bits": "5b568a9c942f3ba3",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e133",
+   "kind": "float",
+   "bits": "5b8c2d43b93b0a8c",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e134",
+   "kind": "float",
+   "bits": "5bc19c4a53c4e697",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e135",
+   "kind": "float",
+   "bits": "5bf6035ce8b6203d",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e136",
+   "kind": "float",
+   "bits": "5c2b843422e3a84d",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e137",
+   "kind": "float",
+   "bits": "5c6132a095ce4930",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e138",
+   "kind": "float",
+   "bits": "5c957f48bb41db7c",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e139",
+   "kind": "float",
+   "bits": "5ccadf1aea12525b",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e140",
+   "kind": "float",
+   "bits": "5d00cb70d24b7379",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e141",
+   "kind": "float",
+   "bits": "5d34fe4d06de5057",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e142",
+   "kind": "float",
+   "bits": "5d6a3de04895e46d",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e143",
+   "kind": "float",
+   "bits": "5da066ac2d5daec4",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e144",
+   "kind": "float",
+   "bits": "5dd4805738b51a75",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e145",
+   "kind": "float",
+   "bits": "5e09a06d06e26112",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e146",
+   "kind": "float",
+   "bits": "5e400444244d7cab",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e147",
+   "kind": "float",
+   "bits": "5e7405552d60dbd6",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e148",
+   "kind": "float",
+   "bits": "5ea906aa78b912cc",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e149",
+   "kind": "float",
+   "bits": "5edf485516e7577f",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e150",
+   "kind": "float",
+   "bits": "5f138d352e5096af",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e151",
+   "kind": "float",
+   "bits": "5f48708279e4bc5b",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e152",
+   "kind": "float",
+   "bits": "5f7e8ca3185deb72",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e153",
+   "kind": "float",
+   "bits": "5fb317e5ef3ab327",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e154",
+   "kind": "float",
+   "bits": "5fe7dddf6b095ff1",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e155",
+   "kind": "float",
+   "bits": "601dd55745cbb7ed",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e156",
+   "kind": "float",
+   "bits": "6052a5568b9f52f4",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e157",
+   "kind": "float",
+   "bits": "60874eac2e8727b1",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e158",
+   "kind": "float",
+   "bits": "60bd22573a28f19d",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e159",
+   "kind": "float",
+   "bits": "60f2357684599702",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e160",
+   "kind": "float",
+   "bits": "6126c2d4256ffcc3",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e161",
+   "kind": "float",
+   "bits": "615c73892ecbfbf4",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e162",
+   "kind": "float",
+   "bits": "6191c835bd3f7d78",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e163",
+   "kind": "float",
+   "bits": "61c63a432c8f5cd6",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e164",
+   "kind": "float",
+   "bits": "61fbc8d3f7b3340c",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e165",
+   "kind": "float",
+   "bits": "62315d847ad00087",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e166",
+   "kind": "float",
+   "bits": "6265b4e5998400a9",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e167",
+   "kind": "float",
+   "bits": "629b221effe500d4",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e168",
+   "kind": "float",
+   "bits": "62d0f5535fef2084",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e169",
+   "kind": "float",
+   "bits": "630532a837eae8a5",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e170",
+   "kind": "float",
+   "bits": "633a7f5245e5a2cf",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e171",
+   "kind": "float",
+   "bits": "63708f936baf85c1",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e172",
+   "kind": "float",
+   "bits": "63a4b378469b6732",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e173",
+   "kind": "float",
+   "bits": "63d9e056584240fe",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e174",
+   "kind": "float",
+   "bits": "64102c35f729689f",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e175",
+   "kind": "float",
+   "bits": "6444374374f3c2c6",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e176",
+   "kind": "float",
+   "bits": "647945145230b378",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e177",
+   "kind": "float",
+   "bits": "64af965966bce056",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e178",
+   "kind": "float",
+   "bits": "64e3bdf7e0360c36",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e179",
+   "kind": "float",
+   "bits": "6518ad75d8438f43",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e180",
+   "kind": "float",
+   "bits": "654ed8d34e547314",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e181",
+   "kind": "float",
+   "bits": "6583478410f4c7ec",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e182",
+   "kind": "float",
+   "bits": "65b819651531f9e8",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e183",
+   "kind": "float",
+   "bits": "65ee1fbe5a7e7861",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e184",
+   "kind": "float",
+   "bits": "6622d3d6f88f0b3d",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e185",
+   "kind": "float",
+   "bits": "665788ccb6b2ce0c",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e186",
+   "kind": "float",
+   "bits": "668d6affe45f818f",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e187",
+   "kind": "float",
+   "bits": "66c262dfeebbb0f9",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e188",
+   "kind": "float",
+   "bits": "66f6fb97ea6a9d38",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e189",
+   "kind": "float",
+   "bits": "672cba7de5054486",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e190",
+   "kind": "float",
+   "bits": "6761f48eaf234ad4",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e191",
+   "kind": "float",
+   "bits": "679671b25aec1d89",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e192",
+   "kind": "float",
+   "bits": "67cc0e1ef1a724eb",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e193",
+   "kind": "float",
+   "bits": "680188d357087713",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e194",
+   "kind": "float",
+   "bits": "6835eb082cca94d7",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e195",
+   "kind": "float",
+   "bits": "686b65ca37fd3a0d",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e196",
+   "kind": "float",
+   "bits": "68a11f9e62fe4448",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e197",
+   "kind": "float",
+   "bits": "68d56785fbbdd55a",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e198",
+   "kind": "float",
+   "bits": "690ac1677aad4ab1",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e199",
+   "kind": "float",
+   "bits": "6940b8e0acac4eaf",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e200",
+   "kind": "float",
+   "bits": "6974e718d7d7625a",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e201",
+   "kind": "float",
+   "bits": "69aa20df0dcd3af1",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e202",
+   "kind": "float",
+   "bits": "69e0548b68a044d6",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e203",
+   "kind": "float",
+   "bits": "6a1469ae42c8560c",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e204",
+   "kind": "float",
+   "bits": "6a498419d37a6b8f",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e205",
+   "kind": "float",
+   "bits": "6a7fe52048590673",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e206",
+   "kind": "float",
+   "bits": "6ab3ef342d37a408",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e207",
+   "kind": "float",
+   "bits": "6ae8eb0138858d0a",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e208",
+   "kind": "float",
+   "bits": "6b1f25c186a6f04c",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e209",
+   "kind": "float",
+   "bits": "6b537798f4285630",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e210",
+   "kind": "float",
+   "bits": "6b88557f31326bbc",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e211",
+   "kind": "float",
+   "bits": "6bbe6adefd7f06aa",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e212",
+   "kind": "float",
+   "bits": "6bf302cb5e6f642a",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e213",
+   "kind": "float",
+   "bits": "6c27c37e360b3d35",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e214",
+   "kind": "float",
+   "bits": "6c5db45dc38e0c82",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e215",
+   "kind": "float",
+   "bits": "6c9290ba9a38c7d1",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e216",
+   "kind": "float",
+   "bits": "6cc734e940c6f9c6",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e217",
+   "kind": "float",
+   "bits": "6cfd022390f8b837",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e218",
+   "kind": "float",
+   "bits": "6d3221563a9b7323",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e219",
+   "kind": "float",
+   "bits": "6d66a9abc9424feb",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e220",
+   "kind": "float",
+   "bits": "6d9c5416bb92e3e6",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e221",
+   "kind": "float",
+   "bits": "6dd1b48e353bce70",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e222",
+   "kind": "float",
+   "bits": "6e0621b1c28ac20c",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e223",
+   "kind": "float",
+   "bits": "6e3baa1e332d728f",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e224",
+   "kind": "float",
+   "bits": "6e714a52dffc6799",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e225",
+   "kind": "float",
+   "bits": "6ea59ce797fb817f",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e226",
+   "kind": "float",
+   "bits": "6edb04217dfa61df",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e227",
+   "kind": "float",
+   "bits": "6f10e294eebc7d2c",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e228",
+   "kind": "float",
+   "bits": "6f451b3a2a6b9c76",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e229",
+   "kind": "float",
+   "bits": "6f7a6208b5068394",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e230",
+   "kind": "float",
+   "bits": "6fb07d457124123d",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e231",
+   "kind": "float",
+   "bits": "6fe49c96cd6d16cc",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e232",
+   "kind": "float",
+   "bits": "7019c3bc80c85c7f",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e233",
+   "kind": "float",
+   "bits": "70501a55d07d39cf",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e234",
+   "kind": "float",
+   "bits": "708420eb449c8843",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e235",
+   "kind": "float",
+   "bits": "70b9292615c3aa54",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e236",
+   "kind": "float",
+   "bits": "70ef736f9b3494e9",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e237",
+   "kind": "float",
+   "bits": "7123a825c100dd11",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e238",
+   "kind": "float",
+   "bits": "7158922f31411456",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e239",
+   "kind": "float",
+   "bits": "718eb6bafd91596b",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e240",
+   "kind": "float",
+   "bits": "71c33234de7ad7e3",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e241",
+   "kind": "float",
+   "bits": "71f7fec216198ddc",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e242",
+   "kind": "float",
+   "bits": "722dfe729b9ff153",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e243",
+   "kind": "float",
+   "bits": "7262bf07a143f6d4",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e244",
+   "kind": "float",
+   "bits": "72976ec98994f489",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e245",
+   "kind": "float",
+   "bits": "72cd4a7bebfa31ab",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e246",
+   "kind": "float",
+   "bits": "73024e8d737c5f0b",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e247",
+   "kind": "float",
+   "bits": "7336e230d05b76cd",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e248",
+   "kind": "float",
+   "bits": "736c9abd04725481",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e249",
+   "kind": "float",
+   "bits": "73a1e0b622c774d0",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e250",
+   "kind": "float",
+   "bits": "73d658e3ab795204",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e251",
+   "kind": "float",
+   "bits": "740bef1c9657a686",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e252",
+   "kind": "float",
+   "bits": "74417571ddf6c814",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e253",
+   "kind": "float",
+   "bits": "7475d2ce55747a18",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e254",
+   "kind": "float",
+   "bits": "74ab4781ead1989e",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e255",
+   "kind": "float",
+   "bits": "74e10cb132c2ff63",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e256",
+   "kind": "float",
+   "bits": "75154fdd7f73bf3c",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e257",
+   "kind": "float",
+   "bits": "754aa3d4df50af0b",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e258",
+   "kind": "float",
+   "bits": "7580a6650b926d67",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e259",
+   "kind": "float",
+   "bits": "75b4cffe4e7708c0",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e260",
+   "kind": "float",
+   "bits": "75ea03fde214caf1",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e261",
+   "kind": "float",
+   "bits": "7620427ead4cfed6",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e262",
+   "kind": "float",
+   "bits": "7654531e58a03e8c",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e263",
+   "kind": "float",
+   "bits": "768967e5eec84e2f",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e264",
+   "kind": "float",
+   "bits": "76bfc1df6a7a61bb",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e265",
+   "kind": "float",
+   "bits": "76f3d92ba28c7d15",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e266",
+   "kind": "float",
+   "bits": "7728cf768b2f9c5a",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e267",
+   "kind": "float",
+   "bits": "775f03542dfb8370",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e268",
+   "kind": "float",
+   "bits": "779362149cbd3226",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e269",
+   "kind": "float",
+   "bits": "77c83a99c3ec7eb0",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e270",
+   "kind": "float",
+   "bits": "77fe494034e79e5c",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e271",
+   "kind": "float",
+   "bits": "7832edc82110c2f9",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e272",
+   "kind": "float",
+   "bits": "7867a93a2954f3b8",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e273",
+   "kind": "float",
+   "bits": "789d9388b3aa30a5",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e274",
+   "kind": "float",
+   "bits": "78d27c35704a5e67",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e275",
+   "kind": "float",
+   "bits": "79071b42cc5cf601",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e276",
+   "kind": "float",
+   "bits": "793ce2137f743382",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e277",
+   "kind": "float",
+   "bits": "79720d4c2fa8a031",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e278",
+   "kind": "float",
+   "bits": "79a6909f3b92c83d",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e279",
+   "kind": "float",
+   "bits": "79dc34c70a777a4d",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e280",
+   "kind": "float",
+   "bits": "7a11a0fc668aac70",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e281",
+   "kind": "float",
+   "bits": "7a46093b802d578c",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e282",
+   "kind": "float",
+   "bits": "7a7b8b8a6038ad6f",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e283",
+   "kind": "float",
+   "bits": "7ab137367c236c65",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e284",
+   "kind": "float",
+   "bits": "7ae585041b2c477f",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e285",
+   "kind": "float",
+   "bits": "7b1ae64521f7595e",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e286",
+   "kind": "float",
+   "bits": "7b50cfeb353a97db",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e287",
+   "kind": "float",
+   "bits": "7b8503e602893dd2",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e288",
+   "kind": "float",
+   "bits": "7bba44df832b8d46",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e289",
+   "kind": "float",
+   "bits": "7bf06b0bb1fb384c",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e290",
+   "kind": "float",
+   "bits": "7c2485ce9e7a065f",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e291",
+   "kind": "float",
+   "bits": "7c59a742461887f6",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e292",
+   "kind": "float",
+   "bits": "7c9008896bcf54fa",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e293",
+   "kind": "float",
+   "bits": "7cc40aabc6c32a38",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e294",
+   "kind": "float",
+   "bits": "7cf90d56b873f4c7",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e295",
+   "kind": "float",
+   "bits": "7d2f50ac6690f1f8",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e296",
+   "kind": "float",
+   "bits": "7d63926bc01a973b",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e297",
+   "kind": "float",
+   "bits": "7d987706b0213d0a",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e298",
+   "kind": "float",
+   "bits": "7dce94c85c298c4c",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e299",
+   "kind": "float",
+   "bits": "7e031cfd3999f7b0",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e300",
+   "kind": "float",
+   "bits": "7e37e43c8800759c",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e301",
+   "kind": "float",
+   "bits": "7e6ddd4baa009303",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e302",
+   "kind": "float",
+   "bits": "7ea2aa4f4a405be2",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e303",
+   "kind": "float",
+   "bits": "7ed754e31cd072da",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e304",
+   "kind": "float",
+   "bits": "7f0d2a1be4048f90",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e305",
+   "kind": "float",
+   "bits": "7f423a516e82d9ba",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e306",
+   "kind": "float",
+   "bits": "7f76c8e5ca239029",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e307",
+   "kind": "float",
+   "bits": "7fac7b1f3cac7433",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e308",
+   "kind": "float",
+   "bits": "7fe1ccf385ebc8a0",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e309",
+   "kind": "nonfinite",
+   "bits": "7ff0000000000000",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e999",
+   "kind": "nonfinite",
+   "bits": "7ff0000000000000",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-999",
+   "kind": "float",
+   "bits": "0000000000000000",
+   "value_int": null
+  },
+  {
+   "lexeme": "0e309",
+   "kind": "nonfinite",
+   "bits": "fff8000000000000",
+   "value_int": null
+  },
+  {
+   "lexeme": "10e-324",
+   "kind": "float",
+   "bits": "0000000000000000",
+   "value_int": null
+  },
+  {
+   "lexeme": "1e-324",
+   "kind": "float",
+   "bits": "0000000000000000",
+   "value_int": null
+  },
+  {
+   "lexeme": "0e-999",
+   "kind": "float",
+   "bits": "0000000000000000",
+   "value_int": null
+  }
+ ],
+ "dump_cases": [
+  {
+   "name": "one",
+   "input_bits": "3ff0000000000000",
+   "input_kind": "float",
+   "d10_token": "1.0",
+   "d10_kind": "float"
+  },
+  {
+   "name": "third",
+   "input_bits": "3fd5555555555555",
+   "input_kind": "float",
+   "d10_token": "0.3333333333",
+   "d10_kind": "float"
+  },
+  {
+   "name": "15frac",
+   "input_bits": "3ff3c0ca428c59f8",
+   "input_kind": "float",
+   "d10_token": "1.2345678901",
+   "d10_kind": "float"
+  },
+  {
+   "name": "exactly15",
+   "input_bits": "3ff3c0ca428c59dd",
+   "input_kind": "float",
+   "d10_token": "1.2345678901",
+   "d10_kind": "float"
+  },
+  {
+   "name": "tie_p10_a",
+   "input_bits": "3fbf9add37705d1f",
+   "input_kind": "float",
+   "d10_token": "0.123456789",
+   "d10_kind": "float"
+  },
+  {
+   "name": "tie_p10_b",
+   "input_bits": "3fbf9add37de509e",
+   "input_kind": "float",
+   "d10_token": "0.1234567892",
+   "d10_kind": "float"
+  },
+  {
+   "name": "pos_zero",
+   "input_bits": "0000000000000000",
+   "input_kind": "float",
+   "d10_token": "0.0",
+   "d10_kind": "float"
+  },
+  {
+   "name": "neg_zero",
+   "input_bits": "8000000000000000",
+   "input_kind": "float",
+   "d10_token": "0.0",
+   "d10_kind": "float"
+  },
+  {
+   "name": "thresh_1e16",
+   "input_bits": "4341c37937e08000",
+   "input_kind": "float",
+   "d10_token": "10000000000000000.0",
+   "d10_kind": "float"
+  },
+  {
+   "name": "thresh_1e16_minus",
+   "input_bits": "4341c37937e07fff",
+   "input_kind": "float",
+   "d10_token": "9999999999999998.0",
+   "d10_kind": "float"
+  },
+  {
+   "name": "thresh_1e-15",
+   "input_bits": "3cd203af9ee75616",
+   "input_kind": "float",
+   "d10_token": "0.0",
+   "d10_kind": "float"
+  },
+  {
+   "name": "thresh_1e-15_minus",
+   "input_bits": "3cd203af9ee75615",
+   "input_kind": "float",
+   "d10_token": "1e-15",
+   "d10_kind": "float"
+  },
+  {
+   "name": "subnormal_min",
+   "input_bits": "0000000000000001",
+   "input_kind": "float",
+   "d10_token": "4.940656458e-324",
+   "d10_kind": "float"
+  },
+  {
+   "name": "max_finite",
+   "input_bits": "7fefffffffffffff",
+   "input_kind": "float",
+   "d10_token": "1.797693135e+308",
+   "d10_kind": "nonfinite"
+  },
+  {
+   "name": "inf",
+   "input_bits": "7ff0000000000000",
+   "input_kind": "nonfinite",
+   "d10_token": "null",
+   "d10_kind": "null"
+  },
+  {
+   "name": "neg_inf",
+   "input_bits": "fff0000000000000",
+   "input_kind": "nonfinite",
+   "d10_token": "null",
+   "d10_kind": "null"
+  },
+  {
+   "name": "nan",
+   "input_bits": "7ff8000000000000",
+   "input_kind": "nonfinite",
+   "d10_token": "null",
+   "d10_kind": "null"
+  },
+  {
+   "name": "int_like_float",
+   "input_bits": "4045000000000000",
+   "input_kind": "float",
+   "d10_token": "42.0",
+   "d10_kind": "float"
+  },
+  {
+   "name": "api_time_sample",
+   "input_bits": "3fffa9fbe76c8b44",
+   "input_kind": "float",
+   "d10_token": "1.979",
+   "d10_kind": "float"
+  },
+  {
+   "name": "ttft_sample",
+   "input_bits": "3ffbdb22d0e56042",
+   "input_kind": "float",
+   "d10_token": "1.741",
+   "d10_kind": "float"
+  }
+ ],
+ "typed_controls": [
+  {
+   "name": "string_numeric",
+   "lexeme": "\"3.139\"",
+   "load_kind": "str",
+   "d10_token": "\"3.139\"",
+   "reload_kind": "str",
+   "identity": true
+  },
+  {
+   "name": "string_NaN",
+   "lexeme": "\"NaN\"",
+   "load_kind": "str",
+   "d10_token": "\"NaN\"",
+   "reload_kind": "str",
+   "identity": true
+  },
+  {
+   "name": "string_Infinity",
+   "lexeme": "\"Infinity\"",
+   "load_kind": "str",
+   "d10_token": "\"Infinity\"",
+   "reload_kind": "str",
+   "identity": true
+  },
+  {
+   "name": "bool_true",
+   "lexeme": "true",
+   "load_kind": "bool",
+   "d10_token": "true",
+   "reload_kind": "bool",
+   "identity": true
+  },
+  {
+   "name": "bool_false",
+   "lexeme": "false",
+   "load_kind": "bool",
+   "d10_token": "false",
+   "reload_kind": "bool",
+   "identity": true
+  },
+  {
+   "name": "null",
+   "lexeme": "null",
+   "load_kind": "null",
+   "d10_token": "null",
+   "reload_kind": "null",
+   "identity": true
+  }
+ ]
+}

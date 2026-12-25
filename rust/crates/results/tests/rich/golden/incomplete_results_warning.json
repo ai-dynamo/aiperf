@@ -1,0 +1,203 @@
+{
+ "schema": "aiperf.console-golden/1",
+ "oracle": "62510dc2b2d86a2d7a07be1a4eacdefb03369f89",
+ "rich": "14.1.0",
+ "scenario": "incomplete_results_warning",
+ "description": "ExporterManager._render_incomplete_results_warning (aiperf/exporters/exporter_manager.py): console.print('\\n') then the bold red title / yellow reason / yellow caveat markup block; the reason contains '[records]' which rich parses as a (unknown-style) markup tag.",
+ "document": {
+  "schema": "aiperf.console-document/1",
+  "prints": [
+   {
+    "objects": [
+     {
+      "type": "str",
+      "markup": "\n"
+     }
+    ],
+    "sep": " ",
+    "end": "\n",
+    "style": null,
+    "justify": null,
+    "overflow": null,
+    "no_wrap": null,
+    "emoji": null,
+    "markup": null,
+    "highlight": null,
+    "width": null,
+    "height": null,
+    "crop": true,
+    "soft_wrap": null,
+    "new_line_start": false
+   },
+   {
+    "objects": [
+     {
+      "type": "str",
+      "markup": "[bold red]NVIDIA AIPerf | INCOMPLETE RESULTS[/bold red]\n[yellow]Record stall watchdog fired after 120.0s with 37 of 1,000 records outstanding; [records] processor 'records_manager_2' stopped reporting.[/yellow]\n[yellow]These metrics were computed over a subset of the run and must not be compared against complete runs.[/yellow]"
+     }
+    ],
+    "sep": " ",
+    "end": "\n",
+    "style": null,
+    "justify": null,
+    "overflow": null,
+    "no_wrap": null,
+    "emoji": null,
+    "markup": null,
+    "highlight": null,
+    "width": null,
+    "height": null,
+    "crop": true,
+    "soft_wrap": null,
+    "new_line_start": false
+   }
+  ]
+ },
+ "renders": [
+  {
+   "width": 100,
+   "mode": "ansi",
+   "console": {
+    "force_terminal": true,
+    "width": 100,
+    "_environ": {
+     "TERM": "xterm",
+     "COLUMNS": "100"
+    }
+   },
+   "color_system": "standard",
+   "output": "\n\n\u001b[1;31mNVIDIA AIPerf | INCOMPLETE RESULTS\u001b[0m\n\u001b[33mRecord stall watchdog fired after \u001b[0m\u001b[1;33m120.\u001b[0m\u001b[33m0s with \u001b[0m\u001b[1;33m37\u001b[0m\u001b[33m of \u001b[0m\u001b[1;33m1\u001b[0m\u001b[33m,\u001b[0m\u001b[1;33m000\u001b[0m\u001b[33m records outstanding; \u001b[0m\u001b[33m processor \u001b[0m\n\u001b[33m'records_manager_2'\u001b[0m\u001b[33m stopped reporting.\u001b[0m\n\u001b[33mThese metrics were computed over a subset of the run and must not be compared against complete runs.\u001b[0m\n"
+  },
+  {
+   "width": 120,
+   "mode": "ansi",
+   "console": {
+    "force_terminal": true,
+    "width": 120,
+    "_environ": {
+     "TERM": "xterm",
+     "COLUMNS": "120"
+    }
+   },
+   "color_system": "standard",
+   "output": "\n\n\u001b[1;31mNVIDIA AIPerf | INCOMPLETE RESULTS\u001b[0m\n\u001b[33mRecord stall watchdog fired after \u001b[0m\u001b[1;33m120.\u001b[0m\u001b[33m0s with \u001b[0m\u001b[1;33m37\u001b[0m\u001b[33m of \u001b[0m\u001b[1;33m1\u001b[0m\u001b[33m,\u001b[0m\u001b[1;33m000\u001b[0m\u001b[33m records outstanding; \u001b[0m\u001b[33m processor \u001b[0m\u001b[33m'records_manager_2'\u001b[0m\u001b[33m stopped \u001b[0m\n\u001b[33mreporting.\u001b[0m\n\u001b[33mThese metrics were computed over a subset of the run and must not be compared against complete runs.\u001b[0m\n"
+  },
+  {
+   "width": 160,
+   "mode": "ansi",
+   "console": {
+    "force_terminal": true,
+    "width": 160,
+    "_environ": {
+     "TERM": "xterm",
+     "COLUMNS": "160"
+    }
+   },
+   "color_system": "standard",
+   "output": "\n\n\u001b[1;31mNVIDIA AIPerf | INCOMPLETE RESULTS\u001b[0m\n\u001b[33mRecord stall watchdog fired after \u001b[0m\u001b[1;33m120.\u001b[0m\u001b[33m0s with \u001b[0m\u001b[1;33m37\u001b[0m\u001b[33m of \u001b[0m\u001b[1;33m1\u001b[0m\u001b[33m,\u001b[0m\u001b[1;33m000\u001b[0m\u001b[33m records outstanding; \u001b[0m\u001b[33m processor \u001b[0m\u001b[33m'records_manager_2'\u001b[0m\u001b[33m stopped reporting.\u001b[0m\n\u001b[33mThese metrics were computed over a subset of the run and must not be compared against complete runs.\u001b[0m\n"
+  },
+  {
+   "width": 200,
+   "mode": "ansi",
+   "console": {
+    "force_terminal": true,
+    "width": 200,
+    "_environ": {
+     "TERM": "xterm",
+     "COLUMNS": "200"
+    }
+   },
+   "color_system": "standard",
+   "output": "\n\n\u001b[1;31mNVIDIA AIPerf | INCOMPLETE RESULTS\u001b[0m\n\u001b[33mRecord stall watchdog fired after \u001b[0m\u001b[1;33m120.\u001b[0m\u001b[33m0s with \u001b[0m\u001b[1;33m37\u001b[0m\u001b[33m of \u001b[0m\u001b[1;33m1\u001b[0m\u001b[33m,\u001b[0m\u001b[1;33m000\u001b[0m\u001b[33m records outstanding; \u001b[0m\u001b[33m processor \u001b[0m\u001b[33m'records_manager_2'\u001b[0m\u001b[33m stopped reporting.\u001b[0m\n\u001b[33mThese metrics were computed over a subset of the run and must not be compared against complete runs.\u001b[0m\n"
+  },
+  {
+   "width": 240,
+   "mode": "ansi",
+   "console": {
+    "force_terminal": true,
+    "width": 240,
+    "_environ": {
+     "TERM": "xterm",
+     "COLUMNS": "240"
+    }
+   },
+   "color_system": "standard",
+   "output": "\n\n\u001b[1;31mNVIDIA AIPerf | INCOMPLETE RESULTS\u001b[0m\n\u001b[33mRecord stall watchdog fired after \u001b[0m\u001b[1;33m120.\u001b[0m\u001b[33m0s with \u001b[0m\u001b[1;33m37\u001b[0m\u001b[33m of \u001b[0m\u001b[1;33m1\u001b[0m\u001b[33m,\u001b[0m\u001b[1;33m000\u001b[0m\u001b[33m records outstanding; \u001b[0m\u001b[33m processor \u001b[0m\u001b[33m'records_manager_2'\u001b[0m\u001b[33m stopped reporting.\u001b[0m\n\u001b[33mThese metrics were computed over a subset of the run and must not be compared against complete runs.\u001b[0m\n"
+  },
+  {
+   "width": 100,
+   "mode": "plain",
+   "console": {
+    "record": true,
+    "force_terminal": true,
+    "width": 100,
+    "_environ": {
+     "TERM": "xterm",
+     "COLUMNS": "100"
+    }
+   },
+   "color_system": "standard",
+   "output": "\n\nNVIDIA AIPerf | INCOMPLETE RESULTS\nRecord stall watchdog fired after 120.0s with 37 of 1,000 records outstanding;  processor \n'records_manager_2' stopped reporting.\nThese metrics were computed over a subset of the run and must not be compared against complete runs.\n"
+  },
+  {
+   "width": 120,
+   "mode": "plain",
+   "console": {
+    "record": true,
+    "force_terminal": true,
+    "width": 120,
+    "_environ": {
+     "TERM": "xterm",
+     "COLUMNS": "120"
+    }
+   },
+   "color_system": "standard",
+   "output": "\n\nNVIDIA AIPerf | INCOMPLETE RESULTS\nRecord stall watchdog fired after 120.0s with 37 of 1,000 records outstanding;  processor 'records_manager_2' stopped \nreporting.\nThese metrics were computed over a subset of the run and must not be compared against complete runs.\n"
+  },
+  {
+   "width": 160,
+   "mode": "plain",
+   "console": {
+    "record": true,
+    "force_terminal": true,
+    "width": 160,
+    "_environ": {
+     "TERM": "xterm",
+     "COLUMNS": "160"
+    }
+   },
+   "color_system": "standard",
+   "output": "\n\nNVIDIA AIPerf | INCOMPLETE RESULTS\nRecord stall watchdog fired after 120.0s with 37 of 1,000 records outstanding;  processor 'records_manager_2' stopped reporting.\nThese metrics were computed over a subset of the run and must not be compared against complete runs.\n"
+  },
+  {
+   "width": 200,
+   "mode": "plain",
+   "console": {
+    "record": true,
+    "force_terminal": true,
+    "width": 200,
+    "_environ": {
+     "TERM": "xterm",
+     "COLUMNS": "200"
+    }
+   },
+   "color_system": "standard",
+   "output": "\n\nNVIDIA AIPerf | INCOMPLETE RESULTS\nRecord stall watchdog fired after 120.0s with 37 of 1,000 records outstanding;  processor 'records_manager_2' stopped reporting.\nThese metrics were computed over a subset of the run and must not be compared against complete runs.\n"
+  },
+  {
+   "width": 240,
+   "mode": "plain",
+   "console": {
+    "record": true,
+    "force_terminal": true,
+    "width": 240,
+    "_environ": {
+     "TERM": "xterm",
+     "COLUMNS": "240"
+    }
+   },
+   "color_system": "standard",
+   "output": "\n\nNVIDIA AIPerf | INCOMPLETE RESULTS\nRecord stall watchdog fired after 120.0s with 37 of 1,000 records outstanding;  processor 'records_manager_2' stopped reporting.\nThese metrics were computed over a subset of the run and must not be compared against complete runs.\n"
+  }
+ ]
+}

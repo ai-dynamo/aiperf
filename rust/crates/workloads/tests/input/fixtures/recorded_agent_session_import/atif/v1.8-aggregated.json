@@ -1,0 +1,17 @@
+{
+  "schema_version": "ATIF-v1.8",
+  "session_id": "atif-aggregated",
+  "agent": {
+    "name": "fixture-agent",
+    "version": "1",
+    "model_name": "fixture-model"
+  },
+  "steps": [
+    {"step_id": 1, "source": "user", "message": "Summarize then write."},
+    {"step_id": 2, "source": "agent", "message": "Aggregated summary of several calls.", "llm_call_count": 3,
+     "metrics": {"prompt_tokens": 900, "completion_tokens": 80}},
+    {"step_id": 3, "source": "user", "message": "Now write the file."},
+    {"step_id": 4, "source": "agent", "message": "Done.", "llm_call_count": 1,
+     "metrics": {"prompt_tokens": 120, "completion_tokens": 5}}
+  ]
+}

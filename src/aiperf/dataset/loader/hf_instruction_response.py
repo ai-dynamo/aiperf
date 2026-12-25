@@ -59,18 +59,12 @@ class HFInstructionResponseDatasetLoader(BaseHFDatasetLoader):
     ) -> list[Conversation]:
         """Convert each dataset row into a single-turn Conversation."""
         dataset = data["dataset"]
-        conversations = []
         skipped = 0
-        max_conversations = self._max_conversations()
 
         column_validated = False
-        for row in dataset:
-            if (
-                max_conversations is not None
-                and len(conversations) >= max_conversations
-            ):
-                break
 
+        def convert_row(row: dict[str, Any]) -> Conversation | None:
+            nonlocal skipped, column_validated
             if not column_validated:
                 column_validated = True
                 if self.prompt_template is None and self.prompt_column not in row:
@@ -87,7 +81,7 @@ class HFInstructionResponseDatasetLoader(BaseHFDatasetLoader):
                 prompt = row.get(self.prompt_column)
             if not prompt or not str(prompt).strip():
                 skipped += 1
-                continue
+                return None
 
             images = (
                 self._extract_images(row, self.image_column)
@@ -103,19 +97,19 @@ class HFInstructionResponseDatasetLoader(BaseHFDatasetLoader):
                 self._extract_audio(row, self.audio_column) if self.audio_column else []
             )
 
-            conversations.append(
-                Conversation(
-                    session_id=self.session_id_generator.next(),
-                    turns=[
-                        Turn(
-                            texts=[Text(contents=[str(prompt)])],
-                            images=images,
-                            videos=videos,
-                            audios=audios,
-                        )
-                    ],
-                )
+            return Conversation(
+                session_id=self.session_id_generator.next(),
+                turns=[
+                    Turn(
+                        texts=[Text(contents=[str(prompt)])],
+                        images=images,
+                        videos=videos,
+                        audios=audios,
+                    )
+                ],
             )
+
+        conversations = await self._convert_dataset_rows(dataset, convert_row)
 
         if skipped > 0 and not conversations:
             self.warning(

@@ -1,0 +1,23 @@
+$ aiperf eval replay-compare --help
+exit: Some(0)
+--- stdout
+Compare two replay runs per metric family under the topology decision matrix
+
+Usage: aiperf eval replay-compare [OPTIONS] <RUN_A> <RUN_B>
+
+Arguments:
+  <RUN_A>  The baseline replay run directory
+  <RUN_B>  The candidate replay run directory
+
+Options:
+      --controlled-difference <CONTROLLED_DIFFERENCES>
+          Topology facts intentionally different between the runs (the controlled condition), repeatable: hardware, endpoint, docker, docker_platform, host, images, concurrency, cache, client
+      --family <FAMILIES>
+          Restrict the report to these metric families (model_side, tool_e2e)
+      --format <FORMAT>
+          Report format written beside the JSON on stdout: json, csv, markdown [default: json]
+      --output <OUTPUT>
+          Write the report to this file instead of stdout. The write is create-new: an existing path is refused, never replaced
+  -h, --help
+          Print help
+--- stderr

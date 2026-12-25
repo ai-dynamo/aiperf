@@ -1,0 +1,352 @@
+{
+  "python": "3.13.12",
+  "tarfile_sha256": "e741d0f405b82bdb99f3c9f3604add700d47a1a5ec819b237c1f488259e1f005",
+  "oracle": "actual tarfile reading raw GNU/PAX archive; no filesystem extraction",
+  "cases": [
+    {
+      "name": "sparse_then_path",
+      "extensions": [
+        {
+          "global": false,
+          "fields": [
+            [
+              "GNU.sparse.name",
+              "sparse"
+            ],
+            [
+              "path",
+              "path"
+            ]
+          ]
+        }
+      ],
+      "members": [
+        {
+          "name": "path",
+          "pax": [
+            [
+              "GNU.sparse.name",
+              "sparse"
+            ],
+            [
+              "path",
+              "path"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "path_then_sparse",
+      "extensions": [
+        {
+          "global": false,
+          "fields": [
+            [
+              "path",
+              "path"
+            ],
+            [
+              "GNU.sparse.name",
+              "sparse"
+            ]
+          ]
+        }
+      ],
+      "members": [
+        {
+          "name": "sparse",
+          "pax": [
+            [
+              "path",
+              "path"
+            ],
+            [
+              "GNU.sparse.name",
+              "sparse"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "duplicate_does_not_reinsert_path",
+      "extensions": [
+        {
+          "global": false,
+          "fields": [
+            [
+              "path",
+              "old"
+            ],
+            [
+              "GNU.sparse.name",
+              "sparse"
+            ],
+            [
+              "path",
+              "new"
+            ]
+          ]
+        }
+      ],
+      "members": [
+        {
+          "name": "sparse",
+          "pax": [
+            [
+              "path",
+              "new"
+            ],
+            [
+              "GNU.sparse.name",
+              "sparse"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "global_path_local_sparse",
+      "extensions": [
+        {
+          "global": true,
+          "fields": [
+            [
+              "path",
+              "path"
+            ]
+          ]
+        },
+        {
+          "global": false,
+          "fields": [
+            [
+              "GNU.sparse.name",
+              "sparse"
+            ]
+          ]
+        }
+      ],
+      "members": [
+        {
+          "name": "sparse",
+          "pax": [
+            [
+              "path",
+              "path"
+            ],
+            [
+              "GNU.sparse.name",
+              "sparse"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "global_sparse_local_path",
+      "extensions": [
+        {
+          "global": true,
+          "fields": [
+            [
+              "GNU.sparse.name",
+              "sparse"
+            ]
+          ]
+        },
+        {
+          "global": false,
+          "fields": [
+            [
+              "path",
+              "path"
+            ]
+          ]
+        }
+      ],
+      "members": [
+        {
+          "name": "path",
+          "pax": [
+            [
+              "GNU.sparse.name",
+              "sparse"
+            ],
+            [
+              "path",
+              "path"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "global_update_preserves_key_position",
+      "extensions": [
+        {
+          "global": true,
+          "fields": [
+            [
+              "path",
+              "old"
+            ],
+            [
+              "GNU.sparse.name",
+              "sparse"
+            ]
+          ]
+        },
+        {
+          "global": true,
+          "fields": [
+            [
+              "path",
+              "new"
+            ]
+          ]
+        }
+      ],
+      "members": [
+        {
+          "name": "sparse",
+          "pax": [
+            [
+              "path",
+              "new"
+            ],
+            [
+              "GNU.sparse.name",
+              "sparse"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "outer_path_wins_inner_sparse",
+      "extensions": [
+        {
+          "global": false,
+          "fields": [
+            [
+              "path",
+              "outer"
+            ]
+          ]
+        },
+        {
+          "global": false,
+          "fields": [
+            [
+              "GNU.sparse.name",
+              "inner"
+            ]
+          ]
+        }
+      ],
+      "members": [
+        {
+          "name": "outer",
+          "pax": [
+            [
+              "path",
+              "outer"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "outer_sparse_wins_inner_path",
+      "extensions": [
+        {
+          "global": false,
+          "fields": [
+            [
+              "GNU.sparse.name",
+              "outer"
+            ]
+          ]
+        },
+        {
+          "global": false,
+          "fields": [
+            [
+              "path",
+              "inner"
+            ]
+          ]
+        }
+      ],
+      "members": [
+        {
+          "name": "outer",
+          "pax": [
+            [
+              "GNU.sparse.name",
+              "outer"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "nul_only",
+      "fields": [
+        [
+          "path",
+          "first"
+        ]
+      ],
+      "tail_hex": "00",
+      "members": [
+        {
+          "name": "first"
+        }
+      ]
+    },
+    {
+      "name": "nul_then_garbage",
+      "fields": [
+        [
+          "path",
+          "first"
+        ]
+      ],
+      "tail_hex": "006e6f742d612d7265636f7264",
+      "members": [
+        {
+          "name": "first"
+        }
+      ]
+    },
+    {
+      "name": "nul_then_valid_record",
+      "fields": [
+        [
+          "path",
+          "first"
+        ]
+      ],
+      "tail_hex": "00313620706174683d69676e6f7265640a",
+      "members": [
+        {
+          "name": "first"
+        }
+      ]
+    },
+    {
+      "name": "nonzero_without_nul",
+      "fields": [
+        [
+          "path",
+          "first"
+        ]
+      ],
+      "tail_hex": "6e6f742d612d7265636f7264",
+      "error": "ReadError"
+    }
+  ]
+}

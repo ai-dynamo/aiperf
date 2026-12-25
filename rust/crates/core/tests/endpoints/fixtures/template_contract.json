@@ -1,0 +1,1144 @@
+{
+  "cases": [
+    {
+      "expect": {
+        "payload": {
+          "v": "fish &amp; chips"
+        },
+        "rendered": "{\"v\": \"fish &amp; chips\"}",
+        "status": "ok"
+      },
+      "name": "raw-amp",
+      "template": "{\"v\": \"{{ text }}\"}",
+      "variables": {
+        "texts": [
+          {
+            "contents": [
+              "fish & chips"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "payload": {
+          "v": "1 &lt; 2 &gt; 0"
+        },
+        "rendered": "{\"v\": \"1 &lt; 2 &gt; 0\"}",
+        "status": "ok"
+      },
+      "name": "raw-lt-gt",
+      "template": "{\"v\": \"{{ text }}\"}",
+      "variables": {
+        "texts": [
+          {
+            "contents": [
+              "1 < 2 > 0"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "payload": {
+          "v": "say &#34;hi&#34;"
+        },
+        "rendered": "{\"v\": \"say &#34;hi&#34;\"}",
+        "status": "ok"
+      },
+      "name": "raw-quote",
+      "template": "{\"v\": \"{{ text }}\"}",
+      "variables": {
+        "texts": [
+          {
+            "contents": [
+              "say \"hi\""
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "payload": {
+          "v": "it&#39;s fine"
+        },
+        "rendered": "{\"v\": \"it&#39;s fine\"}",
+        "status": "ok"
+      },
+      "name": "raw-squote",
+      "template": "{\"v\": \"{{ text }}\"}",
+      "variables": {
+        "texts": [
+          {
+            "contents": [
+              "it's fine"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "payload": {
+          "model": "meta-llama/Llama-3.1-8B"
+        },
+        "rendered": "{\"model\": \"meta-llama/Llama-3.1-8B\"}",
+        "status": "ok"
+      },
+      "name": "raw-slash-model",
+      "template": "{\"model\": \"{{ model }}\"}",
+      "variables": {
+        "model": "meta-llama/Llama-3.1-8B"
+      }
+    },
+    {
+      "expect": {
+        "payload": {
+          "v": "<b>&amp;</b>"
+        },
+        "rendered": "{\"v\": \"<b>&amp;</b>\"}",
+        "status": "ok"
+      },
+      "name": "raw-safe-passthrough",
+      "template": "{\"v\": \"{{ text|safe }}\"}",
+      "variables": {
+        "texts": [
+          {
+            "contents": [
+              "<b>&amp;</b>"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "payload": {
+          "v": "42"
+        },
+        "rendered": "{\"v\": \"42\"}",
+        "status": "ok"
+      },
+      "name": "raw-int",
+      "template": "{\"v\": \"{{ 42 }}\"}"
+    },
+    {
+      "expect": {
+        "payload": {
+          "v": "-5"
+        },
+        "rendered": "{\"v\": \"-5\"}",
+        "status": "ok"
+      },
+      "name": "raw-negative-int",
+      "template": "{\"v\": \"{{ -5 }}\"}"
+    },
+    {
+      "expect": {
+        "payload": {
+          "v": "3.5"
+        },
+        "rendered": "{\"v\": \"3.5\"}",
+        "status": "ok"
+      },
+      "name": "raw-float",
+      "template": "{\"v\": \"{{ 3.5 }}\"}"
+    },
+    {
+      "expect": {
+        "payload": {
+          "v": "3.0"
+        },
+        "rendered": "{\"v\": \"3.0\"}",
+        "status": "ok"
+      },
+      "name": "raw-float-integral",
+      "template": "{\"v\": \"{{ 3.0 }}\"}"
+    },
+    {
+      "expect": {
+        "payload": {
+          "v": "True"
+        },
+        "rendered": "{\"v\": \"True\"}",
+        "status": "ok"
+      },
+      "name": "raw-bool-true",
+      "template": "{\"v\": \"{{ stream }}\"}",
+      "variables": {
+        "stream": true
+      }
+    },
+    {
+      "expect": {
+        "payload": {
+          "v": "None"
+        },
+        "rendered": "{\"v\": \"None\"}",
+        "status": "ok"
+      },
+      "name": "raw-none",
+      "template": "{\"v\": \"{{ max_tokens }}\"}"
+    },
+    {
+      "expect": {
+        "payload": {
+          "v": "hello"
+        },
+        "rendered": "{\"v\": \"hello\"}",
+        "status": "ok"
+      },
+      "name": "tojson-text",
+      "template": "{\"v\": {{ text|tojson }}}",
+      "variables": {
+        "texts": [
+          {
+            "contents": [
+              "hello"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "payload": {
+          "v": [
+            "h\u00e9llo",
+            "\u6f22\u5b57"
+          ]
+        },
+        "rendered": "{\"v\": [\"h\\u00e9llo\", \"\\u6f22\\u5b57\"]}",
+        "status": "ok"
+      },
+      "name": "tojson-nonascii",
+      "template": "{\"v\": {{ texts|tojson }}}",
+      "variables": {
+        "texts": [
+          {
+            "contents": [
+              "h\u00e9llo",
+              "\u6f22\u5b57"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "payload": {
+          "v": "<b>&\"'</b>"
+        },
+        "rendered": "{\"v\": \"\\u003cb\\u003e\\u0026\\\"\\u0027\\u003c/b\\u003e\"}",
+        "status": "ok"
+      },
+      "name": "tojson-html-chars",
+      "template": "{\"v\": {{ text|tojson }}}",
+      "variables": {
+        "texts": [
+          {
+            "contents": [
+              "<b>&\"'</b>"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "payload": {
+          "v": null
+        },
+        "rendered": "{\"v\": null}",
+        "status": "ok"
+      },
+      "name": "tojson-null",
+      "template": "{\"v\": {{ max_tokens|tojson }}}"
+    },
+    {
+      "expect": {
+        "payload": {
+          "v": false
+        },
+        "rendered": "{\"v\": false}",
+        "status": "ok"
+      },
+      "name": "tojson-bool",
+      "template": "{\"v\": {{ stream|tojson }}}"
+    },
+    {
+      "expect": {
+        "payload": {
+          "v": [
+            "a",
+            "b"
+          ]
+        },
+        "rendered": "{\"v\": [\"a\", \"b\"]}",
+        "status": "ok"
+      },
+      "name": "tojson-list",
+      "template": "{\"v\": {{ texts|tojson }}}",
+      "variables": {
+        "texts": [
+          {
+            "contents": [
+              "a",
+              "b"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "payload": {
+          "v": {
+            "apple": [
+              "a1"
+            ],
+            "zebra": [
+              "z1"
+            ]
+          }
+        },
+        "rendered": "{\"v\": {\"apple\": [\"a1\"], \"zebra\": [\"z1\"]}}",
+        "status": "ok"
+      },
+      "name": "tojson-map-key-order",
+      "template": "{\"v\": {{ texts_by_name|tojson }}}",
+      "variables": {
+        "texts": [
+          {
+            "contents": [
+              "z1"
+            ],
+            "name": "zebra"
+          },
+          {
+            "contents": [
+              "a1"
+            ],
+            "name": "apple"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "payload": {
+          "a": "a-first",
+          "i": "i-first",
+          "t": "t-first",
+          "v": "v-first"
+        },
+        "rendered": "{\"t\": \"t-first\", \"i\": \"i-first\", \"a\": \"a-first\", \"v\": \"v-first\"}",
+        "status": "ok"
+      },
+      "name": "singulars-first",
+      "template": "{\"t\": {{ text|tojson }}, \"i\": {{ image|tojson }}, \"a\": {{ audio|tojson }}, \"v\": {{ video|tojson }}}",
+      "variables": {
+        "audios": [
+          {
+            "contents": [
+              "a-first",
+              "a-second"
+            ]
+          }
+        ],
+        "images": [
+          {
+            "contents": [
+              "i-first",
+              "i-second"
+            ]
+          }
+        ],
+        "texts": [
+          {
+            "contents": [
+              "t-first",
+              "t-second"
+            ]
+          }
+        ],
+        "videos": [
+          {
+            "contents": [
+              "v-first",
+              "v-second"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "payload": {
+          "a": null,
+          "i": null,
+          "t": null,
+          "v": null
+        },
+        "rendered": "{\"t\": null, \"i\": null, \"a\": null, \"v\": null}",
+        "status": "ok"
+      },
+      "name": "singulars-null",
+      "template": "{\"t\": {{ text|tojson }}, \"i\": {{ image|tojson }}, \"a\": {{ audio|tojson }}, \"v\": {{ video|tojson }}}"
+    },
+    {
+      "expect": {
+        "payload": {
+          "p": "p1",
+          "ps": [
+            "p1"
+          ],
+          "q": "q1",
+          "qs": [
+            "q1",
+            "q2"
+          ]
+        },
+        "rendered": "{\"q\": \"q1\", \"qs\": [\"q1\", \"q2\"], \"p\": \"p1\", \"ps\": [\"p1\"]}",
+        "status": "ok"
+      },
+      "name": "query-passage-named",
+      "template": "{\"q\": {{ query|tojson }}, \"qs\": {{ queries|tojson }}, \"p\": {{ passage|tojson }}, \"ps\": {{ passages|tojson }}}",
+      "variables": {
+        "texts": [
+          {
+            "contents": [
+              "q1",
+              "q2"
+            ],
+            "name": "query"
+          },
+          {
+            "contents": [
+              "p1"
+            ],
+            "name": "passages"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "payload": {
+          "p": "solo",
+          "ps": [
+            "solo"
+          ]
+        },
+        "rendered": "{\"p\": \"solo\", \"ps\": [\"solo\"]}",
+        "status": "ok"
+      },
+      "name": "passage-singular-fallback",
+      "template": "{\"p\": {{ passage|tojson }}, \"ps\": {{ passages|tojson }}}",
+      "variables": {
+        "texts": [
+          {
+            "contents": [
+              "solo"
+            ],
+            "name": "passage"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "payload": {
+          "ps": [],
+          "q": null,
+          "qs": []
+        },
+        "rendered": "{\"q\": null, \"qs\": [], \"ps\": []}",
+        "status": "ok"
+      },
+      "name": "queries-passages-empty",
+      "template": "{\"q\": {{ query|tojson }}, \"qs\": {{ queries|tojson }}, \"ps\": {{ passages|tojson }}}",
+      "variables": {
+        "texts": [
+          {
+            "contents": [
+              "plain"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "payload": {
+          "v": "primary-model"
+        },
+        "rendered": "{\"v\": \"primary-model\"}",
+        "status": "ok"
+      },
+      "name": "model-fallback-primary",
+      "template": "{\"v\": {{ model|tojson }}}"
+    },
+    {
+      "expect": {
+        "payload": {
+          "v": "explicit-model"
+        },
+        "rendered": "{\"v\": \"explicit-model\"}",
+        "status": "ok"
+      },
+      "name": "model-explicit",
+      "template": "{\"v\": {{ model|tojson }}}",
+      "variables": {
+        "model": "explicit-model"
+      }
+    },
+    {
+      "expect": {
+        "payload": {
+          "m": "m1",
+          "r": "user",
+          "t": 5
+        },
+        "rendered": "{\"m\": \"m1\", \"r\": \"user\", \"t\": 5}",
+        "status": "ok"
+      },
+      "name": "turn-attrs",
+      "template": "{\"m\": {{ turn.model|tojson }}, \"r\": {{ turn.role|tojson }}, \"t\": {{ turn.max_tokens|tojson }}}",
+      "variables": {
+        "max_tokens": 5,
+        "model": "m1",
+        "role": "user"
+      }
+    },
+    {
+      "expect": {
+        "payload": {
+          "v": [
+            "prior-a",
+            "current-b"
+          ]
+        },
+        "rendered": "{\"v\": [\"prior-a\",\"current-b\"]}",
+        "status": "ok"
+      },
+      "name": "turns-loop-prior",
+      "template": "{\"v\": [{% for t in turns %}{{ t.model|tojson }}{% if not loop.last %},{% endif %}{% endfor %}]}",
+      "variables": {
+        "model": "current-b",
+        "prior_turns": [
+          {
+            "model": "prior-a",
+            "texts": [
+              {
+                "contents": [
+                  "hi"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "payload": {
+          "v": "primary-model"
+        },
+        "rendered": "{\"v\": \"primary-model\"}",
+        "status": "ok"
+      },
+      "name": "request-info-primary-model",
+      "template": "{\"v\": {{ request_info.model_endpoint.primary_model_name|tojson }}}"
+    },
+    {
+      "expect": {
+        "payload": {
+          "v": true
+        },
+        "rendered": "{\"v\": true}",
+        "status": "ok"
+      },
+      "name": "request-info-streaming",
+      "template": "{\"v\": {{ request_info.model_endpoint.endpoint.streaming|tojson }}}",
+      "variables": {
+        "stream": true
+      }
+    },
+    {
+      "expect": {
+        "payload": {
+          "v": "fb"
+        },
+        "rendered": "{\"v\": \"fb\"}",
+        "status": "ok"
+      },
+      "name": "filter-default-undefined",
+      "template": "{\"v\": \"{{ missing|default('fb') }}\"}"
+    },
+    {
+      "expect": {
+        "payload": {
+          "v": "None"
+        },
+        "rendered": "{\"v\": \"None\"}",
+        "status": "ok"
+      },
+      "name": "filter-default-none",
+      "template": "{\"v\": \"{{ max_tokens|default('fb') }}\"}"
+    },
+    {
+      "expect": {
+        "payload": {
+          "v": "10"
+        },
+        "rendered": "{\"v\": \"10\"}",
+        "status": "ok"
+      },
+      "name": "filter-default-boolean-true",
+      "template": "{\"v\": \"{{ max_tokens|default(10, true) }}\"}"
+    },
+    {
+      "expect": {
+        "payload": {
+          "v": "2"
+        },
+        "rendered": "{\"v\": \"2\"}",
+        "status": "ok"
+      },
+      "name": "filter-length",
+      "template": "{\"v\": \"{{ texts|length }}\"}",
+      "variables": {
+        "texts": [
+          {
+            "contents": [
+              "a",
+              "b"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "payload": {
+          "v": "a, b"
+        },
+        "rendered": "{\"v\": \"a, b\"}",
+        "status": "ok"
+      },
+      "name": "filter-join",
+      "template": "{\"v\": \"{{ texts|join(', ') }}\"}",
+      "variables": {
+        "texts": [
+          {
+            "contents": [
+              "a",
+              "b"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "payload": {
+          "l": "hello world",
+          "u": "HELLO WORLD"
+        },
+        "rendered": "{\"u\": \"HELLO WORLD\", \"l\": \"hello world\"}",
+        "status": "ok"
+      },
+      "name": "filter-upper-lower",
+      "template": "{\"u\": \"{{ text|upper }}\", \"l\": \"{{ text|lower }}\"}",
+      "variables": {
+        "texts": [
+          {
+            "contents": [
+              "Hello World"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "payload": {
+          "r": "hello there",
+          "t": "pad"
+        },
+        "rendered": "{\"r\": \"hello there\", \"t\": \"pad\"}",
+        "status": "ok"
+      },
+      "name": "filter-replace-trim",
+      "template": "{\"r\": \"{{ text|replace('world', 'there') }}\", \"t\": \"{{ '  pad  '|trim }}\"}",
+      "variables": {
+        "texts": [
+          {
+            "contents": [
+              "hello world"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "payload": {
+          "v": "a&#34;b&#39;c/d"
+        },
+        "rendered": "{\"v\": \"a&#34;b&#39;c/d\"}",
+        "status": "ok"
+      },
+      "name": "filter-escape-e",
+      "template": "{\"v\": \"{{ text|e }}\"}",
+      "variables": {
+        "texts": [
+          {
+            "contents": [
+              "a\"b'c/d"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "payload": {
+          "v": "a&#34;b&#39;c/d"
+        },
+        "rendered": "{\"v\": \"a&#34;b&#39;c/d\"}",
+        "status": "ok"
+      },
+      "name": "filter-escape-alias",
+      "template": "{\"v\": \"{{ text|escape }}\"}",
+      "variables": {
+        "texts": [
+          {
+            "contents": [
+              "a\"b'c/d"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "payload": {
+          "v": "a<b>c"
+        },
+        "rendered": "{\"v\": \"a<b>c\"}",
+        "status": "ok"
+      },
+      "name": "filter-safe",
+      "template": "{\"v\": \"{{ text|safe }}\"}",
+      "variables": {
+        "texts": [
+          {
+            "contents": [
+              "a<b>c"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "payload": {
+          "v": "b"
+        },
+        "rendered": "{\"v\": \"b\"}",
+        "status": "ok"
+      },
+      "name": "if-truthy-zero",
+      "template": "{\"v\": \"{% if 0 %}a{% else %}b{% endif %}\"}"
+    },
+    {
+      "expect": {
+        "payload": {
+          "v": "b"
+        },
+        "rendered": "{\"v\": \"b\"}",
+        "status": "ok"
+      },
+      "name": "if-truthy-none",
+      "template": "{\"v\": \"{% if max_tokens %}a{% else %}b{% endif %}\"}"
+    },
+    {
+      "expect": {
+        "payload": {
+          "v": "b"
+        },
+        "rendered": "{\"v\": \"b\"}",
+        "status": "ok"
+      },
+      "name": "if-truthy-undefined",
+      "template": "{\"v\": \"{% if missing %}a{% else %}b{% endif %}\"}"
+    },
+    {
+      "expect": {
+        "payload": {
+          "v": "b"
+        },
+        "rendered": "{\"v\": \"b\"}",
+        "status": "ok"
+      },
+      "name": "if-truthy-empty-string",
+      "template": "{\"v\": \"{% if text %}a{% else %}b{% endif %}\"}",
+      "variables": {
+        "texts": [
+          {
+            "contents": [
+              ""
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "payload": {
+          "v": [
+            {
+              "f": true,
+              "i": 1,
+              "i0": 0,
+              "l": false,
+              "x": "a"
+            },
+            {
+              "f": false,
+              "i": 2,
+              "i0": 1,
+              "l": true,
+              "x": "b"
+            }
+          ]
+        },
+        "rendered": "{\"v\": [{\"i\": 1, \"i0\": 0, \"f\": true, \"l\": false, \"x\": \"a\"},{\"i\": 2, \"i0\": 1, \"f\": false, \"l\": true, \"x\": \"b\"}]}",
+        "status": "ok"
+      },
+      "name": "for-loop-metadata",
+      "template": "{\"v\": [{% for x in texts %}{\"i\": {{ loop.index }}, \"i0\": {{ loop.index0 }}, \"f\": {{ loop.first|tojson }}, \"l\": {{ loop.last|tojson }}, \"x\": {{ x|tojson }}}{% if not loop.last %},{% endif %}{% endfor %}]}",
+      "variables": {
+        "texts": [
+          {
+            "contents": [
+              "a",
+              "b"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "payload": {
+          "v": []
+        },
+        "rendered": "{\"v\": []}",
+        "status": "ok"
+      },
+      "name": "for-loop-undefined",
+      "template": "{\"v\": [{% for x in missing %}{{ x|tojson }}{% if not loop.last %},{% endif %}{% endfor %}]}"
+    },
+    {
+      "expect": {
+        "payload": {
+          "v": "on"
+        },
+        "rendered": "{\"v\": \"on\"}",
+        "status": "ok"
+      },
+      "name": "whitespace-control",
+      "template": "{\"v\": \"{%- if stream -%} on {%- else -%} off {%- endif %}\"}",
+      "variables": {
+        "stream": true
+      }
+    },
+    {
+      "expect": {
+        "payload": {
+          "v": "cap"
+        },
+        "rendered": "{\"v\": \"cap\"}",
+        "status": "ok"
+      },
+      "name": "set-statement",
+      "template": "{% set label = \"cap\" %}{\"v\": \"{{ label }}\"}"
+    },
+    {
+      "expect": {
+        "payload": {
+          "v": "pfx-m-1"
+        },
+        "rendered": "{\"v\": \"pfx-m-1\"}",
+        "status": "ok"
+      },
+      "name": "concat-tilde",
+      "template": "{\"v\": \"{{ 'pfx-' ~ model }}\"}",
+      "variables": {
+        "model": "m-1"
+      }
+    },
+    {
+      "expect": {
+        "payload": {
+          "v": "3"
+        },
+        "rendered": "{\"v\": \"3\"}",
+        "status": "ok"
+      },
+      "name": "arithmetic-int",
+      "template": "{\"v\": \"{{ 1 + 2 }}\"}"
+    },
+    {
+      "expect": {
+        "payload": {
+          "v": "0.30000000000000004"
+        },
+        "rendered": "{\"v\": \"0.30000000000000004\"}",
+        "status": "ok"
+      },
+      "name": "arithmetic-float",
+      "template": "{\"v\": \"{{ 0.1 + 0.2 }}\"}"
+    },
+    {
+      "expect": {
+        "rendered": "{\"v\": None}",
+        "status": "invalid_json"
+      },
+      "name": "err-none-raw-json",
+      "template": "{\"v\": {{ max_tokens }}}"
+    },
+    {
+      "expect": {
+        "rendered": "{\"v\": True}",
+        "status": "invalid_json"
+      },
+      "name": "err-bool-raw-json",
+      "template": "{\"v\": {{ stream }}}",
+      "variables": {
+        "stream": true
+      }
+    },
+    {
+      "expect": {
+        "rendered": "{\"v\": \"say \"hi\"\"}",
+        "status": "invalid_json"
+      },
+      "name": "err-safe-quotes-json",
+      "template": "{\"v\": \"{{ text|safe }}\"}",
+      "variables": {
+        "texts": [
+          {
+            "contents": [
+              "say \"hi\""
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "status": "compile_error"
+      },
+      "name": "err-compile-unclosed-if",
+      "template": "{% if stream %}yes"
+    },
+    {
+      "expect": {
+        "status": "compile_error"
+      },
+      "name": "err-compile-unclosed-variable",
+      "template": "{{ text"
+    },
+    {
+      "expect": {
+        "payload": {
+          "v": "x"
+        },
+        "rendered": "{\"v\": \"x\"}",
+        "status": "ok"
+      },
+      "name": "undefined-bare",
+      "template": "{\"v\": \"{{ missing }}x\"}"
+    },
+    {
+      "expect": {
+        "payload": {
+          "v": "x"
+        },
+        "rendered": "{\"v\": \"x\"}",
+        "status": "ok"
+      },
+      "name": "undefined-attr",
+      "template": "{\"v\": \"{{ request_info.missing }}x\"}"
+    },
+    {
+      "expect": {
+        "payload": {
+          "v": "x"
+        },
+        "rendered": "{\"v\": \"x\"}",
+        "status": "ok"
+      },
+      "name": "undefined-attr-of-none",
+      "template": "{\"v\": \"{{ max_tokens.foo }}x\"}"
+    },
+    {
+      "expect": {
+        "payload": [
+          1,
+          2
+        ],
+        "rendered": "[1, 2]",
+        "status": "ok"
+      },
+      "name": "nonobject-payload-rejected",
+      "native": {
+        "note": "D4: the oracle sends a bare JSON array when no extras merge (template_endpoint.py:146-150); the native engine fail-closed requires a JSON object (template_support.rs:167-169).",
+        "status": "invalid_request"
+      },
+      "template": "[1, 2]"
+    },
+    {
+      "expect": {
+        "payload": {
+          "a": 1,
+          "b": 2
+        },
+        "rendered": "{\"a\": 1}",
+        "status": "ok"
+      },
+      "name": "merge-extra-basic",
+      "template": "{\"a\": 1}",
+      "variables": {
+        "extra": {
+          "b": 2
+        }
+      }
+    },
+    {
+      "expect": {
+        "payload": {
+          "a": 9
+        },
+        "rendered": "{\"a\": 1}",
+        "status": "ok"
+      },
+      "name": "merge-extra-override",
+      "template": "{\"a\": 1}",
+      "variables": {
+        "extra": {
+          "a": 9
+        }
+      }
+    },
+    {
+      "expect": {
+        "payload": {
+          "a": 3,
+          "b": 1
+        },
+        "rendered": "{\"a\": 1}",
+        "status": "ok"
+      },
+      "name": "merge-turn-extra-wins",
+      "template": "{\"a\": 1}",
+      "variables": {
+        "extra": {
+          "a": 2,
+          "b": 1
+        },
+        "turn_extra": {
+          "a": 3
+        }
+      }
+    },
+    {
+      "expect": {
+        "payload": {
+          "names": [
+            "zebra",
+            "apple"
+          ]
+        },
+        "rendered": "{\"names\": [\"zebra\",\"apple\"]}",
+        "status": "ok"
+      },
+      "name": "byname-iteration-order",
+      "template": "{\"names\": [{% for k, v in texts_by_name|items %}{{ k|tojson }}{% if not loop.last %},{% endif %}{% endfor %}]}",
+      "variables": {
+        "texts": [
+          {
+            "contents": [
+              "z1"
+            ],
+            "name": "zebra"
+          },
+          {
+            "contents": [
+              "a1"
+            ],
+            "name": "apple"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "payload": {
+          "names": [
+            "zebra",
+            "apple"
+          ]
+        },
+        "rendered": "{\"names\": [\"zebra\",\"apple\"]}",
+        "status": "ok"
+      },
+      "name": "byname-items-method-unsupported",
+      "native": {
+        "note": "The oracle resolves `.items()` as a Python dict method through Jinja2 attribute lookup; minijinja maps carry no methods (render error: map has no method named items). The portable spelling is the `items` filter, pinned by byname-iteration-order.",
+        "status": "render_error"
+      },
+      "template": "{\"names\": [{% for k, v in texts_by_name.items() %}{{ k|tojson }}{% if not loop.last %},{% endif %}{% endfor %}]}",
+      "variables": {
+        "texts": [
+          {
+            "contents": [
+              "z1"
+            ],
+            "name": "zebra"
+          },
+          {
+            "contents": [
+              "a1"
+            ],
+            "name": "apple"
+          }
+        ]
+      }
+    }
+  ],
+  "provenance": {
+    "comparison": "The native engine must reach the same status as `expect.status`; for `ok` cases the parsed payload must equal `expect.payload`. `rendered` is informative only: the rendered string is transient and parse-neutral byte differences (tojson ensure_ascii, map key order after preserve_order) are documented. A case may carry `native` to pin a documented native divergence.",
+    "generated_by": "tools/generate_template_contract_fixtures.py (regenerate: PYTHONDONTWRITEBYTECODE=1 <oracle-root>/python tools/generate_template_contract_fixtures.py; verify: --check)",
+    "oracle": "ai-dynamo/aiperf (pinned mirror <oracle-root>/.aiperf-oracle-pin)",
+    "oracle_pin": "30e1005d693c45a35c1987f4c06639f3876c97bd",
+    "oracle_sources": [
+      "src/aiperf/endpoints/template_endpoint.py:63 (jinja2.Environment(autoescape=True))",
+      "src/aiperf/endpoints/template_endpoint.py:99-133 (template variable surface)",
+      "src/aiperf/endpoints/base_endpoint.py:611-619 (extract_named_contents)",
+      "src/aiperf/endpoints/template_endpoint.py:135-150 (render, orjson parse, extra and turn.extra_body merges)"
+    ],
+    "toolchain": {
+      "jinja2": "3.1.6",
+      "markupsafe": "3.0.3",
+      "orjson": "3.11.9"
+    }
+  }
+}

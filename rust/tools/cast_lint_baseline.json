@@ -1,0 +1,50 @@
+{
+  "aiperf": {
+    "cast_possible_truncation": 104,
+    "cast_sign_loss": 60,
+    "cast_possible_wrap": 26,
+    "cast_precision_loss": 177
+  },
+  "aiperf-core": {
+    "cast_possible_truncation": 144,
+    "cast_sign_loss": 60,
+    "cast_possible_wrap": 19,
+    "cast_precision_loss": 199
+  },
+  "aiperf-engine": {
+    "cast_possible_truncation": 134,
+    "cast_sign_loss": 29,
+    "cast_possible_wrap": 22,
+    "cast_precision_loss": 115
+  },
+  "aiperf-eval": {
+    "cast_possible_truncation": 143,
+    "cast_sign_loss": 30,
+    "cast_possible_wrap": 14,
+    "cast_precision_loss": 58
+  },
+  "aiperf-kube": {
+    "cast_possible_truncation": 38,
+    "cast_sign_loss": 10,
+    "cast_possible_wrap": 13,
+    "cast_precision_loss": 48
+  },
+  "aiperf-mock-server": {
+    "cast_possible_truncation": 79,
+    "cast_sign_loss": 38,
+    "cast_possible_wrap": 8,
+    "cast_precision_loss": 101
+  },
+  "aiperf-results": {
+    "cast_possible_truncation": 123,
+    "cast_sign_loss": 81,
+    "cast_possible_wrap": 87,
+    "cast_precision_loss": 160
+  },
+  "aiperf-workloads": {
+    "cast_possible_truncation": 319,
+    "cast_sign_loss": 141,
+    "cast_possible_wrap": 122,
+    "cast_precision_loss": 350
+  }
+}

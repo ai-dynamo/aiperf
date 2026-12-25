@@ -1,0 +1,17 @@
+{
+  "metadata": {
+    "name": "aiperf-sweep-sweep1-stage",
+    "namespace": "ns",
+    "ownerReferences": [
+      {
+        "apiVersion": "aiperf.nvidia.com/v1alpha1",
+        "blockOwnerDeletion": true,
+        "controller": true,
+        "kind": "AIPerfSweep",
+        "name": "sweep1",
+        "uid": "suid"
+      }
+    ]
+  },
+  "type": "Opaque"
+}

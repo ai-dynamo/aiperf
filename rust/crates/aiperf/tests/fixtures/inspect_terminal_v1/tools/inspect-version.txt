@@ -1,0 +1,6 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+inspect-ai==0.3.297
+upstream-tag-commit=675c9e08b0f8187651ff6aad04cbdfbc55f8ddd7
+adapter-protocol=terminal_v1
+adapter-version=1

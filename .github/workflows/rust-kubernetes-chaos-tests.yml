@@ -1,0 +1,359 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+
+# Native Kubernetes suite (rust/tests/kubernetes) on a Kind cluster built from the
+# native operator and mock-server images.
+# Manual dispatch only: the suite needs a dedicated Kind cluster for hours.
+
+name: Rust Kubernetes Chaos Tests
+
+on:
+  workflow_dispatch:
+    inputs:
+      pytest_args:
+        description: "Extra pytest arguments, such as -k test_c1"
+        type: string
+        default: ""
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref == 'refs/heads/main' && github.run_id || github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+permissions:
+  contents: read
+
+env:
+  IMAGE_BUNDLE_ARTIFACT: aiperf-chaos-images-${{ github.run_id }}
+
+jobs:
+  build-images:
+    name: Build chaos images
+    runs-on: ubuntu-latest
+    timeout-minutes: 420
+    defaults:
+      run:
+        working-directory: rust
+    steps:
+      - name: Free disk space
+        working-directory: .
+        shell: bash
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL 2>/dev/null || true
+          sudo apt-get -y clean
+          docker system prune -af || true
+          df -h
+
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build AIPerf wheel artifact
+        uses: docker/build-push-action@v6
+        with:
+          context: rust
+          file: rust/Dockerfile
+          target: wheel-artifact
+          platforms: linux/amd64
+          outputs: type=local,dest=./rust/wheel-raw
+          cache-from: type=gha,scope=aiperf-kubernetes
+          cache-to: type=gha,scope=aiperf-kubernetes,mode=max,ignore-error=true
+        timeout-minutes: 120
+
+      - name: Build AIPerf image
+        uses: docker/build-push-action@v6
+        with:
+          context: rust
+          file: rust/Dockerfile
+          target: runtime
+          build-args: ENABLE_FFMPEG=0
+          platforms: linux/amd64
+          load: true
+          tags: aiperf:local
+          cache-from: type=gha,scope=aiperf-kubernetes
+          cache-to: type=gha,scope=aiperf-kubernetes,mode=max,ignore-error=true
+        timeout-minutes: 120
+
+      - name: Build mock server image
+        uses: docker/build-push-action@v6
+        with:
+          context: rust
+          file: rust/dev/deploy/Dockerfile.mock-server
+          target: runtime
+          platforms: linux/amd64
+          load: true
+          tags: aiperf-mock-server:latest
+          cache-from: type=gha,scope=aiperf-mock-server-kubernetes
+          cache-to: type=gha,scope=aiperf-mock-server-kubernetes,mode=max,ignore-error=true
+        timeout-minutes: 40
+
+      - name: Assemble image bundle
+        id: bundle
+        shell: bash
+        run: |
+          set -euo pipefail
+          head_sha="$(git rev-parse HEAD)"
+          if [ "${head_sha}" != "${GITHUB_SHA}" ]; then
+            echo "checkout HEAD ${head_sha} is not GITHUB_SHA ${GITHUB_SHA}" >&2
+            exit 1
+          fi
+          wheel_count="$(find wheel-raw -maxdepth 1 -type f -name 'aiperf-*.whl' -print | wc -l)"
+          if [ "${wheel_count}" -ne 1 ] || [ -n "$(find wheel-raw -mindepth 1 -not -name 'aiperf-*.whl' -print -quit)" ]; then
+            echo "wheel-raw must contain exactly one aiperf wheel and nothing else" >&2
+            ls -la wheel-raw >&2
+            exit 1
+          fi
+          wheel_name="$(basename "$(find wheel-raw -maxdepth 1 -type f -name 'aiperf-*.whl' -print)")"
+          bundle="$(mktemp -d "${RUNNER_TEMP}/aiperf-chaos-images.XXXXXX")"
+          docker save aiperf:local | gzip -1 > "${bundle}/aiperf-local.tar.gz"
+          docker save aiperf-mock-server:latest | gzip -1 > "${bundle}/aiperf-mock-server.tar.gz"
+          install -m 0644 -- "wheel-raw/${wheel_name}" "${bundle}/${wheel_name}"
+          {
+            echo "schema=1"
+            echo "kind=aiperf-chaos-images"
+            echo "source_sha=${head_sha}"
+            echo "run_id=${GITHUB_RUN_ID}"
+            echo "wheel=${wheel_name}"
+            echo "platform=linux/amd64"
+          } > "${bundle}/receipt.txt"
+          (
+            cd "${bundle}"
+            sha256sum -- aiperf-local.tar.gz aiperf-mock-server.tar.gz "${wheel_name}" receipt.txt > SHA256SUMS
+          )
+          ls -la "${bundle}"
+          du -sh "${bundle}"
+          df -h /
+          echo "dir=${bundle}" >> "${GITHUB_OUTPUT}"
+
+      - name: Upload image bundle
+        uses: actions/upload-artifact@v5
+        with:
+          name: ${{ env.IMAGE_BUNDLE_ARTIFACT }}
+          path: ${{ steps.bundle.outputs.dir }}
+          if-no-files-found: error
+          compression-level: 0
+          overwrite: true
+          retention-days: 1
+
+  kubernetes-chaos-tests:
+    name: ${{ matrix.label }}
+    needs: build-images
+    runs-on: ubuntu-latest
+    timeout-minutes: 420
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - id: direct
+            label: Rust Direct-injector AIPerf chaos
+            make_target: kubernetes-chaos-tests-ci
+          - id: unified
+            label: Rust Unified-API AIPerf chaos
+            make_target: kubernetes-chaos-aiperf-tests-ci
+    env:
+      AIPERF_K8S_SHARE_PROCESS_NAMESPACE: "true"
+      K8S_TEST_CLUSTER: aiperf-chaos-${{ matrix.id }}-${{ github.run_id }}-${{ github.run_attempt }}
+      KUBECONFIG: /tmp/aiperf-chaos-kubeconfig-${{ matrix.id }}-${{ github.run_id }}-${{ github.run_attempt }}
+      K8S_TEST_KEEP_CLUSTER_ON_FAILURE: "true"
+      K8S_TEST_DIAGNOSTICS_DIR: k8s-chaos-logs/pytest-dump
+
+    defaults:
+      run:
+        working-directory: rust
+    steps:
+      - name: Free disk space
+        working-directory: .
+        shell: bash
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL 2>/dev/null || true
+          sudo apt-get -y clean
+          docker system prune -af || true
+          df -h
+
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Create isolated kubeconfig
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$(dirname "${KUBECONFIG}")"
+          touch "${KUBECONFIG}"
+          chmod 600 "${KUBECONFIG}"
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Set up uv with cache
+        uses: ./.github/actions/setup-aiperf-tools
+        with:
+          native-build: 'false'
+
+      - name: Install kubectl
+        uses: azure/setup-kubectl@v4
+
+      - name: Install Helm
+        uses: azure/setup-helm@v4
+
+      - name: Install Kind
+        uses: helm/kind-action@v1
+        with:
+          install_only: true
+
+      - name: Create image bundle directory
+        id: bundle-dir
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "dir=$(mktemp -d "${RUNNER_TEMP}/aiperf-chaos-images.XXXXXX")" >> "${GITHUB_OUTPUT}"
+
+      - name: Download image bundle
+        uses: actions/download-artifact@v5
+        with:
+          name: ${{ env.IMAGE_BUNDLE_ARTIFACT }}
+          path: ${{ steps.bundle-dir.outputs.dir }}
+        timeout-minutes: 20
+
+      - name: Verify and load image bundle
+        shell: bash
+        env:
+          BUNDLE_DIR: ${{ steps.bundle-dir.outputs.dir }}
+          EXPECTED_SHA: ${{ github.sha }}
+          EXPECTED_RUN_ID: ${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          fail() { echo "image bundle rejected: $*" >&2; exit 1; }
+          cd "${BUNDLE_DIR}"
+
+          [ -z "$(find . -mindepth 1 -not -type f -print -quit)" ] || fail "non-regular entry present"
+          [ -z "$(find . -mindepth 2 -print -quit)" ] || fail "nested entry present"
+          actual="$(find . -mindepth 1 -maxdepth 1 -type f -printf '%f\n' | LC_ALL=C sort)"
+          wheel_re='^aiperf-[A-Za-z0-9._+]+-py3-none-[A-Za-z0-9_.]+\.whl$'
+          wheel="$(printf '%s\n' "${actual}" | grep -E "${wheel_re}" || true)"
+          [ -n "${wheel}" ] && [ "$(printf '%s\n' "${wheel}" | wc -l)" -eq 1 ] || fail "expected exactly one wheel"
+          fixed="$(printf '%s\n' "${actual}" | grep -vxF -- "${wheel}" || true)"
+          expected_fixed=$'SHA256SUMS\naiperf-local.tar.gz\naiperf-mock-server.tar.gz\nreceipt.txt'
+          [ "${fixed}" = "${expected_fixed}" ] || fail "unexpected file set: ${actual}"
+
+          [ "$(stat -c %s SHA256SUMS)" -le 4096 ] || fail "SHA256SUMS too large"
+          if grep -qvE '^[0-9a-f]{64}  [A-Za-z0-9._+-]+$' SHA256SUMS; then fail "malformed SHA256SUMS line"; fi
+          listed="$(sed -E 's/^[0-9a-f]{64}  //' SHA256SUMS | LC_ALL=C sort)"
+          expected_listed="$(printf '%s\n' "${actual}" | grep -vxF SHA256SUMS)"
+          [ "${listed}" = "${expected_listed}" ] || fail "SHA256SUMS does not list exactly the bundle files"
+          sha256sum --check --strict --quiet SHA256SUMS
+
+          [ "$(stat -c %s receipt.txt)" -le 4096 ] || fail "receipt too large"
+          declare -A receipt=()
+          while IFS='=' read -r key value || [ -n "${key}" ]; do
+            case "${key}" in
+              schema|kind|source_sha|run_id|wheel|platform) ;;
+              *) fail "unexpected receipt key '${key}'" ;;
+            esac
+            [ -z "${receipt[${key}]+x}" ] || fail "duplicate receipt key '${key}'"
+            receipt["${key}"]="${value}"
+          done < receipt.txt
+          [ "${#receipt[@]}" -eq 6 ] || fail "receipt is missing keys"
+          [ "${receipt[schema]}" = "1" ] || fail "receipt schema"
+          [ "${receipt[kind]}" = "aiperf-chaos-images" ] || fail "receipt kind"
+          [ "${receipt[platform]}" = "linux/amd64" ] || fail "receipt platform"
+          [ "${receipt[wheel]}" = "${wheel}" ] || fail "receipt wheel does not match the bundled wheel"
+          [ "${receipt[run_id]}" = "${EXPECTED_RUN_ID}" ] || fail "receipt run id is not this run"
+          [[ "${receipt[source_sha]}" =~ ^[0-9a-f]{40}$ ]] || fail "receipt source sha"
+          head_sha="$(git -C "${GITHUB_WORKSPACE}" rev-parse HEAD)"
+          [ "${head_sha}" = "${EXPECTED_SHA}" ] || fail "checkout HEAD ${head_sha} is not github.sha ${EXPECTED_SHA}"
+          [ "${receipt[source_sha]}" = "${head_sha}" ] || fail "bundle was built from ${receipt[source_sha]}, not ${head_sha}"
+
+          gzip -dc aiperf-local.tar.gz | docker load
+          gzip -dc aiperf-mock-server.tar.gz | docker load
+          docker image inspect aiperf:local > /dev/null
+          docker image inspect aiperf-mock-server:latest > /dev/null
+
+          rm -f -- aiperf-local.tar.gz aiperf-mock-server.tar.gz
+          df -h /
+
+          cd "${GITHUB_WORKSPACE}/rust"
+          mkdir -- wheel-raw
+          install -m 0644 -- "${BUNDLE_DIR}/${wheel}" "wheel-raw/${wheel}"
+        timeout-minutes: 30
+
+      - name: Install dependencies
+        run: make ci-install-wheel PYTHON_VERSION=3.12
+        timeout-minutes: 75
+
+      - name: Report pre-test disk and tool versions
+        shell: bash
+        run: |
+          df -h
+          docker version
+          kind version
+          kubectl version --client
+          helm version
+
+      - name: Run ${{ matrix.label }} tests
+        id: pytest
+        shell: bash
+        env:
+          PYTEST_ARGS: ${{ inputs.pytest_args }}
+          MAKE_TARGET: ${{ matrix.make_target }}
+        run: make "${MAKE_TARGET}" args="--k8s-skip-build ${PYTEST_ARGS}"
+        timeout-minutes: 165
+
+      - name: Collect cluster diagnostics on failure
+        if: failure()
+        shell: bash
+        run: |
+          mkdir -p k8s-chaos-logs
+          kind export logs k8s-chaos-logs/kind --name "${K8S_TEST_CLUSTER}" || true
+          kubectl get all -A > k8s-chaos-logs/all-resources.txt 2>&1 || true
+          kubectl get events -A --sort-by=.lastTimestamp > k8s-chaos-logs/events.txt 2>&1 || true
+          kubectl describe nodes > k8s-chaos-logs/describe-nodes.txt 2>&1 || true
+          kubectl describe pods -A > k8s-chaos-logs/describe-pods.txt 2>&1 || true
+          kubectl get aiperfjobs -A -o yaml > k8s-chaos-logs/aiperfjobs.yaml 2>&1 || true
+          kubectl get aiperfsweeps -A -o yaml > k8s-chaos-logs/aiperfsweeps.yaml 2>&1 || true
+          kubectl get jobsets -A -o yaml > k8s-chaos-logs/jobsets.yaml 2>&1 || true
+          kubectl get pods -A -o yaml > k8s-chaos-logs/pods.yaml 2>&1 || true
+          while read -r namespace pod; do
+            kubectl logs -n "${namespace}" "${pod}" --all-containers --prefix --tail=-1 > "k8s-chaos-logs/logs-${namespace}-${pod}.txt" 2>&1 || true
+          done < <(kubectl get pods -A -o jsonpath='{range .items[*]}{.metadata.namespace}{" "}{.metadata.name}{"\n"}{end}' 2>/dev/null)
+          docker ps -a > k8s-chaos-logs/docker-ps.txt 2>&1 || true
+          docker images > k8s-chaos-logs/docker-images.txt 2>&1 || true
+          df -h > k8s-chaos-logs/disk-usage.txt 2>&1 || true
+          free -h > k8s-chaos-logs/memory.txt 2>&1 || true
+          dmesg | tail -500 > k8s-chaos-logs/dmesg.txt 2>&1 || true
+
+      - name: Upload cluster diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v5
+        with:
+          name: k8s-chaos-${{ matrix.id }}-logs-${{ github.run_id }}-${{ github.run_attempt }}
+          path: rust/k8s-chaos-logs/
+          retention-days: 7
+
+      - name: Write job summary
+        if: always()
+        shell: bash
+        run: |
+          {
+            echo "## ${{ matrix.label }}"
+            echo ""
+            echo "Result: **${{ steps.pytest.outcome }}**"
+            if [[ "${{ steps.pytest.outcome }}" != "success" ]]; then
+              echo ""
+              echo "Diagnostics artifact: \`k8s-chaos-${{ matrix.id }}-logs-${{ github.run_id }}-${{ github.run_attempt }}\`"
+            fi
+            echo ""
+            echo "- Cluster: \`${K8S_TEST_CLUSTER}\`"
+            echo "- Target: \`${{ matrix.make_target }}\`"
+            echo "- AIPERF_K8S_SHARE_PROCESS_NAMESPACE: \`true\`"
+            echo "- Real node CPU capacity; Kind-sized CPU scheduling shares (no CPU isolation or production performance comparability)."
+          } >> "${GITHUB_STEP_SUMMARY}"
+
+      - name: Teardown Kind cluster
+        if: always()
+        shell: bash
+        run: kind delete cluster --name "${K8S_TEST_CLUSTER}" || true

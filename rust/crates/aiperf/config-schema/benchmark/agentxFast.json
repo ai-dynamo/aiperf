@@ -1,0 +1,1 @@
+{"anyOf":[{"type":"boolean"},{"type":"null"}],"default":null,"description":"Native extension: accept the AgentX fast path. Requires ``scenario: inferencex-agentx-mvp``; rejected for any other scenario.","title":"Agentxfast"}

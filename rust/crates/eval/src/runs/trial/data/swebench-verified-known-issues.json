@@ -1,0 +1,45 @@
+{
+  "schema": "aiperf.eval.known-issues/1",
+  "version": 1,
+  "producer": "aiperf-eval eligibility (crates/eval/src/eligibility.rs, KNOWN_ISSUES_VERSION)",
+  "dataset": "swebench-verified",
+  "source": {
+    "repository": "https://github.com/harbor-framework/harbor",
+    "revision": "bf991e490394ef9c3250a6db2bc5cbda903cb4c3",
+    "path": "adapters/swebench/README.md",
+    "lines": "181-198",
+    "section": "Known Issues and Excluded Tasks"
+  },
+  "deterministic_oracle_failures": [
+    {
+      "task": "astropy__astropy-8872",
+      "reason": "distutils/pytest deprecation issues"
+    },
+    {
+      "task": "astropy__astropy-7606",
+      "reason": "missing test in listed dataset"
+    },
+    {
+      "task": "astropy__astropy-8707",
+      "reason": "test infrastructure failure"
+    },
+    {
+      "task": "django__django-10097",
+      "reason": "Django settings/config mismatch (INSTALLED_APPS)"
+    },
+    {
+      "task": "sphinx-doc__sphinx-8595",
+      "reason": "upstream SWE-bench harness issue (SWE-bench PR #475): the targeted test passes, the harness marks it failed"
+    },
+    {
+      "task": "sphinx-doc__sphinx-9711",
+      "reason": "upstream SWE-bench harness issue (SWE-bench PR #475): the targeted test passes, the harness marks it failed"
+    }
+  ],
+  "timeout_dependent": [
+    {
+      "task": "scikit-learn__scikit-learn-14710",
+      "reason": "passes locally (390 s); times out where the verifier is effectively single-core"
+    }
+  ]
+}

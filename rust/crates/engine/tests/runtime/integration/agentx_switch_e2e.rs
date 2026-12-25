@@ -1,0 +1,125 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+
+//! Switchable-semantics e2e: BOTH arms execute end-to-end on WEKA input.
+//!
+//! - **trajectory** (`ReplayEngine::Trajectory`): the byte-exact AgentX port reconstructs
+//!   the trace into `ReconstructedConversation`s.
+//! - **graph** (`ReplayEngine::Graph`): the `aiperf_workloads::graph::weka_trace` WEKA
+//!   compiler lowers the trace into a `GraphInputBundle`.
+//!
+//! Both are actually *run* (not handed off) and produce output, proving the
+//! switch is fully wired to two live, parallel semantics.
+
+use aiperf_core::tokenizers::TiktokenTokenizer;
+use std::collections::HashMap;
+
+use aiperf_core::config::model::replay_engine::ReplayEngine;
+use aiperf_workloads::agentx::config::WekaConfig;
+use aiperf_workloads::agentx::loader::{MainReconstructOptions, convert_trace_to_conversations};
+use aiperf_workloads::agentx::switch::run_graph;
+use aiperf_workloads::agentx::synth::TokenSynth;
+use aiperf_workloads::agentx::trace::WekaTrace;
+use aiperf_workloads::dataset::{DatasetSource, LoadConfig};
+use aiperf_workloads::graph::recorded_trace::{PromptCorpus, RecordedTraceInputConfig};
+use serde_json::json;
+
+struct StubSynth;
+impl TokenSynth for StubSynth {
+    fn decode_block_tokens(&mut self, h: &[i128]) -> Vec<u32> {
+        h.iter()
+            .flat_map(|&x| (0..16).map(move |i| x as u32 * 1000 + i))
+            .collect()
+    }
+    fn sample_partial_tail_tokens(&mut self, n: usize, _s: &str) -> Vec<u32> {
+        (0..n as u32).map(|i| 900_000 + i).collect()
+    }
+    fn decode_tokens_to_text(&self, t: &[u32]) -> String {
+        t.iter()
+            .map(|x| x.to_string())
+            .collect::<Vec<_>>()
+            .join(" ")
+    }
+}
+
+#[tokio::test]
+async fn both_switch_arms_execute_end_to_end() {
+    // Resolve confirms the two semantics.
+    assert_eq!(
+        ReplayEngine::parse(Some("trajectory")).unwrap(),
+        Some(ReplayEngine::Trajectory)
+    );
+    assert_eq!(
+        ReplayEngine::parse(Some("graph")).unwrap(),
+        Some(ReplayEngine::Graph)
+    );
+
+    // ---- Graph arm: actually run the recorded-graph weka compiler. ----
+    let graph_config = RecordedTraceInputConfig {
+        load: LoadConfig::new(DatasetSource::Inline(json!({
+            "id": "root",
+            "models": ["m"],
+            "block_size": 16,
+            "hash_id_scope": "global",
+            "requests": [
+                {"t": 0, "type": "s", "model": "m", "in": 32, "out": 8,
+                 "hash_ids": [1, 2], "api_time": 2, "ttft": 0.5},
+                {"t": 0.5, "type": "subagent", "agent_id": "child",
+                 "subagent_type": "x", "status": "completed", "models": ["m"],
+                 "requests": [
+                     {"t": 0.5, "type": "n", "model": "m", "in": 16,
+                      "out": 4, "hash_ids": [9], "api_time": 0.5}
+                 ]}
+            ]
+        }))),
+        root_limit: None,
+        max_context_length: None,
+        max_osl: None,
+        idle_gap_cap_seconds: Some(60.0),
+        prompt_corpus: PromptCorpus::Sonnet,
+        content_root_seed: 42,
+        window_size: None,
+        weka_nested_timestamp_basis: None,
+        suppress_preparation_timing: false,
+    };
+    let bundle = run_graph(graph_config, &TiktokenTokenizer::builtin())
+        .await
+        .expect("graph arm compiles the trace");
+    assert!(!bundle.programs.is_empty(), "graph produced programs");
+    assert!(
+        bundle.programs[0].profiling.graph.nodes.len() >= 2,
+        "graph lowered root + child nodes"
+    );
+
+    // ---- trajectory arm: run the recorded-agent reconstruction. ----
+    let legacy_trace_json = json!({
+        "id": "root",
+        "models": ["m"],
+        "block_size": 16,
+        "hash_id_scope": "local",
+        "tool_tokens": 0,
+        "system_tokens": 0,
+        "requests": [
+            {"t": 0.0, "type": "n", "model": "m", "in": 32, "out": 8, "hash_ids": [1, 2]},
+            {"t": 1.0, "type": "n", "model": "m", "in": 48, "out": 8, "hash_ids": [1, 2, 3]}
+        ]
+    });
+    let trace = WekaTrace::from_json_bytes(legacy_trace_json.to_string().as_bytes()).unwrap();
+    let mut synth = StubSynth;
+    let convs = convert_trace_to_conversations(
+        "root",
+        &trace,
+        &mut synth,
+        &HashMap::new(),
+        &WekaConfig {
+            split_flattened_agents: false,
+            ..WekaConfig::default()
+        },
+        &MainReconstructOptions::default(),
+    )
+    .expect("trajectory arm reconstructs the trace");
+    assert_eq!(convs.len(), 1);
+    assert_eq!(convs[0].session_id, "root");
+    assert_eq!(convs[0].turns.len(), 2);
+    assert_eq!(convs[0].turns[0].source_kind, "weka_main");
+}

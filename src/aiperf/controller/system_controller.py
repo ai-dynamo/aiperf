@@ -492,11 +492,22 @@ class SystemController(
         that does not filter it gets ``EHOSTUNREACH`` from ROUTER_MANDATORY --
         which, on a fail-fast fan-out, aborts the whole benchmark because one
         optional peer (GPU telemetry with no DCGM, say) went away.
+
+        Locally spawned workers whose process has exited are excluded too. The
+        registration-wait reaper drops a dead worker from the manager's process
+        list without telling the controller, and the heartbeat watchdog only
+        reaps it a few ticks later, so in between it is in ``service_id_map``
+        but not in ``_reaped_service_ids``.
         """
+        dead_workers = (
+            self.service_manager.spawned_worker_ids()
+            - self.service_manager.live_worker_ids()
+        )
         return [
             service_id
             for service_id in self.service_manager.service_id_map
             if service_id not in self._reaped_service_ids
+            and service_id not in dead_workers
         ]
 
     def _records_manager_ids(self) -> list[str]:

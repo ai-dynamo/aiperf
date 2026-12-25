@@ -1,0 +1,66 @@
+{
+  "schema": "aiperf.eval/1",
+  "kind": "scheduled",
+  "config": {
+    "schema": "aiperf.eval/1",
+    "dataset": {
+      "kind": "harbor",
+      "lock": "fixtures.lock.json",
+      "visibility": "public"
+    },
+    "endpoint_profiles": {
+      "fp8": {
+        "type": "openai",
+        "urls": [
+          "http://127.0.0.1:8000/v1"
+        ],
+        "model": "org/model",
+        "streaming": true,
+        "api_key_env": "OPENAI_API_KEY"
+      }
+    },
+    "agent": {
+      "kind": "native",
+      "preset": "aiperf-shell-v1",
+      "limits": {
+        "model_calls": 250,
+        "command_timeout_seconds": 60
+      },
+      "sampling": {
+        "temperature": 0.7,
+        "max_output_tokens": 4096
+      }
+    },
+    "sandbox": {
+      "verify": "fresh",
+      "verifier_egress": "authored"
+    },
+    "run": {
+      "repetitions": 1,
+      "order": "interleaved",
+      "seed": 20261002
+    }
+  },
+  "lock_sha256": "abababababababababababababababababababababababababababababababab",
+  "selection_sha256": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+  "tasks": [
+    {
+      "name": "django__django-16379",
+      "ordinal": 0,
+      "harbor_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "source_digest": "0000000000000000000000000000000000000000000000000000000000000001",
+      "normalized_package_digest": "0000000000000000000000000000000000000000000000000000000000000002"
+    },
+    {
+      "name": "sympy__sympy-20590",
+      "ordinal": 1,
+      "harbor_sha256": "0000000000000000000000000000000000000000000000000000000000000001",
+      "source_digest": "0000000000000000000000000000000000000000000000000000000000000002",
+      "normalized_package_digest": "0000000000000000000000000000000000000000000000000000000000000003"
+    }
+  ],
+  "agent_definition_digest": "efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef",
+  "aiperf": "0.13.0",
+  "comparability_key": "873be2dca0c4f737624d2d77e0935812c31b02765be0d3c5aa6ee5d02891bcaa",
+  "report_hash_key": "4343434343434343434343434343434343434343434343434343434343434343"
+}

@@ -329,6 +329,7 @@ full_decode_duration_ns = request.end_perf_ns - first_qualifying_response.perf_n
 - It includes terminal serialization, transport, and client-processing overhead.
 - It requires an explicit request-end timestamp and at least one qualifying parsed response. Its end is always `request.end_perf_ns`, even when `--allow-empty-content` changes the shared response timeline.
 - It cannot be reconstructed from existing profile exports. The exported `request_end_ns` is stamped at the last streamed response chunk, whereas this metric anchors on the request's own completion timestamp, so `(request_end_ns - request_start_ns) - time_to_first_token_ns` omits exactly the post-final-chunk tail that Full Decode Duration is meant to capture.
+- The optional exported `metadata.response_body_eof_ns` records the HTTP body-EOF observation, including fully read error responses. It is distinct from `request.end_perf_ns`, which can include client processing after EOF. The EOF field does not change Full Decode Duration or require a qualifying content response.
 
 ---
 
@@ -842,8 +843,11 @@ total_reasoning_tokens = sum(r.reasoning_token_count for r in records if r.valid
 > [!NOTE]
 > All metrics in this section read only the engine-neutral per-request
 > [`SpecDecodeAcceptanceRecord`](reference/spec-decode-acceptance.md) attached to
-> each record. They are fully engine-agnostic: any engine whose adapter fills the
-> record lights them up unchanged, and none of them branch on the engine. When
+> each record. They are fully engine-agnostic: none of them branch on the engine,
+> only on which fields its adapter could fill. An **aggregate-only** engine
+> (llama.cpp) reports draft totals but no verify-step count, so its requests feed
+> the draft acceptance rates and token counts, while every metric that needs steps
+> skips them and is absent when no request in the run has steps. When
 > spec decode is off (or a request had no verify steps) the record is absent and
 > every metric here drops out cleanly -- nothing is shown or exported. The one
 > exception is [Zero-Step Requests](#zero-step-requests), which counts the
@@ -876,6 +880,7 @@ spec_decode_acceptance_length = 1 + num_accepted_draft_tokens / num_spec_steps
 
 **Notes:**
 - Averages per-request means equally. Compare against [Token-Weighted Acceptance Length](#token-weighted-acceptance-length), which weights by verify steps. The two can diverge when requests differ in how many verify steps they run and that step count correlates with per-request acceptance -- e.g. a few long, high-acceptance requests pull the token-weighted value above the equal-per-request mean. They coincide when every request runs a similar number of steps.
+- Not reported for aggregate-only (llama.cpp) requests, which have no step count.
 
 ---
 
@@ -887,10 +892,11 @@ Run-level acceptance length weighting every verify step equally rather than ever
 
 **Formula:**
 ```python
-spec_decode_token_weighted_acceptance_length = 1 + sum(num_accepted_draft_tokens) / sum(num_spec_steps)
+spec_decode_token_weighted_acceptance_length = 1 + sum(stepped_accepted_draft_tokens) / sum(num_spec_steps)
 ```
 
 **Notes:**
+- The numerator is `total_stepped_accepted_draft_tokens` (internal), which counts only records that report a step count. Aggregate-only engines (llama.cpp) add accepted tokens without steps, so including them would inflate the length. Those requests still count toward the overall draft acceptance rate.
 - Reported **alongside** the per-request-mean acceptance length and clearly labeled, because the two answer different questions (per-request vs per-step weighting).
 
 ---
@@ -932,6 +938,9 @@ Per-request emitted tokens over verified tokens: accepted drafts plus one bonus 
 spec_decode_accepted_per_verified = (num_accepted_draft_tokens + num_spec_steps) / (num_draft_tokens + num_spec_steps)  # = (j + 1) / (l + 1)
 ```
 
+**Notes:**
+- Not reported for aggregate-only (llama.cpp) requests, which have no step count.
+
 ---
 
 ### Spec Decode Steps
@@ -939,6 +948,9 @@ spec_decode_accepted_per_verified = (num_accepted_draft_tokens + num_spec_steps)
 **Type:** [Record Metric](#record-metrics) · **Unit:** count
 
 Per-request number of speculative verification steps (`num_spec_steps`). Equals the sum of the request's acceptance-histogram counts. The run-level `total_spec_decode_steps` is its sum across requests.
+
+**Notes:**
+- Not reported for aggregate-only (llama.cpp) requests, which have no step count.
 
 ---
 
@@ -964,7 +976,7 @@ spec_decode_zero_step_requests = sum(1 for r in records if r.spec_decode_zero_st
 
 **Type:** [Record Metrics](#record-metrics) · **Unit:** tokens · `console_group = NONE`
 
-`spec_decode_accepted_draft_tokens` (`num_accepted_draft_tokens`) and `spec_decode_draft_tokens` (`num_draft_tokens`) travel per request and sum into `total_accepted_draft_tokens` / `total_draft_tokens`. They are exported to JSON/CSV/JSONL but hidden from the console to keep the section compact.
+`spec_decode_accepted_draft_tokens` (`num_accepted_draft_tokens`) and `spec_decode_draft_tokens` (`num_draft_tokens`) travel per request and sum into `total_accepted_draft_tokens` / `total_draft_tokens`. They are exported to JSON/CSV/JSONL but hidden from the console to keep the section compact. Both totals include aggregate-only (llama.cpp) requests.
 
 ---
 
@@ -1086,18 +1098,21 @@ usage_prompt_cache_read_tokens = response.usage.cache_read_input_tokens  # from 
 
 **Type:** [Record Metric](#record-metrics)
 
-The number of prompt tokens written to cache (cache creations) as reported by the API's `usage.cache_creation_input_tokens` field for a single request. Anthropic-specific.
+The number of prompt tokens written to cache (cache creations) as reported by the API for a single request. Recognizes nested `cache_write_tokens` (Moonshot Chat Completions/Responses and vLLM Responses), nested `created_cache_tokens` (vLLM Chat), top-level `cache_creation_input_tokens` (Anthropic), and top-level `cacheWriteInputTokens` (Bedrock).
 
 **Formula:**
 ```python
-usage_prompt_cache_write_tokens = response.usage.cache_creation_input_tokens  # from last non-None response
+usage_prompt_cache_write_tokens = record.final_usage.prompt_cache_write_tokens
 ```
 
 **Notes:**
 - Taken from the API response `usage` object, not computed by AIPerf.
-- Reported only by APIs that bill cache writes separately (Anthropic). OpenAI does not surface cache writes — they happen transparently and are not billed separately, so this metric is empty for OpenAI workloads.
-- Cache writes are typically billed at a premium relative to ordinary input tokens but enable cheap reads on subsequent requests, so the metric is intentionally not flagged "larger is better."
-- For streaming responses, uses the last non-None value reported.
+- OpenAI itself does not report cache writes, but compatible servers may expose them in `prompt_tokens_details` or `input_tokens_details`. Absent, null or invalid nested values remain unavailable; nested counts must be nonnegative integers, excluding booleans. An explicit zero remains a reported zero.
+- vLLM Responses can return zero when the engine does not track cache writes. AIPerf includes that zero in the total because the API cannot distinguish it from a measured zero. A zero total alone does not prove that no writes occurred.
+- Lookup checks `prompt_tokens_details` before `input_tokens_details`, and within each object checks `cache_write_tokens` before `created_cache_tokens`. If neither object contains a recognized write field, it falls back to top-level `cache_creation_input_tokens`, then `cacheWriteInputTokens`. Missing or non-object details do not block fallback; a present null or invalid count stops lookup.
+- Measures the API's token classification, not physical CPU/GPU copy bytes or duration. It does not establish a cache-retention guarantee or calculate a bill.
+- Writes may enable subsequent cache reads but can also indicate cache churn, so the metric is intentionally not flagged "larger is better." Billing semantics depend on the server; AIPerf does not infer them from this count.
+- For streaming responses, reads the final usage snapshot. An explicit unknown in that snapshot does not reuse an earlier write count.
 
 ---
 
@@ -1329,15 +1344,22 @@ overall_usage_prompt_cache_read_pct = (
 
 **Type:** [Derived Metric](#derived-metrics)
 
-The sum of all API-reported prompt cache-write (cache creation) tokens across all requests. Anthropic-specific.
+The sum of available API-reported prompt cache-write (cache creation) token counts across valid requests. Supports Moonshot Chat Completions and Responses, vLLM-compatible usage, Anthropic, and Bedrock through the same normalized per-record metric.
 
 **Formula:**
 ```python
-total_usage_prompt_cache_write_tokens = sum(r.usage_prompt_cache_write_tokens for r in records if r.valid)
+reported_writes = [
+    r.usage_prompt_cache_write_tokens
+    for r in records
+    if r.valid and r.usage_prompt_cache_write_tokens is not None
+]
+total_usage_prompt_cache_write_tokens = sum(reported_writes) if reported_writes else None
 ```
 
 **Notes:**
-- Aggregates server-reported cache-write prompt tokens across all requests (Anthropic top-level `cache_creation_input_tokens`). Empty for OpenAI workloads.
+- Aggregates [Usage Prompt Cache Write Tokens](#usage-prompt-cache-write-tokens), including nested `cache_write_tokens` / `created_cache_tokens` and top-level `cache_creation_input_tokens` / `cacheWriteInputTokens`, with the same field precedence and fallback rules.
+- Explicit zeros participate in the sum. Unknown or unreported counts do not become zero; if no valid request reports a count, the metric is unavailable. A total over the available counts does not establish reporting coverage for requests with unknown writes.
+- OpenAI itself does not report cache writes; compatible servers may. This is a token-count total, not physical copy volume, retention duration, or a billing calculation.
 
 ---
 

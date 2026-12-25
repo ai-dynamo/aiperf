@@ -1,0 +1,5 @@
+error: canonical option `alpha_name` declares `absence = grouped(other_section_default)` but the union section's other members declare `grouped(alpha_section_default)`; the grouped function must be unanimous per section
+  --> tests/authoring/ui/fail/section_union_grouped_diverge.rs:40:5
+   |
+40 |     alpha_name: String;
+   |     ^^^^^^^^^^

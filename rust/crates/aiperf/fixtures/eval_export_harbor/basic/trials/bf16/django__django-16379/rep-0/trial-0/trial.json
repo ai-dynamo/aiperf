@@ -1,0 +1,19 @@
+{
+  "task_id": "django__django-16379",
+  "repetition_index": 0,
+  "trial_index": 0,
+  "stop": "submitted",
+  "counters": {
+    "model_calls": 7,
+    "tool_calls": 6,
+    "uncached_input_tokens": 700,
+    "cached_input_tokens": 50,
+    "output_tokens": 140,
+    "format_errors": 0
+  },
+  "ledger": null,
+  "trajectory": null,
+  "task_metadata": {
+    "checkout": "/home/canary-vault-zx88/private-task"
+  }
+}

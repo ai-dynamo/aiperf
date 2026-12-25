@@ -1,0 +1,9 @@
+{
+  "id": "flatparitys2",
+  "models": ["test-model"],
+  "block_size": 64,
+  "hash_id_scope": "local",
+  "requests": [
+    {"t": 0.0, "type": "n", "model": "test-model", "in": 56, "out": 8, "hash_ids": [22], "input_types": ["text"], "output_types": ["text"], "stop": "end_turn", "api_time": 1.0, "think_time": 0.0}
+  ]
+}

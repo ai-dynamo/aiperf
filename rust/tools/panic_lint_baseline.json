@@ -1,0 +1,42 @@
+{
+  "aiperf": {
+    "expect_used": 13,
+    "panic": 4,
+    "unreachable": 2
+  },
+  "aiperf-core": {
+    "unwrap_used": 2,
+    "expect_used": 40,
+    "panic": 7,
+    "unreachable": 2
+  },
+  "aiperf-engine": {
+    "unwrap_used": 16,
+    "expect_used": 44,
+    "panic": 3,
+    "unreachable": 8
+  },
+  "aiperf-eval": {
+    "unwrap_used": 51,
+    "expect_used": 39,
+    "panic": 4,
+    "unreachable": 6
+  },
+  "aiperf-kube": {
+    "expect_used": 8,
+    "unreachable": 1
+  },
+  "aiperf-mock-server": {
+    "expect_used": 9
+  },
+  "aiperf-results": {
+    "expect_used": 14,
+    "panic": 5
+  },
+  "aiperf-workloads": {
+    "unwrap_used": 26,
+    "expect_used": 100,
+    "panic": 9,
+    "unreachable": 3
+  }
+}

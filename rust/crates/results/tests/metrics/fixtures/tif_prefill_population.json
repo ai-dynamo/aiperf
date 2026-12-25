@@ -1,0 +1,84 @@
+{
+  "schema": "tif-prefill-population-v1",
+  "cases": [
+    {
+      "id": "mixed_phase_no_icl_prefill",
+      "export_phase": "warmup",
+      "window_start_ns": 0,
+      "window_end_ns": 20,
+      "records": [
+        {"phase": "warmup", "start_ns": 0, "end_ns": 20, "arrivals_ns": [10], "last_content_ns": 10, "input_tokens": 100, "output_tokens": 1},
+        {"phase": "profiling", "start_ns": 30, "end_ns": 60, "arrivals_ns": [40, 45, 50], "last_content_ns": 50, "input_tokens": 200, "output_tokens": 3}
+      ]
+    },
+    {
+      "id": "all_no_icl_coarse_control",
+      "export_phase": "warmup",
+      "window_start_ns": 0,
+      "window_end_ns": 20,
+      "records": [
+        {"phase": "warmup", "start_ns": 0, "end_ns": 20, "arrivals_ns": [10], "last_content_ns": 10, "input_tokens": 100, "output_tokens": 1}
+      ]
+    },
+    {
+      "id": "same_phase_mixed_prefill",
+      "export_phase": "profiling",
+      "window_start_ns": 0,
+      "window_end_ns": 30,
+      "records": [
+        {"phase": "profiling", "start_ns": 0, "end_ns": 30, "arrivals_ns": [10], "last_content_ns": 10, "input_tokens": 100, "output_tokens": 1},
+        {"phase": "profiling", "start_ns": 0, "end_ns": 30, "arrivals_ns": [10, 15, 20], "last_content_ns": 20, "input_tokens": 200, "output_tokens": 3}
+      ]
+    },
+    {
+      "id": "same_phase_mixed_prefill_retained_tail",
+      "export_phase": "profiling",
+      "window_start_ns": 0,
+      "window_end_ns": 30,
+      "records": [
+        {"phase": "profiling", "start_ns": 0, "end_ns": 30, "arrivals_ns": [10], "last_content_ns": 10, "last_response_ns": 25, "input_tokens": 100, "output_tokens": 1},
+        {"phase": "profiling", "start_ns": 0, "end_ns": 30, "arrivals_ns": [10, 15, 20], "last_content_ns": 20, "last_response_ns": 25, "input_tokens": 200, "output_tokens": 3}
+      ]
+    },
+    {
+      "id": "unknown_generation_no_icl_neighbor",
+      "export_phase": "profiling",
+      "window_start_ns": 0,
+      "window_end_ns": 30,
+      "records": [
+        {"phase": "profiling", "start_ns": 0, "end_ns": 30, "arrivals_ns": [], "last_content_ns": 20, "input_tokens": 100, "output_tokens": 1},
+        {"phase": "profiling", "start_ns": 0, "end_ns": 30, "arrivals_ns": [10, 15, 20], "last_content_ns": 20, "input_tokens": 200, "output_tokens": 3}
+      ]
+    },
+    {
+      "id": "equal_generation_no_icl_neighbor",
+      "export_phase": "profiling",
+      "window_start_ns": 0,
+      "window_end_ns": 30,
+      "records": [
+        {"phase": "profiling", "start_ns": 0, "end_ns": 30, "arrivals_ns": [0], "last_content_ns": 0, "last_response_ns": 20, "input_tokens": 100, "output_tokens": 1},
+        {"phase": "profiling", "start_ns": 0, "end_ns": 30, "arrivals_ns": [10, 15, 20], "last_content_ns": 20, "input_tokens": 200, "output_tokens": 3}
+      ]
+    },
+    {
+      "id": "absent_input_no_icl_neighbor",
+      "export_phase": "profiling",
+      "window_start_ns": 0,
+      "window_end_ns": 30,
+      "records": [
+        {"phase": "profiling", "start_ns": 0, "end_ns": 30, "arrivals_ns": [10], "last_content_ns": 10, "input_tokens": null, "output_tokens": 1},
+        {"phase": "profiling", "start_ns": 0, "end_ns": 30, "arrivals_ns": [10, 15, 20], "last_content_ns": 20, "input_tokens": 200, "output_tokens": 3}
+      ]
+    },
+    {
+      "id": "zero_input_no_icl_neighbor",
+      "export_phase": "profiling",
+      "window_start_ns": 0,
+      "window_end_ns": 30,
+      "records": [
+        {"phase": "profiling", "start_ns": 0, "end_ns": 30, "arrivals_ns": [10], "last_content_ns": 10, "input_tokens": 0, "output_tokens": 1},
+        {"phase": "profiling", "start_ns": 0, "end_ns": 30, "arrivals_ns": [10, 15, 20], "last_content_ns": 20, "input_tokens": 200, "output_tokens": 3}
+      ]
+    }
+  ]
+}

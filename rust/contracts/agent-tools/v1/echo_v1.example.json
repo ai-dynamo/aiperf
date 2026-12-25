@@ -1,0 +1,12 @@
+{
+  "call": {
+    "id": "call_echo_1",
+    "type": "function",
+    "function": { "name": "echo_v1", "arguments": "{\"text\":\"hello\"}" }
+  },
+  "reply": {
+    "role": "tool",
+    "tool_call_id": "call_echo_1",
+    "content": "{\"text\":\"hello\"}"
+  }
+}

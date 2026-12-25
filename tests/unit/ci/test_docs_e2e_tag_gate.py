@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import subprocess
 import sys
-from pathlib import Path
+from pathlib import Path, PurePosixPath, PureWindowsPath
 
 import pytest
 from pytest import param
@@ -141,6 +141,39 @@ def test_main_passes_once_the_same_doc_is_tagged(tmp_path, monkeypatch, capsys) 
 
     gate.main()  # no SystemExit
     assert "carry docs-e2e tags" in capsys.readouterr().out
+
+
+def test_a_native_binary_guide_is_not_demanded_to_carry_a_tag(
+    tmp_path, monkeypatch
+) -> None:
+    """Pages under ``docs/rust/`` document the native binary, which the
+    docs-e2e harness does not install, so a tag there could not be honored."""
+    import check_docs_e2e_tags as gate
+
+    repo = _repo_with_one_committed_doc(tmp_path)
+    (repo / "docs" / "rust").mkdir()
+    _stage_new_doc(repo, "rust/native.md", UNTAGGED_DOC)
+    monkeypatch.setattr(gate, "REPO_ROOT", repo)
+    monkeypatch.setattr(sys, "argv", ["check_docs_e2e_tags.py", "--base", "HEAD"])
+
+    gate.main()  # no SystemExit
+
+
+@pytest.mark.parametrize(
+    ("rel", "exempt"),
+    [
+        param(PureWindowsPath("docs\\rust\\native.md"), True, id="windows-native-page"),
+        param(PureWindowsPath("docs\\environment-variables.md"), True, id="windows-allowlisted"),
+        param(PureWindowsPath("docs\\tutorials\\new.md"), False, id="windows-tutorial"),
+        param(PurePosixPath("docs/rust/native.md"), True, id="posix-native-page"),
+    ],
+)  # fmt: skip
+def test_is_exempt_compares_paths_in_posix_form(rel, exempt) -> None:
+    """A Windows checkout yields backslash paths; exemption must not depend on
+    the host separator."""
+    import check_docs_e2e_tags as gate
+
+    assert gate._is_exempt(rel) is exempt
 
 
 def test_a_kubernetes_guide_is_not_demanded_to_carry_a_tag(

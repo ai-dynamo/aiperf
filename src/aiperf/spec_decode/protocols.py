@@ -3,7 +3,7 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Protocol, runtime_checkable
+from typing import TYPE_CHECKING, ClassVar, Protocol, runtime_checkable
 
 if TYPE_CHECKING:
     from aiperf.common.models import ParsedResponse, SpecDecodeAcceptanceRecord
@@ -22,6 +22,18 @@ class SpecDecodeAdapterProtocol(Protocol):
     every registered adapter in priority order and uses the first whose
     ``can_adapt`` returns True (see the ``spec_decode_adapter`` plugin
     category). Both methods are classmethods so no instance is constructed.
+    """
+
+    collapses_cumulative_stream: ClassVar[bool] = False
+    """Whether the engine repeats running totals on every streamed chunk.
+
+    Several payloads on one request normally mean several sequences, so the
+    parser produces no record. An adapter that sets this to True has its payloads
+    read as successive totals of one sequence instead: ``adapt`` is called, and
+    ``find_spec_decode_payload`` returns the last and complete one. The parser
+    still requires a request known to generate one sequence, and ``can_adapt`` to
+    recognize every payload on its own. Optional: an adapter without the
+    attribute counts as False.
     """
 
     @classmethod

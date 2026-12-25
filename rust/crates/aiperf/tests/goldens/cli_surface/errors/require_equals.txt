@@ -1,0 +1,10 @@
+$ aiperf kube profile --operator true
+exit: Some(2)
+--- stdout
+--- stderr
+aiperf: kube profile: error: unexpected argument 'true' found
+
+Usage: aiperf kube profile [OPTIONS]
+
+For more information, try '--help'.
+

@@ -1,0 +1,8 @@
+$ aiperf profile --log-level bogus
+exit: Some(2)
+--- stdout
+--- stderr
+error: invalid value 'bogus' for '--log-level <LOG_LEVEL>'
+  [possible values: trace, debug, info, notice, warning, success, error, critical]
+
+For more information, try '--help'.

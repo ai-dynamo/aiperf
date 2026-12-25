@@ -1,0 +1,5 @@
+error: canonical option `export_level` declares `wire = derived` on a YAML-surfaced option without yaml `apply = manual`; a generated apply implies a direct wire field
+  --> tests/authoring/ui/fail/wire_derived_without_apply_manual.rs:18:16
+   |
+18 |         wire = derived,
+   |                ^^^^^^^

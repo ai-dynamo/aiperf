@@ -1,0 +1,588 @@
+{
+  "oracle_revision": "62510dc2b2d86a2d7a07be1a4eacdefb03369f89",
+  "cases": [
+    {
+      "id": "math-leading-box-space",
+      "grader": "math",
+      "math_mode": "stdlib",
+      "response": "\\boxed{ 42}",
+      "ground_truth": "42"
+    },
+    {
+      "id": "math-crlf-box",
+      "grader": "math",
+      "math_mode": "stdlib",
+      "response": "\\boxed{42\r\n}",
+      "ground_truth": "42"
+    },
+    {
+      "id": "math-box-dot-slash",
+      "grader": "math",
+      "math_mode": "stdlib",
+      "response": "\\boxed{42/.}",
+      "ground_truth": "42"
+    },
+    {
+      "id": "math-empty",
+      "grader": "math",
+      "math_mode": "stdlib",
+      "response": "",
+      "ground_truth": ""
+    },
+    {
+      "id": "math-whitespace",
+      "grader": "math",
+      "math_mode": "stdlib",
+      "response": " \t\n",
+      "ground_truth": " "
+    },
+    {
+      "id": "math-malformed-box",
+      "grader": "math",
+      "math_mode": "stdlib",
+      "response": "\\boxed{\\frac{1}{2}",
+      "ground_truth": "1/2"
+    },
+    {
+      "id": "math-nested-box",
+      "grader": "math",
+      "math_mode": "stdlib",
+      "response": "\\boxed{\\frac{1}{2}}",
+      "ground_truth": "0.5"
+    },
+    {
+      "id": "math-unicode-digits",
+      "grader": "math",
+      "math_mode": "stdlib",
+      "response": "\\boxed{٤٢}",
+      "ground_truth": "42"
+    },
+    {
+      "id": "math-control-strip",
+      "grader": "math",
+      "math_mode": "stdlib",
+      "response": "\u001c42\u001f",
+      "ground_truth": "42"
+    },
+    {
+      "id": "math-sqrt-full",
+      "grader": "math",
+      "response": "\\boxed{\\sqrt{4}}",
+      "ground_truth": "2"
+    },
+    {
+      "id": "math-empty-full",
+      "grader": "math",
+      "response": "",
+      "ground_truth": ""
+    },
+    {
+      "id": "expr-empty",
+      "grader": "expression",
+      "response": "",
+      "ground_truth": "42"
+    },
+    {
+      "id": "expr-whitespace",
+      "grader": "expression",
+      "response": " \t\n",
+      "ground_truth": "42"
+    },
+    {
+      "id": "expr-malformed-box",
+      "grader": "expression",
+      "response": "\\boxed{42",
+      "ground_truth": "42"
+    },
+    {
+      "id": "expr-boxed",
+      "grader": "expression",
+      "response": "\\boxed{42}",
+      "ground_truth": "42"
+    },
+    {
+      "id": "expr-arithmetic",
+      "grader": "expression",
+      "response": "The answer is 2+3.",
+      "ground_truth": "5"
+    },
+    {
+      "id": "expr-wrong-arithmetic",
+      "grader": "expression",
+      "response": "The answer is 2+3.",
+      "ground_truth": "3"
+    },
+    {
+      "id": "expr-percent",
+      "grader": "expression",
+      "response": "\\boxed{0.42}",
+      "ground_truth": "42"
+    },
+    {
+      "id": "latex-empty",
+      "grader": "latex",
+      "response": "",
+      "ground_truth": "$2$"
+    },
+    {
+      "id": "latex-delimited",
+      "grader": "latex",
+      "response": "The answer is $(x+1)^2$.",
+      "ground_truth": "$x^2+2x+1$"
+    },
+    {
+      "id": "latex-root",
+      "grader": "latex",
+      "response": "\\boxed{\\sqrt[3]{8}}",
+      "ground_truth": "$2$"
+    },
+    {
+      "id": "latex-malformed",
+      "grader": "latex",
+      "response": "\\boxed{\\frac{1}",
+      "ground_truth": "$1$"
+    },
+    {
+      "id": "latex-boxed",
+      "grader": "latex",
+      "response": "\\boxed{\\frac{1}{2}}",
+      "ground_truth": "$\\frac{1}{2}$"
+    },
+    {
+      "id": "gpqa-empty-response",
+      "grader": "gpqa",
+      "response": "",
+      "ground_truth": "A"
+    },
+    {
+      "id": "gpqa-empty-gold",
+      "grader": "gpqa",
+      "response": "Answer: A",
+      "ground_truth": ""
+    },
+    {
+      "id": "gpqa-invalid-gold",
+      "grader": "gpqa",
+      "response": "Answer: A",
+      "ground_truth": "E"
+    },
+    {
+      "id": "gpqa-multi-letter-gold",
+      "grader": "gpqa",
+      "response": "Answer: A",
+      "ground_truth": "AB"
+    },
+    {
+      "id": "gpqa-lowercase",
+      "grader": "gpqa",
+      "response": "Answer: a",
+      "ground_truth": " a "
+    },
+    {
+      "id": "gpqa-last-priority",
+      "grader": "gpqa",
+      "response": "Answer: B\nAnswer: C",
+      "ground_truth": "C"
+    },
+    {
+      "id": "gpqa-bold",
+      "grader": "gpqa",
+      "response": "Answer: **(D)**.",
+      "ground_truth": "D"
+    },
+    {
+      "id": "gpqa-fullwidth-gold",
+      "grader": "gpqa",
+      "response": "Answer: A",
+      "ground_truth": "Ａ"
+    },
+    {
+      "id": "gpqa-control-strip",
+      "grader": "gpqa",
+      "response": "Answer: A",
+      "ground_truth": "\u001cA\u001f"
+    },
+    {
+      "id": "exact-match-control",
+      "grader": "exact-match",
+      "response": "\u001fA\u001c",
+      "ground_truth": "A"
+    },
+    {
+      "id": "exact-match-empty-control",
+      "grader": "exact-match",
+      "response": "\u001f",
+      "ground_truth": "\u001c"
+    },
+    {
+      "id": "exact-match-unicode-space",
+      "grader": "exact-match",
+      "response": " A　",
+      "ground_truth": "A"
+    },
+    {
+      "id": "exact-match-zwsp",
+      "grader": "exact-match",
+      "response": "​A",
+      "ground_truth": "A"
+    },
+    {
+      "id": "exact-match-combining",
+      "grader": "exact-match",
+      "response": "é",
+      "ground_truth": "é"
+    },
+    {
+      "id": "exact-match-empty",
+      "grader": "exact-match",
+      "response": "",
+      "ground_truth": ""
+    },
+    {
+      "id": "exact-match-missing",
+      "grader": "exact-match",
+      "response": "",
+      "ground_truth": "A"
+    },
+    {
+      "id": "exact-match-case-sensitive",
+      "grader": "exact-match",
+      "response": "a",
+      "ground_truth": "A"
+    },
+    {
+      "id": "multiple-choice-control",
+      "grader": "multiple-choice",
+      "response": "\u001fB\u001c",
+      "ground_truth": "B"
+    },
+    {
+      "id": "multiple-choice-label-control",
+      "grader": "multiple-choice",
+      "response": "Answer:\u001fB",
+      "ground_truth": "B"
+    },
+    {
+      "id": "multiple-choice-combining",
+      "grader": "multiple-choice",
+      "response": "Á",
+      "ground_truth": "A"
+    },
+    {
+      "id": "multiple-choice-combining-order",
+      "grader": "multiple-choice",
+      "response": "Á B",
+      "ground_truth": "B"
+    },
+    {
+      "id": "multiple-choice-superscript",
+      "grader": "multiple-choice",
+      "response": "A²",
+      "ground_truth": "A"
+    },
+    {
+      "id": "multiple-choice-joiner",
+      "grader": "multiple-choice",
+      "response": "I think A‍",
+      "ground_truth": "A"
+    },
+    {
+      "id": "multiple-choice-variation",
+      "grader": "multiple-choice",
+      "response": "B️",
+      "ground_truth": "B"
+    },
+    {
+      "id": "multiple-choice-overlap",
+      "grader": "multiple-choice",
+      "response": "Answer: Answer: C",
+      "ground_truth": "C"
+    },
+    {
+      "id": "multiple-choice-newline-overlap",
+      "grader": "multiple-choice",
+      "response": "Answer:\nAnswer: B",
+      "ground_truth": "B"
+    },
+    {
+      "id": "multiple-choice-gold-invalid",
+      "grader": "multiple-choice",
+      "response": "B",
+      "ground_truth": "E"
+    },
+    {
+      "id": "multiple-choice-gold-outside",
+      "grader": "multiple-choice",
+      "response": "E",
+      "ground_truth": "E"
+    },
+    {
+      "id": "multiple-choice-gold-empty",
+      "grader": "multiple-choice",
+      "response": "",
+      "ground_truth": ""
+    },
+    {
+      "id": "multiple-choice-priority",
+      "grader": "multiple-choice",
+      "response": "The answer is A\nAnswer: B",
+      "ground_truth": "A"
+    },
+    {
+      "id": "multiple-choice-first-line",
+      "grader": "multiple-choice",
+      "response": "B\nAnswer: A",
+      "ground_truth": "B"
+    },
+    {
+      "id": "mmlu-pro-control",
+      "grader": "mmlu-pro",
+      "response": "\u001fB\u001c",
+      "ground_truth": "B"
+    },
+    {
+      "id": "mmlu-pro-label-control",
+      "grader": "mmlu-pro",
+      "response": "Answer:\u001fJ",
+      "ground_truth": "J"
+    },
+    {
+      "id": "mmlu-pro-superscript",
+      "grader": "mmlu-pro",
+      "response": "x B²",
+      "ground_truth": "B"
+    },
+    {
+      "id": "mmlu-pro-combining",
+      "grader": "mmlu-pro",
+      "response": "Á",
+      "ground_truth": "A"
+    },
+    {
+      "id": "mmlu-pro-joiner",
+      "grader": "mmlu-pro",
+      "response": "B‍",
+      "ground_truth": "B"
+    },
+    {
+      "id": "mmlu-pro-overlap",
+      "grader": "mmlu-pro",
+      "response": "Answer: Answer: J",
+      "ground_truth": "J"
+    },
+    {
+      "id": "mmlu-pro-newline-overlap",
+      "grader": "mmlu-pro",
+      "response": "Answer:\nAnswer: B",
+      "ground_truth": "B"
+    },
+    {
+      "id": "mmlu-pro-outside",
+      "grader": "mmlu-pro",
+      "response": "K",
+      "ground_truth": "K"
+    },
+    {
+      "id": "mmlu-pro-priority",
+      "grader": "mmlu-pro",
+      "response": "The answer is J\nAnswer: B",
+      "ground_truth": "J"
+    },
+    {
+      "id": "mmlu-pro-empty",
+      "grader": "mmlu-pro",
+      "response": "",
+      "ground_truth": "A"
+    },
+    {
+      "id": "gsm8k-canonical",
+      "grader": "gsm8k",
+      "response": "#### 24.0",
+      "ground_truth": "work\n#### 24"
+    },
+    {
+      "id": "gsm8k-comma",
+      "grader": "gsm8k",
+      "response": "#### 1,234",
+      "ground_truth": "#### 1234"
+    },
+    {
+      "id": "gsm8k-fallback",
+      "grader": "gsm8k",
+      "response": "The answer is 24.",
+      "ground_truth": "#### 24"
+    },
+    {
+      "id": "gsm8k-empty",
+      "grader": "gsm8k",
+      "response": "",
+      "ground_truth": "#### 24"
+    },
+    {
+      "id": "gsm8k-gold-invalid",
+      "grader": "gsm8k",
+      "response": "#### 24",
+      "ground_truth": "24"
+    },
+    {
+      "id": "gsm8k-string-fallback",
+      "grader": "gsm8k",
+      "response": "#### 1.2.3",
+      "ground_truth": "#### 1.2.3"
+    },
+    {
+      "id": "gsm8k-tolerance",
+      "grader": "gsm8k",
+      "response": "#### 0.0000001",
+      "ground_truth": "#### 0"
+    },
+    {
+      "id": "gsm8k-infinity",
+      "grader": "gsm8k",
+      "response": "#### 1111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111",
+      "ground_truth": "#### 1111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111"
+    },
+    {
+      "id": "gsm8k-opposite-infinity",
+      "grader": "gsm8k",
+      "response": "#### 1111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111",
+      "ground_truth": "#### -1111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111"
+    },
+    {
+      "id": "gsm8k-distinct-overflow",
+      "grader": "gsm8k",
+      "response": "#### 2222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222",
+      "ground_truth": "#### 1111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111"
+    },
+    {
+      "id": "math-control-gold",
+      "grader": "math",
+      "math_mode": "stdlib",
+      "response": "\\boxed{42}",
+      "ground_truth": "\u001c42\u001f"
+    },
+    {
+      "id": "math-control-fallback",
+      "grader": "math",
+      "math_mode": "stdlib",
+      "response": "\u001cfoo\u001f",
+      "ground_truth": "x"
+    },
+    {
+      "id": "math-control-boxed",
+      "grader": "math",
+      "math_mode": "stdlib",
+      "response": "\\boxed{\u001c42\n\u001d 7}",
+      "ground_truth": "427"
+    },
+    {
+      "id": "math-control-empty",
+      "grader": "math",
+      "math_mode": "stdlib",
+      "response": "\u001c",
+      "ground_truth": "\u001c"
+    },
+    {
+      "id": "gpqa-control-phrase",
+      "grader": "gpqa",
+      "response": "The final answer is\u001cC",
+      "ground_truth": "C"
+    },
+    {
+      "id": "gpqa-control-suffix",
+      "grader": "gpqa",
+      "response": "C\u001c:",
+      "ground_truth": "C"
+    },
+    {
+      "id": "multiple-choice-unicode16",
+      "grader": "multiple-choice",
+      "response": "AᲉ",
+      "ground_truth": "A"
+    },
+    {
+      "id": "mmlu-pro-unicode16",
+      "grader": "mmlu-pro",
+      "response": "x JᲉ",
+      "ground_truth": "J"
+    },
+    {
+      "id": "multiple-choice-unicode151",
+      "grader": "multiple-choice",
+      "response": "A𮯰",
+      "ground_truth": "A"
+    },
+    {
+      "id": "mmlu-pro-unicode151",
+      "grader": "mmlu-pro",
+      "response": "x J𮯰",
+      "ground_truth": "J"
+    },
+    {
+      "id": "gpqa-newline-answer",
+      "grader": "gpqa",
+      "response": "Answer: A\n",
+      "ground_truth": "A"
+    },
+    {
+      "id": "gpqa-newline-bold",
+      "grader": "gpqa",
+      "response": "**Answer: B**\n",
+      "ground_truth": "B"
+    },
+    {
+      "id": "gpqa-newline-phrase",
+      "grader": "gpqa",
+      "response": "The answer is A\n",
+      "ground_truth": "A"
+    },
+    {
+      "id": "gpqa-newline-parenthesized",
+      "grader": "gpqa",
+      "response": "(A)\n",
+      "ground_truth": "A"
+    },
+    {
+      "id": "gpqa-newline-bare",
+      "grader": "gpqa",
+      "response": "A\n",
+      "ground_truth": "A"
+    },
+    {
+      "id": "gpqa-newline-answer-parenthesized",
+      "grader": "gpqa",
+      "response": "Answer: (D)\n",
+      "ground_truth": "D"
+    },
+    {
+      "id": "gpqa-newline-crlf",
+      "grader": "gpqa",
+      "response": "Answer: A\r\n",
+      "ground_truth": "A"
+    },
+    {
+      "id": "gpqa-newline-double",
+      "grader": "gpqa",
+      "response": "A\n\n",
+      "ground_truth": "A"
+    },
+    {
+      "id": "gpqa-newline-space-double",
+      "grader": "gpqa",
+      "response": "Answer: C \n\n",
+      "ground_truth": "C"
+    },
+    {
+      "id": "gpqa-newline-period",
+      "grader": "gpqa",
+      "response": "answer is B.\n",
+      "ground_truth": "B"
+    },
+    {
+      "id": "gpqa-newline-comma",
+      "grader": "gpqa",
+      "response": "Answer: B,\n",
+      "ground_truth": "B"
+    }
+  ]
+}

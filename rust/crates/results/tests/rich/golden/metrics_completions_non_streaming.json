@@ -1,0 +1,909 @@
+{
+ "schema": "aiperf.console-golden/1",
+ "oracle": "62510dc2b2d86a2d7a07be1a4eacdefb03369f89",
+ "rich": "14.1.0",
+ "scenario": "metrics_completions_non_streaming",
+ "description": "ConsoleMetricsExporter.export for a non-streaming 'completions' endpoint: a single default table (no Group) titled 'NVIDIA AIPerf | LLM Metrics'.",
+ "document": {
+  "schema": "aiperf.console-document/1",
+  "prints": [
+   {
+    "objects": [
+     {
+      "type": "str",
+      "markup": "\n"
+     }
+    ],
+    "sep": " ",
+    "end": "\n",
+    "style": null,
+    "justify": null,
+    "overflow": null,
+    "no_wrap": null,
+    "emoji": null,
+    "markup": null,
+    "highlight": null,
+    "width": null,
+    "height": null,
+    "crop": true,
+    "soft_wrap": null,
+    "new_line_start": false
+   },
+   {
+    "objects": [
+     {
+      "type": "table",
+      "title": {
+       "type": "str",
+       "markup": "NVIDIA AIPerf | LLM Metrics"
+      },
+      "caption": null,
+      "title_style": null,
+      "caption_style": null,
+      "title_justify": "center",
+      "caption_justify": "center",
+      "box": "HEAVY_HEAD",
+      "safe_box": null,
+      "show_header": true,
+      "show_footer": false,
+      "show_edge": true,
+      "show_lines": false,
+      "leading": 0,
+      "header_style": "table.header",
+      "footer_style": "table.footer",
+      "border_style": null,
+      "style": "none",
+      "row_styles": [],
+      "pad_edge": true,
+      "expand": false,
+      "width": null,
+      "min_width": null,
+      "padding": [
+       0,
+       1,
+       0,
+       1
+      ],
+      "collapse_padding": false,
+      "highlight": false,
+      "columns": [
+       {
+        "header": {
+         "type": "str",
+         "markup": "Metric"
+        },
+        "footer": {
+         "type": "str",
+         "markup": ""
+        },
+        "justify": "right",
+        "vertical": "top",
+        "overflow": "ellipsis",
+        "width": null,
+        "min_width": null,
+        "max_width": null,
+        "ratio": null,
+        "no_wrap": false,
+        "style": "cyan",
+        "header_style": "",
+        "footer_style": "",
+        "highlight": false
+       },
+       {
+        "header": {
+         "type": "str",
+         "markup": "avg"
+        },
+        "footer": {
+         "type": "str",
+         "markup": ""
+        },
+        "justify": "right",
+        "vertical": "top",
+        "overflow": "ellipsis",
+        "width": null,
+        "min_width": null,
+        "max_width": null,
+        "ratio": null,
+        "no_wrap": false,
+        "style": "green",
+        "header_style": "",
+        "footer_style": "",
+        "highlight": false
+       },
+       {
+        "header": {
+         "type": "str",
+         "markup": "min"
+        },
+        "footer": {
+         "type": "str",
+         "markup": ""
+        },
+        "justify": "right",
+        "vertical": "top",
+        "overflow": "ellipsis",
+        "width": null,
+        "min_width": null,
+        "max_width": null,
+        "ratio": null,
+        "no_wrap": false,
+        "style": "green",
+        "header_style": "",
+        "footer_style": "",
+        "highlight": false
+       },
+       {
+        "header": {
+         "type": "str",
+         "markup": "max"
+        },
+        "footer": {
+         "type": "str",
+         "markup": ""
+        },
+        "justify": "right",
+        "vertical": "top",
+        "overflow": "ellipsis",
+        "width": null,
+        "min_width": null,
+        "max_width": null,
+        "ratio": null,
+        "no_wrap": false,
+        "style": "green",
+        "header_style": "",
+        "footer_style": "",
+        "highlight": false
+       },
+       {
+        "header": {
+         "type": "str",
+         "markup": "p99"
+        },
+        "footer": {
+         "type": "str",
+         "markup": ""
+        },
+        "justify": "right",
+        "vertical": "top",
+        "overflow": "ellipsis",
+        "width": null,
+        "min_width": null,
+        "max_width": null,
+        "ratio": null,
+        "no_wrap": false,
+        "style": "green",
+        "header_style": "",
+        "footer_style": "",
+        "highlight": false
+       },
+       {
+        "header": {
+         "type": "str",
+         "markup": "p90"
+        },
+        "footer": {
+         "type": "str",
+         "markup": ""
+        },
+        "justify": "right",
+        "vertical": "top",
+        "overflow": "ellipsis",
+        "width": null,
+        "min_width": null,
+        "max_width": null,
+        "ratio": null,
+        "no_wrap": false,
+        "style": "green",
+        "header_style": "",
+        "footer_style": "",
+        "highlight": false
+       },
+       {
+        "header": {
+         "type": "str",
+         "markup": "p50"
+        },
+        "footer": {
+         "type": "str",
+         "markup": ""
+        },
+        "justify": "right",
+        "vertical": "top",
+        "overflow": "ellipsis",
+        "width": null,
+        "min_width": null,
+        "max_width": null,
+        "ratio": null,
+        "no_wrap": false,
+        "style": "green",
+        "header_style": "",
+        "footer_style": "",
+        "highlight": false
+       },
+       {
+        "header": {
+         "type": "str",
+         "markup": "std"
+        },
+        "footer": {
+         "type": "str",
+         "markup": ""
+        },
+        "justify": "right",
+        "vertical": "top",
+        "overflow": "ellipsis",
+        "width": null,
+        "min_width": null,
+        "max_width": null,
+        "ratio": null,
+        "no_wrap": false,
+        "style": "green",
+        "header_style": "",
+        "footer_style": "",
+        "highlight": false
+       }
+      ],
+      "rows": [
+       {
+        "cells": [
+         {
+          "type": "str",
+          "markup": "Request Latency (ms)"
+         },
+         {
+          "type": "str",
+          "markup": "2,345.68"
+         },
+         {
+          "type": "str",
+          "markup": "812.25"
+         },
+         {
+          "type": "str",
+          "markup": "14,021.50"
+         },
+         {
+          "type": "str",
+          "markup": "9,876.54"
+         },
+         {
+          "type": "str",
+          "markup": "4,321.00"
+         },
+         {
+          "type": "str",
+          "markup": "2,100.50"
+         },
+         {
+          "type": "str",
+          "markup": "1,234.57"
+         }
+        ],
+        "style": null,
+        "end_section": false
+       },
+       {
+        "cells": [
+         {
+          "type": "str",
+          "markup": "Network-Adjusted Request Latency\n(ms)"
+         },
+         {
+          "type": "str",
+          "markup": "2,345.10"
+         },
+         {
+          "type": "str",
+          "markup": "811.90"
+         },
+         {
+          "type": "str",
+          "markup": "14,021.10"
+         },
+         {
+          "type": "str",
+          "markup": "9,876.10"
+         },
+         {
+          "type": "str",
+          "markup": "4,320.60"
+         },
+         {
+          "type": "str",
+          "markup": "2,100.10"
+         },
+         {
+          "type": "str",
+          "markup": "1,234.50"
+         }
+        ],
+        "style": null,
+        "end_section": false
+       },
+       {
+        "cells": [
+         {
+          "type": "str",
+          "markup": "Network RTT (ms)"
+         },
+         {
+          "type": "str",
+          "markup": "0.42"
+         },
+         {
+          "type": "str",
+          "markup": "[dim]N/A[/dim]"
+         },
+         {
+          "type": "str",
+          "markup": "[dim]N/A[/dim]"
+         },
+         {
+          "type": "str",
+          "markup": "[dim]N/A[/dim]"
+         },
+         {
+          "type": "str",
+          "markup": "[dim]N/A[/dim]"
+         },
+         {
+          "type": "str",
+          "markup": "[dim]N/A[/dim]"
+         },
+         {
+          "type": "str",
+          "markup": "[dim]N/A[/dim]"
+         }
+        ],
+        "style": null,
+        "end_section": false
+       },
+       {
+        "cells": [
+         {
+          "type": "str",
+          "markup": "E2E Output Token Throughput (tokens/sec/user)"
+         },
+         {
+          "type": "str",
+          "markup": "108.50"
+         },
+         {
+          "type": "str",
+          "markup": "18.25"
+         },
+         {
+          "type": "str",
+          "markup": "160.00"
+         },
+         {
+          "type": "str",
+          "markup": "155.00"
+         },
+         {
+          "type": "str",
+          "markup": "140.00"
+         },
+         {
+          "type": "str",
+          "markup": "110.00"
+         },
+         {
+          "type": "str",
+          "markup": "21.00"
+         }
+        ],
+        "style": null,
+        "end_section": false
+       },
+       {
+        "cells": [
+         {
+          "type": "str",
+          "markup": "Output Sequence Length (tokens)"
+         },
+         {
+          "type": "str",
+          "markup": "256.00"
+         },
+         {
+          "type": "str",
+          "markup": "12.00"
+         },
+         {
+          "type": "str",
+          "markup": "512.00"
+         },
+         {
+          "type": "str",
+          "markup": "511.00"
+         },
+         {
+          "type": "str",
+          "markup": "400.00"
+         },
+         {
+          "type": "str",
+          "markup": "256.00"
+         },
+         {
+          "type": "str",
+          "markup": "99.12"
+         }
+        ],
+        "style": null,
+        "end_section": false
+       },
+       {
+        "cells": [
+         {
+          "type": "str",
+          "markup": "Input Sequence Length (tokens)"
+         },
+         {
+          "type": "str",
+          "markup": "550.00"
+         },
+         {
+          "type": "str",
+          "markup": "550.00"
+         },
+         {
+          "type": "str",
+          "markup": "550.00"
+         },
+         {
+          "type": "str",
+          "markup": "550.00"
+         },
+         {
+          "type": "str",
+          "markup": "550.00"
+         },
+         {
+          "type": "str",
+          "markup": "550.00"
+         },
+         {
+          "type": "str",
+          "markup": "0.00"
+         }
+        ],
+        "style": null,
+        "end_section": false
+       },
+       {
+        "cells": [
+         {
+          "type": "str",
+          "markup": "Output Token Throughput (tokens/sec)"
+         },
+         {
+          "type": "str",
+          "markup": "123,456.79"
+         },
+         {
+          "type": "str",
+          "markup": "[dim]N/A[/dim]"
+         },
+         {
+          "type": "str",
+          "markup": "[dim]N/A[/dim]"
+         },
+         {
+          "type": "str",
+          "markup": "[dim]N/A[/dim]"
+         },
+         {
+          "type": "str",
+          "markup": "[dim]N/A[/dim]"
+         },
+         {
+          "type": "str",
+          "markup": "[dim]N/A[/dim]"
+         },
+         {
+          "type": "str",
+          "markup": "[dim]N/A[/dim]"
+         }
+        ],
+        "style": null,
+        "end_section": false
+       },
+       {
+        "cells": [
+         {
+          "type": "str",
+          "markup": "Input Token Throughput (tokens/sec)"
+         },
+         {
+          "type": "str",
+          "markup": "265,221.40"
+         },
+         {
+          "type": "str",
+          "markup": "[dim]N/A[/dim]"
+         },
+         {
+          "type": "str",
+          "markup": "[dim]N/A[/dim]"
+         },
+         {
+          "type": "str",
+          "markup": "[dim]N/A[/dim]"
+         },
+         {
+          "type": "str",
+          "markup": "[dim]N/A[/dim]"
+         },
+         {
+          "type": "str",
+          "markup": "[dim]N/A[/dim]"
+         },
+         {
+          "type": "str",
+          "markup": "[dim]N/A[/dim]"
+         }
+        ],
+        "style": null,
+        "end_section": false
+       },
+       {
+        "cells": [
+         {
+          "type": "str",
+          "markup": "Request Throughput (requests/sec)"
+         },
+         {
+          "type": "str",
+          "markup": "3.41"
+         },
+         {
+          "type": "str",
+          "markup": "[dim]N/A[/dim]"
+         },
+         {
+          "type": "str",
+          "markup": "[dim]N/A[/dim]"
+         },
+         {
+          "type": "str",
+          "markup": "[dim]N/A[/dim]"
+         },
+         {
+          "type": "str",
+          "markup": "[dim]N/A[/dim]"
+         },
+         {
+          "type": "str",
+          "markup": "[dim]N/A[/dim]"
+         },
+         {
+          "type": "str",
+          "markup": "[dim]N/A[/dim]"
+         }
+        ],
+        "style": null,
+        "end_section": false
+       },
+       {
+        "cells": [
+         {
+          "type": "str",
+          "markup": "Goodput (requests/sec)"
+         },
+         {
+          "type": "str",
+          "markup": "2.88"
+         },
+         {
+          "type": "str",
+          "markup": "[dim]N/A[/dim]"
+         },
+         {
+          "type": "str",
+          "markup": "[dim]N/A[/dim]"
+         },
+         {
+          "type": "str",
+          "markup": "[dim]N/A[/dim]"
+         },
+         {
+          "type": "str",
+          "markup": "[dim]N/A[/dim]"
+         },
+         {
+          "type": "str",
+          "markup": "[dim]N/A[/dim]"
+         },
+         {
+          "type": "str",
+          "markup": "[dim]N/A[/dim]"
+         }
+        ],
+        "style": null,
+        "end_section": false
+       },
+       {
+        "cells": [
+         {
+          "type": "str",
+          "markup": "Completed Requests (Success + Error)\n(requests)"
+         },
+         {
+          "type": "str",
+          "markup": "1,024.00"
+         },
+         {
+          "type": "str",
+          "markup": "[dim]N/A[/dim]"
+         },
+         {
+          "type": "str",
+          "markup": "[dim]N/A[/dim]"
+         },
+         {
+          "type": "str",
+          "markup": "[dim]N/A[/dim]"
+         },
+         {
+          "type": "str",
+          "markup": "[dim]N/A[/dim]"
+         },
+         {
+          "type": "str",
+          "markup": "[dim]N/A[/dim]"
+         },
+         {
+          "type": "str",
+          "markup": "[dim]N/A[/dim]"
+         }
+        ],
+        "style": null,
+        "end_section": false
+       },
+       {
+        "cells": [
+         {
+          "type": "str",
+          "markup": "Request Error Rate (%)"
+         },
+         {
+          "type": "str",
+          "markup": "2.34"
+         },
+         {
+          "type": "str",
+          "markup": "[dim]N/A[/dim]"
+         },
+         {
+          "type": "str",
+          "markup": "[dim]N/A[/dim]"
+         },
+         {
+          "type": "str",
+          "markup": "[dim]N/A[/dim]"
+         },
+         {
+          "type": "str",
+          "markup": "[dim]N/A[/dim]"
+         },
+         {
+          "type": "str",
+          "markup": "[dim]N/A[/dim]"
+         },
+         {
+          "type": "str",
+          "markup": "[dim]N/A[/dim]"
+         }
+        ],
+        "style": null,
+        "end_section": false
+       },
+       {
+        "cells": [
+         {
+          "type": "str",
+          "markup": "Request Count (requests)"
+         },
+         {
+          "type": "str",
+          "markup": "1,000.00"
+         },
+         {
+          "type": "str",
+          "markup": "[dim]N/A[/dim]"
+         },
+         {
+          "type": "str",
+          "markup": "[dim]N/A[/dim]"
+         },
+         {
+          "type": "str",
+          "markup": "[dim]N/A[/dim]"
+         },
+         {
+          "type": "str",
+          "markup": "[dim]N/A[/dim]"
+         },
+         {
+          "type": "str",
+          "markup": "[dim]N/A[/dim]"
+         },
+         {
+          "type": "str",
+          "markup": "[dim]N/A[/dim]"
+         }
+        ],
+        "style": null,
+        "end_section": false
+       }
+      ]
+     }
+    ],
+    "sep": " ",
+    "end": "\n",
+    "style": null,
+    "justify": null,
+    "overflow": null,
+    "no_wrap": null,
+    "emoji": null,
+    "markup": null,
+    "highlight": null,
+    "width": null,
+    "height": null,
+    "crop": true,
+    "soft_wrap": null,
+    "new_line_start": false
+   }
+  ]
+ },
+ "renders": [
+  {
+   "width": 100,
+   "mode": "ansi",
+   "console": {
+    "force_terminal": true,
+    "width": 100,
+    "_environ": {
+     "TERM": "xterm",
+     "COLUMNS": "100"
+    }
+   },
+   "color_system": "standard",
+   "output": "\n\n\u001b[3m                                    NVIDIA AIPerf | LLM Metrics                                     \u001b[0m\n┏━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━┳━━━━━━━━┳━━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┓\n┃\u001b[1m \u001b[0m\u001b[1m            Metric\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m       avg\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m   min\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m      max\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m     p99\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m     p90\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m     p50\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m     std\u001b[0m\u001b[1m \u001b[0m┃\n┡━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━╇━━━━━━━━╇━━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━┩\n│\u001b[36m \u001b[0m\u001b[36m   Request Latency\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  2,345.68\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m812.25\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m14,021.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m9,876.54\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m4,321.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m2,100.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m1,234.57\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m              (ms)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m            \u001b[0m│\u001b[32m        \u001b[0m│\u001b[32m           \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m  Network-Adjusted\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  2,345.10\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m811.90\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m14,021.10\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m9,876.10\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m4,320.60\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m2,100.10\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m1,234.50\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m   Request Latency\u001b[0m\u001b[36m \u001b[0m│\u001b[32m            \u001b[0m│\u001b[32m        \u001b[0m│\u001b[32m           \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m              (ms)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m            \u001b[0m│\u001b[32m        \u001b[0m│\u001b[32m           \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m  Network RTT (ms)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m      0.42\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m      \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m  E2E Output Token\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    108.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m 18.25\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   160.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  155.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  140.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  110.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   21.00\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m        Throughput\u001b[0m\u001b[36m \u001b[0m│\u001b[32m            \u001b[0m│\u001b[32m        \u001b[0m│\u001b[32m           \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m (tokens/sec/user)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m            \u001b[0m│\u001b[32m        \u001b[0m│\u001b[32m           \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m   Output Sequence\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    256.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m 12.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   512.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  511.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  400.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  256.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   99.12\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m   Length (tokens)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m            \u001b[0m│\u001b[32m        \u001b[0m│\u001b[32m           \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m    Input Sequence\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    550.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m550.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   550.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  550.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  550.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  550.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.00\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m   Length (tokens)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m            \u001b[0m│\u001b[32m        \u001b[0m│\u001b[32m           \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m      Output Token\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m123,456.79\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m      \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m        Throughput\u001b[0m\u001b[36m \u001b[0m│\u001b[32m            \u001b[0m│\u001b[32m        \u001b[0m│\u001b[32m           \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m      (tokens/sec)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m            \u001b[0m│\u001b[32m        \u001b[0m│\u001b[32m           \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m       Input Token\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m265,221.40\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m      \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m        Throughput\u001b[0m\u001b[36m \u001b[0m│\u001b[32m            \u001b[0m│\u001b[32m        \u001b[0m│\u001b[32m           \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m      (tokens/sec)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m            \u001b[0m│\u001b[32m        \u001b[0m│\u001b[32m           \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36mRequest Throughput\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m      3.41\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m      \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m    (requests/sec)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m            \u001b[0m│\u001b[32m        \u001b[0m│\u001b[32m           \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m           Goodput\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m      2.88\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m      \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m    (requests/sec)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m            \u001b[0m│\u001b[32m        \u001b[0m│\u001b[32m           \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36mCompleted Requests\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  1,024.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m      \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m (Success + Error)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m            \u001b[0m│\u001b[32m        \u001b[0m│\u001b[32m           \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m        (requests)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m            \u001b[0m│\u001b[32m        \u001b[0m│\u001b[32m           \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36mRequest Error Rate\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m      2.34\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m      \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m               (%)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m            \u001b[0m│\u001b[32m        \u001b[0m│\u001b[32m           \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m     Request Count\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  1,000.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m      \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m        (requests)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m            \u001b[0m│\u001b[32m        \u001b[0m│\u001b[32m           \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\n└────────────────────┴────────────┴────────┴───────────┴──────────┴──────────┴──────────┴──────────┘\n"
+  },
+  {
+   "width": 120,
+   "mode": "ansi",
+   "console": {
+    "force_terminal": true,
+    "width": 120,
+    "_environ": {
+     "TERM": "xterm",
+     "COLUMNS": "120"
+    }
+   },
+   "color_system": "standard",
+   "output": "\n\n\u001b[3m                                              NVIDIA AIPerf | LLM Metrics                                               \u001b[0m\n┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━┳━━━━━━━━┳━━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┓\n┃\u001b[1m \u001b[0m\u001b[1m                                Metric\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m       avg\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m   min\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m      max\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m     p99\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m     p90\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m     p50\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m     std\u001b[0m\u001b[1m \u001b[0m┃\n┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━╇━━━━━━━━╇━━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━┩\n│\u001b[36m \u001b[0m\u001b[36m                  Request Latency (ms)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  2,345.68\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m812.25\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m14,021.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m9,876.54\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m4,321.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m2,100.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m1,234.57\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m      Network-Adjusted Request Latency\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  2,345.10\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m811.90\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m14,021.10\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m9,876.10\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m4,320.60\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m2,100.10\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m1,234.50\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m                                  (ms)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m            \u001b[0m│\u001b[32m        \u001b[0m│\u001b[32m           \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m                      Network RTT (ms)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m      0.42\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m      \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m           E2E Output Token Throughput\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    108.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m 18.25\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   160.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  155.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  140.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  110.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   21.00\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m                     (tokens/sec/user)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m            \u001b[0m│\u001b[32m        \u001b[0m│\u001b[32m           \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m       Output Sequence Length (tokens)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    256.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m 12.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   512.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  511.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  400.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  256.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   99.12\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m        Input Sequence Length (tokens)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    550.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m550.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   550.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  550.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  550.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  550.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.00\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m  Output Token Throughput (tokens/sec)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m123,456.79\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m      \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m   Input Token Throughput (tokens/sec)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m265,221.40\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m      \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m     Request Throughput (requests/sec)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m      3.41\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m      \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m                Goodput (requests/sec)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m      2.88\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m      \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m  Completed Requests (Success + Error)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  1,024.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m      \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m                            (requests)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m            \u001b[0m│\u001b[32m        \u001b[0m│\u001b[32m           \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m                Request Error Rate (%)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m      2.34\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m      \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m              Request Count (requests)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  1,000.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m      \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\n└────────────────────────────────────────┴────────────┴────────┴───────────┴──────────┴──────────┴──────────┴──────────┘\n"
+  },
+  {
+   "width": 160,
+   "mode": "ansi",
+   "console": {
+    "force_terminal": true,
+    "width": 160,
+    "_environ": {
+     "TERM": "xterm",
+     "COLUMNS": "160"
+    }
+   },
+   "color_system": "standard",
+   "output": "\n\n\u001b[3m                                                  NVIDIA AIPerf | LLM Metrics                                                  \u001b[0m\n┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━┳━━━━━━━━┳━━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┓\n┃\u001b[1m \u001b[0m\u001b[1m                                       Metric\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m       avg\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m   min\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m      max\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m     p99\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m     p90\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m     p50\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m     std\u001b[0m\u001b[1m \u001b[0m┃\n┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━╇━━━━━━━━╇━━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━┩\n│\u001b[36m \u001b[0m\u001b[36m                         Request Latency (ms)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  2,345.68\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m812.25\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m14,021.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m9,876.54\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m4,321.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m2,100.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m1,234.57\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m             Network-Adjusted Request Latency\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  2,345.10\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m811.90\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m14,021.10\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m9,876.10\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m4,320.60\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m2,100.10\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m1,234.50\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m                                         (ms)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m            \u001b[0m│\u001b[32m        \u001b[0m│\u001b[32m           \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m                             Network RTT (ms)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m      0.42\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m      \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36mE2E Output Token Throughput (tokens/sec/user)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    108.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m 18.25\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   160.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  155.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  140.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  110.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   21.00\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m              Output Sequence Length (tokens)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    256.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m 12.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   512.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  511.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  400.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  256.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   99.12\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m               Input Sequence Length (tokens)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    550.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m550.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   550.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  550.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  550.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  550.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.00\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m         Output Token Throughput (tokens/sec)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m123,456.79\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m      \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m          Input Token Throughput (tokens/sec)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m265,221.40\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m      \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m            Request Throughput (requests/sec)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m      3.41\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m      \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m                       Goodput (requests/sec)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m      2.88\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m      \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m         Completed Requests (Success + Error)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  1,024.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m      \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m                                   (requests)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m            \u001b[0m│\u001b[32m        \u001b[0m│\u001b[32m           \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m                       Request Error Rate (%)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m      2.34\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m      \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m                     Request Count (requests)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  1,000.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m      \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\n└───────────────────────────────────────────────┴────────────┴────────┴───────────┴──────────┴──────────┴──────────┴──────────┘\n"
+  },
+  {
+   "width": 200,
+   "mode": "ansi",
+   "console": {
+    "force_terminal": true,
+    "width": 200,
+    "_environ": {
+     "TERM": "xterm",
+     "COLUMNS": "200"
+    }
+   },
+   "color_system": "standard",
+   "output": "\n\n\u001b[3m                                                  NVIDIA AIPerf | LLM Metrics                                                  \u001b[0m\n┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━┳━━━━━━━━┳━━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┓\n┃\u001b[1m \u001b[0m\u001b[1m                                       Metric\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m       avg\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m   min\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m      max\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m     p99\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m     p90\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m     p50\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m     std\u001b[0m\u001b[1m \u001b[0m┃\n┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━╇━━━━━━━━╇━━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━┩\n│\u001b[36m \u001b[0m\u001b[36m                         Request Latency (ms)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  2,345.68\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m812.25\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m14,021.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m9,876.54\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m4,321.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m2,100.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m1,234.57\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m             Network-Adjusted Request Latency\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  2,345.10\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m811.90\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m14,021.10\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m9,876.10\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m4,320.60\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m2,100.10\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m1,234.50\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m                                         (ms)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m            \u001b[0m│\u001b[32m        \u001b[0m│\u001b[32m           \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m                             Network RTT (ms)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m      0.42\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m      \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36mE2E Output Token Throughput (tokens/sec/user)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    108.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m 18.25\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   160.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  155.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  140.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  110.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   21.00\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m              Output Sequence Length (tokens)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    256.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m 12.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   512.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  511.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  400.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  256.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   99.12\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m               Input Sequence Length (tokens)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    550.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m550.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   550.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  550.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  550.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  550.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.00\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m         Output Token Throughput (tokens/sec)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m123,456.79\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m      \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m          Input Token Throughput (tokens/sec)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m265,221.40\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m      \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m            Request Throughput (requests/sec)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m      3.41\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m      \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m                       Goodput (requests/sec)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m      2.88\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m      \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m         Completed Requests (Success + Error)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  1,024.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m      \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m                                   (requests)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m            \u001b[0m│\u001b[32m        \u001b[0m│\u001b[32m           \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m                       Request Error Rate (%)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m      2.34\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m      \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m                     Request Count (requests)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  1,000.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m      \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\n└───────────────────────────────────────────────┴────────────┴────────┴───────────┴──────────┴──────────┴──────────┴──────────┘\n"
+  },
+  {
+   "width": 240,
+   "mode": "ansi",
+   "console": {
+    "force_terminal": true,
+    "width": 240,
+    "_environ": {
+     "TERM": "xterm",
+     "COLUMNS": "240"
+    }
+   },
+   "color_system": "standard",
+   "output": "\n\n\u001b[3m                                                  NVIDIA AIPerf | LLM Metrics                                                  \u001b[0m\n┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━┳━━━━━━━━┳━━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┓\n┃\u001b[1m \u001b[0m\u001b[1m                                       Metric\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m       avg\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m   min\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m      max\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m     p99\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m     p90\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m     p50\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m     std\u001b[0m\u001b[1m \u001b[0m┃\n┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━╇━━━━━━━━╇━━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━┩\n│\u001b[36m \u001b[0m\u001b[36m                         Request Latency (ms)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  2,345.68\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m812.25\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m14,021.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m9,876.54\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m4,321.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m2,100.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m1,234.57\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m             Network-Adjusted Request Latency\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  2,345.10\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m811.90\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m14,021.10\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m9,876.10\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m4,320.60\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m2,100.10\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m1,234.50\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m                                         (ms)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m            \u001b[0m│\u001b[32m        \u001b[0m│\u001b[32m           \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m                             Network RTT (ms)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m      0.42\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m      \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36mE2E Output Token Throughput (tokens/sec/user)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    108.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m 18.25\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   160.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  155.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  140.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  110.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   21.00\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m              Output Sequence Length (tokens)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    256.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m 12.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   512.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  511.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  400.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  256.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   99.12\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m               Input Sequence Length (tokens)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    550.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m550.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   550.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  550.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  550.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  550.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.00\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m         Output Token Throughput (tokens/sec)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m123,456.79\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m      \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m          Input Token Throughput (tokens/sec)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m265,221.40\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m      \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m            Request Throughput (requests/sec)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m      3.41\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m      \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m                       Goodput (requests/sec)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m      2.88\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m      \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m         Completed Requests (Success + Error)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  1,024.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m      \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m                                   (requests)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m            \u001b[0m│\u001b[32m        \u001b[0m│\u001b[32m           \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m                       Request Error Rate (%)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m      2.34\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m      \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m                     Request Count (requests)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  1,000.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m      \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\n└───────────────────────────────────────────────┴────────────┴────────┴───────────┴──────────┴──────────┴──────────┴──────────┘\n"
+  },
+  {
+   "width": 100,
+   "mode": "plain",
+   "console": {
+    "record": true,
+    "force_terminal": true,
+    "width": 100,
+    "_environ": {
+     "TERM": "xterm",
+     "COLUMNS": "100"
+    }
+   },
+   "color_system": "standard",
+   "output": "\n\n                                    NVIDIA AIPerf | LLM Metrics                                     \n┏━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━┳━━━━━━━━┳━━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┓\n┃             Metric ┃        avg ┃    min ┃       max ┃      p99 ┃      p90 ┃      p50 ┃      std ┃\n┡━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━╇━━━━━━━━╇━━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━┩\n│    Request Latency │   2,345.68 │ 812.25 │ 14,021.50 │ 9,876.54 │ 4,321.00 │ 2,100.50 │ 1,234.57 │\n│               (ms) │            │        │           │          │          │          │          │\n│   Network-Adjusted │   2,345.10 │ 811.90 │ 14,021.10 │ 9,876.10 │ 4,320.60 │ 2,100.10 │ 1,234.50 │\n│    Request Latency │            │        │           │          │          │          │          │\n│               (ms) │            │        │           │          │          │          │          │\n│   Network RTT (ms) │       0.42 │    N/A │       N/A │      N/A │      N/A │      N/A │      N/A │\n│   E2E Output Token │     108.50 │  18.25 │    160.00 │   155.00 │   140.00 │   110.00 │    21.00 │\n│         Throughput │            │        │           │          │          │          │          │\n│  (tokens/sec/user) │            │        │           │          │          │          │          │\n│    Output Sequence │     256.00 │  12.00 │    512.00 │   511.00 │   400.00 │   256.00 │    99.12 │\n│    Length (tokens) │            │        │           │          │          │          │          │\n│     Input Sequence │     550.00 │ 550.00 │    550.00 │   550.00 │   550.00 │   550.00 │     0.00 │\n│    Length (tokens) │            │        │           │          │          │          │          │\n│       Output Token │ 123,456.79 │    N/A │       N/A │      N/A │      N/A │      N/A │      N/A │\n│         Throughput │            │        │           │          │          │          │          │\n│       (tokens/sec) │            │        │           │          │          │          │          │\n│        Input Token │ 265,221.40 │    N/A │       N/A │      N/A │      N/A │      N/A │      N/A │\n│         Throughput │            │        │           │          │          │          │          │\n│       (tokens/sec) │            │        │           │          │          │          │          │\n│ Request Throughput │       3.41 │    N/A │       N/A │      N/A │      N/A │      N/A │      N/A │\n│     (requests/sec) │            │        │           │          │          │          │          │\n│            Goodput │       2.88 │    N/A │       N/A │      N/A │      N/A │      N/A │      N/A │\n│     (requests/sec) │            │        │           │          │          │          │          │\n│ Completed Requests │   1,024.00 │    N/A │       N/A │      N/A │      N/A │      N/A │      N/A │\n│  (Success + Error) │            │        │           │          │          │          │          │\n│         (requests) │            │        │           │          │          │          │          │\n│ Request Error Rate │       2.34 │    N/A │       N/A │      N/A │      N/A │      N/A │      N/A │\n│                (%) │            │        │           │          │          │          │          │\n│      Request Count │   1,000.00 │    N/A │       N/A │      N/A │      N/A │      N/A │      N/A │\n│         (requests) │            │        │           │          │          │          │          │\n└────────────────────┴────────────┴────────┴───────────┴──────────┴──────────┴──────────┴──────────┘\n"
+  },
+  {
+   "width": 120,
+   "mode": "plain",
+   "console": {
+    "record": true,
+    "force_terminal": true,
+    "width": 120,
+    "_environ": {
+     "TERM": "xterm",
+     "COLUMNS": "120"
+    }
+   },
+   "color_system": "standard",
+   "output": "\n\n                                              NVIDIA AIPerf | LLM Metrics                                               \n┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━┳━━━━━━━━┳━━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┓\n┃                                 Metric ┃        avg ┃    min ┃       max ┃      p99 ┃      p90 ┃      p50 ┃      std ┃\n┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━╇━━━━━━━━╇━━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━┩\n│                   Request Latency (ms) │   2,345.68 │ 812.25 │ 14,021.50 │ 9,876.54 │ 4,321.00 │ 2,100.50 │ 1,234.57 │\n│       Network-Adjusted Request Latency │   2,345.10 │ 811.90 │ 14,021.10 │ 9,876.10 │ 4,320.60 │ 2,100.10 │ 1,234.50 │\n│                                   (ms) │            │        │           │          │          │          │          │\n│                       Network RTT (ms) │       0.42 │    N/A │       N/A │      N/A │      N/A │      N/A │      N/A │\n│            E2E Output Token Throughput │     108.50 │  18.25 │    160.00 │   155.00 │   140.00 │   110.00 │    21.00 │\n│                      (tokens/sec/user) │            │        │           │          │          │          │          │\n│        Output Sequence Length (tokens) │     256.00 │  12.00 │    512.00 │   511.00 │   400.00 │   256.00 │    99.12 │\n│         Input Sequence Length (tokens) │     550.00 │ 550.00 │    550.00 │   550.00 │   550.00 │   550.00 │     0.00 │\n│   Output Token Throughput (tokens/sec) │ 123,456.79 │    N/A │       N/A │      N/A │      N/A │      N/A │      N/A │\n│    Input Token Throughput (tokens/sec) │ 265,221.40 │    N/A │       N/A │      N/A │      N/A │      N/A │      N/A │\n│      Request Throughput (requests/sec) │       3.41 │    N/A │       N/A │      N/A │      N/A │      N/A │      N/A │\n│                 Goodput (requests/sec) │       2.88 │    N/A │       N/A │      N/A │      N/A │      N/A │      N/A │\n│   Completed Requests (Success + Error) │   1,024.00 │    N/A │       N/A │      N/A │      N/A │      N/A │      N/A │\n│                             (requests) │            │        │           │          │          │          │          │\n│                 Request Error Rate (%) │       2.34 │    N/A │       N/A │      N/A │      N/A │      N/A │      N/A │\n│               Request Count (requests) │   1,000.00 │    N/A │       N/A │      N/A │      N/A │      N/A │      N/A │\n└────────────────────────────────────────┴────────────┴────────┴───────────┴──────────┴──────────┴──────────┴──────────┘\n"
+  },
+  {
+   "width": 160,
+   "mode": "plain",
+   "console": {
+    "record": true,
+    "force_terminal": true,
+    "width": 160,
+    "_environ": {
+     "TERM": "xterm",
+     "COLUMNS": "160"
+    }
+   },
+   "color_system": "standard",
+   "output": "\n\n                                                  NVIDIA AIPerf | LLM Metrics                                                  \n┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━┳━━━━━━━━┳━━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┓\n┃                                        Metric ┃        avg ┃    min ┃       max ┃      p99 ┃      p90 ┃      p50 ┃      std ┃\n┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━╇━━━━━━━━╇━━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━┩\n│                          Request Latency (ms) │   2,345.68 │ 812.25 │ 14,021.50 │ 9,876.54 │ 4,321.00 │ 2,100.50 │ 1,234.57 │\n│              Network-Adjusted Request Latency │   2,345.10 │ 811.90 │ 14,021.10 │ 9,876.10 │ 4,320.60 │ 2,100.10 │ 1,234.50 │\n│                                          (ms) │            │        │           │          │          │          │          │\n│                              Network RTT (ms) │       0.42 │    N/A │       N/A │      N/A │      N/A │      N/A │      N/A │\n│ E2E Output Token Throughput (tokens/sec/user) │     108.50 │  18.25 │    160.00 │   155.00 │   140.00 │   110.00 │    21.00 │\n│               Output Sequence Length (tokens) │     256.00 │  12.00 │    512.00 │   511.00 │   400.00 │   256.00 │    99.12 │\n│                Input Sequence Length (tokens) │     550.00 │ 550.00 │    550.00 │   550.00 │   550.00 │   550.00 │     0.00 │\n│          Output Token Throughput (tokens/sec) │ 123,456.79 │    N/A │       N/A │      N/A │      N/A │      N/A │      N/A │\n│           Input Token Throughput (tokens/sec) │ 265,221.40 │    N/A │       N/A │      N/A │      N/A │      N/A │      N/A │\n│             Request Throughput (requests/sec) │       3.41 │    N/A │       N/A │      N/A │      N/A │      N/A │      N/A │\n│                        Goodput (requests/sec) │       2.88 │    N/A │       N/A │      N/A │      N/A │      N/A │      N/A │\n│          Completed Requests (Success + Error) │   1,024.00 │    N/A │       N/A │      N/A │      N/A │      N/A │      N/A │\n│                                    (requests) │            │        │           │          │          │          │          │\n│                        Request Error Rate (%) │       2.34 │    N/A │       N/A │      N/A │      N/A │      N/A │      N/A │\n│                      Request Count (requests) │   1,000.00 │    N/A │       N/A │      N/A │      N/A │      N/A │      N/A │\n└───────────────────────────────────────────────┴────────────┴────────┴───────────┴──────────┴──────────┴──────────┴──────────┘\n"
+  },
+  {
+   "width": 200,
+   "mode": "plain",
+   "console": {
+    "record": true,
+    "force_terminal": true,
+    "width": 200,
+    "_environ": {
+     "TERM": "xterm",
+     "COLUMNS": "200"
+    }
+   },
+   "color_system": "standard",
+   "output": "\n\n                                                  NVIDIA AIPerf | LLM Metrics                                                  \n┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━┳━━━━━━━━┳━━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┓\n┃                                        Metric ┃        avg ┃    min ┃       max ┃      p99 ┃      p90 ┃      p50 ┃      std ┃\n┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━╇━━━━━━━━╇━━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━┩\n│                          Request Latency (ms) │   2,345.68 │ 812.25 │ 14,021.50 │ 9,876.54 │ 4,321.00 │ 2,100.50 │ 1,234.57 │\n│              Network-Adjusted Request Latency │   2,345.10 │ 811.90 │ 14,021.10 │ 9,876.10 │ 4,320.60 │ 2,100.10 │ 1,234.50 │\n│                                          (ms) │            │        │           │          │          │          │          │\n│                              Network RTT (ms) │       0.42 │    N/A │       N/A │      N/A │      N/A │      N/A │      N/A │\n│ E2E Output Token Throughput (tokens/sec/user) │     108.50 │  18.25 │    160.00 │   155.00 │   140.00 │   110.00 │    21.00 │\n│               Output Sequence Length (tokens) │     256.00 │  12.00 │    512.00 │   511.00 │   400.00 │   256.00 │    99.12 │\n│                Input Sequence Length (tokens) │     550.00 │ 550.00 │    550.00 │   550.00 │   550.00 │   550.00 │     0.00 │\n│          Output Token Throughput (tokens/sec) │ 123,456.79 │    N/A │       N/A │      N/A │      N/A │      N/A │      N/A │\n│           Input Token Throughput (tokens/sec) │ 265,221.40 │    N/A │       N/A │      N/A │      N/A │      N/A │      N/A │\n│             Request Throughput (requests/sec) │       3.41 │    N/A │       N/A │      N/A │      N/A │      N/A │      N/A │\n│                        Goodput (requests/sec) │       2.88 │    N/A │       N/A │      N/A │      N/A │      N/A │      N/A │\n│          Completed Requests (Success + Error) │   1,024.00 │    N/A │       N/A │      N/A │      N/A │      N/A │      N/A │\n│                                    (requests) │            │        │           │          │          │          │          │\n│                        Request Error Rate (%) │       2.34 │    N/A │       N/A │      N/A │      N/A │      N/A │      N/A │\n│                      Request Count (requests) │   1,000.00 │    N/A │       N/A │      N/A │      N/A │      N/A │      N/A │\n└───────────────────────────────────────────────┴────────────┴────────┴───────────┴──────────┴──────────┴──────────┴──────────┘\n"
+  },
+  {
+   "width": 240,
+   "mode": "plain",
+   "console": {
+    "record": true,
+    "force_terminal": true,
+    "width": 240,
+    "_environ": {
+     "TERM": "xterm",
+     "COLUMNS": "240"
+    }
+   },
+   "color_system": "standard",
+   "output": "\n\n                                                  NVIDIA AIPerf | LLM Metrics                                                  \n┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━┳━━━━━━━━┳━━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┓\n┃                                        Metric ┃        avg ┃    min ┃       max ┃      p99 ┃      p90 ┃      p50 ┃      std ┃\n┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━╇━━━━━━━━╇━━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━┩\n│                          Request Latency (ms) │   2,345.68 │ 812.25 │ 14,021.50 │ 9,876.54 │ 4,321.00 │ 2,100.50 │ 1,234.57 │\n│              Network-Adjusted Request Latency │   2,345.10 │ 811.90 │ 14,021.10 │ 9,876.10 │ 4,320.60 │ 2,100.10 │ 1,234.50 │\n│                                          (ms) │            │        │           │          │          │          │          │\n│                              Network RTT (ms) │       0.42 │    N/A │       N/A │      N/A │      N/A │      N/A │      N/A │\n│ E2E Output Token Throughput (tokens/sec/user) │     108.50 │  18.25 │    160.00 │   155.00 │   140.00 │   110.00 │    21.00 │\n│               Output Sequence Length (tokens) │     256.00 │  12.00 │    512.00 │   511.00 │   400.00 │   256.00 │    99.12 │\n│                Input Sequence Length (tokens) │     550.00 │ 550.00 │    550.00 │   550.00 │   550.00 │   550.00 │     0.00 │\n│          Output Token Throughput (tokens/sec) │ 123,456.79 │    N/A │       N/A │      N/A │      N/A │      N/A │      N/A │\n│           Input Token Throughput (tokens/sec) │ 265,221.40 │    N/A │       N/A │      N/A │      N/A │      N/A │      N/A │\n│             Request Throughput (requests/sec) │       3.41 │    N/A │       N/A │      N/A │      N/A │      N/A │      N/A │\n│                        Goodput (requests/sec) │       2.88 │    N/A │       N/A │      N/A │      N/A │      N/A │      N/A │\n│          Completed Requests (Success + Error) │   1,024.00 │    N/A │       N/A │      N/A │      N/A │      N/A │      N/A │\n│                                    (requests) │            │        │           │          │          │          │          │\n│                        Request Error Rate (%) │       2.34 │    N/A │       N/A │      N/A │      N/A │      N/A │      N/A │\n│                      Request Count (requests) │   1,000.00 │    N/A │       N/A │      N/A │      N/A │      N/A │      N/A │\n└───────────────────────────────────────────────┴────────────┴────────┴───────────┴──────────┴──────────┴──────────┴──────────┘\n"
+  }
+ ]
+}

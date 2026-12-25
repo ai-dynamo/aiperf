@@ -1,0 +1,5 @@
+error: canonical option `artifact_globs` declares `transform` on a vector declaration; per-entry value shaping is a different hook
+  --> tests/authoring/ui/fail/transform_on_vector.rs:17:21
+   |
+17 |         transform = transform_trim_entries,
+   |                     ^^^^^^^^^^^^^^^^^^^^^^
