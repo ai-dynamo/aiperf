@@ -198,6 +198,38 @@ class ChatEndpoint(BaseEndpoint):
         self, perf_ns: int, json_obj: JsonObject
     ) -> ParsedResponse | None:
         """Parse one already-decoded Chat Completions response object."""
+        # Single-pass fast path on base ChatEndpoint for single-choice streaming
+        # chunks: validates object/choices/delta once, extracts content via
+        # _extract_content_from_data, and resolves spec-decode stats in one pass.
+        if (
+            type(self) is ChatEndpoint
+            and json_obj.get("object") == "chat.completion.chunk"
+        ):
+            choices = json_obj.get("choices")
+            if (
+                isinstance(choices, list)
+                and len(choices) == 1
+                and isinstance(choice := choices[0], dict)
+            ):
+                delta = choice.get("delta")
+                if isinstance(delta, dict) and delta:
+                    data = self._extract_content_from_data(delta, json_obj)
+                else:
+                    if self.is_debug_enabled:
+                        self.debug(f"No data found in response: {json_obj}")
+                    data = None
+                usage = json_obj.get("usage") or None
+                spec_decode_stats = BaseEndpoint._extract_single_choice_spec_decode(
+                    json_obj, choice
+                )
+                if data or usage or spec_decode_stats:
+                    return ParsedResponse(
+                        perf_ns=perf_ns,
+                        data=data,
+                        usage=usage,
+                        spec_decode_stats=spec_decode_stats,
+                    )
+                return None
 
         data = self.extract_chat_response_data(json_obj)
         usage = json_obj.get("usage") or None
@@ -296,7 +328,7 @@ class ChatEndpoint(BaseEndpoint):
         """Extract content from OpenAI JSON response.
 
         Handles both streaming (chat.completion.chunk) and non-streaming
-        (chat.completion) formats using pattern matching.
+        (chat.completion) formats.
 
         Surfaces ``tool_calls`` as ``ToolCallResponseData`` for tool-only
         chunks/messages so client-side TTFT and OSL include the tokens
@@ -316,35 +348,56 @@ class ChatEndpoint(BaseEndpoint):
         Returns:
             Extracted response data or None if no content
         """
-        empty_output, empty_reasoning = self._allowed_empty_channels(json_obj)
-
-        match json_obj.get("object"):
-            case "chat.completion":
-                data_key = "message"
-            case "chat.completion.chunk":
-                data_key = "delta"
-            case _:
-                # Unrecognized object: the server can return arbitrary bodies
-                # (error JSON, proxy pages, truncated streams on crash). Degrade
-                # to None like the no-choices/no-data cases below rather than
-                # raising, so the worker records a failure and keeps going.
-                return None
+        obj_type = json_obj.get("object")
+        if obj_type == "chat.completion.chunk":
+            data_key = "delta"
+        elif obj_type == "chat.completion":
+            data_key = "message"
+        else:
+            # Unrecognized object: the server can return arbitrary bodies
+            # (error JSON, proxy pages, truncated streams on crash). Degrade
+            # to None like the no-choices/no-data cases below rather than
+            # raising, so the worker records a failure and keeps going.
+            return None
 
         choices = json_obj.get("choices")
         if not isinstance(choices, list) or not choices:
-            self.debug(lambda: f"No choices found in response: {json_obj}")
+            if self.is_debug_enabled:
+                self.debug(f"No choices found in response: {json_obj}")
             return None
 
         choice = choices[0]
         if not isinstance(choice, dict):
-            self.debug(lambda: f"Malformed choice found in response: {json_obj}")
+            if self.is_debug_enabled:
+                self.debug(f"Malformed choice found in response: {json_obj}")
             return None
 
         data = choice.get(data_key)
         if not isinstance(data, dict) or not data:
-            self.debug(lambda: f"No data found in response: {json_obj}")
+            if self.is_debug_enabled:
+                self.debug(f"No data found in response: {json_obj}")
             return None
 
+        return self._extract_content_from_data(data, json_obj)
+
+    @staticmethod
+    def _extract_tool_call_text(tool_calls: list[dict[str, Any]]) -> str:
+        """Concatenate function name and argument fragments from a tool_calls list."""
+        parts: list[str] = []
+        for tc in tool_calls:
+            func = tc.get("function", {})
+            name = func.get("name", "")
+            arguments = func.get("arguments", "")
+            if name:
+                parts.append(name)
+            if arguments:
+                parts.append(arguments)
+        return "".join(parts)
+
+    def _extract_content_from_data(
+        self, data: dict[str, Any], json_obj: JsonObject
+    ) -> BaseResponseData | None:
+        """Extract response data from an already-validated ``delta`` or ``message`` dict."""
         content = data.get("content")
         reasoning = data.get("reasoning_content") or data.get("reasoning")
 
@@ -358,27 +411,21 @@ class ChatEndpoint(BaseEndpoint):
         # when tool_calls are present would silently undercount client-OSL
         # for those mixed chunks since the server's ``usage.completion_tokens``
         # counts both portions.
-        tool_calls = data.get("tool_calls") or []
-        tool_call_parts: list[str] = []
-        for tc in tool_calls:
-            func = tc.get("function", {})
-            name = func.get("name", "")
-            arguments = func.get("arguments", "")
-            if name:
-                tool_call_parts.append(name)
-            if arguments:
-                tool_call_parts.append(arguments)
-        tool_call_text = "".join(tool_call_parts)
-
-        if tool_call_text:
+        tool_calls = data.get("tool_calls")
+        if tool_calls and (tool_call_text := self._extract_tool_call_text(tool_calls)):
             return ToolCallResponseData(
                 tool_call_text=tool_call_text,
                 content=content if isinstance(content, str) and content else None,
             )
 
         if content:
+            if type(self) is ChatEndpoint and type(content) is str:
+                return TextResponseData(text=content)
             return self.make_text_response_data(content)
 
+        # Defer empty-channel check until non-empty extraction finds nothing,
+        # preserving the _allowed_empty_channels subclass hook on empty deltas.
+        empty_output, empty_reasoning = self._allowed_empty_channels(json_obj)
         if empty_reasoning:
             return ReasoningResponseData(
                 content="" if empty_output else None,
