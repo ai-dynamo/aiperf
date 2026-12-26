@@ -50,6 +50,7 @@ from aiperf.config.flags._converter_telemetry import (
     build_wandb,
 )
 from aiperf.config.flags._converter_warmup import build_warmup
+from aiperf.config.phases import PhaseType
 from aiperf.config.sweep import MAGIC_LIST_FIELDS
 
 if TYPE_CHECKING:
@@ -569,6 +570,8 @@ def _assemble_envelope_dict(cli: CLIConfig) -> dict[str, Any]:
     re-assemble per-variant dicts without re-validating against
     ``AIPerfConfig``.
     """
+    from aiperf.config.flags.resolver import cli_for_ignored_agentic_warmup
+
     reject_parquet_without_reader(cli)
     endpoint = build_endpoint(cli)
     models = build_models(cli)
@@ -576,7 +579,14 @@ def _assemble_envelope_dict(cli: CLIConfig) -> dict[str, Any]:
     # The profiling builder decides promotion, but the marker belongs to the dataset.
     remote_fixed_schedule_check = prof.pop(REMOTE_FIXED_SCHEDULE_CHECK_KEY, None)
 
-    warmup = build_warmup(cli)
+    # Under --unsafe-override a rate or schedule phase keeps its own timing mode
+    # despite an agentic scenario, and that run does execute its declared warmup.
+    warmup_ignored = (
+        scenario_is_agentic(cli.scenario) and prof["type"] == PhaseType.CONCURRENCY
+    )
+    warmup = build_warmup(
+        cli_for_ignored_agentic_warmup(cli) if warmup_ignored else cli
+    )
     missing_warmup_cap_flags = [
         flag
         for field, flag in (

@@ -827,6 +827,38 @@ class BenchmarkConfig(BaseConfig, BenchmarkHelpersMixin):
         return self
 
     @model_validator(mode="after")
+    def validate_agentic_warmup_prefill_concurrency(self) -> Self:
+        """Reject the cap wherever no synthesized agentic warmup would read it."""
+        from aiperf.common.scenario.registry import get_scenario
+        from aiperf.plugin.enums import TimingMode
+        from aiperf.timing.config import _is_agentic_replay
+
+        capped = [
+            phase
+            for phase in self.phases
+            if phase.agentic_warmup_prefill_concurrency is not None
+        ]
+        if not capped:
+            return self
+
+        profiling_phases = self.get_profiling_phases()
+        # apply_scenario stamps the scenario's timing mode after construction.
+        agentic = (
+            get_scenario(self.scenario).timing_mode == TimingMode.AGENTIC_REPLAY
+            if self.scenario is not None
+            else _is_agentic_replay(profiling_phases)
+        )
+        for phase in capped:
+            if not agentic or phase is not profiling_phases[0]:
+                raise ValueError(
+                    f"Phase '{phase.name}': agentic_warmup_prefill_concurrency "
+                    "(--warmup-prefill-concurrency) only applies to the first "
+                    "profiling phase of an agentic_replay run. Set "
+                    "prefill_concurrency on the warmup phase for other timing modes."
+                )
+        return self
+
+    @model_validator(mode="after")
     def validate_agentic_cache_warmup(self) -> Self:
         """Restrict accelerated cache warmup to the agentic_replay timing mode.
 

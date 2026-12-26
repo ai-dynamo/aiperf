@@ -171,6 +171,21 @@ def _cli_without(cli: CLIConfig, fields: frozenset[str]) -> CLIConfig:
     return _cli_with_fields_set(cli, cli.model_fields_set - fields)
 
 
+def cli_for_ignored_agentic_warmup(cli: CLIConfig) -> CLIConfig:
+    """Hide the caps already routed to the synthesized agentic warmup.
+
+    Agentic replay never runs a user-declared warmup phase, so a cap left on it
+    (or mirrored from its profiling fallback) could only fail validation for a
+    phase that does not run.
+    """
+    excluded = set(_AGENTIC_WARMUP_CAP_FIELDS)
+    if cli.model_fields_set & _AGENTIC_WARMUP_CAP_FIELDS:
+        excluded.add("prefill_concurrency")
+    if "warmup_request_concurrency" in cli.model_fields_set:
+        excluded.add("request_concurrency")
+    return _cli_without(cli, frozenset(excluded))
+
+
 def _resolve_config_envelopes(
     cli_config: CLIConfig,
     yaml_dict: dict[str, Any],
@@ -2310,23 +2325,12 @@ def _apply_warmup_overrides(
     )
     warmup_cli = cli
     if is_agentic_replay:
-        # Under agentic replay, any user-declared warmup phase is ignored and
-        # the cap flags have already been routed onto the profiling phase for
-        # the auto-synthesized warmup. Exclude them (and their profiling
-        # fallback fields when overridden) so they neither leak into the
-        # ignored warmup phase nor appear in missing-warmup errors.
+        # The caps are already on the profiling phase for the synthesized
+        # warmup, so keep them out of missing-warmup errors too.
         warmup_set = warmup_set - _AGENTIC_WARMUP_CAP_FIELDS
         if not warmup_set:
             return
-        excluded_for_warmup = set(_AGENTIC_WARMUP_CAP_FIELDS)
-        if (
-            "warmup_prefill_concurrency" in cli.model_fields_set
-            or "warmup_request_concurrency" in cli.model_fields_set
-        ):
-            excluded_for_warmup.add("prefill_concurrency")
-        if "warmup_request_concurrency" in cli.model_fields_set:
-            excluded_for_warmup.add("request_concurrency")
-        warmup_cli = _cli_without(cli, frozenset(excluded_for_warmup))
+        warmup_cli = cli_for_ignored_agentic_warmup(cli)
     yaml_sweep = merged.get("sweep")
     built = build_warmup(
         warmup_cli,

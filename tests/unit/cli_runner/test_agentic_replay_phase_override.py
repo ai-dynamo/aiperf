@@ -13,6 +13,7 @@ from aiperf.common.enums import TrajectoryStartWeighting
 from aiperf.config.flags import CLIConfig
 from aiperf.config.flags.resolver import resolve_config
 from aiperf.config.loader.errors import ConfigurationError
+from aiperf.config.loader.plan import build_benchmark_plan
 
 TEMPLATES_DIR = (
     pathlib.Path(__file__).resolve().parents[3]
@@ -549,3 +550,53 @@ def test_cli_scenario_override_replaces_unknown_yaml_scenario(
     )
     cfg = resolve_config(_cli(scenario="inferencex-agentx-mvp"), path)
     assert cfg.benchmark.scenario == "inferencex-agentx-mvp"
+
+
+def test_yaml_agentic_warmup_prefill_rejected_on_non_agentic_run(
+    tmp_path: pathlib.Path,
+) -> None:
+    with pytest.raises(pydantic.ValidationError, match="agentic_replay run"):
+        resolve_config(
+            CLIConfig(),
+            _streaming_agentic_yaml(
+                tmp_path,
+                timing_mode="request_rate",
+                extra_phase_yaml="    agenticWarmupPrefillConcurrency: 4\n",
+            ),
+        )
+
+
+def test_yaml_agentic_warmup_prefill_rejected_on_declared_warmup_phase(
+    tmp_path: pathlib.Path,
+) -> None:
+    path = tmp_path / "cap_on_warmup_phase.yaml"
+    path.write_text(
+        _AGENTIC_WARMUP_PROFILING_YAML.replace(
+            "    type: chat\n", "    type: chat\n    streaming: true\n"
+        ).replace(
+            "    concurrency: 8\n",
+            "    concurrency: 8\n    agenticWarmupPrefillConcurrency: 4\n",
+            1,
+        )
+    )
+    with pytest.raises(pydantic.ValidationError, match="Phase 'warmup'"):
+        resolve_config(CLIConfig(), path)
+
+
+def test_warmup_prefill_rejected_when_sweep_leaves_agentic_replay(
+    tmp_path: pathlib.Path,
+) -> None:
+    """The cap is routed once, from the default timing mode, so a variation that
+    switches to another mode must fail instead of running its warmup uncapped."""
+    path = tmp_path / "timing_mode_sweep.yaml"
+    path.write_text(
+        "variables:\n  mode: agentic_replay\n"
+        "sweep:\n  type: grid\n  parameters:\n"
+        "    variables.mode: [agentic_replay, request_rate]\n"
+        + _AGENTIC_WARMUP_PROFILING_YAML.replace(
+            "    type: chat\n", "    type: chat\n    streaming: true\n"
+        ).replace("timingMode: agentic_replay", 'timingMode: "{{ mode }}"')
+    )
+    cfg = resolve_config(_cli(warmup_prefill_concurrency=4), path)
+    with pytest.raises(pydantic.ValidationError, match="--warmup-prefill-concurrency"):
+        build_benchmark_plan(cfg)

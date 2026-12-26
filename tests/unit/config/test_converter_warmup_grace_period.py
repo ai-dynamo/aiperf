@@ -314,6 +314,37 @@ class TestWarmupPrefillConcurrencyUnderScenario:
         assert phases["warmup"].prefill_concurrency == 2
         assert phases["profiling"].prefill_concurrency is None
 
+    def test_warmup_prefill_above_ignored_warmup_concurrency_is_accepted(self):
+        loadgen = CLIConfig(
+            scenario="inferencex-agentx-mvp",
+            concurrency=64,
+            prefill_concurrency=32,
+            warmup_request_count=50,
+            warmup_concurrency=2,
+            warmup_prefill_concurrency=4,
+        )
+        cfg = convert_cli_to_aiperf(_make_user(loadgen))
+        phases = {phase.name: phase for phase in cfg.benchmark.phases}
+        assert phases["profiling"].agentic_warmup_prefill_concurrency == 4
+        assert phases["profiling"].prefill_concurrency == 32
+        assert phases["warmup"].concurrency == 2
+        assert phases["warmup"].prefill_concurrency is None
+
+    def test_warmup_caps_kept_when_rate_phase_opts_out_of_agentic_replay(self):
+        loadgen = CLIConfig(
+            scenario="inferencex-agentx-mvp",
+            unsafe_override=True,
+            request_rate=5.0,
+            concurrency=64,
+            warmup_request_count=50,
+            warmup_request_concurrency=8,
+            warmup_prefill_concurrency=4,
+        )
+        cfg = convert_cli_to_aiperf(_make_user(loadgen))
+        warmup = next(p for p in cfg.benchmark.phases if p.name == "warmup")
+        assert warmup.prefill_concurrency == 4
+        assert warmup.request_concurrency == 8
+
     def test_scenario_streaming_applies_before_speculative_recipe_validation(self):
         cli = CLIConfig(
             model_names=["test-model"],
