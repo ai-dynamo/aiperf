@@ -21,6 +21,7 @@ from aiperf.common.models import (
     SpecDecodeAcceptanceRecord,
     TextResponse,
     TextResponseData,
+    ToolCallResponseData,
     Turn,
     Usage,
 )
@@ -306,6 +307,37 @@ class TestAsyncTokenizerEncode:
 
         assert result.output == 3
         assert spy_tokenizer.encode.called
+
+    @pytest.mark.parametrize(
+        ("content", "expected"),
+        [
+            param(None, 1, id="tool-only"),
+            param("Let me check. ", 4, id="prose-and-tool"),
+        ],
+    )  # fmt: skip
+    async def test_client_tokens_include_prose_with_tool_calls(
+        self,
+        setup_inference_parser: InferenceResultParser,
+        spy_tokenizer: MagicMock,
+        content: str | None,
+        expected: int,
+    ) -> None:
+        setup_inference_parser.get_tokenizer = AsyncMock(return_value=spy_tokenizer)
+        responses = [
+            ParsedResponse(perf_ns=100, data=ReasoningResponseData(reasoning="plan")),
+            ParsedResponse(
+                perf_ns=200,
+                data=ToolCallResponseData(tool_call_text="lookup{}", content=content),
+            ),
+        ]
+
+        counts = await setup_inference_parser._compute_client_side_token_counts(
+            RequestRecord(model_name="test-model"), responses
+        )
+
+        assert counts.output == expected
+        assert counts.reasoning == 1
+        spy_tokenizer.encode.assert_any_call((content or "") + "lookup{}")
 
     async def test_empty_strings_do_not_change_client_output_token_count(
         self, setup_inference_parser: InferenceResultParser, spy_tokenizer: MagicMock
