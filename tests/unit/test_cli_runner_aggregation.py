@@ -24,6 +24,7 @@ from aiperf.common.models.export_models import JsonMetricResult
 from aiperf.config import BenchmarkConfig, BenchmarkPlan
 from aiperf.config.sweep import AdaptiveSearchSweep, GridSweep, Objective
 from aiperf.config.sweep.adaptive import SearchSpaceDimension, SLAFilter
+from aiperf.orchestrator.aggregation.sweep import SweepAnalyzer
 from aiperf.orchestrator.models import RunResult
 from aiperf.orchestrator.strategies import FixedTrialsStrategy
 from aiperf.plugin.enums import UIType
@@ -202,6 +203,37 @@ class TestSweepStats:
         assert stats is not None
         assert stats["request_throughput"]["mean"] == 100.0
         assert stats["request_throughput"]["std"] == 0.0
+
+    @pytest.mark.parametrize(
+        "fields,expected_feasible",
+        [
+            param({"avg": None, "p99": None}, 0, id="null-tail"),
+            param({}, 0, id="omitted-tail"),
+            param({"p99": 8.0}, 1, id="finite-tail"),
+            param({"p99": 11.0}, 0, id="slow-tail"),
+            param({"p95": 0.0, "p99": 0.0}, 1, id="zero-tail"),
+        ],
+    )  # fmt: skip
+    def test_single_trial_adjusted_latency_sla(
+        self, fields: dict[str, float | None], expected_feasible: int
+    ) -> None:
+        tag = "adj_effective_latency"
+        result = RunResult(
+            label="c10",
+            success=True,
+            variation_values={"concurrency": 10},
+            summary_metrics=JsonMetricResult.project_summary_dict(
+                {tag: {"unit": "ms", "p95": 8.0, **fields}}
+            ),
+        )
+        groups = _group_results_by_variation([result])
+        sweep = SweepAnalyzer.compute(
+            _build_per_combination_stats(groups, 0.95),
+            _compute_sweep_parameters(groups),
+            sla_filters=[SLAFilter(metric_tag=tag, stat="p99", op="le", threshold=10)],
+        )
+        constraints = sweep["metadata"]["sla_constraints"]
+        assert constraints["feasible_count"] == expected_feasible
 
     def test_failed_single_run_returns_none(self):
         result = RunResult(
