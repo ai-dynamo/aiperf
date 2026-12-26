@@ -584,6 +584,8 @@ def _assemble_envelope_dict(cli: CLIConfig) -> dict[str, Any]:
     warmup_ignored = (
         scenario_is_agentic(cli.scenario) and prof["type"] == PhaseType.CONCURRENCY
     )
+    if not warmup_ignored:
+        prof.pop("agentic_warmup_prefill_concurrency", None)
     warmup = build_warmup(
         cli_for_ignored_agentic_warmup(cli) if warmup_ignored else cli
     )

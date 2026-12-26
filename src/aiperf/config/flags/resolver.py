@@ -31,6 +31,7 @@ from pydantic.alias_generators import to_camel
 
 from aiperf.common.enums import DatasetType
 from aiperf.common.phase import infer_legacy_phase_kind
+from aiperf.config.adaptive_scale_phase import _parse_enabled
 from aiperf.config.flags._resolver_gpu_telemetry import (
     build_gpu_telemetry_override,
     normalize_gpu_telemetry_base_for_override,
@@ -1693,31 +1694,52 @@ _AGENTIC_WARMUP_CAP_FIELDS: frozenset[str] = frozenset(
     {"warmup_request_concurrency", "warmup_prefill_concurrency"}
 )
 
+_RATE_SHAPE_FIELDS: frozenset[str] = frozenset(
+    {"request_rate", "request_rate_series", "user_centric_rate", "arrival_pattern"}
+)
 
-def _profiling_phase_is_agentic_replay(
+
+def _first_profiling_phase(
     merged: dict[str, Any], identity: _PhaseIdentityDecision
-) -> bool:
-    """Whether the first profiling phase declares ``timing_mode: agentic_replay``."""
-    from aiperf.plugin.enums import TimingMode
-
+) -> dict[str, Any]:
+    """The first profiling phase, or an empty mapping when there is none."""
     benchmark = merged.get("benchmark")
     if not isinstance(benchmark, dict):
-        return False
+        return {}
     phases = benchmark.get("phases")
     if not isinstance(phases, list) or not phases:
-        return False
+        return {}
     _classify_phases(phases, identity)
-    profiling = [
-        phases[index]
-        for index, kind in identity.kinds.items()
-        if kind == "profiling"
-        and index < len(phases)
-        and isinstance(phases[index], dict)
-    ]
-    if not profiling:
+    for index, kind in identity.kinds.items():
+        if (
+            kind == "profiling"
+            and index < len(phases)
+            and isinstance(phases[index], dict)
+        ):
+            return phases[index]
+    return {}
+
+
+def _phase_opts_out_of_scenario_timing(phase: dict[str, Any], cli: CLIConfig) -> bool:
+    """Whether ``apply_scenario`` leaves ``phase`` on its own timing mode.
+
+    Under ``--unsafe-override`` a rate, schedule or adaptive-scale phase is not
+    stamped with the scenario's mode, so its declared warmup does run. CLI shape
+    flags are read directly because they are not merged into ``phase`` yet.
+    """
+    if cli.fixed_schedule or cli.model_fields_set & _RATE_SHAPE_FIELDS:
+        return True
+    if phase.get("type", PhaseType.CONCURRENCY) != PhaseType.CONCURRENCY:
+        return True
+    adaptive = _get_config_value(phase, "adaptive_scale")
+    if adaptive is None:
         return False
-    raw_mode = _get_config_value(profiling[0], "timing_mode")
-    return raw_mode == TimingMode.AGENTIC_REPLAY
+    try:
+        return _parse_enabled(
+            adaptive.get("enabled") if isinstance(adaptive, dict) else adaptive
+        )
+    except ValueError:
+        return False  # Pydantic reports the malformed value with its location.
 
 
 def _is_agentic_replay_for_warmup_caps(
@@ -1737,12 +1759,16 @@ def _is_agentic_replay_for_warmup_caps(
     if not (cli.model_fields_set & _AGENTIC_WARMUP_CAP_FIELDS):
         return False
     from aiperf.config.flags._converter_profiling import scenario_is_agentic
+    from aiperf.plugin.enums import TimingMode
 
-    scenario = _resolved_scenario(merged, cli, scenario_decision)
-    if isinstance(scenario, str) and scenario_is_agentic(scenario):
+    phase = _first_profiling_phase(merged, phase_identity or _PhaseIdentityDecision())
+    if _get_config_value(phase, "timing_mode") == TimingMode.AGENTIC_REPLAY:
         return True
-    return _profiling_phase_is_agentic_replay(
-        merged, phase_identity or _PhaseIdentityDecision()
+    scenario = _resolved_scenario(merged, cli, scenario_decision)
+    return (
+        isinstance(scenario, str)
+        and scenario_is_agentic(scenario)
+        and not _phase_opts_out_of_scenario_timing(phase, cli)
     )
 
 

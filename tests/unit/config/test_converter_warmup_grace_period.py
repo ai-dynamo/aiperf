@@ -344,6 +344,8 @@ class TestWarmupPrefillConcurrencyUnderScenario:
         warmup = next(p for p in cfg.benchmark.phases if p.name == "warmup")
         assert warmup.prefill_concurrency == 4
         assert warmup.request_concurrency == 8
+        profiling = next(p for p in cfg.benchmark.phases if p.name == "profiling")
+        assert profiling.agentic_warmup_prefill_concurrency is None
 
     def test_scenario_streaming_applies_before_speculative_recipe_validation(self):
         cli = CLIConfig(
