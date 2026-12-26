@@ -61,6 +61,32 @@ def test_degradation_knee_detect_finds_first_breach():
     assert len(out["all_points"]) == 4
 
 
+def test_degradation_knee_uses_finite_percentiles_without_a_mean() -> None:
+    tag = "adj_effective_latency"
+    rows = [
+        {"parameters": {"concurrency": i}, "metrics": {tag: stats}}
+        for i, stats in enumerate(
+            [{"p99": 10.0}, {"p95": 8.0}, {"p99": 15.0, "mean": 7.0}, {"mean": 12.0}],
+            start=1,
+        )
+    ]
+    result = DegradationKneeDetect().process(
+        {"per_combination_metrics": rows},
+        {
+            "threshold_pct": 0.20,
+            "metric_tag": tag,
+            "stat": "p99",
+            "swept_param": "concurrency",
+        },
+    )
+    assert result["all_points"] == [
+        {"concurrency": 1, "p99": 10.0},
+        {"concurrency": 3, "p99": 15.0},
+        {"concurrency": 4, "p99": 12.0},
+    ]
+    assert result["knee_concurrency"] == 3
+
+
 def test_degradation_knee_detect_returns_null_when_no_breach():
     handler = DegradationKneeDetect()
     agg = _make_aggregate(

@@ -208,7 +208,7 @@ class TestSweepStats:
         "fields,expected_feasible",
         [
             param({"avg": None, "p99": None}, 0, id="null-tail"),
-            param({}, 0, id="omitted-tail"),
+            param({"avg": 8.0}, 1, id="mean-fallback"),
             param({"p99": 8.0}, 1, id="finite-tail"),
             param({"p99": 11.0}, 0, id="slow-tail"),
             param({"p95": 0.0, "p99": 0.0}, 1, id="zero-tail"),
