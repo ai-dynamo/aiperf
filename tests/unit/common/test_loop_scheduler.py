@@ -13,8 +13,11 @@ Uses time_traveler_no_patch_sleep fixture which:
 """
 
 import asyncio
+import gc
 import time
+import weakref
 from collections.abc import Callable, Coroutine
+from typing import Any
 
 import pytest
 from pytest import param
@@ -1020,3 +1023,81 @@ class TestEdgeCases:
 
         assert count[0] == 100
         assert scheduler.pending_count == 0
+
+    @pytest.mark.parametrize(
+        "mode",
+        [
+            param("relative", id="relative"),
+            param("absolute", id="absolute"),
+            param("capped_immediate", id="capped-immediate"),
+            param("capped_delayed", id="capped-delayed"),
+            param("group_capped_immediate", id="group-capped-immediate"),
+            param("group_capped_delayed", id="group-capped-delayed"),
+        ],
+    )  # fmt: skip
+    async def test_fired_handle_released_with_gc_disabled(
+        self, monkeypatch: pytest.MonkeyPatch, mode: str
+    ) -> None:
+        """Fired handles must not stay alive in callback cycles when GC is disabled."""
+        loop = asyncio.get_running_loop()
+        local_scheduler = LoopScheduler(loop)
+        completed = asyncio.Event()
+        handles: list[weakref.ReferenceType[asyncio.Handle]] = []
+        orig_call_at = loop.call_at
+        orig_call_later = loop.call_later
+        orig_call_soon = loop.call_soon
+
+        def track(handle: asyncio.Handle) -> asyncio.Handle:
+            handles.append(weakref.ref(handle))
+            return handle
+
+        def capture_call_at(*args: Any, **kwargs: Any) -> asyncio.TimerHandle:
+            return track(orig_call_at(*args, **kwargs))  # type: ignore[return-value]
+
+        def capture_call_later(*args: Any, **kwargs: Any) -> asyncio.TimerHandle:
+            return track(orig_call_later(*args, **kwargs))  # type: ignore[return-value]
+
+        def capture_call_soon(*args: Any, **kwargs: Any) -> asyncio.Handle:
+            return track(orig_call_soon(*args, **kwargs))
+
+        async def work() -> None:
+            completed.set()
+
+        gc_was_enabled = gc.isenabled()
+        gc.collect()
+        gc.disable()
+        try:
+            with monkeypatch.context() as patch:
+                patch.setattr(loop, "call_at", capture_call_at)
+                patch.setattr(loop, "call_later", capture_call_later)
+                patch.setattr(loop, "call_soon", capture_call_soon)
+                if mode == "relative":
+                    local_scheduler.schedule_later(0.01, work(), group_id="g1")
+                elif mode == "absolute":
+                    local_scheduler.schedule_at_perf_sec(
+                        time.perf_counter() + 0.05, work(), group_id="g1"
+                    )
+                elif mode == "capped_immediate":
+                    local_scheduler.schedule_later(10.0, work(), group_id="g1")
+                    local_scheduler.cap_pending_delay(0.0)
+                elif mode == "capped_delayed":
+                    local_scheduler.schedule_later(10.0, work(), group_id="g1")
+                    local_scheduler.cap_pending_delay(0.01)
+                elif mode == "group_capped_immediate":
+                    local_scheduler.schedule_later(10.0, work(), group_id="g1")
+                    local_scheduler.cap_pending_delay_for_group("g1", 0.0)
+                else:
+                    local_scheduler.schedule_later(10.0, work(), group_id="g1")
+                    local_scheduler.cap_pending_delay_for_group("g1", 0.01)
+
+            assert local_scheduler.pending_count == 1
+            await completed.wait()
+            await yield_to_scheduler()
+
+            assert local_scheduler.is_idle()
+            assert handles
+            assert handles[-1]() is None
+        finally:
+            if gc_was_enabled:
+                gc.enable()
+            gc.collect()

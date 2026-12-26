@@ -139,7 +139,7 @@ class LoopScheduler:
 
     def _safe_callback(
         self,
-        handle_container: list[asyncio.TimerHandle | asyncio.Handle],
+        handle_container: list[asyncio.TimerHandle | asyncio.Handle | None],
         coro: Coroutine,
     ) -> None:
         """
@@ -151,8 +151,12 @@ class LoopScheduler:
         mutable list, then populate it after call_later() returns.
         """
         group_id = None
-        if handle_container[0] is not None:
-            group_id = self._untrack_handle(id(handle_container[0]))
+        handle = handle_container[0]
+        if handle is not None:
+            # Break the handle <-> handle_container cycle before scheduling
+            # because timing services run with cyclic GC disabled.
+            handle_container[0] = None
+            group_id = self._untrack_handle(id(handle))
         self.execute_async(coro, group_id=group_id)
 
     def _track_handle_and_return_id(
