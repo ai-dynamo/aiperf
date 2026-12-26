@@ -4844,7 +4844,7 @@ def _nested_subagent_source() -> TrajectorySource:
 
 
 @pytest.mark.asyncio
-async def test_duration_warmup_cutoff_defers_subagent_child_into_profiling():
+async def test_duration_warmup_cutoff_defers_subagent_child_into_profiling() -> None:
     """A depth-1 sub-agent returning after _finish_accelerated_warmup() stops
     issuing must defer its newly spawned grandchild into profiling instead of
     rolling it back as REJECTED."""
@@ -4903,7 +4903,7 @@ async def test_duration_warmup_cutoff_defers_subagent_child_into_profiling():
 
 
 @pytest.mark.asyncio
-async def test_duration_warmup_cutoff_after_cancel_rejects_subagent_child():
+async def test_duration_warmup_cutoff_after_cancel_rejects_subagent_child() -> None:
     """If the phase is cancelled after _finish_accelerated_warmup(), a ready
     child spawned by an in-flight sub-agent is still rejected and rolled back."""
     src = _nested_subagent_source()
@@ -4931,7 +4931,7 @@ async def test_duration_warmup_cutoff_after_cancel_rejects_subagent_child():
 
 
 @pytest.mark.asyncio
-async def test_request_count_warmup_cap_defers_subagent_child_into_profiling():
+async def test_request_count_warmup_cap_defers_subagent_child_into_profiling() -> None:
     """Under warmup_requests_per_lane, hitting the global request cap (without
     mark_sending_complete) defers a spawned child into profiling instead of
     dropping it, and profiling dispatches it and resumes its parent join once."""
@@ -4980,7 +4980,7 @@ async def test_request_count_warmup_cap_defers_subagent_child_into_profiling():
 
 
 @pytest.mark.asyncio
-async def test_request_count_warmup_cap_during_slot_wait_defers_child():
+async def test_request_count_warmup_cap_during_slot_wait_defers_child() -> None:
     """A child already past replay_gate and waiting for a prefill slot when
     total_expected_requests is reached defers instead of rejecting."""
     src = _nested_subagent_source()
@@ -4994,7 +4994,9 @@ async def test_request_count_warmup_cap_during_slot_wait_defers_child():
     waiting = asyncio.Event()
     release = asyncio.Event()
 
-    async def wait_for_prefill(_phase, can_proceed) -> bool:
+    async def wait_for_prefill(
+        _phase: CreditPhase, can_proceed: Callable[[], bool]
+    ) -> bool:
         waiting.set()
         await release.wait()
         return can_proceed()
@@ -5029,7 +5031,7 @@ async def test_request_count_warmup_cap_during_slot_wait_defers_child():
 
 
 @pytest.mark.asyncio
-async def test_request_count_warmup_cancel_rejects_subagent_child():
+async def test_request_count_warmup_cancel_rejects_subagent_child() -> None:
     """Cancellation during warmup_requests_per_lane still rejects a ready child."""
     src = _nested_subagent_source()
     warmup = _WiredPhase(
@@ -5054,7 +5056,9 @@ async def test_request_count_warmup_cancel_rejects_subagent_child():
 
 
 @pytest.mark.asyncio
-async def test_request_count_warmup_cap_defers_join_turn_exactly_once_in_profiling():
+async def test_request_count_warmup_cap_defers_join_turn_exactly_once_in_profiling() -> (
+    None
+):
     """Under warmup_requests_per_lane, a join released after the request cap hits
     defers without incrementing joins_suppressed and dispatches once in profiling."""
     src = _build_real_trajectory_source(
@@ -5108,7 +5112,9 @@ async def test_request_count_warmup_cap_defers_join_turn_exactly_once_in_profili
 
 
 @pytest.mark.asyncio
-async def test_duration_warmup_cutoff_defers_join_turn_exactly_once_in_profiling():
+async def test_duration_warmup_cutoff_defers_join_turn_exactly_once_in_profiling() -> (
+    None
+):
     """A join released after mark_sending_complete() defers cleanly without
     incrementing joins_suppressed and dispatches exactly once in profiling."""
     src = _build_real_trajectory_source(
