@@ -1036,7 +1036,10 @@ class TestEdgeCases:
         ],
     )  # fmt: skip
     async def test_fired_handle_released_with_gc_disabled(
-        self, monkeypatch: pytest.MonkeyPatch, mode: str
+        self,
+        time_traveler_no_patch_sleep,
+        monkeypatch: pytest.MonkeyPatch,
+        mode: str,
     ) -> None:
         """Fired handles must not stay alive in callback cycles when GC is disabled."""
         loop = asyncio.get_running_loop()

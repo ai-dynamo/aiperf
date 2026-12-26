@@ -169,7 +169,7 @@ class TestFixedScheduleExecutePhase:
         assert strategy._absolute_schedule == []
 
     async def test_releases_dispatched_turns_with_gc_disabled(
-        self, monkeypatch: pytest.MonkeyPatch
+        self, time_traveler_no_patch_sleep, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         """Dispatched first turns must be reclaimed while the strategy stays alive."""
 
