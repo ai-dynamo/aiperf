@@ -269,9 +269,10 @@ class StopConditionChecker:
             for stop_condition in self._stop_conditions
         ]
         # ``applies_to_dag_children`` filter: stop conditions that opt out of
-        # DAG-child gating (e.g. ``SessionCountStopCondition`` — see its
-        # docstring) are excluded when the orchestrator dispatches a child
-        # via ``CreditIssuer._dispatch_dag_turn``.
+        # DAG-child gating (e.g. ``LifecycleStopCondition`` and
+        # ``SessionCountStopCondition`` — see their docstrings) are excluded
+        # when the orchestrator dispatches a child via
+        # ``CreditIssuer.dispatch_child_turn``.
         self._can_send_dag_child_turn_funcs: list[Callable] = [
             stop_condition.can_send_any_turn
             for stop_condition in self._stop_conditions
@@ -294,12 +295,12 @@ class StopConditionChecker:
     def can_send_dag_child_turn(self) -> bool:
         """True if a DAG child turn can still dispatch.
 
-        Used by ``CreditIssuer._dispatch_dag_turn``: identical to
+        Used by ``CreditIssuer.dispatch_child_turn``: identical to
         ``can_send_any_turn`` except stop conditions that opt out via
         ``applies_to_dag_children = False`` (currently
-        ``SessionCountStopCondition``) are excluded — children belong
-        to their parent's session and shouldn't be truncated by
-        ``--num-conversations``.
+        ``LifecycleStopCondition`` and ``SessionCountStopCondition``) are
+        excluded — children belong to their parent's session and shouldn't be
+        truncated by ``--num-conversations`` or root sending-complete.
         """
         return all(func() for func in self._can_send_dag_child_turn_funcs)
 

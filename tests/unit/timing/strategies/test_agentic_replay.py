@@ -4516,10 +4516,13 @@ class _WiredPhase:
         src: TrajectorySource,
         *,
         requests_per_lane: int | None = None,
+        cache_warmup_duration_sec: float | None = None,
+        total_expected_requests: int | None = None,
     ) -> None:
         self.sent: list[Credit] = []
         self.delays: list[float] = []
         self._tasks: list[asyncio.Task[object]] = []
+        self._pending_scheduled: list[Awaitable[object]] = []
         router = MagicMock()
         router.send_credit = AsyncMock(side_effect=self._record)
         concurrency = MagicMock()
@@ -4528,12 +4531,29 @@ class _WiredPhase:
         concurrency.acquire_prefill_slot = AsyncMock(return_value=True)
         cancellation = MagicMock()
         cancellation.next_cancellation_delay_ns.return_value = None
-        lifecycle = MagicMock(is_complete=False)
-        lifecycle.now_ns.return_value = 0
-        stop_checker = MagicMock()
-        progress = PhaseProgressTracker(
-            CreditPhaseConfig(phase=phase, timing_mode=TimingMode.AGENTIC_REPLAY)
+        phase_cfg = CreditPhaseConfig(
+            phase=phase,
+            timing_mode=TimingMode.AGENTIC_REPLAY,
+            total_expected_requests=total_expected_requests,
+            concurrency=len(src.trajectories),
+            warmup_requests_per_lane=requests_per_lane,
         )
+        progress = PhaseProgressTracker(phase_cfg)
+        if total_expected_requests is not None:
+            from aiperf.common.monotonic_clock import MonotonicClock
+            from aiperf.timing.phase.lifecycle import PhaseLifecycle
+            from aiperf.timing.phase.stop_conditions import StopConditionChecker
+
+            lifecycle = PhaseLifecycle(phase_cfg, MonotonicClock())
+            lifecycle.start()
+            stop_checker = StopConditionChecker(phase_cfg, lifecycle, progress._counter)
+        else:
+            lifecycle = MagicMock(is_complete=False, was_cancelled=False)
+            lifecycle.now_ns.return_value = 0
+            stop_checker = MagicMock()
+        self.progress = progress
+        self.concurrency = concurrency
+        self.router = router
         issuer = CreditIssuer(
             phase=phase,
             stop_checker=stop_checker,
@@ -4549,13 +4569,20 @@ class _WiredPhase:
             allow_accelerated_warmup=phase == CreditPhase.WARMUP,
         )
         scheduler = MagicMock()
-        scheduler.schedule_later.side_effect = self._run_now
+        scheduler.schedule_later.side_effect = (
+            self._defer_duration_cutoff
+            if cache_warmup_duration_sec is not None
+            else self._run_now
+        )
+        self.scheduler = scheduler
         cfg = MagicMock()
         cfg.phase = phase
         cfg.concurrency = len(src.trajectories)
         cfg.finite_replay = False
-        cfg.agentic_cache_warmup_duration_sec = None
+        cfg.agentic_cache_warmup_duration_sec = cache_warmup_duration_sec
         cfg.warmup_requests_per_lane = requests_per_lane
+        self.stop_checker = stop_checker
+        self.lifecycle = lifecycle
         self.strategy = AgenticReplayStrategy(
             config=cfg,
             conversation_source=src,
@@ -4583,6 +4610,20 @@ class _WiredPhase:
     ) -> None:
         self.delays.append(delay)
         self._tasks.append(asyncio.create_task(coro))
+
+    def _defer_duration_cutoff(
+        self, delay: float, coro: Awaitable[object], **_kwargs: object
+    ) -> None:
+        if getattr(coro, "__qualname__", "").endswith("_finish_accelerated_warmup"):
+            self.delays.append(delay)
+            self._pending_scheduled.append(coro)
+            return
+        self._run_now(delay, coro, **_kwargs)
+
+    async def fire_scheduled(self) -> None:
+        pending, self._pending_scheduled = self._pending_scheduled, []
+        for coro in pending:
+            await coro
 
     async def start(self) -> None:
         await self.strategy.setup_phase()
@@ -4711,10 +4752,419 @@ async def test_quota_deferred_join_resumes_in_profiling():
     # The parent's gated turn fires once, at its recorded offset after lane 1.
     assert profiling.sent_turns("root-0") == [2]
     assert profiling.delays == [pytest.approx(2.0)]
+    assert profiling.orchestrator.stats.parents_resumed == 1
 
     # The next gate of the same parent still suspends and resumes it.
     await profiling.complete("trace_0", 2)
     await profiling.complete("trace_0::sa:1", 0)
     assert profiling.sent_turns("root-0") == [2, 3]
     assert profiling.orchestrator.stats.parents_suspended == 1
+    assert profiling.orchestrator.stats.parents_resumed == 2
+
+
+def _nested_subagent_dataset() -> DatasetMetadata:
+    """trace_0 spawns depth-1 sub-agent sa:0 on turn 0; sa:0 has turn 0 primed
+    before t*, spawns depth-2 grandchild gc:0 on turn 1, and joins it on turn 2."""
+
+    def branch(branch_id: str, child_id: str) -> ConversationBranchInfo:
+        return ConversationBranchInfo(
+            branch_id=branch_id,
+            child_conversation_ids=[child_id],
+            mode=ConversationBranchMode.SPAWN,
+        )
+
+    def join(branch_id: str) -> list[TurnPrerequisite]:
+        return [TurnPrerequisite(kind=PrerequisiteKind.SPAWN_JOIN, branch_id=branch_id)]
+
+    return DatasetMetadata(
+        conversations=[
+            ConversationMetadata(
+                conversation_id="trace_0",
+                turns=[
+                    TurnMetadata(timestamp_ms=0.0, branch_ids=["b0"]),
+                    TurnMetadata(timestamp_ms=5000.0),
+                ],
+                branches=[branch("b0", "trace_0::sa:0")],
+            ),
+            ConversationMetadata(
+                conversation_id="trace_0::sa:0",
+                turns=[
+                    TurnMetadata(timestamp_ms=1000.0),
+                    TurnMetadata(timestamp_ms=2000.0, branch_ids=["b1"]),
+                    TurnMetadata(timestamp_ms=4000.0, prerequisites=join("b1")),
+                ],
+                branches=[branch("b1", "trace_0::sa:0::gc:0")],
+                is_root=False,
+                agent_depth=1,
+                parent_conversation_id="trace_0",
+            ),
+            ConversationMetadata(
+                conversation_id="trace_0::sa:0::gc:0",
+                turns=[TurnMetadata(timestamp_ms=3000.0)],
+                is_root=False,
+                agent_depth=2,
+                parent_conversation_id="trace_0::sa:0",
+            ),
+        ],
+        sampling_strategy=DatasetSamplingStrategy.SEQUENTIAL,
+    )
+
+
+def _nested_subagent_source() -> TrajectorySource:
+    return _build_real_trajectory_source(
+        0,
+        0,
+        [
+            Trajectory(
+                conversation_id="trace_0",
+                start_turn_index=0,
+                x_correlation_id="root-0",
+                snapshot=TrajectorySnapshot(
+                    t_star_ms=1500.0,
+                    states=(
+                        ConversationState(
+                            conversation_id="trace_0",
+                            x_correlation_id="root-0",
+                            next_turn_index=1,
+                            root_correlation_id="root-0",
+                        ),
+                        ConversationState(
+                            conversation_id="trace_0::sa:0",
+                            x_correlation_id="sa-0",
+                            next_turn_index=1,
+                            agent_depth=1,
+                            parent_correlation_id="root-0",
+                            root_correlation_id="root-0",
+                        ),
+                    ),
+                ),
+            )
+        ],
+        dataset=_nested_subagent_dataset(),
+    )
+
+
+@pytest.mark.asyncio
+async def test_duration_warmup_cutoff_defers_subagent_child_into_profiling() -> None:
+    """A depth-1 sub-agent returning after _finish_accelerated_warmup() stops
+    issuing must defer its newly spawned grandchild into profiling instead of
+    rolling it back as REJECTED."""
+    src = _nested_subagent_source()
+    warmup = _WiredPhase(CreditPhase.WARMUP, src, cache_warmup_duration_sec=1.0)
+    warmup.stop_checker.can_send_any_turn.return_value = True
+    warmup.stop_checker.can_send_child_turn.return_value = True
+    await warmup.start()
+    # Both baseline primers (trace_0 turn 0 and sa-0 turn 0) return -> starts
+    # accelerated warmup, which dispatches trace_0 turn 1 and sa-0 turn 1.
+    await warmup.complete("trace_0", 0)
+    await warmup.complete("trace_0::sa:0", 0)
+    assert any(
+        (c.conversation_id, c.turn_index) == ("trace_0::sa:0", 1) for c in warmup.sent
+    )
+
+    # Duration cutoff stops issuing while sa-0 turn 1 is still in flight.
+    await warmup.fire_scheduled()
+    assert warmup.strategy.credit_issuer._issuing_stopped is True
+
+    # sa-0 turn 1 returns after stop_issuing() and spawns gc-0.
+    await warmup.complete("trace_0::sa:0", 1)
+
+    assert warmup.orchestrator.stats.children_truncated == 0
+    assert warmup.orchestrator.stats.parents_suspended == 1
+    assert any(
+        turn.conversation_id == "trace_0::sa:0::gc:0"
+        and turn.turn_index == 0
+        and turn.agent_depth == 2
+        for turn in warmup.strategy._quota_handoff_turns.values()
+    )
+    assert not any(c.conversation_id == "trace_0::sa:0::gc:0" for c in warmup.sent)
+
+    await warmup.strategy.finalize_phase()
+    handoff_states = {
+        (state.conversation_id, state.next_turn_index): state
+        for state in src.trajectories[0].snapshot.states
+    }
+    assert handoff_states[("trace_0::sa:0", 2)].waiting_on_children is True
+    assert handoff_states[("trace_0::sa:0::gc:0", 0)].waiting_on_children is False
+
+    # Profiling runs the deferred grandchild and resumes sa-0 at its join turn.
+    profiling = _WiredPhase(CreditPhase.PROFILING, src)
+    profiling.stop_checker.can_send_any_turn.return_value = True
+    profiling.stop_checker.can_send_child_turn.return_value = True
+    await profiling.start()
+    assert [
+        c.turn_index
+        for c in profiling.sent
+        if c.conversation_id == "trace_0::sa:0::gc:0"
+    ] == [0]
+    assert profiling.sent_turns("sa-0") == []
+
+    await profiling.complete("trace_0::sa:0::gc:0", 0)
+    assert profiling.sent_turns("sa-0") == [2]
+
+
+@pytest.mark.asyncio
+async def test_duration_warmup_cutoff_after_cancel_rejects_subagent_child() -> None:
+    """If the phase is cancelled after _finish_accelerated_warmup(), a ready
+    child spawned by an in-flight sub-agent is still rejected and rolled back."""
+    src = _nested_subagent_source()
+    warmup = _WiredPhase(CreditPhase.WARMUP, src, cache_warmup_duration_sec=1.0)
+    warmup.stop_checker.can_send_any_turn.return_value = True
+    warmup.stop_checker.can_send_child_turn.return_value = True
+    await warmup.start()
+    await warmup.complete("trace_0", 0)
+    await warmup.complete("trace_0::sa:0", 0)
+
+    await warmup.fire_scheduled()
+    warmup.lifecycle.was_cancelled = True
+    warmup.stop_checker.can_send_child_turn.return_value = False
+    warmup.stop_checker.can_send_any_turn.return_value = False
+
+    await warmup.complete("trace_0::sa:0", 1)
+
+    assert warmup.orchestrator.stats.children_truncated == 1
+    assert not any(
+        turn.conversation_id == "trace_0::sa:0::gc:0"
+        for turn in warmup.strategy._quota_handoff_turns.values()
+    )
+    assert not any(c.conversation_id == "trace_0::sa:0::gc:0" for c in warmup.sent)
+    assert list(warmup.orchestrator._child_to_join) == ["sa-0"]
+
+
+@pytest.mark.asyncio
+async def test_request_count_warmup_cap_defers_subagent_child_into_profiling() -> None:
+    """Under warmup_requests_per_lane, hitting the global request cap (without
+    mark_sending_complete) defers a spawned child into profiling instead of
+    dropping it, and profiling dispatches it and resumes its parent join once."""
+    src = _nested_subagent_source()
+    # 2 baseline primers (trace_0 t0, sa-0 t0) + 2 pressure requests (trace_0 t1, sa-0 t1)
+    # -> total_expected_requests = 4 hits right when sa-0 t1 is issued.
+    warmup = _WiredPhase(
+        CreditPhase.WARMUP,
+        src,
+        requests_per_lane=2,
+        total_expected_requests=4,
+    )
+
+    await warmup.start()
+    await warmup.complete("trace_0", 0)
+    await warmup.complete("trace_0::sa:0", 0)
+    assert warmup.progress._counter.requests_sent == 4
+    assert warmup.stop_checker.can_send_child_turn() is False
+    assert warmup.strategy.credit_issuer._issuing_stopped is False
+
+    # sa-0 turn 1 returns after the request cap is hit and spawns gc-0.
+    await warmup.complete("trace_0::sa:0", 1)
+
+    assert warmup.orchestrator.stats.children_truncated == 0
+    assert warmup.orchestrator.stats.parents_suspended == 1
+    assert any(
+        turn.conversation_id == "trace_0::sa:0::gc:0"
+        and turn.turn_index == 0
+        and turn.agent_depth == 2
+        for turn in warmup.strategy._quota_handoff_turns.values()
+    )
+
+    await warmup.strategy.finalize_phase()
+    profiling = _WiredPhase(CreditPhase.PROFILING, src)
+    profiling.stop_checker.can_send_any_turn.return_value = True
+    profiling.stop_checker.can_send_child_turn.return_value = True
+    await profiling.start()
+    assert [
+        c.turn_index
+        for c in profiling.sent
+        if c.conversation_id == "trace_0::sa:0::gc:0"
+    ] == [0]
+    await profiling.complete("trace_0::sa:0::gc:0", 0)
+    assert profiling.sent_turns("sa-0") == [2]
+
+
+@pytest.mark.asyncio
+async def test_request_count_warmup_cap_during_slot_wait_defers_child() -> None:
+    """A child already past replay_gate and waiting for a prefill slot when
+    total_expected_requests is reached defers instead of rejecting."""
+    src = _nested_subagent_source()
+    warmup = _WiredPhase(
+        CreditPhase.WARMUP,
+        src,
+        requests_per_lane=1,
+        total_expected_requests=1,
+    )
+
+    waiting = asyncio.Event()
+    release = asyncio.Event()
+
+    async def wait_for_prefill(
+        _phase: CreditPhase, can_proceed: Callable[[], bool]
+    ) -> bool:
+        waiting.set()
+        await release.wait()
+        return can_proceed()
+
+    warmup.concurrency.acquire_prefill_slot.side_effect = wait_for_prefill
+    child = TurnToSend(
+        conversation_id="trace_0::sa:0::gc:0",
+        x_correlation_id="gc-0",
+        turn_index=0,
+        num_turns=1,
+        agent_depth=2,
+        parent_correlation_id="sa-0",
+        root_correlation_id="root-0",
+    )
+    warmup.strategy.credit_issuer.set_handoff_deferred_callback(
+        warmup.strategy._record_quota_handoff_turn
+    )
+    task = asyncio.create_task(warmup.strategy.credit_issuer.dispatch_child_turn(child))
+    await waiting.wait()
+    # Reach total_expected_requests while child waits for a prefill slot.
+    warmup.progress._counter.increment_sent(child)
+    assert warmup.stop_checker.can_send_child_turn() is False
+    release.set()
+
+    result = await task
+    assert result is ChildDispatchResult.DEFERRED
+    assert (
+        "trace_0::sa:0::gc:0",
+        "gc-0",
+        0,
+    ) in warmup.strategy._quota_handoff_turns
+
+
+@pytest.mark.asyncio
+async def test_request_count_warmup_cancel_rejects_subagent_child() -> None:
+    """Cancellation during warmup_requests_per_lane still rejects a ready child."""
+    src = _nested_subagent_source()
+    warmup = _WiredPhase(
+        CreditPhase.WARMUP,
+        src,
+        requests_per_lane=10,
+        total_expected_requests=10,
+    )
+
+    await warmup.start()
+    await warmup.complete("trace_0", 0)
+    await warmup.complete("trace_0::sa:0", 0)
+
+    warmup.lifecycle.cancel()
+    await warmup.complete("trace_0::sa:0", 1)
+
+    assert warmup.orchestrator.stats.children_truncated == 1
+    assert not any(
+        turn.conversation_id == "trace_0::sa:0::gc:0"
+        for turn in warmup.strategy._quota_handoff_turns.values()
+    )
+
+
+@pytest.mark.asyncio
+async def test_request_count_warmup_cap_defers_join_turn_exactly_once_in_profiling() -> (
+    None
+):
+    """Under warmup_requests_per_lane, a join released after the request cap hits
+    defers without incrementing joins_suppressed and dispatches once in profiling."""
+    src = _build_real_trajectory_source(
+        0,
+        0,
+        [
+            Trajectory(
+                conversation_id="trace_0",
+                start_turn_index=0,
+                x_correlation_id="root-0",
+                snapshot=TrajectorySnapshot(
+                    t_star_ms=500.0,
+                    states=(
+                        ConversationState(
+                            conversation_id="trace_0",
+                            x_correlation_id="root-0",
+                            next_turn_index=1,
+                        ),
+                    ),
+                ),
+            )
+        ],
+        dataset=_two_gate_dataset(),
+    )
+
+    # 1 primer (t0) + 2 pressure requests (t1, sa:0 t0) hits cap of 3.
+    warmup = _WiredPhase(
+        CreditPhase.WARMUP,
+        src,
+        requests_per_lane=2,
+        total_expected_requests=3,
+    )
+    await warmup.start()
+    await warmup.complete("trace_0", 0)
+    await warmup.complete("trace_0", 1)
+    assert warmup.progress._counter.requests_sent == 3
+    assert warmup.orchestrator.stats.parents_suspended == 1
+
+    await warmup.complete("trace_0::sa:0", 0)
+    assert warmup.orchestrator.stats.joins_suppressed == 0
+    assert warmup.orchestrator.stats.parents_resumed == 0
+    assert ("trace_0", "root-0", 2) in warmup.strategy._quota_handoff_turns
+
+    await warmup.strategy.finalize_phase()
+    profiling = _WiredPhase(CreditPhase.PROFILING, src)
+    profiling.stop_checker.can_send_any_turn.return_value = True
+    profiling.stop_checker.can_send_child_turn.return_value = True
+    await profiling.start()
+
+    assert profiling.sent_turns("root-0") == [2]
+    assert profiling.orchestrator.stats.parents_resumed == 1
+
+
+@pytest.mark.asyncio
+async def test_duration_warmup_cutoff_defers_join_turn_exactly_once_in_profiling() -> (
+    None
+):
+    """A join released after mark_sending_complete() defers cleanly without
+    incrementing joins_suppressed and dispatches exactly once in profiling."""
+    src = _build_real_trajectory_source(
+        0,
+        0,
+        [
+            Trajectory(
+                conversation_id="trace_0",
+                start_turn_index=0,
+                x_correlation_id="root-0",
+                snapshot=TrajectorySnapshot(
+                    t_star_ms=500.0,
+                    states=(
+                        ConversationState(
+                            conversation_id="trace_0",
+                            x_correlation_id="root-0",
+                            next_turn_index=1,
+                        ),
+                    ),
+                ),
+            )
+        ],
+        dataset=_two_gate_dataset(),
+    )
+
+    warmup = _WiredPhase(CreditPhase.WARMUP, src, cache_warmup_duration_sec=1.0)
+    warmup.stop_checker.can_send_any_turn.return_value = True
+    warmup.stop_checker.can_send_child_turn.return_value = True
+    await warmup.start()
+    await warmup.complete("trace_0", 0)
+    # Turn 1 spawns trace_0::sa:0 and suspends root-0 waiting on turn 2.
+    await warmup.complete("trace_0", 1)
+    assert warmup.orchestrator.stats.parents_suspended == 1
+
+    # Duration cutoff fires while trace_0::sa:0 is still in flight.
+    await warmup.fire_scheduled()
+    assert warmup.strategy.credit_issuer._issuing_stopped is True
+
+    # Child finishes after cutoff -> join turn defers cleanly.
+    await warmup.complete("trace_0::sa:0", 0)
+    assert warmup.orchestrator.stats.joins_suppressed == 0
+    assert warmup.orchestrator.stats.parents_resumed == 0
+    assert ("trace_0", "root-0", 2) in warmup.strategy._quota_handoff_turns
+
+    await warmup.strategy.finalize_phase()
+    profiling = _WiredPhase(CreditPhase.PROFILING, src)
+    profiling.stop_checker.can_send_any_turn.return_value = True
+    profiling.stop_checker.can_send_child_turn.return_value = True
+    await profiling.start()
+
+    assert profiling.sent_turns("root-0") == [2]
     assert profiling.orchestrator.stats.parents_resumed == 1

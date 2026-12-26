@@ -432,6 +432,22 @@ class BranchOrchestrator:
             children[correlation_id] = gated if gated else [(None, None)]
         return blocked, children
 
+    def deferred_join_turns(self) -> dict[str, int]:
+        """Return ``parent_corr -> gated_turn_index`` for released, unsent joins.
+
+        ``_release_blocked_join`` stores a DEFERRED join back in
+        ``_active_joins`` with every prerequisite satisfied.
+        """
+        return {
+            correlation_id: pending.gated_turn_index
+            for correlation_id, pending in self._active_joins.items()
+            if pending.gated_turn_index is not None and pending.is_satisfied
+        }
+
+    def record_deferred_join_resumed(self) -> None:
+        """Count a join that an earlier phase deferred and this phase issued."""
+        self.stats.parents_resumed += 1
+
     def _build_prereq_index(self) -> None:
         dataset_meta = getattr(self._cs, "dataset_metadata", None)
         conversations = getattr(dataset_meta, "conversations", None) or []

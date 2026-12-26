@@ -83,6 +83,7 @@ def mock_lifecycle():
     """Mock phase lifecycle."""
     mock = MagicMock()
     mock.time_left_in_seconds = MagicMock(return_value=None)
+    mock.was_cancelled = False
     mock.phase_start_ns = 0
     # CreditIssuer uses these to calculate issued_at_ns timestamps
     mock._clock = MonotonicClock()
@@ -872,6 +873,364 @@ class TestSendingCompleteSignals:
         credit_issuer.mark_sending_complete()
 
         assert credit_issuer._issuing_stopped is True
+
+    @pytest.mark.asyncio
+    async def test_dispatch_child_turn_defers_after_mark_sending_complete(
+        self,
+        credit_issuer: CreditIssuer,
+        mock_stop_checker: MagicMock,
+        mock_concurrency: MagicMock,
+        mock_router: MagicMock,
+    ) -> None:
+        """Graceful handoff cutoff defers ready children instead of dropping them."""
+        mock_stop_checker.can_send_child_turn.return_value = True
+        deferred: list[TurnToSend] = []
+        credit_issuer.set_handoff_deferred_callback(deferred.append)
+        credit_issuer.mark_sending_complete()
+        child = struct_replace(make_turn(turn_index=0), agent_depth=1)
+
+        result = await credit_issuer.dispatch_child_turn(child)
+
+        assert result is ChildDispatchResult.DEFERRED
+        assert deferred == [child]
+        mock_concurrency.acquire_request_slot.assert_not_called()
+        mock_concurrency.acquire_prefill_slot.assert_not_called()
+        mock_router.send_credit.assert_not_awaited()
+
+    @pytest.mark.asyncio
+    async def test_dispatch_child_turn_defers_when_mark_sending_complete_during_slot_wait(
+        self,
+        credit_issuer: CreditIssuer,
+        mock_stop_checker: MagicMock,
+        mock_concurrency: MagicMock,
+        mock_router: MagicMock,
+    ) -> None:
+        """If handoff cutoff fires while waiting for slots, release slots and defer."""
+        mock_stop_checker.can_send_child_turn.return_value = True
+        waiting = asyncio.Event()
+        release = asyncio.Event()
+        deferred: list[TurnToSend] = []
+        credit_issuer.set_handoff_deferred_callback(deferred.append)
+
+        async def wait_for_prefill(
+            _phase: CreditPhase, _can_proceed: Callable[[], bool]
+        ) -> bool:
+            waiting.set()
+            await release.wait()
+            return True
+
+        mock_concurrency.acquire_prefill_slot.side_effect = wait_for_prefill
+        child = struct_replace(make_turn(turn_index=0), agent_depth=1)
+
+        task = asyncio.create_task(credit_issuer.dispatch_child_turn(child))
+        await waiting.wait()
+        credit_issuer.mark_sending_complete()
+        release.set()
+        result = await task
+
+        assert result is ChildDispatchResult.DEFERRED
+        assert deferred == [child]
+        mock_concurrency.release_request_slot.assert_called_once_with(
+            CreditPhase.PROFILING
+        )
+        mock_concurrency.release_prefill_slot.assert_called_once_with(
+            CreditPhase.PROFILING
+        )
+        mock_router.send_credit.assert_not_awaited()
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        "cancel_after_mark",
+        [
+            param(True, id="cancelled_after_mark_sending_complete"),
+            param(False, id="hard_stop_issuing_overrides_handoff"),
+        ],
+    )  # fmt: skip
+    async def test_dispatch_child_turn_rejects_on_cancel_or_hard_stop(
+        self,
+        credit_issuer: CreditIssuer,
+        mock_stop_checker: MagicMock,
+        mock_lifecycle: MagicMock,
+        mock_router: MagicMock,
+        cancel_after_mark: bool,
+    ) -> None:
+        """Cancellation or hard stop_issuing still terminates child dispatch."""
+        mock_stop_checker.can_send_child_turn.return_value = True
+        deferred: list[TurnToSend] = []
+        credit_issuer.set_handoff_deferred_callback(deferred.append)
+        credit_issuer.mark_sending_complete()
+        if cancel_after_mark:
+            mock_lifecycle.was_cancelled = True
+            mock_stop_checker.can_send_child_turn.return_value = False
+        else:
+            credit_issuer.stop_issuing()
+        child = struct_replace(make_turn(turn_index=0), agent_depth=1)
+
+        result = await credit_issuer.dispatch_child_turn(child)
+
+        assert result is ChildDispatchResult.REJECTED
+        assert deferred == []
+        mock_router.send_credit.assert_not_awaited()
+
+    @pytest.mark.asyncio
+    async def test_dispatch_child_turn_rejects_after_mark_without_callback(
+        self,
+        credit_issuer: CreditIssuer,
+        mock_stop_checker: MagicMock,
+        mock_concurrency: MagicMock,
+        mock_router: MagicMock,
+    ) -> None:
+        """Without a handoff callback, mark_sending_complete rejects so callers roll back."""
+        mock_stop_checker.can_send_child_turn.return_value = True
+        credit_issuer.mark_sending_complete()
+        child = struct_replace(make_turn(turn_index=0), agent_depth=1)
+
+        result = await credit_issuer.dispatch_child_turn(child)
+
+        assert result is ChildDispatchResult.REJECTED
+        mock_concurrency.acquire_request_slot.assert_not_called()
+        mock_concurrency.acquire_prefill_slot.assert_not_called()
+        mock_router.send_credit.assert_not_awaited()
+
+    @pytest.mark.asyncio
+    async def test_dispatch_child_turn_defers_on_request_count_cap_without_mark(
+        self,
+        credit_issuer: CreditIssuer,
+        mock_stop_checker: MagicMock,
+        mock_concurrency: MagicMock,
+        mock_router: MagicMock,
+    ) -> None:
+        """Under warmup_requests_per_lane, hitting the request cap without cancel defers."""
+        mock_stop_checker.can_send_child_turn.return_value = False
+        deferred: list[TurnToSend] = []
+        credit_issuer.set_handoff_deferred_callback(deferred.append)
+        child = struct_replace(make_turn(turn_index=0), agent_depth=1)
+
+        result = await credit_issuer.dispatch_child_turn(child)
+
+        assert result is ChildDispatchResult.DEFERRED
+        assert deferred == [child]
+        mock_concurrency.acquire_request_slot.assert_not_called()
+        mock_concurrency.acquire_prefill_slot.assert_not_called()
+        mock_router.send_credit.assert_not_awaited()
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        "slot_wait_returns",
+        [
+            param(False, id="held_is_none"),
+            param(True, id="held_acquired_then_released"),
+        ],
+    )  # fmt: skip
+    async def test_dispatch_child_turn_defers_on_request_count_cap_during_slot_wait(
+        self,
+        credit_issuer: CreditIssuer,
+        mock_stop_checker: MagicMock,
+        mock_concurrency: MagicMock,
+        mock_router: MagicMock,
+        slot_wait_returns: bool,
+    ) -> None:
+        """Request-count cap hitting during slot wait defers whether acquire returns True or False."""
+        mock_stop_checker.can_send_child_turn.return_value = True
+        waiting = asyncio.Event()
+        release = asyncio.Event()
+        deferred: list[TurnToSend] = []
+        credit_issuer.set_handoff_deferred_callback(deferred.append)
+
+        async def wait_for_prefill(
+            _phase: CreditPhase, _can_proceed: Callable[[], bool]
+        ) -> bool:
+            waiting.set()
+            await release.wait()
+            return slot_wait_returns
+
+        mock_concurrency.acquire_prefill_slot.side_effect = wait_for_prefill
+        child = struct_replace(make_turn(turn_index=0), agent_depth=1)
+
+        task = asyncio.create_task(credit_issuer.dispatch_child_turn(child))
+        await waiting.wait()
+        # Simulate RequestCountStopCondition flipping False (not cancelled).
+        mock_stop_checker.can_send_child_turn.return_value = False
+        release.set()
+        result = await task
+
+        assert result is ChildDispatchResult.DEFERRED
+        assert deferred == [child]
+        mock_concurrency.release_request_slot.assert_called_once_with(
+            CreditPhase.PROFILING
+        )
+        if slot_wait_returns:
+            mock_concurrency.release_prefill_slot.assert_called_once_with(
+                CreditPhase.PROFILING
+            )
+        else:
+            mock_concurrency.release_prefill_slot.assert_not_called()
+        mock_router.send_credit.assert_not_awaited()
+
+    @pytest.mark.asyncio
+    async def test_dispatch_child_turn_rejects_on_cancel_without_mark(
+        self,
+        credit_issuer: CreditIssuer,
+        mock_stop_checker: MagicMock,
+        mock_lifecycle: MagicMock,
+        mock_router: MagicMock,
+    ) -> None:
+        """Cancellation during warmup_requests_per_lane rejects instead of deferring."""
+        mock_lifecycle.was_cancelled = True
+        mock_stop_checker.can_send_child_turn.return_value = False
+        deferred: list[TurnToSend] = []
+        credit_issuer.set_handoff_deferred_callback(deferred.append)
+        child = struct_replace(make_turn(turn_index=0), agent_depth=1)
+
+        result = await credit_issuer.dispatch_child_turn(child)
+
+        assert result is ChildDispatchResult.REJECTED
+        assert deferred == []
+        mock_router.send_credit.assert_not_awaited()
+
+    @pytest.mark.asyncio
+    async def test_dispatch_join_turn_defers_after_mark_sending_complete(
+        self,
+        credit_issuer: CreditIssuer,
+        mock_stop_checker: MagicMock,
+        mock_concurrency: MagicMock,
+        mock_router: MagicMock,
+    ) -> None:
+        """Graceful handoff cutoff defers ready join turns instead of rejecting."""
+        mock_stop_checker.can_send_any_turn.return_value = True
+        deferred: list[TurnToSend] = []
+        credit_issuer.set_handoff_deferred_callback(deferred.append)
+        credit_issuer.mark_sending_complete()
+        pending = _join_pending(no_request=False)
+
+        result = await credit_issuer.dispatch_join_turn(pending)
+
+        assert result is ChildDispatchResult.DEFERRED
+        assert len(deferred) == 1
+        assert deferred[0].conversation_id == pending.parent_conversation_id
+        assert deferred[0].x_correlation_id == pending.parent_x_correlation_id
+        assert deferred[0].turn_index == pending.gated_turn_index
+        mock_concurrency.acquire_request_slot.assert_not_called()
+        mock_concurrency.acquire_prefill_slot.assert_not_called()
+        mock_router.send_credit.assert_not_awaited()
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        "cutoff_kind,slot_wait_returns",
+        [
+            param("mark", True, id="mark_sending_complete_acquired"),
+            param("mark", False, id="mark_sending_complete_held_none"),
+            param("request_cap", True, id="request_cap_acquired"),
+            param("request_cap", False, id="request_cap_held_none"),
+        ],
+    )  # fmt: skip
+    async def test_dispatch_join_turn_defers_on_cutoff_during_slot_wait(
+        self,
+        credit_issuer: CreditIssuer,
+        mock_stop_checker: MagicMock,
+        mock_concurrency: MagicMock,
+        mock_router: MagicMock,
+        cutoff_kind: str,
+        slot_wait_returns: bool,
+    ) -> None:
+        """Join turn waiting for slots defers and releases held slots on handoff cutoff."""
+        mock_stop_checker.can_send_any_turn.return_value = True
+        waiting = asyncio.Event()
+        release = asyncio.Event()
+        deferred: list[TurnToSend] = []
+        credit_issuer.set_handoff_deferred_callback(deferred.append)
+
+        async def wait_for_prefill(
+            _phase: CreditPhase, _can_proceed: Callable[[], bool]
+        ) -> bool:
+            waiting.set()
+            await release.wait()
+            return slot_wait_returns
+
+        mock_concurrency.acquire_prefill_slot.side_effect = wait_for_prefill
+        pending = _join_pending(no_request=False)
+
+        task = asyncio.create_task(credit_issuer.dispatch_join_turn(pending))
+        await waiting.wait()
+        if cutoff_kind == "mark":
+            credit_issuer.mark_sending_complete()
+        else:
+            mock_stop_checker.can_send_any_turn.return_value = False
+        release.set()
+        result = await task
+
+        assert result is ChildDispatchResult.DEFERRED
+        assert len(deferred) == 1
+        assert deferred[0].turn_index == pending.gated_turn_index
+        mock_concurrency.release_request_slot.assert_called_once_with(
+            CreditPhase.PROFILING
+        )
+        if slot_wait_returns:
+            mock_concurrency.release_prefill_slot.assert_called_once_with(
+                CreditPhase.PROFILING
+            )
+        else:
+            mock_concurrency.release_prefill_slot.assert_not_called()
+        mock_router.send_credit.assert_not_awaited()
+
+    @pytest.mark.asyncio
+    async def test_dispatch_join_turn_rejects_and_releases_slots_on_cancel_during_wait(
+        self,
+        credit_issuer: CreditIssuer,
+        mock_stop_checker: MagicMock,
+        mock_concurrency: MagicMock,
+        mock_lifecycle: MagicMock,
+        mock_router: MagicMock,
+    ) -> None:
+        """If cancelled while waiting for join slots, release held slots and reject."""
+        mock_stop_checker.can_send_any_turn.return_value = True
+        waiting = asyncio.Event()
+        release = asyncio.Event()
+        deferred: list[TurnToSend] = []
+        credit_issuer.set_handoff_deferred_callback(deferred.append)
+
+        async def wait_for_prefill(
+            _phase: CreditPhase, _can_proceed: Callable[[], bool]
+        ) -> bool:
+            waiting.set()
+            await release.wait()
+            return True
+
+        mock_concurrency.acquire_prefill_slot.side_effect = wait_for_prefill
+        pending = _join_pending(no_request=False)
+
+        task = asyncio.create_task(credit_issuer.dispatch_join_turn(pending))
+        await waiting.wait()
+        mock_lifecycle.was_cancelled = True
+        mock_stop_checker.can_send_any_turn.return_value = False
+        release.set()
+        result = await task
+
+        assert result is ChildDispatchResult.REJECTED
+        assert deferred == []
+        mock_concurrency.release_request_slot.assert_called_once_with(
+            CreditPhase.PROFILING
+        )
+        mock_concurrency.release_prefill_slot.assert_called_once_with(
+            CreditPhase.PROFILING
+        )
+        mock_router.send_credit.assert_not_awaited()
+
+    @pytest.mark.asyncio
+    async def test_dispatch_join_turn_rejects_without_callback_after_mark(
+        self,
+        credit_issuer: CreditIssuer,
+        mock_stop_checker: MagicMock,
+        mock_router: MagicMock,
+    ) -> None:
+        """Without a handoff callback, a join turn after mark_sending_complete rejects."""
+        mock_stop_checker.can_send_any_turn.return_value = True
+        credit_issuer.mark_sending_complete()
+
+        result = await credit_issuer.dispatch_join_turn(_join_pending(no_request=False))
+
+        assert result is ChildDispatchResult.REJECTED
+        mock_router.send_credit.assert_not_awaited()
 
     def test_signal_sending_complete_freezes_and_sets_event(
         self, credit_issuer, mock_progress

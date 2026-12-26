@@ -138,6 +138,8 @@ class CreditIssuer:
         self._cache_bust_target = cache_bust_target
         self._finite_replay = finite_replay
         self._issuing_stopped = False
+        self._issuing_stopped_for_handoff = False
+        self._on_handoff_deferred: Callable[[TurnToSend], None] | None = None
         self._max_tokens_override: int | None = None
         self._turn_admission: Callable[[TurnToSend], TurnAdmission | bool] | None = None
         self._send_pacer: Callable[[TurnToSend], Awaitable[None]] | None = None
@@ -184,9 +186,23 @@ class CreditIssuer:
         """Override generation length for every subsequently issued credit."""
         self._max_tokens_override = max_tokens
 
+    def set_handoff_deferred_callback(
+        self, callback: Callable[[TurnToSend], None] | None
+    ) -> None:
+        """Install a callback that retains child or join turns deferred at a handoff cutoff.
+
+        Called when a graceful phase handoff halts issuance (duration warmup via
+        ``mark_sending_complete`` or request-count warmup reaching its cap
+        without cancellation) and a ready child or join turn is deferred outside
+        the replay barrier so the next phase still dispatches it. ``None``
+        removes the hook.
+        """
+        self._on_handoff_deferred = callback
+
     def stop_issuing(self) -> None:
         """Refuse every subsequent root and child credit."""
         self._issuing_stopped = True
+        self._issuing_stopped_for_handoff = False
 
     def mark_sending_complete(self) -> None:
         """Wake the phase runner after strategy-controlled issuance ends.
@@ -205,6 +221,7 @@ class CreditIssuer:
         nothing and would otherwise block forever on the event).
         """
         self.stop_issuing()
+        self._issuing_stopped_for_handoff = True
         self._progress.all_credits_sent_event.set()
 
     @property
@@ -477,7 +494,7 @@ class CreditIssuer:
 
         # DEFER and REJECT both release slots and return False here - this path
         # gives the caller no way to distinguish "retry me later" from
-        # "terminal refusal". That's safe only because the sole admission
+        # "terminal refusal". That's safe only because the sole deferring
         # callback wired today (AgenticReplayStrategy._admit_cache_warmup_turn)
         # records its own retry state (_quota_handoff_turns) before returning
         # DEFER, and replays it later via _pending_handoff_turns_by_root. A
@@ -782,13 +799,46 @@ class CreditIssuer:
             ]
         )
 
+    def _should_defer_for_handoff(
+        self, stop_check: Callable[[], bool] | None = None
+    ) -> bool:
+        """True when issuance halted for a graceful handoff rather than cancel or hard stop."""
+        if getattr(self, "_on_handoff_deferred", None) is None:
+            return False
+        if self._lifecycle.was_cancelled:
+            return False
+        if self._issuing_stopped:
+            return self._issuing_stopped_for_handoff
+        check = (
+            stop_check
+            if stop_check is not None
+            else self._stop_checker.can_send_child_turn
+        )
+        return not check()
+
+    def _defer_child_for_handoff(self, turn: TurnToSend) -> ChildDispatchResult:
+        """Retain a child or join turn deferred at a graceful handoff cutoff."""
+        if self._on_handoff_deferred is not None:
+            self._on_handoff_deferred(turn)
+        return ChildDispatchResult.DEFERRED
+
     async def _dispatch_child_turn_ready(self, turn: TurnToSend) -> ChildDispatchResult:
         """Dispatch a child after its recorded predecessor frontier completes."""
+        if self._should_defer_for_handoff():
+            return self._defer_child_for_handoff(turn)
         if not self.can_dispatch_child_turn():
             return ChildDispatchResult.REJECTED
         can_proceed_fn = self._stop_checker.can_send_child_turn
         held = await self._acquire_request_and_prefill(turn, can_proceed_fn)
         if held is None:
+            if self._should_defer_for_handoff():
+                return self._defer_child_for_handoff(turn)
+            return ChildDispatchResult.REJECTED
+        if self._should_defer_for_handoff():
+            self._release_held(held)
+            return self._defer_child_for_handoff(turn)
+        if not self.can_dispatch_child_turn():
+            self._release_held(held)
             return ChildDispatchResult.REJECTED
         admission = self._turn_admission_result(turn)
         if admission is not TurnAdmission.ADMIT:
@@ -821,8 +871,11 @@ class CreditIssuer:
             carried one, breaking per-session cache-bust uniqueness for
             multi-turn parents under DAG joins.
 
-        Stop-condition interaction: when the stop check refuses, the credit is
-        NOT issued and the orchestrator increments ``BranchStats.joins_suppressed``.
+        Stop-condition interaction: when the stop check refuses without a
+        graceful handoff callback active, the credit is NOT issued and the
+        orchestrator increments ``BranchStats.joins_suppressed``. Under a
+        graceful handoff cutoff with ``set_handoff_deferred_callback`` set,
+        the join turn is retained via the callback and returns ``DEFERRED``.
 
         Returns:
             The join's explicit dispatch disposition. Replay-barrier retention
@@ -867,11 +920,21 @@ class CreditIssuer:
         request and prefill slots. The final-credit bookkeeping (freeze counts +
         done event) still runs inside ``_issue_credit_internal``.
         """
+        can_proceed_fn = self._join_stop_check(turn.agent_depth)
+        if self._should_defer_for_handoff(stop_check=can_proceed_fn):
+            return self._defer_child_for_handoff(turn)
         if not self.can_dispatch_join(turn.agent_depth):
             return ChildDispatchResult.REJECTED
-        can_proceed_fn = self._join_stop_check(turn.agent_depth)
         held = await self._acquire_request_and_prefill(turn, can_proceed_fn)
         if held is None:
+            if self._should_defer_for_handoff(stop_check=can_proceed_fn):
+                return self._defer_child_for_handoff(turn)
+            return ChildDispatchResult.REJECTED
+        if self._should_defer_for_handoff(stop_check=can_proceed_fn):
+            self._release_held(held)
+            return self._defer_child_for_handoff(turn)
+        if not self.can_dispatch_join(turn.agent_depth):
+            self._release_held(held)
             return ChildDispatchResult.REJECTED
         admission = self._turn_admission_result(turn)
         if admission is not TurnAdmission.ADMIT:

@@ -62,6 +62,9 @@ class ConversationState:
     """True while this stream is blocked awaiting spawned child completion."""
     join_target_turn_index: int | None = None
     """Turn index resumed once gated children join; None when ungated."""
+    resumes_join: bool = False
+    """True when ``next_turn_index`` is a join turn that warmup released but
+    deferred to PROFILING, so issuing it there resumes the parent."""
     branch_id: str | None = None
     """Identifier of the branch gate this child feeds; None when ungated."""
     join_gate_memberships: tuple[tuple[str, int], ...] = ()
