@@ -131,19 +131,38 @@ def scenario_is_agentic(scenario: str | None) -> bool:
     return get_scenario(scenario).timing_mode == TimingMode.AGENTIC_REPLAY
 
 
-def _apply_agentic_warmup_request_concurrency(
-    phase: dict[str, Any], cli: CLIConfig, scenario: str | None
+_AGENTIC_WARMUP_CAP_ROUTES: tuple[tuple[str, str], ...] = (
+    ("warmup_request_concurrency", "agentic_warmup_request_concurrency"),
+    ("warmup_prefill_concurrency", "agentic_warmup_prefill_concurrency"),
+)
+
+
+def _apply_agentic_warmup_concurrency_caps(
+    phase: dict[str, Any],
+    cli: CLIConfig,
+    scenario: str | None,
+    *,
+    is_agentic_replay: bool | None = None,
 ) -> None:
-    """Route --warmup-request-concurrency onto the profiling phase under agentic replay.
+    """Route warmup concurrency caps onto the profiling phase under agentic replay.
 
     The auto-synthesized agentic warmup is not a user-declared warmup phase, so
-    the flag would otherwise only reach _converter_warmup's skipped phase. The
-    profiling phase carries it into _build_agentic_warmup_config.
+    these flags would otherwise only reach _converter_warmup's skipped phase.
+    The profiling phase carries them into _build_agentic_warmup_config.
     """
-    if "warmup_request_concurrency" in cli.model_fields_set and scenario_is_agentic(
-        scenario
-    ):
-        phase["agentic_warmup_request_concurrency"] = cli.warmup_request_concurrency
+    fields_set = cli.model_fields_set
+    if not any(cli_attr in fields_set for cli_attr, _ in _AGENTIC_WARMUP_CAP_ROUTES):
+        return
+    agentic = (
+        scenario_is_agentic(scenario)
+        if is_agentic_replay is None
+        else is_agentic_replay
+    )
+    if not agentic:
+        return
+    for cli_attr, phase_key in _AGENTIC_WARMUP_CAP_ROUTES:
+        if cli_attr in fields_set:
+            phase[phase_key] = getattr(cli, cli_attr)
 
 
 _RATE_SHAPE_SEARCH_FIELDS: frozenset[str] = frozenset(
@@ -875,7 +894,7 @@ def build_profiling(cli: CLIConfig) -> dict[str, Any]:
 
     _apply_profiling_ramps(prof, cli)
     _apply_agentic_replay_fields(prof, cli)
-    _apply_agentic_warmup_request_concurrency(prof, cli, cli.scenario)
+    _apply_agentic_warmup_concurrency_caps(prof, cli, cli.scenario)
     _apply_profiling_rate_series(prof, cli)
 
     search_dims = _search_space_dimensions(cli)

@@ -50,6 +50,7 @@ from aiperf.config.flags._converter_telemetry import (
     build_wandb,
 )
 from aiperf.config.flags._converter_warmup import build_warmup
+from aiperf.config.phases import PhaseType
 from aiperf.config.sweep import MAGIC_LIST_FIELDS
 
 if TYPE_CHECKING:
@@ -569,6 +570,8 @@ def _assemble_envelope_dict(cli: CLIConfig) -> dict[str, Any]:
     re-assemble per-variant dicts without re-validating against
     ``AIPerfConfig``.
     """
+    from aiperf.config.flags.resolver import cli_for_ignored_agentic_warmup
+
     reject_parquet_without_reader(cli)
     endpoint = build_endpoint(cli)
     models = build_models(cli)
@@ -576,16 +579,35 @@ def _assemble_envelope_dict(cli: CLIConfig) -> dict[str, Any]:
     # The profiling builder decides promotion, but the marker belongs to the dataset.
     remote_fixed_schedule_check = prof.pop(REMOTE_FIXED_SCHEDULE_CHECK_KEY, None)
 
-    warmup = build_warmup(cli)
+    # Under --unsafe-override a rate or schedule phase keeps its own timing mode
+    # despite an agentic scenario, and that run does execute its declared warmup.
+    warmup_ignored = (
+        scenario_is_agentic(cli.scenario) and prof["type"] == PhaseType.CONCURRENCY
+    )
+    if not warmup_ignored:
+        prof.pop("agentic_warmup_prefill_concurrency", None)
+    warmup = build_warmup(
+        cli_for_ignored_agentic_warmup(cli) if warmup_ignored else cli
+    )
+    missing_warmup_cap_flags = [
+        flag
+        for field, flag in (
+            ("warmup_request_concurrency", "--warmup-request-concurrency"),
+            ("warmup_prefill_concurrency", "--warmup-prefill-concurrency"),
+        )
+        if field in cli.model_fields_set and getattr(cli, field) is not None
+    ]
     if (
         warmup is None
-        and "warmup_request_concurrency" in cli.model_fields_set
+        and missing_warmup_cap_flags
         and not scenario_is_agentic(cli.scenario)
     ):
         from aiperf.config.loader.errors import ConfigurationError
 
+        flags = ", ".join(missing_warmup_cap_flags)
+        verb = "needs" if len(missing_warmup_cap_flags) == 1 else "need"
         raise ConfigurationError(
-            "--warmup-request-concurrency needs a warmup phase to apply to. Pass a "
+            f"{flags} {verb} a warmup phase to apply to. Pass a "
             "warmup trigger (--warmup-request-count / --warmup-num-sessions / "
             "--warmup-duration), or --scenario with agentic_replay timing for the "
             "auto-synthesized agentic warmup."
@@ -632,6 +654,7 @@ def _assemble_envelope_dict(cli: CLIConfig) -> dict[str, Any]:
     if runtime_dict:
         nested["runtime"] = runtime_dict
 
+    _apply_scenario_fields(nested, cli)
     recipe_output = _expand_recipe_and_strip_consumed_lists(nested, cli)
 
     # auto_plot resolves alongside the recipe: explicit CLI flag wins, else the
@@ -641,7 +664,6 @@ def _assemble_envelope_dict(cli: CLIConfig) -> dict[str, Any]:
     artifacts["plot_required"] = plot_required
 
     _assemble_optional(nested, cli, recipe_output=recipe_output)
-    _apply_scenario_fields(nested, cli)
     _apply_recipe_sweep_parameters(nested, recipe_output, cli)
     _apply_recipe_scenarios(nested, recipe_output, cli)
     sweep_type = getattr(cli, "sweep_type", "grid")

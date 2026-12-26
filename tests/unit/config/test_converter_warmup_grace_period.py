@@ -237,6 +237,130 @@ class TestWarmupRequestConcurrencyUnderScenario:
         assert cfg is not None
 
 
+class TestWarmupPrefillConcurrencyUnderScenario:
+    """Under --scenario, --warmup-prefill-concurrency routes onto the profiling
+    phase so the auto-synthesized agentic warmup can throttle prefill
+    independently of profiling ``prefill_concurrency``."""
+
+    def test_warmup_prefill_concurrency_alone_routes_onto_profiling_phase(self):
+        loadgen = CLIConfig(
+            scenario="inferencex-agentx-mvp",
+            concurrency=64,
+            warmup_prefill_concurrency=4,
+        )
+        prof = build_profiling(_make_user(loadgen))
+        assert prof["agentic_warmup_prefill_concurrency"] == 4
+        assert "prefill_concurrency" not in prof
+
+    def test_warmup_prefill_concurrency_keeps_profiling_prefill_intact(self):
+        loadgen = CLIConfig(
+            scenario="inferencex-agentx-mvp",
+            concurrency=64,
+            prefill_concurrency=32,
+            warmup_prefill_concurrency=8,
+            warmup_request_concurrency=16,
+        )
+        prof = build_profiling(_make_user(loadgen))
+        assert prof["agentic_warmup_prefill_concurrency"] == 8
+        assert prof["agentic_warmup_request_concurrency"] == 16
+        assert prof["prefill_concurrency"] == 32
+
+    def test_warmup_prefill_above_warmup_request_cap_under_scenario_raises(self):
+        import pydantic
+
+        loadgen = CLIConfig(
+            scenario="inferencex-agentx-mvp",
+            concurrency=64,
+            warmup_request_concurrency=8,
+            warmup_prefill_concurrency=16,
+        )
+        with pytest.raises(
+            pydantic.ValidationError, match="agentic_warmup_request_concurrency"
+        ):
+            convert_cli_to_aiperf(_make_user(loadgen))
+
+    def test_warmup_prefill_concurrency_without_scenario_raises_naming_flag(self):
+        loadgen = CLIConfig(
+            concurrency=64,
+            request_count=10,
+            warmup_prefill_concurrency=4,
+        )
+        with pytest.raises(ConfigurationError, match="--warmup-prefill-concurrency"):
+            convert_cli_to_aiperf(_make_user(loadgen))
+
+    def test_both_warmup_caps_without_scenario_raise_naming_both_flags(self):
+        loadgen = CLIConfig(
+            concurrency=64,
+            request_count=10,
+            warmup_request_concurrency=8,
+            warmup_prefill_concurrency=4,
+        )
+        with pytest.raises(ConfigurationError) as exc_info:
+            convert_cli_to_aiperf(_make_user(loadgen))
+        msg = str(exc_info.value)
+        assert "--warmup-request-concurrency" in msg
+        assert "--warmup-prefill-concurrency" in msg
+
+    def test_warmup_prefill_concurrency_with_warmup_trigger_targets_warmup(self):
+        loadgen = CLIConfig(
+            concurrency=64,
+            request_count=10,
+            streaming=True,
+            warmup_request_count=5,
+            warmup_prefill_concurrency=2,
+        )
+        cfg = convert_cli_to_aiperf(_make_user(loadgen))
+        phases = {phase.name: phase for phase in cfg.benchmark.phases}
+        assert phases["warmup"].prefill_concurrency == 2
+        assert phases["profiling"].prefill_concurrency is None
+
+    def test_warmup_prefill_above_ignored_warmup_concurrency_is_accepted(self):
+        loadgen = CLIConfig(
+            scenario="inferencex-agentx-mvp",
+            concurrency=64,
+            prefill_concurrency=32,
+            warmup_request_count=50,
+            warmup_concurrency=2,
+            warmup_prefill_concurrency=4,
+        )
+        cfg = convert_cli_to_aiperf(_make_user(loadgen))
+        phases = {phase.name: phase for phase in cfg.benchmark.phases}
+        assert phases["profiling"].agentic_warmup_prefill_concurrency == 4
+        assert phases["profiling"].prefill_concurrency == 32
+        assert phases["warmup"].concurrency == 2
+        assert phases["warmup"].prefill_concurrency is None
+
+    def test_warmup_caps_kept_when_rate_phase_opts_out_of_agentic_replay(self):
+        loadgen = CLIConfig(
+            scenario="inferencex-agentx-mvp",
+            unsafe_override=True,
+            request_rate=5.0,
+            concurrency=64,
+            warmup_request_count=50,
+            warmup_request_concurrency=8,
+            warmup_prefill_concurrency=4,
+        )
+        cfg = convert_cli_to_aiperf(_make_user(loadgen))
+        warmup = next(p for p in cfg.benchmark.phases if p.name == "warmup")
+        assert warmup.prefill_concurrency == 4
+        assert warmup.request_concurrency == 8
+        profiling = next(p for p in cfg.benchmark.phases if p.name == "profiling")
+        assert profiling.agentic_warmup_prefill_concurrency is None
+
+    def test_scenario_streaming_applies_before_speculative_recipe_validation(self):
+        cli = CLIConfig(
+            model_names=["test-model"],
+            url="http://localhost:8000",
+            scenario="inferencex-agentx-mvp",
+            search_recipe="concurrency-ramp",
+            unsafe_override=True,
+            warmup_prefill_concurrency=1,
+        )
+        cfg = convert_cli_to_aiperf(cli)
+        profiling = next(p for p in cfg.benchmark.phases if p.name == "profiling")
+        assert profiling.agentic_warmup_prefill_concurrency == 1
+
+
 class TestWarmupPrefillMirrorClampsToWarmupRequestCap:
     """The profiling prefill cap is mirrored onto the synthesized warmup; it must
     not exceed the warmup's own request cap."""

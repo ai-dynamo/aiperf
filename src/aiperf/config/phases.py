@@ -459,6 +459,23 @@ class BasePhaseConfig(AdaptiveScalePhaseMixin, BaseConfig):
         ),
     ]
 
+    agentic_warmup_prefill_concurrency: Annotated[
+        int | None,
+        Field(
+            ge=1,
+            default=None,
+            description="AGENTIC_REPLAY only: prefill concurrency cap for the "
+            "auto-synthesized cache-warmup phase, independent of the profiling "
+            "phase's ``prefill_concurrency``. Limits requests waiting for their "
+            "first token during warmup without throttling profiling prefill. "
+            "Routed onto the profiling phase from "
+            "``--warmup-prefill-concurrency`` and read by "
+            "``timing.config._build_agentic_warmup_config``. None falls back to "
+            "the profiling phase's ``prefill_concurrency`` (clamped to the "
+            "warmup request cap when set).",
+        ),
+    ]
+
     _failed_request_threshold_explicitly_set: bool = PrivateAttr(default=False)
     _trajectory_start_min_ratio_explicitly_set: bool = PrivateAttr(default=False)
     _trajectory_start_max_ratio_explicitly_set: bool = PrivateAttr(default=False)
@@ -547,11 +564,42 @@ class BasePhaseConfig(AdaptiveScalePhaseMixin, BaseConfig):
             raise ValueError(
                 f"Phase '{self.name}': prefill_concurrency must be <= request_concurrency"
             )
+        self._validate_agentic_warmup_prefill_concurrency()
         if self.grace_period is not None and self.duration is None:
             raise ValueError(
                 f"Phase '{self.name}': grace_period requires duration to be set"
             )
         return self
+
+    def _validate_agentic_warmup_prefill_concurrency(self) -> None:
+        if self.agentic_warmup_prefill_concurrency is None:
+            return
+        if (
+            self.concurrency is not None
+            and self.agentic_warmup_prefill_concurrency > self.concurrency
+        ):
+            raise ValueError(
+                f"Phase '{self.name}': agentic_warmup_prefill_concurrency "
+                "must be <= concurrency"
+            )
+        effective_warmup_request_cap = (
+            self.agentic_warmup_request_concurrency
+            if self.agentic_warmup_request_concurrency is not None
+            else self.request_concurrency
+        )
+        if (
+            effective_warmup_request_cap is not None
+            and self.agentic_warmup_prefill_concurrency > effective_warmup_request_cap
+        ):
+            cap_field = (
+                "agentic_warmup_request_concurrency"
+                if self.agentic_warmup_request_concurrency is not None
+                else "request_concurrency"
+            )
+            raise ValueError(
+                f"Phase '{self.name}': agentic_warmup_prefill_concurrency "
+                f"must be <= {cap_field}"
+            )
 
     @model_validator(mode="after")
     def _validate_finite_replay(self) -> Self:
@@ -576,6 +624,7 @@ class BasePhaseConfig(AdaptiveScalePhaseMixin, BaseConfig):
             "sessions": self.sessions,
             "agentic_cache_warmup_duration": self.agentic_cache_warmup_duration,
             "agentic_warmup_grace_period": self.agentic_warmup_grace_period,
+            "agentic_warmup_prefill_concurrency": self.agentic_warmup_prefill_concurrency,
             "system_idle_gap_cap_seconds": self.system_idle_gap_cap_seconds,
             "concurrency_ramp": self.concurrency_ramp,
             "prefill_ramp": self.prefill_ramp,

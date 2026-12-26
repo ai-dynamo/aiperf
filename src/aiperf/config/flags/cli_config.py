@@ -2859,7 +2859,9 @@ class CLIConfig(BaseConfig):
         Field(
             ge=1,
             description="The prefill concurrency value to use for the warmup phase. "
-            "If not set, it will use the `--prefill-concurrency` value.",
+            "If not set, it will use the `--prefill-concurrency` value. "
+            "With `agentic_replay` timing, it caps the auto-synthesized agentic "
+            "warmup independently of profiling `prefill_concurrency`.",
         ),
         CLIParameter(
             name=("--warmup-prefill-concurrency",),

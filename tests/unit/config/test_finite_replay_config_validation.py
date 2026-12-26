@@ -139,6 +139,11 @@ def test_finite_lifecycle_rejects_rate_phase() -> None:
         param("sessions", 5, id="sessions"),
         param("agentic_cache_warmup_duration", 10.0, id="agentic_cache_warmup_duration"),
         param("agentic_warmup_grace_period", 5.0, id="agentic_warmup_grace_period"),
+        param(
+            "agentic_warmup_prefill_concurrency",
+            2,
+            id="agentic_warmup_prefill_concurrency",
+        ),
         param("system_idle_gap_cap_seconds", 1.0, id="system_idle_gap_cap_seconds"),
         param("concurrency_ramp", 1.0, id="concurrency_ramp"),
         param("prefill_ramp", 1.0, id="prefill_ramp"),

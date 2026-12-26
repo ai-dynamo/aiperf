@@ -31,6 +31,7 @@ from pydantic.alias_generators import to_camel
 
 from aiperf.common.enums import DatasetType
 from aiperf.common.phase import infer_legacy_phase_kind
+from aiperf.config.adaptive_scale_phase import _parse_enabled
 from aiperf.config.flags._resolver_gpu_telemetry import (
     build_gpu_telemetry_override,
     normalize_gpu_telemetry_base_for_override,
@@ -171,6 +172,21 @@ def _cli_without(cli: CLIConfig, fields: frozenset[str]) -> CLIConfig:
     return _cli_with_fields_set(cli, cli.model_fields_set - fields)
 
 
+def cli_for_ignored_agentic_warmup(cli: CLIConfig) -> CLIConfig:
+    """Hide the caps already routed to the synthesized agentic warmup.
+
+    Agentic replay never runs a user-declared warmup phase, so a cap left on it
+    (or mirrored from its profiling fallback) could only fail validation for a
+    phase that does not run.
+    """
+    excluded = set(_AGENTIC_WARMUP_CAP_FIELDS)
+    if cli.model_fields_set & _AGENTIC_WARMUP_CAP_FIELDS:
+        excluded.add("prefill_concurrency")
+    if "warmup_request_concurrency" in cli.model_fields_set:
+        excluded.add("request_concurrency")
+    return _cli_without(cli, frozenset(excluded))
+
+
 def _resolve_config_envelopes(
     cli_config: CLIConfig,
     yaml_dict: dict[str, Any],
@@ -200,17 +216,19 @@ def _resolve_config_envelopes(
     _normalize_loaded_benchmark_shorthands(raw_yaml_dict)
     reject_missing_sweep_companions(cli_config, yaml_dict)
     # Build the recipe's view of BenchmarkConfig from YAML + the
-    # endpoint/input CLI overrides ONLY: the recipe inspects fields like
+    # endpoint/input/scenario CLI overrides ONLY: the recipe inspects fields like
     # ``endpoint.streaming`` (via ``require_streaming``) before emitting
     # streaming-only metric recipes, so feeding it an unmerged YAML config
     # rejects ``-f base.yaml --search-recipe prefill-ttft-curve --streaming``
     # whenever ``base.yaml`` has ``streaming: false``. Building only the
     # endpoint/input overlay (no recipe / no sweep) keeps this preliminary
     # validation cheap and avoids a chicken-and-egg dependency on the
-    # recipe's own outputs.
+    # recipe's own outputs. ``--scenario`` is included because it can turn
+    # streaming on or replace a scenario name the YAML got wrong.
     pre_overrides: dict[str, Any] = {}
     _apply_endpoint_overrides(pre_overrides, cli_config)
     _apply_input_overrides(pre_overrides, cli_config)
+    _apply_scenario_overrides(pre_overrides, cli_config)
     pre_merged = (
         deep_merge(yaml_dict, _wrap_under_envelope(copy.deepcopy(pre_overrides)))
         if pre_overrides
@@ -686,10 +704,13 @@ class _ScenarioDecision:
     Attributes:
         decided: Whether ``scenario`` has been resolved.
         scenario: Scenario name in force, or ``None`` when there is none.
+        agentic_replay: Whether the run resolves to AGENTIC_REPLAY via either
+            ``scenario`` or the profiling phase's explicit ``timing_mode``.
     """
 
     decided: bool = False
     scenario: str | None = None
+    agentic_replay: bool = False
 
 
 @dataclass(slots=True)
@@ -745,6 +766,9 @@ def _merge_overrides_into_envelope(
         scenario_decision = _ScenarioDecision()
     if not scenario_decision.decided:
         scenario_decision.scenario = _resolved_scenario(merged, cli_config)
+        scenario_decision.agentic_replay = _is_agentic_replay_for_warmup_caps(
+            merged, cli_config, identity, scenario_decision
+        )
         scenario_decision.decided = True
     _apply_control_hook_enable_overrides(merged, cli_config)
     _replace_profiler_start_body(merged, overrides)
@@ -1666,6 +1690,88 @@ _PROFILING_PHASE_OVERRIDE_FIELDS: frozenset[str] = frozenset(
 )
 
 
+_AGENTIC_WARMUP_CAP_FIELDS: frozenset[str] = frozenset(
+    {"warmup_request_concurrency", "warmup_prefill_concurrency"}
+)
+
+_RATE_SHAPE_FIELDS: frozenset[str] = frozenset(
+    {"request_rate", "request_rate_series", "user_centric_rate", "arrival_pattern"}
+)
+
+
+def _first_profiling_phase(
+    merged: dict[str, Any], identity: _PhaseIdentityDecision
+) -> dict[str, Any]:
+    """The first profiling phase, or an empty mapping when there is none."""
+    benchmark = merged.get("benchmark")
+    if not isinstance(benchmark, dict):
+        return {}
+    phases = benchmark.get("phases")
+    if not isinstance(phases, list) or not phases:
+        return {}
+    _classify_phases(phases, identity)
+    for index, kind in identity.kinds.items():
+        if (
+            kind == "profiling"
+            and index < len(phases)
+            and isinstance(phases[index], dict)
+        ):
+            return phases[index]
+    return {}
+
+
+def _phase_opts_out_of_scenario_timing(phase: dict[str, Any], cli: CLIConfig) -> bool:
+    """Whether ``apply_scenario`` leaves ``phase`` on its own timing mode.
+
+    Under ``--unsafe-override`` a rate, schedule or adaptive-scale phase is not
+    stamped with the scenario's mode, so its declared warmup does run. CLI shape
+    flags are read directly because they are not merged into ``phase`` yet.
+    """
+    if cli.fixed_schedule or cli.model_fields_set & _RATE_SHAPE_FIELDS:
+        return True
+    if phase.get("type", PhaseType.CONCURRENCY) != PhaseType.CONCURRENCY:
+        return True
+    adaptive = _get_config_value(phase, "adaptive_scale")
+    if adaptive is None:
+        return False
+    try:
+        return _parse_enabled(
+            adaptive.get("enabled") if isinstance(adaptive, dict) else adaptive
+        )
+    except ValueError:
+        return False  # Pydantic reports the malformed value with its location.
+
+
+def _is_agentic_replay_for_warmup_caps(
+    merged: dict[str, Any],
+    cli: CLIConfig,
+    phase_identity: _PhaseIdentityDecision | None,
+    scenario_decision: _ScenarioDecision | None,
+) -> bool:
+    """Whether the run resolves to AGENTIC_REPLAY for routing warmup cap flags.
+
+    Only inspects ``benchmark.scenario`` when a warmup cap flag is set and the
+    value is a string, so an invalid or non-string scenario still reaches
+    Pydantic validation instead of raising eagerly.
+    """
+    if scenario_decision is not None and scenario_decision.decided:
+        return scenario_decision.agentic_replay
+    if not (cli.model_fields_set & _AGENTIC_WARMUP_CAP_FIELDS):
+        return False
+    from aiperf.config.flags._converter_profiling import scenario_is_agentic
+    from aiperf.plugin.enums import TimingMode
+
+    phase = _first_profiling_phase(merged, phase_identity or _PhaseIdentityDecision())
+    if _get_config_value(phase, "timing_mode") == TimingMode.AGENTIC_REPLAY:
+        return True
+    scenario = _resolved_scenario(merged, cli, scenario_decision)
+    return (
+        isinstance(scenario, str)
+        and scenario_is_agentic(scenario)
+        and not _phase_opts_out_of_scenario_timing(phase, cli)
+    )
+
+
 def _resolved_scenario(
     merged: dict[str, Any],
     cli: CLIConfig,
@@ -1730,18 +1836,20 @@ def _apply_phase_loadgen_overrides(
     from aiperf.config.flags._converter_profiling import (
         _AGENTIC_REPLAY_ROUTES,
         _apply_agentic_replay_fields,
-        _apply_agentic_warmup_request_concurrency,
+        _apply_agentic_warmup_concurrency_caps,
         _apply_continuation_dispatch,
-        scenario_is_agentic,
     )
 
     decision = phase_shape_decision or _PhaseShapeDecision()
     loadgen_set = cli.model_fields_set & _PROFILING_PHASE_OVERRIDE_FIELDS
     agentic_set = cli.model_fields_set.intersection(_AGENTIC_REPLAY_ROUTES)
-    # Outside agentic replay, --warmup-request-concurrency targets the warmup
-    # phase only, so it must not force a unique-profiling-phase lookup.
-    warmup_cap_set = "warmup_request_concurrency" in cli.model_fields_set and (
-        scenario_is_agentic(_resolved_scenario(merged, cli, scenario_decision))
+    is_agentic_replay = _is_agentic_replay_for_warmup_caps(
+        merged, cli, phase_identity, scenario_decision
+    )
+    # Outside agentic replay, warmup cap flags target the warmup phase only,
+    # so they must not force a unique-profiling-phase lookup.
+    warmup_cap_set = (
+        bool(cli.model_fields_set & _AGENTIC_WARMUP_CAP_FIELDS) and is_agentic_replay
     )
     if not loadgen_set and not agentic_set and not warmup_cap_set:
         return decision
@@ -1761,8 +1869,11 @@ def _apply_phase_loadgen_overrides(
     _apply_loadgen_value_overrides(target, cli, loadgen_set)
     _apply_default_grace_period_override(target, cli, loadgen_set)
     _apply_agentic_replay_fields(target, cli)
-    _apply_agentic_warmup_request_concurrency(
-        target, cli, _resolved_scenario(merged, cli, scenario_decision)
+    _apply_agentic_warmup_concurrency_caps(
+        target,
+        cli,
+        _resolved_scenario(merged, cli, scenario_decision),
+        is_agentic_replay=is_agentic_replay,
     )
     decision = _apply_phase_shape_overrides(
         target, cli, loadgen_set, decision=phase_shape_decision
@@ -2235,19 +2346,24 @@ def _apply_warmup_overrides(
         return
 
     existing = _find_warmup_phase(phases, phase_identity or _PhaseIdentityDecision())
+    is_agentic_replay = _is_agentic_replay_for_warmup_caps(
+        merged, cli, phase_identity, scenario_decision
+    )
+    warmup_cli = cli
+    if is_agentic_replay:
+        # The caps are already on the profiling phase for the synthesized
+        # warmup, so keep them out of missing-warmup errors too.
+        warmup_set = warmup_set - _AGENTIC_WARMUP_CAP_FIELDS
+        if not warmup_set:
+            return
+        warmup_cli = cli_for_ignored_agentic_warmup(cli)
     yaml_sweep = merged.get("sweep")
     built = build_warmup(
-        cli,
+        warmup_cli,
         base_warmup=existing is not None,
         sweep_type=yaml_sweep.get("type") if isinstance(yaml_sweep, dict) else None,
     )
     if built is None:
-        from aiperf.config.flags._converter_profiling import scenario_is_agentic
-
-        if warmup_set <= {"warmup_request_concurrency"} and scenario_is_agentic(
-            _resolved_scenario(merged, cli, scenario_decision)
-        ):
-            return
         from aiperf.config.flags._config_flag_routing import flag_names_for
 
         names = sorted("/".join(flag_names_for(f) or (f,)) for f in warmup_set)
@@ -2262,12 +2378,26 @@ def _apply_warmup_overrides(
         phases.insert(0, {"name": "warmup", "kind": "warmup", **built})
         return
 
-    _drop_mirrored_prefill_for_yaml_warmup_cap(built, existing, cli, warmup_set)
+    _drop_mirrored_prefill_for_yaml_warmup_cap(built, existing, warmup_cli, warmup_set)
+    _drop_replaced_prefill_for_ignored_warmup(existing, cli, is_agentic_replay)
     _drop_alias_spellings(existing, built)
     merged_warmup = deep_merge(existing, built)
     _reject_incompatible_warmup_transition(merged_warmup, warmup_set)
     existing.clear()
     existing.update(merged_warmup)
+
+
+def _drop_replaced_prefill_for_ignored_warmup(
+    existing: dict[str, Any], cli: CLIConfig, is_agentic_replay: bool
+) -> None:
+    """Drop the ignored YAML warmup's prefill cap when the CLI flag replaces it.
+
+    Under agentic replay ``--warmup-prefill-concurrency`` is routed to the
+    synthesized warmup. Left behind, the YAML cap could exceed an overridden
+    ``--warmup-concurrency`` and fail validation for a phase that never runs.
+    """
+    if is_agentic_replay and "warmup_prefill_concurrency" in cli.model_fields_set:
+        _pop_config_value(existing, "prefill_concurrency")
 
 
 def _drop_mirrored_prefill_for_yaml_warmup_cap(
