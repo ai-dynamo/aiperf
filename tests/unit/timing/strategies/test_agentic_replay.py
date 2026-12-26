@@ -4663,6 +4663,52 @@ def _two_gate_dataset() -> DatasetMetadata:
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "first_join_ms",
+    [
+        param(1500, id="first-join-before-snapshot"),
+        param(None, id="untimed-first-join"),
+    ],
+)  # fmt: skip
+async def test_snapshot_skipping_first_join_keeps_live_child_on_second_join(
+    first_join_ms: int | None,
+) -> None:
+    """B finishing first must not release the second join while A is live."""
+    dataset = _two_gate_dataset()
+    turns = dataset.conversations[0].turns
+    # Split the first join from B's spawn so the snapshot skips only the join.
+    # The last turn now waits for both A and B.
+    join_a = turns[2].prerequisites
+    turns[2].prerequisites = []
+    turns[3].prerequisites.extend(join_a)
+    turns.insert(2, TurnMetadata(timestamp_ms=first_join_ms, prerequisites=join_a))
+
+    # At 1800 ms A has been spawned, but its first request is due at 2000 ms.
+    src = TrajectorySource(
+        dataset_metadata=dataset,
+        dataset_sampler=SequentialSampler(["trace_0"]),
+        concurrency=1,
+        random_seed=0,
+        start_min_ratio=0.2,
+        start_max_ratio=0.2,
+    )
+    warmup = _WiredPhase(CreditPhase.WARMUP, src)
+    await warmup.start()
+    await warmup.complete("trace_0", 2)
+    await warmup.strategy.finalize_phase()
+    root = warmup.sent[0].x_correlation_id
+
+    profiling = _WiredPhase(CreditPhase.PROFILING, src)
+    await profiling.start()
+    await profiling.complete("trace_0", 3)
+    await profiling.complete("trace_0::sa:1", 0)
+    assert profiling.sent_turns(root) == [3]
+    await profiling.complete("trace_0::sa:0", 0)
+    assert profiling.sent_turns(root) == [3, 4]
+    assert not profiling.orchestrator.has_pending_branch_work()
+
+
+@pytest.mark.asyncio
 async def test_quota_deferred_join_resumes_in_profiling():
     """A join released after its lane spent the warmup quota is handed to
     profiling as a dispatchable parent, so the lane keeps sending."""

@@ -926,7 +926,7 @@ class TrajectorySource(ConversationSource):
         states: list[ConversationState] = []
         child_states: list[ConversationState] = []
         pending_join_targets: set[int] = set()
-        branch_runtimes = self._branch_runtimes(root_meta)
+        branch_runtimes = self._branch_runtimes(root_meta, root_next_idx)
 
         for runtime in branch_runtimes:
             start_ts = runtime.start_timestamp_ms
@@ -1034,12 +1034,18 @@ class TrajectorySource(ConversationSource):
             replay_resume_boundaries=self._replay_resume_boundaries(root_id, t_star_ms),
         )
 
-    def _branch_runtimes(self, parent_meta) -> list[_BranchRuntime]:
+    def _branch_runtimes(
+        self, parent_meta: ConversationMetadata, next_turn_index: int | None
+    ) -> list[_BranchRuntime]:
         join_by_branch: dict[str, int] = {}
         spawn_by_branch: dict[str, int] = {}
         for turn_idx, turn in enumerate(parent_meta.turns):
             for branch_id in getattr(turn, "branch_ids", []) or []:
                 spawn_by_branch.setdefault(branch_id, turn_idx)
+            # A live child must gate the first join its parent can still reach.
+            # A join in the skipped prefix cannot consume its completion.
+            if next_turn_index is None or turn_idx < next_turn_index:
+                continue
             for prereq in getattr(turn, "prerequisites", []) or []:
                 if (
                     prereq.kind == PrerequisiteKind.SPAWN_JOIN
