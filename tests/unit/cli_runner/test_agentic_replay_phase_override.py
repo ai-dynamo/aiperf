@@ -361,6 +361,28 @@ def test_warmup_prefill_paired_with_warmup_concurrency_on_agentic_yaml_with_warm
     assert warmup.prefill_concurrency is None
 
 
+@pytest.mark.parametrize("prefill_key", ["prefillConcurrency", "prefill_concurrency"])
+def test_warmup_prefill_paired_with_lower_warmup_concurrency_drops_ignored_yaml_prefill(
+    tmp_path: pathlib.Path, prefill_key: str
+) -> None:
+    """Lowering the ignored warmup's concurrency below its own YAML prefill cap must not fail validation when --warmup-prefill-concurrency replaces that cap."""
+    path = tmp_path / "agentic_warmup_yaml_prefill.yaml"
+    path.write_text(
+        _AGENTIC_WARMUP_PROFILING_YAML.replace(
+            "    type: chat\n", "    type: chat\n    streaming: true\n"
+        ).replace(
+            "    concurrency: 8\n",
+            f"    concurrency: 8\n    {prefill_key}: 8\n",
+            1,
+        )
+    )
+    cfg = resolve_config(_cli(warmup_concurrency=4, warmup_prefill_concurrency=4), path)
+    assert _profiling_phase(cfg).agentic_warmup_prefill_concurrency == 4
+    warmup = next(p for p in cfg.benchmark.phases if p.name == "warmup")
+    assert warmup.concurrency == 4
+    assert warmup.prefill_concurrency is None
+
+
 def test_warmup_prefill_paired_with_warmup_trigger_on_agentic_yaml_without_warmup(
     tmp_path: pathlib.Path,
 ) -> None:
@@ -499,3 +521,31 @@ def test_invalid_yaml_scenario_without_warmup_cap_skips_scenario_is_agentic(
     )
     assert not called
     assert merged.scenario_decision.agentic_replay is False
+
+
+def test_cli_scenario_override_applies_before_preliminary_yaml_validation(
+    tmp_path: pathlib.Path,
+) -> None:
+    path = tmp_path / "yaml_warmup_prefill_no_streaming.yaml"
+    path.write_text(
+        _AGENTIC_PROFILING_YAML.replace(
+            "    timingMode: agentic_replay\n",
+            "    timingMode: agentic_replay\n    agenticWarmupPrefillConcurrency: 2\n",
+        )
+    )
+    cfg = resolve_config(_cli(scenario="inferencex-agentx-mvp"), path)
+    assert cfg.benchmark.scenario == "inferencex-agentx-mvp"
+    assert _profiling_phase(cfg).agentic_warmup_prefill_concurrency == 2
+
+
+def test_cli_scenario_override_replaces_unknown_yaml_scenario(
+    tmp_path: pathlib.Path,
+) -> None:
+    path = tmp_path / "unknown_yaml_scenario.yaml"
+    path.write_text(
+        _AGENTIC_PROFILING_YAML.replace(
+            "benchmark:\n", "benchmark:\n  scenario: nonexistent-scenario\n", 1
+        )
+    )
+    cfg = resolve_config(_cli(scenario="inferencex-agentx-mvp"), path)
+    assert cfg.benchmark.scenario == "inferencex-agentx-mvp"

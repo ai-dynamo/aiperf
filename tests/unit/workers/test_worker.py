@@ -63,6 +63,17 @@ from tests.unit.endpoints.conftest import create_model_endpoint
             {
                 "name": "profiling",
                 "type": "concurrency",
+                "requests": 1,
+                "concurrency": 4,
+                "timing_mode": "agentic_replay",
+                "agentic_warmup_prefill_concurrency": 2,
+            },
+            True,
+        ),
+        (
+            {
+                "name": "profiling",
+                "type": "concurrency",
                 "duration": 600,
                 "concurrency": 200,
                 "adaptive_scale": True,

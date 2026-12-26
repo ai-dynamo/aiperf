@@ -132,7 +132,10 @@ if TYPE_CHECKING:
 
 
 def _phase_needs_first_token_callback(phase) -> bool:
-    if phase.prefill_concurrency is not None:
+    if (
+        phase.prefill_concurrency is not None
+        or phase.agentic_warmup_prefill_concurrency is not None
+    ):
         return True
     return bool(
         getattr(phase, "adaptive_scale", False)

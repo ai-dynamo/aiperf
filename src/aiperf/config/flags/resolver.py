@@ -200,17 +200,19 @@ def _resolve_config_envelopes(
     _normalize_loaded_benchmark_shorthands(raw_yaml_dict)
     reject_missing_sweep_companions(cli_config, yaml_dict)
     # Build the recipe's view of BenchmarkConfig from YAML + the
-    # endpoint/input CLI overrides ONLY: the recipe inspects fields like
+    # endpoint/input/scenario CLI overrides ONLY: the recipe inspects fields like
     # ``endpoint.streaming`` (via ``require_streaming``) before emitting
     # streaming-only metric recipes, so feeding it an unmerged YAML config
     # rejects ``-f base.yaml --search-recipe prefill-ttft-curve --streaming``
     # whenever ``base.yaml`` has ``streaming: false``. Building only the
     # endpoint/input overlay (no recipe / no sweep) keeps this preliminary
     # validation cheap and avoids a chicken-and-egg dependency on the
-    # recipe's own outputs.
+    # recipe's own outputs. ``--scenario`` is included because it can turn
+    # streaming on or replace a scenario name the YAML got wrong.
     pre_overrides: dict[str, Any] = {}
     _apply_endpoint_overrides(pre_overrides, cli_config)
     _apply_input_overrides(pre_overrides, cli_config)
+    _apply_scenario_overrides(pre_overrides, cli_config)
     pre_merged = (
         deep_merge(yaml_dict, _wrap_under_envelope(copy.deepcopy(pre_overrides)))
         if pre_overrides
@@ -2347,11 +2349,25 @@ def _apply_warmup_overrides(
         return
 
     _drop_mirrored_prefill_for_yaml_warmup_cap(built, existing, warmup_cli, warmup_set)
+    _drop_replaced_prefill_for_ignored_warmup(existing, cli, is_agentic_replay)
     _drop_alias_spellings(existing, built)
     merged_warmup = deep_merge(existing, built)
     _reject_incompatible_warmup_transition(merged_warmup, warmup_set)
     existing.clear()
     existing.update(merged_warmup)
+
+
+def _drop_replaced_prefill_for_ignored_warmup(
+    existing: dict[str, Any], cli: CLIConfig, is_agentic_replay: bool
+) -> None:
+    """Drop the ignored YAML warmup's prefill cap when the CLI flag replaces it.
+
+    Under agentic replay ``--warmup-prefill-concurrency`` is routed to the
+    synthesized warmup. Left behind, the YAML cap could exceed an overridden
+    ``--warmup-concurrency`` and fail validation for a phase that never runs.
+    """
+    if is_agentic_replay and "warmup_prefill_concurrency" in cli.model_fields_set:
+        _pop_config_value(existing, "prefill_concurrency")
 
 
 def _drop_mirrored_prefill_for_yaml_warmup_cap(
