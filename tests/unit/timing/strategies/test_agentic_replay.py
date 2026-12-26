@@ -4752,13 +4752,14 @@ async def test_quota_deferred_join_resumes_in_profiling():
     # The parent's gated turn fires once, at its recorded offset after lane 1.
     assert profiling.sent_turns("root-0") == [2]
     assert profiling.delays == [pytest.approx(2.0)]
+    assert profiling.orchestrator.stats.parents_resumed == 1
 
     # The next gate of the same parent still suspends and resumes it.
     await profiling.complete("trace_0", 2)
     await profiling.complete("trace_0::sa:1", 0)
     assert profiling.sent_turns("root-0") == [2, 3]
     assert profiling.orchestrator.stats.parents_suspended == 1
-    assert profiling.orchestrator.stats.parents_resumed == 1
+    assert profiling.orchestrator.stats.parents_resumed == 2
 
 
 def _nested_subagent_dataset() -> DatasetMetadata:
@@ -4948,7 +4949,6 @@ async def test_request_count_warmup_cap_defers_subagent_child_into_profiling() -
     await warmup.start()
     await warmup.complete("trace_0", 0)
     await warmup.complete("trace_0::sa:0", 0)
-    # Pressure sends hit total_expected_requests == 4.
     assert warmup.progress._counter.requests_sent == 4
     assert warmup.stop_checker.can_send_child_turn() is False
     assert warmup.strategy.credit_issuer._issuing_stopped is False
@@ -5109,6 +5109,7 @@ async def test_request_count_warmup_cap_defers_join_turn_exactly_once_in_profili
     await profiling.start()
 
     assert profiling.sent_turns("root-0") == [2]
+    assert profiling.orchestrator.stats.parents_resumed == 1
 
 
 @pytest.mark.asyncio
@@ -5165,5 +5166,5 @@ async def test_duration_warmup_cutoff_defers_join_turn_exactly_once_in_profiling
     profiling.stop_checker.can_send_child_turn.return_value = True
     await profiling.start()
 
-    # The deferred join turn dispatches EXACTLY once in profiling.
     assert profiling.sent_turns("root-0") == [2]
+    assert profiling.orchestrator.stats.parents_resumed == 1

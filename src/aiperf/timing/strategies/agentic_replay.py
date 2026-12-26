@@ -65,6 +65,7 @@ import time
 import uuid
 from collections import Counter, deque
 from collections.abc import Awaitable, Callable
+from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from msgspec.structs import replace as _struct_replace
@@ -205,6 +206,7 @@ class AgenticReplayStrategy(AIPerfLoggerMixin):
         self._cache_warmup_request_budget_reached = False
         self._baseline_warmup_admitted = 0
         self._quota_handoff_turns: dict[tuple[str, str, int], TurnToSend] = {}
+        self._deferred_join_turns: set[tuple[str, int]] = set()
         self._baseline_warmup_returns: dict[str, Credit] = {}
         self._baseline_correlations: set[str] = set()
         self._baseline_warmup_turns: set[tuple[str, int]] = set()
@@ -499,6 +501,14 @@ class AgenticReplayStrategy(AIPerfLoggerMixin):
 
         for trajectory in self.conversation_source.trajectories:
             self._seed_trajectory_replay_prefix(trajectory)
+            if trajectory.snapshot is not None:
+                self._deferred_join_turns.update(
+                    (state.x_correlation_id, state.next_turn_index)
+                    for state in trajectory.snapshot.states
+                    if state.resumes_join
+                )
+        if self._deferred_join_turns:
+            self.credit_issuer.set_turn_admission(self._admit_profiling_turn)
         if not self.conversation_source.trajectories:
             raise RuntimeError(
                 "AgenticReplayStrategy PROFILING setup: trajectories empty. "
@@ -537,6 +547,15 @@ class AgenticReplayStrategy(AIPerfLoggerMixin):
         """Retain a warmup turn deferred across the profiling handoff."""
         state_key = (turn.conversation_id, turn.x_correlation_id, turn.turn_index)
         self._quota_handoff_turns[state_key] = turn
+
+    def _admit_profiling_turn(self, turn: TurnToSend) -> TurnAdmission:
+        """Admit every turn, counting a deferred warmup join as it is issued."""
+        key = (turn.x_correlation_id, turn.turn_index)
+        if key in self._deferred_join_turns:
+            self._deferred_join_turns.remove(key)
+            if self.branch_orchestrator is not None:
+                self.branch_orchestrator.record_deferred_join_resumed()
+        return TurnAdmission.ADMIT
 
     def _admit_cache_warmup_turn(self, turn: TurnToSend) -> TurnAdmission:
         """Admit mandatory primers, then enforce the additional per-lane quota.
@@ -1193,7 +1212,23 @@ class AgenticReplayStrategy(AIPerfLoggerMixin):
         self._add_pending_handoff_states(
             states_by_lane, seen_states, child_annotations=child_annotations
         )
+        self._mark_deferred_joins(states_by_lane)
         return states_by_lane
+
+    def _mark_deferred_joins(
+        self, states_by_lane: dict[int, list[ConversationState]]
+    ) -> None:
+        """Flag states whose next turn is a join that warmup released but never sent."""
+        if self.branch_orchestrator is None:
+            return
+        deferred = self.branch_orchestrator.deferred_join_turns()
+        for states in states_by_lane.values():
+            states[:] = [
+                replace(state, resumes_join=True)
+                if deferred.get(state.x_correlation_id) == state.next_turn_index
+                else state
+                for state in states
+            ]
 
     def _handoff_annotations(
         self,

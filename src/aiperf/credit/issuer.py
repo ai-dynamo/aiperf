@@ -494,7 +494,7 @@ class CreditIssuer:
 
         # DEFER and REJECT both release slots and return False here - this path
         # gives the caller no way to distinguish "retry me later" from
-        # "terminal refusal". That's safe only because the sole admission
+        # "terminal refusal". That's safe only because the sole deferring
         # callback wired today (AgenticReplayStrategy._admit_cache_warmup_turn)
         # records its own retry state (_quota_handoff_turns) before returning
         # DEFER, and replays it later via _pending_handoff_turns_by_root. A
