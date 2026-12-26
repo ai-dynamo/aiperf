@@ -97,6 +97,9 @@ class Synthesizer(AIPerfLoggerMixin):
             # Apply max_isl filter
             if self.params.max_isl and isl > self.params.max_isl:
                 isl = self.params.max_isl
+                # Drop the blocks past the cap; prompt generation rejects a trace
+                # whose hash_ids cover more blocks than input_length needs.
+                del new_hash_ids[math.ceil(isl / self.params.block_size) :]
 
             # Only set input_length if the original trace used input_length
             # (not text_input, messages, or payload) to avoid validation errors

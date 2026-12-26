@@ -282,8 +282,16 @@ impl TraceSynthesizer for PrefixTraceSynthesizer {
         }
         self.structural_transform(records)?;
         for record in records {
-            if let Some(cap) = self.config.max_isl {
-                record.input_length = record.input_length.min(cap);
+            if let Some(cap) = self.config.max_isl
+                && record.input_length > cap
+            {
+                record.input_length = cap;
+                // Drop the blocks past the cap so that the hashes still
+                // describe `input_length` tokens.
+                let blocks = cap.div_ceil(self.config.block_size as u64);
+                record
+                    .hash_ids
+                    .truncate(usize::try_from(blocks).unwrap_or(usize::MAX));
             }
             if let Some(timestamp) = record.timestamp_ms {
                 let scaled = timestamp / self.config.speedup_ratio;
@@ -694,6 +702,37 @@ mod tests {
         for record in &records {
             assert_eq!(record.input_length, 8);
             assert_eq!(record.hash_ids.len(), 2);
+        }
+    }
+
+    /// A prompt scaled past `max_isl` keeps only the hash blocks the capped
+    /// length covers.
+    #[test]
+    fn max_isl_drops_hash_blocks_past_the_cap() {
+        let config = TraceSynthesisConfig {
+            prompt_len_multiplier: 2.0,
+            max_isl: Some(4000),
+            block_size: 512,
+            ..TraceSynthesisConfig::default()
+        };
+        let mut records = [vec![1, 2, 3, 4, 5, 6], vec![1, 2, 7, 8, 9, 10]].map(|hash_ids| {
+            TraceSynthesisRecord {
+                hash_ids,
+                input_length: 3000,
+                timestamp_ms: None,
+                output_length: None,
+            }
+        });
+
+        PrefixTraceSynthesizer::new(config, RngRoot::new(Some(7)))
+            .unwrap()
+            .synthesize(&mut records)
+            .unwrap();
+
+        for record in &records {
+            assert_eq!(record.input_length, 4000);
+            assert_eq!(record.hash_ids[..2], [1, 2]);
+            assert_eq!(record.hash_ids.len(), 8);
         }
     }
 
