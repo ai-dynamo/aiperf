@@ -30,17 +30,16 @@ def _extract_points(
     - Multi-trial path: keys are flattened ``<metric_tag>_<stat>`` and the
       block carries ``{mean, std, min, max, cv, ci_low, ci_high, unit}`` --
       we read ``mean`` (the multi-trial average of the stat).
-    - Single-trial path: keys are the metric tag alone and the block carries
-      a collapsed ``{mean, std=0, min, max, ...}``; here we use ``mean``
-      (which equals the JsonMetricResult.avg) regardless of the requested
-      ``stat``. Single-trial sweeps don't carry per-stat percentiles.
+    - Single-trial path: read the requested statistic from the metric's
+      block, falling back to its mean for older summaries.
 
     Skips rows missing the swept-parameter key or the requested metric;
     raises ``ValueError`` when nothing is left after filtering so handlers
     fail loudly rather than emit an empty artifact silently.
     """
+    from aiperf.orchestrator.aggregation import sweep_sla_filter
+
     rows = sweep_aggregate.get("per_combination_metrics") or []
-    flat_key = f"{metric_tag}_{stat}"
     # Recipes pass ``swept_param`` as a full dotted path
     # (``phases.profiling.concurrency``); the user-facing per-combination
     # ``parameters`` dict uses just the leaf name (``concurrency``).
@@ -57,13 +56,11 @@ def _extract_points(
             param_value = params[short_key]
         else:
             continue
-        block = metrics.get(flat_key)
-        if block is None or "mean" not in block:
-            block = metrics.get(metric_tag)
-        if block is None or "mean" not in block:
-            continue
-        points.append((float(param_value), float(block["mean"])))
+        value = sweep_sla_filter.read_metric_value(metrics, metric_tag, stat)
+        if value is not None:
+            points.append((float(param_value), value))
     if not points:
+        flat_key = f"{metric_tag}_{stat}"
         raise ValueError(
             f"post-process: sweep aggregate has no rows with parameter "
             f"{swept_param!r} and metric {metric_tag!r} (flat key {flat_key!r}); "

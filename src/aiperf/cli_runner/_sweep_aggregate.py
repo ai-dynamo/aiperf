@@ -20,6 +20,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from aiperf.cli_runner._pareto import _resolve_pareto_axes
+from aiperf.common.finite import is_finite_value
 from aiperf.orchestrator.models import VariationKey, _variation_key
 
 if TYPE_CHECKING:
@@ -253,7 +254,7 @@ def _json_metric_to_stats(metric: Any) -> dict[str, Any]:
     asks for ``stat="p95"``; this projection makes that lookup work without
     flat-key gymnastics in the consumer.
     """
-    avg = metric.avg if metric.avg is not None else 0.0
+    avg = metric.avg
     out: dict[str, Any] = {
         "mean": avg,
         "avg": avg,
@@ -276,7 +277,11 @@ def _json_metric_to_stats(metric: Any) -> dict[str, Any]:
         v = getattr(metric, size_field, None)
         if v is not None:
             out[size_field] = v
-    return out
+    return {
+        key: value
+        for key, value in out.items()
+        if key == "unit" or is_finite_value(value)
+    }
 
 
 def _aggregate_group_to_stats(
