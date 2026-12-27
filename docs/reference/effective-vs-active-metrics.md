@@ -16,7 +16,7 @@ Rule of thumb: cite **Effective** when capacity-planning at the workload mix you
 
 LLM inference has three measurement traps that simple arithmetic means hide:
 
-1. **Equal-weight averaging over records is biased toward fast requests.** A run with one 10-second request and ninety-nine 1-second requests has the same record-arithmetic-mean as a run with one 100-second request and ninety-nine 1-second requests, even though the first run is far healthier. Time-weighted averages weight by *duration*, so the heavy request contributes proportionally to how long it actually occupied the system.
+1. **Mean request duration hides overlap.** Consider three requests that each take one second. If they start at 0, 1, and 2 seconds, concurrency stays at one. If two start together at 0 seconds and the third starts at 2 seconds, concurrency is two, zero, then one in successive seconds. Both runs last three seconds and have a time-weighted mean concurrency of one. The time-weighted p90 concurrency rises from one to two.
 
 2. **Whole-run averages dilute by idle gaps.** LLM inference has two distinct phases per request: prefill (compute-bound, brief, processes the input) and decode (memory-bound, long, generates one token at a time). At any instant most in-flight requests are in decode; prefill windows are brief and sparse. A whole-window average of "prefill throughput" reports a number diluted by all the decode-only time and is much smaller than the per-prefill-burst intensity the hardware actually delivers.
 
