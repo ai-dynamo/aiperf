@@ -169,7 +169,12 @@ async def on_connection_create_end(
     params: aiohttp.TraceConnectionCreateEndParams,
 ) -> None:
     """Called when TCP connection creation ends (includes TLS for HTTPS)."""
-    _state(trace_config_ctx).trace_data.tcp_connect_end_perf_ns = perf_counter_ns()
+    trace_data = _state(trace_config_ctx).trace_data
+    trace_data.tcp_connect_end_perf_ns = perf_counter_ns()
+    # on_request_start fires before the connection is acquired; sending starts
+    # here, except on a redirect, whose first request was already sent.
+    if trace_data.request_headers_sent_perf_ns is None:
+        trace_data.request_send_start_perf_ns = trace_data.tcp_connect_end_perf_ns
 
 
 async def on_connection_reuseconn(
@@ -178,7 +183,10 @@ async def on_connection_reuseconn(
     params: aiohttp.TraceConnectionReuseconnParams,
 ) -> None:
     """Called when an existing connection is reused from the pool."""
-    _state(trace_config_ctx).trace_data.connection_reused_perf_ns = perf_counter_ns()
+    trace_data = _state(trace_config_ctx).trace_data
+    trace_data.connection_reused_perf_ns = perf_counter_ns()
+    if trace_data.request_headers_sent_perf_ns is None:
+        trace_data.request_send_start_perf_ns = trace_data.connection_reused_perf_ns
 
 
 # ============================================================================
@@ -201,7 +209,10 @@ async def on_dns_resolvehost_end(
     params: aiohttp.TraceDnsResolveHostEndParams,
 ) -> None:
     """Called when DNS resolution ends."""
-    _state(trace_config_ctx).trace_data.dns_lookup_end_perf_ns = perf_counter_ns()
+    trace_data = _state(trace_config_ctx).trace_data
+    trace_data.dns_lookup_end_perf_ns = perf_counter_ns()
+    # on_connection_create_start fires before DNS; connecting starts here.
+    trace_data.tcp_connect_start_perf_ns = trace_data.dns_lookup_end_perf_ns
 
 
 async def on_dns_cache_hit(
@@ -232,7 +243,7 @@ async def on_request_start(
     trace_config_ctx: SimpleNamespace,
     params: aiohttp.TraceRequestStartParams,
 ) -> None:
-    """Called when HTTP request starts being sent."""
+    """Called when the request starts, before a connection is acquired."""
     _state(trace_config_ctx).trace_data.request_send_start_perf_ns = perf_counter_ns()
 
 
