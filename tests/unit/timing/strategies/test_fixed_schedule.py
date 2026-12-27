@@ -161,7 +161,6 @@ class TestFixedScheduleSetup:
 @pytest.mark.asyncio
 class TestFixedScheduleExecutePhase:
     async def test_schedules_all_first_turns(self) -> None:
-        """Verify execute_phase schedules one call per first turn and clears schedule."""
         strategy, scheduler, _ = make_strategy([(0, "c1"), (100, "c2"), (200, "c3")])
         await strategy.setup_phase()
         await strategy.execute_phase()
