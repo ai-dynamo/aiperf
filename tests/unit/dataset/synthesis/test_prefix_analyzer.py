@@ -168,6 +168,18 @@ class TestPrefixAnalyzer:
     # Unique Prefixes Tests
     # ============================================================================
 
+    def test_reuse_includes_first_visit_and_internal_endpoints(self) -> None:
+        paths = [[1], [1, 2], [1, 2, 3], [4, 2], []]
+        traces = [
+            {"input_length": len(path) * 512, "output_length": 1, "hash_ids": path}
+            for path in paths
+        ]
+        stats = PrefixAnalyzer().analyze_traces(traces)
+
+        # [1] has three visits and [1, 2] has two. [4, 2] is distinct.
+        assert stats.unique_prefixes == 5
+        assert stats.prefix_reuse_ratio == 5 / 8
+
     def test_unique_prefixes_count(self) -> None:
         """Test unique prefix counting.
 
