@@ -168,11 +168,16 @@ class FixedScheduleStrategy(AIPerfLoggerMixin):
         if self._lifecycle.started_at_perf_ns is None:
             raise RuntimeError("started_at_perf_ns is not set in the lifecycle")
 
-        for entry in self._absolute_schedule:
-            self._scheduler.schedule_at_perf_sec(
-                self.schedule_target_perf_sec(entry.timestamp_ms),
-                self._credit_issuer.issue_credit(entry.turn),
-            )
+        schedule = self._absolute_schedule
+        self._absolute_schedule = []
+        try:
+            for entry in schedule:
+                self._scheduler.schedule_at_perf_sec(
+                    self.schedule_target_perf_sec(entry.timestamp_ms),
+                    self._credit_issuer.issue_credit(entry.turn),
+                )
+        finally:
+            schedule.clear()
 
     async def handle_credit_return(
         self,

@@ -1,5 +1,9 @@
 # SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
+import asyncio
+import gc
+import time
+import weakref
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
@@ -8,12 +12,14 @@ from pytest import param
 
 from aiperf.common.constants import MILLIS_PER_SECOND
 from aiperf.common.enums import CreditPhase
+from aiperf.common.loop_scheduler import LoopScheduler
 from aiperf.common.models import ConversationMetadata, DatasetMetadata, TurnMetadata
+from aiperf.common.utils import yield_to_event_loop
 from aiperf.credit.dispatch import ChildDispatchResult
-from aiperf.credit.structs import Credit
+from aiperf.credit.structs import Credit, TurnToSend
 from aiperf.plugin.enums import DatasetSamplingStrategy, TimingMode
 from aiperf.timing.config import CreditPhaseConfig
-from aiperf.timing.conversation_source import ConversationSource
+from aiperf.timing.conversation_source import ConversationSource, SampledSession
 from aiperf.timing.strategies.fixed_schedule import FixedScheduleStrategy
 from tests.unit.timing.conftest import OrchestratorHarness, make_sampler
 
@@ -155,11 +161,123 @@ class TestFixedScheduleSetup:
 @pytest.mark.asyncio
 class TestFixedScheduleExecutePhase:
     async def test_schedules_all_first_turns(self) -> None:
-        """Verify execute_phase schedules one call per first turn."""
         strategy, scheduler, _ = make_strategy([(0, "c1"), (100, "c2"), (200, "c3")])
         await strategy.setup_phase()
         await strategy.execute_phase()
         assert scheduler.schedule_at_perf_sec.call_count == 3
+        assert strategy._absolute_schedule == []
+
+    async def test_releases_dispatched_turns_with_gc_disabled(
+        self, time_traveler_no_patch_sleep, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """Dispatched first turns must be reclaimed while the strategy stays alive."""
+
+        class CorrelationId(str):
+            pass
+
+        strategy, _, lifecycle = make_strategy([(20, "c1")])
+        source = strategy._conversation_source
+        orig_sample = source.session_for_conversation
+        corr_refs: list[weakref.ReferenceType[CorrelationId]] = []
+
+        def sample(
+            conversation_id: str, *, x_correlation_id: str | None = None
+        ) -> SampledSession:
+            session = orig_sample(conversation_id, x_correlation_id=x_correlation_id)
+            session.x_correlation_id = CorrelationId(session.x_correlation_id)
+            corr_refs.append(weakref.ref(session.x_correlation_id))
+            return session
+
+        monkeypatch.setattr(source, "session_for_conversation", sample)
+        scheduler = LoopScheduler()
+        strategy._scheduler = scheduler
+        completed = asyncio.Event()
+
+        class Issuer:
+            async def issue_credit(self, turn: TurnToSend) -> None:
+                completed.set()
+
+        strategy._credit_issuer = Issuer()
+
+        gc_was_enabled = gc.isenabled()
+        gc.collect()
+        gc.disable()
+        try:
+            await strategy.setup_phase()
+            # Keep the first turn in the future so it traverses LoopScheduler's timer path.
+            lifecycle.started_at_perf_sec = time.perf_counter() + 0.05
+            await strategy.execute_phase()
+            assert strategy._absolute_schedule == []
+            assert scheduler.pending_count == 1
+            await completed.wait()
+            await yield_to_event_loop()
+            await yield_to_event_loop()
+
+            assert scheduler.is_idle()
+            assert len(corr_refs) == 1
+            assert corr_refs[0]() is None
+        finally:
+            if gc_was_enabled:
+                gc.enable()
+            gc.collect()
+
+    async def test_clears_schedule_on_dispatch_error(self) -> None:
+        """Mid-dispatch errors must not leave unscheduled entries pinned."""
+        strategy, scheduler, _ = make_strategy([(0, "c1"), (100, "c2")])
+        calls = 0
+
+        def fail_second(*_args, **_kwargs) -> None:
+            nonlocal calls
+            calls += 1
+            if calls == 2:
+                raise RuntimeError("boom")
+
+        scheduler.schedule_at_perf_sec.side_effect = fail_second
+        await strategy.setup_phase()
+        original_schedule = strategy._absolute_schedule
+        with pytest.raises(RuntimeError, match="boom"):
+            await strategy.execute_phase()
+        assert strategy._absolute_schedule == []
+        assert original_schedule == []
+
+    async def test_preserves_pending_cancellation_after_release(self) -> None:
+        """Cancelling the scheduler still prevents dispatch and closes coroutines."""
+        strategy, _, lifecycle = make_strategy([(5000, "c1"), (6000, "c2")])
+        scheduler = LoopScheduler()
+        strategy._scheduler = scheduler
+        issued: list[str] = []
+
+        class Issuer:
+            async def issue_credit(self, turn: TurnToSend) -> None:
+                issued.append(turn.conversation_id)
+
+        strategy._credit_issuer = Issuer()
+
+        await strategy.setup_phase()
+        # Keep both turns far in the future so neither fires before cancel_all().
+        lifecycle.started_at_perf_sec = time.perf_counter() + 10.0
+        await strategy.execute_phase()
+        assert strategy._absolute_schedule == []
+        assert scheduler.pending_count == 2
+
+        scheduler.cancel_all()
+        await yield_to_event_loop()
+        assert scheduler.is_idle()
+        assert issued == []
+
+    async def test_phase_reuse_rebuilds_schedule_after_dispatch(self) -> None:
+        strategy, scheduler, _ = make_strategy([(0, "c1"), (100, "c2")])
+
+        await strategy.setup_phase()
+        await strategy.execute_phase()
+        assert scheduler.schedule_at_perf_sec.call_count == 2
+        assert strategy._absolute_schedule == []
+
+        await strategy.setup_phase()
+        assert len(strategy._absolute_schedule) == 2
+        await strategy.execute_phase()
+        assert scheduler.schedule_at_perf_sec.call_count == 4
+        assert strategy._absolute_schedule == []
 
     async def test_raises_without_started_at_perf_ns(self) -> None:
         """Verify execute_phase raises RuntimeError if lifecycle not started."""
@@ -189,8 +307,10 @@ class TestFixedScheduleExecutePhase:
             lifecycle=lifecycle,
         )
         await strategy.setup_phase()
+        assert len(strategy._absolute_schedule) == 1
         with pytest.raises(RuntimeError, match="started_at_perf_ns is not set"):
             await strategy.execute_phase()
+        assert len(strategy._absolute_schedule) == 1
 
 
 @pytest.mark.asyncio
