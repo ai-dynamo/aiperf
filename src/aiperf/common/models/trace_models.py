@@ -576,7 +576,8 @@ class AioHttpTraceData(BaseTraceData):
     tcp_connect_start_perf_ns: int | None = Field(
         default=None,
         description="When TCP connection establishment started (perf_counter_ns). "
-        "Maps to aiohttp's on_connection_create_start event.",
+        "Maps to aiohttp's on_connection_create_start event, or on_dns_resolvehost_end "
+        "if the hostname was looked up.",
     )
     tcp_connect_end_perf_ns: int | None = Field(
         default=None,

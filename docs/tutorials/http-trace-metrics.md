@@ -191,14 +191,14 @@ When exported to `profile_export.jsonl`, trace data uses **wall-clock timestamps
 {
   "metadata": { "x_request_id": "9568f1d7-10e9-4d42-bb69-b06c87caae9f", "..." : "..." },
   "metrics": {
-    "http_req_duration": {"value": 37421.26, "unit": "ms"},
+    "http_req_duration": {"value": 37420.66, "unit": "ms"},
     "http_req_waiting": {"value": 4473.26, "unit": "ms"},
     "http_req_blocked": {"value": 0.0, "unit": "ms"},
     "..." : "..."
   },
   "trace_data": {
     "trace_type": "aiohttp",
-    "request_send_start_ns": 1768309400341882300,
+    "request_send_start_ns": 1768309400342480993,
     "request_headers": {"Host": "localhost:8000", "Content-Type": "application/json", "...": "..."},
     "request_headers_sent_ns": 1768309400342515706,
     "request_chunks": [[1768309400342549481, 91586]],
@@ -214,10 +214,10 @@ When exported to `profile_export.jsonl`, trace data uses **wall-clock timestamps
     "response_chunks_count": 42,
     "response_bytes_total": 16384,
     "response_receive_end_ns": 1768309437763141384,
-    "sending_ns": 667181,
+    "sending_ns": 68488,
     "waiting_ns": 4473258408,
     "receiving_ns": 32947333495,
-    "duration_ns": 37421259084,
+    "duration_ns": 37420660391,
     "tcp_connect_start_ns": 1768309400341999707,
     "tcp_connect_end_ns": 1768309400342480993,
     "connecting_ns": 481286,

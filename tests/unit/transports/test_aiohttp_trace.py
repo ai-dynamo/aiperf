@@ -2,11 +2,14 @@
 # SPDX-License-Identifier: Apache-2.0
 """Comprehensive tests for aiohttp trace functionality."""
 
+import asyncio
 from types import SimpleNamespace
 from unittest.mock import Mock
 
 import aiohttp
 import pytest
+from aiohttp import web
+from aiohttp.test_utils import TestServer
 
 from aiperf.common.models import AioHttpTraceData
 from aiperf.transports.aiohttp_trace import (
@@ -554,6 +557,50 @@ class TestAioHttpTraceIntegration:
         # DNS and TCP should not be set for reused connection
         assert trace_data.dns_lookup_start_perf_ns is None
         assert trace_data.tcp_connect_start_perf_ns is None
+
+    @pytest.mark.asyncio
+    async def test_real_requests_phases_do_not_overlap(self) -> None:
+        """Sending starts only once a connection is ready, connecting only after DNS."""
+
+        async def answer(request: web.Request) -> web.Response:
+            return web.Response(text="ok")
+
+        async def redirect(request: web.Request) -> web.Response:
+            raise web.HTTPSeeOther("/")
+
+        async def post(path: str = "/") -> AioHttpTraceData:
+            trace = AioHttpTraceData()
+            async with session.post(
+                f"http://localhost:{server.port}{path}",
+                data=b"{}",
+                trace_request_ctx=start_request_trace(trace),
+            ) as response:
+                await response.read()
+            return trace
+
+        app = web.Application()
+        app.router.add_route("*", "/", answer)
+        app.router.add_post("/redirect", redirect)
+        async with (
+            TestServer(app) as server,
+            aiohttp.ClientSession(
+                connector=aiohttp.TCPConnector(limit=1),
+                trace_configs=[create_aiohttp_trace_config()],
+            ) as session,
+        ):
+            new = await post()
+            reused, queued = await asyncio.gather(post(), post())
+            redirected = await post("/redirect")
+
+        assert new.dns_lookup_end_perf_ns <= new.tcp_connect_start_perf_ns
+        assert new.tcp_connect_end_perf_ns <= new.request_send_start_perf_ns
+        assert reused.connection_reused_perf_ns <= reused.request_send_start_perf_ns
+        assert queued.connection_pool_wait_end_perf_ns <= (
+            queued.request_send_start_perf_ns
+        )
+        assert (
+            redirected.request_send_start_perf_ns <= redirected.request_send_end_perf_ns
+        )
 
     @pytest.mark.asyncio
     async def test_error_during_request(self):
