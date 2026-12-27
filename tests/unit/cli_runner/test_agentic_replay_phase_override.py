@@ -427,7 +427,6 @@ def test_warmup_prefill_paired_with_orphan_warmup_concurrency_names_only_orphan(
 def test_warmup_request_cap_excludes_mirrored_prefill_on_ignored_warmup(
     tmp_path: pathlib.Path,
 ) -> None:
-    """Excluding warmup_request_concurrency on an agentic YAML must also exclude the mirrored profiling prefill fallback from the ignored warmup phase."""
     path = tmp_path / "agentic_warmup_prefill_mirror.yaml"
     path.write_text(
         _AGENTIC_WARMUP_PROFILING_YAML.replace(
@@ -448,6 +447,72 @@ def test_warmup_request_cap_excludes_mirrored_prefill_on_ignored_warmup(
     warmup = next(p for p in cfg.benchmark.phases if p.name == "warmup")
     assert warmup.concurrency == 4
     assert warmup.prefill_concurrency is None
+
+
+@pytest.mark.parametrize(
+    ("profiling_shape", "cli_flags"),
+    [
+        ("type: poisson\n    rate: 5", {}),
+        ("type: concurrency", {"request_rate": 5.0}),
+        (
+            "type: concurrency\n    duration: 60\n    adaptiveScale: true\n"
+            "    adaptiveSustainDuration: 10\n    adaptiveControlMax: 64\n"
+            "    sla: {request_latency: {p95: {lt: 1000}}}",
+            {},
+        ),
+    ],
+    ids=["yaml-rate", "cli-rate", "adaptive-scale"],
+)
+def test_warmup_caps_kept_when_yaml_phase_opts_out_of_agentic_scenario(
+    tmp_path: pathlib.Path, profiling_shape: str, cli_flags: dict[str, float]
+) -> None:
+    path = tmp_path / "agentic_scenario_own_timing.yaml"
+    path.write_text(
+        _AGENTIC_WARMUP_PROFILING_YAML.replace(
+            "    type: chat\n", "    type: chat\n    streaming: true\n"
+        )
+        .replace("    timingMode: agentic_replay\n", "")
+        .replace(
+            "  profiling:\n    type: concurrency",
+            f"  profiling:\n    {profiling_shape}",
+        )
+    )
+    cfg = resolve_config(
+        _cli(
+            scenario="inferencex-agentx-mvp",
+            unsafe_override=True,
+            warmup_request_concurrency=6,
+            warmup_prefill_concurrency=4,
+            **cli_flags,
+        ),
+        path,
+    )
+    warmup = next(p for p in cfg.benchmark.phases if p.name == "warmup")
+    assert warmup.prefill_concurrency == 4
+    assert warmup.request_concurrency == 6
+    profiling = _profiling_phase(cfg)
+    assert profiling.agentic_warmup_prefill_concurrency is None
+    assert profiling.agentic_warmup_request_concurrency is None
+
+
+def test_warmup_caps_routed_when_adaptive_scale_is_quoted_false(
+    tmp_path: pathlib.Path,
+) -> None:
+    path = tmp_path / "agentic_scenario_adaptive_off.yaml"
+    path.write_text(
+        _AGENTIC_WARMUP_PROFILING_YAML.replace(
+            "    type: chat\n", "    type: chat\n    streaming: true\n"
+        ).replace("timingMode: agentic_replay", 'adaptiveScale: "false"')
+    )
+    cfg = resolve_config(
+        _cli(
+            scenario="inferencex-agentx-mvp",
+            unsafe_override=True,
+            warmup_prefill_concurrency=4,
+        ),
+        path,
+    )
+    assert _profiling_phase(cfg).agentic_warmup_prefill_concurrency == 4
 
 
 @pytest.mark.parametrize("timing_mode_spelling", ["AGENTIC_REPLAY", "agentic-replay"])

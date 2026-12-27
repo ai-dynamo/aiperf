@@ -217,7 +217,6 @@ def test_agentic_warmup_prefill_concurrency_invalid_caps_raise(
 
 
 def test_agentic_warmup_prefill_concurrency_uses_effective_warmup_request_cap() -> None:
-    """Warmup prefill validates against agentic_warmup_request_concurrency, not a tighter profiling request_concurrency."""
     phase = _PHASE_ADAPTER.validate_python(
         {
             "name": "profiling",
