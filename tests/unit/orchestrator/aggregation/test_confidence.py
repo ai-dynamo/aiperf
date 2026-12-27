@@ -526,8 +526,8 @@ class TestConfidenceAggregationErrorTotals:
         ["error_request_count", "context_overflow_count", "total_error_isl"],
     )
     def test_aggregate_error_total_from_one_run_counts_clean_runs_as_zero(
-        self, tmp_path, metric_name
-    ):
+        self, tmp_path: Path, metric_name: str
+    ) -> None:
         results = [
             _run(tmp_path, "run_0001", request_count=100),
             _run(
@@ -548,8 +548,8 @@ class TestConfidenceAggregationErrorTotals:
         assert (metric.min, metric.max) == (0.0, 10.0)
 
     def test_aggregate_error_total_from_some_runs_averages_over_all_runs(
-        self, tmp_path
-    ):
+        self, tmp_path: Path
+    ) -> None:
         results = [
             _run(tmp_path, "run_0001", error_request_count=1, total_error_isl=550),
             _run(tmp_path, "run_0002", request_count=30),
@@ -563,8 +563,8 @@ class TestConfidenceAggregationErrorTotals:
         assert metrics["total_error_isl_avg"].mean == pytest.approx(275.0)
 
     def test_aggregate_error_total_unknown_for_failed_requests_is_not_zero(
-        self, tmp_path
-    ):
+        self, tmp_path: Path
+    ) -> None:
         results = [
             _run(tmp_path, "run_0001", error_request_count=2, total_error_isl=400),
             _run(tmp_path, "run_0002", error_request_count=2),
@@ -578,7 +578,9 @@ class TestConfidenceAggregationErrorTotals:
         assert metric.mean == pytest.approx(500.0)
         assert metric.min == 400.0
 
-    def test_aggregate_other_missing_metric_is_not_counted_as_zero(self, tmp_path):
+    def test_aggregate_other_missing_metric_is_not_counted_as_zero(
+        self, tmp_path: Path
+    ) -> None:
         results = [
             _run(tmp_path, "run_0001", time_to_first_token=100),
             _run(tmp_path, "run_0002", request_count=30),
@@ -594,7 +596,9 @@ class TestConfidenceAggregationErrorTotals:
         assert metric.mean == pytest.approx(105.0)
         assert metric.min == 100.0
 
-    def test_aggregate_all_clean_runs_adds_no_error_totals(self, tmp_path):
+    def test_aggregate_all_clean_runs_adds_no_error_totals(
+        self, tmp_path: Path
+    ) -> None:
         results = [
             _run(tmp_path, "run_0001", request_count=30),
             _run(tmp_path, "run_0002", request_count=30),
