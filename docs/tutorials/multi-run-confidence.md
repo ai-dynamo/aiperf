@@ -209,6 +209,8 @@ For each metric, the aggregate output includes:
 - **ci_low, ci_high**: Confidence interval bounds
 - **t_critical**: t-distribution critical value used
 
+A run with no failed requests does not report `error_request_count`, `context_overflow_count` or `total_error_isl`. The aggregate counts that run as 0 for these totals.
+
 ### Example Aggregate Output
 
 ```json

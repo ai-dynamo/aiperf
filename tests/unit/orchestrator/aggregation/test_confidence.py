@@ -506,6 +506,105 @@ class TestConfidenceAggregation:
             ConfidenceAggregation(confidence_level=1.5)
 
 
+def _run(tmp_path: Path, label: str, **values: float) -> RunResult:
+    return RunResult(
+        label=label,
+        success=True,
+        summary_metrics={
+            name: JsonMetricResult(unit="requests", avg=value)
+            for name, value in values.items()
+        },
+        artifacts_path=tmp_path / label,
+    )
+
+
+class TestConfidenceAggregationErrorTotals:
+    """A clean run leaves error totals out of its export; they must count as 0."""
+
+    @pytest.mark.parametrize(
+        "metric_name",
+        ["error_request_count", "context_overflow_count", "total_error_isl"],
+    )
+    def test_aggregate_error_total_from_one_run_counts_clean_runs_as_zero(
+        self, tmp_path, metric_name
+    ):
+        results = [
+            _run(tmp_path, "run_0001", request_count=100),
+            _run(
+                tmp_path,
+                "run_0002",
+                request_count=90,
+                **{"error_request_count": 10, metric_name: 10},
+            ),
+            _run(tmp_path, "run_0003", request_count=100),
+        ]
+
+        metric = (
+            ConfidenceAggregation().aggregate(results).metrics[f"{metric_name}_avg"]
+        )
+
+        assert metric.mean == pytest.approx(10 / 3)
+        assert metric.std == pytest.approx(np.std([0, 10, 0], ddof=1))
+        assert (metric.min, metric.max) == (0.0, 10.0)
+
+    def test_aggregate_error_total_from_some_runs_averages_over_all_runs(
+        self, tmp_path
+    ):
+        results = [
+            _run(tmp_path, "run_0001", error_request_count=1, total_error_isl=550),
+            _run(tmp_path, "run_0002", request_count=30),
+            _run(tmp_path, "run_0003", request_count=30),
+            _run(tmp_path, "run_0004", error_request_count=1, total_error_isl=550),
+        ]
+
+        metrics = ConfidenceAggregation().aggregate(results).metrics
+
+        assert metrics["error_request_count_avg"].mean == pytest.approx(0.5)
+        assert metrics["total_error_isl_avg"].mean == pytest.approx(275.0)
+
+    def test_aggregate_error_total_unknown_for_failed_requests_is_not_zero(
+        self, tmp_path
+    ):
+        results = [
+            _run(tmp_path, "run_0001", error_request_count=2, total_error_isl=400),
+            _run(tmp_path, "run_0002", error_request_count=2),
+            _run(tmp_path, "run_0003", error_request_count=2, total_error_isl=600),
+        ]
+
+        metric = (
+            ConfidenceAggregation().aggregate(results).metrics["total_error_isl_avg"]
+        )
+
+        assert metric.mean == pytest.approx(500.0)
+        assert metric.min == 400.0
+
+    def test_aggregate_other_missing_metric_is_not_counted_as_zero(self, tmp_path):
+        results = [
+            _run(tmp_path, "run_0001", time_to_first_token=100),
+            _run(tmp_path, "run_0002", request_count=30),
+            _run(tmp_path, "run_0003", time_to_first_token=110),
+        ]
+
+        metric = (
+            ConfidenceAggregation()
+            .aggregate(results)
+            .metrics["time_to_first_token_avg"]
+        )
+
+        assert metric.mean == pytest.approx(105.0)
+        assert metric.min == 100.0
+
+    def test_aggregate_all_clean_runs_adds_no_error_totals(self, tmp_path):
+        results = [
+            _run(tmp_path, "run_0001", request_count=30),
+            _run(tmp_path, "run_0002", request_count=30),
+        ]
+
+        metrics = ConfidenceAggregation().aggregate(results).metrics
+
+        assert set(metrics) == {"request_count_avg"}
+
+
 class TestConfidenceMetric:
     """Tests for ConfidenceMetric data model."""
 

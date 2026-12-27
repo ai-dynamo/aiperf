@@ -16,6 +16,19 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 
+def _is_error_total(metric_name: str) -> bool:
+    """True for run-level totals that only failed requests contribute to."""
+    from aiperf.common.enums import MetricFlags, MetricType
+    from aiperf.metrics.metric_registry import MetricRegistry
+
+    metric_class = MetricRegistry.get_class_or_none(metric_name)
+    return (
+        metric_class is not None
+        and metric_class.type in {MetricType.AGGREGATE, MetricType.DERIVED}
+        and metric_class.flags.has_flags(MetricFlags.ERROR_ONLY)
+    )
+
+
 @dataclass(slots=True)
 class ConfidenceMetric:
     """Statistics for a single metric across runs."""
@@ -273,13 +286,23 @@ class ConfidenceAggregation(AggregationStrategy):
         observation in one trial does not poison the aggregate via
         ``np.mean`` / ``np.std``. The metric's unit comes from the first
         finite trial encountered.
+
+        A run with no failed requests leaves error totals out of its export,
+        so it counts as 0 for them. A run that reports errors but not the
+        total (for example, unknown input lengths) is skipped instead.
         """
         from aiperf.common.finite import is_finite_value
 
         values: list[float] = []
         unit = ""
+        is_error_total = _is_error_total(metric_name)
         for result in results:
             if metric_name not in result.summary_metrics:
+                if (
+                    is_error_total
+                    and "error_request_count" not in result.summary_metrics
+                ):
+                    values.append(0.0)
                 continue
             metric_result = result.summary_metrics[metric_name]
             value = getattr(metric_result, stat_key, None)
