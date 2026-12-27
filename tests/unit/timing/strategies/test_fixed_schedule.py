@@ -235,9 +235,11 @@ class TestFixedScheduleExecutePhase:
 
         scheduler.schedule_at_perf_sec.side_effect = fail_second
         await strategy.setup_phase()
+        original_schedule = strategy._absolute_schedule
         with pytest.raises(RuntimeError, match="boom"):
             await strategy.execute_phase()
         assert strategy._absolute_schedule == []
+        assert original_schedule == []
 
     async def test_preserves_pending_cancellation_after_release(self) -> None:
         """Cancelling the scheduler still prevents dispatch and closes coroutines."""
@@ -265,7 +267,6 @@ class TestFixedScheduleExecutePhase:
         assert issued == []
 
     async def test_phase_reuse_rebuilds_schedule_after_dispatch(self) -> None:
-        """Running setup_phase again rebuilds and dispatches the full schedule."""
         strategy, scheduler, _ = make_strategy([(0, "c1"), (100, "c2")])
 
         await strategy.setup_phase()
