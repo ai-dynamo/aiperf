@@ -95,6 +95,18 @@ class TestExtractLastNumber:
             param("-7 and -3", "-3", id="negatives"),
             param("price: $99.99 plus tax", "99.99", id="dollar-prefix"),
             param("answer is 42.", "42", id="trailing-period-not-decimal"),
+            param("result: .25", ".25", id="leading-decimal"),
+            param("estimate -.25", "-.25", id="signed-leading-decimal"),
+            param("about 2.e3", "2.e3", id="exponent-after-dot"),
+            param("2E−3", "2E-3", id="unicode-exponent-sign"),
+            param("after 5: -2.5e+4.", "-2.5e+4", id="signed-mantissa-and-exponent"),
+            param("yield 1,234.50", "1234.50", id="grouped-decimal"),
+            param("mass 2,345,000e-2 kg", "2345000e-2", id="grouped-exponent"),
+            param("1,2", "2", id="separate-numbers"),
+            param("2e-3 then 1/2", "1/2", id="fraction-still-last"),
+            param("1/2e-3", "1/2e-3", id="scientific-denominator"),
+            param("1/2,000", "1/2000", id="grouped-denominator"),
+            param("1/-.5", "1/-.5", id="signed-decimal-denominator"),
             param("no numbers here", None, id="no-numbers"),
             param("", None, id="empty"),
         ],
@@ -179,6 +191,36 @@ class TestExtractWithFlag:
         answer, unparsed = grader._extract_with_flag("Reasoning... \\boxed{42}")
         assert answer == "42"
         assert unparsed is False
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        "response",
+        [
+            param("The answer is 2e-3.", id="answer-phrase"),
+            param("Calculated value: 2e-3", id="number-fallback"),
+        ],
+    )  # fmt: skip
+    async def test_grade_whole_exponent(
+        self, grader: MathGrader, response: str
+    ) -> None:
+        correct = await grader.grade(response, "0.002")
+        assert correct.extracted_answer == "2e-3"
+        assert correct.correct is True
+        assert correct.unparsed is True
+        wrong = await grader.grade(response, "-3")
+        assert wrong.correct is False
+
+    @pytest.mark.asyncio
+    async def test_fraction_does_not_grade_against_its_exponent(
+        self, grader: MathGrader
+    ) -> None:
+        result = await grader.grade("The answer is 1/2e-3.", "-3")
+        assert result.extracted_answer == "1/2e-3"
+        assert result.correct is False
+
+    def test_boxed_answer_outranks_exponent(self, grader: MathGrader) -> None:
+        response = r"\boxed{7} and another estimate of 2e-3"
+        assert grader._extract_with_flag(response) == ("7", False)
 
     def test_boxed_overrides_decoy_numbers(self, grader: MathGrader) -> None:
         answer, unparsed = grader._extract_with_flag(

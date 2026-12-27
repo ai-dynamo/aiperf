@@ -312,7 +312,7 @@ The `math` grader pipeline (aligned with `trt-llm-benchmark-recipe/src/accuracy/
 1. **Extract** the model's final answer by priority:
     - The contents of the **last** `\boxed{...}` in the response (canonical MATH/AIME format).
     - The tail of an "the answer is X" / "answer: X" / "final answer X" phrase, recursively re-parsed for boxed/numeric content.
-    - The last numeric literal in the response.
+    - The last numeric literal in the response. A signed exponent stays with its base, and thousands separators in complete groups are removed. For example, `2e-3` means `0.002` and `1,250` means `1250`.
 2. **Normalize** both prediction and gold via the recipe's `strip_string`: linebreaks/spacing/quote-style braces collapsed, `\dfrac`/`\tfrac` → `\frac`, `\left`/`\right` removed, `\text{...}` unwrapped, MathQA-derived unit tokens dropped, infinity/percent/months/dollar-sign normalization, trailing `.0` decimals trimmed, simple `a/b` rewritten as `\frac{a}{b}`.
 3. **Compare** with `math_equal` (lowercase string equality → choice-prefix unwrap → numerical `isclose` (abs_tol=1e-4) with percentage variants → brace/paren strip + lowercase compare → equation-form rewrite (`f(x) = y` ↔ `y`) → symbolic equivalence via `sympy.parsing.sympy_parser.parse_expr` and `latex2sympy2_extended.latex2sympy`).
 

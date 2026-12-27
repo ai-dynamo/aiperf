@@ -110,8 +110,13 @@ _ANSWER_PHRASE_RE = re.compile(
     re.IGNORECASE,
 )
 
-# Matches signed/unsigned int, decimal, or simple ratio (e.g. "1/2", "-3.14").
-_NUMBER_RE = re.compile(r"-?\d+(?:\.\d+)?(?:/\d+)?")
+# Use the same literal on both sides of a ratio so neither an exponent nor
+# the last group of thousands can become a separate answer.
+_UNSIGNED_NUMBER = (
+    r"(?:(?:\d{1,3}(?:,\d{3})+(?!\d)|\d+)(?:\.\d*)?|\.\d+)"
+    r"(?:[eE][+-]?\d+)?"
+)
+_NUMBER_RE = re.compile(rf"-?{_UNSIGNED_NUMBER}(?:/[+-]?{_UNSIGNED_NUMBER})?")
 
 # Recognizes "expression-shaped" content in an answer-phrase tail —
 # LaTeX commands (``\frac``, ``\sqrt``, ``\pi``, ...) or curly braces
@@ -184,9 +189,9 @@ def _extract_last_boxed(text: str) -> str | None:
 
 
 def _extract_last_number(text: str) -> str | None:
-    """Return the last numeric literal in ``text`` (int, decimal, or a/b)."""
-    matches = _NUMBER_RE.findall(text)
-    return matches[-1] if matches else None
+    """Return the last numeric literal, including a signed exponent or a simple ratio."""
+    matches = _NUMBER_RE.findall(text.replace("−", "-"))
+    return matches[-1].removesuffix(".").replace(",", "") if matches else None
 
 
 def _parse_digits(num: Any) -> float | None:
