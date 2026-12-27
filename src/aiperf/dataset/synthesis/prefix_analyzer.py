@@ -85,7 +85,6 @@ class PrefixAnalyzer(AIPerfLoggerMixin):
         self.unique_prompt_lengths: list[int] = []
         self.hash_ids_per_trace: list[list[int]] = []
         self._prefix_tree = RadixTree()
-        self._prefix_counter: Counter[tuple[int, ...]] = Counter()
         self._hash_position_counter: Counter[tuple[int, int]] = Counter()
 
     def _process_trace_first_pass(self, trace: dict) -> None:
@@ -105,10 +104,6 @@ class PrefixAnalyzer(AIPerfLoggerMixin):
             self.hash_ids_per_trace.append(hash_ids)
             # Add path to tree
             self._prefix_tree.add_path(hash_ids)
-            # Track prefix patterns
-            for i in range(1, len(hash_ids) + 1):
-                prefix = tuple(hash_ids[:i])
-                self._prefix_counter[prefix] += 1
             # Track (position, hash_id) pairs for context length calculation
             for pos, hash_id in enumerate(hash_ids):
                 self._hash_position_counter[(pos, hash_id)] += 1
@@ -187,11 +182,11 @@ class PrefixAnalyzer(AIPerfLoggerMixin):
         cache_hit_rate = (
             statistics.mean(per_request_hit_rates) if per_request_hit_rates else 0.0
         )
-        prefix_reuse = self._compute_prefix_reuse()
+        unique_prefixes, prefix_reuse = self._compute_prefix_stats()
 
         return AnalysisStats(
             total_requests=total,
-            unique_prefixes=len(self._prefix_counter),
+            unique_prefixes=unique_prefixes,
             num_prefix_groups=self._compute_num_prefix_groups(),
             cache_hit_rate=cache_hit_rate,
             min_isl=min(self.isls) if self.isls else 0,
@@ -262,16 +257,16 @@ class PrefixAnalyzer(AIPerfLoggerMixin):
         first_block_counts = Counter(first_blocks)
         return sum(1 for count in first_block_counts.values() if count > 1)
 
-    def _compute_prefix_reuse(self) -> float:
-        """Compute ratio of reused prefixes to total prefixes.
-
-        Returns:
-            Reuse ratio as a fraction (0.0 to 1.0).
-        """
-        if not self._prefix_counter:
-            return 0.0
-
-        reused = sum(count for count in self._prefix_counter.values() if count > 1)
-        total = sum(self._prefix_counter.values())
-
-        return reused / total if total > 0 else 0.0
+    def _compute_prefix_stats(self) -> tuple[int, float]:
+        """Count distinct nonempty prefixes and the share of visits to reused ones."""
+        unique = total = reused = 0
+        # Each non-root node represents one prefix. Count the first visit
+        # too when that prefix occurs more than once.
+        for node in self._prefix_tree.get_all_nodes():
+            if node is self._prefix_tree.root:
+                continue
+            unique += 1
+            total += node.visit_count
+            if node.visit_count > 1:
+                reused += node.visit_count
+        return unique, reused / total if total else 0.0
