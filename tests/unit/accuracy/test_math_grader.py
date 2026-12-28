@@ -25,6 +25,7 @@ from aiperf.accuracy.graders.math import (
     _extract_last_boxed,
     _extract_last_number,
     _normalize,
+    _numeric_equality_with_percent,
     _to_fraction,
 )
 from aiperf.plugin.enums import AccuracyBenchmarkType, EndpointType
@@ -95,6 +96,18 @@ class TestExtractLastNumber:
             param("-7 and -3", "-3", id="negatives"),
             param("price: $99.99 plus tax", "99.99", id="dollar-prefix"),
             param("answer is 42.", "42", id="trailing-period-not-decimal"),
+            param("result: .25", ".25", id="leading-decimal"),
+            param("estimate -.25", "-.25", id="signed-leading-decimal"),
+            param("about 2.e3", "2.e3", id="exponent-after-dot"),
+            param("2E−3", "2E-3", id="unicode-exponent-sign"),
+            param("after 5: -2.5e+4.", "-2.5e+4", id="signed-mantissa-and-exponent"),
+            param("yield 1,234.50", "1234.50", id="grouped-decimal"),
+            param("mass 2,345,000e-2 kg", "2345000e-2", id="grouped-exponent"),
+            param("1,2", "2", id="separate-numbers"),
+            param("2e-3 then 1/2", "1/2", id="fraction-still-last"),
+            param("1/2e-3", "1/2e-3", id="scientific-denominator"),
+            param("1/2,000", "1/2000", id="grouped-denominator"),
+            param("1/-.5", "1/-.5", id="signed-decimal-denominator"),
             param("no numbers here", None, id="no-numbers"),
             param("", None, id="empty"),
         ],
@@ -148,6 +161,8 @@ class TestToFraction:
             param("1/2", 1, 2, id="ratio"),
             param("-3/4", -3, 4, id="negative-ratio"),
             param("(1)/(2)", 1, 2, id="parenthesized-ratio"),
+            param("1e1000", 10**1000, 1, id="positive-exponent-limit"),
+            param("1e-1000", 1, 10**1000, id="negative-exponent-limit"),
         ],
     )  # fmt: skip
     def test_to_fraction_parses(
@@ -165,6 +180,8 @@ class TestToFraction:
             param("abc", id="alpha"),
             param("x+1", id="expression"),
             param("1/0", id="div-by-zero"),
+            param("1e1001", id="above-exponent-limit"),
+            param("1e-1001", id="below-exponent-limit"),
             param("\\sqrt{2}", id="latex-command"),
         ],
     )  # fmt: skip
@@ -179,6 +196,51 @@ class TestExtractWithFlag:
         answer, unparsed = grader._extract_with_flag("Reasoning... \\boxed{42}")
         assert answer == "42"
         assert unparsed is False
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        "response",
+        [
+            param("The answer is 2e-3.", id="answer-phrase"),
+            param("Calculated value: 2e-3", id="number-fallback"),
+        ],
+    )  # fmt: skip
+    async def test_grade_whole_exponent(
+        self, grader: MathGrader, response: str
+    ) -> None:
+        correct = await grader.grade(response, "0.002")
+        assert correct.extracted_answer == "2e-3"
+        assert correct.correct is True
+        assert correct.unparsed is True
+        wrong = await grader.grade(response, "-3")
+        assert wrong.correct is False
+
+    @pytest.mark.asyncio
+    async def test_fraction_does_not_grade_against_its_exponent(
+        self, grader: MathGrader
+    ) -> None:
+        result = await grader.grade("The answer is 1/2e-3.", "-3")
+        assert result.extracted_answer == "1/2e-3"
+        assert result.correct is False
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        "literal",
+        [
+            param("1e1001", id="positive-exponent"),
+            param("1e-1001", id="negative-exponent"),
+        ],
+    )  # fmt: skip
+    async def test_reject_excessive_exponent(
+        self, grader: MathGrader, literal: str
+    ) -> None:
+        result = await grader.grade(f"Result: {literal}", literal)
+        assert result.extracted_answer == literal
+        assert result.correct is False
+
+    def test_boxed_answer_outranks_exponent(self, grader: MathGrader) -> None:
+        response = r"\boxed{7} and another estimate of 2e-3"
+        assert grader._extract_with_flag(response) == ("7", False)
 
     def test_boxed_overrides_decoy_numbers(self, grader: MathGrader) -> None:
         answer, unparsed = grader._extract_with_flag(
@@ -344,6 +406,15 @@ class TestExtractWithFlag:
 
 class TestGradeNumeric:
     """``MathGrader.grade`` — numeric equivalence."""
+
+    def test_overflow_is_not_a_numeric_match(self) -> None:
+        assert _numeric_equality_with_percent("2e308", "3e308") is False
+        assert _numeric_equality_with_percent("2e308", "1e307") is False
+
+    @pytest.mark.asyncio
+    async def test_overflow_is_not_a_symbolic_match(self, grader: MathGrader) -> None:
+        result = await grader.grade("The answer is 2e308/1.", "3e308")
+        assert result.correct is False
 
     @pytest.mark.asyncio
     async def test_boxed_int_match(self, grader: MathGrader) -> None:
