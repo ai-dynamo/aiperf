@@ -1445,7 +1445,7 @@ The concurrency value to use for the warmup phase. If not set, it will use the `
 
 #### `--warmup-prefill-concurrency` `<int>`
 
-The prefill concurrency value to use for the warmup phase. If not set, it will use the `--prefill-concurrency` value.
+The prefill concurrency value to use for the warmup phase. If not set, it will use the `--prefill-concurrency` value. With `agentic_replay` timing, it caps the auto-synthesized agentic warmup independently of profiling `prefill_concurrency`.
 <br/>_Constraints: ≥ 1_
 
 #### `--warmup-request-concurrency` `<int>`
@@ -3152,7 +3152,7 @@ The concurrency value to use for the warmup phase. If not set, it will use the `
 
 #### `--warmup-prefill-concurrency` `<int>`
 
-The prefill concurrency value to use for the warmup phase. If not set, it will use the `--prefill-concurrency` value.
+The prefill concurrency value to use for the warmup phase. If not set, it will use the `--prefill-concurrency` value. With `agentic_replay` timing, it caps the auto-synthesized agentic warmup independently of profiling `prefill_concurrency`.
 <br/>_Constraints: ≥ 1_
 
 #### `--warmup-request-concurrency` `<int>`
@@ -4854,7 +4854,7 @@ The concurrency value to use for the warmup phase. If not set, it will use the `
 
 #### `--warmup-prefill-concurrency` `<int>`
 
-The prefill concurrency value to use for the warmup phase. If not set, it will use the `--prefill-concurrency` value.
+The prefill concurrency value to use for the warmup phase. If not set, it will use the `--prefill-concurrency` value. With `agentic_replay` timing, it caps the auto-synthesized agentic warmup independently of profiling `prefill_concurrency`.
 <br/>_Constraints: ≥ 1_
 
 #### `--warmup-request-concurrency` `<int>`
@@ -7063,7 +7063,7 @@ The concurrency value to use for the warmup phase. If not set, it will use the `
 
 #### `--warmup-prefill-concurrency` `<int>`
 
-The prefill concurrency value to use for the warmup phase. If not set, it will use the `--prefill-concurrency` value.
+The prefill concurrency value to use for the warmup phase. If not set, it will use the `--prefill-concurrency` value. With `agentic_replay` timing, it caps the auto-synthesized agentic warmup independently of profiling `prefill_concurrency`.
 <br/>_Constraints: ≥ 1_
 
 #### `--warmup-request-concurrency` `<int>`

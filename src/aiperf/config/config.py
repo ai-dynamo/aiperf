@@ -570,13 +570,31 @@ class BenchmarkConfig(BaseConfig, BenchmarkHelpersMixin):
             self.tokenizer = TokenizerConfig()
         return self
 
+    def _scenario_enables_streaming(self) -> bool:
+        if self.scenario is None or getattr(
+            self.endpoint, "_streaming_explicitly_set", False
+        ):
+            return False
+        from aiperf.common.scenario.registry import get_scenario
+
+        return get_scenario(self.scenario).require_streaming
+
     @model_validator(mode="after")
     def validate_prefill_requires_streaming(self) -> Self:
         """Prefill concurrency requires streaming to measure TTFT boundaries."""
+        streaming_ok = self.endpoint.streaming or self._scenario_enables_streaming()
         for phase in self.phases:
-            if phase.prefill_concurrency is not None and not self.endpoint.streaming:
+            if phase.prefill_concurrency is not None and not streaming_ok:
                 raise ValueError(
                     f"Phase '{phase.name}': prefill_concurrency requires "
+                    "endpoint.streaming=true"
+                )
+            if (
+                phase.agentic_warmup_prefill_concurrency is not None
+                and not streaming_ok
+            ):
+                raise ValueError(
+                    f"Phase '{phase.name}': agentic_warmup_prefill_concurrency requires "
                     "endpoint.streaming=true"
                 )
         return self
@@ -806,6 +824,43 @@ class BenchmarkConfig(BaseConfig, BenchmarkHelpersMixin):
                 "pass --system-prompt/--system-prompt-file, "
                 "or switch to cache_bust=warmup_isolation_first_turn."
             )
+        return self
+
+    @model_validator(mode="after")
+    def validate_agentic_warmup_prefill_concurrency(self) -> Self:
+        """Reject the cap wherever no synthesized agentic warmup would read it."""
+        from aiperf.common.scenario.registry import get_scenario
+        from aiperf.plugin.enums import PhaseType, TimingMode
+        from aiperf.timing.config import _is_agentic_replay
+
+        capped = [
+            phase
+            for phase in self.phases
+            if phase.agentic_warmup_prefill_concurrency is not None
+        ]
+        if not capped:
+            return self
+
+        profiling_phases = self.get_profiling_phases()
+        first = profiling_phases[0]
+        # apply_scenario stamps the scenario's timing mode after construction,
+        # except when a rate/schedule/adaptive_scale phase opts out.
+        if self.scenario is not None:
+            agentic = (
+                get_scenario(self.scenario).timing_mode == TimingMode.AGENTIC_REPLAY
+                and first.type == PhaseType.CONCURRENCY
+                and not getattr(first, "adaptive_scale", False)
+            )
+        else:
+            agentic = _is_agentic_replay(profiling_phases)
+        for phase in capped:
+            if not agentic or phase is not first:
+                raise ValueError(
+                    f"Phase '{phase.name}': agentic_warmup_prefill_concurrency "
+                    "(--warmup-prefill-concurrency) only applies to the first "
+                    "profiling phase of an agentic_replay run. Set "
+                    "prefill_concurrency on the warmup phase for other timing modes."
+                )
         return self
 
     @model_validator(mode="after")

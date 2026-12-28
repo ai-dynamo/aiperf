@@ -241,7 +241,7 @@ Requests arrive at 10 QPS, up to 100 can be active, but only 10 can prefill at o
 |--------|------|---------|-------------|
 | `--prefill-concurrency` | int | None | Max requests in prefill phase (requires `--streaming`) |
 | `--prefill-concurrency-ramp-duration` | float | None | Seconds to ramp from 1 to target |
-| `--warmup-prefill-concurrency` | int | None | Prefill limit during warmup (falls back to main) |
+| `--warmup-prefill-concurrency` | int | None | Prefill limit during warmup (falls back to main; works with `agentic_replay` auto-warmup) |
 | `--warmup-prefill-concurrency-ramp-duration` | float | None | Warmup prefill ramp duration |
 | `--request-concurrency` | int | None | Max total in-flight requests, roots and sub-agent forks, until each response returns |
 

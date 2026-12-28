@@ -328,9 +328,9 @@ aiperf profile \
     --warmup-request-count 50
 ```
 
-Under `--scenario` with `agentic_replay` timing, the auto-synthesized cache warmup takes its cap from `--warmup-request-concurrency` (falling back to `--request-concurrency`). It still primes one trajectory per profiling concurrency lane; only the number in flight at once changes. If the warmup prefill cap is mirrored from `--prefill-concurrency`, it is clamped to the warmup request cap.
+Under `--scenario` with `agentic_replay` timing (or a YAML config with `timingMode: agentic_replay`), the auto-synthesized cache warmup takes its caps from `--warmup-request-concurrency` (falling back to `--request-concurrency`) and `--warmup-prefill-concurrency` (falling back to `--prefill-concurrency`, clamped to the warmup request cap). It still primes one trajectory per profiling concurrency lane; only the number in flight or prefilling at once changes. An explicit `--warmup-prefill-concurrency` is validated against `concurrency` and the effective warmup request cap rather than clamped.
 
-`--warmup-request-concurrency` is an error on a run with neither a warmup trigger nor agentic replay, since there would be no warmup to apply it to.
+`--warmup-request-concurrency` and `--warmup-prefill-concurrency` are errors on a run with neither a warmup trigger nor agentic replay, since there would be no warmup to apply them to.
 
 ## Examples
 
