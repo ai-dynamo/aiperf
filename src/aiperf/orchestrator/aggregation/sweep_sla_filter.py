@@ -144,9 +144,13 @@ def read_metric_value(
         mean = block.get("mean")
         if mean is not None:
             return float(mean)
+    # A clean combination must be readable wherever one with errors is: any
+    # stat on the single-trial layout (lookup 3), only avg on the flat one.
+    completed = "request_count" in stats or (
+        stat == "avg" and "request_count_avg" in stats
+    )
     if (
-        stat == "avg"
-        and stats.keys() & {"request_count", "request_count_avg"}
+        completed
         and not stats.keys() & {"error_request_count", "error_request_count_avg"}
         and is_error_total(metric_tag)
     ):
