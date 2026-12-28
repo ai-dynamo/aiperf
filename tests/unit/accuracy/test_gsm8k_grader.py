@@ -78,6 +78,34 @@ class TestGradingCorrect:
         assert result.ground_truth == "24"
 
     @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        "literal,extracted,gold,exponent",
+        [
+            param("2e3", "2e3", "2000", "3", id="integer"),
+            param("2.e3", "2.e3", "2000", "3", id="trailing-dot"),
+            param("2E-3", "2E-3", "0.002", "-3", id="negative-exponent"),
+            param(".2e+4", ".2e+4", "2000", "4", id="leading-dot"),
+            param("2e−3", "2e-3", "0.002", "3", id="unicode-exponent-sign"),
+            param("−2e3", "-2e3", "-2000", "3", id="unicode-mantissa-sign"),
+        ],
+    )  # fmt: skip
+    async def test_scientific_fallback(
+        self, literal: str, extracted: str, gold: str, exponent: str
+    ) -> None:
+        response = f"The answer is {literal}."
+        result = await _grader().grade(response, f"#### {gold}")
+        assert result.extracted_answer == extracted
+        assert result.unparsed is True
+        assert result.correct is True
+        wrong = await _grader().grade(response, f"#### {exponent}")
+        assert wrong.correct is False
+
+    @pytest.mark.asyncio
+    async def test_overflow_is_not_a_match(self) -> None:
+        result = await _grader().grade("The answer is 2e308", "#### " + "9" * 309)
+        assert result.correct is False
+
+    @pytest.mark.asyncio
     async def test_marker_prediction_matches_lighteval_exactly(self) -> None:
         # When the model emits ####, prediction extraction is byte-for-byte
         # lighteval (gsm8k_normalizer on both sides) and not flagged unparsed.

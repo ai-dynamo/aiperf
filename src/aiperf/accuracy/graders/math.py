@@ -38,7 +38,7 @@ from __future__ import annotations
 import logging
 import re
 from fractions import Fraction
-from math import isclose
+from math import isclose, isfinite
 from typing import TYPE_CHECKING, Any
 
 from aiperf.accuracy.graders._math_strip import strip_string
@@ -217,11 +217,28 @@ def _is_digit(num: Any) -> bool:
     return _parse_digits(num) is not None
 
 
+# Fraction expands powers of ten into integers, even for tiny input strings.
+_MAX_EXPONENT = 1000
+_EXPONENT_RE = re.compile(r"[\d.][eE][+-]?([\d_]+)")
+
+
+def _exceeds_exponent_limit(value: str) -> bool:
+    for match in _EXPONENT_RE.finditer(value):
+        digits = match[1].replace("_", "").lstrip("0")
+        if len(digits) > len(str(_MAX_EXPONENT)) or (
+            digits and int(digits) > _MAX_EXPONENT
+        ):
+            return True
+    return False
+
+
 def _to_fraction(value: str) -> Fraction | None:
     """Stdlib fallback: parse ``value`` as a Fraction (int / decimal / a/b)."""
     if not value:
         return None
     s = value.strip().replace("(", "").replace(")", "")
+    if _exceeds_exponent_limit(s):
+        return None
     try:
         return Fraction(s)
     except (ValueError, ZeroDivisionError):
@@ -278,8 +295,9 @@ def _symbolic_equal(a_raw: str, b_raw: str) -> bool:
 
     # Numerical evaluation.
     try:
-        if isclose(float(N(a)), float(N(b)), abs_tol=_NUMERIC_ABS_TOL):
-            return True
+        a_num, b_num = float(N(a)), float(N(b))
+        if isfinite(a_num) and isfinite(b_num):
+            return isclose(a_num, b_num, abs_tol=_NUMERIC_ABS_TOL)
     except Exception:  # noqa: S110
         pass
 
@@ -337,7 +355,7 @@ def _numeric_equality_with_percent(prediction: str, reference: str) -> bool | No
         return None
     p_num = _parse_digits(prediction)
     r_num = _parse_digits(reference)
-    if p_num is None or r_num is None:
+    if p_num is None or r_num is None or not isfinite(p_num) or not isfinite(r_num):
         return False
     candidates = (r_num / 100, r_num, r_num * 100)
     return any(isclose(p_num, c, abs_tol=_NUMERIC_ABS_TOL) for c in candidates)
@@ -587,7 +605,12 @@ class MathGrader(BaseGrader):
         # warning text already promise — a "sympy alone" middle state
         # would silently regress LaTeX equivalence without telling
         # users to install the missing package.
-        if _HAS_SYMPY and _HAS_LATEX2SYMPY:
+        if _exceeds_exponent_limit(pred_stripped) or _exceeds_exponent_limit(
+            gold_stripped
+        ):
+            correct = False
+            mode = "exponent limit"
+        elif _HAS_SYMPY and _HAS_LATEX2SYMPY:
             correct = _math_equal(pred_stripped, gold_stripped)
             mode = "math_equal"
         else:

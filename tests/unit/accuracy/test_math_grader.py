@@ -25,6 +25,7 @@ from aiperf.accuracy.graders.math import (
     _extract_last_boxed,
     _extract_last_number,
     _normalize,
+    _numeric_equality_with_percent,
     _to_fraction,
 )
 from aiperf.plugin.enums import AccuracyBenchmarkType, EndpointType
@@ -160,6 +161,8 @@ class TestToFraction:
             param("1/2", 1, 2, id="ratio"),
             param("-3/4", -3, 4, id="negative-ratio"),
             param("(1)/(2)", 1, 2, id="parenthesized-ratio"),
+            param("1e1000", 10**1000, 1, id="positive-exponent-limit"),
+            param("1e-1000", 1, 10**1000, id="negative-exponent-limit"),
         ],
     )  # fmt: skip
     def test_to_fraction_parses(
@@ -177,6 +180,8 @@ class TestToFraction:
             param("abc", id="alpha"),
             param("x+1", id="expression"),
             param("1/0", id="div-by-zero"),
+            param("1e1001", id="above-exponent-limit"),
+            param("1e-1001", id="below-exponent-limit"),
             param("\\sqrt{2}", id="latex-command"),
         ],
     )  # fmt: skip
@@ -216,6 +221,21 @@ class TestExtractWithFlag:
     ) -> None:
         result = await grader.grade("The answer is 1/2e-3.", "-3")
         assert result.extracted_answer == "1/2e-3"
+        assert result.correct is False
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        "literal",
+        [
+            param("1e1001", id="positive-exponent"),
+            param("1e-1001", id="negative-exponent"),
+        ],
+    )  # fmt: skip
+    async def test_reject_excessive_exponent(
+        self, grader: MathGrader, literal: str
+    ) -> None:
+        result = await grader.grade(f"Result: {literal}", literal)
+        assert result.extracted_answer == literal
         assert result.correct is False
 
     def test_boxed_answer_outranks_exponent(self, grader: MathGrader) -> None:
@@ -386,6 +406,15 @@ class TestExtractWithFlag:
 
 class TestGradeNumeric:
     """``MathGrader.grade`` — numeric equivalence."""
+
+    def test_overflow_is_not_a_numeric_match(self) -> None:
+        assert _numeric_equality_with_percent("2e308", "3e308") is False
+        assert _numeric_equality_with_percent("2e308", "1e307") is False
+
+    @pytest.mark.asyncio
+    async def test_overflow_is_not_a_symbolic_match(self, grader: MathGrader) -> None:
+        result = await grader.grade("The answer is 2e308/1.", "3e308")
+        assert result.correct is False
 
     @pytest.mark.asyncio
     async def test_boxed_int_match(self, grader: MathGrader) -> None:

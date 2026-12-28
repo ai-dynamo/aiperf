@@ -67,10 +67,8 @@ if TYPE_CHECKING:
 _GSM8K_ANS_RE = re.compile(r"#### (\-?[0-9\.\,]+)")
 _INVALID_ANS = "[invalid]"
 
-# Fallback prediction pattern: a number (optionally signed, optional
-# thousands commas, optional decimal part). Anchored on a leading digit
-# so it never matches a bare "." or ",".
-_NUMBER_RE = re.compile(r"-?[0-9][0-9,]*(?:\.[0-9]+)?")
+# Keep the exponent with the last number in chat responses without a marker.
+_NUMBER_RE = re.compile(r"-?(?:[0-9][0-9,]*(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?")
 
 # Numbers within this absolute tolerance are treated as equal, so
 # "24" == "24.0" == "24.00".
@@ -107,9 +105,9 @@ def _extract_prediction(response_text: str) -> tuple[str, bool]:
     normalized = gsm8k_normalizer(response_text)
     if normalized != _INVALID_ANS:
         return normalized, False
-    matches = _NUMBER_RE.findall(response_text)
+    matches = _NUMBER_RE.findall(response_text.replace("−", "-"))
     if matches:
-        return matches[-1].replace(",", ""), True
+        return matches[-1].removesuffix(".").replace(",", ""), True
     return _INVALID_ANS, True
 
 
@@ -121,9 +119,10 @@ def _numbers_match(gold: str, pred: str) -> bool:
     otherwise (so non-numeric edge cases still grade deterministically).
     """
     try:
-        return math.isclose(
-            float(gold), float(pred), rel_tol=0.0, abs_tol=_NUMERIC_ABS_TOL
-        )
+        gold_num, pred_num = float(gold), float(pred)
+        if not math.isfinite(gold_num) or not math.isfinite(pred_num):
+            return False
+        return math.isclose(gold_num, pred_num, rel_tol=0.0, abs_tol=_NUMERIC_ABS_TOL)
     except ValueError:
         return gold == pred
 
