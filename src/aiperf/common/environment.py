@@ -1137,10 +1137,11 @@ class _MetricsSettings(BaseSettings):
             "Storage backend for list-valued record metrics (currently inter_chunk_latency). "
             "'ragged' (default) stores every gap for exact percentiles, timeslice statistics "
             "and sweep curves based on chunk timing. 'tdigest' uses a bounded-memory "
-            "crick.TDigest sketch to estimate run-level percentiles without a fixed error "
-            "guarantee. It skips timeslice ICL statistics and uses request-level timestamps "
-            "for throughput and tokens-in-flight curves. Install the optional dependency "
-            'with `pip install "aiperf[tdigest]"`.'
+            "crick.TDigest sketch to estimate percentiles for unfiltered summaries. "
+            "Accuracy depends on the workload. Phase and time-window summaries, "
+            "including the final profiling JSON and CSV files, omit ICL. Throughput "
+            "and tokens-in-flight curves use request-level timestamps. Install the "
+            'optional dependency with `pip install "aiperf[tdigest]"`.'
         ),
     )
 

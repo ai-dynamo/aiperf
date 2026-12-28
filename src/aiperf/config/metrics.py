@@ -13,9 +13,10 @@ __all__ = ["MetricsConfig"]
 class MetricsConfig(BaseConfig):
     """Configuration for benchmark metric aggregation behavior.
 
-    Currently empty — list-valued record metrics aggregate via t-digest at
-    first-touch (see :mod:`aiperf.metrics.list_metric_aggregation`); the
-    sketch compression is tunable via ``AIPERF_METRICS_TDIGEST_COMPRESSION``.
+    At construction, ``ColumnStore`` selects the list-valued metric backend.
+    The default is ``ragged``. Set ``AIPERF_METRICS_LIST_BACKEND=tdigest`` to
+    use the sketch and ``AIPERF_METRICS_TDIGEST_COMPRESSION`` to tune it.
+
     Reserved as the home for any future user-facing metric-aggregation knobs.
     """
 

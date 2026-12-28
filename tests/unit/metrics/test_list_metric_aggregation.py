@@ -2,11 +2,9 @@
 # SPDX-License-Identifier: Apache-2.0
 """Unit tests for ``TDigestListMetricAggregator``.
 
-The aggregator is the run-level storage for list-valued record metrics
-(today only ``inter_chunk_latency``). It backs percentile reads with a
-t-digest sketch but keeps ``count`` / ``sum`` / ``min`` / ``max`` /
-``avg`` / ``std`` bit-exact via running side-channel scalars (``std``
-via Welford's online algorithm for numerical stability).
+The optional t-digest backend estimates percentiles. It tracks exact counts
+and extrema. The sum, average and population standard deviation are computed
+from the samples and subject to floating-point rounding.
 """
 
 from __future__ import annotations
@@ -93,7 +91,7 @@ class TestTDigestListMetricAggregator:
         agg.extend(values.tolist())
         result = agg.to_result(tag="t", header="T", unit="ms")
         assert result.count == 10_000
-        # Exact within float64 round-off (sum order matters slightly).
+        # Summation order can affect float64 rounding.
         assert result.sum == pytest.approx(float(values.sum()), rel=1e-12)
 
     def test_avg_std_exact_against_numpy(self) -> None:
@@ -113,19 +111,14 @@ class TestTDigestListMetricAggregator:
         agg = TDigestListMetricAggregator()
         agg.extend(values.tolist())
         result = agg.to_result(tag="t", header="T", unit="ms")
-        # T-digest's documented relative error band on percentiles is
-        # well under 1% at this sample size; we hold ourselves to 0.5%.
+        # Use a 0.5% relative tolerance for these uniform samples.
         assert result.p50 == pytest.approx(float(np.percentile(values, 50)), rel=0.005)
         assert result.p90 == pytest.approx(float(np.percentile(values, 90)), rel=0.005)
         assert result.p99 == pytest.approx(float(np.percentile(values, 99)), rel=0.005)
 
     def test_to_result_schema_matches_metric_array(self) -> None:
-        # 100k samples — t-digest's relative error on percentile *values*
-        # at extreme tails (e.g. p1 on uniform[0, 1000] where the true
-        # value is ~9.66, small relative to the data range) only stays
-        # within 0.5% at this sample size. Smaller N exhibits 1% relative
-        # error at p1 even though rank accuracy is well within the
-        # documented t-digest bound.
+        # Use 100k samples because small rank shifts at p1 can cause
+        # large relative errors when the percentile value is close to zero.
         rng = np.random.default_rng(42)
         values = rng.uniform(low=0.0, high=1000.0, size=100_000)
 
@@ -141,24 +134,21 @@ class TestTDigestListMetricAggregator:
 
         # Same field set on the Pydantic model.
         assert set(digest_result.model_fields_set) == set(array_result.model_fields_set)
-        # Bit-exact stats.
+        # Count and extrema are exact. Allow for rounding in sum, avg and std.
         assert digest_result.count == array_result.count
         assert digest_result.min == pytest.approx(array_result.min)
         assert digest_result.max == pytest.approx(array_result.max)
         assert digest_result.sum == pytest.approx(array_result.sum, rel=1e-12)
         assert digest_result.avg == pytest.approx(array_result.avg, rel=1e-9)
         assert digest_result.std == pytest.approx(array_result.std, rel=1e-9)
-        # Approximate percentiles within t-digest tolerance.
+        # Compare percentile estimates within this test's tolerance.
         for pct_field in ("p1", "p5", "p10", "p25", "p50", "p75", "p90", "p95", "p99"):
             assert getattr(digest_result, pct_field) == pytest.approx(
                 getattr(array_result, pct_field), rel=0.005
             )
 
     def test_extend_batched_matches_per_element_appends(self) -> None:
-        """Single ``extend(list)`` (numpy batched C-level update) must give
-        the same exact stats as N successive ``append(v)`` calls. This is the
-        regression boundary for the new batched code path.
-        """
+        """Compare batched and individual updates within float64 round-off."""
         rng = np.random.default_rng(42)
         values = rng.normal(loc=100.0, scale=15.0, size=10_000)
 
@@ -171,8 +161,7 @@ class TestTDigestListMetricAggregator:
             agg_streamed.append(float(v))
         r_streamed = agg_streamed.to_result(tag="t", header="T", unit="ms")
 
-        # Exact stats (count, sum, min, max, avg, std) must agree to
-        # float64 round-off across the two paths.
+        # Batching changes the order of floating-point operations.
         assert r_batched.count == r_streamed.count
         assert r_batched.min == pytest.approx(r_streamed.min)
         assert r_batched.max == pytest.approx(r_streamed.max)

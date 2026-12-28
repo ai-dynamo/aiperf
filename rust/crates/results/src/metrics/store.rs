@@ -619,17 +619,14 @@ fn category_hash<T: Hash + ?Sized>(value: &T) -> u64 {
     hasher.finish()
 }
 
-/// One tag's streaming aggregate: a t-digest for approximate percentiles plus an
-/// exact running count/sum/min/max and a Welford mean/M2 for the standard
-/// deviation. Every scalar except the percentiles is exact; the percentiles track
-/// the exact linear-interpolation band to well under a percent on broad
-/// distributions (see the t-digest convergence test in `aiperf_core::model::report::sketch`).
+/// Streaming statistics for one tag. Count, minimum and maximum are exact.
+/// The sum, average and Welford standard deviation are subject to floating-point
+/// rounding. The t-digest estimates percentiles.
 /// Infinities remain in count/sum/min/max but are absent from the finite-only
 /// t-digest, so percentiles then describe the finite subpopulation and std is absent.
 ///
-/// The running sum is summed in record-arrival order rather than the exact path's
-/// absolute-row order, so an integer-valued metric's sum is bitwise identical while
-/// a float metric's sum may differ by a few ULPs.
+/// The sketch adds values in arrival order and combines shard totals on merge.
+/// Rounding can differ from summing the full column in absolute row order.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct TagSketch {
     digest: TDigest,
@@ -642,11 +639,10 @@ pub struct TagSketch {
 }
 
 impl TagSketch {
-    /// Builds report statistics from this bounded-memory sketch instead of the
-    /// full value vector. Count, sum, average, min, and max stay exact; the standard
-    /// deviation is the streaming Welford estimate; the percentiles are the
-    /// t-digest's approximation of the same linear-interpolation band
-    /// [`aiperf_core::model::metrics::kernel::linear_distribution`] computes exactly.
+    /// Builds report statistics from the sketch. Count and extrema are exact.
+    /// The sum, average and standard deviation can vary with rounding. The
+    /// t-digest estimates the percentiles computed by
+    /// [`aiperf_core::model::metrics::kernel::linear_distribution`].
     /// Returns `None` for an empty sketch, preserving the exact path.
     pub fn distribution_stats(
         &self,
@@ -695,7 +691,7 @@ impl TagSketch {
         }
     }
 
-    /// Ingests one non-NaN value, updating every exact aggregate and the digest.
+    /// Ingests one non-NaN value, updating the running statistics and the digest.
     fn add(&mut self, value: f64) {
         if value.is_nan() {
             return;
@@ -712,7 +708,7 @@ impl TagSketch {
         if value > self.max {
             self.max = value;
         }
-        // TDigest admits finite values only. Infinities remain in the exact
+        // TDigest admits finite values only. Infinities remain in the running
         // aggregates above, while percentiles describe the finite subpopulation.
         self.digest.add(value);
     }
@@ -751,7 +747,7 @@ impl TagSketch {
     }
 
     /// Flushes the digest's pending buffer into its committed centroids — the
-    /// compact stable form. Value-neutral: the exact scalars are untouched and
+    /// compact stable form. Flushing leaves the running statistics untouched and
     /// quantile queries already evaluate the flushed form on a clone.
     fn compress(&mut self) {
         self.digest.compress();
@@ -762,7 +758,7 @@ impl TagSketch {
         self.count
     }
 
-    /// The exact record-arrival-order sum of ingested values.
+    /// The floating-point sum of ingested values.
     pub fn sum(&self) -> f64 {
         self.sum
     }

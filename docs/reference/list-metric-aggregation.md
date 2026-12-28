@@ -10,7 +10,7 @@ Each streaming request with at least two content responses contributes a list of
 
 By default, `AIPERF_METRICS_LIST_BACKEND=ragged` stores every gap and its record index. This allows exact percentiles, ICL statistics for individual timeslices, and throughput and tokens-in-flight curves that use chunk timing. At one million requests with 5,000 gaps each, the `float64` values alone take about 37 GiB, before record indices and offsets.
 
-To bound the memory used for ICL aggregation, install `aiperf[tdigest]` and set `AIPERF_METRICS_LIST_BACKEND=tdigest`. The sketch estimates run-level percentiles and cannot replay individual requests. AIPerf skips ICL statistics for timeslices and uses request-level timestamps for throughput and tokens-in-flight curves.
+To bound the memory used for ICL aggregation, install `aiperf[tdigest]` and set `AIPERF_METRICS_LIST_BACKEND=tdigest`. The sketch estimates percentiles for unfiltered summaries only. It cannot replay individual requests, so throughput and tokens-in-flight curves use request-level timestamps.
 
 ## What stays exact, what becomes approximate
 
@@ -47,7 +47,9 @@ With either backend, the per-record export (`profile_export.jsonl`) keeps each r
 
 ## What this means for benchmark output
 
-In `profile_export_aiperf.{json,csv}`, run-level ICL percentiles come from the stored gaps with `ragged` and from the sketch with `tdigest`. Floating-point reductions such as `sum`, `avg`, and `std` can differ slightly between backends because the order of operations differs.
+The final profiling summaries (`profile_export_aiperf.json` and `profile_export_aiperf.csv`) use a phase filter. With `ragged`, AIPerf computes ICL statistics from the selected gaps. With `tdigest`, it omits ICL from these files and all other phase or time-window summaries, including timeslices. This applies even when the filter selects every record.
+
+In unfiltered summaries, `sum`, `avg`, and `std` can differ slightly between backends because the order of floating-point operations differs.
 
 The list backend setting does not change how AIPerf aggregates scalar metrics.
 
