@@ -11,15 +11,17 @@ When grid is too dense and adaptive search is too goal-directed, **quasi-Monte-C
 
 | | Sobol | Latin Hypercube |
 |---|---|---|
-| Marginal axis coverage | very good | perfect (one bin per axis) |
+| Marginal axis coverage | very good | one point per stratum on each axis before optimization |
 | Joint 2D / 3D coverage | excellent | random-ish |
 | Best at | continuous dims, plotting paired comparisons | all-discrete dims, small budgets |
 | Sample-count sweet spot | powers of 2 | any |
-| Resumable | yes (extend by adding samples) | no |
+| Extending the sample design | same seed, dimensions and options preserve the point prefix in the same environment | changing the count changes the stratification |
 
-Default to Sobol unless you have all-discrete dims or want exact per-bin balance.
+For balanced discrete marginals, use the default Latin hypercube optimization and choose a sample count divisible by the number of choices on each axis.
 
 ## Use case 1 — Perf surface across realistic input shapes
+
+The YAML fragments here assume a dataset named `default` in `benchmark.datasets`. Replace `default` in each path with the key from your configuration. For example, use `datasets.main.prompts.isl` for a dataset named `main`.
 
 ```yaml
 sweep:
@@ -35,11 +37,11 @@ multi_run:
   num_runs: 3
 ```
 
-64 samples × 3 trials = 192 cells. A 5⁴ grid would be 625 cells — you save ~70% with comparable scatter coverage.
+With three trials per cell, the 64 sampled cells take 192 runs. A grid with five values on each of the four axes has 625 cells and takes 1,875 runs at the same trial count. Sampling uses about 90% fewer runs.
 
 ## Use case 2 — A/B build comparison on a fixed workload distribution
 
-Run identical YAML on build A, then build B. The same `seed` makes Sobol pick **identical 32 points** both runs, giving you paired comparisons — much better variance than independent sweeps.
+Run the same YAML on build A and build B in the same sampling environment. Compare `samples_mapped` in both design files and pair results by sample index. Increasing `samples` regenerates the entire design, including earlier indices.
 
 ```yaml
 sweep:
@@ -55,7 +57,7 @@ sweep:
 
 ## Use case 3 — Latin Hypercube on discrete dims
 
-LHS guarantees each `model` appears `samples / len(choices)` times — its niche over Sobol when all dims are discrete.
+With 12 samples, three models and the default `random-cd` optimization, each model appears four times. This balance holds per axis when the sample count is divisible by the number of choices and optimization preserves the strata. `lloyd` can move points between strata. The 12 samples cover at most 12 of the 36 possible combinations.
 
 ```yaml
 sweep:
