@@ -8,6 +8,7 @@ same canonical interpretation of ``SLAFilter``. Pure functions on plain inputs
 
 Boundary semantics: missing metric / missing stat is **infeasible** — silently
 treating an unmeasurable filter as a pass would invert the planner's bracket.
+An error total that a clean run left out is not missing: see ``run_metric``.
 The bayesian planner additionally feeds unmeasurable filters into its soft
 penalty (separate concern); both planners agree that the boolean feasibility
 flag stays False whenever any filter is unmeasurable.
@@ -22,6 +23,7 @@ from typing import TYPE_CHECKING, Any, Literal
 from aiperf.common.finite import is_finite_value
 
 if TYPE_CHECKING:
+    from aiperf.common.models.export_models import JsonMetricResult
     from aiperf.config.sweep import AdaptiveSearchSweep
     from aiperf.config.sweep.adaptive import SLAFilter
     from aiperf.orchestrator.models import RunResult
@@ -43,6 +45,7 @@ __all__ = [
     "evaluate_three_signal_convergence",
     "first_failing_filter",
     "iteration_feasibility",
+    "run_metric",
     "trial_satisfies",
 ]
 
@@ -61,6 +64,22 @@ _DIAGNOSIS_STAT_NAMES: tuple[str, ...] = (
     "min",
     "max",
 )
+
+
+def run_metric(run: RunResult, metric_tag: str) -> JsonMetricResult | None:
+    """The run's summary metric, reading an omitted error total as zero.
+
+    Planners use this in place of ``summary_metrics.get`` so a run with no
+    failed requests is judged as having zero errors, not as unmeasured.
+    """
+    from aiperf.common.models.export_models import JsonMetricResult
+    from aiperf.metrics.metric_registry import MetricRegistry
+    from aiperf.orchestrator.aggregation.confidence import is_zero_by_omission
+
+    if is_zero_by_omission(run, metric_tag):
+        unit = str(MetricRegistry.get_class(metric_tag).unit)
+        return JsonMetricResult(unit=unit, avg=0.0)
+    return run.summary_metrics.get(metric_tag)
 
 
 def _diagnose_no_successful_trials(all_results: list[RunResult] | None) -> str:
@@ -163,7 +182,7 @@ def trial_satisfies(run: RunResult, sla: SLAFilter) -> bool:
     missing: NaN comparisons short-circuit to False which would silently flip
     feasibility, so we route it through the same "infeasible" branch.
     """
-    metric = run.summary_metrics.get(sla.metric_tag)
+    metric = run_metric(run, sla.metric_tag)
     if metric is None:
         return False
     value = getattr(metric, sla.stat, None)
@@ -226,7 +245,7 @@ def first_failing_filter(
             continue
         observed_values: list[float] = []
         for run in successful:
-            metric = run.summary_metrics.get(sla.metric_tag)
+            metric = run_metric(run, sla.metric_tag)
             if metric is None:
                 continue
             stat_value = getattr(metric, sla.stat, None)
@@ -285,7 +304,7 @@ def averaged_metric_value(
     for run in results:
         if not run.success:
             continue
-        metric = run.summary_metrics.get(metric_tag)
+        metric = run_metric(run, metric_tag)
         if metric is None:
             continue
         value = getattr(metric, stat, None)

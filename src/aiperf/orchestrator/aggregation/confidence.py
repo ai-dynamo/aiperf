@@ -16,6 +16,19 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 
+def is_error_total(metric_name: str) -> bool:
+    """True for run-level totals that only exist once a request has failed."""
+    from aiperf.common.enums import MetricFlags, MetricType
+    from aiperf.metrics.metric_registry import MetricRegistry
+
+    metric_class = MetricRegistry.get_class_or_none(metric_name)
+    return (
+        metric_class is not None
+        and metric_class.type in {MetricType.AGGREGATE, MetricType.DERIVED}
+        and metric_class.flags.has_flags(MetricFlags.ERROR_ONLY)
+    )
+
+
 def is_zero_by_omission(result: RunResult, metric_name: str) -> bool:
     """True when ``result`` lacks an error total because none of its requests failed.
 
@@ -23,20 +36,12 @@ def is_zero_by_omission(result: RunResult, metric_name: str) -> bool:
     export. A run that reports errors but not the total (for example, unknown
     input lengths) is not zero.
     """
-    from aiperf.common.enums import MetricFlags, MetricType
-    from aiperf.metrics.metric_registry import MetricRegistry
-
     if (
         metric_name in result.summary_metrics
         or "error_request_count" in result.summary_metrics
     ):
         return False
-    metric_class = MetricRegistry.get_class_or_none(metric_name)
-    return (
-        metric_class is not None
-        and metric_class.type in {MetricType.AGGREGATE, MetricType.DERIVED}
-        and metric_class.flags.has_flags(MetricFlags.ERROR_ONLY)
-    )
+    return is_error_total(metric_name)
 
 
 @dataclass(slots=True)

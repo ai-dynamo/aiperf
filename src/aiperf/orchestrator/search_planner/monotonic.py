@@ -86,6 +86,7 @@ from aiperf.orchestrator.search_planner._monotonic_boundary import (
 )
 from aiperf.orchestrator.search_planner._sla_helpers import (
     iteration_feasibility,
+    run_metric,
 )
 from aiperf.orchestrator.search_planner.base import (
     SearchIteration,
@@ -436,7 +437,7 @@ class MonotonicSLASearchPlanner(SearchPlanner):
         for r in results:
             if not r.success:
                 continue
-            metric = r.summary_metrics.get(self._cfg.objectives[0].metric)
+            metric = run_metric(r, self._cfg.objectives[0].metric)
             if metric is None:
                 continue
             stat_value = getattr(metric, self._cfg.objectives[0].stat, None)

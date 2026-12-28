@@ -36,6 +36,7 @@ from aiperf.orchestrator.search_planner._shared_warmup import mutate_base
 from aiperf.orchestrator.search_planner._sla_helpers import (
     first_failing_filter,
     iteration_feasibility,
+    run_metric,
 )
 from aiperf.orchestrator.search_planner.base import SearchIteration, SearchPlanner
 from aiperf.orchestrator.search_planner.multi_tier_allocator import ProbeAllocator
@@ -611,8 +612,7 @@ class MultiTierPlanner(SearchPlanner):
         """
         for sla in self._effective_filters(bracket):
             metric_present = any(
-                run.summary_metrics.get(sla.metric_tag) is not None
-                for run in successful
+                run_metric(run, sla.metric_tag) is not None for run in successful
             )
             if not metric_present:
                 logger.warning(
@@ -627,8 +627,7 @@ class MultiTierPlanner(SearchPlanner):
                 )
                 continue
             stat_present = any(
-                getattr(run.summary_metrics.get(sla.metric_tag), sla.stat, None)
-                is not None
+                getattr(run_metric(run, sla.metric_tag), sla.stat, None) is not None
                 for run in successful
             )
             if not stat_present:
@@ -653,7 +652,7 @@ class MultiTierPlanner(SearchPlanner):
         for r in results:
             if not r.success:
                 continue
-            metric = r.summary_metrics.get(obj.metric)
+            metric = run_metric(r, obj.metric)
             if metric is None:
                 continue
             stat_value = getattr(metric, obj.stat, None)
