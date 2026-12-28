@@ -68,6 +68,24 @@ class TestCIWidthConvergence:
         results = make_results([0.0, 0.0, 0.0])
         assert criterion.is_converged(results) is False
 
+    def test_clean_run_counts_as_zero_for_error_total(self) -> None:
+        criterion = CIWidthConvergence(
+            metric="error_request_count", min_runs=2, threshold=0.10
+        )
+        results = [
+            RunResult(
+                label=f"run_{i:04d}",
+                success=True,
+                summary_metrics={
+                    "error_request_count": JsonMetricResult(unit="requests", avg=errors)
+                }
+                if errors
+                else {},
+            )
+            for i, errors in enumerate([10, 0, 10], start=1)
+        ]
+        assert criterion.is_converged(results) is False
+
     def test_missing_metric_in_some_runs_excluded(self) -> None:
         criterion = CIWidthConvergence(
             metric="time_to_first_token", threshold=0.10, min_runs=3

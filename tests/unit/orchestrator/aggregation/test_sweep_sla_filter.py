@@ -242,3 +242,47 @@ class TestFilterFeasibleErrors:
         per_combo = {combo: _flat_stats("ttft", "p95", 150.0)}
         with pytest.raises(ValueError, match="unknown SLA filter operator 'eq'"):
             filter_feasible(per_combo, [bad])
+
+
+class TestFilterFeasibleCleanCombinations:
+    """A combination with no failed requests has no error totals at all."""
+
+    @pytest.mark.parametrize(
+        "stats",
+        [
+            param({"request_count_avg": {"mean": 20.0}}, id="multi-trial"),
+            param({"request_count": {"avg": 20.0}}, id="single-trial"),
+        ],
+    )  # fmt: skip
+    @pytest.mark.parametrize("metric_tag", ["error_request_count", "total_error_isl"])
+    def test_omitted_error_total_reads_as_zero(
+        self, stats: dict[str, Any], metric_tag: str
+    ) -> None:
+        f = SLAFilter(metric_tag=metric_tag, stat="avg", op="le", threshold=0.0)
+        combo = ("c=10",)
+        assert filter_feasible({combo: stats}, [f]) == {combo: stats}
+
+    def test_single_trial_reads_any_stat_of_a_clean_total_as_zero(self) -> None:
+        # The default stat is p95. A combination with errors reads it through
+        # the mean fallback, so a clean one has to pass too.
+        f = SLAFilter(metric_tag="error_request_count", op="le", threshold=5.0)
+        clean = {"request_count": {"avg": 20.0}}
+        failing = {**clean, "error_request_count": {"mean": 9.0, "avg": 9.0}}
+        per_combo = {("c=1",): clean, ("c=2",): failing}
+        assert filter_feasible(per_combo, [f]) == {("c=1",): clean}
+
+    @pytest.mark.parametrize(
+        "stats,metric_tag,stat",
+        [
+            param({"ttft_p95": {"mean": 1.0}}, "error_request_count", "avg", id="no-completed-requests"),
+            param({"request_count_avg": {"mean": 20.0}, "error_request_count_avg": {"mean": 2.0}}, "total_error_isl", "avg", id="errors-without-total"),
+            param({"request_count_avg": {"mean": 20.0}}, "error_request_count", "p95", id="multi-trial-percentile"),
+            param({"request_count": {"avg": 20.0}}, "error_isl", "avg", id="per-request-metric"),
+            param({"request_count": {"avg": 20.0}}, "not_a_metric", "avg", id="unknown-metric"),
+        ],
+    )  # fmt: skip
+    def test_other_missing_values_stay_infeasible(
+        self, stats: dict[str, Any], metric_tag: str, stat: str
+    ) -> None:
+        f = SLAFilter(metric_tag=metric_tag, stat=stat, op="le", threshold=0.0)
+        assert filter_feasible({("c=10",): stats}, [f]) == {}

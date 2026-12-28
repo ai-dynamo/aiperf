@@ -13,6 +13,8 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import TYPE_CHECKING, Any, TypeAlias
 
+from aiperf.orchestrator.aggregation.confidence import is_error_total
+
 if TYPE_CHECKING:
     from aiperf.config.sweep.adaptive import SLAFilter
     from aiperf.orchestrator.aggregation.sweep import ParameterCombination
@@ -116,7 +118,9 @@ def read_metric_value(
     """Pull a single metric value out of the stats dict, tolerating both layouts.
 
     Returns ``None`` when the value cannot be located; the caller treats that
-    as infeasibility. Three lookup paths in order:
+    as infeasibility. An error total missing from a combination that completed
+    requests is not missing data: nothing failed, so it reads as zero.
+    Three lookup paths in order:
 
     1. Multi-trial flat key ``"<metric_tag>_<stat>"``: read ``mean``.
     2. Single-trial tag-only block + direct ``stat`` attribute.
@@ -140,6 +144,17 @@ def read_metric_value(
         mean = block.get("mean")
         if mean is not None:
             return float(mean)
+    # A clean combination must be readable wherever one with errors is: any
+    # stat on the single-trial layout (lookup 3), only avg on the flat one.
+    completed = "request_count" in stats or (
+        stat == "avg" and "request_count_avg" in stats
+    )
+    if (
+        completed
+        and not stats.keys() & {"error_request_count", "error_request_count_avg"}
+        and is_error_total(metric_tag)
+    ):
+        return 0.0
     return None
 
 

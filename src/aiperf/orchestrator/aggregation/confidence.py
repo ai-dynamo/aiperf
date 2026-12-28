@@ -16,6 +16,34 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 
+def is_error_total(metric_name: str) -> bool:
+    """True for run-level totals that only exist once a request has failed."""
+    from aiperf.common.enums import MetricFlags, MetricType
+    from aiperf.metrics.metric_registry import MetricRegistry
+
+    metric_class = MetricRegistry.get_class_or_none(metric_name)
+    return (
+        metric_class is not None
+        and metric_class.type in {MetricType.AGGREGATE, MetricType.DERIVED}
+        and metric_class.flags.has_flags(MetricFlags.ERROR_ONLY)
+    )
+
+
+def is_zero_by_omission(result: RunResult, metric_name: str) -> bool:
+    """True when ``result`` lacks an error total because none of its requests failed.
+
+    A run with no failed requests leaves run-level error totals out of its
+    export. A run that reports errors but not the total (for example, unknown
+    input lengths) is not zero.
+    """
+    if (
+        metric_name in result.summary_metrics
+        or "error_request_count" in result.summary_metrics
+    ):
+        return False
+    return is_error_total(metric_name)
+
+
 @dataclass(slots=True)
 class ConfidenceMetric:
     """Statistics for a single metric across runs."""
@@ -273,6 +301,8 @@ class ConfidenceAggregation(AggregationStrategy):
         observation in one trial does not poison the aggregate via
         ``np.mean`` / ``np.std``. The metric's unit comes from the first
         finite trial encountered.
+
+        A clean run counts as 0 for error totals (see ``is_zero_by_omission``).
         """
         from aiperf.common.finite import is_finite_value
 
@@ -280,6 +310,8 @@ class ConfidenceAggregation(AggregationStrategy):
         unit = ""
         for result in results:
             if metric_name not in result.summary_metrics:
+                if is_zero_by_omission(result, metric_name):
+                    values.append(0.0)
                 continue
             metric_result = result.summary_metrics[metric_name]
             value = getattr(metric_result, stat_key, None)

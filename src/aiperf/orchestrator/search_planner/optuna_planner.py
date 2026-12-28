@@ -41,6 +41,7 @@ from aiperf.orchestrator.search_planner._sla_helpers import (
     averaged_metric_value,
     evaluate_three_signal_convergence,
     iteration_feasibility,
+    run_metric,
 )
 from aiperf.orchestrator.search_planner.base import (
     SearchIteration,
@@ -491,7 +492,7 @@ class OptunaSearchPlanner(SearchPlanner):
         for r in results:
             if not r.success:
                 continue
-            metric_obj = r.summary_metrics.get(metric)
+            metric_obj = run_metric(r, metric)
             if metric_obj is None:
                 continue
             stat_value = getattr(metric_obj, stat, None)
