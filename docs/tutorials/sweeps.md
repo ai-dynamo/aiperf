@@ -58,7 +58,7 @@ A grid measures every combination of the specified values. Sobol and Latin hyper
 
 Use space-filling sweeps to characterize several axes under a fixed budget or to compare builds at the same sampled points. For small discrete axes, Latin hypercube sampling with the default optimization balances each choice when the sample count is divisible by the number of choices on that axis. For example, use 20 samples for axes with four and five options.
 
-For an exact list of combinations, use a grid. For an optimization objective, consider adaptive search. Sobol and Latin hypercube sweeps number the variations by default. Set `label_format: kv` under `sweep` to display parameter values instead. Repeated values can give identical labels. See [Space-filling Sweeps](../sweeping/space-filling.md).
+Use a grid to enumerate every combination or adaptive search to optimize an objective. Keep the default `label_format: index` under `sweep` to distinguish Sobol or Latin hypercube samples that map to the same parameter values. With `label_format: kv`, those samples share a label and AIPerf pools their trials into one aggregate. See [Space-filling Sweeps](../sweeping/space-filling.md).
 
 ### Adaptive Search: let the tool find the best
 
@@ -130,12 +130,12 @@ The right play is two sweeps plus multi-run, not one giant grid:
 - For (2), a [Pareto sweep](../sweeping/search-recipes.md#pareto-sweep) with three `--isl-osl-pairs` and a concrete `--concurrency` list. Drops out a frontier JSON ready to plot.
 - For (3), keep `--num-profile-runs 3` on both. The variance and CI come along for free.
 
-A single grid sweep over `(concurrency × isl × osl)` would have been hundreds of runs and still wouldn't have given you the convergence guarantee adaptive search does.
+In this example, 25 iterations set the search budget. Confirm the best observed concurrency in a separate run.
 
 ### Common mistakes
 
 - **Using grid when you wanted zip.** If your runs include `isl=2048, osl=64`, the grid is testing nonsense. Switch to zip or scenarios.
-- **Using a giant grid when you wanted Sobol.** A 4-axis grid with 5 values per axis is 625 runs. A 64-sample Sobol sweep covers the same space with comparable resolution and 10× less wall time.
+- **Using a giant grid when you wanted Sobol.** A grid with five values on each of four axes has 625 cells. At three trials per cell, a 64-point Sobol design takes 192 runs compared with 1,875 for the grid.
 - **Using grid when you wanted adaptive search.** If you started with `--concurrency 8,16,32,64,128,256,512,1024` and immediately did a "now sweep around the best one" second pass, you wanted BO from the start.
 - **Forgetting multi-run.** A single run's number is suggestive, not statistical. If your benchmark is informing a real decision, repeat it.
 - **Mixing recipes with explicit `--search-*` flags.** The CLI rejects this with a clear error — drop one or the other, don't try to override a recipe in flight.
@@ -150,7 +150,7 @@ AIPerf supports five enumeration / sampling sweep strategies:
 | **Zip** | Element-wise (lockstep) pairing of variable lists | Coordinated tuples (e.g. paired ISL/OSL) without N x M blow-up | `len(v1)` (all lists must match length) |
 | **Scenarios** | Named configs deep-merged onto base | Comparing hand-picked workload profiles | One per scenario |
 | **Sobol** | Quasi-Monte-Carlo low-discrepancy samples | Even joint coverage at fixed budget; characterization plots | `samples` |
-| **Latin Hypercube** | Stratified sampling, one bin per axis | Discrete-dim sweeps; perfect marginal balance | `samples` |
+| **Latin Hypercube** | One point per stratum on each axis before optimization | Balancing discrete choices with `random-cd` and a sample count divisible by the number of choices on each axis | `samples` |
 
 For Sobol and Latin Hypercube, see [Space-filling sweeps (Sobol, Latin Hypercube)](../sweeping/space-filling.md). For adaptive (Bayesian) search, which closes the loop on prior results to choose the next sample, see [Bayesian Optimization](../sweeping/bayesian-optimization.md).
 

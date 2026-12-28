@@ -54,15 +54,15 @@ Scenarios are the wrong answer when your variations follow a regular pattern (ev
 
 ### Sobol / Latin Hypercube: broad coverage on a budget
 
-**Mental model:** a grid sweep would put a point at every grid intersection, which gets expensive fast in 3-D and 4-D. Sobol and Latin Hypercube instead drop a fixed number of points (say, 64) **scattered evenly** across the same space — fewer cells, but every region of the space gets representative coverage.
+A grid measures every combination of the specified values. Sobol and Latin hypercube designs spread a fixed number of points over the space. With 64 points in a four-axis space split into five bins per axis, at most 64 of 625 joint bins receive a point.
 
-Reach for space-filling sweeps when you have **3+ axes** to explore and a fixed time budget ("I have time for 60 runs total. Cover the space well."), when you want to **plot a perf surface** across realistic workload variation (Sobol gives you points in every region, ready for a scatter or a fitted surface), when you want **A/B build comparisons** (same `seed` produces identical points on build A and build B, giving paired comparisons much tighter than independent random sweeps), or when all your dimensions are **discrete and small** (model choice, batch size in `[1,2,4,8,16]`) — pick **Latin Hypercube**, which guarantees each option appears the same number of times.
+Use space-filling sweeps to characterize several axes under a fixed budget or to compare builds at the same sampled points. For small discrete axes, Latin hypercube sampling with the default `random-cd` optimization balances each choice when the sample count is divisible by the number of choices on that axis. For example, use 20 samples for axes with four and five options.
 
-Space-filling is the wrong answer when you only have one or two axes (use grid — the math is the same and the YAML is simpler), when you want **the optimum** rather than the surface (use adaptive search — it spends its budget zeroing in on the best point instead of covering the space evenly), or when you want every run to have a human-readable label (Sobol and Latin Hypercube produce numbered variations). Full reference: [Space-filling Sweeps](../../sweeping/space-filling.md). Default to Sobol unless your dimensions are all small and discrete.
+Use a grid to enumerate every combination or adaptive search to optimize an objective. Keep the default `label_format: index` under `sweep` to distinguish Sobol or Latin hypercube samples that map to the same parameter values. With `label_format: kv`, repeated parameter combinations have the same label. See [Space-filling Sweeps](../../sweeping/space-filling.md).
 
 ### Adaptive Search: let the tool find the best
 
-**Mental model:** instead of you picking the values, AIPerf picks them for you, one at a time, learning from each run. After a few random pokes to get oriented, it fits a model of "where is the good region likely to be?" and proposes the next concurrency value to try. By iteration 25 it's converged on the best concurrency in the range.
+AIPerf uses results from earlier trials to choose the next configuration. The best measured value depends on the workload, the observations and the search budget. Check the search history and confirm the selected configuration on a separate run.
 
 Reach for adaptive search when you want **the single best value** for one parameter (often concurrency) under a single objective (often `output_token_throughput`), when the range is **wide and you don't know the answer** ("concurrency between 1 and 1000, somewhere" is a perfect fit), when you're willing to trade "every cell of a grid filled in" for "fewer total runs and a better answer," or when you want the loop to **stop itself** when it has converged instead of running every cell of a grid that you know is wasteful past iteration 10.
 
@@ -101,12 +101,12 @@ The right play is two sweeps plus multi-run, not one giant grid:
   concurrency ranges that matter. It emits an observed frontier ready to plot.
 - For (3), keep `--num-profile-runs 3` on both. The variance and CI come along for free.
 
-A single grid sweep over `(concurrency × isl × osl)` would have been hundreds of runs and still wouldn't have given you the convergence guarantee adaptive search does.
+In this example, 25 iterations set the search budget. Confirm the best observed concurrency in a separate run.
 
 ### Common mistakes
 
 - **Using grid when you wanted zip.** If your runs include `isl=2048, osl=64`, the grid is testing nonsense. Switch to zip or scenarios.
-- **Using a giant grid when you wanted Sobol.** A 4-axis grid with 5 values per axis is 625 runs. A 64-sample Sobol sweep covers the same space with comparable resolution and 10× less wall time.
+- **Using a giant grid when you wanted Sobol.** A grid with five values on each of four axes has 625 cells. At three trials per cell, a 64-point Sobol design takes 192 runs compared with 1,875 for the grid.
 - **Using grid when you wanted adaptive search.** If you started with `--concurrency 8,16,32,64,128,256,512,1024` and immediately did a "now sweep around the best one" second pass, you wanted BO from the start.
 - **Forgetting multi-run.** A single run's number is suggestive, not statistical. If your benchmark is informing a real decision, repeat it.
 - **Mixing incompatible adaptive-search settings.** AIPerf rejects incompatible
@@ -122,7 +122,7 @@ AIPerf supports five enumeration / sampling sweep strategies:
 | **Zip** | Element-wise (lockstep) pairing of variable lists | Coordinated tuples (e.g. paired ISL/OSL) without N x M blow-up | `len(v1)` (all lists must match length) |
 | **Scenarios** | Named configs deep-merged onto base | Comparing hand-picked workload profiles | One per scenario |
 | **Sobol** | Quasi-Monte-Carlo low-discrepancy samples | Even joint coverage at fixed budget; characterization plots | `samples` |
-| **Latin Hypercube** | Stratified sampling, one bin per axis | Discrete-dim sweeps; perfect marginal balance | `samples` |
+| **Latin Hypercube** | One point per stratum on each axis before optimization | Balancing discrete choices with `random-cd` and a sample count divisible by the number of choices on each axis | `samples` |
 
 For Sobol and Latin Hypercube, see [Space-filling sweeps (Sobol, Latin Hypercube)](../../sweeping/space-filling.md). For adaptive (Bayesian) search, which closes the loop on prior results to choose the next sample, see [Bayesian Optimization](../../sweeping/bayesian-optimization.md).
 
