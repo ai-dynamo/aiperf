@@ -346,6 +346,18 @@ class TestWarmupPrefillConcurrencyUnderScenario:
         assert warmup.request_concurrency == 8
         profiling = next(p for p in cfg.benchmark.phases if p.name == "profiling")
         assert profiling.agentic_warmup_prefill_concurrency is None
+        assert profiling.agentic_warmup_request_concurrency is None
+
+    def test_warmup_prefill_without_trigger_raises_when_rate_phase_opts_out(self):
+        loadgen = CLIConfig(
+            scenario="inferencex-agentx-mvp",
+            unsafe_override=True,
+            request_rate=5.0,
+            concurrency=64,
+            warmup_prefill_concurrency=4,
+        )
+        with pytest.raises(ConfigurationError, match="--warmup-prefill-concurrency"):
+            convert_cli_to_aiperf(_make_user(loadgen))
 
     def test_scenario_streaming_applies_before_speculative_recipe_validation(self):
         cli = CLIConfig(

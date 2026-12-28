@@ -665,3 +665,32 @@ def test_warmup_prefill_rejected_when_sweep_leaves_agentic_replay(
     cfg = resolve_config(_cli(warmup_prefill_concurrency=4), path)
     with pytest.raises(pydantic.ValidationError, match="--warmup-prefill-concurrency"):
         build_benchmark_plan(cfg)
+
+
+@pytest.mark.parametrize(
+    "profiling_shape",
+    [
+        "type: poisson\n    rate: 5\n    agenticWarmupPrefillConcurrency: 4",
+        "type: concurrency\n    duration: 60\n    adaptiveScale: true\n"
+        "    adaptiveSustainDuration: 10\n    adaptiveControlMax: 64\n"
+        "    sla: {request_latency: {p95: {lt: 1000}}}\n"
+        "    agenticWarmupPrefillConcurrency: 4",
+    ],
+    ids=["yaml-rate", "adaptive-scale"],
+)  # fmt: skip
+def test_yaml_agentic_warmup_prefill_rejected_when_scenario_phase_opts_out(
+    tmp_path: pathlib.Path, profiling_shape: str
+) -> None:
+    path = tmp_path / "scenario_opt_out_cap.yaml"
+    path.write_text(
+        _AGENTIC_PROFILING_YAML.replace(
+            "benchmark:\n",
+            "benchmark:\n  scenario: inferencex-agentx-mvp\n  unsafeOverride: true\n",
+            1,
+        )
+        .replace("    type: chat\n", "    type: chat\n    streaming: true\n")
+        .replace("    timingMode: agentic_replay\n", "")
+        .replace("    type: concurrency", f"    {profiling_shape}")
+    )
+    with pytest.raises(pydantic.ValidationError, match="agentic_replay run"):
+        resolve_config(CLIConfig(), path)

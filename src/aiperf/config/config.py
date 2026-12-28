@@ -830,7 +830,7 @@ class BenchmarkConfig(BaseConfig, BenchmarkHelpersMixin):
     def validate_agentic_warmup_prefill_concurrency(self) -> Self:
         """Reject the cap wherever no synthesized agentic warmup would read it."""
         from aiperf.common.scenario.registry import get_scenario
-        from aiperf.plugin.enums import TimingMode
+        from aiperf.plugin.enums import PhaseType, TimingMode
         from aiperf.timing.config import _is_agentic_replay
 
         capped = [
@@ -842,14 +842,19 @@ class BenchmarkConfig(BaseConfig, BenchmarkHelpersMixin):
             return self
 
         profiling_phases = self.get_profiling_phases()
-        # apply_scenario stamps the scenario's timing mode after construction.
-        agentic = (
-            get_scenario(self.scenario).timing_mode == TimingMode.AGENTIC_REPLAY
-            if self.scenario is not None
-            else _is_agentic_replay(profiling_phases)
-        )
+        first = profiling_phases[0]
+        # apply_scenario stamps the scenario's timing mode after construction,
+        # except when a rate/schedule/adaptive_scale phase opts out.
+        if self.scenario is not None:
+            agentic = (
+                get_scenario(self.scenario).timing_mode == TimingMode.AGENTIC_REPLAY
+                and first.type == PhaseType.CONCURRENCY
+                and not getattr(first, "adaptive_scale", False)
+            )
+        else:
+            agentic = _is_agentic_replay(profiling_phases)
         for phase in capped:
-            if not agentic or phase is not profiling_phases[0]:
+            if not agentic or phase is not first:
                 raise ValueError(
                     f"Phase '{phase.name}': agentic_warmup_prefill_concurrency "
                     "(--warmup-prefill-concurrency) only applies to the first "

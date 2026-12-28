@@ -586,6 +586,7 @@ def _assemble_envelope_dict(cli: CLIConfig) -> dict[str, Any]:
     )
     if not warmup_ignored:
         prof.pop("agentic_warmup_prefill_concurrency", None)
+        prof.pop("agentic_warmup_request_concurrency", None)
     warmup = build_warmup(
         cli_for_ignored_agentic_warmup(cli) if warmup_ignored else cli
     )
@@ -597,11 +598,7 @@ def _assemble_envelope_dict(cli: CLIConfig) -> dict[str, Any]:
         )
         if field in cli.model_fields_set and getattr(cli, field) is not None
     ]
-    if (
-        warmup is None
-        and missing_warmup_cap_flags
-        and not scenario_is_agentic(cli.scenario)
-    ):
+    if warmup is None and missing_warmup_cap_flags and not warmup_ignored:
         from aiperf.config.loader.errors import ConfigurationError
 
         flags = ", ".join(missing_warmup_cap_flags)
