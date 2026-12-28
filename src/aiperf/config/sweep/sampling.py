@@ -80,6 +80,8 @@ class SamplingDimension(BaseConfig):
     def _check_range_or_choices(self) -> Self:
         has_range = self.lo is not None and self.hi is not None
         has_choices = bool(self.choices)
+        if (self.lo is None) != (self.hi is None):
+            raise ValueError(f"dim {self.path!r}: lo and hi must be set together.")
         if self.choices is not None and len(self.choices) < 1:
             raise ValueError(
                 f"dim {self.path!r}: choices must have at least one entry."
@@ -125,6 +127,10 @@ class SamplingDimension(BaseConfig):
     def _warn_on_narrow_int_range(self) -> Self:
         if self.kind != "int" or self.lo is None or self.hi is None:
             return self
+        if math.ceil(self.lo) > math.floor(self.hi):
+            raise ValueError(
+                f"dim {self.path!r}: [{self.lo}, {self.hi}] contains no integer."
+            )
         if self.scale == "log":
             # Distinct integer log-buckets: floor(log(hi)) - ceil(log(lo)).
             try:
