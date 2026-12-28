@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING
 
 import numpy as np
 
+from aiperf.orchestrator.aggregation.confidence import is_zero_by_omission
 from aiperf.orchestrator.convergence.base import ConvergenceCriterion
 from aiperf.orchestrator.models import RunResult
 
@@ -83,6 +84,8 @@ class CVConvergence(ConvergenceCriterion):
                 continue
             metric_result = r.summary_metrics.get(self._metric)
             if metric_result is None:
+                if self._stat == "avg" and is_zero_by_omission(r, self._metric):
+                    values.append(0.0)
                 continue
             val = getattr(metric_result, self._stat, None)
             if val is None:

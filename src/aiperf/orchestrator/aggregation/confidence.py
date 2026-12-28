@@ -16,11 +16,21 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 
-def _is_error_total(metric_name: str) -> bool:
-    """True for run-level totals that only failed requests contribute to."""
+def is_zero_by_omission(result: RunResult, metric_name: str) -> bool:
+    """True when ``result`` lacks an error total because none of its requests failed.
+
+    A run with no failed requests leaves run-level error totals out of its
+    export. A run that reports errors but not the total (for example, unknown
+    input lengths) is not zero.
+    """
     from aiperf.common.enums import MetricFlags, MetricType
     from aiperf.metrics.metric_registry import MetricRegistry
 
+    if (
+        metric_name in result.summary_metrics
+        or "error_request_count" in result.summary_metrics
+    ):
+        return False
     metric_class = MetricRegistry.get_class_or_none(metric_name)
     return (
         metric_class is not None
@@ -287,21 +297,15 @@ class ConfidenceAggregation(AggregationStrategy):
         ``np.mean`` / ``np.std``. The metric's unit comes from the first
         finite trial encountered.
 
-        A run with no failed requests leaves error totals out of its export,
-        so it counts as 0 for them. A run that reports errors but not the
-        total (for example, unknown input lengths) is skipped instead.
+        A clean run counts as 0 for error totals (see ``is_zero_by_omission``).
         """
         from aiperf.common.finite import is_finite_value
 
         values: list[float] = []
         unit = ""
-        is_error_total = _is_error_total(metric_name)
         for result in results:
             if metric_name not in result.summary_metrics:
-                if (
-                    is_error_total
-                    and "error_request_count" not in result.summary_metrics
-                ):
+                if is_zero_by_omission(result, metric_name):
                     values.append(0.0)
                 continue
             metric_result = result.summary_metrics[metric_name]

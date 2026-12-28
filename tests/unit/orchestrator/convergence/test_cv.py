@@ -52,6 +52,24 @@ class TestCVConvergence:
         results = make_results([100, 100])
         assert criterion.is_converged(results) is False
 
+    def test_clean_run_counts_as_zero_for_error_total(self) -> None:
+        criterion = CVConvergence(
+            metric="error_request_count", min_runs=2, threshold=0.05
+        )
+        results = [
+            RunResult(
+                label=f"run_{i:04d}",
+                success=True,
+                summary_metrics={
+                    "error_request_count": JsonMetricResult(unit="requests", avg=errors)
+                }
+                if errors
+                else {},
+            )
+            for i, errors in enumerate([10, 0, 10], start=1)
+        ]
+        assert criterion.is_converged(results) is False
+
     def test_missing_metric_excluded(self) -> None:
         criterion = CVConvergence(
             metric="time_to_first_token", threshold=0.05, min_runs=3
