@@ -56,6 +56,16 @@ class TestSamplingDimension:
                 choices=[1, 2, 3],
             )
 
+    @pytest.mark.parametrize("bound", ["lo", "hi"])
+    def test_choices_with_lone_bound_rejected(self, bound):
+        with pytest.raises(ValidationError, match="lo and hi must be set together"):
+            SamplingDimension(path="x", choices=[1, 2], **{bound: 10})
+
+    @pytest.mark.parametrize("scale", ["linear", "log"])
+    def test_range_without_an_integer_rejected(self, scale):
+        with pytest.raises(ValidationError, match="contains no integer"):
+            SamplingDimension(path="x", kind="int", lo=2.1, hi=2.9, scale=scale)
+
     def test_lo_ge_hi_rejected(self):
         with pytest.raises(ValidationError, match="must be > lo"):
             SamplingDimension(path="x", lo=10, hi=5)

@@ -124,7 +124,7 @@ class SamplingDimension(BaseConfig):
         return self
 
     @model_validator(mode="after")
-    def _warn_on_narrow_int_range(self) -> Self:
+    def _validate_int_range(self) -> Self:
         if self.kind != "int" or self.lo is None or self.hi is None:
             return self
         if math.ceil(self.lo) > math.floor(self.hi):
