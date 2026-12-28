@@ -312,6 +312,26 @@ class TestSynthesizer:
 
         assert synthetic[0]["input_length"] == 4096
 
+    def test_max_isl_cap_drops_hash_ids_past_the_cap(self) -> None:
+        """A prompt scaled past max_isl keeps only the blocks the cap covers."""
+        traces = [
+            {"input_length": 3000, "output_length": 20, "hash_ids": [1, 2, 3, 4, 5, 6]},
+            {
+                "input_length": 3000,
+                "output_length": 20,
+                "hash_ids": [1, 2, 7, 8, 9, 10],
+            },
+        ]
+        params = SynthesisParams(
+            prompt_len_multiplier=2.0, max_isl=4000, block_size=512
+        )
+        synthetic = Synthesizer(params=params).synthesize_traces(traces)
+
+        for trace in synthetic:
+            assert trace["input_length"] == 4000
+            assert trace["hash_ids"][:2] == [1, 2]
+            assert len(trace["hash_ids"]) == 8  # ceil(4000 / 512)
+
     def test_max_isl_filter_not_applied(self) -> None:
         """Test that max_isl filter doesn't apply when None."""
         # 4 blocks * 512 = 2048 tokens
