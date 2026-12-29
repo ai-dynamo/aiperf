@@ -173,6 +173,15 @@ def _drive_to_convergence(planner: MultiTierPlanner) -> int:
 class TestMultiTierEndToEnd:
     """End-to-end integration: 3-tier search with mocked benchmark execution."""
 
+    def test_missing_upper_bound_advances_from_zero(self) -> None:
+        planner = _make_planner(lo=0, hi=12)
+        bracket = planner._brackets[-1]
+        bracket.feasible_max = 0
+
+        assert planner._find_missing_bound_probe() == 1
+        assert bracket.feasible_max == 0
+        assert not bracket.converged
+
     def test_per_tier_boundaries_correctly_ordered(self) -> None:
         """Discovered boundaries follow fast < standard < economy ordering."""
         planner = _make_planner()

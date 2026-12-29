@@ -525,7 +525,9 @@ class MultiTierPlanner(SearchPlanner):
             if bracket.converged:
                 continue
             if bracket.feasible_max is not None and bracket.infeasible_min is None:
-                candidate = min(bracket.feasible_max * 2, self._hi)
+                # As in the initial ramp, doubling must advance even from zero.
+                value = bracket.feasible_max
+                candidate = min(max(value * 2, value + 1), self._hi)
                 if candidate > bracket.feasible_max:
                     return candidate
                 # feasible_max >= hi with no failure found: mark no_failure_in_range
