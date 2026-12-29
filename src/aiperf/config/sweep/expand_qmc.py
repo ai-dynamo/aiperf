@@ -71,10 +71,10 @@ def expand_qmc_sweep(
     from aiperf.config.sweep.expand import (
         _promote_prompt_shorthand_means,
         _set_nested_value,
-        _validate_dataset_path_collisions,
+        _validate_sweep_path_collisions,
     )
 
-    _validate_dataset_path_collisions(
+    _validate_sweep_path_collisions(
         data.get("benchmark"), (dim.path for dim in dimensions)
     )
 
@@ -130,7 +130,7 @@ def expand_qmc_sweep(
                 _set_nested_value(variant, path, value)
             else:
                 _set_nested_value(body, path, value)
-            _validate_dataset_path_collisions(body, values, changed_path=path)
+            _validate_sweep_path_collisions(body, values, changed_path=path)
         if label_format == "kv":
             label = ", ".join(f"{k}={v}" for k, v in values.items())
         else:

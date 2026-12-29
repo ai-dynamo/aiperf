@@ -419,3 +419,43 @@ def test_flat_phase_sweep_preserves_nested_field_traversal(sweep_type: str) -> N
         assert benchmark.phases[0].concurrency == 8
     assert source == original
     assert config._raw_envelope == raw_before
+
+
+@pytest.mark.parametrize(
+    "sweep_type,first,second",
+    [
+        param("grid", "dataset.isl", "datasets.default.prompts.isl", id="prompt"),
+        param("zip", "phases.concurrency", "phases.0.concurrency", id="flat-phase"),
+        param("sobol", "phases.0.concurrency", "phases.profiling.concurrency", id="named-phase"),
+    ],
+)  # fmt: skip
+def test_sweep_rejects_overlapping_shorthand_paths(
+    sweep_type: str, first: str, second: str
+) -> None:
+    parameters = {first: [16, 32], second: [64, 128]}
+    config = load_config_from_mapping(
+        {
+            "benchmark": {
+                "model": "test-model",
+                "endpoint": {"url": "http://localhost:8000"},
+                "dataset": {"isl": 64},
+                "phases": {"type": "concurrency", "requests": 10},
+            },
+            "sweep": (
+                {"type": sweep_type, "parameters": parameters}
+                if sweep_type != "sobol"
+                else {
+                    "type": "sobol",
+                    "samples": 2,
+                    "dimensions": [
+                        {"path": path, "choices": choices}
+                        for path, choices in parameters.items()
+                    ],
+                }
+            ),
+        }
+    )
+    with pytest.raises(ValueError, match="target the same") as exc:
+        build_benchmark_plan(config)
+    assert first in str(exc.value)
+    assert second in str(exc.value)

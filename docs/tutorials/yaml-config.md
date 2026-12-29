@@ -442,6 +442,11 @@ A `.mean` sweep replaces a numeric shorthand with a distribution at the same
 field. Jinja can read the varied mean as `{{ dataset.isl.mean | default(dataset.isl) }}`,
 regardless of the ordering of sibling distribution fields in the sweep.
 
+Use one path per field. For example, when a synthetic dataset defines a
+top-level `isl`, sweeping both `dataset.isl` and `datasets.default.prompts.isl`
+would overwrite one dimension. AIPerf rejects these aliases, as well as
+`phases.0.concurrency` and `concurrency` for a single flat profiling phase.
+
 The 12 most-swept phase fields also have bare-name sugar: `concurrency`, `prefill_concurrency`, `rate`, `requests`, `duration`, `sessions`, `users`, `smoothness`, `grace_period`, `concurrency_ramp`, `prefill_ramp`, `rate_ramp`. Each expands to `phases.profiling.<name>` and must still resolve unambiguously. The two forms are equivalent — see [Bare-Name Aliases](sweeps.md#bare-name-aliases-for-common-phase-fields).
 
 Other sweep modes available in YAML:

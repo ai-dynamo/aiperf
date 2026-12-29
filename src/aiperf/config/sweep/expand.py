@@ -241,7 +241,7 @@ def _expand_grid_sweep(
     from aiperf.config.sweep import SweepVariation
 
     body_paths, envelope_paths = _classify_sweep_parameters(parameters, mode="grid")
-    _validate_dataset_path_collisions(base_data.get("benchmark"), body_paths)
+    _validate_sweep_path_collisions(base_data.get("benchmark"), body_paths)
 
     # Sort field names alphabetically so variation order is stable across
     # writes / reads of the CR. The K8s apiserver alphabetizes object-typed
@@ -268,9 +268,7 @@ def _expand_grid_sweep(
                 _set_nested_value(variant, field_path, value)
             else:
                 _set_nested_value(body, field_path, value)
-            _validate_dataset_path_collisions(
-                body, field_names, changed_path=field_path
-            )
+            _validate_sweep_path_collisions(body, field_names, changed_path=field_path)
             values[field_path] = value
         variant = {k: v for k, v in variant.items() if k != "sweep"}
         label = ", ".join(f"{k}={v}" for k, v in values.items())
@@ -301,7 +299,7 @@ def _expand_zip_sweep(
     from aiperf.config.sweep import SweepVariation
 
     body_paths, envelope_paths = _classify_sweep_parameters(parameters, mode="zip")
-    _validate_dataset_path_collisions(base_data.get("benchmark"), body_paths)
+    _validate_sweep_path_collisions(base_data.get("benchmark"), body_paths)
 
     lengths = {k: len(v) for k, v in parameters.items()}
     if len(set(lengths.values())) > 1:
@@ -327,9 +325,7 @@ def _expand_zip_sweep(
                 _set_nested_value(variant, field_path, value)
             else:
                 _set_nested_value(body, field_path, value)
-            _validate_dataset_path_collisions(
-                body, field_names, changed_path=field_path
-            )
+            _validate_sweep_path_collisions(body, field_names, changed_path=field_path)
             values[field_path] = value
         variant = {k: v for k, v in variant.items() if k != "sweep"}
         label = ", ".join(f"{k}={v}" for k, v in values.items())
@@ -549,43 +545,42 @@ def _set_nested_value(data: dict, path: str, value: Any) -> None:
         _raise_traversal_type_error(path, keys, len(keys) - 1, current, descend=False)
 
 
-def _validate_dataset_path_collisions(
+def _validate_sweep_path_collisions(
     benchmark: Any, paths: Iterable[str], *, changed_path: str | None = None
 ) -> None:
-    """Reject singular/named spellings that overwrite the same dataset field.
-
-    Recheck name and whole-dataset assignments because they can change
-    which canonical paths resolve to the singular shorthand.
-    """
+    """Reject paths that resolve to the same field before one overwrites another."""
+    if not isinstance(benchmark, dict):
+        return
+    # Overrides can change which dataset or prompt shorthand later paths target.
     if (
         changed_path is not None
         and changed_path not in {"dataset", "datasets"}
-        and not changed_path.endswith(".name")
-    ):
-        return
-    if not isinstance(benchmark, dict):
-        return
-    normalized = benchmark.copy()
-    normalize_dataset_shorthand(normalized)
-    datasets = normalized.get("datasets")
-    if not (
-        isinstance(datasets, list)
-        and len(datasets) == 1
-        and isinstance(datasets[0], dict)
-        and isinstance(datasets[0].get("name"), str)
+        and not changed_path.endswith((".name", ".prompts", ".isl", ".osl"))
     ):
         return
     targets: dict[tuple[str, ...], str] = {}
     for path in paths:
-        keys = tuple(path.split("."))
-        if keys[0] not in {"dataset", "datasets"}:
+        parts = path.split(".")
+        if parts[0] in {"dataset", "datasets"}:
+            target = _find_dataset_sweep_target(benchmark, parts)
+            if target is None:
+                continue
+            dataset, fields = target
+            # Mean promotion must not mutate the base during validation.
+            fields = _resolve_prompt_shorthand_path(dataset.copy(), fields)
+            keys = ("datasets", dataset.get("name", "default"), *fields)
+            kind = "dataset"
+        elif parts[0] in {"phases", "warmup", "profiling"}:
+            if parts[0] == "phases" and len(parts) > 2:
+                parts = _resolve_phase_shorthand_path(benchmark, path, parts)
+            keys = tuple(parts)
+            kind = "phase"
+        else:
             continue
-        if keys[0] == "dataset":
-            keys = ("datasets", datasets[0]["name"], *keys[1:])
         if keys in targets:
             raise ValueError(
                 f"sweep paths {targets[keys]!r} and {path!r} target the same "
-                "dataset field. Pick one spelling and remove the other."
+                f"{kind} field. Pick one spelling and remove the other."
             )
         targets[keys] = path
 
