@@ -4,12 +4,17 @@
 from __future__ import annotations
 
 import time
+from collections import Counter
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any, cast
 
 import orjson
 
+from aiperf.common.endpoint_credentials import (
+    redact_sweep_display_label,
+    redact_sweep_public_data,
+)
 from aiperf.common.exceptions import DataExporterDisabled
 from aiperf.common.finite import scrub_non_finite
 from aiperf.common.mixins import AIPerfLoggerMixin
@@ -17,11 +22,16 @@ from aiperf.common.optional_dependencies import mlflow_dependency_message
 from aiperf.common.redact import redact_cli_command, redact_url
 from aiperf.config.mlflow import MLflowDefaults
 from aiperf.config.phases import get_phase_rate
+from aiperf.config.sweep import _is_nested_override
 from aiperf.exporters.exporter_config import ExporterConfig, FileExportInfo
 from aiperf.exporters.mlflow_metadata import (
     MLflowExportMetadata,
     normalize_mlflow_uri,
 )
+
+# MLflow's SQL tracking store keeps run names in a VARCHAR(250) column and does
+# not truncate them, so a longer name fails run creation on MySQL/Postgres.
+_MAX_RUN_NAME_LENGTH = 250
 
 
 class MLflowDataExporter(AIPerfLoggerMixin):
@@ -158,6 +168,11 @@ class MLflowDataExporter(AIPerfLoggerMixin):
         from aiperf.common.environment import Environment
         from aiperf.exporters.mlflow_export_subprocess import export_with_timeout
 
+        # Warn here, not in the subprocess: the child's log records and stderr
+        # never reach the user on a successful export.
+        sweep_name = self._derive_sweep_child_name()
+        if sweep_name:
+            self._warn_if_run_name_overridden(sweep_name)
         await export_with_timeout(
             exporter_config=self._exporter_config,
             export_timeout=Environment.MLFLOW.EXPORT_TIMEOUT_SECONDS,
@@ -289,6 +304,7 @@ class MLflowDataExporter(AIPerfLoggerMixin):
         uploaded_artifacts: list[str] = []
 
         reused_live_run = existing_live_run_id is not None
+        sweep_name = self._derive_sweep_child_name()
         _renamed_live_run_name: str | None = None
         if reused_live_run:
             # On reuse, carry forward the parent_run_id from the live metadata.
@@ -297,17 +313,9 @@ class MLflowDataExporter(AIPerfLoggerMixin):
             if cli_parent and cli_parent != resolved_parent_run_id:
                 self.info("parent_run_id ignored on live-run reuse")
             run_context = mlflow.start_run(run_id=existing_live_run_id)
-            # Rename the live-streaming run to its swept dimension value when
-            # this run is a sweep/search variation. Live streaming creates the
-            # run with the configured --mlflow-run-name, which is the SAME for
-            # every variation, so without this every child collides on one name.
-            # Gate on being a sweep variation (_derive_sweep_child_name returns
-            # None otherwise), NOT on having an MLflow parent: an in-process
-            # sweep produces sibling top-level runs with no parent, and those
-            # are exactly the runs that need distinguishing.
-            sweep_name = self._derive_sweep_child_name()
+            # Live streaming created the run under the shared --mlflow-run-name,
+            # so a sweep variation is renamed to its own name here.
             if sweep_name:
-                self._warn_if_run_name_overridden(sweep_name)
                 try:
                     client.update_run(existing_live_run_id, name=sweep_name)
                     _renamed_live_run_name = sweep_name
@@ -319,16 +327,6 @@ class MLflowDataExporter(AIPerfLoggerMixin):
                     )
         else:
             resolved_parent_run_id = self._cfg.mlflow.parent_run_id
-            # Fresh run: compute the name up front so _start_new_run can pass it
-            # to mlflow.start_run. Prefer a name derived from the swept dimension
-            # value(s) (e.g. "Concurrency=4") whenever this run is a sweep/search
-            # variation, so sibling runs are distinguishable in the MLflow UI —
-            # independent of whether they nest under a --mlflow-parent-run-id.
-            # Falls back to --mlflow-run-name, then an auto-generated name, for a
-            # non-sweep single run.
-            sweep_name = self._derive_sweep_child_name()
-            if sweep_name:
-                self._warn_if_run_name_overridden(sweep_name)
             new_run_name = (
                 sweep_name or self._run_name or self._derive_default_run_name()
             )
@@ -448,102 +446,74 @@ class MLflowDataExporter(AIPerfLoggerMixin):
         return f"aiperf-{int(time.time())}"
 
     def _derive_sweep_child_name(self) -> str | None:
-        """Derive a per-variation run name for a sweep/search child.
+        """Per-variation run name for a sweep/search child, or None otherwise.
 
-        In a sweep or search, every variation is launched with the same
-        ``--mlflow-run-name``, so without a per-variation name they all collide
-        on one string in the MLflow UI. This names each by its swept
-        coordinate(s), read from the AUTHORITATIVE source already on the run —
-        ``BenchmarkRun.variation`` — rather than reverse-engineering the artifact
-        path (a lossy inversion that collapsed multi-dim sweeps and mislabelled
-        ``prefill_concurrency``).
-
-        Returns ``None`` when the run is not a sweep/search variation
-        (``variation is None``), so the caller keeps ``--mlflow-run-name``. The
-        result is unique per (variation, trial):
-
-        - flat scalar ``variation.values`` -> readable ``"Concurrency=4"`` /
-          ``"Concurrency=10, Mean=1024"`` (multi-dim stays distinct);
-        - empty or nested/scenario ``values`` -> ``variation.label`` (bounded and
-          human-authored; the same fallback ``SweepVariation.dir_name`` uses,
-          avoiding an unbounded override-subtree stringification);
-        - adaptive (BO) search re-proposes points, so flat values can repeat
-          across iterations — the unique per-iteration ``label``
-          (``search_iter_NNNN``) is appended so re-proposed points stay distinct;
-        - repeated trials of one variation share the variation, so the 1-based
-          trial index is appended (matching the artifact tree's ``trial_NNNN``).
+        Every variation of a sweep shares ``--mlflow-run-name``, so siblings
+        would collide in the MLflow UI. Each is named by its swept values
+        (``"Concurrency=4"``), read from ``BenchmarkRun.variation``. The label
+        is appended when the values alone do not identify the variation
+        (search iterations and Sobol/Latin-hypercube samples can repeat
+        values), and the 1-based trial is appended for repeated trials. Nested
+        (scenario) or empty values fall back to the label. Values and labels go
+        through the sweep display redaction, so a credential axis never reaches
+        the tracking server.
         """
         run = self._exporter_config.run
         variation = getattr(run, "variation", None) if run is not None else None
-        if variation is None:
+        if variation is None or variation.is_base:
             return None
 
-        values = getattr(variation, "values", None) or {}
-        label = getattr(variation, "label", "") or ""
-
-        if values and not self._has_nested_value(values):
+        values = variation.values
+        label = redact_sweep_display_label(variation.label)
+        if values and not _is_nested_override(values):
+            shown = redact_sweep_public_data(values)
             base = ", ".join(
-                f"{self._prettify_dimension(key)}={value}"
-                for key, value in values.items()
+                f"{dimension}={shown[key]}"
+                for key, dimension in self._dimension_names(values).items()
             )
-            # Adaptive search re-proposes coordinates, so a value-derived name can
-            # recur; the per-iteration label disambiguates it the same way the
-            # orchestrator's artifact tree does (uses variation.label for BO).
-            if self._is_search_iteration_label(label):
+            if variation.label != ", ".join(f"{k}={v}" for k, v in values.items()):
                 base = f"{base} [{label}]"
         else:
-            # Empty or nested (scenario) values -> fall back to the label.
             base = label
 
         if not base:
             return None
 
         trial = getattr(run, "trial", 0) or 0
-        if trial:
-            base = f"{base} (trial {trial + 1})"
-        return base
-
-    @staticmethod
-    def _has_nested_value(values: dict[str, Any]) -> bool:
-        """True if any swept value is a nested dict/list (scenario override).
-
-        Mirrors ``SweepVariation._is_nested_override``: such values cannot form a
-        readable ``{dim}={value}`` name, so the caller falls back to the label.
-        """
-        return any(isinstance(v, (dict, list)) for v in values.values())
-
-    @staticmethod
-    def _is_search_iteration_label(label: str) -> bool:
-        """True for the ``search_iter_NNNN`` labels every search planner sets.
-
-        The value-derived name can repeat when an adaptive planner re-proposes a
-        point; this label is unique per iteration, so it is appended to keep the
-        two children distinct.
-        """
-        return label.startswith("search_iter_")
+        suffix = f" (trial {trial + 1})" if trial else ""
+        return base[: _MAX_RUN_NAME_LENGTH - len(suffix)] + suffix
 
     def _warn_if_run_name_overridden(self, sweep_name: str) -> None:
-        """Warn when an explicit --mlflow-run-name is superseded by the sweep name.
-
-        A passed flag must never be silently ignored: for a sweep, the
-        per-variation name has to win (otherwise every child collides), so we log
-        that the configured name was overridden rather than dropping it quietly.
-        """
+        """Warn when an explicit --mlflow-run-name is replaced by the sweep name."""
         configured = self._run_name
         if configured and configured != sweep_name:
             self.warning(
-                "--mlflow-run-name '%s' is overridden by the per-variation sweep "
-                "name '%s' so sibling runs stay distinct in MLflow.",
-                configured,
-                sweep_name,
+                f"--mlflow-run-name '{configured}' is replaced by the per-variation "
+                f"name '{sweep_name}' so sibling runs stay distinct in MLflow."
             )
 
     @staticmethod
-    def _prettify_dimension(dotted_key: str) -> str:
-        """Last dotted segment, TitleCased: ``phases.profiling.concurrency`` ->
-        ``Concurrency``; ``...request_rate`` -> ``RequestRate``."""
-        last = dotted_key.rsplit(".", 1)[-1]
-        return "".join(word.capitalize() for word in last.split("_")) or last
+    def _dimension_names(values: dict[str, Any]) -> dict[str, str]:
+        """TitleCased display name per swept dotted key.
+
+        Uses the last segment (``phases.profiling.concurrency`` ->
+        ``Concurrency``), widening to the last two when that alone is shared by
+        several keys (``input.prompt.isl.mean`` / ``input.prompt.osl.mean`` ->
+        ``IslMean`` / ``OslMean``).
+        """
+
+        def title(segments: list[str]) -> str:
+            return "".join(
+                word.capitalize() for segment in segments for word in segment.split("_")
+            )
+
+        last = {key: key.rsplit(".", 1)[-1] for key in values}
+        uses = Counter(last.values())
+        return {
+            key: title(key.split(".")[-2:] if uses[last[key]] > 1 else [last[key]])
+            or key
+            for key in values
+        }
 
     # Statistic fields on JsonMetricResult / MetricResult that are pushed to
     # MLflow. The exporter skips fields that are None, so listing a superset is
