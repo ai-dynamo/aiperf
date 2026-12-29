@@ -382,7 +382,13 @@ class MultiTierPlanner(SearchPlanner):
                 self._warn_missing_metrics(bracket, successful)
 
             if bracket.converged:
-                continue
+                # A probe for another tier can improve a resolved lower bound.
+                if not feasible or (
+                    bracket.feasible_max is not None and value <= bracket.feasible_max
+                ):
+                    continue
+                bracket.converged = False
+                bracket.convergence_reason = None
 
             was_non_monotonic = bracket.non_monotonic_warning
             bracket.probe_count += 1
@@ -560,7 +566,9 @@ class MultiTierPlanner(SearchPlanner):
                 )
                 bracket.infeasible_min = None
                 bracket.binding_constraint = None
-                continue
+                self._reuse_higher_failure(bracket, bracket.feasible_max)
+                if bracket.infeasible_min is None:
+                    continue
             gap = bracket.infeasible_min - bracket.feasible_max
             if gap <= 1:
                 bracket.converged = True
@@ -570,6 +578,17 @@ class MultiTierPlanner(SearchPlanner):
                 if relative < precision:
                     bracket.converged = True
                     bracket.convergence_reason = "multi_tier_precision_reached"
+
+    def _reuse_higher_failure(self, bracket: BracketState, lower: int) -> None:
+        """Restore the nearest measured upper bound to avoid repeating a probe."""
+        filters = self._effective_filters(bracket)
+        for value in self._store.concurrency_levels():
+            if value <= lower:
+                continue
+            results = self._store.get(value)[-1]
+            if not iteration_feasibility(results, filters):
+                self._update_bracket(bracket, value, False, results)
+                return
 
     # ------------------------------------------------------------------
     # Helpers
