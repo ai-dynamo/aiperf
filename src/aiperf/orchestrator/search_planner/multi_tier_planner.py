@@ -115,6 +115,11 @@ class MultiTierPlanner(SearchPlanner):
             raise ValueError(
                 f"multi_tier planner requires at least 2 tiers; got {len(tiers)}."
             )
+        if len(cfg.objectives) > 1:
+            raise ValueError(
+                "MultiTierPlanner supports a single objective. For Pareto search, "
+                "omit sla_tiers and use the optuna planner."
+            )
 
         self._base = base_config
         self._cfg = cfg

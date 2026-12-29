@@ -4,6 +4,8 @@
 
 from unittest.mock import MagicMock
 
+import pytest
+
 from aiperf.config.sweep import AdaptiveSearchSweep, Objective
 from aiperf.config.sweep.adaptive import SearchSpaceDimension, SLAFilter, SLOTier
 from aiperf.plugin.enums import SearchPlannerType
@@ -53,6 +55,22 @@ def test_build_search_planner_returns_multi_tier_when_two_tiers():
     plan = _make_plan(sla_tiers=tiers)
     planner = build_search_planner(plan)
     assert isinstance(planner, MultiTierPlanner)
+
+
+def test_build_search_planner_rejects_multiple_objectives_with_tiers() -> None:
+    from aiperf.orchestrator.search_planner import build_search_planner
+
+    tiers = [
+        SLOTier(label="fast", filters=[_sla_filter(200.0)]),
+        SLOTier(label="standard", filters=[_sla_filter(500.0)]),
+    ]
+    plan = _make_plan(sla_tiers=tiers, planner=SearchPlannerType.OPTUNA)
+    plan.sweep.objectives.append(
+        Objective(metric="time_to_first_token", stat="p95", direction="minimize")
+    )
+
+    with pytest.raises(ValueError, match="single objective"):
+        build_search_planner(plan)
 
 
 def test_build_search_planner_returns_single_tier_planner_when_no_tiers():
