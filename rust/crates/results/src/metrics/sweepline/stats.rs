@@ -342,49 +342,43 @@ fn divided_weighted_stats(
         0.0
     };
 
-    segments.sort_unstable_by(|left, right| left.value.total_cmp(&right.value));
     let percentile_duration = segments
         .iter()
         .map(|segment| segment.signed_duration_ns.abs())
         .sum::<f64>();
-    let percentile = |fraction: f64, active_only: bool| {
-        let denominator = if active_only {
-            active_duration
-        } else {
-            percentile_duration
-        };
-        let mut cumulative = 0.0;
-        for segment in &segments {
-            if active_only && segment.signed_duration_ns <= 0.0 {
-                continue;
-            }
-            cumulative += segment.signed_duration_ns.abs();
-            if cumulative / denominator >= fraction {
-                return segment.value;
-            }
-        }
-        0.0
-    };
+    let [eff_p50, eff_p90, eff_p95, eff_p99] = weighted_quantiles_4(
+        &mut segments,
+        |segment| segment.value,
+        |segment| segment.signed_duration_ns.abs(),
+        percentile_duration,
+    );
 
     let effective = SweepLineStats {
         avg: effective_avg,
         min: effective_min,
         max: effective_max,
-        p50: percentile(0.50, false),
-        p90: percentile(0.90, false),
-        p95: percentile(0.95, false),
-        p99: percentile(0.99, false),
+        p50: eff_p50,
+        p90: eff_p90,
+        p95: eff_p95,
+        p99: eff_p99,
         std: effective_variance.sqrt(),
     };
     let active = if active_duration > 0.0 {
+        segments.retain(|segment| segment.signed_duration_ns > 0.0);
+        let [act_p50, act_p90, act_p95, act_p99] = weighted_quantiles_4(
+            &mut segments,
+            |segment| segment.value,
+            |segment| segment.signed_duration_ns,
+            active_duration,
+        );
         SweepLineStats {
             avg: active_avg,
             min: active_min,
             max: active_max,
-            p50: percentile(0.50, true),
-            p90: percentile(0.90, true),
-            p95: percentile(0.95, true),
-            p99: percentile(0.99, true),
+            p50: act_p50,
+            p90: act_p90,
+            p95: act_p95,
+            p99: act_p99,
             std: active_variance.sqrt(),
         }
     } else {
@@ -487,34 +481,212 @@ fn weighted_stats(mut segments: Vec<ClippedSegment>, denominator_duration: f64) 
         .sum::<f64>()
         / denominator_duration;
 
-    segments.sort_unstable_by(|left, right| left.value.total_cmp(&right.value));
     let percentile_duration = segments
         .iter()
         .map(|segment| segment.duration_ns)
         .sum::<f64>();
-    let percentile = |fraction: f64| {
-        let mut cumulative = 0.0;
-        for segment in &segments {
-            cumulative += segment.duration_ns;
-            if cumulative / percentile_duration >= fraction {
-                return segment.value;
-            }
-        }
-        segments.last().map(|segment| segment.value).unwrap_or(0.0)
-    };
+    let [p50, p90, p95, p99] = weighted_quantiles_4(
+        &mut segments,
+        |segment| segment.value,
+        |segment| segment.duration_ns,
+        percentile_duration,
+    );
 
     SweepLineStats {
         avg,
         min,
         max,
-        p50: percentile(0.50),
-        p90: percentile(0.90),
-        p95: percentile(0.95),
-        p99: percentile(0.99),
+        p50,
+        p90,
+        p95,
+        p99,
         std: variance.sqrt(),
     }
 }
 
+/// Computes duration-weighted `[p50, p90, p95, p99]` in O(M) expected time
+/// using 2-way Hoare weighted quickselect over `(value, weight)`.
+///
+/// Only partitions that contain at least one remaining target quantile are
+/// descended into, avoiding a full O(M log M) sort of all clipped segments.
+#[inline]
+fn weighted_quantiles_4<T: Copy, V: Fn(&T) -> f64, W: Fn(&T) -> f64>(
+    items: &mut [T],
+    val: V,
+    weight: W,
+    denominator: f64,
+) -> [f64; 4] {
+    if items.is_empty() {
+        return [0.0; 4];
+    }
+    let mut out = [0.0; 4];
+    let targets = [(0usize, 0.50), (1, 0.90), (2, 0.95), (3, 0.99)];
+    select_weighted_quantiles(items, &val, &weight, denominator, 0.0, &targets, &mut out);
+    out
+}
+
+fn select_weighted_quantiles<T: Copy, V: Fn(&T) -> f64, W: Fn(&T) -> f64>(
+    slice: &mut [T],
+    val: &V,
+    weight: &W,
+    denominator: f64,
+    base_weight: f64,
+    targets: &[(usize, f64)],
+    out: &mut [f64; 4],
+) {
+    const SMALL_SORT_THRESHOLD: usize = 64;
+    if targets.is_empty() || slice.is_empty() {
+        return;
+    }
+    if slice.len() <= SMALL_SORT_THRESHOLD {
+        slice.sort_unstable_by(|left, right| val(left).total_cmp(&val(right)));
+        let mut cumulative = base_weight;
+        let mut next_target = 0usize;
+        for item in slice.iter() {
+            cumulative += weight(item);
+            while next_target < targets.len() && cumulative / denominator >= targets[next_target].1
+            {
+                out[targets[next_target].0] = val(item);
+                next_target += 1;
+            }
+            if next_target == targets.len() {
+                return;
+            }
+        }
+        let fallback = slice.last().map(val).unwrap_or(0.0);
+        while next_target < targets.len() {
+            out[targets[next_target].0] = fallback;
+            next_target += 1;
+        }
+        return;
+    }
+
+    let len = slice.len();
+    let mid = len / 2;
+    let v0 = val(&slice[0]);
+    let vm = val(&slice[mid]);
+    let vl = val(&slice[len - 1]);
+    let pivot = if v0.total_cmp(&vm) != std::cmp::Ordering::Greater {
+        if vm.total_cmp(&vl) != std::cmp::Ordering::Greater {
+            vm
+        } else if v0.total_cmp(&vl) != std::cmp::Ordering::Greater {
+            vl
+        } else {
+            v0
+        }
+    } else if v0.total_cmp(&vl) != std::cmp::Ordering::Greater {
+        v0
+    } else if vm.total_cmp(&vl) != std::cmp::Ordering::Greater {
+        vl
+    } else {
+        vm
+    };
+
+    // 2-way Hoare partition into `< pivot` and `>= pivot`, accumulating `lt_weight`.
+    let mut l = 0usize;
+    let mut r = len;
+    let mut lt_weight = 0.0_f64;
+    loop {
+        while l < r && val(&slice[l]).total_cmp(&pivot) == std::cmp::Ordering::Less {
+            lt_weight += weight(&slice[l]);
+            l += 1;
+        }
+        while l < r && val(&slice[r - 1]).total_cmp(&pivot) != std::cmp::Ordering::Less {
+            r -= 1;
+        }
+        if l >= r {
+            break;
+        }
+        r -= 1;
+        slice.swap(l, r);
+        lt_weight += weight(&slice[l]);
+        l += 1;
+    }
+
+    if l == 0 {
+        // Every element is `>= pivot`; peel off `== pivot` to guarantee progress on ties.
+        let mut eq = 0usize;
+        let mut rr = len;
+        let mut eq_weight = 0.0_f64;
+        loop {
+            while eq < rr && val(&slice[eq]).total_cmp(&pivot) == std::cmp::Ordering::Equal {
+                eq_weight += weight(&slice[eq]);
+                eq += 1;
+            }
+            while eq < rr && val(&slice[rr - 1]).total_cmp(&pivot) != std::cmp::Ordering::Equal {
+                rr -= 1;
+            }
+            if eq >= rr {
+                break;
+            }
+            rr -= 1;
+            slice.swap(eq, rr);
+            eq_weight += weight(&slice[eq]);
+            eq += 1;
+        }
+        let after_eq = base_weight + eq_weight;
+        let mut right_targets = [(0usize, 0.0f64); 4];
+        let mut right_len = 0usize;
+        for &(slot, fraction) in targets {
+            if after_eq / denominator >= fraction || eq == len {
+                out[slot] = pivot;
+            } else {
+                right_targets[right_len] = (slot, fraction);
+                right_len += 1;
+            }
+        }
+        if right_len > 0 {
+            select_weighted_quantiles(
+                &mut slice[eq..],
+                val,
+                weight,
+                denominator,
+                after_eq,
+                &right_targets[..right_len],
+                out,
+            );
+        }
+        return;
+    }
+
+    let after_lt = base_weight + lt_weight;
+    let mut left_targets = [(0usize, 0.0f64); 4];
+    let mut left_len = 0usize;
+    let mut right_targets = [(0usize, 0.0f64); 4];
+    let mut right_len = 0usize;
+    for &(slot, fraction) in targets {
+        if after_lt / denominator >= fraction {
+            left_targets[left_len] = (slot, fraction);
+            left_len += 1;
+        } else {
+            right_targets[right_len] = (slot, fraction);
+            right_len += 1;
+        }
+    }
+
+    if left_len > 0 {
+        select_weighted_quantiles(
+            &mut slice[..l],
+            val,
+            weight,
+            denominator,
+            base_weight,
+            &left_targets[..left_len],
+            out,
+        );
+    }
+    if right_len > 0 {
+        select_weighted_quantiles(
+            &mut slice[l..],
+            val,
+            weight,
+            denominator,
+            after_lt,
+            &right_targets[..right_len],
+            out,
+        );
+    }
+}
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -784,5 +956,41 @@ mod tests {
                 compute_active_weighted_stats(&ratio, &denominator, window_start_ns, window_end_ns,),
             );
         }
+    }
+
+    #[test]
+    fn weighted_quickselect_matches_sorted_cdf_on_large_and_tied_segments() {
+        let mut state: u64 = 0x1234_5678_9abc_def0;
+        let mut segments = Vec::with_capacity(2_048);
+        for i in 0..2_048usize {
+            state = state
+                .wrapping_mul(6364136223846793005)
+                .wrapping_add(1442695040888963407);
+            let value = if i % 5 == 0 {
+                42.0
+            } else {
+                ((state >> 32) % 10_000) as f64 * 0.25
+            };
+            let duration_ns = ((state & 0xfff) + 1) as f64;
+            segments.push(ClippedSegment { duration_ns, value });
+        }
+        let mut sorted = segments.clone();
+        sorted.sort_unstable_by(|a, b| a.value.total_cmp(&b.value));
+        let denom: f64 = sorted.iter().map(|s| s.duration_ns).sum();
+        let ref_pct = |fraction: f64| {
+            let mut cum = 0.0;
+            for s in &sorted {
+                cum += s.duration_ns;
+                if cum / denom >= fraction {
+                    return s.value;
+                }
+            }
+            sorted.last().map(|s| s.value).unwrap_or(0.0)
+        };
+        let got = weighted_quantiles_4(&mut segments, |s| s.value, |s| s.duration_ns, denom);
+        assert_eq!(
+            got,
+            [ref_pct(0.50), ref_pct(0.90), ref_pct(0.95), ref_pct(0.99)]
+        );
     }
 }
