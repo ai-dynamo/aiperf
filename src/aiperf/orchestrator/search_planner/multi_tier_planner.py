@@ -171,6 +171,17 @@ class MultiTierPlanner(SearchPlanner):
                 # Check if any non-converged tier still needs bounds
                 probe = self._find_missing_bound_probe()
                 if probe is None:
+                    # One tier can already fail at the lower endpoint while
+                    # another tier continues probing. Keep sharing observations
+                    # until no probes remain before closing the first tier.
+                    for bracket in self._brackets:
+                        if (
+                            not bracket.converged
+                            and bracket.feasible_max is None
+                            and bracket.infeasible_min == self._lo
+                        ):
+                            bracket.converged = True
+                            bracket.convergence_reason = "no_pass_in_range"
                     self._convergence_reason = "multi_tier_all_converged"
                     return None
             value = probe

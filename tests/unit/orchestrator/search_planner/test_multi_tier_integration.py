@@ -207,6 +207,16 @@ class TestMultiTierEndToEnd:
         # economy: boundary should be 48 (1000-960=40>30, 1000-980=20 not >30)
         assert boundaries["economy"] == 48
 
+    def test_one_tier_fails_at_lower_endpoint(self) -> None:
+        planner = _make_planner(lo=36, hi=64)
+        _drive_to_convergence(planner)
+        fast, standard, economy = planner.tier_results()
+
+        assert fast.boundary_concurrency is None
+        assert fast.convergence_status == "no_pass_in_range"
+        assert standard.boundary_concurrency == 44
+        assert economy.boundary_concurrency == 48
+
     def test_observation_sharing_store_has_unique_concurrency_entries(self) -> None:
         """Each concurrency level is stored only once in the shared store."""
         planner = _make_planner()
