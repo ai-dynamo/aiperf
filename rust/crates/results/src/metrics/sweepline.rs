@@ -261,25 +261,14 @@ pub(super) fn sweep_line_cumsum_repeated(mut events: Vec<RepeatedSweepEvent>) ->
         return StepFn::empty();
     }
 
-    let mut unique_timestamps = 1_usize;
+    let mut timestamps_ns = Vec::with_capacity(events.len());
+    let mut values = Vec::with_capacity(events.len());
     let mut max_abs = 0.0_f64;
     let mut current = 0.0;
     for (index, event) in events.iter().enumerate() {
         for _ in 0..event.repetitions {
             current += event.delta;
             max_abs = max_abs.max(current.abs());
-        }
-        if index > 0 && !same_timestamp(events[index - 1].timestamp_ns, event.timestamp_ns) {
-            unique_timestamps += 1;
-        }
-    }
-
-    let mut timestamps_ns = Vec::with_capacity(unique_timestamps);
-    let mut values = Vec::with_capacity(unique_timestamps);
-    current = 0.0;
-    for (index, event) in events.iter().enumerate() {
-        for _ in 0..event.repetitions {
-            current += event.delta;
         }
         let finishes_timestamp = events
             .get(index + 1)
@@ -318,96 +307,149 @@ fn radix_key(x: f64) -> u64 {
 /// Sorts `items` by `(timestamp, delta)` total order in place, byte-for-byte
 /// identical to sorting by `(timestamp, delta)` with `total_cmp`.
 ///
-/// A stable LSD radix on `radix_key(timestamp)` orders by timestamp (ties keep
-/// input order); each equal-timestamp run is then sorted by `delta` so the
-/// cumulative sum accumulates in the same order — and therefore to the same
-/// `f64` bits — as the comparison sort.
+/// A single-threaded adaptive 11-bit MSD radix partition fans large event sets
+/// into L1-resident buckets in one scatter pass, then finishes each small
+/// bucket in cache with `(timestamp, delta)` `total_cmp`. Equal-timestamp runs
+/// therefore accumulate in the exact same `delta` order — and to the same `f64`
+/// bits — as a direct comparison sort, while cutting memory traffic and peak
+/// scratch size relative to multi-pass LSD argsort + random gather.
 fn sort_by_timestamp_then_delta<T, Ts, Delta>(items: &mut [T], timestamp: Ts, delta: Delta)
 where
     T: Copy + Send,
     Ts: Fn(&T) -> f64 + Sync,
     Delta: Fn(&T) -> f64,
 {
+    const COMPARISON_SORT_MAX: usize = 512;
     let n = items.len();
     if n < 2 {
         return;
     }
-    let keys: Vec<u64> = items
-        .iter()
-        .map(|item| radix_key(timestamp(item)))
-        .collect();
+    if n <= COMPARISON_SORT_MAX {
+        items.sort_unstable_by(|left, right| {
+            timestamp(left)
+                .total_cmp(&timestamp(right))
+                .then_with(|| delta(left).total_cmp(&delta(right)))
+        });
+        return;
+    }
     // Single-threaded: the seven curves are already fanned out across rayon in
     // `SweepLineCurves::compute`, so an inner parallel sort only nests rayon
-    // regions and multiplies epoch/work-steal coordination (which profiles as
-    // the dominant export cost).
-    let permutation = radix_argsort_st(&keys);
-    let sorted: Vec<T> = permutation
-        .iter()
-        .map(|&index| items[index as usize])
-        .collect();
-    items.copy_from_slice(&sorted);
-
-    let mut run_start = 0usize;
-    while run_start < n {
-        let mut run_end = run_start + 1;
-        while run_end < n
-            && same_timestamp(timestamp(&items[run_start]), timestamp(&items[run_end]))
-        {
-            run_end += 1;
-        }
-        if run_end - run_start > 1 {
-            items[run_start..run_end]
-                .sort_unstable_by(|left, right| delta(left).total_cmp(&delta(right)));
-        }
-        run_start = run_end;
-    }
+    // regions and multiplies epoch/work-steal coordination.
+    let mut scratch = vec![items[0]; n];
+    msd_radix_ping_pong(items, &mut scratch, true, &timestamp, &delta);
 }
 
-/// Stable single-threaded LSD radix argsort of `keys` (ascending). Adaptive:
-/// constant key bytes are skipped, so integer-nanosecond timestamps (which sit
-/// in the low bytes) cost only the passes that vary.
-fn radix_argsort_st(keys: &[u64]) -> Vec<u32> {
-    let n = keys.len();
-    let mut indices: Vec<u32> = (0..n as u32).collect();
-    if n < 2 {
-        return indices;
+/// Recursive 11-bit MSD radix sort ping-ponging between `src` and `dst`.
+/// When `result_in_src` is true, the sorted output is placed in `src`;
+/// when false, it is placed in `dst` (avoiding redundant copies on recursion).
+fn msd_radix_ping_pong<T, Ts, Delta>(
+    src: &mut [T],
+    dst: &mut [T],
+    result_in_src: bool,
+    timestamp: &Ts,
+    delta: &Delta,
+) where
+    T: Copy,
+    Ts: Fn(&T) -> f64,
+    Delta: Fn(&T) -> f64,
+{
+    const MSD_BASE_CASE: usize = 256;
+    const RADIX_BITS: u32 = 11;
+    const BUCKETS: usize = 1 << RADIX_BITS;
+    const BUCKET_MASK: u64 = (BUCKETS - 1) as u64;
+
+    if src.len() <= MSD_BASE_CASE {
+        let target = if result_in_src {
+            src
+        } else {
+            dst.copy_from_slice(src);
+            dst
+        };
+        target.sort_unstable_by(|left, right| {
+            timestamp(left)
+                .total_cmp(&timestamp(right))
+                .then_with(|| delta(left).total_cmp(&delta(right)))
+        });
+        return;
     }
-    let mut source = keys.to_vec();
+
     let (mut or_all, mut and_all) = (0u64, !0u64);
-    for &key in &source {
+    for item in src.iter() {
+        let key = radix_key(timestamp(item));
         or_all |= key;
         and_all &= key;
     }
     let vary = or_all & !and_all;
+    if vary == 0 {
+        let target = if result_in_src {
+            src
+        } else {
+            dst.copy_from_slice(src);
+            dst
+        };
+        target.sort_unstable_by(|left, right| delta(left).total_cmp(&delta(right)));
+        return;
+    }
 
-    let mut key_scratch = vec![0u64; n];
-    let mut index_scratch = vec![0u32; n];
-    for byte in 0..8 {
-        let shift = byte * 8;
-        if (vary >> shift) & 0xFF == 0 {
+    let top_bit = 63 - vary.leading_zeros();
+    let shift = (top_bit + 1).saturating_sub(RADIX_BITS);
+
+    let mut counts = [0usize; BUCKETS];
+    for item in src.iter() {
+        let bucket = ((radix_key(timestamp(item)) >> shift) & BUCKET_MASK) as usize;
+        counts[bucket] += 1;
+    }
+
+    let mut starts = [0usize; BUCKETS];
+    let mut offset = 0usize;
+    for b in 0..BUCKETS {
+        starts[b] = offset;
+        offset += counts[b];
+    }
+    let mut offsets = starts;
+
+    for &item in src.iter() {
+        let bucket = ((radix_key(timestamp(&item)) >> shift) & BUCKET_MASK) as usize;
+        let pos = offsets[bucket];
+        offsets[bucket] = pos + 1;
+        dst[pos] = item;
+    }
+
+    for b in 0..BUCKETS {
+        let start = starts[b];
+        let end = offsets[b];
+        let len = end - start;
+        if len == 0 {
             continue;
         }
-        let mut counts = [0usize; 256];
-        for &key in &source {
-            counts[((key >> shift) & 0xFF) as usize] += 1;
+        if len == 1 {
+            if result_in_src {
+                src[start] = dst[start];
+            }
+            continue;
         }
-        let mut offset = 0usize;
-        for count in counts.iter_mut() {
-            let bucket = *count;
-            *count = offset;
-            offset += bucket;
+        if len <= MSD_BASE_CASE || shift == 0 {
+            let bucket = &mut dst[start..end];
+            bucket.sort_unstable_by(|left, right| {
+                timestamp(left)
+                    .total_cmp(&timestamp(right))
+                    .then_with(|| delta(left).total_cmp(&delta(right)))
+            });
+            if result_in_src {
+                src[start..end].copy_from_slice(bucket);
+            }
+        } else {
+            // Swap src and dst: data is already in `dst[start..end]`, and we want
+            // the final sorted result in `src` iff `result_in_src` is true.
+            msd_radix_ping_pong(
+                &mut dst[start..end],
+                &mut src[start..end],
+                !result_in_src,
+                timestamp,
+                delta,
+            );
         }
-        for i in 0..n {
-            let bucket = ((source[i] >> shift) & 0xFF) as usize;
-            let position = counts[bucket];
-            counts[bucket] += 1;
-            key_scratch[position] = source[i];
-            index_scratch[position] = indices[i];
-        }
-        std::mem::swap(&mut source, &mut key_scratch);
-        std::mem::swap(&mut indices, &mut index_scratch);
     }
-    indices
 }
 
 fn snap_small_residuals(values: &mut [f64], threshold: f64) {
@@ -1538,5 +1580,36 @@ mod tests {
         assert!(stats.p90 <= stats.p95);
         assert!(stats.p95 <= stats.p99);
         assert!(stats.p99 <= stats.max);
+    }
+
+    #[test]
+    fn msd_radix_sort_matches_total_cmp_on_skewed_and_special_timestamps() {
+        let mut events = Vec::with_capacity(4_096);
+        let mut state: u64 = 0x9e37_79b9_7f4a_7c15;
+        for i in 0..4_096usize {
+            state = state.wrapping_mul(6364136223846793005).wrapping_add(1);
+            let ts = match i {
+                0 => f64::NEG_INFINITY,
+                1 => -0.0,
+                2 => 0.0,
+                3 => f64::INFINITY,
+                4 => 1e18,
+                _ if i % 17 == 0 => 500_000.0,
+                _ => ((state >> 24) % 1_000_000) as f64,
+            };
+            let delta = ((state & 0xff) as f64) - 128.0;
+            events.push(SweepEvent::new(ts, delta));
+        }
+        let mut reference = events.clone();
+        reference.sort_unstable_by(|a, b| {
+            a.timestamp_ns
+                .total_cmp(&b.timestamp_ns)
+                .then_with(|| a.delta.total_cmp(&b.delta))
+        });
+        sort_sweep_events(&mut events);
+        for (a, b) in events.iter().zip(&reference) {
+            assert_eq!(a.timestamp_ns.to_bits(), b.timestamp_ns.to_bits());
+            assert_eq!(a.delta.to_bits(), b.delta.to_bits());
+        }
     }
 }
