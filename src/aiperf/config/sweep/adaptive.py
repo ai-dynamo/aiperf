@@ -136,8 +136,19 @@ class SearchSpaceDimension(BaseConfig):
                 f"search-space dim {self.path!r}: prior='log-uniform' requires "
                 f"lo > 0, got lo={self.lo}."
             )
+        if self.kind == "int":
+            low, high = self.integer_bounds()
+            if low > high:
+                raise ValueError(
+                    f"search-space dim {self.path!r}: [{self.lo}, {self.hi}] "
+                    "contains no integer."
+                )
         self._check_field_bounds()
         return self
+
+    def integer_bounds(self) -> tuple[int, int]:
+        """Return the inclusive integer endpoints inside the authored bounds."""
+        return math.ceil(self.lo), math.floor(self.hi)
 
     def _check_field_bounds(self) -> None:
         """Apply field constraints independently of the phase selector or input source."""

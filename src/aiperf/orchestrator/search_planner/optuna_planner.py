@@ -203,9 +203,8 @@ class OptunaSearchPlanner(SearchPlanner):
         for dim in self._cfg.search_space:
             log = dim.prior == "log-uniform"
             if dim.kind == "int":
-                v: int | float = trial.suggest_int(
-                    dim.path, int(dim.lo), int(dim.hi), log=log
-                )
+                lo, hi = dim.integer_bounds()
+                v: int | float = trial.suggest_int(dim.path, lo, hi, log=log)
             else:
                 # BoTorch -- the default sampler -- suggests numpy.float64, and
                 # optuna only coerces to a native type for int distributions;

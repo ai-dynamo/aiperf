@@ -260,7 +260,12 @@ pub fn parse_sampling_sweep(authored: &Value) -> Result<SamplingSweep> {
             "sampling dimension {:?}: kind must be int or real",
             dimension.path
         );
-        let has_range = dimension.lo.is_some() && dimension.hi.is_some();
+        ensure!(
+            dimension.lo.is_some() == dimension.hi.is_some(),
+            "sampling dimension {:?}: lo and hi must be set together",
+            dimension.path
+        );
+        let has_range = dimension.lo.is_some();
         let has_choices = dimension
             .choices
             .as_ref()
@@ -1048,6 +1053,25 @@ mod tests {
                 .contains("sweep SLA filter op is not supported"),
             "{error}"
         );
+    }
+
+    #[test]
+    fn sampling_sweep_rejects_choices_with_a_single_bound() {
+        for kind in ["sobol", "latin_hypercube"] {
+            let authored = json!({
+                "type": kind,
+                "samples": 2,
+                "dimensions": [{"path": "variables.x", "choices": [1, 2]}],
+            });
+            parse_sampling_sweep(&authored).expect("choices alone are valid");
+            for bound in ["lo", "hi"] {
+                let mut incomplete = authored.clone();
+                incomplete["dimensions"][0][bound] = json!(10);
+                let error = parse_sampling_sweep(&incomplete)
+                    .expect_err("choices must not hide a lone bound");
+                assert!(error.to_string().contains("lo and hi must be set together"));
+            }
+        }
     }
 
     /// The oracle applies no metric-catalog check to any sweep kind, so a

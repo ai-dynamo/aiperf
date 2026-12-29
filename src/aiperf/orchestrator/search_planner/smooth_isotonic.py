@@ -138,8 +138,7 @@ class SmoothIsotonicSLAPlanner(SearchPlanner):
                 "--optuna-acquisition qlognehvi."
             )
         self._dim = dim
-        self._lo: int = int(dim.lo)
-        self._hi: int = int(dim.hi)
+        self._lo, self._hi = dim.integer_bounds()
         self._sla_filters: list[SLAFilter] = list(cfg.sla_filters)
         self._filter_keys: list[str] = [
             f"{i}:{f.metric_tag}.{f.stat}.{f.op}.{f.threshold}"

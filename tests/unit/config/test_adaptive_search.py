@@ -30,6 +30,26 @@ def test_search_space_dimension_int():
     assert dim.kind == "int"
 
 
+@pytest.mark.parametrize("prior", ["uniform", "log-uniform"])
+def test_empty_integer_search_space(prior: str) -> None:
+    with pytest.raises(ValidationError, match="contains no integer"):
+        SearchSpaceDimension(path="x", lo=2.1, hi=2.9, kind="int", prior=prior)
+
+
+@pytest.mark.parametrize(
+    ("lo", "hi", "expected"),
+    [(2.1, 3.9, (3, 3)), (-3.9, -2.1, (-3, -3)), (2, 5, (2, 5))],
+)
+def test_integer_bounds(lo: float, hi: float, expected: tuple[int, int]) -> None:
+    dim = SearchSpaceDimension(path="x", lo=lo, hi=hi, kind="int")
+    assert dim.integer_bounds() == expected
+    assert (dim.lo, dim.hi) == (lo, hi)
+
+
+def test_real_dimension_without_integer_is_valid() -> None:
+    SearchSpaceDimension(path="x", lo=2.1, hi=2.9, kind="real")
+
+
 def test_search_space_dimension_rejects_lo_gt_hi():
     with pytest.raises(ValidationError):
         SearchSpaceDimension(path="x", lo=10, hi=1, kind="int")
