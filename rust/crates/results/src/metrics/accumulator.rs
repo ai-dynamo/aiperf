@@ -1664,25 +1664,45 @@ impl MetricsAccumulator {
         //
         // It is still not `errored` alone: a cancelled request delivered
         // nothing either, and it does carry the column, so it keeps inflating.
-        let error_count = mask
-            .iter()
-            .enumerate()
-            .filter(|(row, selected)| {
-                **selected
-                    && self
-                        .store
-                        .metric_f64(*row, MetricTagId::ErrorRequestCount)
+        let error_count = match selected_rows {
+            Some(rows) => rows
+                .iter()
+                .filter(|&&row| {
+                    self.store
+                        .metric_f64(row, MetricTagId::ErrorRequestCount)
                         .is_some()
-            })
-            .count();
+                })
+                .count(),
+            None => mask
+                .iter()
+                .enumerate()
+                .filter(|(row, selected)| {
+                    **selected
+                        && self
+                            .store
+                            .metric_f64(*row, MetricTagId::ErrorRequestCount)
+                            .is_some()
+                })
+                .count(),
+        };
         // `adj_effective_latency` uses the narrower canonical population:
         // an unsuccessful record only inflates the band when it carried
         // admission metadata.
         let effective_error_count = self
             .store
             .numeric_column(MetricTagId::CreditToStartLatency)
-            .map_or(0, |credit_to_start| {
-                mask.iter()
+            .map_or(0, |credit_to_start| match selected_rows {
+                Some(rows) => rows
+                    .iter()
+                    .filter(|&&row| {
+                        self.store
+                            .metric_f64(row, MetricTagId::ErrorRequestCount)
+                            .is_some()
+                            && credit_to_start.get(row).is_some()
+                    })
+                    .count(),
+                None => mask
+                    .iter()
                     .enumerate()
                     .filter(|(row, selected)| {
                         **selected
@@ -1692,7 +1712,7 @@ impl MetricsAccumulator {
                                 .is_some()
                             && credit_to_start.get(*row).is_some()
                     })
-                    .count()
+                    .count(),
             });
 
         for spec in CATALOG.iter().filter(|spec| {
@@ -1875,12 +1895,19 @@ impl MetricsAccumulator {
             // keeps its canonical population — successful finite values plus
             // one +inf per unsuccessful admitted record — so restrict the
             // finite population back to successes before appending.
-            let values: Vec<f64> = mask
-                .iter()
-                .enumerate()
-                .filter(|(row, selected)| **selected && self.store.outcome(*row).is_success())
-                .filter_map(|(row, _)| effective.get(row))
-                .collect();
+            let values: Vec<f64> = match selected_rows {
+                Some(rows) => rows
+                    .iter()
+                    .filter(|&&row| self.store.outcome(row).is_success())
+                    .filter_map(|&row| effective.get(row))
+                    .collect(),
+                None => mask
+                    .iter()
+                    .enumerate()
+                    .filter(|(row, selected)| **selected && self.store.outcome(*row).is_success())
+                    .filter_map(|(row, _)| effective.get(row))
+                    .collect(),
+            };
             if !values.is_empty() {
                 let sum = values.iter().sum();
                 let mut inflated = values;
@@ -2238,15 +2265,6 @@ impl MetricsAccumulator {
         let start = window_start_ns.unwrap_or(curves.concurrency.timestamps_ns()[0]);
         let end = window_end_ns
             .unwrap_or_else(|| *curves.concurrency.timestamps_ns().last().unwrap_or(&start));
-        // Whole-run image metrics use the same content-bounded end timestamp as
-        // `BenchmarkDuration` and `ImageSamplesPerSecond`. Explicit caller
-        // windows remain authoritative for every metric family.
-        let sample_end = window_end_ns.unwrap_or_else(|| {
-            results
-                .get(MetricTagId::MaxResponseTimestamp.as_str())
-                .and_then(MetricResult::finite_value)
-                .unwrap_or(end)
-        });
         // Sweeps window the context's curves, not the slice's start cohort.
         // A request started earlier can still contribute in this window. Use
         // admitted source presence on overlapping context rows, never curve
@@ -2268,10 +2286,45 @@ impl MetricsAccumulator {
                 })
             })
         };
-        let has_image_value = has_source_value(MetricTagId::NumImages);
-        let has_input_value = has_source_value(MetricTagId::InputSequenceLength);
-        let has_output_value = has_source_value(MetricTagId::OutputSequenceLength);
-        let has_token_timing = has_source_value(MetricTagId::TimeToFirstToken);
+        let presence = [
+            has_source_value(MetricTagId::NumImages),
+            has_source_value(MetricTagId::InputSequenceLength),
+            has_source_value(MetricTagId::OutputSequenceLength),
+            has_source_value(MetricTagId::TimeToFirstToken),
+        ];
+        self.inject_sweep_results_with_presence(
+            results,
+            curves,
+            start,
+            end,
+            window_end_ns,
+            presence,
+        );
+    }
+
+    fn inject_sweep_results_with_presence(
+        &self,
+        results: &mut BTreeMap<String, MetricResult>,
+        curves: &SweepLineCurves,
+        start: f64,
+        end: f64,
+        window_end_ns: Option<f64>,
+        [
+            has_image_value,
+            has_input_value,
+            has_output_value,
+            has_token_timing,
+        ]: [bool; 4],
+    ) {
+        // Whole-run image metrics use the same content-bounded end timestamp as
+        // `BenchmarkDuration` and `ImageSamplesPerSecond`. Explicit caller
+        // windows remain authoritative for every metric family.
+        let sample_end = window_end_ns.unwrap_or_else(|| {
+            results
+                .get(MetricTagId::MaxResponseTimestamp.as_str())
+                .and_then(MetricResult::finite_value)
+                .unwrap_or(end)
+        });
         for sweep in curves.compute_metrics(start, end, sample_end) {
             if let Some(result) = metric_result_from_sweep(sweep) {
                 let Some(tag) = result.source_tag else {
@@ -2293,6 +2346,92 @@ impl MetricsAccumulator {
                 results.insert(result.tag.clone(), result);
             }
         }
+    }
+
+    /// Precomputes per-slice overlapping source presence in O(N + S) via a
+    /// difference array, matching the exact `start_ns[row] < end && source_end[row] > start`
+    /// overlap predicate for every slice.
+    fn precompute_slice_source_presence(
+        &self,
+        base_mask: &[bool],
+        tag: MetricTagId,
+        min_start: f64,
+        slice_duration: f64,
+        run_end: f64,
+        slice_count: usize,
+    ) -> Vec<bool> {
+        let Some(column) = self.store.numeric_column(tag) else {
+            return vec![false; slice_count];
+        };
+        let source_start = self.store.start_ns();
+        let source_end = if tag == MetricTagId::NumImages {
+            self.store.end_ns()
+        } else {
+            self.store.response_end_ns()
+        };
+        let slice_start = |idx: usize| min_start + idx as f64 * slice_duration;
+        let slice_end = |idx: usize| {
+            let raw_end = min_start + idx as f64 * slice_duration + slice_duration;
+            if raw_end <= run_end { raw_end } else { run_end }
+        };
+
+        let mut diff = vec![0i32; slice_count + 1];
+        for (row, &selected) in base_mask.iter().enumerate() {
+            if !selected || !column.get(row).is_some_and(f64::is_finite) {
+                continue;
+            }
+            let r_start = source_start[row];
+            let r_end = source_end[row];
+            if r_start.is_nan() || r_end.is_nan() {
+                continue;
+            }
+            // Find smallest idx in 0..slice_count such that r_start < slice_end(idx).
+            let est_lo = ((r_start - min_start) / slice_duration).floor();
+            let mut idx_lo = if est_lo <= 0.0 {
+                0
+            } else if est_lo >= slice_count as f64 {
+                slice_count - 1
+            } else {
+                est_lo as usize
+            };
+            while idx_lo > 0 && r_start < slice_end(idx_lo - 1) {
+                idx_lo -= 1;
+            }
+            while idx_lo < slice_count && r_start >= slice_end(idx_lo) {
+                idx_lo += 1;
+            }
+            if idx_lo >= slice_count {
+                continue;
+            }
+            // Find largest idx in idx_lo..slice_count such that r_end > slice_start(idx).
+            let est_hi = ((r_end - min_start) / slice_duration).floor();
+            let mut idx_hi = if est_hi <= 0.0 {
+                0
+            } else if est_hi >= slice_count as f64 {
+                slice_count - 1
+            } else {
+                est_hi as usize
+            };
+            while idx_hi + 1 < slice_count && r_end > slice_start(idx_hi + 1) {
+                idx_hi += 1;
+            }
+            while idx_hi > idx_lo && r_end <= slice_start(idx_hi) {
+                idx_hi -= 1;
+            }
+            if r_end <= slice_start(idx_hi) || idx_lo > idx_hi {
+                continue;
+            }
+            diff[idx_lo] += 1;
+            diff[idx_hi + 1] -= 1;
+        }
+
+        let mut present = Vec::with_capacity(slice_count);
+        let mut running = 0i32;
+        for &delta in &diff[..slice_count] {
+            running += delta;
+            present.push(running > 0);
+        }
+        present
     }
 
     /// Builds the configured timeslices and the absences they observed.
@@ -2342,21 +2481,85 @@ impl MetricsAccumulator {
         let run_end = max_start.max(max_end);
         let slice_duration = slice_duration_ns as f64;
         let slice_count = ((run_end - min_start) / slice_duration) as usize + 1;
+
+        // Bucket the selected rows into their start-cohort slices in one pass,
+        // keeping row order within each slice. A row belongs to every slice
+        // with `start <= record_start < start + slice_duration`. On epoch
+        // timestamps the rounded end of a slice can pass the start of the next
+        // one, so a record on that boundary belongs to both.
+        let slice_start = |index: usize| min_start + index as f64 * slice_duration;
+        let mut buckets: Vec<Vec<usize>> = vec![Vec::new(); slice_count];
+        for &(row, record_start, _) in &selected {
+            let mut index =
+                (((record_start - min_start) / slice_duration) as usize).min(slice_count - 1);
+            while index + 1 < slice_count && record_start >= slice_start(index + 1) {
+                index += 1;
+            }
+            while index > 0 && record_start < slice_start(index) {
+                index -= 1;
+            }
+            while record_start >= slice_start(index)
+                && record_start < slice_start(index) + slice_duration
+            {
+                buckets[index].push(row);
+                let Some(previous) = index.checked_sub(1) else {
+                    break;
+                };
+                index = previous;
+            }
+        }
+
+        let has_sweeps = !curves.concurrency.is_empty();
+        let (has_image, has_input, has_output, has_token_timing) = if has_sweeps {
+            (
+                self.precompute_slice_source_presence(
+                    base_mask,
+                    MetricTagId::NumImages,
+                    min_start,
+                    slice_duration,
+                    run_end,
+                    slice_count,
+                ),
+                self.precompute_slice_source_presence(
+                    base_mask,
+                    MetricTagId::InputSequenceLength,
+                    min_start,
+                    slice_duration,
+                    run_end,
+                    slice_count,
+                ),
+                self.precompute_slice_source_presence(
+                    base_mask,
+                    MetricTagId::OutputSequenceLength,
+                    min_start,
+                    slice_duration,
+                    run_end,
+                    slice_count,
+                ),
+                self.precompute_slice_source_presence(
+                    base_mask,
+                    MetricTagId::TimeToFirstToken,
+                    min_start,
+                    slice_duration,
+                    run_end,
+                    slice_count,
+                ),
+            )
+        } else {
+            (Vec::new(), Vec::new(), Vec::new(), Vec::new())
+        };
+
         let mut timeslices = Vec::new();
         let mut diagnostics = Vec::new();
-        for index in 0..slice_count {
-            let start = min_start + index as f64 * slice_duration;
-            let raw_end = start + slice_duration;
-            let mut mask = vec![false; base_mask.len()];
-            let mut rows = Vec::new();
-            for (row, record_start, _) in &selected {
-                if *record_start >= start && *record_start < raw_end {
-                    mask[*row] = true;
-                    rows.push(*row);
-                }
-            }
+        let mut mask = vec![false; base_mask.len()];
+        for (index, rows) in buckets.into_iter().enumerate() {
             if rows.is_empty() {
                 continue;
+            }
+            let start = min_start + index as f64 * slice_duration;
+            let raw_end = start + slice_duration;
+            for &row in &rows {
+                mask[row] = true;
             }
             let complete = raw_end <= run_end;
             let end = if complete { raw_end } else { run_end };
@@ -2376,8 +2579,25 @@ impl MetricsAccumulator {
                 Some(end as i64),
                 None,
             );
+            for &row in &rows {
+                mask[row] = false;
+            }
             diagnostics.extend(per_timeslice_diagnostics);
-            self.inject_sweep_results(&mut metrics, curves, base_mask, Some(start), Some(end));
+            if has_sweeps {
+                self.inject_sweep_results_with_presence(
+                    &mut metrics,
+                    curves,
+                    start,
+                    end,
+                    Some(end),
+                    [
+                        has_image[index],
+                        has_input[index],
+                        has_output[index],
+                        has_token_timing[index],
+                    ],
+                );
+            }
             timeslices.push(MetricTimeslice {
                 start_ns: start as i64,
                 end_ns: end as i64,
@@ -8459,5 +8679,50 @@ mod tests {
             store.metric_f64(0, MetricTagId::HttpReqConnectionOverhead),
             None
         );
+    }
+
+    #[test]
+    fn timeslices_keep_both_memberships_on_rounded_epoch_boundaries() {
+        // 7 ms is not a multiple of the f64 spacing at epoch nanoseconds, so
+        // rounded slice ends and starts do not always meet.
+        const SLICE_NS: i64 = 7_000_000;
+        const EPOCH_NS: i64 = 1_798_500_000_123_456_789;
+        let mut acc = MetricsAccumulator::with_config(MetricsConfig {
+            slice_duration_ns: Some(SLICE_NS),
+            ..MetricsConfig::default()
+        });
+        let starts: Vec<i64> = (0..200_i64)
+            // One record on each side of every boundary, one f64 step apart.
+            .flat_map(|i| [-256, 0, 256].map(|offset| EPOCH_NS + i * SLICE_NS + offset))
+            .collect();
+        for (index, &start) in starts.iter().enumerate() {
+            let mut rec = RecordIngest::minimal(start, start + 3_000_000, Phase::Profiling);
+            rec.request_index = Some(index);
+            acc.process_record(&rec);
+        }
+        let exported = acc.export_results(&ExportContext::phase(Phase::Profiling));
+
+        // The reference is the membership rule itself, applied to every record.
+        let first = starts[0] as f64;
+        let expected: Vec<f64> = (0..)
+            .map(|index| first + f64::from(index) * SLICE_NS as f64)
+            .take_while(|&slice_start| slice_start <= (starts[599] + 3_000_000) as f64)
+            .map(|slice_start| {
+                let slice_end = slice_start + SLICE_NS as f64;
+                let members = starts
+                    .iter()
+                    .filter(|&&start| (start as f64) >= slice_start && (start as f64) < slice_end);
+                members.count() as f64
+            })
+            .filter(|&count| count > 0.0)
+            .collect();
+        let got: Vec<f64> = exported
+            .timeslices
+            .iter()
+            .filter_map(|slice| {
+                slice.metrics[MetricTagId::CompletedRequestCount.as_str()].finite_value()
+            })
+            .collect();
+        assert_eq!(got, expected);
     }
 }
