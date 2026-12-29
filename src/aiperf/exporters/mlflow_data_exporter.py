@@ -19,7 +19,7 @@ from aiperf.common.exceptions import DataExporterDisabled
 from aiperf.common.finite import scrub_non_finite
 from aiperf.common.mixins import AIPerfLoggerMixin
 from aiperf.common.optional_dependencies import mlflow_dependency_message
-from aiperf.common.redact import redact_cli_command, redact_url
+from aiperf.common.redact import redact_cli_command, redact_string, redact_url
 from aiperf.config.mlflow import MLflowDefaults
 from aiperf.config.phases import get_phase_rate
 from aiperf.config.sweep import _is_nested_override
@@ -32,6 +32,10 @@ from aiperf.exporters.mlflow_metadata import (
 # MLflow's SQL tracking store keeps run names in a VARCHAR(250) column and does
 # not truncate them, so a longer name fails run creation on MySQL/Postgres.
 _MAX_RUN_NAME_LENGTH = 250
+
+# Swept dataset fields end in a statistic (`datasets.main.prompts.isl.mean`),
+# which alone does not say which distribution varied.
+_STATISTIC_LEAVES = frozenset({"mean", "stddev", "median", "min", "max"})
 
 
 class MLflowDataExporter(AIPerfLoggerMixin):
@@ -170,7 +174,7 @@ class MLflowDataExporter(AIPerfLoggerMixin):
 
         # Warn here, not in the subprocess: the child's log records and stderr
         # never reach the user on a successful export.
-        sweep_name = self._derive_sweep_child_name()
+        sweep_name = self._derive_variation_run_name()
         if sweep_name:
             self._warn_if_run_name_overridden(sweep_name)
         await export_with_timeout(
@@ -304,7 +308,7 @@ class MLflowDataExporter(AIPerfLoggerMixin):
         uploaded_artifacts: list[str] = []
 
         reused_live_run = existing_live_run_id is not None
-        sweep_name = self._derive_sweep_child_name()
+        sweep_name = self._derive_variation_run_name()
         _renamed_live_run_name: str | None = None
         if reused_live_run:
             # On reuse, carry forward the parent_run_id from the live metadata.
@@ -321,9 +325,8 @@ class MLflowDataExporter(AIPerfLoggerMixin):
                     _renamed_live_run_name = sweep_name
                 except Exception as exc:
                     self.warning(
-                        "Best-effort rename of live run to '%s' failed: %s",
-                        sweep_name,
-                        exc,
+                        f"Best-effort rename of live run to '{sweep_name}' failed: "
+                        f"{redact_url(redact_string(str(exc)))}"
                     )
         else:
             resolved_parent_run_id = self._cfg.mlflow.parent_run_id
@@ -343,7 +346,7 @@ class MLflowDataExporter(AIPerfLoggerMixin):
             # If we renamed the live run (sweep child), use the new name so
             # mlflow_export.json stays consistent with what MLflow UI shows.
             run_name = (
-                (_renamed_live_run_name if reused_live_run else None)
+                _renamed_live_run_name
                 or run.info.run_name
                 or self._derive_default_run_name()
             )
@@ -445,7 +448,7 @@ class MLflowDataExporter(AIPerfLoggerMixin):
             return f"aiperf-{self._benchmark_id[:8]}"
         return f"aiperf-{int(time.time())}"
 
-    def _derive_sweep_child_name(self) -> str | None:
+    def _derive_variation_run_name(self) -> str | None:
         """Per-variation run name for a sweep/search child, or None otherwise.
 
         Every variation of a sweep shares ``--mlflow-run-name``, so siblings
@@ -465,6 +468,7 @@ class MLflowDataExporter(AIPerfLoggerMixin):
 
         values = variation.values
         label = redact_sweep_display_label(variation.label)
+        suffix = ""
         if values and not _is_nested_override(values):
             shown = redact_sweep_public_data(values)
             base = ", ".join(
@@ -472,7 +476,7 @@ class MLflowDataExporter(AIPerfLoggerMixin):
                 for key, dimension in self._dimension_names(values).items()
             )
             if variation.label != ", ".join(f"{k}={v}" for k, v in values.items()):
-                base = f"{base} [{label}]"
+                suffix = f" [{label}]"
         else:
             base = label
 
@@ -480,8 +484,10 @@ class MLflowDataExporter(AIPerfLoggerMixin):
             return None
 
         trial = getattr(run, "trial", 0) or 0
-        suffix = f" (trial {trial + 1})" if trial else ""
-        return base[: _MAX_RUN_NAME_LENGTH - len(suffix)] + suffix
+        if trial:
+            suffix += f" (trial {trial + 1})"
+        # Truncate the values, never the suffix that tells siblings apart.
+        return base[: max(_MAX_RUN_NAME_LENGTH - len(suffix), 0)] + suffix
 
     def _warn_if_run_name_overridden(self, sweep_name: str) -> None:
         """Warn when an explicit --mlflow-run-name is replaced by the sweep name."""
@@ -497,9 +503,9 @@ class MLflowDataExporter(AIPerfLoggerMixin):
         """TitleCased display name per swept dotted key.
 
         Uses the last segment (``phases.profiling.concurrency`` ->
-        ``Concurrency``), widening to the last two when that alone is shared by
-        several keys (``input.prompt.isl.mean`` / ``input.prompt.osl.mean`` ->
-        ``IslMean`` / ``OslMean``).
+        ``Concurrency``), widening to the last two when that segment is a
+        statistic or is shared by several keys
+        (``datasets.main.prompts.isl.mean`` -> ``IslMean``).
         """
 
         def title(segments: list[str]) -> str:
@@ -510,7 +516,11 @@ class MLflowDataExporter(AIPerfLoggerMixin):
         last = {key: key.rsplit(".", 1)[-1] for key in values}
         uses = Counter(last.values())
         return {
-            key: title(key.split(".")[-2:] if uses[last[key]] > 1 else [last[key]])
+            key: title(
+                key.split(".")[-2:]
+                if uses[last[key]] > 1 or last[key] in _STATISTIC_LEAVES
+                else [last[key]]
+            )
             or key
             for key in values
         }

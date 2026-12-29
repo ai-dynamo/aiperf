@@ -668,7 +668,8 @@ spec:
                         default: aiperf
                       runName:
                         type: string
-                        description: MLflow run name.
+                        description: MLflow run name. For a sweep or search, each variation is instead named by its swept
+                          values (e.g. `Concurrency=4`) so sibling runs stay distinct.
                       tags:
                         type: object
                         additionalProperties:

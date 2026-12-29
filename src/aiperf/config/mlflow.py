@@ -74,7 +74,12 @@ class MLflowConfig(BaseConfig):
     ]
     run_name: Annotated[
         str | None,
-        Field(default=MLflowDefaults.RUN_NAME, description="MLflow run name."),
+        Field(
+            default=MLflowDefaults.RUN_NAME,
+            description="MLflow run name. For a sweep or search, each variation is "
+            "instead named by its swept values (e.g. `Concurrency=4`) so sibling "
+            "runs stay distinct.",
+        ),
     ]
     tags: Annotated[
         dict[str, str] | None,

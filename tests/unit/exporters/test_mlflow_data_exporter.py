@@ -1164,7 +1164,7 @@ def _silent_crash_subprocess_entry(exporter_config: Any, result_queue: Any) -> N
 
 
 class TestSweepChildNaming:
-    """Tests for _derive_sweep_child_name — names per-probe runs by swept value."""
+    """Tests for _derive_variation_run_name — names per-probe runs by swept value."""
 
     def test_concurrency_sweep_names_child(
         self, tmp_path: Path, sample_results: ProfileResults
@@ -1176,7 +1176,7 @@ class TestSweepChildNaming:
             sample_results,
             variation_values={"phases.profiling.concurrency": 64},
         )
-        assert exporter._derive_sweep_child_name() == "Concurrency=64"
+        assert exporter._derive_variation_run_name() == "Concurrency=64"
 
     def test_concurrency_1_edge_case(
         self, tmp_path: Path, sample_results: ProfileResults
@@ -1188,7 +1188,7 @@ class TestSweepChildNaming:
             sample_results,
             variation_values={"phases.profiling.concurrency": 1},
         )
-        assert exporter._derive_sweep_child_name() == "Concurrency=1"
+        assert exporter._derive_variation_run_name() == "Concurrency=1"
 
     def test_rate_sweep_names_by_rate(
         self, tmp_path: Path, sample_results: ProfileResults
@@ -1200,7 +1200,7 @@ class TestSweepChildNaming:
             sample_results,
             variation_values={"phases.profiling.rate": 50.0},
         )
-        assert exporter._derive_sweep_child_name() == "Rate=50.0"
+        assert exporter._derive_variation_run_name() == "Rate=50.0"
 
     def test_multi_dimension_sweep_does_not_collapse(
         self, tmp_path: Path, sample_results: ProfileResults
@@ -1213,20 +1213,20 @@ class TestSweepChildNaming:
             cfg,
             sample_results,
             variation_values={
+                "datasets.main.prompts.isl.mean": 1024,
                 "phases.profiling.concurrency": 10,
-                "input.prompt.mean": 1024,
             },
-        )._derive_sweep_child_name()
+        )._derive_variation_run_name()
         name_b = self._make_exporter(
             cfg,
             sample_results,
             variation_values={
+                "datasets.main.prompts.isl.mean": 2048,
                 "phases.profiling.concurrency": 10,
-                "input.prompt.mean": 2048,
             },
-        )._derive_sweep_child_name()
-        assert name_a == "Concurrency=10, Mean=1024"
-        assert name_b == "Concurrency=10, Mean=2048"
+        )._derive_variation_run_name()
+        assert name_a == "IslMean=1024, Concurrency=10"
+        assert name_b == "IslMean=2048, Concurrency=10"
         assert name_a != name_b  # the collision this rename exists to remove
 
     def test_prefill_concurrency_named_by_its_own_dimension(
@@ -1241,7 +1241,7 @@ class TestSweepChildNaming:
             sample_results,
             variation_values={"phases.prefill.prefill_concurrency": 4},
         )
-        assert exporter._derive_sweep_child_name() == "PrefillConcurrency=4"
+        assert exporter._derive_variation_run_name() == "PrefillConcurrency=4"
 
     def test_no_variation_returns_none(
         self, tmp_path: Path, sample_results: ProfileResults
@@ -1250,7 +1250,8 @@ class TestSweepChildNaming:
         keeps --mlflow-run-name."""
         cfg = _make_mlflow_cfg(tmp_path)
         assert (
-            self._make_exporter(cfg, sample_results)._derive_sweep_child_name() is None
+            self._make_exporter(cfg, sample_results)._derive_variation_run_name()
+            is None
         )
 
     def test_empty_values_falls_back_to_label(
@@ -1262,7 +1263,7 @@ class TestSweepChildNaming:
         cfg = _make_mlflow_cfg(tmp_path)
         name = self._make_exporter(
             cfg, sample_results, variation_values={}, label="scenario_0"
-        )._derive_sweep_child_name()
+        )._derive_variation_run_name()
         assert name == "scenario_0"
 
     def test_nested_scenario_values_fall_back_to_label(
@@ -1275,7 +1276,7 @@ class TestSweepChildNaming:
         nested = {"phases": [{"name": "profiling", "concurrency": 8}]}
         name = self._make_exporter(
             cfg, sample_results, variation_values=nested, label="aa-1k"
-        )._derive_sweep_child_name()
+        )._derive_variation_run_name()
         assert name == "aa-1k"
 
     def test_adaptive_search_iteration_is_disambiguated(
@@ -1290,7 +1291,7 @@ class TestSweepChildNaming:
             sample_results,
             variation_values={"phases.profiling.concurrency": 64},
             label="search_iter_0009",
-        )._derive_sweep_child_name()
+        )._derive_variation_run_name()
         assert name == "Concurrency=64 [search_iter_0009]"
 
     def test_trial_disambiguates_repeated_variation(
@@ -1305,7 +1306,7 @@ class TestSweepChildNaming:
             sample_results,
             variation_values={"phases.profiling.concurrency": 4},
             trial=1,
-        )._derive_sweep_child_name()
+        )._derive_variation_run_name()
         assert name == "Concurrency=4 (trial 2)"
 
     @pytest.mark.parametrize("trial", [0, 1])
@@ -1321,7 +1322,7 @@ class TestSweepChildNaming:
             label=BASE_VARIATION_LABEL,
             trial=trial,
         )
-        assert exporter._derive_sweep_child_name() is None
+        assert exporter._derive_variation_run_name() is None
 
     def test_sampled_variation_appends_label(
         self, tmp_path: Path, sample_results: ProfileResults
@@ -1335,7 +1336,7 @@ class TestSweepChildNaming:
                 sample_results,
                 variation_values={"phases.profiling.concurrency": 4},
                 label=label,
-            )._derive_sweep_child_name()
+            )._derive_variation_run_name()
             for label in ("sobol_0002", "sobol_0005")
         }
         assert names == {
@@ -1352,7 +1353,7 @@ class TestSweepChildNaming:
             cfg,
             sample_results,
             variation_values={"endpoint.api_key": "sk-secret-123"},
-        )._derive_sweep_child_name()
+        )._derive_variation_run_name()
         assert name is not None
         assert "sk-secret-123" not in name
         assert name.startswith("ApiKey=")
@@ -1366,8 +1367,37 @@ class TestSweepChildNaming:
             cfg,
             sample_results,
             variation_values={"input.isl.mean": 1024, "input.osl.mean": 128},
-        )._derive_sweep_child_name()
+        )._derive_variation_run_name()
         assert name == "IslMean=1024, OslMean=128"
+
+    def test_statistic_leaf_names_its_distribution(
+        self, tmp_path: Path, sample_results: ProfileResults
+    ) -> None:
+        """--osl 128,256 sweeps datasets.main.prompts.osl.mean; 'Mean' alone would
+        not say which length varied."""
+        cfg = _make_mlflow_cfg(tmp_path)
+        name = self._make_exporter(
+            cfg,
+            sample_results,
+            variation_values={"datasets.main.prompts.osl.mean": 128},
+        )._derive_variation_run_name()
+        assert name == "OslMean=128"
+
+    def test_truncation_keeps_label_and_trial(
+        self, tmp_path: Path, sample_results: ProfileResults
+    ) -> None:
+        """A long values string is cut, never the label that separates siblings."""
+        cfg = _make_mlflow_cfg(tmp_path)
+        name = self._make_exporter(
+            cfg,
+            sample_results,
+            variation_values={f"a.dim_{i}": "x" * 20 for i in range(20)},
+            label="search_iter_0007",
+            trial=1,
+        )._derive_variation_run_name()
+        assert name is not None
+        assert len(name) == 250
+        assert name.endswith(" [search_iter_0007] (trial 2)")
 
     def test_long_name_is_capped_and_keeps_trial(
         self, tmp_path: Path, sample_results: ProfileResults
@@ -1380,7 +1410,7 @@ class TestSweepChildNaming:
             variation_values={},
             label="s" * 400,
             trial=2,
-        )._derive_sweep_child_name()
+        )._derive_variation_run_name()
         assert name is not None
         assert len(name) == 250
         assert name.endswith(" (trial 3)")

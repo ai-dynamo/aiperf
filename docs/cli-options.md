@@ -1573,7 +1573,7 @@ MLflow experiment name.
 
 #### `--mlflow-run-name` `<str>`
 
-MLflow run name.
+MLflow run name. For a sweep or search, each variation is instead named by its swept values (e.g. `Concurrency=4`) so sibling runs stay distinct.
 
 #### `--mlflow-tag` `<list>`
 
@@ -3280,7 +3280,7 @@ MLflow experiment name.
 
 #### `--mlflow-run-name` `<str>`
 
-MLflow run name.
+MLflow run name. For a sweep or search, each variation is instead named by its swept values (e.g. `Concurrency=4`) so sibling runs stay distinct.
 
 #### `--mlflow-tag` `<list>`
 
@@ -4982,7 +4982,7 @@ MLflow experiment name.
 
 #### `--mlflow-run-name` `<str>`
 
-MLflow run name.
+MLflow run name. For a sweep or search, each variation is instead named by its swept values (e.g. `Concurrency=4`) so sibling runs stay distinct.
 
 #### `--mlflow-tag` `<list>`
 
@@ -7191,7 +7191,7 @@ MLflow experiment name.
 
 #### `--mlflow-run-name` `<str>`
 
-MLflow run name.
+MLflow run name. For a sweep or search, each variation is instead named by its swept values (e.g. `Concurrency=4`) so sibling runs stay distinct.
 
 #### `--mlflow-tag` `<list>`
 

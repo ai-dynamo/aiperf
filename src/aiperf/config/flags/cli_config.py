@@ -3219,7 +3219,12 @@ class CLIConfig(BaseConfig):
 
     mlflow_run_name: Annotated[
         str | None,
-        Field(default=None, description="MLflow run name."),
+        Field(
+            default=None,
+            description="MLflow run name. For a sweep or search, each variation is "
+            "instead named by its swept values (e.g. `Concurrency=4`) so sibling "
+            "runs stay distinct.",
+        ),
         CLIParameter(name=("--mlflow-run-name",), group=Groups.OUTPUT),
     ] = None
 

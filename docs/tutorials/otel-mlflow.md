@@ -217,12 +217,12 @@ Because both invocations above pass the same `--mlflow-parent-run-id`, they are 
 
 When a run is a **sweep or search variation** of an in-process sweep (for example `--concurrency 4,8`), AIPerf names it after the values that varied for it, such as `Concurrency=4` and `Concurrency=8`, so siblings are distinguishable in the UI instead of all sharing the same `--mlflow-run-name`. This applies whether or not the runs nest under a `--mlflow-parent-run-id`:
 
-- a multi-dimension sweep names the run by every varied dimension, joined with commas (`Concurrency=10, Isl=1024`); two dimensions ending in the same field keep their parent segment (`IslMean=1024, OslMean=128` for `prompts.isl.mean` and `prompts.osl.mean`);
+- a multi-dimension sweep names the run by every varied dimension, joined with commas (`--concurrency 10,20 --isl 1024,2048` gives `IslMean=1024, Concurrency=10`); a dimension ending in a statistic such as `mean`, or in the same field as another dimension, keeps its parent segment (`IslMean`, `OslMean`);
 - a `--request-rate` sweep is named `Rate=N`, and a `prefill_concurrency` sweep `PrefillConcurrency=N`;
-- an adaptive (BO) search or a Sobol/Latin-hypercube sweep, which can produce the same values twice, appends the variation label (`Concurrency=64 [search_iter_0009]`, `Concurrency=4 [sobol_0002]`);
-- a scenario sweep is named by its scenario label;
+- an adaptive (BO) search or a Sobol/Latin-hypercube sweep, which can produce the same values twice, appends the variation label (`Concurrency=64 [search_iter_0009]`, `Concurrency=4 [sobol_0002]`); with `label_format: kv` the label is the values themselves, so two samples with equal values share a name;
+- a scenario sweep is named by its scenario label, appended to the values when the scenario sets a flat `values:` block;
 - repeated trials of one variation append the trial number (`Concurrency=4 (trial 2)`);
-- swept credentials (for example `endpoint.api_key`) are redacted, and names are capped at 250 characters, the limit of MLflow's SQL tracking store.
+- values of fields named like credentials (for example `endpoint.api_key`) are redacted, and names are capped at 250 characters, the limit of MLflow's SQL tracking store. Redaction matches field names only, so do not sweep secrets.
 
 A run that is **not part of a sweep**, including every trial of `--num-profile-runs`, keeps its configured `--mlflow-run-name` (or the auto-generated name). For a sweep variation, the derived name replaces `--mlflow-run-name`, which is identical for every variation, and AIPerf logs a warning when it replaces a name you set explicitly.
 
