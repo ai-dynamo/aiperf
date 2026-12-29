@@ -303,7 +303,7 @@ def test_throughput_sweep_line_icl_handles_differing_column_shapes_and_all_inval
 
 def test_compute_sweep_curves_end_to_end_out_of_order_and_masked() -> None:
     """End-to-end compute_sweep_curves handles out-of-order session_nums and record masks."""
-    store = ColumnStore()
+    store = ColumnStore(list_backend_cls=RaggedSeries)
     # Ingest session 2 before session 0.
     store.ingest(
         2,
