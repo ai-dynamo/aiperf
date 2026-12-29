@@ -288,6 +288,27 @@ class TestAllTiersConvergeToLowest:
 class TestNonMonotonicObservations:
     """Req 10.4: Non-monotonic observations flag non_monotonic_warning per tier."""
 
+    def test_shared_pass_updates_converged_tier_and_reuses_nearest_failure(
+        self,
+    ) -> None:
+        planner = _make_planner(lo=2, hi=8)
+        # Fast converges at [3, 4]. Economy then probes 8, 6 and 5.
+        throughput = {2: 500, 3: 500, 4: 200, 5: 500, 6: 50, 8: 10}
+        while (pair := planner.ask()) is not None:
+            _, variation = pair
+            value = variation.values["phases.profiling.concurrency"]
+            result = _success_result(variation, throughput=throughput[value])
+            planner.tell(variation, [result])
+
+        fast, economy = planner.tier_results()
+        assert fast.boundary_concurrency == economy.boundary_concurrency == 5
+        assert fast.bracket_upper == 6
+        assert fast.binding_constraint is not None
+        assert fast.binding_constraint["observed"] == throughput[6]
+        assert fast.convergence_status == "converged"
+        assert planner.history()[-1].non_monotonic_warning
+        assert len(planner.history()) == len(throughput)
+
     def test_non_monotonic_with_wider_bracket(self) -> None:
         """Non-monotonic detection with a wider bracket range."""
         planner = _make_planner(lo=4, hi=256)
