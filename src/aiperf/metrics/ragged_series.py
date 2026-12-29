@@ -63,10 +63,8 @@ class RaggedSeries:
         if idx >= self._offsets_capacity:
             self._grow_offsets(idx)
         self._offsets[idx] = len(self._values)
-        val_arr = np.asarray(values, dtype=np.float64)
-        idx_arr = np.full(n, idx, dtype=np.int32)
-        self._values.extend(val_arr)
-        self._record_indices.extend(idx_arr)
+        self._values.extend(values)
+        self._record_indices.extend_fill(n, idx)
 
     def add_for_record(self, idx: int, values: list[float]) -> None:
         """Unified backend contract — same signature on the t-digest backend."""
