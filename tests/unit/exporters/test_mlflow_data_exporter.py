@@ -708,19 +708,15 @@ class TestMLflowDataExporter:
         assert uploaded_metadata == written_metadata
 
     @pytest.mark.asyncio
-    async def test_reused_child_run_is_renamed_to_swept_dimension(
+    async def test_reused_live_run_keeps_the_name_it_was_created_with(
         self,
         monkeypatch: pytest.MonkeyPatch,
         tmp_path: Path,
         sample_results: ProfileResults,
     ) -> None:
-        """Exercise the LIVE rename, not just the name derivation.
-
-        A reused live-streaming run that sits under a sweep/search parent must be
-        renamed to its swept-dimension name via MLflowClient.update_run, and that
-        name must land in mlflow_export.json. The old tests only called the derivation helper
-        and never proved the rename fired.
-        """
+        """Live streaming names a sweep variation's run when it creates it, so the
+        exporter reuses the run as is: no rename, and mlflow_export.json records
+        the name MLflow has."""
         _write_artifact(tmp_path / "profile_export_aiperf.json")
         live_run_id = "live-run-child-99"
         benchmark_id = "bench-child-99"
@@ -728,14 +724,13 @@ class TestMLflowDataExporter:
             "tracking_uri": "http://mlflow:5000",
             "experiment": "aiperf-tests",
             "run_id": live_run_id,
-            "run_name": "shared-sweep-name",  # same for every probe -> ambiguous
+            "run_name": "Concurrency=32",
             "benchmark_id": benchmark_id,
-            "parent_run_id": "parent-run-1",  # this is what makes it a child
             "live_streaming": True,
         }
         (tmp_path / "mlflow_export.json").write_bytes(orjson.dumps(metadata))
-
         state = _install_fake_mlflow_modules(monkeypatch)
+        state["live_run_names"][live_run_id] = "Concurrency=32"
 
         cfg = _make_mlflow_cfg(tmp_path)
         run = BenchmarkRun(
@@ -748,19 +743,14 @@ class TestMLflowDataExporter:
                 values={"phases.profiling.concurrency": 32},
             ),
         )
-        config = ExporterConfig(
-            results=sample_results,
-            cfg=cfg,
-            telemetry_results=None,
-            run=run,
+        exporter = MLflowDataExporter(
+            ExporterConfig(
+                results=sample_results, cfg=cfg, telemetry_results=None, run=run
+            )
         )
-        exporter = MLflowDataExporter(config)
         await asyncio.to_thread(exporter._export_sync)
 
-        # The live child run was renamed to its swept dimension value.
-        assert state["update_run_calls"] == [
-            {"run_id": live_run_id, "name": "Concurrency=32"}
-        ]
+        assert state.get("update_run_calls", []) == []
         written_metadata = orjson.loads(
             (tmp_path / "mlflow_export.json").read_text(encoding="utf-8")
         )
@@ -769,90 +759,22 @@ class TestMLflowDataExporter:
         assert written_metadata["run_name"] == "Concurrency=32"
 
     @pytest.mark.asyncio
-    async def test_reused_child_rename_failure_is_non_fatal(
-        self,
-        monkeypatch: pytest.MonkeyPatch,
-        tmp_path: Path,
-        sample_results: ProfileResults,
-    ) -> None:
-        """A failing update_run must not fail the export.
-
-        The rename is best-effort. If MLflowClient.update_run raises, the export
-        still completes and keeps the name MLflow already had on the run (no
-        rename applied), rather than crashing.
-        """
-        _write_artifact(tmp_path / "profile_export_aiperf.json")
-        live_run_id = "live-run-child-77"
-        benchmark_id = "bench-child-77"
-        metadata = {
-            "tracking_uri": "http://mlflow:5000",
-            "experiment": "aiperf-tests",
-            "run_id": live_run_id,
-            "run_name": "shared-sweep-name",
-            "benchmark_id": benchmark_id,
-            "parent_run_id": "parent-run-1",
-            "live_streaming": True,
-        }
-        (tmp_path / "mlflow_export.json").write_bytes(orjson.dumps(metadata))
-
-        state = _install_fake_mlflow_modules(monkeypatch)
-        # MLflow had already auto-named the live run; this is the name that must
-        # survive when the rename fails.
-        state["live_run_names"][live_run_id] = "pre-rename-name"
-
-        def _raise(self: Any, run_id: str, name: str | None = None) -> None:
-            raise RuntimeError("mlflow update_run boom")
-
-        monkeypatch.setattr(
-            sys.modules["mlflow.tracking"].MlflowClient, "update_run", _raise
-        )
-
-        cfg = _make_mlflow_cfg(tmp_path)
-        run = BenchmarkRun(
-            benchmark_id=benchmark_id,
-            cfg=cfg,
-            artifact_dir=cfg.artifacts.dir,
-            variation=SweepVariation(
-                index=3,
-                label="phases.profiling.concurrency=32",
-                values={"phases.profiling.concurrency": 32},
-            ),
-        )
-        config = ExporterConfig(
-            results=sample_results,
-            cfg=cfg,
-            telemetry_results=None,
-            run=run,
-        )
-        exporter = MLflowDataExporter(config)
-        # Must not raise despite update_run blowing up.
-        await asyncio.to_thread(exporter._export_sync)
-
-        written_metadata = orjson.loads(
-            (tmp_path / "mlflow_export.json").read_text(encoding="utf-8")
-        )
-        assert written_metadata["run_id"] == live_run_id
-        assert written_metadata["reused_live_run"] is True
-        # Rename did not apply: the pre-existing MLflow name is retained.
-        assert written_metadata["run_name"] == "pre-rename-name"
-
-    @pytest.mark.asyncio
     async def test_in_process_sweep_names_fresh_run_without_parent(
         self,
         monkeypatch: pytest.MonkeyPatch,
         tmp_path: Path,
         sample_results: ProfileResults,
     ) -> None:
-        """An in-process sweep has NO MLflow parent
-        (nothing in aiperf sets parent_run_id for a sweep), yet each variation must
-        still be named by its swept value. The fresh run is created as
-        'Concurrency=8' because naming gates on the variation, not on a parent.
+        """An in-process sweep has no MLflow parent, yet each variation is named
+        by its swept value; the configured --mlflow-run-name is kept as a prefix.
+        The run is also tagged and parameterized so a sweep's runs are groupable.
         """
         _write_artifact(tmp_path / "profile_export_aiperf.json")
         state = _install_fake_mlflow_modules(monkeypatch)
         cfg = _make_mlflow_cfg(tmp_path, run_name="my-sweep")
         run = BenchmarkRun(
             benchmark_id="bench-sweep-1",
+            sweep_id="sweep-1",
             cfg=cfg,
             artifact_dir=cfg.artifacts.dir,
             variation=SweepVariation(
@@ -867,55 +789,15 @@ class TestMLflowDataExporter:
         exporter = MLflowDataExporter(config)
         await asyncio.to_thread(exporter._export_sync)
 
-        # The run MLflow actually created is the swept name, not the shared
-        # --mlflow-run-name every sibling would otherwise get.
-        assert state["run_names"] == ["Concurrency=8"]
-
-    @pytest.mark.asyncio
-    async def test_explicit_run_name_overridden_by_sweep_warns_in_parent(
-        self,
-        monkeypatch: pytest.MonkeyPatch,
-        tmp_path: Path,
-        sample_results: ProfileResults,
-    ) -> None:
-        """The override warning is logged by export() in the parent: log records
-        from the export subprocess never reach the user on success."""
-        cfg = _make_mlflow_cfg(tmp_path, run_name="my-sweep")
-        run = BenchmarkRun(
-            benchmark_id="bench-sweep-2",
-            cfg=cfg,
-            artifact_dir=cfg.artifacts.dir,
-            variation=SweepVariation(
-                index=1,
-                label="phases.profiling.concurrency=8",
-                values={"phases.profiling.concurrency": 8},
-            ),
-        )
-        exporter = MLflowDataExporter(
-            ExporterConfig(
-                results=sample_results, cfg=cfg, telemetry_results=None, run=run
-            )
-        )
-        warnings: list[str] = []
-        monkeypatch.setattr(exporter, "warning", warnings.append)
-        spawned: list[ExporterConfig] = []
-
-        async def fake_export_with_timeout(
-            exporter_config: ExporterConfig, **_: Any
-        ) -> None:
-            spawned.append(exporter_config)
-
-        monkeypatch.setattr(
-            "aiperf.exporters.mlflow_export_subprocess.export_with_timeout",
-            fake_export_with_timeout,
-        )
-        await exporter.export()
-
-        assert len(spawned) == 1
-        assert warnings == [
-            "--mlflow-run-name 'my-sweep' is replaced by the per-variation name "
-            "'Concurrency=8' so sibling runs stay distinct in MLflow."
-        ]
+        assert state["run_names"] == ["my-sweep / Concurrency=8"]
+        batch = state["log_batch_calls"][-1]
+        tags = {tag.key: tag.value for tag in batch["tags"]}
+        params = {p.key: p.value for p in batch["params"]}
+        assert tags["aiperf.sweep_id"] == "sweep-1"
+        assert tags["aiperf.variation_index"] == "1"
+        assert tags["aiperf.variation_dir"] == "concurrency_8"
+        assert tags["aiperf.trial"] == "1"
+        assert params["aiperf.sweep.phases.profiling.concurrency"] == "8"
 
     @pytest.mark.asyncio
     @pytest.mark.parametrize("trial", [0, 1])
@@ -941,7 +823,10 @@ class TestMLflowDataExporter:
                 artifact_dir=cfg.artifacts.dir,
                 trial=trial,
                 variation=SweepVariation(
-                    index=0, label=BASE_VARIATION_LABEL, values={}
+                    index=0,
+                    label=BASE_VARIATION_LABEL,
+                    values={},
+                    is_placeholder=True,
                 ),
             ),
         )
@@ -949,86 +834,6 @@ class TestMLflowDataExporter:
         await asyncio.to_thread(exporter._export_sync)
 
         assert state["run_names"] == ["top-level-job"]
-
-    @pytest.mark.asyncio
-    async def test_reused_child_run_renamed_without_parent(
-        self,
-        monkeypatch: pytest.MonkeyPatch,
-        tmp_path: Path,
-        sample_results: ProfileResults,
-    ) -> None:
-        """The live-run rename must fire for a sweep variation
-        even when metadata carries NO parent_run_id — the in-process sweep case
-        (its runs are reused live-streaming runs with no parent)."""
-        _write_artifact(tmp_path / "profile_export_aiperf.json")
-        live_run_id = "live-run-noparent-1"
-        benchmark_id = "bench-noparent-1"
-        metadata = {
-            "tracking_uri": "http://mlflow:5000",
-            "experiment": "aiperf-tests",
-            "run_id": live_run_id,
-            "run_name": "shared-sweep-name",
-            "benchmark_id": benchmark_id,
-            # NOTE: no parent_run_id — this is the in-process sweep case.
-            "live_streaming": True,
-        }
-        (tmp_path / "mlflow_export.json").write_bytes(orjson.dumps(metadata))
-
-        state = _install_fake_mlflow_modules(monkeypatch)
-        cfg = _make_mlflow_cfg(tmp_path)
-        run = BenchmarkRun(
-            benchmark_id=benchmark_id,
-            cfg=cfg,
-            artifact_dir=cfg.artifacts.dir,
-            variation=SweepVariation(
-                index=2,
-                label="phases.profiling.concurrency=32",
-                values={"phases.profiling.concurrency": 32},
-            ),
-        )
-        config = ExporterConfig(
-            results=sample_results, cfg=cfg, telemetry_results=None, run=run
-        )
-        exporter = MLflowDataExporter(config)
-        await asyncio.to_thread(exporter._export_sync)
-
-        assert state["update_run_calls"] == [
-            {"run_id": live_run_id, "name": "Concurrency=32"}
-        ]
-        written_metadata = orjson.loads(
-            (tmp_path / "mlflow_export.json").read_text(encoding="utf-8")
-        )
-        assert written_metadata["run_name"] == "Concurrency=32"
-
-    def test_upload_artifacts_to_run_supports_plot_only_upload(
-        self,
-        monkeypatch: pytest.MonkeyPatch,
-        tmp_path: Path,
-    ) -> None:
-        _write_artifact(tmp_path / "ttft_over_time.png")
-        _write_artifact(tmp_path / "custom" / "panel.html")
-
-        state = _install_fake_mlflow_modules(monkeypatch)
-        uploaded = MLflowDataExporter.upload_artifacts_to_run(
-            tracking_uri="http://mlflow:5000",
-            run_id="existing-run-789",
-            artifact_directory=tmp_path,
-            artifact_files=[
-                tmp_path / "ttft_over_time.png",
-                tmp_path / "custom" / "panel.html",
-            ],
-        )
-
-        assert state["tracking_uris"] == ["http://mlflow:5000"]
-        assert state["run_ids"] == ["existing-run-789"]
-        assert uploaded == ["ttft_over_time.png", "custom/panel.html"]
-        assert (
-            "ttft_over_time.png",
-            "plots",
-        ) in [
-            (Path(local_path).relative_to(tmp_path).as_posix(), artifact_path)
-            for local_path, artifact_path in state["artifacts"]
-        ]
 
     @pytest.mark.asyncio
     async def test_export_raises_when_mlflow_dependency_is_missing(
@@ -1321,6 +1126,7 @@ class TestSweepChildNaming:
             variation_values={},
             label=BASE_VARIATION_LABEL,
             trial=trial,
+            is_placeholder=True,
         )
         assert exporter._derive_variation_run_name() is None
 
@@ -1423,6 +1229,7 @@ class TestSweepChildNaming:
         variation_values: dict[str, Any] | None = None,
         label: str | None = None,
         trial: int = 0,
+        is_placeholder: bool = False,
     ) -> MLflowDataExporter:
         """Create an exporter for name-derivation tests.
 
@@ -1438,7 +1245,12 @@ class TestSweepChildNaming:
                 cfg=cfg,
                 artifact_dir=cfg.artifacts.dir,
                 trial=trial,
-                variation=SweepVariation(index=0, label=label, values=variation_values),
+                variation=SweepVariation(
+                    index=0,
+                    label=label,
+                    values=variation_values,
+                    is_placeholder=is_placeholder,
+                ),
             )
         exporter_cfg = ExporterConfig(
             cfg=cfg,

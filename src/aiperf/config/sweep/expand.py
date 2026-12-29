@@ -14,6 +14,7 @@ from collections.abc import Iterable
 from typing import TYPE_CHECKING, Any
 
 from aiperf.config.loader.normalizers import normalize_dataset_shorthand
+from aiperf.config.sweep.naming import format_values_label
 
 if TYPE_CHECKING:
     from aiperf.config.sweep.config import SweepVariation
@@ -78,7 +79,14 @@ def expand_sweep(data: dict[str, Any]) -> list[tuple[dict[str, Any], SweepVariat
 
     if not variations:
         base = {k: v for k, v in data.items() if k != "sweep"}
-        return [(base, SweepVariation(index=0, label=BASE_VARIATION_LABEL, values={}))]
+        return [
+            (
+                base,
+                SweepVariation(
+                    index=0, label=BASE_VARIATION_LABEL, values={}, is_placeholder=True
+                ),
+            )
+        ]
 
     return variations
 
@@ -272,7 +280,7 @@ def _expand_grid_sweep(
             )
             values[field_path] = value
         variant = {k: v for k, v in variant.items() if k != "sweep"}
-        label = ", ".join(f"{k}={v}" for k, v in values.items())
+        label = format_values_label(values)
         results.append((variant, SweepVariation(index=idx, label=label, values=values)))
     return results
 
@@ -330,7 +338,7 @@ def _expand_zip_sweep(
             )
             values[field_path] = value
         variant = {k: v for k, v in variant.items() if k != "sweep"}
-        label = ", ".join(f"{k}={v}" for k, v in values.items())
+        label = format_values_label(values)
         results.append((variant, SweepVariation(index=idx, label=label, values=values)))
     return results
 
@@ -491,7 +499,7 @@ def _expand_magic_lists(
             _set_nested_value(body, field_path, value)
             values[field_path] = value
         variant = {k: v for k, v in variant.items() if k != "sweep"}
-        label = ", ".join(f"{k}={v}" for k, v in values.items())
+        label = format_values_label(values)
         results.append((variant, SweepVariation(index=idx, label=label, values=values)))
     return results
 

@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from queue import Empty, Full
 from typing import Any, ClassVar
 
+from aiperf.common.endpoint_credentials import credential_values
 from aiperf.common.enums import CreditPhase
 from aiperf.common.environment import Environment
 from aiperf.common.exceptions import PostProcessorDisabled
@@ -24,6 +25,7 @@ from aiperf.common.optional_dependencies import (
 )
 from aiperf.config.mlflow import MLflowDefaults
 from aiperf.config.resolution.plan import BenchmarkRun
+from aiperf.config.sweep.naming import variation_run_name
 from aiperf.post_processors.base_metrics_processor import BaseMetricsProcessor
 from aiperf.post_processors.otel_streaming_fanout import (
     FanoutEvent,
@@ -118,6 +120,7 @@ class OTelMetricsResultsProcessor(BaseMetricsProcessor):
         super().__init__(run=run, **kwargs)
         self.service_id = service_id or "records-manager"
         self._benchmark_id = run.benchmark_id
+        self._run = run
         self.cfg = run.cfg
         cfg = self.cfg
         self._otel_metrics_url = cfg.otel.metrics_url
@@ -200,6 +203,12 @@ class OTelMetricsResultsProcessor(BaseMetricsProcessor):
             resource_attributes=self._build_resource_attributes(),
             mlflow=self.cfg.mlflow,
             benchmark_id=self._benchmark_id,
+            run_name=variation_run_name(
+                getattr(self._run, "variation", None),
+                getattr(self._run, "trial", 0),
+                configured=self.cfg.mlflow.run_name,
+                secrets=credential_values(endpoint=self.cfg.endpoint),
+            ),
             metadata_file=(
                 self.cfg.artifacts.artifact_directory
                 / MLflowDefaults.EXPORT_METADATA_FILE

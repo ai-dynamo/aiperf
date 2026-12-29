@@ -4,7 +4,6 @@
 from __future__ import annotations
 
 import time
-from collections import Counter
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any, cast
@@ -12,30 +11,24 @@ from typing import Any, cast
 import orjson
 
 from aiperf.common.endpoint_credentials import (
-    redact_sweep_display_label,
+    credential_values,
     redact_sweep_public_data,
+    replace_secret_values,
 )
 from aiperf.common.exceptions import DataExporterDisabled
 from aiperf.common.finite import scrub_non_finite
 from aiperf.common.mixins import AIPerfLoggerMixin
 from aiperf.common.optional_dependencies import mlflow_dependency_message
-from aiperf.common.redact import redact_cli_command, redact_string, redact_url
+from aiperf.common.redact import redact_cli_command, redact_url
 from aiperf.config.mlflow import MLflowDefaults
 from aiperf.config.phases import get_phase_rate
 from aiperf.config.sweep import _is_nested_override
+from aiperf.config.sweep.naming import fit_run_name, variation_run_name
 from aiperf.exporters.exporter_config import ExporterConfig, FileExportInfo
 from aiperf.exporters.mlflow_metadata import (
     MLflowExportMetadata,
     normalize_mlflow_uri,
 )
-
-# MLflow's SQL tracking store keeps run names in a VARCHAR(250) column and does
-# not truncate them, so a longer name fails run creation on MySQL/Postgres.
-_MAX_RUN_NAME_LENGTH = 250
-
-# Swept dataset fields end in a statistic (`datasets.main.prompts.isl.mean`),
-# which alone does not say which distribution varied.
-_STATISTIC_LEAVES = frozenset({"mean", "stddev", "median", "min", "max"})
 
 
 class MLflowDataExporter(AIPerfLoggerMixin):
@@ -172,11 +165,6 @@ class MLflowDataExporter(AIPerfLoggerMixin):
         from aiperf.common.environment import Environment
         from aiperf.exporters.mlflow_export_subprocess import export_with_timeout
 
-        # Warn here, not in the subprocess: the child's log records and stderr
-        # never reach the user on a successful export.
-        sweep_name = self._derive_variation_run_name()
-        if sweep_name:
-            self._warn_if_run_name_overridden(sweep_name)
         await export_with_timeout(
             exporter_config=self._exporter_config,
             export_timeout=Environment.MLFLOW.EXPORT_TIMEOUT_SECONDS,
@@ -308,30 +296,20 @@ class MLflowDataExporter(AIPerfLoggerMixin):
         uploaded_artifacts: list[str] = []
 
         reused_live_run = existing_live_run_id is not None
-        sweep_name = self._derive_variation_run_name()
-        _renamed_live_run_name: str | None = None
         if reused_live_run:
             # On reuse, carry forward the parent_run_id from the live metadata.
             resolved_parent_run_id: str | None = existing_metadata.get("parent_run_id")
             cli_parent = self._cfg.mlflow.parent_run_id
             if cli_parent and cli_parent != resolved_parent_run_id:
                 self.info("parent_run_id ignored on live-run reuse")
+            # Live streaming already named the run (per variation, for a sweep).
             run_context = mlflow.start_run(run_id=existing_live_run_id)
-            # Live streaming created the run under the shared --mlflow-run-name,
-            # so a sweep variation is renamed to its own name here.
-            if sweep_name:
-                try:
-                    client.update_run(existing_live_run_id, name=sweep_name)
-                    _renamed_live_run_name = sweep_name
-                except Exception as exc:
-                    self.warning(
-                        f"Best-effort rename of live run to '{sweep_name}' failed: "
-                        f"{redact_url(redact_string(str(exc)))}"
-                    )
         else:
             resolved_parent_run_id = self._cfg.mlflow.parent_run_id
             new_run_name = (
-                sweep_name or self._run_name or self._derive_default_run_name()
+                self._derive_variation_run_name()
+                or self._run_name
+                or self._derive_default_run_name()
             )
             run_context, resolved_parent_run_id = self._start_new_run(
                 mlflow, new_run_name, resolved_parent_run_id
@@ -343,13 +321,7 @@ class MLflowDataExporter(AIPerfLoggerMixin):
             # On reuse, the fanout may have let MLflow auto-generate one when
             # the user did not pass --mlflow-run-name, so re-reading from the
             # run info is the only way to avoid a metadata / MLflow desync.
-            # If we renamed the live run (sweep child), use the new name so
-            # mlflow_export.json stays consistent with what MLflow UI shows.
-            run_name = (
-                _renamed_live_run_name
-                or run.info.run_name
-                or self._derive_default_run_name()
-            )
+            run_name = run.info.run_name or self._derive_default_run_name()
 
             # Log batched metrics/params/tags atomically (single round-trip).
             metrics = [
@@ -413,6 +385,7 @@ class MLflowDataExporter(AIPerfLoggerMixin):
         self, mlflow: Any, run_name: str, parent_run_id: str | None
     ) -> tuple[Any, str | None]:
         """Start a new MLflow run, falling back to a root run if parent is missing."""
+        run_name = fit_run_name(run_name)
         start_kwargs: dict[str, Any] = {"run_name": run_name}
         if parent_run_id:
             start_kwargs["parent_run_id"] = parent_run_id
@@ -449,81 +422,18 @@ class MLflowDataExporter(AIPerfLoggerMixin):
         return f"aiperf-{int(time.time())}"
 
     def _derive_variation_run_name(self) -> str | None:
-        """Per-variation run name for a sweep/search child, or None otherwise.
-
-        Every variation of a sweep shares ``--mlflow-run-name``, so siblings
-        would collide in the MLflow UI. Each is named by its swept values
-        (``"Concurrency=4"``), read from ``BenchmarkRun.variation``. The label
-        is appended when the values alone do not identify the variation
-        (search iterations and Sobol/Latin-hypercube samples can repeat
-        values), and the 1-based trial is appended for repeated trials. Nested
-        (scenario) or empty values fall back to the label. Values and labels go
-        through the sweep display redaction, so a credential axis never reaches
-        the tracking server.
-        """
+        """Per-variation run name for a sweep, or None for a run outside one."""
         run = self._exporter_config.run
-        variation = getattr(run, "variation", None) if run is not None else None
-        if variation is None or variation.is_base:
-            return None
+        return variation_run_name(
+            getattr(run, "variation", None),
+            getattr(run, "trial", 0),
+            configured=self._run_name,
+            secrets=credential_values(endpoint=self._cfg.endpoint),
+        )
 
-        values = variation.values
-        label = redact_sweep_display_label(variation.label)
-        suffix = ""
-        if values and not _is_nested_override(values):
-            shown = redact_sweep_public_data(values)
-            base = ", ".join(
-                f"{dimension}={shown[key]}"
-                for key, dimension in self._dimension_names(values).items()
-            )
-            if variation.label != ", ".join(f"{k}={v}" for k, v in values.items()):
-                suffix = f" [{label}]"
-        else:
-            base = label
-
-        if not base:
-            return None
-
-        trial = getattr(run, "trial", 0) or 0
-        if trial:
-            suffix += f" (trial {trial + 1})"
-        # Truncate the values, never the suffix that tells siblings apart.
-        return base[: max(_MAX_RUN_NAME_LENGTH - len(suffix), 0)] + suffix
-
-    def _warn_if_run_name_overridden(self, sweep_name: str) -> None:
-        """Warn when an explicit --mlflow-run-name is replaced by the sweep name."""
-        configured = self._run_name
-        if configured and configured != sweep_name:
-            self.warning(
-                f"--mlflow-run-name '{configured}' is replaced by the per-variation "
-                f"name '{sweep_name}' so sibling runs stay distinct in MLflow."
-            )
-
-    @staticmethod
-    def _dimension_names(values: dict[str, Any]) -> dict[str, str]:
-        """TitleCased display name per swept dotted key.
-
-        Uses the last segment (``phases.profiling.concurrency`` ->
-        ``Concurrency``), widening to the last two when that segment is a
-        statistic or is shared by several keys
-        (``datasets.main.prompts.isl.mean`` -> ``IslMean``).
-        """
-
-        def title(segments: list[str]) -> str:
-            return "".join(
-                word.capitalize() for segment in segments for word in segment.split("_")
-            )
-
-        last = {key: key.rsplit(".", 1)[-1] for key in values}
-        uses = Counter(last.values())
-        return {
-            key: title(
-                key.split(".")[-2:]
-                if uses[last[key]] > 1 or last[key] in _STATISTIC_LEAVES
-                else [last[key]]
-            )
-            or key
-            for key in values
-        }
+    def _sweep_variation(self) -> Any:
+        variation = getattr(self._exporter_config.run, "variation", None)
+        return None if variation is None or variation.is_placeholder else variation
 
     # Statistic fields on JsonMetricResult / MetricResult that are pushed to
     # MLflow. The exporter skips fields that are None, so listing a superset is
@@ -596,6 +506,14 @@ class MLflowDataExporter(AIPerfLoggerMixin):
         if cli_command:
             params["aiperf.cli_command"] = redact_cli_command(cli_command)
 
+        variation = self._sweep_variation()
+        if variation is not None and not _is_nested_override(variation.values):
+            secrets = credential_values(endpoint=self._cfg.endpoint)
+            shown = redact_sweep_public_data(variation.values)
+            for path, value in shown.items():
+                params[f"aiperf.sweep.{path}"] = replace_secret_values(
+                    str(value), secrets
+                )
         return params
 
     def _build_tag_payload(self) -> dict[str, str]:
@@ -607,6 +525,14 @@ class MLflowDataExporter(AIPerfLoggerMixin):
         }
         if self._benchmark_id:
             tags["benchmark_id"] = self._benchmark_id
+        variation = self._sweep_variation()
+        if variation is not None:
+            run = self._exporter_config.run
+            if run.sweep_id:
+                tags["aiperf.sweep_id"] = run.sweep_id
+            tags["aiperf.variation_index"] = str(variation.index)
+            tags["aiperf.variation_dir"] = variation.dir_name
+            tags["aiperf.trial"] = str(run.trial + 1)
         tags.update(self._cfg.mlflow.tags_dict)
         return tags
 

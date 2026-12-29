@@ -34,7 +34,11 @@ def build_benchmark_plan(config: AIPerfConfig) -> BenchmarkPlan:
 
     if is_adaptive or config.sweep is None:
         configs = [config.benchmark.model_copy(deep=True)]
-        variations = [SweepVariation(index=0, label=BASE_VARIATION_LABEL, values={})]
+        variations = [
+            SweepVariation(
+                index=0, label=BASE_VARIATION_LABEL, values={}, is_placeholder=True
+            )
+        ]
     else:
         # Prefer the pre-Jinja envelope dict captured at load time so per-
         # variation re-rendering can resolve `{{ var }}` body fields against
@@ -87,7 +91,11 @@ def _expand_envelope_variations(
         configs.append(BenchmarkConfig.model_validate(bench_dict))
         variations.append(variation_meta)
     if not variations:
-        variations = [SweepVariation(index=0, label=BASE_VARIATION_LABEL, values={})]
+        variations = [
+            SweepVariation(
+                index=0, label=BASE_VARIATION_LABEL, values={}, is_placeholder=True
+            )
+        ]
     return configs, variations
 
 
