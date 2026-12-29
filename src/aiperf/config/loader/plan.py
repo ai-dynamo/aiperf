@@ -75,13 +75,28 @@ def _expand_envelope_variations(
     config_dict = dict(config_dict)
     config_dict["sweep"] = sweep_dict
     expanded = expand_sweep(config_dict)
+    singular_dataset = "dataset" in config_dict.get("benchmark", {})
 
     configs: list[BenchmarkConfig] = []
     variations: list[SweepVariation] = []
     for variation_dict, variation_meta in expanded:
         variation_dict.pop("sweep", None)
         variation_dict.pop("multi_run", None)
-        context = build_template_context(variation_dict)
+        context_input = variation_dict
+        benchmark = variation_dict.get("benchmark", {})
+        datasets = benchmark.get("datasets")
+        if (
+            singular_dataset
+            and "dataset" not in benchmark
+            and isinstance(datasets, list)
+            and len(datasets) == 1
+        ):
+            # Canonical sweep paths can normalize dataset: before Jinja runs.
+            context_input = {
+                **variation_dict,
+                "benchmark": {**benchmark, "dataset": datasets[0]},
+            }
+        context = build_template_context(context_input)
         variation_dict = render_jinja2_templates(variation_dict, context)
         bench_dict = variation_dict.get("benchmark", {})
         configs.append(BenchmarkConfig.model_validate(bench_dict))
