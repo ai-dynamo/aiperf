@@ -111,9 +111,10 @@ def _estimate_records_manager(
     warning = None
     if variable > 500:
         mitigation = (
-            " Set AIPERF_METRICS_LIST_BACKEND=tdigest to bound ICL storage "
-            "if approximate ICL percentiles are acceptable."
-            if streaming and list_metric_backend == "ragged"
+            " AIPERF_METRICS_LIST_BACKEND=tdigest bounds ICL storage but omits "
+            "ICL from phase-scoped profiling and timeslice summaries. "
+            "Keep ragged if you need those results."
+            if list_bytes and list_metric_backend == "ragged"
             else ""
         )
         warning = (

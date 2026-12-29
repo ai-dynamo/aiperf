@@ -2386,11 +2386,10 @@ async fn test_distributed_inputs_preserve_resident_source_order_and_raw_bodies()
 ///
 /// Both runs go through the controller (multi-worker-group), differing ONLY in whether the
 /// worker groups shipped a folded store or a record `Vec`. The compared metrics are the
-/// INTEGER input/output sequence lengths, whose summary stats (avg/percentiles/min/max/
-/// std) are all order-independent (integer sums are exact regardless of summation
-/// order; std is computed over sorted values), so the concatenated store-merge is
-/// byte-identical to the global-order record-merge for them — while float metrics
-/// (throughput/latency, intentionally not compared) may drift a few ULPs.
+/// INTEGER input/output sequence lengths. Their small sums are exactly representable
+/// in either order for this fixture, and std uses sorted values. The concatenated
+/// store-merge therefore matches the global-order record-merge byte for byte here.
+/// Throughput and latency can drift a few ULPs and are not compared.
 #[tokio::test]
 async fn test_distributed_exact_fold_matches_retain() {
     let args = |url: &str| {
@@ -2454,16 +2453,13 @@ async fn test_distributed_exact_fold_matches_retain() {
 }
 
 /// A `--worker-groups N` run with sketch metric
-/// storage (`AIPERF_METRICS_SKETCH=1`) reproduces the single-worker-group sketch run's EXACT
-/// aggregates. Each worker group folds its records into a per-`(phase, tag)` t-digest store
-/// that retains no rows and ships that folded store (`WorkerGroupMessage::StorePartition`,
-/// the same wire form exact-fold uses); the controller merges the sketches in pinned
-/// worker-group order (`merge_store_partitions` sorts by worker-group id). Counts,
-/// sums, and extrema stay exact across the merge (exact Welford aggregates + anchored
-/// min/max), so `request_count` and the INTEGER ISL/OSL `avg`/`min`/`max` match the
-/// single-worker-group run exactly. Percentiles are t-digest-approximate (a merged digest
-/// differs slightly from a single-ingestion digest) and are intentionally NOT compared
-/// for equality; the contract covers exact aggregates.
+/// storage (`AIPERF_METRICS_SKETCH=1`) matches selected single-worker-group results.
+/// Each worker group ships a per-`(phase, tag)` sketch without individual rows.
+/// The controller merges the sketches in worker-group order. The small integer
+/// sequence lengths in this fixture have exactly representable partial sums, so
+/// the test compares their averages and extrema and the request count directly.
+/// General floating-point sums can vary with merge order. Merged t-digest
+/// percentiles are approximate and are not compared for equality.
 ///
 #[tokio::test]
 async fn test_distributed_sketch_matches_single_worker_group() {

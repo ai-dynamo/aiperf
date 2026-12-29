@@ -4128,8 +4128,9 @@ mod tests {
         // Each sketch worker group folds records into a bounded t-digest store with no rows.
         // The controller merges the stores in pinned worker-group order (deterministic
         // at that order; approximately associative across orders).
-        // Counts/sums/min/max stay exact; percentiles are t-digest-approximate; and the
-        // true record total travels WITH the store — a sketch store's `record_count()`
+        // Counts and extrema stay exact. Sums can round differently across orders.
+        // Percentiles are approximate. The record total travels with the store.
+        // A sketch store's `record_count()`
         // is 0, so `ingested_count()` is the only surviving total across ship+merge.
         let sketch_cfg = || MetricsConfig {
             storage_mode: MetricsStorageMode::Sketch { compression: 100.0 },
