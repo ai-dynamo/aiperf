@@ -202,8 +202,8 @@ _RAGGED_OFFSETS_INITIAL_CAPACITY = 256
 # dict slot, and integer code. Calibrated at ~6.5 MiB for 50K unique values.
 _CATEGORICAL_INTERN_BYTES_PER_REQUEST = 136
 
-# The alternate list backend keeps a single t-digest plus exact running
-# scalar statistics. It is bounded independently of request and token count.
+# The alternate backend keeps a t-digest and running scalar statistics.
+# The estimate is independent of request and token count.
 _TDIGEST_LIST_BACKEND_BYTES = 4 * 1024
 
 # Conservative default request count when a phase declares neither

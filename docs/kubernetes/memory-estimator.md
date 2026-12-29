@@ -225,9 +225,11 @@ Key constants:
 overhead (`WorkerProcessingStats` per worker) is a flat ~1 MiB.
 
 **Warning:** if `variable_mib > 500` the estimator flags the result. For a
-streaming ragged run, the warning also identifies
-`AIPERF_METRICS_LIST_BACKEND=tdigest` as the bounded-memory alternative and
-notes that its ICL percentiles are approximate.
+streaming ragged run with estimated ICL values, the warning also describes
+the trade-off of switching to `AIPERF_METRICS_LIST_BACKEND=tdigest`.
+The sketch can estimate percentiles over the full dataset. It cannot
+replay individual records, so ICL is omitted from phase-scoped profiling
+summaries (including the final JSON and CSV) and timeslice summaries.
 
 **Scales with:** `total_requests` (linearly rounded up to a power of two) and
 `num_standard_metrics`; with ragged streaming, it also scales with
@@ -541,10 +543,12 @@ hints; it never blocks admission.
    [Output schema](#output-schema)): it separates fixed `ColumnStore` columns,
    categorical intern entries, and ICL storage. For streaming runs, ragged ICL
    scales as `requests × (OSL - 1)` and can dominate by gigabytes.
-3. If exact ICL percentiles and ICL-aware sweep curves are not required, set
-   `AIPERF_METRICS_LIST_BACKEND=tdigest`. This bounds ICL aggregation to about
-   4 KiB while retaining exact count/sum/min/max/average/std and approximate
-   percentiles. Otherwise, provision for the ragged estimate.
+3. Keep `ragged` for ICL in final profiling and timeslice summaries or
+   for ICL-aware sweep curves. If you can forgo those results, set
+   `AIPERF_METRICS_LIST_BACKEND=tdigest`. The estimator budgets about
+   4 KiB for the sketch. Unfiltered summaries retain running statistics
+   and approximate percentiles. Floating-point reductions can vary with
+   observation order.
 4. Bump `AIPERF_K8S_RECORDS_MANAGER_MEMORY` (and `AIPERF_K8S_RECORDS_MANAGER_CPU`)
    on the operator. `current_limit_mib` for the controller pod is the **sum** of
    the memory limits across `CONTROLLER_RESOURCE_KEYS` (see

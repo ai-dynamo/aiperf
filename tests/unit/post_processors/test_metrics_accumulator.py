@@ -1910,7 +1910,7 @@ class TestListMetricBackendSwitch:
             backend = processor._column_store.ragged("test_list")
             assert isinstance(backend, TDigestListMetricAggregator)
             assert backend.SUPPORTS_PER_RECORD_REPLAY is False
-            # Sketch retains exact running stats even though it can't replay.
+            # The sketch keeps a running sum and count without per-record replay.
             assert backend.sum == 100.0
             assert len(backend) == 4
 
@@ -1918,8 +1918,7 @@ class TestListMetricBackendSwitch:
     async def test_tdigest_summary_stats_match_ragged_within_tolerance(
         self, mock_metric_registry: Mock, mock_run
     ) -> None:
-        """Summary stats from the t-digest backend match the ragged backend's
-        exact stats within the t-digest's documented percentile error band."""
+        """Compare unfiltered summaries using tolerances for this workload."""
         rng = np.random.default_rng(42)
         # Ten records each with 100 log-normal ICL samples — well above the
         # t-digest's centroid count, so it has to do real work.
@@ -1951,16 +1950,14 @@ class TestListMetricBackendSwitch:
         ragged_result = await _run("ragged")
         tdigest_result = await _run("tdigest")
 
-        # Exact stats: sum, count, min, max should match exactly (Welford + side-channel).
+        # Count and extrema are exact. Sum and average can differ by rounding.
         assert tdigest_result.count == ragged_result.count
         assert tdigest_result.sum == pytest.approx(ragged_result.sum, rel=1e-9)
         assert tdigest_result.min == pytest.approx(ragged_result.min, rel=1e-9)
         assert tdigest_result.max == pytest.approx(ragged_result.max, rel=1e-9)
         assert tdigest_result.avg == pytest.approx(ragged_result.avg, rel=1e-9)
-        # Percentiles: at 1k samples the t-digest's tail error is naturally
-        # looser than the asymptotic <0.05% claim (which holds at 50M samples).
-        # Body percentiles tighten quickly; tail (p95, p99) can drift a few
-        # percent until centroid count saturates.
+        # The ICL trials observed maximum relative errors of 0.068% at 200 K
+        # samples and 0.012% at 50 M. Use separate tolerances for these 1,000 samples.
         for pct, tol in (("p50", 0.01), ("p90", 0.02), ("p95", 0.03), ("p99", 0.05)):
             r_val = getattr(ragged_result, pct)
             t_val = getattr(tdigest_result, pct)

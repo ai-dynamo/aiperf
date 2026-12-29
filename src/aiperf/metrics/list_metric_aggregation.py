@@ -1,25 +1,22 @@
 # SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
-"""Run-level aggregator for list-valued record metrics.
+"""Optional t-digest aggregator for list-valued record metrics.
 
-Used by :class:`aiperf.metrics.accumulator.MetricsAccumulator` when a
-``MetricType.RECORD`` metric arrives with a list value (today only
-``inter_chunk_latency``, where each request contributes a list of inter-chunk
-gap durations). At 1 M-request ramp scale the exact storage —
-``records x (chunks-1) x 8 B`` would dwarf the records-manager pod's
-memory budget. T-digest bounds it to a few KB regardless of sample count.
+:class:`aiperf.metrics.column_store.ColumnStore` selects the backend at
+construction. The default is ``ragged``. With ``AIPERF_METRICS_LIST_BACKEND=tdigest``,
+a bounded-memory :class:`crick.TDigest` estimates percentiles for unfiltered
+summaries of ``inter_chunk_latency``.
 
-Backed by :class:`crick.TDigest` (Cython/C). Throughput measured at
-~12 M updates/s with worst-case relative percentile error under 0.05%
-on 50M-sample workloads at the default compression - see
-``docs/reference/list-metric-aggregation.md`` for the empirical band.
+At the default compression, the ICL trials in
+``docs/reference/list-metric-aggregation.md`` measured maximum relative
+percentile errors of 0.068% at 200 K samples and 0.012% at 50 M samples.
+Errors depend on the workload.
 
 Stats:
-- ``count``, ``sum``, ``min``, ``max``, ``avg`` are exact (running side-channel
-  scalars).
-- ``std`` is exact via Welford's online algorithm - numerically stable for
-  large-offset, low-spread distributions where ``sum_sq/count - avg^2`` would
-  suffer catastrophic cancellation.
+- ``count``, ``min`` and ``max`` are exact.
+- ``sum``, ``avg`` and population ``std`` are computed from the samples and
+  subject to floating-point rounding. Welford's algorithm keeps ``std``
+  stable for large-offset, low-spread distributions.
 - ``p1``..``p99`` are approximate via t-digest.
 
 Implements :class:`aiperf.common.accumulator_protocols.MetricSeriesProtocol`.
@@ -66,9 +63,7 @@ class TDigestListMetricAggregator:
 
     @property
     def sum(self) -> float:
-        """Exact running sum of all samples — for the
-        :class:`MetricSeriesProtocol` so derived-sum metrics can compute
-        uniformly across every MetricAggregator implementation."""
+        """Running floating-point sum for derived metrics."""
         return self._sum
 
     def __len__(self) -> int:
@@ -130,9 +125,7 @@ class TDigestListMetricAggregator:
         self.extend(values)
 
     def to_result(self, tag: MetricTagT, header: str, unit: str) -> MetricResult:
-        """Return a :class:`MetricResult` with the same field set as
-        the exact numpy-percentile reference. Percentiles come from the t-digest;
-        every other stat is exact."""
+        """Return sample statistics alongside the sketch's percentile estimates."""
         if self._count == 0:
             return MetricResult(tag=tag, header=header, unit=unit, count=0)
         avg = self._sum / self._count

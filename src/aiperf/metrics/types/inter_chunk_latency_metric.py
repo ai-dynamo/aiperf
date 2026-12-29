@@ -19,8 +19,8 @@ class InterChunkLatencyMetric(BaseRecordMetric[list[int]]):
         For a streaming response with chunks arriving at times [100ms, 150ms, 210ms]:
         ICL = [50ms, 60ms] (differences between consecutive timestamps)
 
-    All ICL values from all requests are collected into a single list for
-    statistical analysis across the entire benchmark run.
+    Run-level statistics pool the gaps across requests. Consecutive content
+    responses with the same timestamp contribute a zero gap.
 
     Formula:
         ICL = [timestamps[i] - timestamps[i-1] for i in range(1, len(timestamps))]
@@ -51,7 +51,7 @@ class InterChunkLatencyMetric(BaseRecordMetric[list[int]]):
 
         Raises:
             NoMetricValue: If the record does not have at least two content responses
-            ValueError: If any of the inter chunk latencies are not positive.
+            ValueError: If any inter-chunk latency is negative.
         """
         content_responses = record.content_responses
 
