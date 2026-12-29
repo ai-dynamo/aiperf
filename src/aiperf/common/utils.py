@@ -108,7 +108,7 @@ def open_text_maybe_gzip(path: str | os.PathLike[str]) -> TextIO:
 
 
 def load_json_str(
-    json_str: str | bytes, func: Callable = lambda x: x
+    json_str: str | bytes, func: Callable | None = None
 ) -> dict[str, Any]:
     """
     Deserializes JSON encoded string or bytes into Python object.
@@ -116,15 +116,16 @@ def load_json_str(
     Args:
       - json_str: string or bytes
           JSON encoded string or bytes
-      - func: callable
+      - func: optional callable
           A function that takes deserialized JSON object. This can be used to
-          run validation checks on the object. Defaults to identity function.
+          run validation checks on the object. Defaults to None (no post-processing).
     """
     try:
         # Note: orjson may not parse JSON the same way as Python's standard json library,
         # notably being stricter on UTF-8 conformance.
         # Refer to https://github.com/ijl/orjson?tab=readme-ov-file#str for details.
-        return func(orjson.loads(json_str))
+        loaded = orjson.loads(json_str)
+        return func(loaded) if func is not None else loaded
     except orjson.JSONDecodeError as e:
         raw = (
             json_str[:200]

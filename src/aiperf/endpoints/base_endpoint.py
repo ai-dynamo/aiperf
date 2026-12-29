@@ -170,6 +170,27 @@ class BaseEndpoint(AIPerfLoggerMixin, ABC):
         return parsed_responses, assistant_turn
 
     @staticmethod
+    def _extract_single_choice_spec_decode(
+        json_obj: dict[str, Any], first_choice: dict[str, Any] | None
+    ) -> dict[str, Any] | None:
+        """Extract spec-decode stats when ``choices`` has at most one entry."""
+        if isinstance(metrics := json_obj.get("metrics"), dict) and isinstance(
+            stats := metrics.get("speculative_decoding"), dict
+        ):
+            return stats
+        if isinstance(sglext := json_obj.get("sglext"), dict) and isinstance(
+            stats := sglext.get("spec_tokens_details"), dict
+        ):
+            return stats
+        if first_choice is not None and isinstance(
+            stats := first_choice.get("speculative_decoding"), dict
+        ):
+            return stats
+        if isinstance(timings := json_obj.get("timings"), dict):
+            return timings
+        return None
+
+    @staticmethod
     def extract_spec_decode_stats(json_obj: dict[str, Any]) -> dict[str, Any] | None:
         """Capture the raw speculative-decoding payload, wherever the engine put it.
 
@@ -210,29 +231,20 @@ class BaseEndpoint(AIPerfLoggerMixin, ABC):
         ``metrics.speculative_decoding`` needs no such guard: vLLM populates it
         only for single-sequence requests, leaving it ``null`` otherwise.
         """
-        metrics = json_obj.get("metrics")
-        if isinstance(metrics, dict):
-            stats = metrics.get("speculative_decoding")
-            if isinstance(stats, dict):
-                return stats
-
         choices = json_obj.get("choices")
         if isinstance(choices, list) and len(choices) > 1:
+            if isinstance(metrics := json_obj.get("metrics"), dict) and isinstance(
+                stats := metrics.get("speculative_decoding"), dict
+            ):
+                return stats
             return None
 
-        sglext = json_obj.get("sglext")
-        if isinstance(sglext, dict):
-            stats = sglext.get("spec_tokens_details")
-            if isinstance(stats, dict):
-                return stats
-
-        if isinstance(choices, list) and choices and isinstance(choices[0], dict):
-            stats = choices[0].get("speculative_decoding")
-            if isinstance(stats, dict):
-                return stats
-
-        timings = json_obj.get("timings")
-        return timings if isinstance(timings, dict) else None
+        first_choice = (
+            choices[0]
+            if isinstance(choices, list) and choices and isinstance(choices[0], dict)
+            else None
+        )
+        return BaseEndpoint._extract_single_choice_spec_decode(json_obj, first_choice)
 
     def build_assistant_turn(self, record: RequestRecord) -> Turn | None:
         """Build a Turn representing the assistant response for context replay.
