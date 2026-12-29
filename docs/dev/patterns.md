@@ -562,7 +562,7 @@ inconsistently; and `np.mean`/`np.std`/`polyfit` poison downstream decision
 logic (Pareto fronts, BO acquisition maxima, plateau detectors) without
 raising.
 
-The `aiperf.common.finite` module centralizes the discipline as four
+The `aiperf.common.finite` module centralizes the discipline as five
 primitives. Use them at every numeric boundary.
 
 ### `FiniteFloat` for Pydantic metric fields
@@ -618,6 +618,14 @@ Most exporters are shielded by accident: they call
 dump already coerces numpy. Payloads assembled as plain dicts from
 dataclasses (`search_history.json` is the live example) have no such step,
 so `scrub_non_finite` is their only guard.
+
+For hot-path per-record JSONL writers operating directly on
+`model.model_dump(mode="json")` output (such as `BufferedJSONLWriterMixin`),
+`orjson.dumps(payload, default=orjson_scrub_default)` avoids the recursive
+Python container walk by relying on `orjson`'s native Rust `NaN`/`+/-inf` ->
+`null` encoding while normalizing numpy/duck-typed scalars and `tuple`
+subclasses identically to `scrub_non_finite`. Keep `scrub_non_finite` for
+general exporters and payloads that may contain custom numeric dataclasses.
 
 ### `is_finite_value` for the canonical finiteness check
 
