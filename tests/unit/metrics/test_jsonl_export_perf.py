@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
-"""Unit tests for MetricFlags bitmasks, cached display plans, and orjson_scrub_default."""
+"""Unit tests for MetricFlags bitmasks, linear display plans, and orjson_scrub_default."""
 
 import decimal
 from enum import Flag, auto
@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import NamedTuple
 from unittest.mock import MagicMock, create_autospec, patch
 
+import aiofiles
 import numpy as np
 import orjson
 import pytest
@@ -589,7 +590,9 @@ async def test_buffered_jsonl_writer_scrubs_non_finite_values(tmp_path: Path) ->
     finally:
         await writer.stop()
 
-    parsed = orjson.loads(out.read_bytes().strip())
+    async with aiofiles.open(out, "rb") as f:
+        raw_bytes = await f.read()
+    parsed = orjson.loads(raw_bytes.strip())
     assert parsed["metrics"]["bad"]["value"] is None
     assert parsed["metrics"]["inf"]["value"] is None
     assert parsed["metrics"]["np_val"]["value"] == 1.25
