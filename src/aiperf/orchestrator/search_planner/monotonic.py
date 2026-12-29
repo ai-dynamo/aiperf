@@ -178,8 +178,7 @@ class MonotonicSLASearchPlanner(SearchPlanner):
                 "--optuna-acquisition qlognehvi."
             )
         self._dim = dim
-        self._lo: int = int(dim.lo)
-        self._hi: int = int(dim.hi)
+        self._lo, self._hi = dim.integer_bounds()
         self._stability_trials = cfg.monotonic_stability_trials
 
         # Bracket. ``feasible_max`` (lo') is the highest swept value with a

@@ -119,8 +119,7 @@ class MultiTierPlanner(SearchPlanner):
         self._base = base_config
         self._cfg = cfg
         self._dim = dim
-        self._lo: int = int(dim.lo)
-        self._hi: int = int(dim.hi)
+        self._lo, self._hi = dim.integer_bounds()
         self._tiers = tiers
         self._max_iterations: int = cfg.max_iterations
 
