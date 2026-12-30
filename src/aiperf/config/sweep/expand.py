@@ -68,7 +68,7 @@ def expand_sweep(data: dict[str, Any]) -> list[tuple[dict[str, Any], SweepVariat
         List of (config_dict, SweepVariation) tuples.
         If no sweep detected, returns a single-element list with the base config.
     """
-    from aiperf.config.sweep import BASE_VARIATION_LABEL, SweepVariation
+    from aiperf.config.sweep import SweepVariation
 
     variations = _expand_explicit_sweep(data)
 
@@ -82,9 +82,7 @@ def expand_sweep(data: dict[str, Any]) -> list[tuple[dict[str, Any], SweepVariat
         return [
             (
                 base,
-                SweepVariation(
-                    index=0, label=BASE_VARIATION_LABEL, values={}, is_placeholder=True
-                ),
+                SweepVariation.placeholder(),
             )
         ]
 

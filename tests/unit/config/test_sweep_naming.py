@@ -8,13 +8,12 @@ import pytest
 from pytest import param
 
 from aiperf.config.sweep import SweepVariation, expand_sweep
-from aiperf.config.sweep.expand_qmc import expand_qmc_sweep
 from aiperf.config.sweep.naming import (
     MAX_RUN_NAME_LENGTH,
+    dimension_names,
     fit_run_name,
     variation_run_name,
 )
-from aiperf.config.sweep.sampling import SamplingDimension
 
 
 def _grid_variation(parameters: dict[str, list[object]]) -> SweepVariation:
@@ -54,39 +53,41 @@ def test_variation_run_name_known_secret_under_any_key_is_scrubbed() -> None:
 
 
 @pytest.mark.parametrize(
-    "label,trial",
+    "label,trial,keeps_prefix",
     [
-        param("search_iter_" + "9" * 300, 0, id="label-longer-than-limit"),
-        param("search_iter_0007", 3, id="long-values-with-trial"),
+        param("search_iter_" + "9" * 300, 0, False, id="label-longer-than-limit"),
+        param("search_iter_0007", 3, True, id="long-values-with-trial"),
     ],
 )  # fmt: skip
-def test_variation_run_name_never_exceeds_limit(label: str, trial: int) -> None:
+def test_variation_run_name_never_exceeds_limit(
+    label: str, trial: int, keeps_prefix: bool
+) -> None:
     variation = SweepVariation(
         index=0, label=label, values={f"a.dim_{i}": "x" * 30 for i in range(20)}
     )
     name = variation_run_name(variation, trial, configured="nightly")
     assert name is not None
     assert len(name) <= MAX_RUN_NAME_LENGTH
-    assert name.startswith("nightly / ")
+    assert name.startswith("nightly / ") is keeps_prefix
 
 
 def test_fit_run_name_clamps_to_limit() -> None:
     assert len(fit_run_name("n" * 400)) == MAX_RUN_NAME_LENGTH
 
 
-def test_expand_qmc_sweep_kv_duplicate_values_get_index_label() -> None:
-    out = expand_qmc_sweep(
-        {"benchmark": {}},
-        sweep_type="sobol",
-        samples=8,
-        seed=42,
-        dimensions=[SamplingDimension(path="model", choices=["a", "b"])],
-        options={"scramble": True},
-        label_format="kv",
+def test_variation_run_name_long_prefix_keeps_disambiguating_suffix() -> None:
+    variation = SweepVariation(
+        index=7, label="search_iter_0007", values={"phases.profiling.concurrency": 4}
     )
-    variations = [variation for _, variation in out]
-    labels = [variation.label for variation in variations]
-    assert len(set(labels)) == len(labels)
-    assert {"model=a", "model=b"} <= set(labels)
-    names = {variation_run_name(variation, 0) for variation in variations}
-    assert len(names) == len(variations)
+    name = variation_run_name(variation, 1, configured="p" * 400)
+    assert name is not None
+    assert len(name) <= MAX_RUN_NAME_LENGTH
+    assert name.endswith(" [search_iter_0007] (trial 2)")
+
+
+def test_dimension_names_widen_until_unique() -> None:
+    assert dimension_names({"a.x.mean": 1, "b.x.mean": 2, "c.y": 3}) == {
+        "a.x.mean": "AXMean",
+        "b.x.mean": "BXMean",
+        "c.y": "Y",
+    }

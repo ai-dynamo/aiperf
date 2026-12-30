@@ -111,7 +111,6 @@ def expand_qmc_sweep(
 
     base = {k: v for k, v in data.items() if k != "sweep"}
     out: list[tuple[dict[str, Any], SweepVariation]] = []
-    seen_labels: set[str] = set()
     for i, row in enumerate(samples_unit_cube):
         values = {
             dim.path: _map_dim(float(u), dim)
@@ -132,11 +131,9 @@ def expand_qmc_sweep(
             else:
                 _set_nested_value(body, path, value)
             _validate_dataset_path_collisions(body, values, changed_path=path)
-        label = format_values_label(values) if label_format == "kv" else ""
-        # Rounding and choice mapping can give two samples the same values; the
-        # index label keeps such a sample distinct from its twin.
-        if not label or label in seen_labels:
+        if label_format == "kv":
+            label = format_values_label(values)
+        else:
             label = f"{sweep_type}_{i:04d}"
-        seen_labels.add(label)
         out.append((variant, SweepVariation(index=i, label=label, values=values)))
     return out

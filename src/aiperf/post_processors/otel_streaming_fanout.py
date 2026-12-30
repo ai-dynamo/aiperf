@@ -84,8 +84,8 @@ class OTelStreamingFanoutConfig:
     (endpoint URL, timeouts, batch sizing, resource attributes, metadata
     file). ``benchmark_id`` and ``run_name`` are passed separately since
     they come from ``BenchmarkRun``, not ``BenchmarkConfig``: ``run_name`` is
-    the per-variation name for a sweep, else the configured
-    ``--mlflow-run-name``.
+    the resolved run name (``naming.resolve_run_name``); None lets MLflow
+    generate one.
     """
 
     endpoint_url: str | None
@@ -245,9 +245,8 @@ def run_otel_streaming_fanout(
             mlflow.set_tracking_uri(mlflow_cfg.tracking_uri)
             mlflow.set_experiment(mlflow_cfg.experiment)
             start_run_kwargs: dict[str, Any] = {}
-            run_name = config.run_name or mlflow_cfg.run_name
-            if run_name:
-                start_run_kwargs["run_name"] = fit_run_name(run_name)
+            if config.run_name:
+                start_run_kwargs["run_name"] = fit_run_name(config.run_name)
             if mlflow_cfg.parent_run_id:
                 start_run_kwargs["parent_run_id"] = mlflow_cfg.parent_run_id
             run = mlflow.start_run(**start_run_kwargs)

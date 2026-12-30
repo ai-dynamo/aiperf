@@ -28,17 +28,13 @@ def build_benchmark_plan(config: AIPerfConfig) -> BenchmarkPlan:
     so by the time we get here `config.sweep` is either absent, a grid /
     scenario sweep, or an adaptive_search sweep — never both.
     """
-    from aiperf.config.sweep import BASE_VARIATION_LABEL, SweepVariation
+    from aiperf.config.sweep import SweepVariation
 
     is_adaptive = isinstance(config.sweep, AdaptiveSearchSweep)
 
     if is_adaptive or config.sweep is None:
         configs = [config.benchmark.model_copy(deep=True)]
-        variations = [
-            SweepVariation(
-                index=0, label=BASE_VARIATION_LABEL, values={}, is_placeholder=True
-            )
-        ]
+        variations = [SweepVariation.placeholder()]
     else:
         # Prefer the pre-Jinja envelope dict captured at load time so per-
         # variation re-rendering can resolve `{{ var }}` body fields against
@@ -74,7 +70,7 @@ def _expand_envelope_variations(
     validates the rendered benchmark subtree as a BenchmarkConfig.
     """
     from aiperf.config.config import BenchmarkConfig
-    from aiperf.config.sweep import BASE_VARIATION_LABEL, SweepVariation, expand_sweep
+    from aiperf.config.sweep import SweepVariation, expand_sweep
 
     config_dict = dict(config_dict)
     config_dict["sweep"] = sweep_dict
@@ -91,11 +87,7 @@ def _expand_envelope_variations(
         configs.append(BenchmarkConfig.model_validate(bench_dict))
         variations.append(variation_meta)
     if not variations:
-        variations = [
-            SweepVariation(
-                index=0, label=BASE_VARIATION_LABEL, values={}, is_placeholder=True
-            )
-        ]
+        variations = [SweepVariation.placeholder()]
     return configs, variations
 
 

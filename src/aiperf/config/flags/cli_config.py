@@ -3221,9 +3221,9 @@ class CLIConfig(BaseConfig):
         str | None,
         Field(
             default=None,
-            description="MLflow run name. For a sweep or search, each variation is "
-            "named by its swept values with this name as a prefix (e.g. "
-            "`nightly / Concurrency=4`) so sibling runs stay distinct.",
+            description="MLflow run name. In an in-process sweep or search, each "
+            "variation is named by its swept values with this name as a prefix "
+            "(e.g. `nightly / Concurrency=4`); Kubernetes sweeps keep this name.",
         ),
         CLIParameter(name=("--mlflow-run-name",), group=Groups.OUTPUT),
     ] = None

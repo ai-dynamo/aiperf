@@ -20,6 +20,7 @@ from aiperf.common.endpoint_credentials import (
 )
 
 if TYPE_CHECKING:
+    from aiperf.config.benchmark import BenchmarkConfig
     from aiperf.config.sweep.config import SweepVariation
 
 MAX_RUN_NAME_LENGTH = 250
@@ -40,8 +41,8 @@ def dimension_names(values: dict[str, Any]) -> dict[str, str]:
     """TitleCased display name per swept dotted key.
 
     Uses the last segment (``phases.profiling.concurrency`` -> ``Concurrency``),
-    widening to the last two when that segment is a statistic or is shared by
-    several keys (``datasets.main.prompts.isl.mean`` -> ``IslMean``).
+    or the last two when it is a statistic (``datasets.main.prompts.isl.mean``
+    -> ``IslMean``), then adds parent segments until no two keys share a name.
     """
 
     def title(segments: list[str]) -> str:
@@ -49,17 +50,23 @@ def dimension_names(values: dict[str, Any]) -> dict[str, str]:
             word.capitalize() for segment in segments for word in segment.split("_")
         )
 
-    last = {key: key.rsplit(".", 1)[-1] for key in values}
-    uses = Counter(last.values())
-    return {
-        key: title(
-            key.split(".")[-2:]
-            if uses[last[key]] > 1 or last[key] in _STATISTIC_LEAVES
-            else [last[key]]
-        )
-        or key
-        for key in values
+    segments = {key: key.split(".") for key in values}
+    depth = {
+        key: 2 if parts[-1] in _STATISTIC_LEAVES else 1
+        for key, parts in segments.items()
     }
+    while True:
+        names = {key: title(segments[key][-depth[key] :]) or key for key in values}
+        uses = Counter(names.values())
+        widen = [
+            key
+            for key in values
+            if uses[names[key]] > 1 and depth[key] < len(segments[key])
+        ]
+        if not widen:
+            return names
+        for key in widen:
+            depth[key] += 1
 
 
 def fit_run_name(name: str) -> str:
@@ -120,5 +127,29 @@ def variation_run_name(
     if trial:
         suffix += f" (trial {trial + 1})"
     prefix = f"{scrub(configured)} / " if configured else ""
-    budget = MAX_RUN_NAME_LENGTH - len(prefix) - len(suffix)
-    return fit_run_name(prefix + base[: max(budget, 0)] + suffix)
+    # Shorten the values, then the prefix; the suffix is what tells siblings
+    # apart, so it is the last thing cut.
+    base = base[: max(MAX_RUN_NAME_LENGTH - len(prefix) - len(suffix), 1)]
+    prefix = prefix[: max(MAX_RUN_NAME_LENGTH - len(base) - len(suffix), 0)]
+    return fit_run_name(prefix + base + suffix)
+
+
+def resolve_run_name(run: Any, cfg: BenchmarkConfig) -> str | None:
+    """Name for the MLflow run of one benchmark run.
+
+    The per-variation name for a sweep, else ``--mlflow-run-name``, else None
+    (the caller picks a default). Shared by live streaming and the post-run
+    export so both create the run under the same name. ``run`` is read
+    defensively because some callers pass a lightweight stand-in.
+    """
+    from aiperf.common.endpoint_credentials import credential_values
+
+    return (
+        variation_run_name(
+            getattr(run, "variation", None),
+            getattr(run, "trial", 0),
+            configured=cfg.mlflow.run_name,
+            secrets=credential_values(endpoint=cfg.endpoint),
+        )
+        or cfg.mlflow.run_name
+    )

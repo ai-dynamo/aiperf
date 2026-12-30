@@ -27,6 +27,7 @@ from aiperf.config import (
     SweepVariation,
 )
 from aiperf.config.sweep import BASE_VARIATION_LABEL
+from aiperf.config.sweep.naming import format_values_label
 from aiperf.exporters.exporter_config import ExporterConfig
 from aiperf.exporters.mlflow_data_exporter import MLflowDataExporter
 from aiperf.plugin.enums import EndpointType
@@ -119,10 +120,7 @@ def _install_fake_mlflow_modules(monkeypatch: pytest.MonkeyPatch) -> dict[str, A
             )
 
         def update_run(self, run_id: str, name: str | None = None) -> None:
-            # Records the child-run rename so a test can assert it fired (the real
-            # MLflowClient.update_run is what renames a reused live run to its
-            # swept-dimension name). Without this method the rename branch would
-            # AttributeError and be swallowed by the exporter's broad except.
+            # Recorded so tests can assert the exporter never renames a run.
             state["update_run_calls"].append({"run_id": run_id, "name": name})
 
     class FakeRunContext:
@@ -758,6 +756,36 @@ class TestMLflowDataExporter:
         assert written_metadata["reused_live_run"] is True
         assert written_metadata["run_name"] == "Concurrency=32"
 
+    def test_upload_artifacts_to_run_supports_plot_only_upload(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+        tmp_path: Path,
+    ) -> None:
+        _write_artifact(tmp_path / "ttft_over_time.png")
+        _write_artifact(tmp_path / "custom" / "panel.html")
+
+        state = _install_fake_mlflow_modules(monkeypatch)
+        uploaded = MLflowDataExporter.upload_artifacts_to_run(
+            tracking_uri="http://mlflow:5000",
+            run_id="existing-run-789",
+            artifact_directory=tmp_path,
+            artifact_files=[
+                tmp_path / "ttft_over_time.png",
+                tmp_path / "custom" / "panel.html",
+            ],
+        )
+
+        assert state["tracking_uris"] == ["http://mlflow:5000"]
+        assert state["run_ids"] == ["existing-run-789"]
+        assert uploaded == ["ttft_over_time.png", "custom/panel.html"]
+        assert (
+            "ttft_over_time.png",
+            "plots",
+        ) in [
+            (Path(local_path).relative_to(tmp_path).as_posix(), artifact_path)
+            for local_path, artifact_path in state["artifacts"]
+        ]
+
     @pytest.mark.asyncio
     async def test_in_process_sweep_names_fresh_run_without_parent(
         self,
@@ -1221,6 +1249,38 @@ class TestSweepChildNaming:
         assert len(name) == 250
         assert name.endswith(" (trial 3)")
 
+    def test_sweep_payload_redacts_credential_axis(
+        self, tmp_path: Path, sample_results: ProfileResults
+    ) -> None:
+        """A credential axis is redacted in the sweep params and never shipped
+        through the values-derived artifact directory tag."""
+        cfg = _make_mlflow_cfg(tmp_path)
+        exporter = self._make_exporter(
+            cfg,
+            sample_results,
+            variation_values={"endpoint.api_key": "sk-secret-123"},
+        )
+        params = exporter._build_param_payload()
+        tags = exporter._build_tag_payload()
+        assert "sk-secret-123" not in str(params) + str(tags)
+        assert "aiperf.sweep.endpoint.api_key" in params
+        assert "aiperf.variation_dir" not in tags
+
+    def test_sweep_param_keys_are_valid_mlflow_keys(
+        self, tmp_path: Path, sample_results: ProfileResults
+    ) -> None:
+        """A swept path MLflow would reject as a param key is sanitized, since one
+        bad key fails the whole log_batch."""
+        cfg = _make_mlflow_cfg(tmp_path)
+        exporter = self._make_exporter(
+            cfg,
+            sample_results,
+            variation_values={"phases[0].concurrency": 4},
+        )
+        assert (
+            exporter._build_param_payload()["aiperf.sweep.phases_0_.concurrency"] == "4"
+        )
+
     @staticmethod
     def _make_exporter(
         cfg: BenchmarkConfig,
@@ -1239,7 +1299,7 @@ class TestSweepChildNaming:
         run = None
         if variation_values is not None:
             if label is None:
-                label = ", ".join(f"{k}={v}" for k, v in variation_values.items())
+                label = format_values_label(variation_values)
             run = BenchmarkRun(
                 benchmark_id="bench-test",
                 cfg=cfg,

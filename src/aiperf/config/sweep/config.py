@@ -688,6 +688,11 @@ class SweepVariation(BaseConfig):
         "variation being present does not mean the run is part of a sweep.",
     )
 
+    @classmethod
+    def placeholder(cls) -> SweepVariation:
+        """The single variation of a plan with no sweep."""
+        return cls(index=0, label=BASE_VARIATION_LABEL, values={}, is_placeholder=True)
+
     @property
     def dir_name(self) -> str:
         """Filesystem-safe directory name for this variation's artifacts.

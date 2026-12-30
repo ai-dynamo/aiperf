@@ -237,7 +237,7 @@ def test_run_fanout_without_otel_sink_still_logs_mlflow(
     "run_name,expected",
     [
         param("nightly / Concurrency=4", "nightly / Concurrency=4", id="per-variation-name"),
-        param(None, "live-test", id="falls-back-to-configured-name"),
+        param(None, None, id="none-lets-mlflow-generate-a-name"),
         param("n" * 400, "n" * 250, id="clamped-to-mlflow-limit"),
     ],
 )  # fmt: skip
@@ -245,7 +245,7 @@ def test_run_fanout_starts_live_run_under_resolved_name(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
     run_name: str | None,
-    expected: str,
+    expected: str | None,
 ) -> None:
     """The live run is created under its final name, so a sweep variation never
     shows the shared --mlflow-run-name and needs no rename later."""

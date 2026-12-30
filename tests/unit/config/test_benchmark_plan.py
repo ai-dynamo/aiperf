@@ -241,6 +241,19 @@ class TestBuildBenchmarkPlan:
         assert plan.is_single_run
         assert isinstance(plan.configs[0], BenchmarkConfig)
 
+    @pytest.mark.parametrize(
+        "overrides",
+        [
+            param({}, id="single-run"),
+            param({"multi_run": {"num_runs": 3}}, id="repeated-runs"),
+        ],
+    )  # fmt: skip
+    def test_no_sweep_variation_is_placeholder(self, overrides: dict) -> None:
+        """A plan without a sweep carries one placeholder variation, so the MLflow
+        export does not treat its runs as sweep variations."""
+        plan = build_benchmark_plan(_make_aiperf_config(**overrides))
+        assert [v.is_placeholder for v in plan.variations] == [True]
+
     def test_multi_run_only(self) -> None:
         config = _make_aiperf_config(
             multi_run={"num_runs": 3, "cooldown_seconds": 1.0, "confidence_level": 0.99}

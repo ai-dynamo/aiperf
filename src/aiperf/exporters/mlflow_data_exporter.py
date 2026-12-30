@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import re
 import time
 from collections.abc import Callable
 from pathlib import Path
@@ -23,12 +24,20 @@ from aiperf.common.redact import redact_cli_command, redact_url
 from aiperf.config.mlflow import MLflowDefaults
 from aiperf.config.phases import get_phase_rate
 from aiperf.config.sweep import _is_nested_override
-from aiperf.config.sweep.naming import fit_run_name, variation_run_name
+from aiperf.config.sweep.naming import (
+    fit_run_name,
+    resolve_run_name,
+    variation_run_name,
+)
 from aiperf.exporters.exporter_config import ExporterConfig, FileExportInfo
 from aiperf.exporters.mlflow_metadata import (
     MLflowExportMetadata,
     normalize_mlflow_uri,
 )
+
+# MLflow accepts alphanumerics, underscores, dashes, periods, spaces and slashes
+# in param keys; one invalid key fails the whole log_batch.
+_INVALID_PARAM_KEY_CHARS = re.compile(r"[^\w\-./ ]")
 
 
 class MLflowDataExporter(AIPerfLoggerMixin):
@@ -307,8 +316,7 @@ class MLflowDataExporter(AIPerfLoggerMixin):
         else:
             resolved_parent_run_id = self._cfg.mlflow.parent_run_id
             new_run_name = (
-                self._derive_variation_run_name()
-                or self._run_name
+                resolve_run_name(self._exporter_config.run, self._cfg)
                 or self._derive_default_run_name()
             )
             run_context, resolved_parent_run_id = self._start_new_run(
@@ -511,7 +519,8 @@ class MLflowDataExporter(AIPerfLoggerMixin):
             secrets = credential_values(endpoint=self._cfg.endpoint)
             shown = redact_sweep_public_data(variation.values)
             for path, value in shown.items():
-                params[f"aiperf.sweep.{path}"] = replace_secret_values(
+                key = _INVALID_PARAM_KEY_CHARS.sub("_", path)
+                params[f"aiperf.sweep.{key}"] = replace_secret_values(
                     str(value), secrets
                 )
         return params
@@ -531,7 +540,14 @@ class MLflowDataExporter(AIPerfLoggerMixin):
             if run.sweep_id:
                 tags["aiperf.sweep_id"] = run.sweep_id
             tags["aiperf.variation_index"] = str(variation.index)
-            tags["aiperf.variation_dir"] = variation.dir_name
+            secrets = credential_values(endpoint=self._cfg.endpoint)
+            dir_name = variation.dir_name
+            if redact_sweep_public_data(
+                variation.values
+            ) == variation.values and dir_name == replace_secret_values(
+                dir_name, secrets
+            ):
+                tags["aiperf.variation_dir"] = dir_name
             tags["aiperf.trial"] = str(run.trial + 1)
         tags.update(self._cfg.mlflow.tags_dict)
         return tags
