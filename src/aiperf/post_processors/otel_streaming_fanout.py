@@ -20,6 +20,7 @@ from aiperf.common.optional_dependencies import (
 )
 from aiperf.common.parent_death_watchdog import start_parent_death_watchdog
 from aiperf.config.mlflow import MLflowConfig
+from aiperf.config.sweep.naming import fit_run_name
 
 # Hashable canonical form for attribute dicts used as dict keys in gauge snapshots.
 AttributeKey = tuple[tuple[str, str], ...]
@@ -81,8 +82,10 @@ class OTelStreamingFanoutConfig:
     Carries the native ``MLflowConfig`` (the same object the rest of AIPerf
     uses) plus the runtime fields the fanout subprocess needs directly
     (endpoint URL, timeouts, batch sizing, resource attributes, metadata
-    file). ``benchmark_id`` is passed separately since it belongs to
-    ``BenchmarkRun``, not ``BenchmarkConfig``.
+    file). ``benchmark_id`` and ``run_name`` are passed separately since
+    they come from ``BenchmarkRun``, not ``BenchmarkConfig``: ``run_name`` is
+    the resolved run name (``naming.resolve_run_name``); None lets MLflow
+    generate one.
     """
 
     endpoint_url: str | None
@@ -94,6 +97,7 @@ class OTelStreamingFanoutConfig:
     mlflow: MLflowConfig
     benchmark_id: str | None
     metadata_file: Path
+    run_name: str | None = None
 
 
 def _write_live_mlflow_metadata(
@@ -241,8 +245,8 @@ def run_otel_streaming_fanout(
             mlflow.set_tracking_uri(mlflow_cfg.tracking_uri)
             mlflow.set_experiment(mlflow_cfg.experiment)
             start_run_kwargs: dict[str, Any] = {}
-            if mlflow_cfg.run_name:
-                start_run_kwargs["run_name"] = mlflow_cfg.run_name
+            if config.run_name:
+                start_run_kwargs["run_name"] = fit_run_name(config.run_name)
             if mlflow_cfg.parent_run_id:
                 start_run_kwargs["parent_run_id"] = mlflow_cfg.parent_run_id
             run = mlflow.start_run(**start_run_kwargs)
@@ -269,7 +273,7 @@ def run_otel_streaming_fanout(
                 tracking_uri=mlflow_cfg.tracking_uri,
                 experiment=mlflow_cfg.experiment,
                 run_id=run_id,
-                run_name=mlflow_cfg.run_name,
+                run_name=start_run_kwargs.get("run_name"),
                 benchmark_id=config.benchmark_id,
                 parent_run_id=mlflow_cfg.parent_run_id,
             )

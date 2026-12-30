@@ -24,6 +24,7 @@ from aiperf.common.optional_dependencies import (
 )
 from aiperf.config.mlflow import MLflowDefaults
 from aiperf.config.resolution.plan import BenchmarkRun
+from aiperf.config.sweep.naming import resolve_run_name
 from aiperf.post_processors.base_metrics_processor import BaseMetricsProcessor
 from aiperf.post_processors.otel_streaming_fanout import (
     FanoutEvent,
@@ -118,6 +119,7 @@ class OTelMetricsResultsProcessor(BaseMetricsProcessor):
         super().__init__(run=run, **kwargs)
         self.service_id = service_id or "records-manager"
         self._benchmark_id = run.benchmark_id
+        self._run = run
         self.cfg = run.cfg
         cfg = self.cfg
         self._otel_metrics_url = cfg.otel.metrics_url
@@ -200,6 +202,7 @@ class OTelMetricsResultsProcessor(BaseMetricsProcessor):
             resource_attributes=self._build_resource_attributes(),
             mlflow=self.cfg.mlflow,
             benchmark_id=self._benchmark_id,
+            run_name=resolve_run_name(self._run, self.cfg),
             metadata_file=(
                 self.cfg.artifacts.artifact_directory
                 / MLflowDefaults.EXPORT_METADATA_FILE

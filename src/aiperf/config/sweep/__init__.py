@@ -9,6 +9,7 @@ working for symbols previously exposed via ``sweep.py``,
 
 from aiperf.config.sweep.adaptive import SearchSpaceDimension, SLAFilter
 from aiperf.config.sweep.config import (
+    BASE_VARIATION_LABEL,
     MAGIC_LIST_FIELDS,
     AdaptiveObjective,
     AdaptiveSearchSweep,
@@ -33,6 +34,7 @@ from aiperf.config.sweep.multi_run import ConvergenceConfig, MultiRunConfig
 from aiperf.config.sweep.sampling import _GridSweepBase, _SamplingSweepBase
 
 __all__ = [
+    "BASE_VARIATION_LABEL",
     "MAGIC_LIST_FIELDS",
     "AdaptiveObjective",
     "AdaptiveSearchSweep",

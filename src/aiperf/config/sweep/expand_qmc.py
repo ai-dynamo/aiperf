@@ -12,6 +12,8 @@ import copy
 from math import ceil, exp, floor, log
 from typing import TYPE_CHECKING, Any
 
+from aiperf.config.sweep.naming import format_values_label
+
 if TYPE_CHECKING:
     from aiperf.config.sweep.config import SweepVariation
     from aiperf.config.sweep.sampling import SamplingDimension
@@ -130,7 +132,7 @@ def expand_qmc_sweep(
                 _set_nested_value(body, path, value)
             _validate_dataset_path_collisions(body, values, changed_path=path)
         if label_format == "kv":
-            label = ", ".join(f"{k}={v}" for k, v in values.items())
+            label = format_values_label(values)
         else:
             label = f"{sweep_type}_{i:04d}"
         out.append((variant, SweepVariation(index=i, label=label, values=values)))

@@ -21,9 +21,13 @@ from aiperf.common.models import MetricResult, ProfileResults
 from aiperf.config import (
     ArtifactsConfig,
     BenchmarkConfig,
+    BenchmarkRun,
     EndpointConfig,
     MLflowConfig,
+    SweepVariation,
 )
+from aiperf.config.sweep import BASE_VARIATION_LABEL
+from aiperf.config.sweep.naming import format_values_label
 from aiperf.exporters.exporter_config import ExporterConfig
 from aiperf.exporters.mlflow_data_exporter import MLflowDataExporter
 from aiperf.plugin.enums import EndpointType
@@ -71,6 +75,7 @@ def _install_fake_mlflow_modules(monkeypatch: pytest.MonkeyPatch) -> dict[str, A
         "run_names": [],
         "run_ids": [],
         "log_batch_calls": [],
+        "update_run_calls": [],
         "artifacts": [],
         "artifact_contents": {},
         # run_id -> pre-existing run_name (simulates a live-streaming run that
@@ -113,6 +118,10 @@ def _install_fake_mlflow_modules(monkeypatch: pytest.MonkeyPatch) -> dict[str, A
                     "tags": tags,
                 }
             )
+
+        def update_run(self, run_id: str, name: str | None = None) -> None:
+            # Recorded so tests can assert the exporter never renames a run.
+            state["update_run_calls"].append({"run_id": run_id, "name": name})
 
     class FakeRunContext:
         def __init__(self, run_id: str, run_name: str | None) -> None:
@@ -696,6 +705,57 @@ class TestMLflowDataExporter:
         )
         assert uploaded_metadata == written_metadata
 
+    @pytest.mark.asyncio
+    async def test_reused_live_run_keeps_the_name_it_was_created_with(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+        tmp_path: Path,
+        sample_results: ProfileResults,
+    ) -> None:
+        """Live streaming names a sweep variation's run when it creates it, so the
+        exporter reuses the run as is: no rename, and mlflow_export.json records
+        the name MLflow has."""
+        _write_artifact(tmp_path / "profile_export_aiperf.json")
+        live_run_id = "live-run-child-99"
+        benchmark_id = "bench-child-99"
+        metadata = {
+            "tracking_uri": "http://mlflow:5000",
+            "experiment": "aiperf-tests",
+            "run_id": live_run_id,
+            "run_name": "Concurrency=32",
+            "benchmark_id": benchmark_id,
+            "live_streaming": True,
+        }
+        (tmp_path / "mlflow_export.json").write_bytes(orjson.dumps(metadata))
+        state = _install_fake_mlflow_modules(monkeypatch)
+        state["live_run_names"][live_run_id] = "Concurrency=32"
+
+        cfg = _make_mlflow_cfg(tmp_path)
+        run = BenchmarkRun(
+            benchmark_id=benchmark_id,
+            cfg=cfg,
+            artifact_dir=cfg.artifacts.dir,
+            variation=SweepVariation(
+                index=3,
+                label="phases.profiling.concurrency=32",
+                values={"phases.profiling.concurrency": 32},
+            ),
+        )
+        exporter = MLflowDataExporter(
+            ExporterConfig(
+                results=sample_results, cfg=cfg, telemetry_results=None, run=run
+            )
+        )
+        await asyncio.to_thread(exporter._export_sync)
+
+        assert state.get("update_run_calls", []) == []
+        written_metadata = orjson.loads(
+            (tmp_path / "mlflow_export.json").read_text(encoding="utf-8")
+        )
+        assert written_metadata["run_id"] == live_run_id
+        assert written_metadata["reused_live_run"] is True
+        assert written_metadata["run_name"] == "Concurrency=32"
+
     def test_upload_artifacts_to_run_supports_plot_only_upload(
         self,
         monkeypatch: pytest.MonkeyPatch,
@@ -725,6 +785,83 @@ class TestMLflowDataExporter:
             (Path(local_path).relative_to(tmp_path).as_posix(), artifact_path)
             for local_path, artifact_path in state["artifacts"]
         ]
+
+    @pytest.mark.asyncio
+    async def test_in_process_sweep_names_fresh_run_without_parent(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+        tmp_path: Path,
+        sample_results: ProfileResults,
+    ) -> None:
+        """An in-process sweep has no MLflow parent, yet each variation is named
+        by its swept value; the configured --mlflow-run-name is kept as a prefix.
+        The run is also tagged and parameterized so a sweep's runs are groupable.
+        """
+        _write_artifact(tmp_path / "profile_export_aiperf.json")
+        state = _install_fake_mlflow_modules(monkeypatch)
+        cfg = _make_mlflow_cfg(tmp_path, run_name="my-sweep")
+        run = BenchmarkRun(
+            benchmark_id="bench-sweep-1",
+            sweep_id="sweep-1",
+            cfg=cfg,
+            artifact_dir=cfg.artifacts.dir,
+            variation=SweepVariation(
+                index=1,
+                label="phases.profiling.concurrency=8",
+                values={"phases.profiling.concurrency": 8},
+            ),
+        )
+        config = ExporterConfig(
+            results=sample_results, cfg=cfg, telemetry_results=None, run=run
+        )
+        exporter = MLflowDataExporter(config)
+        await asyncio.to_thread(exporter._export_sync)
+
+        assert state["run_names"] == ["my-sweep / Concurrency=8"]
+        batch = state["log_batch_calls"][-1]
+        tags = {tag.key: tag.value for tag in batch["tags"]}
+        params = {p.key: p.value for p in batch["params"]}
+        assert tags["aiperf.sweep_id"] == "sweep-1"
+        assert tags["aiperf.variation_index"] == "1"
+        assert tags["aiperf.variation_dir"] == "concurrency_8"
+        assert tags["aiperf.trial"] == "1"
+        assert params["aiperf.sweep.phases.profiling.concurrency"] == "8"
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("trial", [0, 1])
+    async def test_non_sweep_run_preserves_configured_name(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+        tmp_path: Path,
+        sample_results: ProfileResults,
+        trial: int,
+    ) -> None:
+        """A non-sweep run keeps --mlflow-run-name on every trial. Repeated runs
+        (--num-profile-runs) carry the plan's base variation, not None."""
+        _write_artifact(tmp_path / "profile_export_aiperf.json")
+        state = _install_fake_mlflow_modules(monkeypatch)
+        cfg = _make_mlflow_cfg(tmp_path, run_name="top-level-job")
+        config = ExporterConfig(
+            results=sample_results,
+            cfg=cfg,
+            telemetry_results=None,
+            run=BenchmarkRun(
+                benchmark_id="bench-plain",
+                cfg=cfg,
+                artifact_dir=cfg.artifacts.dir,
+                trial=trial,
+                variation=SweepVariation(
+                    index=0,
+                    label=BASE_VARIATION_LABEL,
+                    values={},
+                    is_placeholder=True,
+                ),
+            ),
+        )
+        exporter = MLflowDataExporter(config)
+        await asyncio.to_thread(exporter._export_sync)
+
+        assert state["run_names"] == ["top-level-job"]
 
     @pytest.mark.asyncio
     async def test_export_raises_when_mlflow_dependency_is_missing(
@@ -857,3 +994,328 @@ def _silent_crash_subprocess_entry(exporter_config: Any, result_queue: Any) -> N
     import os
 
     os._exit(137)
+
+
+class TestSweepChildNaming:
+    """Tests for _derive_variation_run_name — names per-probe runs by swept value."""
+
+    def test_concurrency_sweep_names_child(
+        self, tmp_path: Path, sample_results: ProfileResults
+    ) -> None:
+        """Concurrency sweep -> 'Concurrency=N' from variation.values."""
+        cfg = _make_mlflow_cfg(tmp_path)
+        exporter = self._make_exporter(
+            cfg,
+            sample_results,
+            variation_values={"phases.profiling.concurrency": 64},
+        )
+        assert exporter._derive_variation_run_name() == "Concurrency=64"
+
+    def test_concurrency_1_edge_case(
+        self, tmp_path: Path, sample_results: ProfileResults
+    ) -> None:
+        """Concurrency=1 still produces a valid name."""
+        cfg = _make_mlflow_cfg(tmp_path)
+        exporter = self._make_exporter(
+            cfg,
+            sample_results,
+            variation_values={"phases.profiling.concurrency": 1},
+        )
+        assert exporter._derive_variation_run_name() == "Concurrency=1"
+
+    def test_rate_sweep_names_by_rate(
+        self, tmp_path: Path, sample_results: ProfileResults
+    ) -> None:
+        """A --request-rate sweep varies phases.profiling.rate -> 'Rate=N'."""
+        cfg = _make_mlflow_cfg(tmp_path)
+        exporter = self._make_exporter(
+            cfg,
+            sample_results,
+            variation_values={"phases.profiling.rate": 50.0},
+        )
+        assert exporter._derive_variation_run_name() == "Rate=50.0"
+
+    def test_multi_dimension_sweep_does_not_collapse(
+        self, tmp_path: Path, sample_results: ProfileResults
+    ) -> None:
+        """A concurrency x ISL sweep must NOT collapse to a
+        single name. Naming from variation.values keeps each child distinct; the
+        old path-substring approach returned 'Concurrency=10' for both."""
+        cfg = _make_mlflow_cfg(tmp_path)
+        name_a = self._make_exporter(
+            cfg,
+            sample_results,
+            variation_values={
+                "datasets.main.prompts.isl.mean": 1024,
+                "phases.profiling.concurrency": 10,
+            },
+        )._derive_variation_run_name()
+        name_b = self._make_exporter(
+            cfg,
+            sample_results,
+            variation_values={
+                "datasets.main.prompts.isl.mean": 2048,
+                "phases.profiling.concurrency": 10,
+            },
+        )._derive_variation_run_name()
+        assert name_a == "IslMean=1024, Concurrency=10"
+        assert name_b == "IslMean=2048, Concurrency=10"
+        assert name_a != name_b  # the collision this rename exists to remove
+
+    def test_prefill_concurrency_named_by_its_own_dimension(
+        self, tmp_path: Path, sample_results: ProfileResults
+    ) -> None:
+        """A prefill_concurrency sweep must be named by
+        prefill_concurrency, not the fixed total concurrency. The old
+        'concurrency_' substring match mislabelled it."""
+        cfg = _make_mlflow_cfg(tmp_path)
+        exporter = self._make_exporter(
+            cfg,
+            sample_results,
+            variation_values={"phases.prefill.prefill_concurrency": 4},
+        )
+        assert exporter._derive_variation_run_name() == "PrefillConcurrency=4"
+
+    def test_no_variation_returns_none(
+        self, tmp_path: Path, sample_results: ProfileResults
+    ) -> None:
+        """A non-sweep single run (no variation at all) -> None, so the caller
+        keeps --mlflow-run-name."""
+        cfg = _make_mlflow_cfg(tmp_path)
+        assert (
+            self._make_exporter(cfg, sample_results)._derive_variation_run_name()
+            is None
+        )
+
+    def test_empty_values_falls_back_to_label(
+        self, tmp_path: Path, sample_results: ProfileResults
+    ) -> None:
+        """A variation with empty values (a label-only
+        scenario) must be named by its label, not collapse to None and share the
+        single --mlflow-run-name with every sibling."""
+        cfg = _make_mlflow_cfg(tmp_path)
+        name = self._make_exporter(
+            cfg, sample_results, variation_values={}, label="scenario_0"
+        )._derive_variation_run_name()
+        assert name == "scenario_0"
+
+    def test_nested_scenario_values_fall_back_to_label(
+        self, tmp_path: Path, sample_results: ProfileResults
+    ) -> None:
+        """A scenario sweep carries a nested override subtree
+        in values; stringifying it is unbounded (can exceed the tag limit). Fall
+        back to the human-authored label instead."""
+        cfg = _make_mlflow_cfg(tmp_path)
+        nested = {"phases": [{"name": "profiling", "concurrency": 8}]}
+        name = self._make_exporter(
+            cfg, sample_results, variation_values=nested, label="aa-1k"
+        )._derive_variation_run_name()
+        assert name == "aa-1k"
+
+    def test_adaptive_search_iteration_is_disambiguated(
+        self, tmp_path: Path, sample_results: ProfileResults
+    ) -> None:
+        """Adaptive (BO) search re-proposes coordinates, so two
+        iterations can share the same value. The unique per-iteration label keeps
+        them distinct (as the orchestrator's artifact tree already does)."""
+        cfg = _make_mlflow_cfg(tmp_path)
+        name = self._make_exporter(
+            cfg,
+            sample_results,
+            variation_values={"phases.profiling.concurrency": 64},
+            label="search_iter_0009",
+        )._derive_variation_run_name()
+        assert name == "Concurrency=64 [search_iter_0009]"
+
+    def test_trial_disambiguates_repeated_variation(
+        self, tmp_path: Path, sample_results: ProfileResults
+    ) -> None:
+        """Repeated trials reuse the same variation; the 1-based
+        trial index is appended so trial 2 of Concurrency=4 does not collide with
+        trial 1."""
+        cfg = _make_mlflow_cfg(tmp_path)
+        name = self._make_exporter(
+            cfg,
+            sample_results,
+            variation_values={"phases.profiling.concurrency": 4},
+            trial=1,
+        )._derive_variation_run_name()
+        assert name == "Concurrency=4 (trial 2)"
+
+    @pytest.mark.parametrize("trial", [0, 1])
+    def test_base_variation_returns_none(
+        self, tmp_path: Path, sample_results: ProfileResults, trial: int
+    ) -> None:
+        """The placeholder variation of a plan with no sweep is not a sweep child."""
+        cfg = _make_mlflow_cfg(tmp_path)
+        exporter = self._make_exporter(
+            cfg,
+            sample_results,
+            variation_values={},
+            label=BASE_VARIATION_LABEL,
+            trial=trial,
+            is_placeholder=True,
+        )
+        assert exporter._derive_variation_run_name() is None
+
+    def test_sampled_variation_appends_label(
+        self, tmp_path: Path, sample_results: ProfileResults
+    ) -> None:
+        """Sobol/Latin-hypercube samples can round to the same values; their
+        per-sample label keeps sibling names distinct."""
+        cfg = _make_mlflow_cfg(tmp_path)
+        names = {
+            self._make_exporter(
+                cfg,
+                sample_results,
+                variation_values={"phases.profiling.concurrency": 4},
+                label=label,
+            )._derive_variation_run_name()
+            for label in ("sobol_0002", "sobol_0005")
+        }
+        assert names == {
+            "Concurrency=4 [sobol_0002]",
+            "Concurrency=4 [sobol_0005]",
+        }
+
+    def test_credential_axis_is_redacted(
+        self, tmp_path: Path, sample_results: ProfileResults
+    ) -> None:
+        """A swept credential never reaches the MLflow run name."""
+        cfg = _make_mlflow_cfg(tmp_path)
+        name = self._make_exporter(
+            cfg,
+            sample_results,
+            variation_values={"endpoint.api_key": "sk-secret-123"},
+        )._derive_variation_run_name()
+        assert name is not None
+        assert "sk-secret-123" not in name
+        assert name.startswith("ApiKey=")
+
+    def test_shared_leaf_names_are_widened(
+        self, tmp_path: Path, sample_results: ProfileResults
+    ) -> None:
+        """Two swept keys ending in the same segment stay distinguishable."""
+        cfg = _make_mlflow_cfg(tmp_path)
+        name = self._make_exporter(
+            cfg,
+            sample_results,
+            variation_values={"input.isl.mean": 1024, "input.osl.mean": 128},
+        )._derive_variation_run_name()
+        assert name == "IslMean=1024, OslMean=128"
+
+    def test_statistic_leaf_names_its_distribution(
+        self, tmp_path: Path, sample_results: ProfileResults
+    ) -> None:
+        """--osl 128,256 sweeps datasets.main.prompts.osl.mean; 'Mean' alone would
+        not say which length varied."""
+        cfg = _make_mlflow_cfg(tmp_path)
+        name = self._make_exporter(
+            cfg,
+            sample_results,
+            variation_values={"datasets.main.prompts.osl.mean": 128},
+        )._derive_variation_run_name()
+        assert name == "OslMean=128"
+
+    def test_truncation_keeps_label_and_trial(
+        self, tmp_path: Path, sample_results: ProfileResults
+    ) -> None:
+        """A long values string is cut, never the label that separates siblings."""
+        cfg = _make_mlflow_cfg(tmp_path)
+        name = self._make_exporter(
+            cfg,
+            sample_results,
+            variation_values={f"a.dim_{i}": "x" * 20 for i in range(20)},
+            label="search_iter_0007",
+            trial=1,
+        )._derive_variation_run_name()
+        assert name is not None
+        assert len(name) == 250
+        assert name.endswith(" [search_iter_0007] (trial 2)")
+
+    def test_long_name_is_capped_and_keeps_trial(
+        self, tmp_path: Path, sample_results: ProfileResults
+    ) -> None:
+        """Names fit MLflow's 250-character run-name column, trial suffix intact."""
+        cfg = _make_mlflow_cfg(tmp_path)
+        name = self._make_exporter(
+            cfg,
+            sample_results,
+            variation_values={},
+            label="s" * 400,
+            trial=2,
+        )._derive_variation_run_name()
+        assert name is not None
+        assert len(name) == 250
+        assert name.endswith(" (trial 3)")
+
+    def test_sweep_payload_redacts_credential_axis(
+        self, tmp_path: Path, sample_results: ProfileResults
+    ) -> None:
+        """A credential axis is redacted in the sweep params and never shipped
+        through the values-derived artifact directory tag."""
+        cfg = _make_mlflow_cfg(tmp_path)
+        exporter = self._make_exporter(
+            cfg,
+            sample_results,
+            variation_values={"endpoint.api_key": "sk-secret-123"},
+        )
+        params = exporter._build_param_payload()
+        tags = exporter._build_tag_payload()
+        assert "sk-secret-123" not in str(params) + str(tags)
+        assert "aiperf.sweep.endpoint.api_key" in params
+        assert "aiperf.variation_dir" not in tags
+
+    def test_sweep_param_keys_are_valid_mlflow_keys(
+        self, tmp_path: Path, sample_results: ProfileResults
+    ) -> None:
+        """A swept path MLflow would reject as a param key is sanitized, since one
+        bad key fails the whole log_batch."""
+        cfg = _make_mlflow_cfg(tmp_path)
+        exporter = self._make_exporter(
+            cfg,
+            sample_results,
+            variation_values={"phases[0].concurrency": 4},
+        )
+        assert (
+            exporter._build_param_payload()["aiperf.sweep.phases_0_.concurrency"] == "4"
+        )
+
+    @staticmethod
+    def _make_exporter(
+        cfg: BenchmarkConfig,
+        results: ProfileResults,
+        *,
+        variation_values: dict[str, Any] | None = None,
+        label: str | None = None,
+        trial: int = 0,
+        is_placeholder: bool = False,
+    ) -> MLflowDataExporter:
+        """Create an exporter for name-derivation tests.
+
+        `variation_values=None` builds a run with no variation. `label` defaults
+        to the `"key=value, ..."` label the grid expander emits.
+        """
+        run = None
+        if variation_values is not None:
+            if label is None:
+                label = format_values_label(variation_values)
+            run = BenchmarkRun(
+                benchmark_id="bench-test",
+                cfg=cfg,
+                artifact_dir=cfg.artifacts.dir,
+                trial=trial,
+                variation=SweepVariation(
+                    index=0,
+                    label=label,
+                    values=variation_values,
+                    is_placeholder=is_placeholder,
+                ),
+            )
+        exporter_cfg = ExporterConfig(
+            cfg=cfg,
+            results=results,
+            telemetry_results=None,
+            run=run,
+        )
+        return MLflowDataExporter(exporter_config=exporter_cfg)

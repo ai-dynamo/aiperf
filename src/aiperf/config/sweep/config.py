@@ -666,6 +666,10 @@ SweepConfig = Annotated[
 ]
 
 
+BASE_VARIATION_LABEL = "base"
+"""Label of the single variation a plan without a sweep carries."""
+
+
 class SweepVariation(BaseConfig):
     """Metadata for a single sweep variation."""
 
@@ -677,6 +681,17 @@ class SweepVariation(BaseConfig):
         default_factory=dict,
         description="Parameter values that differ from base config.",
     )
+    is_placeholder: bool = Field(
+        default=False,
+        description="True for the single variation of a plan with no sweep. "
+        "Repeated runs (--num-profile-runs) of such a plan still carry it, so a "
+        "variation being present does not mean the run is part of a sweep.",
+    )
+
+    @classmethod
+    def placeholder(cls) -> SweepVariation:
+        """The single variation of a plan with no sweep."""
+        return cls(index=0, label=BASE_VARIATION_LABEL, values={}, is_placeholder=True)
 
     @property
     def dir_name(self) -> str:

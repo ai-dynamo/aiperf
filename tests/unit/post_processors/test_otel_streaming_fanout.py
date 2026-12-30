@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 import sys
 import threading
 import types
@@ -12,6 +13,7 @@ from typing import Any
 
 import orjson
 import pytest
+from pytest import param
 
 from aiperf.config.mlflow import MLflowConfig
 from aiperf.post_processors.otel_streaming_fanout import (
@@ -229,6 +231,36 @@ def test_run_fanout_without_otel_sink_still_logs_mlflow(
 
     assert mlflow_state["log_batch_calls"]
     assert mlflow_state["end_run_called"] is True
+
+
+@pytest.mark.parametrize(
+    "run_name,expected",
+    [
+        param("nightly / Concurrency=4", "nightly / Concurrency=4", id="per-variation-name"),
+        param(None, None, id="none-lets-mlflow-generate-a-name"),
+        param("n" * 400, "n" * 250, id="clamped-to-mlflow-limit"),
+    ],
+)  # fmt: skip
+def test_run_fanout_starts_live_run_under_resolved_name(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    run_name: str | None,
+    expected: str | None,
+) -> None:
+    """The live run is created under its final name, so a sweep variation never
+    shows the shared --mlflow-run-name and needs no rename later."""
+    mlflow_state: dict[str, Any] = {"log_batch_calls": []}
+    _install_fake_mlflow_modules(monkeypatch, mlflow_state)
+    queue = _SequenceQueue([{"type": "shutdown", "payload": {}}])
+    config = dataclasses.replace(
+        _build_config(tmp_path, endpoint_url=None), run_name=run_name
+    )
+
+    run_otel_streaming_fanout(queue, config)
+
+    assert mlflow_state["run_name"] == expected
+    metadata = orjson.loads(config.metadata_file.read_bytes())
+    assert metadata["run_name"] == expected
 
 
 def test_run_fanout_logs_timing_gauge_snapshots_to_mlflow(
