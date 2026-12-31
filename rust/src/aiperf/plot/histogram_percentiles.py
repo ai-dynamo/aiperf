@@ -47,6 +47,9 @@ def _quantile(
             return previous_bound
         current_bound = float(key)
         if current_count >= target_rank:
+            # Prometheus assumes a zero lower bound only for a positive first bucket.
+            if key == sorted_keys[0] and current_bound <= 0:
+                return current_bound
             bucket_count = current_count - previous_count
             if bucket_count <= 0:
                 return previous_bound

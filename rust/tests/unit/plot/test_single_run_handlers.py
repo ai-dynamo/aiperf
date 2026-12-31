@@ -13,6 +13,7 @@ from unittest.mock import MagicMock, patch
 import pandas as pd
 import pytest
 
+from aiperf.common.models.server_metrics_models import HistogramTimeslice
 from aiperf.plot.core.data_loader import RunData, RunMetadata
 from aiperf.plot.core.plot_generator import PlotGenerator
 from aiperf.plot.core.plot_specs import DataSource, MetricSpec, PlotSpec, PlotType
@@ -22,6 +23,7 @@ from aiperf.plot.handlers.single_run_handlers import (
     BaseSingleRunHandler,
     DualAxisHandler,
     HistogramHandler,
+    PercentileBandsHandler,
     RequestTimelineHandler,
     ScatterHandler,
     ScatterWithPercentilesHandler,
@@ -395,6 +397,29 @@ class TestHistogramHandler:
 
         result = handler.can_handle(sample_spec, mock_run)
         assert result is False
+
+
+def test_percentile_bands_negative_first_bucket_keeps_percentiles_ordered() -> None:
+    window = HistogramTimeslice(
+        start_ns=0,
+        end_ns=1_000_000_000,
+        count=100,
+        sum=300.0,
+        avg=3.0,
+        buckets={"+Inf": 100, "99": 100, "-1": 96},
+    )
+    series = {"type": "HISTOGRAM", "timeslices": [window]}
+    data = MagicMock(spec=RunData)
+    data.server_metrics_aggregated = {"offset": {"server": {"{}": series}}}
+    spec = PlotSpec(
+        name="offset",
+        plot_type=PlotType.PERCENTILE_BANDS,
+        metrics=[MetricSpec(name="offset", axis="y", source=DataSource.SERVER_METRICS)],
+    )
+    generator = MagicMock(spec=PlotGenerator)
+    PercentileBandsHandler(generator).create_plot(spec, data, {})
+    df = generator.create_percentile_bands.call_args.kwargs["df"]
+    assert df.loc[0, ["p50", "p95", "p99"]].tolist() == [-1.0, -1.0, 74.0]
 
 
 class TestDualAxisHandler:

@@ -1231,6 +1231,14 @@ class TestComputePrometheusPercentiles:
         assert result.p50_estimate is not None
         assert abs(result.p50_estimate - 0.4) < 0.01
 
+    def test_negative_first_bucket_uses_its_upper_bound(self) -> None:
+        buckets = {"+Inf": 100.0, "99": 100.0, "-1": 96.0}
+        result = compute_prometheus_percentiles(buckets)
+
+        assert result.p50_estimate == result.p95_estimate == -1.0
+        # The next bucket still interpolates from -1, not from zero.
+        assert result.p99_estimate == 74.0
+
     def test_p99_capped_at_last_finite_bucket(self) -> None:
         """Test that P99 in +Inf bucket returns last finite bound."""
         # P99 falls in +Inf bucket
