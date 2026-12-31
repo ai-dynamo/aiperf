@@ -47,6 +47,11 @@ aiperf kube results my-benchmark --output ./artifacts
 requested download is incomplete, so CI artifact steps fail instead of
 silently publishing an empty or partial directory.
 
+Check the job phase even when the download succeeds. If the controller
+reports a cancelled or incomplete benchmark in the final JSON export,
+the operator sets the job phase to `Failed` and records the reason in
+`status.error`. The partial results remain available for diagnosis.
+
 ### JSON-Based Monitoring
 
 For automated pipelines, use JSON output:

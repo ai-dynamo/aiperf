@@ -32,6 +32,7 @@ import pytest
 import zstandard
 from pytest import param
 
+from aiperf.common.results_markers import ready_marker_path
 from aiperf.kubernetes.constants import Annotations
 from aiperf.kubernetes.crd_models import ControllerFetchResult
 from aiperf.kubernetes.phase import Phase
@@ -231,6 +232,7 @@ class TestCompletionMetricFileCandidateResilience:
             param("profile_export.jsonl.zst", b'{"row": 1}\n{"row": 2}\n', id="jsonl-zst"),
             param("server_metrics_export.parquet.zst", b"PAR1\x00\x01", id="parquet-zst"),
             param("profile_export_aiperf.json.zst", b"not-zstd", id="corrupt-key-zst"),
+            param("warmup/profile_export_aiperf.json.zst", b'{"was_cancelled":true}', id="cancelled-phase"),
         ],
     )  # fmt: skip
     def test_parse_metrics_from_files_malformed_candidate_keeps_valid_summary(
@@ -383,6 +385,24 @@ class TestKeyFilesMaterializedValidation:
             compress=True,
         )
         assert self._materialized(tmp_path) is True
+
+    def test_cancelled_phase_export_does_not_fail_a_csv_only_run(
+        self, tmp_path: Path
+    ) -> None:
+        _write_result_file(tmp_path, "profile_export_aiperf.csv", b"metric,value\n")
+        _write_result_file(
+            tmp_path,
+            "warmup/profile_export_aiperf.json",
+            {**_metrics_payload(), "was_cancelled": True},
+        )
+        with _patched_completion_environment(tmp_path):
+            result = completion._recover_result_from_disk(
+                body=_body_with_claim(),
+                namespace=_FIXTURE_NAMESPACE,
+                job_id=_FIXTURE_JOB_ID,
+                result=ControllerFetchResult(metrics=None, downloaded=[]),
+            )
+        assert completion._compute_result_flags(result, _FIXTURE_JOB_ID).success
 
     def test_csv_only_still_materialized(self, tmp_path: Path) -> None:
         # A csv-authoritative run has no readable JSON summary but is still a
@@ -631,6 +651,73 @@ class TestCompletionResultsAvailableGating:
         assert not (
             tmp_path / _FIXTURE_NAMESPACE / _FIXTURE_JOB_ID / "latest.txt"
         ).exists()
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        "export, live, expected_error",
+        [
+            param(
+                {**_metrics_payload(), "was_cancelled": True, "incomplete_reason": "Worker lost"},
+                _metrics_payload(throughput=120.0), "Worker lost", id="cancelled-with-live-metrics",
+            ),
+            param(
+                {**_metrics_payload(), "is_complete": False}, None,
+                "Benchmark did not complete", id="incomplete-from-disk",
+            ),
+            param(
+                {"was_cancelled": True}, None,
+                "Benchmark was cancelled", id="cancelled-before-first-request",
+            ),
+        ],
+    )  # fmt: skip
+    async def test_handle_completion_incomplete_export_fails_but_keeps_results(
+        self,
+        tmp_path: Path,
+        export: dict[str, Any],
+        live: dict[str, Any] | None,
+        expected_error: str,
+    ) -> None:
+        path = _write_result_file(
+            tmp_path, "profile_export_aiperf.json.zst", export, compress=True
+        )
+        patch = _patch_obj()
+        status = {"phases": {"profiling": {"requestsTotal": 10000}}}
+        result = ControllerFetchResult(metrics=live, downloaded=[])
+
+        with (
+            _patched_completion_environment(tmp_path) as captured,
+            mock_patch.object(completion, "_refresh_final_phase_progress"),
+            mock_patch.object(completion.events, "failed") as failed,
+        ):
+            await completion.handle_completion(
+                body=_body_with_claim(),
+                namespace=_FIXTURE_NAMESPACE,
+                jobset_name=_FIXTURE_JOBSET,
+                job_id=_FIXTURE_JOB_ID,
+                status=status,
+                sb=StatusBuilder(patch, status),
+                result=result,
+            )
+
+        assert patch.status["phase"] == Phase.FAILED
+        assert patch.status["error"] == expected_error
+        marker = orjson.loads(ready_marker_path(path.parent).read_bytes())
+        assert marker["terminal_phase"] == "Failed"
+        assert marker["terminal_error"] == expected_error
+        assert marker["was_cancelled"] is export.get("was_cancelled", False)
+        if live:
+            assert (
+                patch.status["results"]["metrics"]["request_throughput"]["avg"] == 120.0
+            )
+        conditions = _conditions_by_type(patch)
+        assert conditions[ConditionType.FAILED.value]["status"] == "True"
+        assert conditions[ConditionType.RESULTS_AVAILABLE.value]["status"] == "True"
+        assert not patch.status.get("phases", status["phases"])["profiling"].get(
+            "isRecordsComplete"
+        )
+        captured.upsert_failed.assert_awaited_once()
+        failed.assert_called_once()
+        captured.completed.assert_not_called()
 
     @pytest.mark.asyncio
     async def test_handle_completion_files_only_success_latches_complete_condition(

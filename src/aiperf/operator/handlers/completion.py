@@ -225,9 +225,24 @@ def _recover_result_from_disk(
     ):
         return result
 
-    metrics = result.metrics or _parse_metrics_from_files(
-        on_disk, namespace, job_id, epoch=epoch, json_name=key_names.json_name
+    # The live metrics endpoint has no completion flags. Read them from the
+    # run's summary, never from a per-phase export in the same directory.
+    export = _parse_metrics_from_files(
+        [], namespace, job_id, epoch=epoch, json_name=key_names.json_name
     )
+    verdict_fields = ("was_cancelled", "is_complete", "incomplete_reason")
+    metrics = result.metrics or export
+    if result.metrics and export:
+        metrics = result.metrics | {k: export[k] for k in verdict_fields if k in export}
+    elif not metrics:
+        # Older layouts can still supply counters, but a sibling report
+        # cannot decide the outcome of the whole run.
+        metrics = _parse_metrics_from_files(
+            on_disk, namespace, job_id, epoch=epoch, json_name=key_names.json_name
+        )
+        if metrics:
+            for key in verdict_fields:
+                metrics.pop(key, None)
     return ControllerFetchResult(
         metrics=metrics,
         downloaded=on_disk,
@@ -1357,6 +1372,19 @@ def _demote_unmaterialized_result_files(
     )
 
 
+def _incomplete_benchmark_reason(metrics: dict[str, Any] | None) -> str | None:
+    """Return a failure reason only when the export explicitly reports an incomplete run."""
+    if not metrics:
+        return None
+    cancelled = metrics.get("was_cancelled") is True
+    if not cancelled and metrics.get("is_complete") is not False:
+        return None
+    reason = metrics.get("incomplete_reason")
+    if isinstance(reason, str) and reason.strip():
+        return reason.strip()
+    return "Benchmark was cancelled" if cancelled else "Benchmark did not complete"
+
+
 def _compute_result_flags(
     result: ControllerFetchResult,
     job_id: str,
@@ -1382,8 +1410,12 @@ def _compute_result_flags(
     # keys on step exit codes, KubeRay reads the application's own verdict, and
     # Argo's artifact check can only demote a run that already succeeded --
     # presence never promotes. Require an affirmative signal from the results.
-    benchmark_failure: str | None = None
-    if success:
+    benchmark_failure = (
+        _incomplete_benchmark_reason(result.metrics) if success else None
+    )
+    if benchmark_failure is not None:
+        success = False
+    elif success:
         rate, errors, requests = _result_error_rate(result)
         # Gate on ``rate is not None``, not on a positive denominator: an
         # all-error run publishes ``request_error_rate`` with no counter
@@ -1676,6 +1708,7 @@ def _record_results_on_status(
         # if the artifacts vanished meanwhile.
         write_ready_marker(
             dest_dir,
+            was_cancelled=(result.metrics or {}).get("was_cancelled") is True,
             terminal_phase=terminal_phase,
             terminal_error=terminal_error,
         )
@@ -1740,9 +1773,8 @@ def _set_results_phase_and_condition(
     """Set phase + RESULTS_AVAILABLE condition; emit failure event on failure.
 
     Result files are the authoritative source - /api/metrics is a convenience
-    that duplicates what's derivable from the files. Files alone = full success,
-    but only if ControllerFetchResult.error is empty: a partial fetch can set
-    has_files while still reporting an error for missing key artifacts.
+    that duplicates what's derivable from the files. A stored export can
+    describe an incomplete or failed benchmark even when the fetch succeeded.
     """
     if success:
         if has_metrics:
@@ -2123,6 +2155,14 @@ def _parse_metrics_from_files(
                 "metrics": data,
                 **{k: v for k, v in data.items() if k != "metrics"},
             }
+        # A run can stop before its first metric. A phase-only report must
+        # not hide the run summary later in the candidate list.
+        if (
+            path.parent == dest_dir
+            and path.name in (json_name, f"{json_name}.zst")
+            and _incomplete_benchmark_reason(data) is not None
+        ):
+            return data
     return None
 
 
