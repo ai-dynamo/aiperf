@@ -45,6 +45,12 @@ def odd_data_wav_body() -> bytes:
     )
 
 
+def wav_with_trailing(chunk: bytes) -> bytes:
+    """Append bytes after the data chunk and update the RIFF size to match."""
+    body = wav_body() + chunk
+    return body[:4] + (len(body) - 8).to_bytes(4, "little") + body[8:]
+
+
 @pytest.fixture
 def endpoint() -> SpeechEndpoint:
     """Configure explicit raw PCM metadata independently of server parameters."""
@@ -163,6 +169,18 @@ def test_pcm_counts_complete_stereo_frames(endpoint: SpeechEndpoint) -> None:
     )
 
 
+def test_wav_accepts_complete_trailing_chunk(endpoint: SpeechEndpoint) -> None:
+    """Metadata after the audio does not change the measured duration."""
+    chunk = b"LIST" + (3).to_bytes(4, "little") + b"abc" + b"\x00"
+    result = endpoint.parse_response(
+        BinaryResponse(
+            perf_ns=123, raw_bytes=wav_with_trailing(chunk), content_type="audio/wav"
+        )
+    )
+    assert result is not None
+    assert result.data == AudioResponseData(frames=320, sample_rate=16000, channels=1)
+
+
 @pytest.mark.parametrize(
     "body, content_type",
     [
@@ -175,6 +193,9 @@ def test_pcm_counts_complete_stereo_frames(endpoint: SpeechEndpoint) -> None:
         param(b"RIFF" + (12).to_bytes(4, "little") + b"WAVEJUNK" + (100).to_bytes(4, "little"), "audio/wav", id="chunk-past-riff-end"),
         param(wav_body()[:40] + (641).to_bytes(4, "little") + wav_body()[44:], "audio/wav", id="data-chunk-past-riff-end"),
         param(odd_data_wav_body(), "audio/wav", id="partial-frame-data-chunk"),
+        param(wav_with_trailing(b"JUNK" + (100).to_bytes(4, "little")), "audio/wav", id="truncated-trailing-chunk"),
+        param(wav_with_trailing(b"JUNK"), "audio/wav", id="truncated-trailing-header"),
+        param(wav_with_trailing(b"JUNK" + (3).to_bytes(4, "little") + b"abc"), "audio/wav", id="missing-trailing-padding"),
         param(b"\xff\xfe", "audio/mpeg", id="compressed"),
     ],
 )  # fmt: skip

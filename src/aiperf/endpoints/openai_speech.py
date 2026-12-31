@@ -104,19 +104,19 @@ class SpeechEndpoint(BaseEndpoint):
 
     @staticmethod
     def _wav_data_length(body: bytes) -> int | None:
-        """Return the declared data-chunk length, or None if a chunk overruns the body.
+        """Return the declared data-chunk length, or None if any chunk is incomplete.
 
-        ``wave`` rounds the declared length down to whole frames and reads what is
-        available, so a data chunk that claims more bytes than the response holds
-        would otherwise pass as a shorter complete file.
+        ``wave`` rounds the declared length down to whole frames, reads what is
+        available and ignores everything after the data chunk, so a truncated
+        response could otherwise pass as a shorter complete file.
         """
         offset = 12
-        while offset + 8 <= len(body):
-            size = int.from_bytes(body[offset + 4 : offset + 8], "little")
-            end = offset + 8 + size
-            if end > len(body):
+        data_bytes = None
+        while offset < len(body):
+            if offset + 8 > len(body):
                 return None
-            if body[offset : offset + 4] == b"data":
-                return size
-            offset = end + (size & 1)
-        return None
+            size = int.from_bytes(body[offset + 4 : offset + 8], "little")
+            if data_bytes is None and body[offset : offset + 4] == b"data":
+                data_bytes = size
+            offset += 8 + size + (size & 1)
+        return data_bytes if offset == len(body) else None
