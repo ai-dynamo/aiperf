@@ -146,10 +146,13 @@ class AudioGenerator(BaseGenerator):
         if length_mean < 0.01:
             raise ConfigurationError("Audio length must be greater than 0.01 seconds")
 
-        # Sample audio length (in seconds) using rejection sampling
-        audio_length = self._duration_rng.sample_normal(
-            length_mean, length_stddev, lower=0.01
-        )
+        # Sample audio length (in seconds)
+        if length_dist.is_plain_normal:
+            audio_length = self._duration_rng.sample_normal(
+                length_mean, length_stddev, lower=0.01
+            )
+        else:
+            audio_length = max(0.01, length_dist.sample(self._duration_rng))
         self.last_audio_duration_seconds = audio_length
 
         # Randomly select sampling rate and bit depth

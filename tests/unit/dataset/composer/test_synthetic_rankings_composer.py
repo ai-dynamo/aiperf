@@ -1,8 +1,13 @@
 # SPDX-FileCopyrightText: Copyright (c) 2025 NVIDIA CORPORATION & AFFILIATES.
 # SPDX-License-Identifier: Apache-2.0
 
+from unittest.mock import patch
 
 from aiperf.common.models import Conversation, Turn
+from aiperf.common.tokenizer import Tokenizer
+from aiperf.config.dataset import SyntheticDataset
+from aiperf.config.dataset.content import RankingsConfig
+from aiperf.config.flags.cli_config import CLIConfig
 from aiperf.dataset.composer.synthetic_rankings import SyntheticRankingsDatasetComposer
 from tests.unit.dataset.composer.conftest import make_run
 
@@ -107,3 +112,24 @@ def test_rankings_specific_token_options(synthetic_config, mock_tokenizer):
         # Query and passages should have content
         assert len(query.contents) == 1
         assert len(passages.contents) >= 1
+
+
+def test_create_dataset_empirical_rankings_only_yield_listed_values(
+    synthetic_config: CLIConfig, mock_tokenizer: Tokenizer
+) -> None:
+    synthetic_config.conversation_num_dataset_entries = 40
+    run = make_run(synthetic_config)
+    dataset = run.cfg.get_default_dataset()
+    assert isinstance(dataset, SyntheticDataset)
+    dataset.rankings = RankingsConfig(
+        passages={"points": [{"value": 2}, {"value": 6}]},
+        passage_tokens={"points": [{"value": 32}, {"value": 512}]},
+        query_tokens={"points": [{"value": 8}, {"value": 16}]},
+    )
+    composer = SyntheticRankingsDatasetComposer(run=run, tokenizer=mock_tokenizer)
+    with patch.object(composer.prompt_generator, "generate_prompt", side_effect=str):
+        turns = [conversation.turns[0] for conversation in composer.create_dataset()]
+
+    assert {turn.texts[0].contents[0] for turn in turns} == {"8", "16"}
+    assert {len(turn.texts[1].contents) for turn in turns} == {2, 6}
+    assert {text for turn in turns for text in turn.texts[1].contents} == {"32", "512"}

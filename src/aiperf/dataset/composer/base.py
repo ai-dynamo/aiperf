@@ -525,13 +525,9 @@ class BaseDatasetComposer(AIPerfLoggerMixin, ABC):
         else:
             osl_dist = self._osl_distribution()
             if osl_dist is not None:
-                osl_mean = int(osl_dist.expected_value)
-                if osl_mean <= 0:
+                if int(osl_dist.expected_value) <= 0:
                     return
-                osl_stddev = int(getattr(osl_dist, "stddev", 0.0) or 0.0)
-                turn.max_tokens = self._max_tokens_rng.sample_positive_normal_integer(
-                    osl_mean, osl_stddev
-                )
+                turn.max_tokens = osl_dist.sample_size(self._max_tokens_rng)
 
         if turn.max_tokens is not None and turn.max_tokens <= 0:
             self.warning(

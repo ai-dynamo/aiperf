@@ -14,7 +14,7 @@ from aiperf.common import random_generator as rng
 from aiperf.common.enums import AudioFormat
 from aiperf.common.exceptions import ConfigurationError
 from aiperf.config.dataset.content import AudioConfig
-from aiperf.config.distributions import NormalDistribution
+from aiperf.config.distributions import EmpiricalDistribution, NormalDistribution
 from aiperf.dataset.generator import (
     AudioGenerator,
 )
@@ -92,6 +92,19 @@ def test_generate_records_sampled_duration(expected_audio_length: float) -> None
     assert gen.last_audio_duration_seconds == 0.0  # unset before any generate()
     gen.generate()
     assert abs(gen.last_audio_duration_seconds - expected_audio_length) < 0.1
+
+
+def test_generate_empirical_length_only_yields_listed_values() -> None:
+    config = make_config()
+    config.length = EmpiricalDistribution(points=[{"value": 0.1}, {"value": 0.5}])
+    generator = AudioGenerator(config)
+
+    durations = set()
+    for _ in range(20):
+        generator.generate()
+        durations.add(generator.last_audio_duration_seconds)
+
+    assert durations == {0.1, 0.5}
 
 
 def test_negative_length_raises_error():

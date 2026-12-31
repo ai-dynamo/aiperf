@@ -15,7 +15,7 @@ from aiperf.common.enums import (
     ImageSourceSamplingStrategy,
 )
 from aiperf.config.dataset.content import ImageConfig
-from aiperf.config.distributions import NormalDistribution
+from aiperf.config.distributions import EmpiricalDistribution, NormalDistribution
 from aiperf.dataset.generator import ImageGenerator
 
 # v1 had separate ImageWidthConfig / ImageHeightConfig dataclasses; v2 uses
@@ -648,6 +648,23 @@ class TestImageGeneratorCustomDirectory:
         )
         with pytest.raises(ValueError, match="No source images found"):
             ImageGenerator(config)
+
+    def test_generate_empirical_dimensions_only_yield_listed_values(self) -> None:
+        config = ImageConfig(
+            batch_size=1,
+            width=EmpiricalDistribution(points=[{"value": 8}, {"value": 64}]),
+            height=EmpiricalDistribution(points=[{"value": 16}, {"value": 32}]),
+            source=ImageSource.NOISE,
+        )
+        generator = ImageGenerator(config)
+        with patch.object(
+            generator, "_create_source_image", wraps=generator._create_source_image
+        ) as create_source_image:
+            for _ in range(40):
+                generator.generate()
+
+        sizes = {call.args for call in create_source_image.call_args_list}
+        assert sizes == {(8, 16), (8, 32), (64, 16), (64, 32)}
 
 
 class TestImageGeneratorDisabled:

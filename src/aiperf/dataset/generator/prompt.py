@@ -17,6 +17,7 @@ from aiperf.common.hash_id_random_generator import HashIdRandomGenerator
 from aiperf.common.tokenizer import Tokenizer
 from aiperf.config.dataset.content import PrefixPromptConfig, PromptConfig
 from aiperf.config.dataset.defaults import InputTokensDefaults
+from aiperf.config.distributions import SamplingDistribution
 from aiperf.dataset.generator.base import BaseGenerator
 
 DEFAULT_CORPUS_FILE = "assets/shakespeare.txt"
@@ -522,6 +523,10 @@ class PromptGenerator(BaseGenerator):
         """
 
         return self._length_rng.sample_positive_normal_integer(mean, stddev)
+
+    def sample_num_tokens(self, distribution: SamplingDistribution) -> int:
+        """Draw the number of tokens for a prompt from a configured distribution."""
+        return distribution.sample_size(self._length_rng)
 
     def _decode_to_exact_len(
         self, tokens: list[int], target: int, *, _max_retries: int = 10

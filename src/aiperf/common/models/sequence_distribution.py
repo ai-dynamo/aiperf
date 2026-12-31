@@ -57,6 +57,7 @@ from aiperf.config.base import BaseConfig
 
 if TYPE_CHECKING:
     from aiperf.common.random_generator import RandomGenerator
+    from aiperf.config.distributions import Distribution
 
 logger = AIPerfLogger(__name__)
 
@@ -93,13 +94,20 @@ def _validate_probability_sum(pairs: list[SequenceLengthPair]) -> None:
 
 @dataclass(frozen=True)
 class SequenceLengthPair:
-    """Immutable representation of an ISL/OSL pair with probability weight and optional stddevs."""
+    """Immutable representation of an ISL/OSL pair with probability weight and optional stddevs.
+
+    A length that mean and stddev cannot describe (log-normal, multimodal,
+    empirical, or bounded) also carries its distribution, which is then sampled
+    instead.
+    """
 
     input_seq_len: int
     output_seq_len: int
     probability: float
     input_seq_len_stddev: float = 0.0
     output_seq_len_stddev: float = 0.0
+    input_distribution: Distribution | None = None
+    output_distribution: Distribution | None = None
 
     def __post_init__(self) -> None:
         """Validate sequence lengths, standard deviations, and probability on construction."""
@@ -121,6 +129,36 @@ class SequenceLengthPair:
             raise ValueError(
                 f"Output sequence length stddev must be non-negative, got {self.output_seq_len_stddev}"
             )
+
+    def sample(self, rng: RandomGenerator) -> tuple[int, int]:
+        """Draw one (ISL, OSL) from this pair."""
+        return (
+            self._sample_length(
+                rng,
+                self.input_seq_len,
+                self.input_seq_len_stddev,
+                self.input_distribution,
+            ),
+            self._sample_length(
+                rng,
+                self.output_seq_len,
+                self.output_seq_len_stddev,
+                self.output_distribution,
+            ),
+        )
+
+    @staticmethod
+    def _sample_length(
+        rng: RandomGenerator,
+        mean: int,
+        stddev: float,
+        distribution: Distribution | None,
+    ) -> int:
+        if distribution is not None:
+            return distribution.sample_size(rng)
+        if stddev > 0:
+            return rng.sample_positive_normal_integer(mean, stddev)
+        return mean
 
     def __str__(self) -> str:
         if self.input_seq_len_stddev > 0 or self.output_seq_len_stddev > 0:
@@ -186,24 +224,7 @@ class SequenceLengthDistribution:
         idx = np.searchsorted(self._cumulative_probs, rand_val, side="right")
         idx = min(idx, len(self._pairs) - 1)  # Handle edge case
 
-        pair = self._pairs[idx]
-
-        # Sample from normal distribution if stddev is specified
-        if pair.input_seq_len_stddev > 0:
-            isl = self._get_rng().sample_positive_normal_integer(
-                pair.input_seq_len, pair.input_seq_len_stddev
-            )
-        else:
-            isl = pair.input_seq_len
-
-        if pair.output_seq_len_stddev > 0:
-            osl = self._get_rng().sample_positive_normal_integer(
-                pair.output_seq_len, pair.output_seq_len_stddev
-            )
-        else:
-            osl = pair.output_seq_len
-
-        return (isl, osl)
+        return self._pairs[idx].sample(self._get_rng())
 
     def sample_batch(self, batch_size: int) -> list[tuple[int, int]]:
         """
@@ -223,26 +244,7 @@ class SequenceLengthDistribution:
         indices = np.searchsorted(self._cumulative_probs, rand_vals, side="right")
         indices = np.clip(indices, 0, len(self._pairs) - 1)
 
-        samples: list[tuple[int, int]] = []
-        for idx in indices:
-            pair = self._pairs[idx]
-            if pair.input_seq_len_stddev > 0:
-                isl = rng_inst.sample_positive_normal_integer(
-                    pair.input_seq_len, pair.input_seq_len_stddev
-                )
-            else:
-                isl = pair.input_seq_len
-
-            if pair.output_seq_len_stddev > 0:
-                osl = rng_inst.sample_positive_normal_integer(
-                    pair.output_seq_len, pair.output_seq_len_stddev
-                )
-            else:
-                osl = pair.output_seq_len
-
-            samples.append((isl, osl))
-
-        return samples
+        return [self._pairs[idx].sample(rng_inst) for idx in indices]
 
     @property
     def pairs(self) -> tuple[SequenceLengthPair, ...]:
