@@ -714,6 +714,11 @@ curl http://localhost:8081/api/v1/analytics/summary/my-benchmarks/aiperf-bench-7
 
 Return the full job index used for fast lookups, keyed by `<namespace>/<job_id>`. It is backed by the runs-index SQLite store via `get_db().index_entries()` (`operator/results_db.py` / `operator/runs_index.py`) — there is no `aiperf.operator.job_index` module. The shape is a dict of index rows consumed by the dashboard.
 
+If SQLite is unavailable, the endpoint reads the run directories directly.
+It preserves failures and cancellations recorded in the readiness marker.
+For older runs without a recorded outcome, a cancelled or incomplete
+summary reports `Failed` with the reason from the export.
+
 ```bash
 curl http://localhost:8081/api/v1/index
 ```

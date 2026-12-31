@@ -22,6 +22,7 @@ from aiperf.common.results_markers import ready_marker_path, write_ready_marker
 from aiperf.kubernetes.benchmark_diagnosis import (
     error_rate_from_metrics,
     format_error_counts,
+    incomplete_benchmark_reason,
 )
 from aiperf.kubernetes.crd_models import (
     ControllerFetchResult,
@@ -1372,19 +1373,6 @@ def _demote_unmaterialized_result_files(
     )
 
 
-def _incomplete_benchmark_reason(metrics: dict[str, Any] | None) -> str | None:
-    """Return a failure reason only when the export explicitly reports an incomplete run."""
-    if not metrics:
-        return None
-    cancelled = metrics.get("was_cancelled") is True
-    if not cancelled and metrics.get("is_complete") is not False:
-        return None
-    reason = metrics.get("incomplete_reason")
-    if isinstance(reason, str) and reason.strip():
-        return reason.strip()
-    return "Benchmark was cancelled" if cancelled else "Benchmark did not complete"
-
-
 def _compute_result_flags(
     result: ControllerFetchResult,
     job_id: str,
@@ -1410,9 +1398,7 @@ def _compute_result_flags(
     # keys on step exit codes, KubeRay reads the application's own verdict, and
     # Argo's artifact check can only demote a run that already succeeded --
     # presence never promotes. Require an affirmative signal from the results.
-    benchmark_failure = (
-        _incomplete_benchmark_reason(result.metrics) if success else None
-    )
+    benchmark_failure = incomplete_benchmark_reason(result.metrics) if success else None
     if benchmark_failure is not None:
         success = False
     elif success:
@@ -2160,7 +2146,7 @@ def _parse_metrics_from_files(
         if (
             path.parent == dest_dir
             and path.name in (json_name, f"{json_name}.zst")
-            and _incomplete_benchmark_reason(data) is not None
+            and incomplete_benchmark_reason(data) is not None
         ):
             return data
     return None
