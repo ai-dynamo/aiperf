@@ -1049,3 +1049,21 @@ class TestConfiguredTokenLengthDistributions:
 
         batches = set(zip(input_lengths[::2], input_lengths[1::2], strict=True))
         assert batches == {(32, 32), (32, 512), (512, 32), (512, 512)}
+
+    def test_create_dataset_sequence_distribution_without_isl_generates_prompts(
+        self, mock_tokenizer: Tokenizer
+    ) -> None:
+        input_lengths, output_lengths = _compose_token_lengths(
+            {
+                "sequence_distribution": [
+                    {"isl": 128, "osl": 64, "probability": 50},
+                    {"isl": 1024, "osl": 256, "probability": 50},
+                ]
+            },
+            mock_tokenizer,
+        )
+
+        assert set(zip(input_lengths, output_lengths, strict=True)) == {
+            (128, 64),
+            (1024, 256),
+        }

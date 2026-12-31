@@ -82,8 +82,11 @@ class SyntheticDatasetComposer(BaseDatasetComposer):
         )
 
         # Inclusion flags (computed once at init).
+        # A sequence distribution supplies its own ISL, so ``isl`` may be unset.
         self._include_prompt = (
-            _expected(dataset.prompts.isl if dataset.prompts is not None else None) > 0
+            self._seq_distribution is not None
+            or _expected(dataset.prompts.isl if dataset.prompts is not None else None)
+            > 0
         )
         self._include_image = (
             dataset.images is not None
