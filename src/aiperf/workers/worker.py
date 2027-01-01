@@ -72,7 +72,10 @@ from aiperf.common.models import (
     Turn,
     WorkerTaskStats,
 )
-from aiperf.common.models.record_models import find_last_non_empty_usage
+from aiperf.common.models.record_models import (
+    find_last_non_empty_usage,
+    is_explicit_empty_chunk,
+)
 from aiperf.common.monotonic_clock import process_clock
 from aiperf.common.pod_lifecycle_structs import (
     GroupDatasetReady,
@@ -2293,15 +2296,28 @@ class Worker(BaseComponentService, ProcessHealthMixin):
             output_sequence_length = self._output_sequence_length_for_responses(
                 parsed_responses
             )
-        if len(content_perf_ns) < 2 or output_sequence_length is None:
-            return None
-        if output_sequence_length < 2:
+        if (
+            len(content_perf_ns) < 2
+            or output_sequence_length is None
+            or output_sequence_length < 2
+        ):
             return None
         request_latency_ns = content_perf_ns[-1] - record.start_perf_ns
         ttft_ns = content_perf_ns[0] - record.start_perf_ns
         if request_latency_ns < 0 or ttft_ns < 0:
             return None
-        return (request_latency_ns - ttft_ns) / (output_sequence_length - 1)
+        # The chunk that sets TTFT is outside the decode interval.
+        first = next((r for r in parsed_responses if r.data), None)
+        if first is None:
+            return None
+        first_tokens = 1
+        if is_explicit_empty_chunk(first):
+            first_tokens = 0
+        elif self.run.cfg.endpoint.per_chunk_usage and first.usage:
+            count = first.usage.completion_tokens
+            if count is not None and 0 < count < output_sequence_length:
+                first_tokens = count
+        return (request_latency_ns - ttft_ns) / (output_sequence_length - first_tokens)
 
     def _pin_parent_if_fork_child(self, credit: Credit, x_correlation_id: str) -> None:
         """FORK child seed: pin the parent so its session stays resident in
