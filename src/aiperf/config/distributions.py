@@ -134,10 +134,36 @@ class Distribution(BaseConfig):
             raise ValueError("Distribution bounds must contain a positive integer")
         return minimum, maximum
 
-    def sample_int(self, rng: RandomGenerator) -> int:
+    def _clamp_int(self, value: int) -> int:
         minimum, maximum = self.positive_integer_bounds()
-        value = max(minimum, math.ceil(self.sample(rng)))
+        value = max(minimum, value)
         return min(value, maximum) if maximum is not None else value
+
+    def sample_int(self, rng: RandomGenerator) -> int:
+        return self._clamp_int(math.ceil(self.sample(rng)))
+
+    @property
+    def is_plain_normal(self) -> bool:
+        """Whether mean and stddev alone describe every sample (fixed is stddev 0)."""
+        return (
+            isinstance(self, FixedDistribution | NormalDistribution)
+            and self.min is None
+            and self.max is None
+        )
+
+    def sample_size(self, rng: RandomGenerator) -> int:
+        """Draw one positive integer size, such as a token, pixel or passage count.
+
+        Fixed and normal sizes truncate their parameters to whole numbers and
+        are clamped after the draw, so for a given seed they only change where
+        a bound applies.
+        """
+        if isinstance(self, FixedDistribution | NormalDistribution):
+            size = rng.sample_positive_normal_integer(
+                int(self.expected_value), int(getattr(self, "stddev", 0))
+            )
+            return self._clamp_int(size)
+        return self.sample_int(rng)
 
     @property
     def expected_value(self) -> float:

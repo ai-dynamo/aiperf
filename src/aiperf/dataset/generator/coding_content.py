@@ -26,6 +26,7 @@ from aiperf.common.exceptions import (
 from aiperf.common.hash_id_random_generator import HashIdRandomGenerator
 from aiperf.common.tokenizer import Tokenizer
 from aiperf.config.dataset.content import PrefixPromptConfig, PromptConfig
+from aiperf.config.distributions import SamplingDistribution
 from aiperf.dataset.generator.base import BaseGenerator
 from aiperf.dataset.generator.prompt import (
     reject_separator_only_blocks,
@@ -799,6 +800,10 @@ class CodingContentGenerator(BaseGenerator):
         stddev: int | None = None,
     ) -> int:
         return self._length_rng.sample_positive_normal_integer(mean, stddev)
+
+    def sample_num_tokens(self, distribution: SamplingDistribution) -> int:
+        """Draw the number of tokens for a prompt from a configured distribution."""
+        return distribution.sample_size(self._length_rng)
 
     def _create_prefix_prompt_pool(self) -> None:
         """Generate a pool of prefix prompts sampled from the coding corpus."""

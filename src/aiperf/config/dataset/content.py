@@ -358,6 +358,12 @@ class PromptConfig(BaseConfig):
                     output_seq_len_stddev=float(
                         getattr(entry.osl, "stddev", 0.0) or 0.0
                     ),
+                    input_distribution=(
+                        None if entry.isl.is_plain_normal else entry.isl
+                    ),
+                    output_distribution=(
+                        None if entry.osl.is_plain_normal else entry.osl
+                    ),
                 )
                 for entry in self.sequence_distribution
             ]

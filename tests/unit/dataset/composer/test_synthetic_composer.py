@@ -1,8 +1,10 @@
 # SPDX-FileCopyrightText: Copyright (c) 2025 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 
+from typing import Any
 from unittest.mock import patch
 
+import numpy as np
 import pytest
 from pytest import param
 
@@ -10,6 +12,7 @@ from aiperf.common import random_generator as rng
 from aiperf.common.models import Audio, Conversation, Image, Text, Turn
 from aiperf.common.tokenizer import Tokenizer
 from aiperf.config.dataset import SyntheticDataset
+from aiperf.config.dataset.content import PromptConfig
 from aiperf.config.distributions import (
     EmpiricalDistribution,
     FixedDistribution,
@@ -937,3 +940,130 @@ class TestSyntheticDatasetComposer:
         for conversation in conversations:
             for turn in conversation.turns:
                 assert turn.max_tokens is None
+
+
+_TWO_SIZES = {"points": [{"value": 32}, {"value": 512}]}
+
+
+def _compose_token_lengths(
+    prompts: dict[str, Any], tokenizer: Tokenizer, *, special_tokens: int = 0
+) -> tuple[list[int], list[int | None]]:
+    """Return the prompt lengths and max_tokens of a 200-entry synthetic dataset."""
+    run = make_run(
+        CLIConfig(model_names=["test-model"], conversation_num_dataset_entries=200)
+    )
+    dataset = run.cfg.get_default_dataset()
+    assert isinstance(dataset, SyntheticDataset)
+    dataset.prompts = PromptConfig.model_validate(prompts)
+    with patch.object(
+        tokenizer, "num_prompt_special_tokens", return_value=special_tokens
+    ):
+        composer = SyntheticDatasetComposer(run=run, tokenizer=tokenizer)
+    with patch.object(
+        composer.prompt_generator, "generate_prompt", return_value="prompt"
+    ) as generate_prompt:
+        conversations = composer.create_dataset()
+    return (
+        [call.args[0] for call in generate_prompt.call_args_list],
+        [conversation.turns[0].max_tokens for conversation in conversations],
+    )
+
+
+class TestConfiguredTokenLengthDistributions:
+    @pytest.mark.parametrize(
+        "prompts",
+        [
+            param({"isl": _TWO_SIZES, "osl": _TWO_SIZES}, id="isl-osl"),
+            param(
+                {
+                    "isl": 100,
+                    "sequence_distribution": [
+                        {"isl": _TWO_SIZES, "osl": _TWO_SIZES, "probability": 100}
+                    ],
+                },
+                id="sequence-distribution",
+            ),
+        ],
+    )  # fmt: skip
+    def test_create_dataset_empirical_lengths_only_yield_listed_values(
+        self, prompts: dict[str, Any], mock_tokenizer: Tokenizer
+    ) -> None:
+        input_lengths, output_lengths = _compose_token_lengths(prompts, mock_tokenizer)
+
+        assert set(input_lengths) == {32, 512}
+        assert set(output_lengths) == {32, 512}
+
+    def test_create_dataset_lognormal_lengths_keep_configured_median(
+        self, mock_tokenizer: Tokenizer
+    ) -> None:
+        shape = {"mean": 256, "median": 200}
+        for lengths in _compose_token_lengths(
+            {"isl": shape, "osl": shape}, mock_tokenizer
+        ):
+            assert np.median(lengths) == pytest.approx(200, rel=0.15)
+            assert np.mean(lengths) == pytest.approx(256, rel=0.15)
+
+    def test_create_dataset_multimodal_lengths_follow_peak_weights(
+        self, mock_tokenizer: Tokenizer
+    ) -> None:
+        shape = {
+            "peaks": [
+                {"mean": 50, "stddev": 5, "weight": 80},
+                {"value": 800, "weight": 20},
+            ]
+        }
+        for lengths in _compose_token_lengths(
+            {"isl": shape, "osl": shape}, mock_tokenizer
+        ):
+            assert all(length < 100 or length == 800 for length in lengths)
+            assert lengths.count(800) / len(lengths) == pytest.approx(0.2, abs=0.1)
+
+    def test_create_dataset_bounds_only_change_out_of_range_lengths(
+        self, mock_tokenizer: Tokenizer
+    ) -> None:
+        shape = {"mean": 200, "stddev": 80}
+        unbounded = _compose_token_lengths({"isl": shape, "osl": shape}, mock_tokenizer)
+        shape = {**shape, "min": 150, "max": 250}
+        bounded = _compose_token_lengths({"isl": shape, "osl": shape}, mock_tokenizer)
+
+        for before, after in zip(unbounded, bounded, strict=True):
+            assert min(before) < 150 and max(before) > 250
+            assert after == [min(max(length, 150), 250) for length in before]
+
+    def test_create_dataset_shaped_isl_reserves_special_tokens(
+        self, mock_tokenizer: Tokenizer
+    ) -> None:
+        """The sampled ISL is the length the server counts, BOS included."""
+        input_lengths, _ = _compose_token_lengths(
+            {"isl": _TWO_SIZES}, mock_tokenizer, special_tokens=1
+        )
+
+        assert set(input_lengths) == {31, 511}
+
+    def test_create_dataset_shaped_isl_samples_each_prompt_in_a_batch(
+        self, mock_tokenizer: Tokenizer
+    ) -> None:
+        input_lengths, _ = _compose_token_lengths(
+            {"isl": _TWO_SIZES, "batch_size": 2}, mock_tokenizer
+        )
+
+        batches = set(zip(input_lengths[::2], input_lengths[1::2], strict=True))
+        assert batches == {(32, 32), (32, 512), (512, 32), (512, 512)}
+
+    def test_create_dataset_sequence_distribution_without_isl_generates_prompts(
+        self, mock_tokenizer: Tokenizer
+    ) -> None:
+        input_lengths, output_lengths = _compose_token_lengths(
+            {
+                "sequence_distribution": [
+                    {"isl": 128, "osl": 64, "probability": 50},
+                    {"isl": 1024, "osl": 256, "probability": 50},
+                ]
+            },
+            mock_tokenizer,
+        )
+
+        assert set(zip(input_lengths, output_lengths, strict=True)) == {
+            (128, 64),
+            (1024, 256),
+        }

@@ -12,6 +12,7 @@ from aiperf.common.models.sequence_distribution import RangeRatioDistribution
 from aiperf.common.session_id_generator import SessionIDGenerator
 from aiperf.common.tokenizer import Tokenizer
 from aiperf.config.dataset import SyntheticDataset
+from aiperf.config.distributions import SamplingDistribution
 from aiperf.dataset.composer.base import BaseDatasetComposer
 
 if TYPE_CHECKING:
@@ -68,10 +69,24 @@ class SyntheticDatasetComposer(BaseDatasetComposer):
         self._isl_stddev = _stddev_int(
             dataset.prompts.isl if dataset.prompts is not None else None
         )
+        # An ISL that mean and stddev cannot describe (other shapes, min/max) is
+        # sampled per prompt. None when the mean/stddev path or a sequence
+        # distribution decides the length instead.
+        self._shaped_isl: SamplingDistribution | None = (
+            dataset.prompts.isl
+            if self._seq_distribution is None
+            and dataset.prompts is not None
+            and dataset.prompts.isl is not None
+            and not dataset.prompts.isl.is_plain_normal
+            else None
+        )
 
         # Inclusion flags (computed once at init).
+        # A sequence distribution supplies its own ISL, so ``isl`` may be unset.
         self._include_prompt = (
-            _expected(dataset.prompts.isl if dataset.prompts is not None else None) > 0
+            self._seq_distribution is not None
+            or _expected(dataset.prompts.isl if dataset.prompts is not None else None)
+            > 0
         )
         self._include_image = (
             dataset.images is not None
@@ -243,14 +258,20 @@ class SyntheticDatasetComposer(BaseDatasetComposer):
             isl = max(floor, isl - adjustment)
         isl = max(floor, isl)
 
-        # An active sequence distribution has already produced an exact length;
+        # An active sequence distribution or shaped ISL produces an exact length;
         # resampling it through calculate_num_tokens would floor a sampled 0 to 1.
-        exact_length = self._seq_distribution is not None
+        exact_length = (
+            self._seq_distribution is not None or self._shaped_isl is not None
+        )
 
         # Preserve original variance unless sequence distribution is active
         stddev = 0 if self._seq_distribution is not None else self._isl_stddev
 
         for _ in range(self._prompt_batch_size):
+            if self._shaped_isl is not None:
+                sampled = self.prompt_generator.sample_num_tokens(self._shaped_isl)
+                isl = max(floor, sampled - self._num_special_tokens - adjustment)
+
             # Generate prompt content using the sampled input sequence length
             text.contents.append(
                 self.prompt_generator.generate(

@@ -107,14 +107,8 @@ class ImageGenerator(BaseGenerator):
             formats = [f for f in ImageFormat if f != ImageFormat.RANDOM]
             image_format = self._format_rng.choice(formats)
 
-        width_dist = self.config.width
-        height_dist = self.config.height
-        width = self._dimensions_rng.sample_positive_normal_integer(
-            int(width_dist.expected_value), int(getattr(width_dist, "stddev", 0) or 0)
-        )
-        height = self._dimensions_rng.sample_positive_normal_integer(
-            int(height_dist.expected_value), int(getattr(height_dist, "stddev", 0) or 0)
-        )
+        width = self.config.width.sample_size(self._dimensions_rng)
+        height = self.config.height.sample_size(self._dimensions_rng)
 
         image = self._create_source_image(width, height)
         self.debug(

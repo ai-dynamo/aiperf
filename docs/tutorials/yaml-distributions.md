@@ -47,6 +47,17 @@ or `{mean: 0, stddev: 0}`, with no positive `min` bound.
 > produces positive delays. These changes can alter generated datasets for the
 > same seed across versions.
 
+Token lengths (`isl`, `osl`, `passage_tokens`, `query_tokens`), image dimensions and
+`passages` are sampled independently for every prompt, image or request. Each is a
+whole number of at least 1 that stays within `min` and `max`. Log-normal, multimodal
+and empirical samples are rounded up; fixed and normal distributions truncate their
+parameters to whole numbers before sampling. Audio `length` is not rounded, and is at
+least 0.01 seconds.
+
+> **Compatibility note:** Earlier versions generated every log-normal, multimodal and
+> empirical size at the distribution's mean, and ignored `min` and `max`. Datasets that
+> use them change for the same seed. Fixed and normal sizes without bounds do not.
+
 ## The five distribution types
 
 AIPerf supports five distribution shapes, and **figures out which one you mean from the keys you wrote** — you don't have to add a `type:` key. The discriminator is purely structural:
