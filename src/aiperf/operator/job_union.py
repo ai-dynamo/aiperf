@@ -24,6 +24,7 @@ from time import monotonic
 from typing import TYPE_CHECKING, Any
 
 import orjson
+import zstandard
 
 from aiperf.common.results_markers import ready_marker_path
 
@@ -177,8 +178,9 @@ def _read_summary(path: Path) -> dict[str, Any] | None:
         payload = path.read_bytes()
         if path.suffix == ".zst":
             payload = zstd_decompress(payload)
-        return orjson.loads(payload)
-    except (OSError, orjson.JSONDecodeError, ValueError) as e:
+        summary = orjson.loads(payload)
+        return summary if isinstance(summary, dict) else None
+    except (OSError, ValueError, zstandard.ZstdError) as e:
         logger.warning(f"Skipping unreadable summary {path}: {e}")
         return None
 
@@ -319,6 +321,9 @@ def _archived_progress(
         kind = phase.get("kind") or phase.get("name")
         if kind == "warmup":
             continue
+        # With another stop condition, requests is a cap rather than a target.
+        if phase.get("duration") is not None or phase.get("sessions") is not None:
+            return None, None
         count = phase.get("requests")
         if kind != "profiling" or type(count) is not int or count <= 0:
             return None, None
@@ -357,8 +362,6 @@ def _archived_from_summary(
 
     kpi = _kpi_fields_from_summary(summary)
     _, progress = _archived_progress(summary, kpi["total_requests"])
-    if phase is None and progress is None:
-        progress = 100.0
 
     ic = summary.get("input_config") or {}
     models = (ic.get("models") or {}).get("items") or []
@@ -576,18 +579,18 @@ def synthesize_status_from_summary(
 
 def _apply_indexed_phase(job: AIPerfJobInfo, row: RunIndexRow | None) -> None:
     """Overlay the durable indexed terminal phase onto an archived job."""
-    if row is None or not row.phase:
-        return
-    # A legacy archive defaults to 100% before the index supplies its verdict.
-    if (
-        row.phase in {"Failed", "Cancelled"}
-        and job.phase == _ARCHIVED_PHASE_PLACEHOLDER
-        and job.progress_percent == 100
-    ):
-        job.progress_percent = None
-    if job.phase != row.phase or row.error:
-        job.error = row.error
-    job.phase = row.phase
+    if row is not None and row.phase:
+        if job.phase != row.phase or row.error:
+            job.error = row.error
+        job.phase = row.phase
+    # Apply the legacy fallback only after resolving the verdict. A measured
+    # 100% is still valid when every request ran but the benchmark failed.
+    if job.progress_percent is None and job.phase in {
+        _ARCHIVED_PHASE_PLACEHOLDER,
+        "Succeeded",
+        "Completed",
+    }:
+        job.progress_percent = 100.0
 
 
 async def _indexed_rows_by_key(

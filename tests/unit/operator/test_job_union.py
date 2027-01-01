@@ -89,7 +89,8 @@ def test_scan_pvc_jobs_finds_summary_files(tmp_path):
     assert a.latency_p99_ms == 390.0
     assert a.model == "llama3-8b"
     assert a.endpoint == "http://llama3.svc:8000/v1"
-    assert a.progress_percent == 100.0
+    # No request plan on disk. The index can still report a failure.
+    assert a.progress_percent is None
     b = by_key[("ml-lab", "run-b")]
     assert b.phase == "Archived"
 

@@ -1037,6 +1037,7 @@ async fn incomplete_export_fails_status_marker_and_index_despite_healthy_live_me
     assert!(outcome.is_ok());
     assert_eq!(overlay["phase"], "Failed");
     assert_eq!(overlay["error"], reason);
+    assert!(jobset_deleted(&fake));
     assert_eq!(
         conditions_by_type(&overlay)["ResultsAvailable"]["status"],
         "True"
@@ -1121,6 +1122,7 @@ async fn exported_cancellation_reaches_status_marker_and_index() {
 
         assert!(outcome.is_ok(), "{export_kind}");
         assert_eq!(overlay["phase"], json!("Cancelled"), "{export_kind}");
+        assert!(jobset_deleted(&fake), "{export_kind}");
         assert_ne!(
             overlay
                 .get("phases")

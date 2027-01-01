@@ -435,3 +435,22 @@ def test_archived_cancellation_without_plan(
     assert progress.get("requestsProgressPercent") is None
     [entry] = client.get("/api/v1/jobs/bench/j1/epochs").json()["epochs"]
     assert entry["status"] == "cancelled"
+
+
+def test_corrupt_compressed_summary_preserves_marker_and_other_epochs(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _write_summary(tmp_path, "bench", "j1", "1714069400")
+    run = tmp_path / "bench" / "j1" / "1714069323"
+    run.mkdir(parents=True)
+    (run / "profile_export_aiperf.json.zst").write_bytes(b"not a zstd frame")
+    ready_marker_path(run).write_bytes(orjson.dumps({"terminal_phase": "Failed"}))
+    _patch_no_lazy_backfill(monkeypatch)
+    monkeypatch.setattr(
+        "aiperf.operator.routers.jobs.get_raw_aiperfjob", AsyncMock(return_value=None)
+    )
+
+    response = _client(MagicMock(), tmp_path).get("/api/v1/jobs/bench/j1/epochs")
+    assert response.status_code == 200
+    statuses = {entry["epoch"]: entry["status"] for entry in response.json()["epochs"]}
+    assert statuses == {"1714069323": "failed", "1714069400": "unknown"}

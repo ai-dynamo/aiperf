@@ -2700,8 +2700,8 @@ async fn cancel_intent_accepted(
 /// Delete the backing JobSet to free cluster resources once results are
 /// stored. Ports `completion._maybe_delete_jobset_after_success`.
 ///
-/// Keeps pods alive for retry on the next monitor tick when the fetch failed
-/// or only partial artifacts landed (returns true without deleting); skips
+/// A failed benchmark can still have a successful harvest. Keep pods alive
+/// for retry if the fetch failed or no key export was stored. Skip
 /// the delete on cancellation (the K8s GC reaps the JobSet via
 /// ownerReferences). `false` means the delete was abandoned on an identity
 /// fence and the caller must abandon the publication with it.
@@ -2710,7 +2710,7 @@ async fn maybe_delete_jobset_after_success(
     run: &CompletionRun,
     flags: &ResultFlags,
 ) -> Result<bool, HandlerError> {
-    if !flags.success || ctx.cancellation().is_requested(&run.key()) {
+    if !flags.has_files || flags.has_error || ctx.cancellation().is_requested(&run.key()) {
         return Ok(true);
     }
     let Some(parent_uid) = run.parent_uid.as_deref() else {
