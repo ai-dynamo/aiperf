@@ -3474,7 +3474,7 @@ pub(crate) fn recover_result_from_disk(
     }
 
     let mut disk_metrics =
-        parse_metrics_from_files(&dest_dir, &on_disk, key_names.json_name.as_ref());
+        read_export_from_files(&dest_dir, &on_disk, key_names.json_name.as_ref());
     // Live counters take precedence, but the controller only publishes the
     // final run outcome and collection errors in the export.
     let mut metrics = result.metrics.filter(value_is_truthy);
@@ -3514,6 +3514,22 @@ pub(crate) fn parse_metrics_from_files(
     downloaded: &[String],
     json_name: &str,
 ) -> Option<Map<String, Value>> {
+    read_export_from_files(dest_dir, downloaded, json_name).filter(has_counters)
+}
+
+fn has_counters(data: &Map<String, Value>) -> bool {
+    data.get("metrics")
+        .and_then(Value::as_object)
+        .is_some_and(|m| !m.is_empty())
+}
+
+/// Keep an incomplete run's verdict even when its counters come from a checkpoint.
+fn read_export_from_files(
+    dest_dir: &Path,
+    downloaded: &[String],
+    json_name: &str,
+) -> Option<Map<String, Value>> {
+    let mut incomplete = None;
     for path in metric_file_candidates(dest_dir, downloaded, json_name) {
         let Some(mut data) = results_flags::load_metrics_payload(&path) else {
             tracing::debug!(
@@ -3539,30 +3555,23 @@ pub(crate) fn parse_metrics_from_files(
                 data.shift_remove(field);
             }
         }
-        let metrics_key = data.get("metrics");
-        if metrics_key
-            .and_then(Value::as_object)
-            .is_some_and(|m| !m.is_empty())
-        {
-            return Some(data);
-        }
-        if data.get("request_throughput").is_some_and(value_is_truthy) {
-            // `{"metrics": data, **rest}`: the whole payload under "metrics",
-            // then its other keys at the top level.
-            let mut wrapped = Map::new();
-            wrapped.insert("metrics".to_owned(), Value::Object(data.clone()));
-            for (key, value) in data {
-                if key != "metrics" {
-                    wrapped.insert(key, value);
+        if !has_counters(&data) {
+            if data.get("request_throughput").is_some_and(value_is_truthy) {
+                data.insert("metrics".to_owned(), Value::Object(data.clone()));
+            } else {
+                if data.get("is_complete").and_then(Value::as_bool) == Some(false) {
+                    incomplete.get_or_insert(data);
                 }
+                continue;
             }
-            return Some(wrapped);
         }
-        if data.get("is_complete").and_then(Value::as_bool) == Some(false) {
-            return Some(data);
+        if let Some(mut summary) = incomplete {
+            summary.insert("metrics".to_owned(), data.shift_remove("metrics")?);
+            return Some(summary);
         }
+        return Some(data);
     }
-    None
+    incomplete
 }
 
 /// The de-duplicated, existence-checked, `.zst`-first candidate list.
@@ -3960,6 +3969,24 @@ mod tests {
         let counters = parse_metrics_from_files(&dest, &files, name).unwrap();
         assert_eq!(counters["metrics"]["request_count"]["avg"], 1);
         assert!(!counters.contains_key("is_complete"));
+
+        std::fs::write(
+            dest.join(name),
+            br#"{"is_complete":false,"incomplete_reason":"Worker lost","metrics":{}}"#,
+        )
+        .unwrap();
+        let recovered = recover_result_from_disk(
+            root.path(),
+            "ns",
+            "j1",
+            FIXTURE_EPOCH,
+            result(None, &[], ""),
+            &DEFAULT_KEY_EXPORT_NAMES,
+        );
+        let payload = recovered.metrics.unwrap();
+        assert_eq!(payload["metrics"]["request_count"]["avg"], 1);
+        assert_eq!(payload["is_complete"], false);
+        assert_eq!(payload["incomplete_reason"], "Worker lost");
 
         std::fs::write(
             dest.join(name),

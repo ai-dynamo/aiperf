@@ -11925,6 +11925,11 @@ mod tests {
                 ..Default::default()
             };
             let key_names = KeyExportNames::from_export_stem(Some("sweep-e2e")).unwrap();
+            std::fs::write(
+                dest_dir.join(key_names.json_name.as_ref()),
+                br#"{"is_complete":false,"incomplete_reason":"Controller stopped"}"#,
+            )
+            .unwrap();
             assert!(
                 completion::parse_metrics_from_files(
                     &dest_dir,
@@ -11996,7 +12001,8 @@ mod tests {
     /// the durable marker preserves that verdict through index reconstruction.
     #[test]
     fn partial_checkpoint_recovery_stamps_the_exact_oracle_error_bytes() {
-        for cancelled in [false, true] {
+        let incomplete = br#"{"is_complete":false,"incomplete_reason":"Controller stopped"}"#;
+        for (cancelled, summary) in [(false, None), (true, None), (false, Some(incomplete))] {
             run_local(async move {
                 let (_sim_clock, clock) = sim("a");
                 let fake = FakeKube::start().await;
@@ -12039,6 +12045,9 @@ mod tests {
                 let mut staged = StagedStatus::new(None);
                 insert_run_config(&fake, &body, Some("checkpoints/invalid"));
                 let key_names = KeyExportNames::from_export_stem(Some("sweep-e2e")).unwrap();
+                if let Some(bytes) = summary {
+                    std::fs::write(dest_dir.join(key_names.json_name.as_ref()), bytes).unwrap();
+                }
                 salvage_terminated_controller_results(
                     &ctx,
                     &args,
@@ -12081,11 +12090,12 @@ mod tests {
                     .unwrap();
                 assert_eq!(row.phase, phase);
                 assert_eq!(row.error.as_deref(), (!cancelled).then_some(cause));
-                // The run-list/index inventory counts direct files only, not
-                // checkpoint descendants (results-api.md). Zero is truthful
-                // here; it must not imply lost partial artifacts or metrics.
-                assert_eq!(row.file_count, 0);
-                assert_eq!(row.total_size_bytes, 0);
+                // Only the root summary counts toward the direct-file inventory.
+                assert_eq!(row.file_count, i64::from(summary.is_some()));
+                assert_eq!(
+                    row.total_size_bytes,
+                    summary.map_or(0, |bytes| bytes.len() as i64)
+                );
                 assert_eq!(
                     std::fs::read(dest_dir.join("checkpoints/partial.json")).unwrap(),
                     br#"{"metrics": {"request_throughput": {"avg": 1.0}}}"#,

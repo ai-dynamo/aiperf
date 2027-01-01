@@ -24,6 +24,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import kopf
 import orjson
 import pytest
+import zstandard
 from kubernetes_asyncio.client.exceptions import ApiException
 from pytest import param
 
@@ -1167,12 +1168,14 @@ class TestCleanupDeleteFailures:
         assert patch.status.get("phase") != str(Phase.FAILED)
 
     @pytest.mark.asyncio
+    @pytest.mark.parametrize("summary_only", [False, True])
     async def test_partial_checkpoint_recovery_synchronizes_index_before_ungating(
         self,
         tmp_path: Path,
+        summary_only: bool,
     ) -> None:
         """Ready partial artifacts must not expose stale create-time run metadata."""
-        sb, _ = _make_status_builder()
+        sb, status_patch = _make_status_builder()
         body = _owned_body()
         body["metadata"]["creationTimestamp"] = "2024-04-25T18:22:03Z"
         epoch = results_layout.epoch_key_from_body(body)
@@ -1187,6 +1190,15 @@ class TestCleanupDeleteFailures:
             orjson.dumps({"request_throughput": {"avg": 12.5, "unit": "req/s"}})
         )
         (checkpoint.parent.parent / "job_spec.json").write_bytes(b"{}")
+        if summary_only:
+            summary = checkpoint.parent.parent / "profile_export_aiperf.json.zst"
+            summary.write_bytes(
+                zstandard.ZstdCompressor().compress(
+                    orjson.dumps(
+                        {"is_complete": False, "incomplete_reason": "Worker lost"}
+                    )
+                )
+            )
         await runs_index.close()
         await runs_index.open(base / ".aiperf_index.sqlite")
         await runs_index.upsert_run_created("ns", "job", epoch, spec={})
@@ -1218,6 +1230,12 @@ class TestCleanupDeleteFailures:
             disk_runs = results_layout.list_runs(base, "ns", "job")
             indexed_runs = await results_layout.list_runs_async(base, "ns", "job")
             indexed_row = await runs_index.get_run("ns", "job", epoch)
+
+            blob = await runs_index.get_summary_blob("ns", "job", epoch)
+            assert blob
+            indexed = orjson.loads(runs_index.zstd_decompress(blob))
+            for payload in (status_patch.status["results"], indexed):
+                assert payload["metrics"]["request_throughput"]["avg"] == 12.5
 
             assert indexed_runs == disk_runs
             assert indexed_row is not None

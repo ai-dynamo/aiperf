@@ -229,7 +229,12 @@ def _recover_result_from_disk(
     # The live metrics endpoint has no completion flags. Read them from the
     # run's summary, never from a per-phase export in the same directory.
     export = _parse_metrics_from_files(
-        [], namespace, job_id, epoch=epoch, json_name=key_names.json_name
+        [],
+        namespace,
+        job_id,
+        epoch=epoch,
+        json_name=key_names.json_name,
+        allow_verdict_only=True,
     )
     verdict_fields = ("was_cancelled", "is_complete", "incomplete_reason")
     metrics = result.metrics or export
@@ -2104,8 +2109,12 @@ def _parse_metrics_from_files(
     *,
     epoch: str,
     json_name: str = DEFAULT_KEY_EXPORT_NAMES.json_name,
+    allow_verdict_only: bool = False,
 ) -> dict[str, Any] | None:
     """Parse metrics from downloaded result files.
+
+    Only the completion classifier needs a verdict without measurements.
+    Checkpoint recovery must keep looking for counters or fall back to live status.
 
     Looks for profile_export_aiperf.json (or .json.zst) which contains the
     full benchmark results in a format compatible with the CR status.
@@ -2144,7 +2153,8 @@ def _parse_metrics_from_files(
         # A run can stop before its first metric. A phase-only report must
         # not hide the run summary later in the candidate list.
         if (
-            path.parent == dest_dir
+            allow_verdict_only
+            and path.parent == dest_dir
             and path.name in (json_name, f"{json_name}.zst")
             and incomplete_benchmark_reason(data) is not None
         ):
