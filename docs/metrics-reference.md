@@ -97,6 +97,7 @@ This document provides a comprehensive reference of all metrics available in AIP
   - [OSL Mismatch Metrics](#osl-mismatch-metrics)
     - [OSL Mismatch Diff %](#osl-mismatch-diff-)
     - [OSL Mismatch Count](#osl-mismatch-count)
+    - [OSL Mismatch Full Length Count](#osl-mismatch-full-length-count)
   - [Replay Schedule Lag Metrics](#replay-schedule-lag-metrics)
     - [Replay Send Schedule Offset](#replay-send-schedule-offset)
     - [Replay Schedule Lag p50 / p90 / p99](#replay-schedule-lag-p50--p90--p99)
@@ -1605,6 +1606,26 @@ osl_mismatch_count = sum(1 for r in records if diff_tokens > threshold_tokens)
 | [TensorRT-LLM](https://nvidia.github.io/TensorRT-LLM/llm-api/reference.html) | `min_tokens` | Default: 1 |
 | [SGLang](https://github.com/sgl-project/sglang) | `min_new_tokens` | Default: 0 |
 | [TGI](https://github.com/huggingface/text-generation-inference) | `min_new_tokens` | Unclear API support; TGI in maintenance mode |
+
+---
+
+### OSL Mismatch Full Length Count
+
+**Type:** [Aggregate Metric](#aggregate-metrics)
+
+The count of mismatched requests that came up short even though the server reported generating at least the requested number of tokens. The end-of-benchmark warning panel uses it to tell these requests apart from ones that stopped early.
+
+**Formula:**
+```python
+osl_mismatch_full_length_count = sum(
+    1 for r in mismatched_records
+    if actual_osl < requested_osl <= usage_completion_tokens
+)
+```
+
+**Notes:**
+- This happens when generated tokens have no visible text (e.g. special tokens emitted under `ignore_eos:true`), or when the client and server tokenizers differ.
+- Not available when no mismatched request has a `usage.completion_tokens` value.
 
 ---
 

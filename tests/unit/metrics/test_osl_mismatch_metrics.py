@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 import pytest
+from pytest import param
 
 from aiperf.common.enums import (
     CreditPhase,
@@ -25,10 +26,12 @@ from aiperf.common.models.model_endpoint_info import (
     ModelListInfo,
 )
 from aiperf.common.models.record_models import TextResponseData, TokenCounts
+from aiperf.common.models.usage_models import Usage
 from aiperf.metrics.metric_dicts import MetricRecordDict
 from aiperf.metrics.types.osl_mismatch_metrics import (
     OSLMismatchCountMetric,
     OSLMismatchDiffMetric,
+    OSLMismatchFullLengthCountMetric,
     RequestedOSLMetric,
 )
 from aiperf.metrics.types.output_sequence_length_metric import (
@@ -75,6 +78,7 @@ def create_record_with_osl(
     requested_osl: int | None = 100,
     actual_output_tokens: int = 100,
     reasoning_tokens: int = 0,
+    usage_completion_tokens: int | None = None,
 ) -> ParsedResponseRecord:
     """
     Create a test record with requested OSL (max_tokens) and actual output token count.
@@ -84,6 +88,7 @@ def create_record_with_osl(
         requested_osl: The max_tokens value sent in the request (--osl value)
         actual_output_tokens: The actual number of output tokens generated
         reasoning_tokens: The number of reasoning tokens (defaults to 0)
+        usage_completion_tokens: The server-reported completion tokens (None for no usage)
     """
     request = RequestRecord(
         request_info=_create_request_info_with_max_tokens(requested_osl),
@@ -96,6 +101,11 @@ def create_record_with_osl(
     response = ParsedResponse(
         perf_ns=start_ns + 50,
         data=TextResponseData(text="test"),
+        usage=(
+            Usage({"completion_tokens": usage_completion_tokens})
+            if usage_completion_tokens is not None
+            else None
+        ),
     )
 
     return ParsedResponseRecord(
@@ -332,3 +342,45 @@ class TestOSLMismatchCountMetric:
         assert OSLMismatchCountMetric.has_flags(MetricFlags.PRODUCES_TOKENS_ONLY)
         assert OSLMismatchCountMetric.console_group == MetricConsoleGroup.NONE
         assert OSLMismatchCountMetric.has_flags(MetricFlags.NO_INDIVIDUAL_RECORDS)
+
+
+class TestOSLMismatchFullLengthCountMetric:
+    """Tests for OSLMismatchFullLengthCountMetric."""
+
+    @pytest.mark.parametrize(
+        ("records", "expected"),
+        [
+            param([(80, 100), (80, 100)], 2, id="all-full-length"),
+            param([(80, 120)], 1, id="usage-above-requested"),
+            param([(50, 50), (80, 99)], 0, id="all-stopped-early"),
+            param([(50, 50), (80, 100)], 1, id="mix"),
+            param([(50, None), (80, 100)], 1, id="some-without-usage"),
+            param([(100, 100), (80, 100)], 1, id="matching-record-not-counted"),
+            param([(130, 130)], 0, id="generated-more-than-requested"),
+            param([(50, None)], None, id="no-usage"),
+            param([(50, None), (100, 100)], None, id="only-matching-record-has-usage"),
+            param([(100, 100)], None, id="no-mismatch"),
+        ],
+    )  # fmt: skip
+    def test_full_length_count(
+        self, records: list[tuple[int, int | None]], expected: int | None
+    ) -> None:
+        """Each record is (client-side OSL, server-reported tokens) with 100 requested."""
+        metric_results = run_simple_metrics_pipeline(
+            [
+                create_record_with_osl(
+                    requested_osl=100,
+                    actual_output_tokens=actual,
+                    usage_completion_tokens=usage,
+                )
+                for actual, usage in records
+            ],
+            OSLMismatchFullLengthCountMetric.tag,
+        )
+
+        assert metric_results.get(OSLMismatchFullLengthCountMetric.tag) == expected
+
+    def test_has_same_visibility_as_mismatch_count(self) -> None:
+        """Test that the metric is hidden and filtered like the count it breaks down."""
+        assert OSLMismatchFullLengthCountMetric.flags == OSLMismatchCountMetric.flags
+        assert OSLMismatchFullLengthCountMetric.console_group == MetricConsoleGroup.NONE

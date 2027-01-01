@@ -88,6 +88,7 @@ class MLflowDataExporter(AIPerfLoggerMixin):
             "requested_osl",
             "osl_mismatch_diff_pct",
             "osl_mismatch_count",
+            "osl_mismatch_full_length_count",
             "nvidia_energy_delay_product",
             "nvidia_performance_per_watt",
             "nvidia_output_tps_per_watt",

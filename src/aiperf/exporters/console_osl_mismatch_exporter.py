@@ -7,11 +7,13 @@ from rich.panel import Panel
 from aiperf.common.environment import Environment
 from aiperf.common.mixins import AIPerfLoggerMixin
 from aiperf.common.models import MetricResult
+from aiperf.common.utils import is_truthy_flag
 from aiperf.config.dataset.truncation import end_conversation_on_truncation_enabled
 from aiperf.exporters.exporter_config import ExporterConfig
 from aiperf.metrics.types.osl_mismatch_metrics import (
     OSLMismatchCountMetric,
     OSLMismatchDiffMetric,
+    OSLMismatchFullLengthCountMetric,
 )
 from aiperf.metrics.types.request_count_metric import RequestCountMetric
 
@@ -31,6 +33,9 @@ class ConsoleOSLMismatchExporter(AIPerfLoggerMixin):
         self._results = exporter_config.results
         self._end_conversation_on_truncation = end_conversation_on_truncation_enabled(
             exporter_config.cfg.get_default_dataset()
+        )
+        self._ignore_eos = is_truthy_flag(
+            exporter_config.cfg.endpoint.extra.get("ignore_eos")
         )
         self._pct_threshold = Environment.METRICS.OSL_MISMATCH_PCT_THRESHOLD
         self._max_token_threshold = Environment.METRICS.OSL_MISMATCH_MAX_TOKEN_THRESHOLD
@@ -60,7 +65,11 @@ class ConsoleOSLMismatchExporter(AIPerfLoggerMixin):
 
         panel = Panel(
             self._create_warning_text(
-                mismatch_count, total_records, percentage, avg_diff
+                mismatch_count,
+                total_records,
+                percentage,
+                avg_diff,
+                full_length_count=self._get_full_length_count(),
             ),
             title="Output Sequence Length Mismatch Warning",
             border_style="bold yellow",
@@ -93,32 +102,71 @@ class ConsoleOSLMismatchExporter(AIPerfLoggerMixin):
         metric = self._results.get(OSLMismatchDiffMetric.tag)
         return metric.avg if metric else None
 
+    def _get_full_length_count(self) -> int | None:
+        """Get the number of mismatches where the server generated the full length.
+
+        None means that no mismatched request reported usage to compare against.
+        """
+        if self._results is None:
+            return None
+        metric = self._results.get(OSLMismatchFullLengthCountMetric.tag)
+        return int(metric.avg) if metric and metric.avg is not None else None
+
+    def _create_why_text(
+        self, mismatch_count: int, full_length_count: int | None
+    ) -> str:
+        """Explain the mismatch based on how many requests reached full length."""
+        stopped_early = "Server hit EOS token before reaching requested output length."
+        if not full_length_count:
+            return stopped_early
+
+        cause = (
+            "generated the full requested length, but the received text re-encodes to "
+            "fewer tokens (e.g. tokens with no visible text under ignore_eos, or a "
+            "tokenizer mismatch)."
+        )
+        if full_length_count >= mismatch_count:
+            return f"Server {cause}"
+        return (
+            f"{stopped_early}\nFor {full_length_count:,} of these requests, "
+            f"the server instead {cause}"
+        )
+
+    def _create_ignore_eos_option(self) -> str:
+        """Create the ignore_eos fix option, or nothing if it is already set."""
+        if self._end_conversation_on_truncation:
+            return (
+                "  - [dim]--extra-inputs ignore_eos:true is not suggested: with "
+                "--end-conversation-on-truncation on, it would end every conversation "
+                "after its first turn[/dim]\n"
+            )
+        if self._ignore_eos:
+            return ""
+        return (
+            "  - [green]--extra-inputs ignore_eos:true[/green] - Generate until "
+            "max_tokens (vLLM, TensorRT-LLM)\n"
+        )
+
     def _create_warning_text(
         self,
         mismatch_count: int,
         total_records: int,
         percentage: float,
         avg_diff: float | None,
+        *,
+        full_length_count: int | None = None,
     ) -> str:
         """Create the formatted warning text with details and recommendations."""
         avg_diff_str = f"{avg_diff:.1f}%" if avg_diff is not None else "N/A"
-        ignore_eos_option = (
-            "  - [dim]--extra-inputs ignore_eos:true is not suggested: with "
-            "--end-conversation-on-truncation on, it would end every conversation "
-            "after its first turn[/dim]"
-            if self._end_conversation_on_truncation
-            else "  - [green]--extra-inputs ignore_eos:true[/green] - Generate until "
-            "max_tokens (vLLM, TensorRT-LLM)"
-        )
         return f"""\
 [bold]{mismatch_count:,} of {total_records:,} requests ({percentage:.1f}%) have output length differing from requested by more than the threshold.[/bold]
 [bold]Threshold (tokens):[/bold] min(requested x {self._pct_threshold:g}%, {self._max_token_threshold})
 [bold]Average mismatch:[/bold] {avg_diff_str}
 
-[bold]Why:[/bold] Server hit EOS token before reaching requested output length.
+[bold]Why:[/bold] {self._create_why_text(mismatch_count, full_length_count)}
 
 [bold]Fix Options:[/bold]
-{ignore_eos_option}
+{self._create_ignore_eos_option()}\
   - [green]--extra-inputs min_tokens:<N>[/green] - Set minimum output length (vLLM, TensorRT-LLM, SGLang)
   - [green]--use-server-token-count[/green] - Use server-reported token counts if tokenizer mismatch suspected
 
