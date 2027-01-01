@@ -6,6 +6,8 @@ from unittest.mock import AsyncMock, Mock, patch
 
 import pytest
 
+from aiperf.common.accumulator_protocols import SummaryContext
+from aiperf.common.constants import NANOS_PER_SECOND
 from aiperf.common.environment import Environment
 from aiperf.common.exceptions import NoMetricValue
 from aiperf.common.models import MetricResult
@@ -19,7 +21,9 @@ from aiperf.config.flags.cli_config import CLIConfig
 from aiperf.gpu_telemetry.accumulator import (
     GPUTelemetryAccumulator,
 )
-from aiperf.plugin.enums import EndpointType
+from aiperf.metrics.accumulator_models import AccumulatorMetricsSummary
+from aiperf.metrics.energy_efficiency_analyzer import EnergyEfficiencyAnalyzer
+from aiperf.plugin.enums import AccumulatorType, EndpointType
 from tests.unit.post_processors.conftest import make_telemetry_record
 
 
@@ -417,6 +421,105 @@ class TestAccumulatorProtocolSupport:
         mask = accumulator.query_time_range(2_000_000_000, 3_000_000_000)
         assert mask.tolist() == [False, True, False]
         assert np.count_nonzero(accumulator.query_time_range(0, 4_000_000_000)) == 3
+
+
+class TestTotalsAcrossEndpoints:
+    """Fleet totals when several endpoints are scraped.
+
+    localhost:9400/9401 are always scraped next to any custom URL, so the same
+    physical GPU can be reported by more than one endpoint.
+    """
+
+    LOCAL = "http://localhost:9400/metrics"
+    NODE = "http://node1:9400/metrics"
+
+    @staticmethod
+    async def _scrape(
+        accumulator: GPUTelemetryAccumulator,
+        url: str,
+        gpu_uuid: str,
+        *,
+        energy_mj: tuple[float | None, ...] = (1.0, 1.001, 1.002),
+    ) -> None:
+        """Feed one scrape per second of a 200 W GPU."""
+        for second, energy in enumerate(energy_mj, start=1):
+            await accumulator.process_record(
+                make_telemetry_record(
+                    timestamp_ns=second * NANOS_PER_SECOND,
+                    telemetry_source_url=url,
+                    gpu_uuid=gpu_uuid,
+                    nvidia_power_usage=200.0,
+                    nvidia_energy_consumption=energy,
+                )
+            )
+
+    @pytest.mark.asyncio
+    async def test_analyze_same_gpu_on_two_endpoints_counted_once(
+        self, mock_run, mock_pub_client
+    ) -> None:
+        accumulator = GPUTelemetryAccumulator(run=mock_run, pub_client=mock_pub_client)
+        await self._scrape(accumulator, self.LOCAL, "GPU-aaa")
+        await self._scrape(accumulator, self.NODE, "GPU-aaa")
+
+        tokens = MetricResult(tag="total_osl", header="", unit="tokens", avg=4000.0)
+        results = await EnergyEfficiencyAnalyzer(run=mock_run).analyze(
+            SummaryContext(
+                accumulators={AccumulatorType.GPU_TELEMETRY: accumulator},
+                accumulator_outputs={
+                    AccumulatorType.METRIC_RESULTS: AccumulatorMetricsSummary(
+                        results={"total_osl": tokens}
+                    )
+                },
+                start_ns=NANOS_PER_SECOND,
+                end_ns=4 * NANOS_PER_SECOND,
+            )
+        )
+
+        values = {r.tag: r.avg for r in results}
+        assert values["nvidia_total_gpu_power"] == pytest.approx(200.0)
+        assert values["nvidia_total_gpu_energy"] == pytest.approx(2000.0)
+        assert values["nvidia_output_tokens_per_joule"] == pytest.approx(2.0)
+
+    @pytest.mark.asyncio
+    async def test_totals_different_gpus_on_two_endpoints_are_summed(
+        self, mock_run, mock_pub_client
+    ) -> None:
+        accumulator = GPUTelemetryAccumulator(run=mock_run, pub_client=mock_pub_client)
+        await self._scrape(accumulator, self.LOCAL, "GPU-aaa")
+        await self._scrape(accumulator, self.NODE, "GPU-bbb")
+
+        assert accumulator.total_power_watts(None, None) == (pytest.approx(400.0), 2)
+        assert accumulator.total_energy_joules(None, None) == (
+            pytest.approx(4000.0),
+            2,
+        )
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        "partial",
+        [
+            pytest.param((None, None, None), id="no_energy_field"),
+            pytest.param((1.0, 1.001), id="stopped_early"),
+        ],
+    )
+    @pytest.mark.parametrize("partial_first", [True, False])
+    async def test_total_energy_same_gpu_uses_the_complete_endpoint(
+        self,
+        mock_run,
+        mock_pub_client,
+        partial: tuple[float | None, ...],
+        partial_first: bool,
+    ) -> None:
+        accumulator = GPUTelemetryAccumulator(run=mock_run, pub_client=mock_pub_client)
+        full = (1.0, 1.001, 1.002)
+        first, second = (partial, full) if partial_first else (full, partial)
+        await self._scrape(accumulator, self.LOCAL, "GPU-aaa", energy_mj=first)
+        await self._scrape(accumulator, self.NODE, "GPU-aaa", energy_mj=second)
+
+        assert accumulator.total_energy_joules(None, None) == (
+            pytest.approx(2000.0),
+            1,
+        )
 
 
 class TestRealtimeTelemetryTask:

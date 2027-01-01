@@ -420,7 +420,11 @@ class GPUTelemetryAccumulator(BaseMetricsProcessor):
         )
 
     def _iter_gpus_for_platform(self, platform: str):
-        """Yield (gpu_uuid, gpu_data) for GPUs whose metadata.platform matches."""
+        """Yield (gpu_uuid, gpu_data) for GPUs whose metadata.platform matches.
+
+        A GPU scraped through several endpoints (the default localhost endpoint
+        and the node's own URL, say) is yielded once per endpoint.
+        """
         for gpu_data_dict in self._hierarchy.telemetry_source_endpoints.values():
             for gpu_uuid, gpu_data in gpu_data_dict.items():
                 if gpu_data.metadata.platform == platform:
@@ -431,12 +435,13 @@ class GPUTelemetryAccumulator(BaseMetricsProcessor):
     ) -> tuple[float, int]:
         """Sum avg(`power_field`) across all GPUs of `platform` in the time range.
 
+        A GPU reported by several endpoints counts once.
+
         Returns:
             Tuple of (total_power_watts, gpu_count). GPUs missing power data
             (NoMetricValue or None avg) are skipped.
         """
-        total_power_w = 0.0
-        gpu_count = 0
+        power_w_by_gpu: dict[str, float] = {}
         for gpu_uuid, gpu_data in self._iter_gpus_for_platform(platform):
             try:
                 result = gpu_data.get_metric_result(
@@ -459,9 +464,8 @@ class GPUTelemetryAccumulator(BaseMetricsProcessor):
                     f"GPU {uuid[:12]} power avg={avg:.2f}W"
                 )
             )
-            total_power_w += result.avg
-            gpu_count += 1
-        return total_power_w, gpu_count
+            power_w_by_gpu.setdefault(gpu_uuid, result.avg)
+        return sum(power_w_by_gpu.values(), 0.0), len(power_w_by_gpu)
 
     def _sum_gpu_energy_joules(
         self, time_filter: TimeRangeFilter, platform: str, energy_field: str
@@ -478,12 +482,14 @@ class GPUTelemetryAccumulator(BaseMetricsProcessor):
         post-phase sample present in `_hierarchy.telemetry_source_endpoints`, which only
         grows append-only across phase boundaries.
 
+        A GPU reported by several endpoints counts once, with its largest delta:
+        an endpoint that missed scrapes can only under-report the counter.
+
         Returns:
             Tuple of (total_energy_joules, gpu_count). GPUs missing energy data
             (NoMetricValue or None avg) are skipped.
         """
-        total_energy_j = 0.0
-        gpu_count = 0
+        energy_j_by_gpu: dict[str, float] = {}
         for gpu_uuid, gpu_data in self._iter_gpus_for_platform(platform):
             try:
                 result = gpu_data.get_metric_result(
@@ -508,9 +514,10 @@ class GPUTelemetryAccumulator(BaseMetricsProcessor):
                     f"GPU {uuid[:12]} energy delta={ej:.2f}J"
                 )
             )
-            total_energy_j += energy_j
-            gpu_count += 1
-        return total_energy_j, gpu_count
+            energy_j_by_gpu[gpu_uuid] = max(
+                energy_j, energy_j_by_gpu.get(gpu_uuid, energy_j)
+            )
+        return sum(energy_j_by_gpu.values(), 0.0), len(energy_j_by_gpu)
 
     def available_platforms(self) -> set[str]:
         """Return the set of GPU platforms (e.g. ``"nvidia"``, ``"amd"``) that
