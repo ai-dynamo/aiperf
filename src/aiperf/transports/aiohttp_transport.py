@@ -35,14 +35,14 @@ from aiperf.common.models import (
     RequestRecord,
     TextResponse,
 )
-from aiperf.common.redact import redact_headers
+from aiperf.common.redact import redact_headers, redact_string
 from aiperf.common.url_origin import (
     DEFAULT_PORTS,
     same_origin,
     strip_credentials_for_foreign_origin,
 )
 from aiperf.plugin import plugins
-from aiperf.plugin.enums import TransportType
+from aiperf.plugin.enums import EndpointType, TransportType
 from aiperf.transports.aiohttp_client import (
     VIDEO_DOWNLOAD_REDIRECT_STATUSES,
     AioHttpClient,
@@ -511,6 +511,8 @@ class AioHttpTransport(BaseTransport):
                 **redirect_kwargs,
             )
             record.request_headers = redact_headers(headers)
+            if request_info.model_endpoint.endpoint.type == EndpointType.RESPONSES:
+                self._classify_failed_responses_object(record)
 
             # SignatureDoesNotMatch is the most common SigV4 failure and AWS's
             # own message never says why. The usual cause is --aws-service: the
@@ -613,6 +615,30 @@ class AioHttpTransport(BaseTransport):
                 message=f"Invalid JSON in video {context} response (status {record.status}): {snippet}",
                 code=500,
             )
+
+    @staticmethod
+    def _classify_failed_responses_object(record: RequestRecord) -> None:
+        """Recognize failed full Responses API objects without changing HTTP status."""
+        if record.error is not None or not record.responses:
+            return
+        response = record.responses[0]
+        if not isinstance(response, TextResponse):
+            return
+        obj = response.get_json()
+        if not isinstance(obj, dict) or obj.get("object") != "response":
+            return
+        if obj.get("status") != "failed":
+            return
+
+        error = obj.get("error")
+        message = error.get("message") if isinstance(error, dict) else None
+        record.error = ErrorDetails(
+            code=502,
+            type="ResponsesResponseError",
+            message=redact_string(message)
+            if isinstance(message, str)
+            else "Response failed",
+        )
 
     @staticmethod
     def _build_form_data(payload: dict[str, Any]) -> aiohttp.FormData:
