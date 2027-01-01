@@ -997,17 +997,82 @@ async fn cancellation_after_the_claim_skips_fetch_and_status() {
 }
 
 #[tokio::test]
+async fn incomplete_export_fails_status_marker_and_index_despite_healthy_live_metrics() {
+    let fake = FakeKube::start().await;
+    let harness = harness(&fake, &[]);
+    let body = job_body(Some(&fresh_claim()));
+    seed(&fake, &body, true);
+    let epoch = epoch(&body);
+    let reason = "Run stopped before all records were processed.";
+    let mut summary = metrics_payload();
+    summary["was_cancelled"] = json!(false);
+    summary["is_complete"] = json!(false);
+    summary["incomplete_reason"] = json!(reason);
+    write_export(
+        &harness.results_dir,
+        NAMESPACE,
+        JOB_ID,
+        &epoch,
+        "profile_export_aiperf.json",
+        &serde_json::to_vec(&summary).unwrap(),
+    );
+    harness
+        .ctx
+        .index()
+        .upsert_run_created(NAMESPACE, JOB_ID, &epoch, &body["spec"])
+        .expect("seed row");
+    let live = json!({"metrics": {"request_error_rate": {"avg": 0.0}}});
+    let (outcome, overlay, events) = run_completion(
+        &harness,
+        &body,
+        Some(fetch_result(
+            Some(live),
+            &["profile_export_aiperf.json"],
+            &[],
+            "",
+        )),
+    )
+    .await;
+
+    assert!(outcome.is_ok());
+    assert_eq!(overlay["phase"], "Failed");
+    assert_eq!(overlay["error"], reason);
+    assert_eq!(
+        conditions_by_type(&overlay)["ResultsAvailable"]["status"],
+        "True"
+    );
+    assert!(!events.iter().any(|event| event.reason == "Completed"));
+    let dest = run_dir(&harness.results_dir, NAMESPACE, JOB_ID, &epoch);
+    let marker: Value =
+        serde_json::from_slice(&std::fs::read(ready_marker_path(&dest)).unwrap()).unwrap();
+    assert_eq!(marker["terminal_phase"], "Failed");
+    assert_eq!(marker["terminal_error"], reason);
+    let row = harness
+        .ctx
+        .index()
+        .get_run(NAMESPACE, JOB_ID, &epoch)
+        .unwrap()
+        .unwrap();
+    assert_eq!(row.phase, "Failed");
+    assert_eq!(row.error.as_deref(), Some(reason));
+}
+
+#[tokio::test]
 async fn exported_cancellation_reaches_status_marker_and_index() {
     for export_kind in ["json", "native_csv"] {
         let fake = FakeKube::start().await;
         let harness = harness(&fake, &[]);
-        let body = job_body(Some(&fresh_claim()));
+        let mut body = job_body(Some(&fresh_claim()));
+        body["status"]["phases"] = json!({"profiling": {
+            "requestsCompleted": 15, "requestsTotal": 10000, "isRecordsComplete": false
+        }});
         seed(&fake, &body, true);
         let epoch = epoch(&body);
         let mut payload = metrics_payload();
         payload["was_cancelled"] = json!(true);
         payload["requests_cancelled"] = json!(3);
         let downloaded: Vec<&str> = if export_kind == "json" {
+            payload["is_complete"] = json!(false);
             write_export(
                 &harness.results_dir,
                 NAMESPACE,
@@ -1056,6 +1121,13 @@ async fn exported_cancellation_reaches_status_marker_and_index() {
 
         assert!(outcome.is_ok(), "{export_kind}");
         assert_eq!(overlay["phase"], json!("Cancelled"), "{export_kind}");
+        assert_ne!(
+            overlay
+                .get("phases")
+                .and_then(|p| p.pointer("/profiling/isRecordsComplete")),
+            Some(&json!(true)),
+            "{export_kind}"
+        );
         assert_eq!(overlay["error"], Value::Null, "{export_kind}");
         let dest = run_dir(&harness.results_dir, NAMESPACE, JOB_ID, &epoch);
         let marker: Value =

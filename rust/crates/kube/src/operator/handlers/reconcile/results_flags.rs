@@ -541,8 +541,7 @@ fn server_metrics_collection_failure(metrics: Option<&Value>) -> Option<String> 
         })
 }
 
-/// Derive `has_metrics`/`has_files`/`has_error`/`success` and the
-/// error-rate gate from a fetch result.
+/// Derive the completion verdict from the fetch, run summary, and error rate.
 ///
 /// Mirrors `completion._compute_result_flags`. A partial fetch can set
 /// `has_files` while still reporting an error, so the error is
@@ -573,6 +572,21 @@ pub fn compute_result_flags(
     let mut success = has_files && !has_error;
 
     let mut benchmark_failure = None;
+    // A worker can disappear before all requests finish, leaving a healthy
+    // error rate for the subset that made it into the summary.
+    if success
+        && let Some(summary) = metrics
+        && summary.get("is_complete").and_then(Value::as_bool) == Some(false)
+    {
+        success = false;
+        let reason = summary
+            .get("incomplete_reason")
+            .and_then(Value::as_str)
+            .map(str::trim)
+            .filter(|reason| !reason.is_empty())
+            .unwrap_or("Benchmark did not complete");
+        benchmark_failure = Some(reason.to_owned());
+    }
     if success {
         let (rate, errors, requests) = result_error_rate(metrics);
         if let Some(rate) = rate

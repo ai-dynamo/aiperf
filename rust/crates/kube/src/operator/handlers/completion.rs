@@ -3176,13 +3176,15 @@ async fn apply_completion_results(
         terminal_error.as_deref(),
     )
     .await?;
-    reconcile_phase_counts_from_results(
-        staged,
-        args.status(),
-        result,
-        &flags,
-        phase_manifest.as_ref(),
-    );
+    if !was_cancelled {
+        reconcile_phase_counts_from_results(
+            staged,
+            args.status(),
+            result,
+            &flags,
+            phase_manifest.as_ref(),
+        );
+    }
     // Retention lives here (not in the sync record path) so the rmtree walk
     // runs off-loop; the materialized gate mirrors the latest.txt/runEpoch
     // gate inside the record path.
@@ -3471,25 +3473,24 @@ pub(crate) fn recover_result_from_disk(
         return result;
     }
 
-    let disk_metrics = parse_metrics_from_files(&dest_dir, &on_disk, key_names.json_name.as_ref())
-        .map(Value::Object);
-    // `result.metrics or parse(...)`: an empty-but-present mapping is falsy
-    // in Python and falls through to the disk parse. The API envelope does not
-    // carry server-metrics errors, so merge that field from the downloaded
-    // summary even when the live metrics response is healthy.
-    let mut metrics = match result.metrics.filter(value_is_truthy) {
-        Some(metrics) => Some(metrics),
-        None => disk_metrics.clone(),
-    };
-    if let (Some(metrics), Some(disk_metrics)) = (&mut metrics, &disk_metrics)
-        && let Some(error_summary) = disk_metrics.get("server_metrics_error_summary")
-        && let Some(metrics_object) = metrics.as_object_mut()
-    {
-        metrics_object.insert(
-            "server_metrics_error_summary".to_owned(),
-            error_summary.clone(),
-        );
+    let mut disk_metrics =
+        parse_metrics_from_files(&dest_dir, &on_disk, key_names.json_name.as_ref());
+    // Live counters take precedence, but the controller only publishes the
+    // final run outcome and collection errors in the export.
+    let mut metrics = result.metrics.filter(value_is_truthy);
+    if let (Some(Value::Object(live)), Some(summary)) = (&mut metrics, &mut disk_metrics) {
+        for field in [
+            "was_cancelled",
+            "is_complete",
+            "incomplete_reason",
+            "server_metrics_error_summary",
+        ] {
+            if let Some(value) = summary.shift_remove(field) {
+                live.insert(field.to_owned(), value);
+            }
+        }
     }
+    let metrics = metrics.or_else(|| disk_metrics.map(Value::Object));
     ControllerFetchResult {
         metrics,
         downloaded: on_disk,
@@ -3507,20 +3508,37 @@ pub(crate) fn recover_result_from_disk(
 /// puts `.zst` first, so a bail-out on the first unparsable file would
 /// silently swallow the valid export that follows it. Newer exports wrap
 /// metrics under `"metrics"`; older ones put them at the top level — accept
-/// either shape and always return a dict with a populated `"metrics"` key.
+/// either shape. An incomplete run can stop before its first metric.
 pub(crate) fn parse_metrics_from_files(
     dest_dir: &Path,
     downloaded: &[String],
     json_name: &str,
 ) -> Option<Map<String, Value>> {
     for path in metric_file_candidates(dest_dir, downloaded, json_name) {
-        let Some(data) = results_flags::load_metrics_payload(&path) else {
+        let Some(mut data) = results_flags::load_metrics_payload(&path) else {
             tracing::debug!(
                 path = %path.display(),
                 "completion: skipping unparsable candidate"
             );
             continue;
         };
+        if path.parent() == Some(dest_dir) {
+            // The AgentX projection keeps these fields in native metadata.
+            for field in ["is_complete", "incomplete_reason"] {
+                if let Some(value) = data
+                    .get("metadata")
+                    .and_then(|meta| meta.get("aiperf_native"))
+                    .and_then(|native| native.get(field))
+                {
+                    data.insert(field.to_owned(), value.clone());
+                }
+            }
+        } else {
+            // A checkpoint describes partial work, not the outcome of the run.
+            for field in ["is_complete", "incomplete_reason", "was_cancelled"] {
+                data.shift_remove(field);
+            }
+        }
         let metrics_key = data.get("metrics");
         if metrics_key
             .and_then(Value::as_object)
@@ -3539,6 +3557,9 @@ pub(crate) fn parse_metrics_from_files(
                 }
             }
             return Some(wrapped);
+        }
+        if data.get("is_complete").and_then(Value::as_bool) == Some(false) {
+            return Some(data);
         }
     }
     None
@@ -3566,9 +3587,13 @@ fn metric_file_candidates(dest_dir: &Path, downloaded: &[String], json_name: &st
         .collect();
     candidates.push(dest_dir.join(format!("{json_name}.zst")));
     candidates.push(dest_dir.join(json_name));
-    // Stable sort: .zst first, original order otherwise.
-    candidates
-        .sort_by_key(|path| u8::from(path.extension().and_then(|ext| ext.to_str()) != Some("zst")));
+    // Checkpoints can supply missing counters but must never hide the run summary.
+    candidates.sort_by_key(|path| {
+        (
+            path.parent() != Some(dest_dir),
+            path.extension().and_then(|ext| ext.to_str()) != Some("zst"),
+        )
+    });
     let mut seen = HashSet::new();
     let mut unique = Vec::new();
     for path in candidates {
@@ -3915,6 +3940,73 @@ mod tests {
         assert_eq!(
             recovered.metrics.expect("metrics")["metrics"]["request_throughput"]["avg"],
             json!(123.4)
+        );
+    }
+
+    #[test]
+    fn incomplete_checkpoint_cannot_decide_the_run_outcome() {
+        let root = tempfile::tempdir().unwrap();
+        let dest = run_dir(root.path(), "ns", "j1", FIXTURE_EPOCH);
+        std::fs::create_dir_all(dest.join("checkpoints")).unwrap();
+        let checkpoint = "checkpoints/partial.json.zst";
+        let partial = br#"{"metrics":{"request_count":{"avg":1}},"is_complete":false}"#;
+        std::fs::write(
+            dest.join(checkpoint),
+            zstd::stream::encode_all(partial.as_slice(), 0).unwrap(),
+        )
+        .unwrap();
+        let name = "profile_export_aiperf.json";
+        let files = [checkpoint.to_owned(), name.to_owned()];
+        let counters = parse_metrics_from_files(&dest, &files, name).unwrap();
+        assert_eq!(counters["metrics"]["request_count"]["avg"], 1);
+        assert!(!counters.contains_key("is_complete"));
+
+        std::fs::write(
+            dest.join(name),
+            br#"{"metrics":{"request_count":{"avg":2}},"is_complete":true}"#,
+        )
+        .unwrap();
+        let summary = parse_metrics_from_files(&dest, &files, name).unwrap();
+        assert_eq!(summary["metrics"]["request_count"]["avg"], 2);
+        assert_eq!(summary["is_complete"], true);
+    }
+
+    #[test]
+    fn recover_reads_incomplete_summary_without_throughput_or_live_metrics() {
+        let root = tempfile::tempdir().unwrap();
+        let names = KeyExportNames::from_export_stem(Some("trial")).unwrap();
+        let summary = json!({"metadata": {"aiperf_native": {
+            "is_complete": false, "incomplete_reason": "No records arrived"
+        }}});
+        let bytes = serde_json::to_vec(&summary).unwrap();
+        write_export(
+            root.path(),
+            "ns",
+            "j1",
+            FIXTURE_EPOCH,
+            "trial.json.zst",
+            &zstd::stream::encode_all(bytes.as_slice(), 0).unwrap(),
+        );
+        let recovered = recover_result_from_disk(
+            root.path(),
+            "ns",
+            "j1",
+            FIXTURE_EPOCH,
+            result(None, &[], ""),
+            &names,
+        );
+        let flags = results_flags::compute_result_flags(
+            recovered.metrics.as_ref(),
+            &recovered.downloaded,
+            &recovered.error,
+            "j1",
+            &names,
+            1.0,
+        );
+        assert!(flags.has_files && !flags.has_error && !flags.success);
+        assert_eq!(
+            flags.benchmark_failure.as_deref(),
+            Some("No records arrived")
         );
     }
 
@@ -4603,14 +4695,14 @@ mod tests {
     /// exports pass the result-flag gate, so the marker must not claim success.
     #[tokio::test]
     async fn material_worker_group_loss_never_marks_ready_results_succeeded() {
-        for cancelled in [false, true] {
+        for (cancelled, complete) in [(false, false), (true, false), (false, true), (true, true)] {
             let (ctx, root) = test_ctx();
             let loss = "distributed run lost 1 of 2 worker group(s) to the credit issuer's liveness eviction";
             let payload = json!({
                 "metrics": {"request_error_rate": {"avg": 0.0}},
                 "was_cancelled": false,
-                "is_complete": false,
-                "incomplete_reason": loss,
+                "is_complete": complete,
+                "incomplete_reason": (!complete).then_some(loss),
             });
             write_export(
                 root.path(),
@@ -4636,9 +4728,10 @@ mod tests {
                 &run.key_names,
                 1.0,
             );
-            assert!(
-                flags.success,
-                "the surviving exports are valid; the controller terminal owns the failure"
+            assert_eq!(flags.success, complete);
+            assert_eq!(
+                flags.benchmark_failure.as_deref(),
+                (!complete).then_some(loss)
             );
             let mut staged = StagedCompletion::new(Some(&json!({})));
             let (flags, _) =
