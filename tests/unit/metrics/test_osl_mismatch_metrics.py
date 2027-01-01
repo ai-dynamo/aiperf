@@ -345,8 +345,6 @@ class TestOSLMismatchCountMetric:
 
 
 class TestOSLMismatchFullLengthCountMetric:
-    """Tests for OSLMismatchFullLengthCountMetric."""
-
     @pytest.mark.parametrize(
         ("records", "expected"),
         [
@@ -363,9 +361,15 @@ class TestOSLMismatchFullLengthCountMetric:
         ],
     )  # fmt: skip
     def test_full_length_count(
-        self, records: list[tuple[int, int | None]], expected: int | None
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+        records: list[tuple[int, int | None]],
+        expected: int | None,
     ) -> None:
         """Each record is (client-side OSL, server-reported tokens) with 100 requested."""
+        monkeypatch.setattr(Environment.METRICS, "OSL_MISMATCH_PCT_THRESHOLD", 5.0)
+        monkeypatch.setattr(Environment.METRICS, "OSL_MISMATCH_MAX_TOKEN_THRESHOLD", 50)
+
         metric_results = run_simple_metrics_pipeline(
             [
                 create_record_with_osl(
