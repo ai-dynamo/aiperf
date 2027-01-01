@@ -45,6 +45,7 @@ import zstandard
 
 from aiperf.common.redact import redact_endpoint_spec, redact_url
 from aiperf.common.results_markers import EPOCH_RE
+from aiperf.kubernetes.benchmark_diagnosis import incomplete_benchmark_reason
 from aiperf.operator.artifact_names import find_summary_path
 from aiperf.operator.results_layout import (
     is_run_ready,
@@ -1425,6 +1426,35 @@ _TERMINAL_RUN_PHASES: frozenset[str] = frozenset({"Failed", "Cancelled"})
 """Phases a disk backfill must never overwrite with "Succeeded"."""
 
 
+def _read_run_marker(run_path: Path) -> dict[str, Any]:
+    """Legacy runs may have an empty readiness marker."""
+    try:
+        marker = orjson.loads((run_path / READY_MARKER).read_bytes())
+    except (OSError, orjson.JSONDecodeError):
+        return {}
+    return marker if isinstance(marker, dict) else {}
+
+
+def _disk_run_outcome(
+    marker: dict[str, Any],
+    summary: dict[str, Any],
+    existing: RunIndexRow | None = None,
+) -> tuple[str, str | None]:
+    """Use the same terminal outcome for direct disk reads and index rebuilds."""
+    phase = marker.get("terminal_phase")
+    if isinstance(phase, str) and phase in _TERMINAL_RUN_PHASES:
+        error = marker.get("terminal_error")
+        return phase, error if isinstance(error, str) else None
+    if marker.get("was_cancelled") is True:
+        return "Cancelled", None
+    if existing is not None and existing.phase in _TERMINAL_RUN_PHASES:
+        return existing.phase, existing.error
+    reason = incomplete_benchmark_reason(summary)
+    if reason is not None:
+        return "Failed", reason
+    return "Succeeded", None
+
+
 def _collect_run_files(run_path: Path) -> dict | None:
     """Sync: collect all filesystem data for one run dir.
 
@@ -1455,17 +1485,13 @@ def _collect_run_files(run_path: Path) -> dict | None:
     ]
     total_size = sum((run_path / f).stat().st_size for f in files)
     mtime_epoch = int(run_path.stat().st_mtime)
-    try:
-        marker: Any = orjson.loads((run_path / READY_MARKER).read_bytes())
-    except (OSError, orjson.JSONDecodeError):
-        marker = {}
     return {
         "metrics": metrics,
         "summary_blob": summary_blob,
         "files": files,
         "total_size": total_size,
         "mtime_epoch": mtime_epoch,
-        "marker": marker,
+        "marker": _read_run_marker(run_path),
         "spec": metrics.get("input_config", {}) or {},
     }
 
@@ -1497,26 +1523,8 @@ async def _index_run_from_disk(
     marker = collected["marker"]
     spec = collected["spec"]
 
-    # An exported summary on disk proves artifacts exist, NOT that the run
-    # succeeded. Stamping "Succeeded" unconditionally let a lazy backfill flip
-    # a genuinely Failed row back to Succeeded while `error` still held the
-    # failure text. A terminal phase already recorded by the operator wins.
     existing = await get_run(namespace, job_id, epoch)
-    phase = (
-        existing.phase
-        if existing is not None and existing.phase in _TERMINAL_RUN_PHASES
-        else "Succeeded"
-    )
-    error = existing.error if phase in _TERMINAL_RUN_PHASES and existing else None
-    if isinstance(marker, dict):
-        marker_phase = marker.get("terminal_phase")
-        marker_error = marker.get("terminal_error")
-        if marker_phase in _TERMINAL_RUN_PHASES:
-            phase = marker_phase
-            error = marker_error if isinstance(marker_error, str) else None
-        elif marker.get("was_cancelled") is True:
-            phase = "Cancelled"
-            error = None
+    phase, error = _disk_run_outcome(marker, metrics, existing)
     await upsert_run_created(namespace, job_id, epoch, spec={"benchmark": spec})
     await upsert_run_completed(
         namespace,

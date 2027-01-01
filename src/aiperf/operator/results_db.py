@@ -238,10 +238,7 @@ class ResultsDB:
         for row in disk_rows:
             key = (row["namespace"], row["job_id"])
             indexed = keyed.get(key)
-            # A summary on disk proves artifacts exist, not that the run
-            # succeeded: the disk row hardcodes phase="Succeeded"/error=None
-            # and used to win the merge outright, so a failed run that wrote a
-            # partial export was reported as Succeeded with no error at all.
+            # Preserve terminal failures recorded in SQLite even for older exports.
             if indexed is not None and indexed.get("phase") in _TERMINAL_PHASES:
                 row = {
                     **row,
@@ -338,21 +335,22 @@ class ResultsDB:
             )
             run_path = resolve_run_dir(self._results_dir, namespace, job_id, run_epoch)
             file_count = 0
+            marker = {}
             if run_path is not None:
                 file_count = sum(1 for child in run_path.iterdir() if child.is_file())
+                marker = runs_index._read_run_marker(run_path)
+            phase, error = runs_index._disk_run_outcome(marker, summary)
             rows.append(
                 {
                     "namespace": namespace,
                     "job_id": job_id,
                     "epoch": run_epoch,
-                    # Provisional: the caller re-applies a terminal phase from
-                    # the index when one exists (see index_entries).
-                    "phase": "Succeeded",
+                    "phase": phase,
                     "model": model,
                     "endpoint": endpoint,
                     "start_time": summary.get("start_time"),
                     "end_time": summary.get("end_time"),
-                    "error": None,
+                    "error": error,
                     "file_count": file_count,
                 }
             )

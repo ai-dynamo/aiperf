@@ -226,6 +226,13 @@ Filterable, sortable table of every AIPerfJob (`pages/jobs.js`). Phase tabs
 namespace filters — all persisted to the URL query string. `GET /api/v1/jobs`
 polled every 5s. Clicking a row opens the workbench.
 
+To check a stored run separately, look up `<namespace>/<job_id>` in
+[`GET /api/v1/index`](results-api.md#get-apiv1index). If SQLite is
+unavailable, the results server reads the run directory. A recorded
+failure or cancellation takes precedence. An older cancellation marker
+reports `Cancelled` with no error. If only the summary indicates that the
+benchmark stopped early, the index reports `Failed` with a reason in `error`.
+
 ### Job workbench (`/jobs/:ns/:name`)
 
 The deepest page, scoped to one AIPerfJob (`pages/job-detail.js`). Sections

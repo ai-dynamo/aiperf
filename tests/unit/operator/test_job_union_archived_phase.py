@@ -89,6 +89,7 @@ async def test_archived_failure_uses_indexed_phase_and_error(
 
     assert job.phase == "Failed"
     assert job.error == "worker crashed"
+    assert job.progress_percent is None
 
 
 @pytest.mark.asyncio
@@ -103,6 +104,7 @@ async def test_missing_index_phase_remains_neutral(
     [job] = await job_union.list_all_jobs(None, tmp_path)
 
     assert job.phase == "Archived"
+    assert job.progress_percent == 100.0
 
 
 @pytest.mark.asyncio
@@ -118,3 +120,76 @@ async def test_archived_running_uses_indexed_phase(
 
     assert job.source == "archived"
     assert job.phase == "Running"
+
+
+@pytest.mark.parametrize(
+    ("count", "expected"),
+    [({"avg": 0, "count": 1}, 0), ({"count": 15}, 15), (15, 15)],
+)
+def test_archived_request_progress_across_profiling_phases(
+    count: dict[str, int] | int, expected: int
+) -> None:
+    summary = {
+        "input_config": {
+            "phases": [
+                {"name": "ramp", "kind": "profiling", "requests": 10},
+                {"name": "steady", "kind": "profiling", "requests": 20},
+            ]
+        },
+        "request_count": count,
+    }
+    status = job_union.synthesize_status_from_summary(
+        "ns", "j", summary, phase="Failed"
+    )
+    progress = status["phases"]["benchmark"]
+    assert progress["requestsCompleted"] == expected
+    assert progress["requestsTotal"] == 30
+    assert progress["requestsProgressPercent"] == expected / 30 * 100
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("stop", [{"duration": 60}, {"sessions": 50}])
+@pytest.mark.parametrize("failed", [True, False])
+async def test_archived_request_cap_with_another_stop_condition(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, stop: dict[str, int], failed: bool
+) -> None:
+    monkeypatch.setattr(job_union, "list_aiperf_jobs", _no_live_jobs)
+    _stub_index(monkeypatch, _row(phase="Failed") if failed else None)
+    _write_summary(tmp_path)
+    summary = {
+        "input_config": {"phases": [{"name": "profiling", "requests": 3000, **stop}]},
+        "request_count": {"avg": 715},
+    }
+    (tmp_path / _NS / _NAME / _EPOCH / "profile_export_aiperf.json").write_bytes(
+        orjson.dumps(summary)
+    )
+
+    [job] = await job_union.list_all_jobs(None, tmp_path)
+    status = job_union.synthesize_status_from_summary(
+        _NS, _NAME, summary, phase=job.phase
+    )
+    progress = status["phases"]["benchmark"]
+    assert progress["requestsCompleted"] == 715
+    assert progress["requestsTotal"] == (None if failed else 715)
+    assert progress["requestsProgressPercent"] == job.progress_percent
+    assert job.progress_percent == (None if failed else 100.0)
+
+
+@pytest.mark.asyncio
+async def test_indexed_failure_preserves_measured_full_progress(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(job_union, "list_aiperf_jobs", _no_live_jobs)
+    _stub_index(monkeypatch, _row(phase="Failed", error="All requests failed"))
+    _write_summary(tmp_path)
+    summary = {
+        "input_config": {"phases": [{"name": "profiling", "requests": 3000}]},
+        "error_request_count": {"avg": 3000},
+    }
+    (tmp_path / _NS / _NAME / _EPOCH / "profile_export_aiperf.json").write_bytes(
+        orjson.dumps(summary)
+    )
+
+    [job] = await job_union.list_all_jobs(None, tmp_path)
+    assert job.phase == "Failed"
+    assert job.progress_percent == 100.0

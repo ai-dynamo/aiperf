@@ -38,6 +38,7 @@ __all__ = [
     "error_rate",
     "error_rate_from_metrics",
     "format_error_counts",
+    "incomplete_benchmark_reason",
 ]
 
 
@@ -113,6 +114,19 @@ def _completed_requests(metrics: dict[str, Any]) -> int:
     errors = _metric_avg_opt(metrics, "error_request_count") or 0.0
     total = successes + errors
     return int(total) if total > 0 else 0
+
+
+def incomplete_benchmark_reason(metrics: dict[str, Any] | None) -> str | None:
+    """Return a failure reason only when the export explicitly reports an incomplete run."""
+    if not metrics:
+        return None
+    cancelled = metrics.get("was_cancelled") is True
+    if not cancelled and metrics.get("is_complete") is not False:
+        return None
+    reason = metrics.get("incomplete_reason")
+    if isinstance(reason, str) and reason.strip():
+        return reason.strip()
+    return "Benchmark was cancelled" if cancelled else "Benchmark did not complete"
 
 
 def error_rate_from_metrics(

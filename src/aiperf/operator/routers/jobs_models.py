@@ -221,7 +221,7 @@ class JobEpochSummary(AIPerfBaseModel):
         description=(
             "Normalized run status. 'running' for the live in-flight epoch; "
             "'succeeded'/'failed'/'cancelled' for terminal phases; "
-            "'unknown' when the runs index hasn't ingested this epoch yet."
+            "'unknown' when neither the index nor disk artifacts establish an outcome."
         ),
     )
     started_at: int | None = Field(

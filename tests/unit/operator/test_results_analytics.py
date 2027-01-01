@@ -13,11 +13,13 @@ with no on-disk artifacts.
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Any
 
 import orjson
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from pytest import param
 
 from aiperf.common.redact import REDACTED_VALUE
 from aiperf.common.results_markers import write_ready_marker
@@ -553,9 +555,33 @@ async def test_get_job_config_falls_back_to_live_cr_spec_when_index_closed(
 
 
 @pytest.mark.asyncio
-async def test_index_route_falls_back_to_disk_when_index_closed(tmp_path):
+@pytest.mark.parametrize(
+    "summary, marker, phase, error",
+    [
+        param({}, {}, "Succeeded", None, id="legacy-summary"),
+        param(
+            {"was_cancelled": True},
+            {"terminal_phase": "Failed", "terminal_error": "Worker lost", "was_cancelled": True},
+            "Failed", "Worker lost", id="failed-marker",
+        ),
+        param({}, {"was_cancelled": True}, "Cancelled", None, id="legacy-cancellation"),
+        param(
+            {"is_complete": False, "incomplete_reason": "Stalled"}, {},
+            "Failed", "Stalled", id="incomplete-summary",
+        ),
+        param({"was_cancelled": True}, {}, "Failed", "Benchmark was cancelled", id="cancelled-summary"),
+    ],
+)  # fmt: skip
+async def test_index_route_falls_back_to_disk_when_index_closed(
+    tmp_path: Path,
+    summary: dict[str, object],
+    marker: dict[str, Any],
+    phase: str,
+    error: str | None,
+) -> None:
     await runs_index.close()
-    _write_profile_export(tmp_path, "ns", "job-1", metric_val=123.0)
+    _write_profile_export(tmp_path, "ns", "job-1", payload=_summary_payload() | summary)
+    write_ready_marker(run_dir(tmp_path, "ns", "job-1", "1714064523"), **marker)
     db = ResultsDB(tmp_path)
     router = create_results_analytics_router(lambda: db, tmp_path, [None])
     app = FastAPI()
@@ -567,6 +593,8 @@ async def test_index_route_falls_back_to_disk_when_index_closed(tmp_path):
         body = resp.json()
         assert body["ns/job-1"]["epoch"] == "1714064523"
         assert body["ns/job-1"]["model"] == "llama-7b"
+        assert body["ns/job-1"]["phase"] == phase
+        assert body["ns/job-1"]["error"] == error
     finally:
         db.close()
 
