@@ -34,8 +34,10 @@ After deploying, poll for completion:
 ```bash
 # Wait for the job to complete
 while true; do
-  PHASE=$(aiperf kube list my-benchmark 2>/dev/null | awk 'NR==2{print $3}')
-  [ "$PHASE" = "Completed" ] || [ "$PHASE" = "Failed" ] && break
+  PHASE=$(kubectl get aiperfjob my-benchmark -o jsonpath='{.status.phase}') || exit 1
+  case "$PHASE" in
+    Completed|Failed|Cancelled) break ;;
+  esac
   sleep 30
 done
 
@@ -90,9 +92,16 @@ jobs:
             --detach
 
       - name: Wait for completion
+        timeout-minutes: 60
         run: |
-          kubectl wait --for=condition=Complete \
-            aiperfjob/ci-${{ github.run_number }} --timeout=60m
+          while true; do
+            phase=$(kubectl get aiperfjob ci-${{ github.run_number }} -o jsonpath='{.status.phase}')
+            case "$phase" in
+              Completed) exit 0 ;;
+              Failed|Cancelled) echo "Benchmark $phase"; exit 1 ;;
+            esac
+            sleep 30
+          done
 
       - name: Collect results
         if: always()

@@ -241,8 +241,7 @@ def _recover_result_from_disk(
     if result.metrics and export:
         metrics = result.metrics | {k: export[k] for k in verdict_fields if k in export}
     elif not metrics:
-        # Older layouts can still supply counters, but a sibling report
-        # cannot decide the outcome of the whole run.
+        # Older layouts can still supply counters.
         metrics = _parse_metrics_from_files(
             on_disk, namespace, job_id, epoch=epoch, json_name=key_names.json_name
         )
@@ -277,9 +276,9 @@ async def handle_completion(
     phase/results/summary/resultsPath + conditions on ``sb``, updates the
     job index (degrading to a condition + event on failure), emits
     ResultsStored/ResultsFailed/Completed kopf events, and deletes the
-    backing JobSet on success. Short-circuits if ``on_delete`` has already
-    requested cancellation. ``result`` lets the salvage path skip the HTTP
-    round-trip.
+    backing JobSet after a successful fetch and store. Short-circuits if
+    ``on_delete`` has already requested cancellation. ``result`` lets the
+    salvage path skip the HTTP round-trip.
     """
     parent_uid = expected_parent_uid or body_uid(body)
     parent_name = body_name(body, job_id)
@@ -1286,12 +1285,14 @@ async def _maybe_delete_jobset_after_success(
 ) -> bool:
     """Delete the backing JobSet to free cluster resources once results are stored.
 
-    Keep pods alive for retry on the next monitor tick if fetch failed or only
-    partial/non-authoritative artifacts were available. Skip the delete on
-    cancellation — K8s GC via ownerReferences will reap the JobSet.
+    A failed benchmark can still have a complete set of artifacts. Keep pods
+    for retry only if the fetch failed or no key export was stored. On CR
+    deletion, Kubernetes garbage collection will reap the JobSet.
     """
-    if not flags.success or is_cancellation_requested(
-        job_key(namespace, job_id, parent_uid)
+    if (
+        not flags.has_files
+        or flags.has_error
+        or is_cancellation_requested(job_key(namespace, job_id, parent_uid))
     ):
         return True
     if parent_name is None or parent_uid is None:

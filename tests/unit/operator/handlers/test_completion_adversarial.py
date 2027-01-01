@@ -232,7 +232,6 @@ class TestCompletionMetricFileCandidateResilience:
             param("profile_export.jsonl.zst", b'{"row": 1}\n{"row": 2}\n', id="jsonl-zst"),
             param("server_metrics_export.parquet.zst", b"PAR1\x00\x01", id="parquet-zst"),
             param("profile_export_aiperf.json.zst", b"not-zstd", id="corrupt-key-zst"),
-            param("warmup/profile_export_aiperf.json.zst", b'{"was_cancelled":true}', id="cancelled-phase"),
         ],
     )  # fmt: skip
     def test_parse_metrics_from_files_malformed_candidate_keeps_valid_summary(
@@ -718,6 +717,12 @@ class TestCompletionResultsAvailableGating:
         captured.upsert_failed.assert_awaited_once()
         failed.assert_called_once()
         captured.completed.assert_not_called()
+        captured.delete_jobset.assert_awaited_once_with(
+            _FIXTURE_NAMESPACE,
+            _FIXTURE_JOBSET,
+            parent_name=_FIXTURE_JOB_ID,
+            parent_uid=_FIXTURE_UID,
+        )
 
     @pytest.mark.asyncio
     async def test_handle_completion_files_only_success_latches_complete_condition(

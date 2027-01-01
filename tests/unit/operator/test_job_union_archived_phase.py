@@ -89,6 +89,7 @@ async def test_archived_failure_uses_indexed_phase_and_error(
 
     assert job.phase == "Failed"
     assert job.error == "worker crashed"
+    assert job.progress_percent is None
 
 
 @pytest.mark.asyncio
@@ -118,3 +119,28 @@ async def test_archived_running_uses_indexed_phase(
 
     assert job.source == "archived"
     assert job.phase == "Running"
+
+
+@pytest.mark.parametrize(
+    ("count", "expected"),
+    [({"avg": 0, "count": 1}, 0), ({"count": 15}, 15), (15, 15)],
+)
+def test_archived_request_progress_across_profiling_phases(
+    count: dict[str, int] | int, expected: int
+) -> None:
+    summary = {
+        "input_config": {
+            "phases": [
+                {"name": "ramp", "kind": "profiling", "requests": 10},
+                {"name": "steady", "kind": "profiling", "requests": 20},
+            ]
+        },
+        "request_count": count,
+    }
+    status = job_union.synthesize_status_from_summary(
+        "ns", "j", summary, phase="Failed"
+    )
+    progress = status["phases"]["benchmark"]
+    assert progress["requestsCompleted"] == expected
+    assert progress["requestsTotal"] == 30
+    assert progress["requestsProgressPercent"] == expected / 30 * 100

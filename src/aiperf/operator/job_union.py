@@ -220,11 +220,13 @@ def archived_stub(
     a summary. ``run_dir``'s mtime populates ``created`` for deterministic
     ordering on archived list pages.
     """
+    phase, error = _archived_outcome(run_dir, {})
     sweep_name, variation_index, variation_label = _sweep_linkage_from_marker(name_dir)
     return AIPerfJobInfo(
         name=name,
         namespace=namespace,
-        phase="Unknown",
+        phase=phase or "Unknown",
+        error=error,
         job_id=name,
         created=_mtime_iso(run_dir),
         source="archived",
@@ -247,6 +249,20 @@ def _utc_iso(value: Any) -> str | None:
     return parsed.astimezone(UTC).isoformat().replace("+00:00", "Z")
 
 
+def _archived_request_count(
+    summary: dict[str, Any], projected: dict[str, Any]
+) -> int | None:
+    """Prefer successes plus errors, retaining zero and legacy count-only exports."""
+    count = projected.get("total_requests")
+    if count is None:
+        raw = summary.get("request_count")
+        count = raw.get("avg", raw.get("count")) if isinstance(raw, dict) else raw
+    try:
+        return int(count) if count is not None else None
+    except (ValueError, TypeError, OverflowError):
+        return None
+
+
 def _kpi_fields_from_summary(summary: dict[str, Any]) -> dict[str, Any]:
     """Project the KPI fields the live ``AIPerfJobCR.to_info`` path emits.
 
@@ -265,15 +281,6 @@ def _kpi_fields_from_summary(summary: dict[str, Any]) -> dict[str, Any]:
         val = entry.get(stat)
         return float(val) if isinstance(val, (int, float)) else None
 
-    total_requests: int | None = None
-    raw_total = projected.get("total_requests")
-    if isinstance(raw_total, (int, float)):
-        total_requests = int(raw_total)
-    if total_requests is None:
-        rc = _stat("request_count", "avg")
-        if rc is not None:
-            total_requests = int(rc)
-
     error_rate: float | None = None
     raw_err = projected.get("error_rate")
     if isinstance(raw_err, (int, float)):
@@ -283,9 +290,42 @@ def _kpi_fields_from_summary(summary: dict[str, Any]) -> dict[str, Any]:
         "ttft_ms": _stat("time_to_first_token", "avg"),
         "output_token_throughput_tps": _stat("output_token_throughput", "avg"),
         "inter_token_latency_ms": _stat("inter_token_latency", "avg"),
-        "total_requests": total_requests,
+        "total_requests": _archived_request_count(summary, projected),
         "error_rate": error_rate,
     }
+
+
+def _archived_outcome(
+    run_dir: Path | None, summary: dict[str, Any]
+) -> tuple[str | None, str | None]:
+    """Keep legacy archives neutral when there is no explicit terminal evidence."""
+    marker = runs_index._read_run_marker(run_dir) if run_dir else {}
+    phase, error = runs_index._disk_run_outcome(marker, summary)
+    return (None, None) if phase == "Succeeded" else (phase, error)
+
+
+def _archived_progress(
+    summary: dict[str, Any], completed: int | None
+) -> tuple[int | None, float | None]:
+    """The exported request count spans profiling phases, excluding warmup."""
+    config = summary.get("input_config")
+    phases = config.get("phases") if isinstance(config, dict) else None
+    if not isinstance(phases, list):
+        return None, None
+    total = 0
+    for phase in phases:
+        if not isinstance(phase, dict):
+            return None, None
+        kind = phase.get("kind") or phase.get("name")
+        if kind == "warmup":
+            continue
+        count = phase.get("requests")
+        if kind != "profiling" or type(count) is not int or count <= 0:
+            return None, None
+        total += count
+    if not total or completed is None:
+        return total or None, None
+    return total, min(100.0, max(0, completed) / total * 100)
 
 
 def _archived_from_summary(
@@ -294,6 +334,7 @@ def _archived_from_summary(
     summary: dict[str, Any],
     *,
     mtime_iso: str,
+    run_dir: Path | None = None,
     name_dir: Path | None = None,
     base_dir: Path | None = None,
 ) -> AIPerfJobInfo:
@@ -305,7 +346,7 @@ def _archived_from_summary(
     swept-values lookup in the parent sweep epoch's ``children.json``; without
     it the entry still carries linkage, just no values.
     """
-    phase = _ARCHIVED_PHASE_PLACEHOLDER
+    phase, error = _archived_outcome(run_dir, summary)
     start_time = _utc_iso(summary.get("start_time"))
     end_time = _utc_iso(summary.get("end_time"))
 
@@ -315,6 +356,9 @@ def _archived_from_summary(
     latency_p99 = lat.get("p99") if isinstance(lat, dict) else None
 
     kpi = _kpi_fields_from_summary(summary)
+    _, progress = _archived_progress(summary, kpi["total_requests"])
+    if phase is None and progress is None:
+        progress = 100.0
 
     ic = summary.get("input_config") or {}
     models = (ic.get("models") or {}).get("items") or []
@@ -336,16 +380,16 @@ def _archived_from_summary(
     return AIPerfJobInfo(
         name=name,
         namespace=namespace,
-        phase=phase,
+        phase=phase or _ARCHIVED_PHASE_PLACEHOLDER,
         job_id=name,
         workers_ready=0,
         workers_total=0,
         current_phase=None,
-        error=None,
+        error=error,
         start_time=start_time,
         completion_time=end_time,
         created=start_time or mtime_iso,
-        progress_percent=100.0,
+        progress_percent=progress,
         throughput_rps=float(throughput) if throughput is not None else None,
         latency_p99_ms=float(latency_p99) if latency_p99 is not None else None,
         ttft_ms=kpi["ttft_ms"],
@@ -444,6 +488,7 @@ def _archived_job_from_dir(
         name_dir.name,
         summary,
         mtime_iso=_mtime_iso(summary_path),
+        run_dir=run,
         name_dir=name_dir,
         base_dir=base_dir,
     )
@@ -496,26 +541,19 @@ def synthesize_status_from_summary(
     Returns:
         A dict with keys ``jobId, phase, startTime, completionTime,
         currentPhase, workers, conditions, phases, summary``. Archived is
-        always past-completion, so ``currentPhase`` is hardcoded to
-        ``"completed"`` and the synthetic ``phases.benchmark`` entry reports
-        100 % progress.
+        terminal. Incomplete runs report progress only for known request plans.
     """
     del namespace  # reserved for future use
     resolved_phase = str(phase or _ARCHIVED_PHASE_PLACEHOLDER)
     if conditions is None:
         conditions = [{"type": resolved_phase, "status": "True"}]
 
-    # Request count for the phases bar. ``profile_export_aiperf.json``
-    # carries ``request_count`` as a metric dict ``{unit, avg}`` (the
-    # canonical MetricsSummary shape); older / hand-rolled summaries
-    # may carry it as a bare int. Accept both.
-    rc = summary.get("request_count")
-    if isinstance(rc, dict):
-        rc = rc.get("avg") or rc.get("count") or 0
-    try:
-        request_count = int(rc or 0)
-    except (TypeError, ValueError):
-        request_count = 0
+    projected = _summary_from_profile_export(summary)
+    completed = _archived_request_count(summary, projected)
+    total, percent = _archived_progress(summary, completed)
+    if percent is None and resolved_phase not in {"Failed", "Cancelled", "Unknown"}:
+        total = completed or 0
+        percent = 100.0
 
     return {
         "jobId": name,
@@ -527,23 +565,29 @@ def synthesize_status_from_summary(
         "conditions": conditions,
         "phases": {
             "benchmark": {
-                "requestsCompleted": request_count,
-                "requestsTotal": request_count,
-                "requestsProgressPercent": 100,
+                "requestsCompleted": completed or 0,
+                "requestsTotal": total,
+                "requestsProgressPercent": percent,
             }
         },
-        "summary": _summary_from_profile_export(summary),
+        "summary": projected,
     }
 
 
 def _apply_indexed_phase(job: AIPerfJobInfo, row: RunIndexRow | None) -> None:
     """Overlay the durable indexed terminal phase onto an archived job."""
-    if row is None:
+    if row is None or not row.phase:
         return
-    if row.phase:
-        job.phase = row.phase
-    if row.error and not job.error:
+    # A legacy archive defaults to 100% before the index supplies its verdict.
+    if (
+        row.phase in {"Failed", "Cancelled"}
+        and job.phase == _ARCHIVED_PHASE_PLACEHOLDER
+        and job.progress_percent == 100
+    ):
+        job.progress_percent = None
+    if job.phase != row.phase or row.error:
         job.error = row.error
+    job.phase = row.phase
 
 
 async def _indexed_rows_by_key(
@@ -712,6 +756,7 @@ def _find_archived_job(
         name,
         data,
         mtime_iso=_mtime_iso(summary_path),
+        run_dir=run,
         name_dir=run.parent,
         base_dir=results_dir,
     )

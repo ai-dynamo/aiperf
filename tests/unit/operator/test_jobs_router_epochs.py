@@ -7,11 +7,15 @@ from __future__ import annotations
 import json
 import os
 from pathlib import Path
-from unittest.mock import MagicMock
+from unittest.mock import AsyncMock, MagicMock
 
+import orjson
+import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+from aiperf.common.results_markers import ready_marker_path
+from aiperf.operator.results_layout import write_latest
 from aiperf.operator.routers.jobs import create_jobs_router
 
 
@@ -61,7 +65,6 @@ def _patch_no_lazy_backfill(monkeypatch) -> None:
 def test_get_job_with_epoch_param(tmp_path: Path, monkeypatch) -> None:
     _write_summary(tmp_path, "bench", "j1", "1714069323")
     _write_summary(tmp_path, "bench", "j1", "1714069400")
-    from aiperf.operator.results_layout import write_latest
 
     write_latest(tmp_path, "bench", "j1", "1714069400")
     _patch_no_live_cr(monkeypatch)
@@ -112,7 +115,6 @@ def test_get_job_malformed_epoch_400(tmp_path: Path) -> None:
 def test_list_job_epochs(tmp_path: Path) -> None:
     _write_summary(tmp_path, "bench", "j1", "1714069323")
     _write_summary(tmp_path, "bench", "j1", "1714069400")
-    from aiperf.operator.results_layout import write_latest
 
     write_latest(tmp_path, "bench", "j1", "1714069400")
     api = MagicMock()
@@ -149,7 +151,6 @@ def test_list_job_epochs_returns_status_unknown_when_index_empty(
 ) -> None:
     """Index-miss path: every row returns status=unknown."""
     _write_summary(tmp_path, "bench", "j1", "1714069400")
-    from aiperf.operator.results_layout import write_latest
 
     write_latest(tmp_path, "bench", "j1", "1714069400")
     _patch_no_live_cr(monkeypatch)
@@ -177,7 +178,6 @@ def test_list_job_epochs_merges_stale_index_with_newer_disk_epoch(
     tmp_path: Path, monkeypatch
 ) -> None:
     """An indexed old epoch does not hide a newer disk-only epoch."""
-    from aiperf.operator.results_layout import write_latest
     from aiperf.operator.routers import jobs as jobs_module
     from aiperf.operator.runs_index_models import RunIndexRow
 
@@ -243,7 +243,6 @@ def test_list_job_epochs_running_overrides_index_phase(
 
     _patch_no_lazy_backfill(monkeypatch)
     _write_summary(tmp_path, "bench", "j1", "1714069400")
-    from aiperf.operator.results_layout import write_latest
 
     write_latest(tmp_path, "bench", "j1", "1714069400")
 
@@ -287,7 +286,6 @@ def test_list_job_epochs_disk_fallback_marks_running_epoch(
 ) -> None:
     """Disk-fallback path: row whose epoch matches the live runEpoch reports running."""
     _write_summary(tmp_path, "bench", "j1", "1714069400")
-    from aiperf.operator.results_layout import write_latest
 
     write_latest(tmp_path, "bench", "j1", "1714069400")
 
@@ -323,7 +321,6 @@ def test_list_job_epochs_phase_failed(tmp_path: Path, monkeypatch) -> None:
 
     _patch_no_lazy_backfill(monkeypatch)
     _write_summary(tmp_path, "bench", "j1", "1714069400")
-    from aiperf.operator.results_layout import write_latest
 
     write_latest(tmp_path, "bench", "j1", "1714069400")
 
@@ -369,3 +366,72 @@ def test_list_job_epochs_phase_failed(tmp_path: Path, monkeypatch) -> None:
         assert body["epochs"][0]["endedAt"] == 1777593900
     finally:
         asyncio.run(runs_index.close())
+
+
+@pytest.mark.parametrize("marker_only", [False, True])
+def test_archived_failure_without_index(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, marker_only: bool
+) -> None:
+    epoch = "1714069400"
+    run = tmp_path / "bench" / "j1" / epoch
+    run.mkdir(parents=True)
+    summary = {
+        "input_config": {
+            "phases": [
+                {"name": "warmup", "requests": 50},
+                {"name": "profiling", "requests": 3000},
+            ]
+        },
+        "request_count": {"avg": 710},
+        "error_request_count": {"avg": 5},
+    }
+    if marker_only:
+        ready_marker_path(run).write_bytes(
+            orjson.dumps({"terminal_phase": "Failed", "terminal_error": "Worker lost"})
+        )
+    else:
+        summary.update(is_complete=False, incomplete_reason="Worker lost")
+    (run / "profile_export_aiperf.json").write_bytes(orjson.dumps(summary))
+    write_latest(tmp_path, "bench", "j1", epoch)
+    _patch_no_live_cr(monkeypatch)
+    monkeypatch.setattr(
+        "aiperf.operator.job_union.list_aiperf_jobs", AsyncMock(return_value=[])
+    )
+    monkeypatch.setattr(
+        "aiperf.operator.routers.jobs.get_raw_aiperfjob", AsyncMock(return_value=None)
+    )
+    client = _client(MagicMock(), tmp_path)
+    detail = client.get(f"/api/v1/jobs/bench/j1?epoch={epoch}").json()
+    [listed] = client.get("/api/v1/jobs").json()["jobs"]
+    for job in (detail["job"], listed):
+        assert job["phase"] == "Failed"
+        assert job["error"] == "Worker lost"
+        assert job["progressPercent"] == pytest.approx(715 / 3000 * 100)
+    progress = detail["status"]["phases"]["benchmark"]
+    assert progress["requestsCompleted"] == 715
+    assert progress["requestsTotal"] == 3000
+    assert progress["requestsProgressPercent"] == pytest.approx(715 / 3000 * 100)
+    [entry] = client.get("/api/v1/jobs/bench/j1/epochs").json()["epochs"]
+    assert entry["status"] == "failed"
+
+
+def test_archived_cancellation_without_plan(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    epoch = "1714069400"
+    run = tmp_path / "bench" / "j1" / epoch
+    run.mkdir(parents=True)
+    ready_marker_path(run).write_bytes(orjson.dumps({"was_cancelled": True}))
+    _patch_no_live_cr(monkeypatch)
+    monkeypatch.setattr(
+        "aiperf.operator.routers.jobs.get_raw_aiperfjob", AsyncMock(return_value=None)
+    )
+    client = _client(MagicMock(), tmp_path)
+    detail = client.get(f"/api/v1/jobs/bench/j1?epoch={epoch}").json()
+    assert detail["job"]["phase"] == "Cancelled"
+    assert detail["job"].get("progressPercent") is None
+    progress = detail["status"]["phases"]["benchmark"]
+    assert progress.get("requestsTotal") is None
+    assert progress.get("requestsProgressPercent") is None
+    [entry] = client.get("/api/v1/jobs/bench/j1/epochs").json()["epochs"]
+    assert entry["status"] == "cancelled"

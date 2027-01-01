@@ -33,6 +33,7 @@ from aiperf.kubernetes.client import (
 from aiperf.operator import runs_index
 from aiperf.operator.environment import OperatorEnvironment
 from aiperf.operator.job_union import (
+    _archived_outcome,
     _read_summary,
     _summary_path,
     find_any_job,
@@ -500,19 +501,26 @@ def derive_run_status(
 
 
 def _disk_epoch_summary(
-    run: RunEntry, *, live_running_epoch: str | None
+    run: RunEntry, *, live_running_epoch: str | None, run_dir: Path | None = None
 ) -> JobEpochSummary:
-    """Convert a disk-discovered run into a status-light epoch summary."""
+    """Read terminal evidence only for disk-only, non-running epochs."""
+    status: Literal["running", "failed", "cancelled", "unknown"] = "unknown"
+    if run.epoch == live_running_epoch:
+        status = "running"
+    elif run_dir is not None:
+        path = _summary_path(run_dir)
+        summary = (_read_summary(path) or {}) if path else {}
+        phase, _ = _archived_outcome(run_dir, summary)
+        if phase == "Failed":
+            status = "failed"
+        elif phase == "Cancelled":
+            status = "cancelled"
     return JobEpochSummary(
         epoch=run.epoch,
         is_latest=run.is_latest,
         mtime_epoch=run.mtime_epoch,
         file_count=run.file_count,
-        status=(
-            "running"
-            if live_running_epoch is not None and run.epoch == live_running_epoch
-            else "unknown"
-        ),
+        status=status,
         started_at=None,
         ended_at=None,
     )
@@ -549,8 +557,8 @@ async def _list_job_epochs_impl(
     Reads rich rows from the runs SQLite index and reconciles each row's
     ``phase`` / ``error`` against the live CR's ``status.runEpoch`` to
     produce a single normalized ``status`` enum per epoch. Merges those rows
-    with a disk walk (``list_runs_async``) so disk-only epochs report
-    ``status='unknown'`` and ``started_at`` / ``ended_at`` of ``None``.
+    with a disk walk so disk-only epochs retain recorded failures and
+    cancellations, falling back to ``unknown`` without terminal evidence.
 
     Order is ascending by ``mtime_epoch`` so the latest entry sits at the
     tail; this matches the prior contract.
@@ -581,10 +589,20 @@ async def _list_job_epochs_impl(
         rich_rows = []
 
     runs = await list_runs_async(base_dir, namespace, name)
-    by_epoch = {
-        run.epoch: _disk_epoch_summary(run, live_running_epoch=live_running_epoch)
-        for run in runs
-    }
+    parent = job_dir(base_dir, namespace, name)
+    indexed = {row.epoch for row in rich_rows}
+
+    def disk_summaries() -> dict[str, JobEpochSummary]:
+        return {
+            run.epoch: _disk_epoch_summary(
+                run,
+                live_running_epoch=live_running_epoch,
+                run_dir=None if run.epoch in indexed else parent / run.epoch,
+            )
+            for run in runs
+        }
+
+    by_epoch = await asyncio.to_thread(disk_summaries)
 
     # Mirror the disk guard from list_runs_async: a runs-index row whose epoch
     # dir was reaped from disk (retention rmtree) but whose index DELETE lagged
@@ -592,7 +610,6 @@ async def _list_job_epochs_impl(
     # results-server) must NOT surface as a phantom run — a follow-up file
     # fetch for it would 404. The live in-flight epoch is exempt because its
     # dir may not be on disk yet.
-    parent = job_dir(base_dir, namespace, name)
     for row in rich_rows:
         if (
             row.epoch not in by_epoch
