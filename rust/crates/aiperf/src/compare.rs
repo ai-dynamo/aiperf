@@ -1267,6 +1267,7 @@ const NOT_COMPARABLE_TAGS: &[&str] = &[
     "nvidia_total_gpu_energy",
     "nvidia_total_gpu_power",
     "osl_mismatch_count",
+    "osl_mismatch_full_length_count",
     "request_count",
     "spec_decode_zero_step_requests",
     "total_accepted_draft_tokens",

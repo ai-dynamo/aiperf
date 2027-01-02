@@ -146,6 +146,7 @@ const SYSTEM_METRIC_TAGS: &[MetricTagId] = &[
     MetricTagId::RequestedOutputSequenceLength,
     MetricTagId::OslMismatchDiffPct,
     MetricTagId::OslMismatchCount,
+    MetricTagId::OslMismatchFullLengthCount,
     // NVIDIA telemetry energy and efficiency diagnostics.
     MetricTagId::NvidiaEnergyDelayProduct,
     MetricTagId::NvidiaPerformancePerWatt,

@@ -1183,6 +1183,11 @@ pub struct ConsoleTxtExportConfig {
     /// truncation-aware anti-recommendation. Runtime-derived from the dataset.
     #[serde(default)]
     pub end_conversation_on_truncation: bool,
+    /// `ignore_eos` is already set on the endpoint extras. Runtime-derived.
+    /// The OSL panel drops the `ignore_eos:true` tip only when this is set and
+    /// every mismatch reached the requested length.
+    #[serde(default)]
+    pub ignore_eos: bool,
 }
 
 fn default_usage_diff_threshold_pct() -> f64 {
@@ -1212,6 +1217,7 @@ impl Default for ConsoleTxtExportConfig {
             osl_mismatch_threshold_pct: default_osl_mismatch_threshold_pct(),
             osl_mismatch_max_tokens: default_osl_mismatch_max_tokens(),
             end_conversation_on_truncation: false,
+            ignore_eos: false,
         }
     }
 }

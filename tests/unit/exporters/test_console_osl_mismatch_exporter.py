@@ -5,6 +5,7 @@ from io import StringIO
 from unittest.mock import patch
 
 import pytest
+from pytest import param
 from rich.console import Console
 
 from aiperf.common.enums import GenericMetricUnit, MetricTimeUnit
@@ -13,7 +14,10 @@ from aiperf.config.flags.cli_config import CLIConfig
 from aiperf.exporters.console_osl_mismatch_exporter import (
     ConsoleOSLMismatchExporter,
 )
-from aiperf.metrics.types.osl_mismatch_metrics import OSLMismatchCountMetric
+from aiperf.metrics.types.osl_mismatch_metrics import (
+    OSLMismatchCountMetric,
+    OSLMismatchFullLengthCountMetric,
+)
 from aiperf.metrics.types.request_count_metric import RequestCountMetric
 from aiperf.plugin.enums import EndpointType
 from tests.unit.conftest import create_exporter_config
@@ -33,7 +37,11 @@ class TestConsoleOSLMismatchExporter:
         )
 
     def _create_profile_results(
-        self, count: int, total_records: int = 100, include_mismatch: bool = True
+        self,
+        count: int,
+        total_records: int = 100,
+        include_mismatch: bool = True,
+        full_length_count: int | None = None,
     ) -> ProfileResults:
         """Helper to create a ProfileResults with optional OSL mismatch count metric."""
         records = []
@@ -47,6 +55,16 @@ class TestConsoleOSLMismatchExporter:
                     count=total_records,
                     min=float(count),
                     max=float(count),
+                )
+            )
+        if full_length_count is not None:
+            records.append(
+                MetricResult(
+                    tag=OSLMismatchFullLengthCountMetric.tag,
+                    header="OSL Mismatch Full Length Count",
+                    unit=GenericMetricUnit.REQUESTS,
+                    avg=float(full_length_count),
+                    count=total_records,
                 )
             )
         records.extend(
@@ -199,6 +217,7 @@ class TestConsoleOSLMismatchExporter:
         assert exporter._get_mismatch_metric() is None
         assert exporter._get_total_records() == 0
         assert exporter._get_avg_diff() is None
+        assert exporter._get_full_length_count() is None
 
     async def test_formatting_with_large_numbers(self, mock_cfg):
         """Test that large numbers are formatted with commas."""
@@ -264,3 +283,73 @@ class TestConsoleOSLMismatchExporter:
             assert "ignore_eos:true is not suggested" in output
             assert "Generate until max_tokens" not in output
             assert "min_tokens" in output
+
+    @pytest.mark.parametrize(
+        ("full_length_count", "blames_eos", "reports_full_length"),
+        [
+            param(None, True, False, id="no-usage"),
+            param(0, True, False, id="all-stopped-early"),
+            param(10, True, True, id="mix"),
+            param(30, False, True, id="all-full-length"),
+        ],
+    )  # fmt: skip
+    async def test_why_matches_full_length_count(
+        self, mock_cfg, full_length_count, blames_eos, reports_full_length
+    ):
+        exporter = ConsoleOSLMismatchExporter(
+            create_exporter_config(
+                self._create_profile_results(
+                    count=30, full_length_count=full_length_count
+                ),
+                mock_cfg,
+            )
+        )
+        output = await self._get_export_output(exporter)
+        assert ("Server hit EOS token" in output) is blames_eos
+        # The rendered panel wraps, so the full sentence is pinned on
+        # `_create_why_text` below. This fragment stays on one line.
+        reached = "reached or exceeded the"
+        assert (reached in output) is reports_full_length
+        assert ("For 10 of these requests" in output) is (full_length_count == 10)
+        assert "re-encodes" not in output
+        assert "different number of tokens" not in output
+
+        why = exporter._create_why_text(30, full_length_count)
+        if not full_length_count:
+            expected = "Server hit EOS token before reaching requested output length."
+        elif full_length_count >= 30:
+            expected = "Server usage reached or exceeded the requested output length."
+        else:
+            expected = (
+                "Server hit EOS token before reaching requested output length.\n"
+                "For 10 of these requests, server usage instead reached or "
+                "exceeded the requested output length."
+            )
+        assert why == expected
+
+    @pytest.mark.parametrize(
+        ("full_length_count", "extra_inputs", "suggested"),
+        [
+            param(30, [], True, id="all-full-unset"),
+            param(30, [("ignore_eos", False)], True, id="all-full-false"),
+            param(30, [("ignore_eos", True)], False, id="all-full-true"),
+            param(30, [("ignore_eos", "true")], False, id="all-full-string-true"),
+            param(None, [("ignore_eos", True)], True, id="no-usage-already-set"),
+            param(0, [("ignore_eos", True)], True, id="stopped-early-already-set"),
+            param(10, [("ignore_eos", True)], True, id="mix-already-set"),
+        ],
+    )  # fmt: skip
+    async def test_ignore_eos_dropped_only_when_every_mismatch_is_full_length(
+        self, mock_cfg, full_length_count, extra_inputs, suggested
+    ):
+        exporter = ConsoleOSLMismatchExporter(
+            create_exporter_config(
+                self._create_profile_results(
+                    count=30, full_length_count=full_length_count
+                ),
+                mock_cfg.model_copy(update={"extra_inputs": extra_inputs}),
+            )
+        )
+        output = await self._get_export_output(exporter)
+        assert ("--extra-inputs ignore_eos:true" in output) is suggested
+        assert "--extra-inputs min_tokens" in output

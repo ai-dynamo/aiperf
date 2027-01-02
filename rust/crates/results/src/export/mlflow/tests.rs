@@ -422,6 +422,10 @@ fn metric_payload_groups_only_allowlisted_diagnostics_under_system_namespace() {
         ),
         ("requested_osl", "system/requested_osl"),
         ("osl_mismatch_count", "system/osl_mismatch_count"),
+        (
+            "osl_mismatch_full_length_count",
+            "system/osl_mismatch_full_length_count",
+        ),
         ("nvidia_total_gpu_power", "system/nvidia_total_gpu_power"),
         ("amd_energy_per_user", "system/amd_energy_per_user"),
         (
@@ -600,9 +604,10 @@ fn metric_payload_allows_a_record_to_use_an_absent_bookkeeping_key() {
 
 #[test]
 fn system_namespace_allowlist_is_grounded_in_the_native_catalog() {
-    // The allowlist is the upstream 78-tag set expressed as catalog ids, so a
+    // The allowlist is the upstream 78-tag set plus
+    // `osl_mismatch_full_length_count`, expressed as catalog ids, so a
     // catalog rename is a compile error here; no entry is already namespaced.
-    assert_eq!(SYSTEM_METRIC_TAGS.len(), 78);
+    assert_eq!(SYSTEM_METRIC_TAGS.len(), 79);
     let mut seen = std::collections::BTreeSet::new();
     for id in SYSTEM_METRIC_TAGS {
         assert!(seen.insert(id), "duplicate allowlist entry: {id}");
@@ -649,11 +654,13 @@ fn system_namespace_allowlist_is_grounded_in_the_native_catalog() {
 fn system_namespace_allowlist_matches_the_oracle_set_verbatim() {
     // Golden vector transcribed from the pinned oracle's
     // `MLflowDataExporter._SYSTEM_METRIC_TAGS` (ai-dynamo/aiperf
-    // 62510dc2b2d86a2d7a07be1a4eacdefb03369f89). The count
-    // pin above proves cardinality; this set-equality pin proves the
-    // membership — the metric-naming parity claim for the `system/`
-    // grouping. The native side resolves through `MetricTagId`, so a catalog
-    // rename still fails to compile rather than silently drifting.
+    // 62510dc2b2d86a2d7a07be1a4eacdefb03369f89), plus
+    // `osl_mismatch_full_length_count`, which the current Python exporter
+    // groups with the other OSL diagnostics. The count pin above proves
+    // cardinality; this set-equality pin proves the membership — the
+    // metric-naming parity claim for the `system/` grouping. The native side
+    // resolves through `MetricTagId`, so a catalog rename still fails to
+    // compile rather than silently drifting.
     const ORACLE_SYSTEM_TAGS: &[&str] = &[
         "amd_average_gpu_power",
         "amd_energy_delay_product",
@@ -699,6 +706,7 @@ fn system_namespace_allowlist_matches_the_oracle_set_verbatim() {
         "nvidia_total_gpu_power",
         "osl_mismatch_count",
         "osl_mismatch_diff_pct",
+        "osl_mismatch_full_length_count",
         "overall_usage_prompt_cache_read_pct",
         "requested_osl",
         "total_error_isl",
@@ -737,7 +745,7 @@ fn system_namespace_allowlist_matches_the_oracle_set_verbatim() {
     assert_eq!(
         ORACLE_SYSTEM_TAGS.len(),
         78,
-        "oracle golden transcription must hold all 78 tags"
+        "oracle golden transcription must hold all 79 tags"
     );
     let native: std::collections::BTreeSet<&str> =
         SYSTEM_METRIC_TAGS.iter().map(|id| id.as_str()).collect();

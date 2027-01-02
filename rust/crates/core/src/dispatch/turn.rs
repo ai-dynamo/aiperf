@@ -76,7 +76,8 @@ pub struct TurnToSend {
     pub max_output_tokens: usize,
     /// Whether `max_output_tokens` reflects an operator-authored output-length
     /// target rather than the internal buffer-sizing default. Metrics gate
-    /// `RequestedOutputSequenceLength`/`OslMismatchDiffPct`/`OslMismatchCount`
+    /// `RequestedOutputSequenceLength`/`OslMismatchDiffPct`/`OslMismatchCount`/
+    /// `OslMismatchFullLengthCount`
     /// on this flag to match Python's `RequestedOSLMetric`, which reports
     /// `NoMetricValue` when `--osl` was never authored.
     pub max_output_tokens_authored: bool,

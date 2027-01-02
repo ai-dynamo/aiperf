@@ -212,23 +212,31 @@ pub(super) fn osl_mismatch(
         .map_or_else(|| "N/A".to_string(), |diff| format!("{diff:.1}%"));
     let pct = float_format_g(cfg.osl_mismatch_threshold_pct);
     let max_tokens = integral_float_str(cfg.osl_mismatch_max_tokens);
+    let full_length_count =
+        metric_avg(report, "osl_mismatch_full_length_count").map(|value| value.trunc() as i64);
+    let why = osl_mismatch_why(count, full_length_count);
+    // The newline lives on the option so dropping it does not leave a blank
+    // Fix Options row. The tip stays unless every mismatch reached full length
+    // and `ignore_eos` is already set (issue #1870).
     let ignore_eos_option = if cfg.end_conversation_on_truncation {
         "  - [dim]--extra-inputs ignore_eos:true is not suggested: with \
          --end-conversation-on-truncation on, it would end every conversation \
-         after its first turn[/dim]"
+         after its first turn[/dim]\n"
+    } else if cfg.ignore_eos && full_length_count.is_some_and(|full| full >= count) {
+        ""
     } else {
         "  - [green]--extra-inputs ignore_eos:true[/green] - Generate until \
-         max_tokens (vLLM, TensorRT-LLM)"
+         max_tokens (vLLM, TensorRT-LLM)\n"
     };
     let body = format!(
         "[bold]{count} of {total} requests ({percentage:.1}%) have output length differing from requested by more than the threshold.[/bold]\n\
          [bold]Threshold (tokens):[/bold] min(requested x {pct}%, {max_tokens})\n\
          [bold]Average mismatch:[/bold] {average}\n\
          \n\
-         [bold]Why:[/bold] Server hit EOS token before reaching requested output length.\n\
+         [bold]Why:[/bold] {why}\n\
          \n\
          [bold]Fix Options:[/bold]\n\
-         {ignore_eos_option}\n\
+         {ignore_eos_option}\
          \x20 - [green]--extra-inputs min_tokens:<N>[/green] - Set minimum output length (vLLM, TensorRT-LLM, SGLang)\n\
          \x20 - [green]--use-server-token-count[/green] - Use server-reported token counts if tokenizer mismatch suspected\n\
          \n\
@@ -244,6 +252,27 @@ pub(super) fn osl_mismatch(
         "Output Sequence Length Mismatch Warning",
         DocRenderable::markup(body),
     ))));
+}
+
+/// Why text for the OSL panel.
+///
+/// `full_length_count` is the number of mismatches whose
+/// `usage.completion_tokens` reached the requested length. Zero and `None`
+/// keep the early-EOS line. A positive count says server usage reached or
+/// exceeded the request, without claiming the received text re-encoded to a
+/// different token count: the aggregate does not establish that.
+fn osl_mismatch_why(mismatch_count: i64, full_length_count: Option<i64>) -> String {
+    let stopped_early = "Server hit EOS token before reaching requested output length.";
+    let Some(full_length_count) = full_length_count.filter(|&count| count > 0) else {
+        return stopped_early.to_string();
+    };
+    if full_length_count >= mismatch_count {
+        return "Server usage reached or exceeded the requested output length.".to_string();
+    }
+    format!(
+        "{stopped_early}\nFor {} of these requests, server usage instead reached or exceeded the requested output length.",
+        comma_int(full_length_count)
+    )
 }
 
 /// `ConsoleTruncationNoticeExporter`: how many multi-turn conversations ended

@@ -230,6 +230,7 @@ class TestMLflowDataExporter:
             param("usage_prompt_tokens_diff_pct", "system/usage_prompt_tokens_diff_pct", id="usage-discrepancy"),
             param("requested_osl", "system/requested_osl", id="output-target"),
             param("osl_mismatch_count", "system/osl_mismatch_count", id="output-mismatch"),
+            param("osl_mismatch_full_length_count", "system/osl_mismatch_full_length_count", id="output-mismatch-full-length"),
             param("nvidia_total_gpu_power", "system/nvidia_total_gpu_power", id="nvidia-power"),
             param("amd_energy_per_user", "system/amd_energy_per_user", id="amd-energy"),
             param("nvidia_energy_delay_product", "system/nvidia_energy_delay_product", id="nvidia-efficiency"),

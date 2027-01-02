@@ -21,6 +21,7 @@ from aiperf.metrics.metric_dicts import MetricRecordDict
 from aiperf.metrics.types.output_sequence_length_metric import (
     OutputSequenceLengthMetric,
 )
+from aiperf.metrics.types.usage_metrics import UsageCompletionTokensMetric
 
 _logger = AIPerfLogger(__name__)
 
@@ -196,3 +197,58 @@ class OSLMismatchCountMetric(BaseAggregateCounterMetric[int]):
             return 1
 
         return 0
+
+
+class OSLMismatchFullLengthCountMetric(BaseAggregateCounterMetric[int]):
+    """
+    Count of OSL mismatches where server usage reached the requested length.
+
+    ``usage.completion_tokens >= requested_osl`` covers a short client count and a
+    reply longer than requested, including one whose client and server counts agree.
+    It does not by itself show that the received text re-encoded to a different
+    number of tokens.
+
+    Formula:
+        For each OSL mismatch that has usage.completion_tokens:
+            increment = 1 if usage_completion_tokens >= requested_osl else 0
+
+        Total Count = Sum of all increments
+
+    The metric is absent, rather than 0, when no mismatched record reported usage.
+    """
+
+    tag = "osl_mismatch_full_length_count"
+    header = "OSL Mismatch Full Length Count"
+    short_header = "OSL Full Length"
+    short_header_hide_unit = True
+    unit = GenericMetricUnit.REQUESTS
+    flags = (
+        MetricFlags.PRODUCES_TOKENS_ONLY
+        | MetricFlags.NO_INDIVIDUAL_RECORDS
+        | MetricFlags.DISABLE_ON_ACCURACY
+    )
+    console_group = MetricConsoleGroup.NONE
+    required_metrics: ClassVar[set[str]] = {
+        OSLMismatchCountMetric.tag,
+        RequestedOSLMetric.tag,
+        UsageCompletionTokensMetric.tag,
+    }
+
+    def _parse_record(
+        self,
+        record: ParsedResponseRecord,
+        record_metrics: MetricRecordDict,
+    ) -> int:
+        """
+        Return 1 if an OSL mismatch reached the requested length server-side, 0 otherwise.
+
+        Raises:
+            NoMetricValue: If the record is not an OSL mismatch or has no usage.
+        """
+        if not record_metrics.get_or_raise(OSLMismatchCountMetric):
+            raise NoMetricValue("Record is not an OSL mismatch.")
+
+        requested = record_metrics.get_or_raise(RequestedOSLMetric)
+        server_reported = record_metrics.get_or_raise(UsageCompletionTokensMetric)
+
+        return 1 if server_reported >= requested else 0

@@ -247,6 +247,7 @@ define_builtin_metric_tags! {
     E2eNormalizedInteractivityP90 = 183 => "e2e_normalized_interactivity_p90",
     NetworkAdjustedClampedRecords = 184 => "network_adjusted_clamped_records",
     SpecDecodeZeroStepRequests = 185 => "spec_decode_zero_step_requests",
+    OslMismatchFullLengthCount = 186 => "osl_mismatch_full_length_count",
 }
 
 impl MetricTagId {
