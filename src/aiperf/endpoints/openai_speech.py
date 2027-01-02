@@ -94,8 +94,7 @@ class SpeechEndpoint(BaseEndpoint):
                     frames <= 0
                     or sample_rate <= 0
                     or block_align != frame_bytes
-                    or data_bytes % frame_bytes
-                    or len(wav.readframes(frames + 1)) != frames * frame_bytes
+                    or data_bytes != frames * frame_bytes
                 ):
                     return None
                 return AudioResponseData(
