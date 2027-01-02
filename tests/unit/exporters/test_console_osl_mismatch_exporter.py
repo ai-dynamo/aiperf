@@ -310,6 +310,9 @@ class TestConsoleOSLMismatchExporter:
         assert ("generated the full requested length" in output) is reports_full_length
         assert ("For 10 of these requests" in output) is (full_length_count == 10)
 
+        why = exporter._create_why_text(30, full_length_count)
+        assert ("a different number of tokens" in why) is reports_full_length
+
     @pytest.mark.parametrize(
         ("extra_inputs", "suggested"),
         [

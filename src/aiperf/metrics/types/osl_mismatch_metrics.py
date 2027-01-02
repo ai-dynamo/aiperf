@@ -201,16 +201,16 @@ class OSLMismatchCountMetric(BaseAggregateCounterMetric[int]):
 
 class OSLMismatchFullLengthCountMetric(BaseAggregateCounterMetric[int]):
     """
-    Count of OSL mismatches that came up short even though the server reported
-    generating at least the requested number of tokens.
+    Count of OSL mismatches where the server reported generating at least the
+    requested number of tokens.
 
-    Tokens can have no visible text (e.g. special tokens emitted under ignore_eos),
-    so re-encoding the received text can give fewer tokens than the server generated.
-    These requests did not stop early, unlike the other short OSL mismatches.
+    These requests did not stop early. Re-encoding the received text can still give a
+    different number of tokens, e.g. when some tokens have no visible text (special
+    tokens emitted under ignore_eos) or when the client and server tokenizers differ.
 
     Formula:
         For each OSL mismatch that has usage.completion_tokens:
-            increment = 1 if actual_osl < requested_osl <= usage_completion_tokens else 0
+            increment = 1 if usage_completion_tokens >= requested_osl else 0
 
         Total Count = Sum of all increments
 
@@ -231,7 +231,6 @@ class OSLMismatchFullLengthCountMetric(BaseAggregateCounterMetric[int]):
     required_metrics: ClassVar[set[str]] = {
         OSLMismatchCountMetric.tag,
         RequestedOSLMetric.tag,
-        OutputSequenceLengthMetric.tag,
         UsageCompletionTokensMetric.tag,
     }
 
@@ -241,7 +240,7 @@ class OSLMismatchFullLengthCountMetric(BaseAggregateCounterMetric[int]):
         record_metrics: MetricRecordDict,
     ) -> int:
         """
-        Return 1 if a short OSL mismatch reached the requested length server-side, 0 otherwise.
+        Return 1 if an OSL mismatch reached the requested length server-side, 0 otherwise.
 
         Raises:
             NoMetricValue: If the record is not an OSL mismatch or has no usage.
@@ -250,7 +249,6 @@ class OSLMismatchFullLengthCountMetric(BaseAggregateCounterMetric[int]):
             raise NoMetricValue("Record is not an OSL mismatch.")
 
         requested = record_metrics.get_or_raise(RequestedOSLMetric)
-        actual = record_metrics.get_or_raise(OutputSequenceLengthMetric)
         server_reported = record_metrics.get_or_raise(UsageCompletionTokensMetric)
 
-        return 1 if actual < requested <= server_reported else 0
+        return 1 if server_reported >= requested else 0

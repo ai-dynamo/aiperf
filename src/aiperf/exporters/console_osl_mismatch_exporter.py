@@ -122,8 +122,8 @@ class ConsoleOSLMismatchExporter(AIPerfLoggerMixin):
 
         cause = (
             "generated the full requested length, but the received text re-encodes to "
-            "fewer tokens (e.g. tokens with no visible text under ignore_eos, or a "
-            "tokenizer mismatch)."
+            "a different number of tokens (e.g. tokens with no visible text under "
+            "ignore_eos, or a tokenizer mismatch)."
         )
         if full_length_count >= mismatch_count:
             return f"Server {cause}"

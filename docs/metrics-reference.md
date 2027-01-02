@@ -1613,18 +1613,18 @@ osl_mismatch_count = sum(1 for r in records if diff_tokens > threshold_tokens)
 
 **Type:** [Aggregate Metric](#aggregate-metrics)
 
-The count of mismatched requests that came up short even though the server reported generating at least the requested number of tokens. The end-of-benchmark warning panel uses it to tell these requests apart from ones that stopped early.
+The count of mismatched requests where the server reported generating at least the requested number of tokens, whether the received text came out shorter or longer than requested. The end-of-benchmark warning panel uses it to tell these requests apart from ones that stopped early.
 
 **Formula:**
 ```python
 osl_mismatch_full_length_count = sum(
     1 for r in mismatched_records
-    if actual_osl < requested_osl <= usage_completion_tokens
+    if usage_completion_tokens >= requested_osl
 )
 ```
 
 **Notes:**
-- This happens when generated tokens have no visible text (e.g. special tokens emitted under `ignore_eos:true`), or when the client and server tokenizers differ.
+- This can happen when generated tokens have no visible text (e.g. special tokens emitted under `ignore_eos:true`), or when the client and server tokenizers differ.
 - Not available when no mismatched request has a `usage.completion_tokens` value.
 
 ---
