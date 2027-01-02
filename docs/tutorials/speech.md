@@ -37,11 +37,13 @@ Wait for the server to load:
 
 <!-- health-check-phonon-speech-openai-endpoint-server -->
 ```bash
-for attempt in $(seq 1 180); do
-    if curl -fsS http://localhost:8880/health; then exit 0; fi
-    sleep 2
-done
-exit 1
+(
+    for attempt in $(seq 1 180); do
+        if curl -fsS http://localhost:8880/health; then exit 0; fi
+        sleep 2
+    done
+    exit 1
+)
 ```
 <!-- /health-check-phonon-speech-openai-endpoint-server -->
 
