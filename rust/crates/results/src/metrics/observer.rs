@@ -2736,6 +2736,10 @@ mod tests {
         );
         assert_eq!(summary.finite_value(MetricTagId::OslMismatchCount), None);
         assert_eq!(summary.finite_value(MetricTagId::OslMismatchDiffPct), None);
+        assert_eq!(
+            summary.finite_value(MetricTagId::OslMismatchFullLengthCount),
+            None
+        );
     }
 
     #[test]

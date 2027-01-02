@@ -1476,6 +1476,29 @@ pub static CATALOG: [MetricSpec; MetricTagId::COUNT] = index_catalog([
         ],
     },
     metric! {
+        tag: OslMismatchFullLengthCount,
+        header: "OSL Mismatch Full Length Count",
+        short: Some("OSL Full Length"),
+        hide_unit: true,
+        unit: Request,
+        display_unit: None,
+        order: None,
+        group: MetricConsoleGroup::None,
+        value: Int,
+        kind: Aggregate,
+        agg: Some(AggregationKind::Sum),
+        source: MetricSource::Computed,
+        applies: Capabilities::RECORD_PRODUCED_TOKENS
+            .union(Capabilities::OUTPUT_TOKENS)
+            .union(Capabilities::USAGE),
+        flags: MetricFlags::NO_INDIVIDUAL_RECORDS.union(MetricFlags::DISABLE_ON_ACCURACY),
+        requires: [
+            OslMismatchCount,
+            RequestedOutputSequenceLength,
+            UsageCompletionTokens
+        ],
+    },
+    metric! {
         tag: ThinkingEfficiency,
         header: "Thinking Efficiency",
         short: Some("Thinking Eff"),
@@ -3737,7 +3760,7 @@ mod tests {
     #[test]
     fn catalog_has_unique_acyclic_resolved_dependencies() {
         let order = validate_catalog().unwrap();
-        assert_eq!(CATALOG.len(), 186);
+        assert_eq!(CATALOG.len(), 187);
         assert!(order.contains(&MetricTagId::RequestLatency));
         assert!(
             CATALOG
@@ -3771,7 +3794,7 @@ mod tests {
         ] {
             assert_eq!(spec_for(tag).console_group, super::MetricConsoleGroup::None);
         }
-        assert_eq!(MetricTagId::COUNT, 186);
+        assert_eq!(MetricTagId::COUNT, 187);
     }
 
     /// Ports Python's per-vendor energy-efficiency fan-out (`_VENDOR_METRICS`,
@@ -4012,7 +4035,11 @@ mod tests {
         // `Capabilities::AUDIO_INPUT`, the oracle's `SUPPORTS_AUDIO_ONLY` filter
         // as pinned in `oracle_metric_order.json`; prompt usage keeps `USAGE`
         // only. No other row's metadata changed.
-        assert_eq!(catalog_fingerprint(), 14_711_498_212_455_400_699);
+        // Re-audited: added `osl_mismatch_full_length_count` (id 186), the
+        // oracle's `OSLMismatchFullLengthCountMetric`. It counts mismatches
+        // whose `usage.completion_tokens` reached the requested length. No
+        // other row's metadata changed.
+        assert_eq!(catalog_fingerprint(), 16_454_424_425_164_526_732);
     }
 
     #[test]

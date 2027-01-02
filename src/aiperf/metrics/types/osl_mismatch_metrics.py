@@ -201,12 +201,12 @@ class OSLMismatchCountMetric(BaseAggregateCounterMetric[int]):
 
 class OSLMismatchFullLengthCountMetric(BaseAggregateCounterMetric[int]):
     """
-    Count of OSL mismatches where the server reported generating at least the
-    requested number of tokens.
+    Count of OSL mismatches where server usage reached the requested length.
 
-    These requests did not stop early. Re-encoding the received text can still give a
-    different number of tokens, e.g. when some tokens have no visible text (special
-    tokens emitted under ignore_eos) or when the client and server tokenizers differ.
+    ``usage.completion_tokens >= requested_osl`` covers a short client count and a
+    reply longer than requested, including one whose client and server counts agree.
+    It does not by itself show that the received text re-encoded to a different
+    number of tokens.
 
     Formula:
         For each OSL mismatch that has usage.completion_tokens:

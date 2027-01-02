@@ -588,6 +588,29 @@ mod phase_lookup_tests {
             Some("profiling")
         );
     }
+
+    #[test]
+    fn console_ignore_eos_follows_the_endpoint_extra_flag() {
+        let mut run = run_with_phases(vec![]);
+        assert!(!export_for_run(&run).unwrap().console_txt.ignore_eos);
+
+        let set = |run: &mut BenchmarkRun, value: Value| {
+            run.cfg
+                .endpoint
+                .as_mut()
+                .unwrap()
+                .extra
+                .insert("ignore_eos".into(), value);
+        };
+        set(&mut run, Value::Bool(false));
+        assert!(!export_for_run(&run).unwrap().console_txt.ignore_eos);
+        set(&mut run, Value::String("false".into()));
+        assert!(!export_for_run(&run).unwrap().console_txt.ignore_eos);
+        set(&mut run, Value::String(" true ".into()));
+        assert!(export_for_run(&run).unwrap().console_txt.ignore_eos);
+        set(&mut run, Value::Bool(true));
+        assert!(export_for_run(&run).unwrap().console_txt.ignore_eos);
+    }
 }
 
 fn agentx_active_lanes(run: &BenchmarkRun) -> Option<u32> {
@@ -990,6 +1013,16 @@ pub fn profile_summary_context_for_run(
     }))
 }
 
+/// Python `is_truthy_flag`: real `true`, or a string whose trimmed text is
+/// `true` in any case. `false`, other strings, and other JSON types are unset.
+fn extra_flag_is_true(value: Option<&Value>) -> bool {
+    match value {
+        Some(Value::Bool(flag)) => *flag,
+        Some(Value::String(text)) => text.trim().eq_ignore_ascii_case("true"),
+        _ => false,
+    }
+}
+
 /// Lower typed export policy and derive its record-aligned summary stem.
 pub fn export_for_run(
     run: &BenchmarkRun,
@@ -1062,6 +1095,11 @@ pub fn export_for_run_with_authored_seed(
         .as_ref()
         .and_then(|datasets| datasets.first())
         .is_some_and(crate::config::model::dataset::end_conversation_on_truncation_enabled);
+    export.console_txt.ignore_eos = run
+        .cfg
+        .endpoint
+        .as_ref()
+        .is_some_and(|endpoint| extra_flag_is_true(endpoint.extra.get("ignore_eos")));
     // The per-task accuracy table is part of the console document (the
     // oracle's accuracy console exporter is the last entry in its console
     // registry); the parent renders it with the end-of-run summary.

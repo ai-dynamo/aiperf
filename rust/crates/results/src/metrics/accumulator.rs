@@ -1559,6 +1559,23 @@ impl MetricsAccumulator {
             MetricTagId::OslMismatchCount,
             f64::from(is_mismatch),
         );
+        // Python `OSLMismatchFullLengthCountMetric`: among mismatches that
+        // reported `usage.completion_tokens`, count those whose server usage
+        // reached the request (`>=`). A non-mismatch, or a mismatch with no
+        // completion usage, contributes nothing, so the aggregate stays absent
+        // when no mismatched request reported usage.
+        if is_mismatch
+            && let Some(server) = self
+                .store
+                .metric_f64(row, MetricTagId::UsageCompletionTokens)
+        {
+            self.store.set_metric_f64_when_applicable(
+                row,
+                caps,
+                MetricTagId::OslMismatchFullLengthCount,
+                f64::from(server >= requested),
+            );
+        }
         // The oracle warns where its counter increments: a counted mismatch
         // under the same capability gate.
         if self.warns_osl_mismatch
@@ -2817,6 +2834,11 @@ mod tests {
             summary.finite_value(MetricTagId::OslMismatchCount),
             Some(1.0)
         );
+        // Requested 10, usage completion 10: the mismatch reached full length.
+        assert_eq!(
+            summary.finite_value(MetricTagId::OslMismatchFullLengthCount),
+            Some(1.0)
+        );
 
         let accuracy = run(true);
         assert_eq!(
@@ -2835,6 +2857,56 @@ mod tests {
         let summary = accuracy.summarize();
         assert!(summary.result(MetricTagId::OslMismatchDiffPct).is_none());
         assert!(summary.result(MetricTagId::OslMismatchCount).is_none());
+        assert!(
+            summary
+                .result(MetricTagId::OslMismatchFullLengthCount)
+                .is_none()
+        );
+    }
+
+    /// Each pair is `(client output tokens, server completion usage)` with 100
+    /// requested. The thresholds are pinned so an 80-token reply to a
+    /// 100-token request stays a mismatch independent of the runner's config.
+    #[test]
+    fn osl_mismatch_full_length_count_follows_server_usage() {
+        fn record(output: u64, usage: Option<u64>, start_ns: i64) -> RecordIngest {
+            let mut record = successful_record(start_ns, start_ns + 1_000);
+            record.tokens.output = Some(output);
+            record.tokens.reasoning = None;
+            record.tokens.requested_output = Some(100);
+            record.usage = UsageMetrics {
+                completion_tokens: usage,
+                ..UsageMetrics::default()
+            };
+            record
+        }
+        fn count(pairs: &[(u64, Option<u64>)]) -> Option<f64> {
+            let mut accumulator = MetricsAccumulator::with_config(MetricsConfig {
+                osl_mismatch_threshold_pct: 5.0,
+                osl_mismatch_max_tokens: 50.0,
+                ..MetricsConfig::default()
+            });
+            for (index, (output, usage)) in pairs.iter().enumerate() {
+                accumulator.process_record(&record(*output, *usage, index as i64 * 1_000_000));
+            }
+            accumulator
+                .summarize()
+                .finite_value(MetricTagId::OslMismatchFullLengthCount)
+        }
+
+        assert_eq!(count(&[(80, Some(100)), (80, Some(100))]), Some(2.0));
+        assert_eq!(count(&[(80, Some(120))]), Some(1.0));
+        assert_eq!(count(&[(50, Some(50)), (80, Some(99))]), Some(0.0));
+        assert_eq!(count(&[(50, Some(50)), (80, Some(100))]), Some(1.0));
+        assert_eq!(count(&[(50, None), (80, Some(100))]), Some(1.0));
+        assert_eq!(count(&[(100, Some(100)), (80, Some(100))]), Some(1.0));
+        assert_eq!(count(&[(130, Some(100))]), Some(1.0));
+        assert_eq!(count(&[(130, Some(130))]), Some(1.0));
+        assert_eq!(count(&[(130, Some(90))]), Some(0.0));
+        assert_eq!(count(&[(80, Some(100)), (130, Some(100))]), Some(2.0));
+        assert_eq!(count(&[(50, None)]), None);
+        assert_eq!(count(&[(50, None), (100, Some(100))]), None);
+        assert_eq!(count(&[(100, Some(100))]), None);
     }
 
     /// The oracle's `request_throughput` is

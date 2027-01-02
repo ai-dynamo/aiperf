@@ -115,32 +115,38 @@ class ConsoleOSLMismatchExporter(AIPerfLoggerMixin):
     def _create_why_text(
         self, mismatch_count: int, full_length_count: int | None
     ) -> str:
-        """Explain the mismatch based on how many requests reached full length."""
         stopped_early = "Server hit EOS token before reaching requested output length."
         if not full_length_count:
             return stopped_early
 
-        cause = (
-            "generated the full requested length, but the received text re-encodes to "
-            "a different number of tokens (e.g. tokens with no visible text under "
-            "ignore_eos, or a tokenizer mismatch)."
-        )
+        # The count is only `usage.completion_tokens >= requested_osl`. That is
+        # true both when the client count disagrees with the server and when a
+        # longer reply's client and server counts agree, so the warning must
+        # not claim a re-encoding discrepancy.
+        reached = "Server usage reached or exceeded the requested output length."
         if full_length_count >= mismatch_count:
-            return f"Server {cause}"
+            return reached
         return (
             f"{stopped_early}\nFor {full_length_count:,} of these requests, "
-            f"the server instead {cause}"
+            "server usage instead reached or exceeded the requested output length."
         )
 
-    def _create_ignore_eos_option(self) -> str:
-        """Create the ignore_eos fix option, or nothing if it is already set."""
+    def _create_ignore_eos_option(
+        self, mismatch_count: int, full_length_count: int | None
+    ) -> str:
         if self._end_conversation_on_truncation:
             return (
                 "  - [dim]--extra-inputs ignore_eos:true is not suggested: with "
                 "--end-conversation-on-truncation on, it would end every conversation "
                 "after its first turn[/dim]\n"
             )
-        if self._ignore_eos:
+        # Issue #1870 drops the tip only when every mismatch reached full
+        # length and ignore_eos is already set. Early-stop and mixed runs keep
+        # the existing fix list.
+        every_mismatch_reached = (
+            full_length_count is not None and full_length_count >= mismatch_count
+        )
+        if self._ignore_eos and every_mismatch_reached:
             return ""
         return (
             "  - [green]--extra-inputs ignore_eos:true[/green] - Generate until "
@@ -166,7 +172,7 @@ class ConsoleOSLMismatchExporter(AIPerfLoggerMixin):
 [bold]Why:[/bold] {self._create_why_text(mismatch_count, full_length_count)}
 
 [bold]Fix Options:[/bold]
-{self._create_ignore_eos_option()}\
+{self._create_ignore_eos_option(mismatch_count, full_length_count)}\
   - [green]--extra-inputs min_tokens:<N>[/green] - Set minimum output length (vLLM, TensorRT-LLM, SGLang)
   - [green]--use-server-token-count[/green] - Use server-reported token counts if tokenizer mismatch suspected
 

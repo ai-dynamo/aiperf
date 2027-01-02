@@ -518,6 +518,113 @@ fn osl_mismatch_swaps_the_ignore_eos_recommendation_when_truncation_ends_session
     assert!(!truncation.contains("[green]--extra-inputs ignore_eos:true[/green]"));
 }
 
+fn osl_report_with_full_length(
+    mismatches: f64,
+    requests: f64,
+    full_length: Option<f64>,
+) -> NativeReport {
+    let mut report = osl_report(mismatches, requests);
+    if let Some(full_length) = full_length {
+        report.metrics.insert(
+            "osl_mismatch_full_length_count".to_string(),
+            counter_entry(full_length),
+        );
+    }
+    report
+}
+
+#[test]
+fn osl_mismatch_why_follows_the_full_length_count() {
+    let cfg = ConsoleTxtExportConfig::default();
+    let reached = "reached or exceeded the requested output length";
+    for (full_length, blames_eos, reports_reached) in [
+        (None, true, false),
+        (Some(0.0), true, false),
+        (Some(1.0), true, true),
+        (Some(3.0), false, true),
+    ] {
+        let body = panel_body(
+            &osl_report_with_full_length(3.0, 10.0, full_length),
+            &cfg,
+            OSL_TITLE,
+        )
+        .expect("osl warning");
+        assert_eq!(body.contains("Server hit EOS token"), blames_eos);
+        assert_eq!(body.contains(reached), reports_reached);
+        assert!(!body.contains("re-encodes"));
+        assert!(!body.contains("different number of tokens"));
+        assert_eq!(
+            body.contains("For 1 of these requests, server usage instead reached"),
+            full_length == Some(1.0)
+        );
+    }
+    let all_full = panel_body(
+        &osl_report_with_full_length(3.0, 10.0, Some(3.0)),
+        &cfg,
+        OSL_TITLE,
+    )
+    .expect("all full length");
+    assert!(all_full.contains(
+        "[bold]Why:[/bold] Server usage reached or exceeded the requested output length.\n"
+    ));
+}
+
+#[test]
+fn osl_mismatch_drops_ignore_eos_only_when_every_mismatch_reached_full_length() {
+    let cfg = ConsoleTxtExportConfig {
+        ignore_eos: true,
+        ..ConsoleTxtExportConfig::default()
+    };
+    for full_length in [None, Some(0.0), Some(1.0)] {
+        let body = panel_body(
+            &osl_report_with_full_length(3.0, 10.0, full_length),
+            &cfg,
+            OSL_TITLE,
+        )
+        .expect("osl warning");
+        assert!(
+            body.contains(
+                "[green]--extra-inputs ignore_eos:true[/green] - Generate until max_tokens"
+            ),
+            "full_length={full_length:?} keeps the tip"
+        );
+    }
+
+    let mut all_full_cfg = cfg.clone();
+    all_full_cfg.ignore_eos = false;
+    let unset = panel_body(
+        &osl_report_with_full_length(3.0, 10.0, Some(3.0)),
+        &all_full_cfg,
+        OSL_TITLE,
+    )
+    .expect("unset ignore_eos");
+    assert!(unset.contains("[green]--extra-inputs ignore_eos:true[/green]"));
+
+    let dropped = panel_body(
+        &osl_report_with_full_length(3.0, 10.0, Some(3.0)),
+        &cfg,
+        OSL_TITLE,
+    )
+    .expect("ignore_eos already set");
+    assert!(!dropped.contains("ignore_eos:true"));
+    assert!(dropped.contains("min_tokens"));
+    assert!(!dropped.contains("\n\n  - [green]--extra-inputs min_tokens"));
+
+    let truncation_cfg = ConsoleTxtExportConfig {
+        ignore_eos: true,
+        end_conversation_on_truncation: true,
+        ..ConsoleTxtExportConfig::default()
+    };
+    let truncation = panel_body(
+        &osl_report_with_full_length(3.0, 10.0, Some(3.0)),
+        &truncation_cfg,
+        OSL_TITLE,
+    )
+    .expect("truncation still replaces the tip");
+    assert!(truncation.contains("ignore_eos:true is not suggested"));
+    assert!(!truncation.contains("[green]--extra-inputs ignore_eos:true[/green]"));
+}
+
 fn usage_report(discrepancies: f64, requests: f64) -> NativeReport {
     let mut report = empty_report();
     report.metrics.insert(

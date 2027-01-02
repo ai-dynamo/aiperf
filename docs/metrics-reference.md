@@ -1624,7 +1624,8 @@ osl_mismatch_full_length_count = sum(
 ```
 
 **Notes:**
-- This can happen when generated tokens have no visible text (e.g. special tokens emitted under `ignore_eos:true`), or when the client and server tokenizers differ.
+- The count is `usage.completion_tokens >= requested_osl` on a mismatched request. That includes a client count that is shorter than the server's and a reply longer than requested, even when the client and server counts agree.
+- The warning says server usage reached or exceeded the requested length. The count does not establish that the received text re-encoded to a different number of tokens.
 - Not available when no mismatched request has a `usage.completion_tokens` value.
 
 ---

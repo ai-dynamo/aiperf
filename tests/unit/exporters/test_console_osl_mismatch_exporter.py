@@ -296,7 +296,6 @@ class TestConsoleOSLMismatchExporter:
     async def test_why_matches_full_length_count(
         self, mock_cfg, full_length_count, blames_eos, reports_full_length
     ):
-        """The reason given must fit what the server reported generating."""
         exporter = ConsoleOSLMismatchExporter(
             create_exporter_config(
                 self._create_profile_results(
@@ -307,28 +306,47 @@ class TestConsoleOSLMismatchExporter:
         )
         output = await self._get_export_output(exporter)
         assert ("Server hit EOS token" in output) is blames_eos
-        assert ("generated the full requested length" in output) is reports_full_length
+        # The rendered panel wraps, so the full sentence is pinned on
+        # `_create_why_text` below. This fragment stays on one line.
+        reached = "reached or exceeded the"
+        assert (reached in output) is reports_full_length
         assert ("For 10 of these requests" in output) is (full_length_count == 10)
+        assert "re-encodes" not in output
+        assert "different number of tokens" not in output
 
         why = exporter._create_why_text(30, full_length_count)
-        assert ("a different number of tokens" in why) is reports_full_length
+        if not full_length_count:
+            expected = "Server hit EOS token before reaching requested output length."
+        elif full_length_count >= 30:
+            expected = "Server usage reached or exceeded the requested output length."
+        else:
+            expected = (
+                "Server hit EOS token before reaching requested output length.\n"
+                "For 10 of these requests, server usage instead reached or "
+                "exceeded the requested output length."
+            )
+        assert why == expected
 
     @pytest.mark.parametrize(
-        ("extra_inputs", "suggested"),
+        ("full_length_count", "extra_inputs", "suggested"),
         [
-            param([], True, id="unset"),
-            param([("ignore_eos", False)], True, id="false"),
-            param([("ignore_eos", True)], False, id="true"),
-            param([("ignore_eos", "true")], False, id="string-true"),
+            param(30, [], True, id="all-full-unset"),
+            param(30, [("ignore_eos", False)], True, id="all-full-false"),
+            param(30, [("ignore_eos", True)], False, id="all-full-true"),
+            param(30, [("ignore_eos", "true")], False, id="all-full-string-true"),
+            param(None, [("ignore_eos", True)], True, id="no-usage-already-set"),
+            param(0, [("ignore_eos", True)], True, id="stopped-early-already-set"),
+            param(10, [("ignore_eos", True)], True, id="mix-already-set"),
         ],
     )  # fmt: skip
-    async def test_ignore_eos_not_suggested_when_already_set(
-        self, mock_cfg, extra_inputs, suggested
+    async def test_ignore_eos_dropped_only_when_every_mismatch_is_full_length(
+        self, mock_cfg, full_length_count, extra_inputs, suggested
     ):
-        """ignore_eos is only offered as a fix when the run did not already use it."""
         exporter = ConsoleOSLMismatchExporter(
             create_exporter_config(
-                self._create_profile_results(count=30, full_length_count=30),
+                self._create_profile_results(
+                    count=30, full_length_count=full_length_count
+                ),
                 mock_cfg.model_copy(update={"extra_inputs": extra_inputs}),
             )
         )
