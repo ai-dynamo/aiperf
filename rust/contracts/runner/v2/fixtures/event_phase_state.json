@@ -1,0 +1,13 @@
+{
+  "protocol_version": 2,
+  "event": "phase_state",
+  "sequence": 3,
+  "benchmark_id": "bm-fixture-1",
+  "phase_index": 1,
+  "phase_name": "profiling",
+  "phase_kind": "profiling",
+  "revision": 2,
+  "state": "complete",
+  "observed_at_ns": 1700000000500000000,
+  "completion_reason": "completed"
+}

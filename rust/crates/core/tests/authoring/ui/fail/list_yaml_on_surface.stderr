@@ -1,0 +1,5 @@
+error: non-list surface owners (frontend, generator, kube, and the command owners) accept CLI surfaces only; YAML/environment bindings require a list owner
+  --> tests/authoring/ui/fail/list_yaml_on_surface.rs:10:5
+   |
+10 |     count: u64;
+   |     ^^^^^

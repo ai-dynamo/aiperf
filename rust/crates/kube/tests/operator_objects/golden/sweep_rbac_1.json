@@ -1,0 +1,114 @@
+{
+  "metadata": {
+    "name": "aiperf-sweep-controller-sweep1",
+    "namespace": "ns",
+    "ownerReferences": [
+      {
+        "apiVersion": "aiperf.nvidia.com/v1alpha1",
+        "blockOwnerDeletion": true,
+        "controller": true,
+        "kind": "AIPerfSweep",
+        "name": "sweep1",
+        "uid": "suid"
+      }
+    ]
+  },
+  "rules": [
+    {
+      "apiGroups": [
+        "aiperf.nvidia.com"
+      ],
+      "resources": [
+        "aiperfjobs"
+      ],
+      "verbs": [
+        "create",
+        "get",
+        "list",
+        "watch",
+        "patch",
+        "delete"
+      ]
+    },
+    {
+      "apiGroups": [
+        "aiperf.nvidia.com"
+      ],
+      "resourceNames": [
+        "sweep1"
+      ],
+      "resources": [
+        "aiperfsweeps"
+      ],
+      "verbs": [
+        "get"
+      ]
+    },
+    {
+      "apiGroups": [
+        "aiperf.nvidia.com"
+      ],
+      "resourceNames": [
+        "sweep1"
+      ],
+      "resources": [
+        "aiperfsweeps/status"
+      ],
+      "verbs": [
+        "patch",
+        "update"
+      ]
+    },
+    {
+      "apiGroups": [
+        ""
+      ],
+      "resourceNames": [
+        "aiperf-sweep-sweep1-stage"
+      ],
+      "resources": [
+        "secrets"
+      ],
+      "verbs": [
+        "get",
+        "patch"
+      ]
+    },
+    {
+      "apiGroups": [
+        ""
+      ],
+      "resources": [
+        "configmaps"
+      ],
+      "verbs": [
+        "create",
+        "get",
+        "delete"
+      ]
+    },
+    {
+      "apiGroups": [
+        ""
+      ],
+      "resources": [
+        "pods"
+      ],
+      "verbs": [
+        "get",
+        "list"
+      ]
+    },
+    {
+      "apiGroups": [
+        ""
+      ],
+      "resources": [
+        "pods/portforward"
+      ],
+      "verbs": [
+        "create"
+      ]
+    }
+  ]
+}

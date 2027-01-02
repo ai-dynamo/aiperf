@@ -1,0 +1,337 @@
+{
+  "oracle_revision": "05d388f740ce",
+  "tokenizer": "o200k_base",
+  "seed": 42,
+  "cases": [
+    {
+      "name": "bailian_trace-a.jsonl",
+      "format": "bailian_trace",
+      "filename": "bailian_trace-a.jsonl",
+      "bytes_base64": "eyJpbnB1dF9sZW5ndGgiOjE2LCJvdXRwdXRfbGVuZ3RoIjoxLCJoYXNoX2lkcyI6WzhdLCJjaGF0X2lkIjoxLCJwYXJlbnRfY2hhdF9pZCI6LTEsInR1cm4iOjEsInRpbWVzdGFtcCI6MC4wfQp7ImlucHV0X2xlbmd0aCI6MzIsIm91dHB1dF9sZW5ndGgiOjEsImhhc2hfaWRzIjpbOCw4XSwiY2hhdF9pZCI6MiwicGFyZW50X2NoYXRfaWQiOjEsInR1cm4iOjIsInRpbWVzdGFtcCI6MC4wMDF9CnsiaW5wdXRfbGVuZ3RoIjo2NzYsIm91dHB1dF9sZW5ndGgiOjEsImhhc2hfaWRzIjpbOCw3LDEwLDExXSwiY2hhdF9pZCI6MywicGFyZW50X2NoYXRfaWQiOjIsInR1cm4iOjMsInRpbWVzdGFtcCI6MC4wMDJ9CnsiaW5wdXRfbGVuZ3RoIjoxNiwib3V0cHV0X2xlbmd0aCI6MSwiaGFzaF9pZHMiOls4XSwidGV4dF9pbnB1dCI6ImxpdGVyYWwgaW5wdXQgYnlwYXNzZXMgaGFzaGVzIiwiZXh0cmEiOnsidGVtcGVyYXR1cmUiOjAuMjV9LCJkZWxheSI6NywiY2hhdF9pZCI6NCwicGFyZW50X2NoYXRfaWQiOjMsInR1cm4iOjQsInRpbWVzdGFtcCI6MC4wMDN9Cg==",
+      "trace_id": "10fa4b67b8d04162",
+      "expected": [
+        {
+          "body": {
+            "messages": [
+              {
+                "role": "user",
+                "content": "\n Disdaining Fortune with his brandishd steel Which smokd with bloody"
+              }
+            ],
+            "model": "mock-model",
+            "stream": false,
+            "max_completion_tokens": 1
+          },
+          "body_bytes": "{\"messages\":[{\"role\":\"user\",\"content\":\"\\n Disdaining Fortune with his brandishd steel Which smokd with bloody\"}],\"model\":\"mock-model\",\"stream\":false,\"max_completion_tokens\":1}",
+          "delay_ms": null
+        },
+        {
+          "body": {
+            "messages": [
+              {
+                "role": "user",
+                "content": "\n Disdaining Fortune with his brandishd steel Which smokd with bloody\n Disdaining Fortune with his brandishd steel Which smokd with bloody"
+              }
+            ],
+            "model": "mock-model",
+            "stream": false,
+            "max_completion_tokens": 1
+          },
+          "body_bytes": "{\"messages\":[{\"role\":\"user\",\"content\":\"\\n Disdaining Fortune with his brandishd steel Which smokd with bloody\\n Disdaining Fortune with his brandishd steel Which smokd with bloody\"}],\"model\":\"mock-model\",\"stream\":false,\"max_completion_tokens\":1}",
+          "delay_ms": null
+        },
+        {
+          "body": {
+            "messages": [
+              {
+                "role": "user",
+                "content": "\n Disdaining Fortune with his brandishd steel Which smokd with bloody\n son HOTSPUR My liege I did deny no prisoners But I remember\n so well nor scarcely Could I persuade him to become a free man He made\n father gave thee life too soon And hath bereft thee of thy life too ever but slenderly known himself GONERIL The best and soundest of his time hath been but rash then must we look from his age to receive not alone the imperfections of longengrafted condition but therewithal the unruly waywardness that infirm and choleric years bring with them REGAN Such unconstant starts are we like to have from him as this of Kents banishment GONERIL There is further compliment of leavetaking between France and him Pray you let us hit together if our father carry authority with such disposition as he bears this last surrender of his will but offend us REGAN We shall further think of it GONERIL We must do something and i th heat Exeunt SCENE II A Hall in the Earl of Gloucesters Castle Enter Edmund with a letter EDMUND Thou Nature art my goddess to thy law My services are bound Wherefore should I Stand in the plague of custom and permit The curiosity of nations to deprive me For that I am some twelve or fourteen moonshines Lag of a brother Why bastard Wherefore base When my dimensions are as well compact My mind as generous and my shape as true As honest madams issue Why brand they us With base With baseness bastardy Base base Who in the lusty stealth of nature take More composition and fierce quality Than doth within a dull stale tired bed Go to the creating a whole tribe of fops Got tween asleep and wake Well then Legitimate Edgar I must have your land Our fathers love is to the bastard Edmund As to the legitimate fine word legitimate Well my legitimate if this letter speed And my invention thrive Edmund the base Shall top the legitimate I grow I prosper Now gods stand up for bastards Enter Gloucester GLOUCESTER Kent banishd thus and France in choler parted And the King gone tonight Prescribd his powr Confind to exhibition All this done Upon the gadEdmund how now What news EDMUND So please your lordship none Putting up the letter GLOUCESTER Why so earnestly seek you to put up that letter EDMUND I know no news my lord GLOUCESTER What paper were you reading EDMUND Nothing my lord GLOUCESTER No What needed then that terrible dispatch of it into your pocket The quality of nothing hath not such need to hide itself Lets see Come if it be nothing I shall not need spectacles EDMUND I beseech you sir pardon me It is a letter from my brother that I have not all oerread and for so much as I have perusd I find it not fit for your oerlooking GLOUCESTER Give me the letter sir EDMUND I shall offend either to detain or give it The contents as in part I understand them are to blame GLOUCESTER Lets see lets see EDMUND I hope for my brothers justification he wrote this but as an essay or taste of my virtue GLOUCESTER Reads This policy and reverence of age makes the world bitter to the best of our times keeps our fortunes from us till our oldness cannot relish them I begin to"
+              }
+            ],
+            "model": "mock-model",
+            "stream": false,
+            "max_completion_tokens": 1
+          },
+          "body_bytes": "{\"messages\":[{\"role\":\"user\",\"content\":\"\\n Disdaining Fortune with his brandishd steel Which smokd with bloody\\n son HOTSPUR My liege I did deny no prisoners But I remember\\n so well nor scarcely Could I persuade him to become a free man He made\\n father gave thee life too soon And hath bereft thee of thy life too ever but slenderly known himself GONERIL The best and soundest of his time hath been but rash then must we look from his age to receive not alone the imperfections of longengrafted condition but therewithal the unruly waywardness that infirm and choleric years bring with them REGAN Such unconstant starts are we like to have from him as this of Kents banishment GONERIL There is further compliment of leavetaking between France and him Pray you let us hit together if our father carry authority with such disposition as he bears this last surrender of his will but offend us REGAN We shall further think of it GONERIL We must do something and i th heat Exeunt SCENE II A Hall in the Earl of Gloucesters Castle Enter Edmund with a letter EDMUND Thou Nature art my goddess to thy law My services are bound Wherefore should I Stand in the plague of custom and permit The curiosity of nations to deprive me For that I am some twelve or fourteen moonshines Lag of a brother Why bastard Wherefore base When my dimensions are as well compact My mind as generous and my shape as true As honest madams issue Why brand they us With base With baseness bastardy Base base Who in the lusty stealth of nature take More composition and fierce quality Than doth within a dull stale tired bed Go to the creating a whole tribe of fops Got tween asleep and wake Well then Legitimate Edgar I must have your land Our fathers love is to the bastard Edmund As to the legitimate fine word legitimate Well my legitimate if this letter speed And my invention thrive Edmund the base Shall top the legitimate I grow I prosper Now gods stand up for bastards Enter Gloucester GLOUCESTER Kent banishd thus and France in choler parted And the King gone tonight Prescribd his powr Confind to exhibition All this done Upon the gadEdmund how now What news EDMUND So please your lordship none Putting up the letter GLOUCESTER Why so earnestly seek you to put up that letter EDMUND I know no news my lord GLOUCESTER What paper were you reading EDMUND Nothing my lord GLOUCESTER No What needed then that terrible dispatch of it into your pocket The quality of nothing hath not such need to hide itself Lets see Come if it be nothing I shall not need spectacles EDMUND I beseech you sir pardon me It is a letter from my brother that I have not all oerread and for so much as I have perusd I find it not fit for your oerlooking GLOUCESTER Give me the letter sir EDMUND I shall offend either to detain or give it The contents as in part I understand them are to blame GLOUCESTER Lets see lets see EDMUND I hope for my brothers justification he wrote this but as an essay or taste of my virtue GLOUCESTER Reads This policy and reverence of age makes the world bitter to the best of our times keeps our fortunes from us till our oldness cannot relish them I begin to\"}],\"model\":\"mock-model\",\"stream\":false,\"max_completion_tokens\":1}",
+          "delay_ms": null
+        },
+        {
+          "body": {
+            "messages": [
+              {
+                "role": "user",
+                "content": "literal input bypasses hashes"
+              }
+            ],
+            "model": "mock-model",
+            "stream": false,
+            "max_completion_tokens": 1,
+            "temperature": 0.25
+          },
+          "body_bytes": "{\"messages\":[{\"role\":\"user\",\"content\":\"literal input bypasses hashes\"}],\"model\":\"mock-model\",\"stream\":false,\"max_completion_tokens\":1,\"temperature\":0.25}",
+          "delay_ms": 7
+        }
+      ]
+    },
+    {
+      "name": "bailian_trace-b.jsonl",
+      "format": "bailian_trace",
+      "filename": "bailian_trace-b.jsonl",
+      "bytes_base64": "eyJpbnB1dF9sZW5ndGgiOjE2LCJvdXRwdXRfbGVuZ3RoIjoxLCJoYXNoX2lkcyI6WzhdLCJjaGF0X2lkIjoxLCJwYXJlbnRfY2hhdF9pZCI6LTEsInR1cm4iOjEsInRpbWVzdGFtcCI6MC4wfQp7ImlucHV0X2xlbmd0aCI6MzIsIm91dHB1dF9sZW5ndGgiOjEsImhhc2hfaWRzIjpbOCw4XSwiY2hhdF9pZCI6MiwicGFyZW50X2NoYXRfaWQiOjEsInR1cm4iOjIsInRpbWVzdGFtcCI6MC4wMDF9CnsiaW5wdXRfbGVuZ3RoIjo2NzYsIm91dHB1dF9sZW5ndGgiOjEsImhhc2hfaWRzIjpbOCw3LDEwLDExXSwiY2hhdF9pZCI6MywicGFyZW50X2NoYXRfaWQiOjIsInR1cm4iOjMsInRpbWVzdGFtcCI6MC4wMDJ9CnsiaW5wdXRfbGVuZ3RoIjoxNiwib3V0cHV0X2xlbmd0aCI6MSwiaGFzaF9pZHMiOls4XSwidGV4dF9pbnB1dCI6ImxpdGVyYWwgaW5wdXQgYnlwYXNzZXMgaGFzaGVzIiwiZXh0cmEiOnsidGVtcGVyYXR1cmUiOjAuMjV9LCJkZWxheSI6NywiY2hhdF9pZCI6NCwicGFyZW50X2NoYXRfaWQiOjMsInR1cm4iOjQsInRpbWVzdGFtcCI6MC4wMDN9Cgo=",
+      "trace_id": "ee45da20583fa343",
+      "expected": [
+        {
+          "body": {
+            "messages": [
+              {
+                "role": "user",
+                "content": "\n Well execute your purpose and put on A form of strangeness as we"
+              }
+            ],
+            "model": "mock-model",
+            "stream": false,
+            "max_completion_tokens": 1
+          },
+          "body_bytes": "{\"messages\":[{\"role\":\"user\",\"content\":\"\\n Well execute your purpose and put on A form of strangeness as we\"}],\"model\":\"mock-model\",\"stream\":false,\"max_completion_tokens\":1}",
+          "delay_ms": null
+        },
+        {
+          "body": {
+            "messages": [
+              {
+                "role": "user",
+                "content": "\n Well execute your purpose and put on A form of strangeness as we\n Well execute your purpose and put on A form of strangeness as we"
+              }
+            ],
+            "model": "mock-model",
+            "stream": false,
+            "max_completion_tokens": 1
+          },
+          "body_bytes": "{\"messages\":[{\"role\":\"user\",\"content\":\"\\n Well execute your purpose and put on A form of strangeness as we\\n Well execute your purpose and put on A form of strangeness as we\"}],\"model\":\"mock-model\",\"stream\":false,\"max_completion_tokens\":1}",
+          "delay_ms": null
+        },
+        {
+          "body": {
+            "messages": [
+              {
+                "role": "user",
+                "content": "\n Well execute your purpose and put on A form of strangeness as we\n proves not so their battles are at hand They mean to warn us at Philipp\n LUCIUS Philarmonus SOOTHSAYER Here my good lord LU\n It cannot be But that my master is abusd Some villain Ay and singular ever but slenderly known himself GONERIL The best and soundest of his time hath been but rash then must we look from his age to receive not alone the imperfections of longengrafted condition but therewithal the unruly waywardness that infirm and choleric years bring with them REGAN Such unconstant starts are we like to have from him as this of Kents banishment GONERIL There is further compliment of leavetaking between France and him Pray you let us hit together if our father carry authority with such disposition as he bears this last surrender of his will but offend us REGAN We shall further think of it GONERIL We must do something and i th heat Exeunt SCENE II A Hall in the Earl of Gloucesters Castle Enter Edmund with a letter EDMUND Thou Nature art my goddess to thy law My services are bound Wherefore should I Stand in the plague of custom and permit The curiosity of nations to deprive me For that I am some twelve or fourteen moonshines Lag of a brother Why bastard Wherefore base When my dimensions are as well compact My mind as generous and my shape as true As honest madams issue Why brand they us With base With baseness bastardy Base base Who in the lusty stealth of nature take More composition and fierce quality Than doth within a dull stale tired bed Go to the creating a whole tribe of fops Got tween asleep and wake Well then Legitimate Edgar I must have your land Our fathers love is to the bastard Edmund As to the legitimate fine word legitimate Well my legitimate if this letter speed And my invention thrive Edmund the base Shall top the legitimate I grow I prosper Now gods stand up for bastards Enter Gloucester GLOUCESTER Kent banishd thus and France in choler parted And the King gone tonight Prescribd his powr Confind to exhibition All this done Upon the gadEdmund how now What news EDMUND So please your lordship none Putting up the letter GLOUCESTER Why so earnestly seek you to put up that letter EDMUND I know no news my lord GLOUCESTER What paper were you reading EDMUND Nothing my lord GLOUCESTER No What needed then that terrible dispatch of it into your pocket The quality of nothing hath not such need to hide itself Lets see Come if it be nothing I shall not need spectacles EDMUND I beseech you sir pardon me It is a letter from my brother that I have not all oerread and for so much as I have perusd I find it not fit for your oerlooking GLOUCESTER Give me the letter sir EDMUND I shall offend either to detain or give it The contents as in part I understand them are to blame GLOUCESTER Lets see lets see EDMUND I hope for my brothers justification he wrote this but as an essay or taste of my virtue GLOUCESTER Reads This policy and reverence of age makes the world bitter to the best of our times keeps our fortunes from us till our oldness cannot relish them I begin to"
+              }
+            ],
+            "model": "mock-model",
+            "stream": false,
+            "max_completion_tokens": 1
+          },
+          "body_bytes": "{\"messages\":[{\"role\":\"user\",\"content\":\"\\n Well execute your purpose and put on A form of strangeness as we\\n proves not so their battles are at hand They mean to warn us at Philipp\\n LUCIUS Philarmonus SOOTHSAYER Here my good lord LU\\n It cannot be But that my master is abusd Some villain Ay and singular ever but slenderly known himself GONERIL The best and soundest of his time hath been but rash then must we look from his age to receive not alone the imperfections of longengrafted condition but therewithal the unruly waywardness that infirm and choleric years bring with them REGAN Such unconstant starts are we like to have from him as this of Kents banishment GONERIL There is further compliment of leavetaking between France and him Pray you let us hit together if our father carry authority with such disposition as he bears this last surrender of his will but offend us REGAN We shall further think of it GONERIL We must do something and i th heat Exeunt SCENE II A Hall in the Earl of Gloucesters Castle Enter Edmund with a letter EDMUND Thou Nature art my goddess to thy law My services are bound Wherefore should I Stand in the plague of custom and permit The curiosity of nations to deprive me For that I am some twelve or fourteen moonshines Lag of a brother Why bastard Wherefore base When my dimensions are as well compact My mind as generous and my shape as true As honest madams issue Why brand they us With base With baseness bastardy Base base Who in the lusty stealth of nature take More composition and fierce quality Than doth within a dull stale tired bed Go to the creating a whole tribe of fops Got tween asleep and wake Well then Legitimate Edgar I must have your land Our fathers love is to the bastard Edmund As to the legitimate fine word legitimate Well my legitimate if this letter speed And my invention thrive Edmund the base Shall top the legitimate I grow I prosper Now gods stand up for bastards Enter Gloucester GLOUCESTER Kent banishd thus and France in choler parted And the King gone tonight Prescribd his powr Confind to exhibition All this done Upon the gadEdmund how now What news EDMUND So please your lordship none Putting up the letter GLOUCESTER Why so earnestly seek you to put up that letter EDMUND I know no news my lord GLOUCESTER What paper were you reading EDMUND Nothing my lord GLOUCESTER No What needed then that terrible dispatch of it into your pocket The quality of nothing hath not such need to hide itself Lets see Come if it be nothing I shall not need spectacles EDMUND I beseech you sir pardon me It is a letter from my brother that I have not all oerread and for so much as I have perusd I find it not fit for your oerlooking GLOUCESTER Give me the letter sir EDMUND I shall offend either to detain or give it The contents as in part I understand them are to blame GLOUCESTER Lets see lets see EDMUND I hope for my brothers justification he wrote this but as an essay or taste of my virtue GLOUCESTER Reads This policy and reverence of age makes the world bitter to the best of our times keeps our fortunes from us till our oldness cannot relish them I begin to\"}],\"model\":\"mock-model\",\"stream\":false,\"max_completion_tokens\":1}",
+          "delay_ms": null
+        },
+        {
+          "body": {
+            "messages": [
+              {
+                "role": "user",
+                "content": "literal input bypasses hashes"
+              }
+            ],
+            "model": "mock-model",
+            "stream": false,
+            "max_completion_tokens": 1,
+            "temperature": 0.25
+          },
+          "body_bytes": "{\"messages\":[{\"role\":\"user\",\"content\":\"literal input bypasses hashes\"}],\"model\":\"mock-model\",\"stream\":false,\"max_completion_tokens\":1,\"temperature\":0.25}",
+          "delay_ms": 7
+        }
+      ]
+    },
+    {
+      "name": "mooncake_trace-a.jsonl",
+      "format": "mooncake_trace",
+      "filename": "mooncake_trace-a.jsonl",
+      "bytes_base64": "eyJpbnB1dF9sZW5ndGgiOjE2LCJvdXRwdXRfbGVuZ3RoIjoxLCJoYXNoX2lkcyI6WzhdLCJzZXNzaW9uX2lkIjoiczAiLCJ0aW1lc3RhbXAiOjB9CnsiaW5wdXRfbGVuZ3RoIjozMiwib3V0cHV0X2xlbmd0aCI6MSwiaGFzaF9pZHMiOls4LDhdLCJzZXNzaW9uX2lkIjoiczEiLCJ0aW1lc3RhbXAiOjF9CnsiaW5wdXRfbGVuZ3RoIjo2NzYsIm91dHB1dF9sZW5ndGgiOjEsImhhc2hfaWRzIjpbOCw3LDEwLDExXSwic2Vzc2lvbl9pZCI6InMyIiwidGltZXN0YW1wIjoyfQp7Im91dHB1dF9sZW5ndGgiOjEsInRleHRfaW5wdXQiOiJsaXRlcmFsIGlucHV0IGJ5cGFzc2VzIGhhc2hlcyIsImV4dHJhIjp7InRlbXBlcmF0dXJlIjowLjI1fSwiZGVsYXkiOjcsInNlc3Npb25faWQiOiJsaXRlcmFsIiwidGltZXN0YW1wIjozfQo=",
+      "trace_id": "2544ffb094ebd401",
+      "expected": [
+        {
+          "body": {
+            "messages": [
+              {
+                "role": "user",
+                "content": "\n to love him that is honest to converse with him that is wise and says"
+              }
+            ],
+            "model": "mock-model",
+            "stream": false,
+            "max_completion_tokens": 1
+          },
+          "body_bytes": "{\"messages\":[{\"role\":\"user\",\"content\":\"\\n to love him that is honest to converse with him that is wise and says\"}],\"model\":\"mock-model\",\"stream\":false,\"max_completion_tokens\":1}",
+          "delay_ms": null
+        },
+        {
+          "body": {
+            "messages": [
+              {
+                "role": "user",
+                "content": "\n to love him that is honest to converse with him that is wise and says\n to love him that is honest to converse with him that is wise and says"
+              }
+            ],
+            "model": "mock-model",
+            "stream": false,
+            "max_completion_tokens": 1
+          },
+          "body_bytes": "{\"messages\":[{\"role\":\"user\",\"content\":\"\\n to love him that is honest to converse with him that is wise and says\\n to love him that is honest to converse with him that is wise and says\"}],\"model\":\"mock-model\",\"stream\":false,\"max_completion_tokens\":1}",
+          "delay_ms": null
+        },
+        {
+          "body": {
+            "messages": [
+              {
+                "role": "user",
+                "content": "\n to love him that is honest to converse with him that is wise and says\n VIOLA I saw thee late at the Count Orsinos CLOWN\n receipt I had for Calais Disbursed I duly to his highness\n whats the news THERSITES Why thou picture of what thou seemest and ever but slenderly known himself GONERIL The best and soundest of his time hath been but rash then must we look from his age to receive not alone the imperfections of longengrafted condition but therewithal the unruly waywardness that infirm and choleric years bring with them REGAN Such unconstant starts are we like to have from him as this of Kents banishment GONERIL There is further compliment of leavetaking between France and him Pray you let us hit together if our father carry authority with such disposition as he bears this last surrender of his will but offend us REGAN We shall further think of it GONERIL We must do something and i th heat Exeunt SCENE II A Hall in the Earl of Gloucesters Castle Enter Edmund with a letter EDMUND Thou Nature art my goddess to thy law My services are bound Wherefore should I Stand in the plague of custom and permit The curiosity of nations to deprive me For that I am some twelve or fourteen moonshines Lag of a brother Why bastard Wherefore base When my dimensions are as well compact My mind as generous and my shape as true As honest madams issue Why brand they us With base With baseness bastardy Base base Who in the lusty stealth of nature take More composition and fierce quality Than doth within a dull stale tired bed Go to the creating a whole tribe of fops Got tween asleep and wake Well then Legitimate Edgar I must have your land Our fathers love is to the bastard Edmund As to the legitimate fine word legitimate Well my legitimate if this letter speed And my invention thrive Edmund the base Shall top the legitimate I grow I prosper Now gods stand up for bastards Enter Gloucester GLOUCESTER Kent banishd thus and France in choler parted And the King gone tonight Prescribd his powr Confind to exhibition All this done Upon the gadEdmund how now What news EDMUND So please your lordship none Putting up the letter GLOUCESTER Why so earnestly seek you to put up that letter EDMUND I know no news my lord GLOUCESTER What paper were you reading EDMUND Nothing my lord GLOUCESTER No What needed then that terrible dispatch of it into your pocket The quality of nothing hath not such need to hide itself Lets see Come if it be nothing I shall not need spectacles EDMUND I beseech you sir pardon me It is a letter from my brother that I have not all oerread and for so much as I have perusd I find it not fit for your oerlooking GLOUCESTER Give me the letter sir EDMUND I shall offend either to detain or give it The contents as in part I understand them are to blame GLOUCESTER Lets see lets see EDMUND I hope for my brothers justification he wrote this but as an essay or taste of my virtue GLOUCESTER Reads This policy and reverence of age makes the world bitter to the best of our times keeps our fortunes from us till our oldness cannot relish them I begin to"
+              }
+            ],
+            "model": "mock-model",
+            "stream": false,
+            "max_completion_tokens": 1
+          },
+          "body_bytes": "{\"messages\":[{\"role\":\"user\",\"content\":\"\\n to love him that is honest to converse with him that is wise and says\\n VIOLA I saw thee late at the Count Orsinos CLOWN\\n receipt I had for Calais Disbursed I duly to his highness\\n whats the news THERSITES Why thou picture of what thou seemest and ever but slenderly known himself GONERIL The best and soundest of his time hath been but rash then must we look from his age to receive not alone the imperfections of longengrafted condition but therewithal the unruly waywardness that infirm and choleric years bring with them REGAN Such unconstant starts are we like to have from him as this of Kents banishment GONERIL There is further compliment of leavetaking between France and him Pray you let us hit together if our father carry authority with such disposition as he bears this last surrender of his will but offend us REGAN We shall further think of it GONERIL We must do something and i th heat Exeunt SCENE II A Hall in the Earl of Gloucesters Castle Enter Edmund with a letter EDMUND Thou Nature art my goddess to thy law My services are bound Wherefore should I Stand in the plague of custom and permit The curiosity of nations to deprive me For that I am some twelve or fourteen moonshines Lag of a brother Why bastard Wherefore base When my dimensions are as well compact My mind as generous and my shape as true As honest madams issue Why brand they us With base With baseness bastardy Base base Who in the lusty stealth of nature take More composition and fierce quality Than doth within a dull stale tired bed Go to the creating a whole tribe of fops Got tween asleep and wake Well then Legitimate Edgar I must have your land Our fathers love is to the bastard Edmund As to the legitimate fine word legitimate Well my legitimate if this letter speed And my invention thrive Edmund the base Shall top the legitimate I grow I prosper Now gods stand up for bastards Enter Gloucester GLOUCESTER Kent banishd thus and France in choler parted And the King gone tonight Prescribd his powr Confind to exhibition All this done Upon the gadEdmund how now What news EDMUND So please your lordship none Putting up the letter GLOUCESTER Why so earnestly seek you to put up that letter EDMUND I know no news my lord GLOUCESTER What paper were you reading EDMUND Nothing my lord GLOUCESTER No What needed then that terrible dispatch of it into your pocket The quality of nothing hath not such need to hide itself Lets see Come if it be nothing I shall not need spectacles EDMUND I beseech you sir pardon me It is a letter from my brother that I have not all oerread and for so much as I have perusd I find it not fit for your oerlooking GLOUCESTER Give me the letter sir EDMUND I shall offend either to detain or give it The contents as in part I understand them are to blame GLOUCESTER Lets see lets see EDMUND I hope for my brothers justification he wrote this but as an essay or taste of my virtue GLOUCESTER Reads This policy and reverence of age makes the world bitter to the best of our times keeps our fortunes from us till our oldness cannot relish them I begin to\"}],\"model\":\"mock-model\",\"stream\":false,\"max_completion_tokens\":1}",
+          "delay_ms": null
+        },
+        {
+          "body": {
+            "messages": [
+              {
+                "role": "user",
+                "content": "literal input bypasses hashes"
+              }
+            ],
+            "model": "mock-model",
+            "stream": false,
+            "max_completion_tokens": 1,
+            "temperature": 0.25
+          },
+          "body_bytes": "{\"messages\":[{\"role\":\"user\",\"content\":\"literal input bypasses hashes\"}],\"model\":\"mock-model\",\"stream\":false,\"max_completion_tokens\":1,\"temperature\":0.25}",
+          "delay_ms": 7
+        }
+      ]
+    },
+    {
+      "name": "mooncake_trace-b.jsonl",
+      "format": "mooncake_trace",
+      "filename": "mooncake_trace-b.jsonl",
+      "bytes_base64": "eyJpbnB1dF9sZW5ndGgiOjE2LCJvdXRwdXRfbGVuZ3RoIjoxLCJoYXNoX2lkcyI6WzhdLCJzZXNzaW9uX2lkIjoiczAiLCJ0aW1lc3RhbXAiOjB9CnsiaW5wdXRfbGVuZ3RoIjozMiwib3V0cHV0X2xlbmd0aCI6MSwiaGFzaF9pZHMiOls4LDhdLCJzZXNzaW9uX2lkIjoiczEiLCJ0aW1lc3RhbXAiOjF9CnsiaW5wdXRfbGVuZ3RoIjo2NzYsIm91dHB1dF9sZW5ndGgiOjEsImhhc2hfaWRzIjpbOCw3LDEwLDExXSwic2Vzc2lvbl9pZCI6InMyIiwidGltZXN0YW1wIjoyfQp7Im91dHB1dF9sZW5ndGgiOjEsInRleHRfaW5wdXQiOiJsaXRlcmFsIGlucHV0IGJ5cGFzc2VzIGhhc2hlcyIsImV4dHJhIjp7InRlbXBlcmF0dXJlIjowLjI1fSwiZGVsYXkiOjcsInNlc3Npb25faWQiOiJsaXRlcmFsIiwidGltZXN0YW1wIjozfQoK",
+      "trace_id": "5bdaaf61754e4e51",
+      "expected": [
+        {
+          "body": {
+            "messages": [
+              {
+                "role": "user",
+                "content": "\n II A room in Caesars palace Thunder and lightning Enter Caesar in his nightg"
+              }
+            ],
+            "model": "mock-model",
+            "stream": false,
+            "max_completion_tokens": 1
+          },
+          "body_bytes": "{\"messages\":[{\"role\":\"user\",\"content\":\"\\n II A room in Caesars palace Thunder and lightning Enter Caesar in his nightg\"}],\"model\":\"mock-model\",\"stream\":false,\"max_completion_tokens\":1}",
+          "delay_ms": null
+        },
+        {
+          "body": {
+            "messages": [
+              {
+                "role": "user",
+                "content": "\n II A room in Caesars palace Thunder and lightning Enter Caesar in his nightg\n II A room in Caesars palace Thunder and lightning Enter Caesar in his nightg"
+              }
+            ],
+            "model": "mock-model",
+            "stream": false,
+            "max_completion_tokens": 1
+          },
+          "body_bytes": "{\"messages\":[{\"role\":\"user\",\"content\":\"\\n II A room in Caesars palace Thunder and lightning Enter Caesar in his nightg\\n II A room in Caesars palace Thunder and lightning Enter Caesar in his nightg\"}],\"model\":\"mock-model\",\"stream\":false,\"max_completion_tokens\":1}",
+          "delay_ms": null
+        },
+        {
+          "body": {
+            "messages": [
+              {
+                "role": "user",
+                "content": "\n II A room in Caesars palace Thunder and lightning Enter Caesar in his nightg\n the book of honour razed quite And all the rest forgot for which he\n womans fault LADY PERCY Now God help thee HOTSPUR\n us the manyheaded multitude THIRD CITIZEN We have been called so of ever but slenderly known himself GONERIL The best and soundest of his time hath been but rash then must we look from his age to receive not alone the imperfections of longengrafted condition but therewithal the unruly waywardness that infirm and choleric years bring with them REGAN Such unconstant starts are we like to have from him as this of Kents banishment GONERIL There is further compliment of leavetaking between France and him Pray you let us hit together if our father carry authority with such disposition as he bears this last surrender of his will but offend us REGAN We shall further think of it GONERIL We must do something and i th heat Exeunt SCENE II A Hall in the Earl of Gloucesters Castle Enter Edmund with a letter EDMUND Thou Nature art my goddess to thy law My services are bound Wherefore should I Stand in the plague of custom and permit The curiosity of nations to deprive me For that I am some twelve or fourteen moonshines Lag of a brother Why bastard Wherefore base When my dimensions are as well compact My mind as generous and my shape as true As honest madams issue Why brand they us With base With baseness bastardy Base base Who in the lusty stealth of nature take More composition and fierce quality Than doth within a dull stale tired bed Go to the creating a whole tribe of fops Got tween asleep and wake Well then Legitimate Edgar I must have your land Our fathers love is to the bastard Edmund As to the legitimate fine word legitimate Well my legitimate if this letter speed And my invention thrive Edmund the base Shall top the legitimate I grow I prosper Now gods stand up for bastards Enter Gloucester GLOUCESTER Kent banishd thus and France in choler parted And the King gone tonight Prescribd his powr Confind to exhibition All this done Upon the gadEdmund how now What news EDMUND So please your lordship none Putting up the letter GLOUCESTER Why so earnestly seek you to put up that letter EDMUND I know no news my lord GLOUCESTER What paper were you reading EDMUND Nothing my lord GLOUCESTER No What needed then that terrible dispatch of it into your pocket The quality of nothing hath not such need to hide itself Lets see Come if it be nothing I shall not need spectacles EDMUND I beseech you sir pardon me It is a letter from my brother that I have not all oerread and for so much as I have perusd I find it not fit for your oerlooking GLOUCESTER Give me the letter sir EDMUND I shall offend either to detain or give it The contents as in part I understand them are to blame GLOUCESTER Lets see lets see EDMUND I hope for my brothers justification he wrote this but as an essay or taste of my virtue GLOUCESTER Reads This policy and reverence of age makes the world bitter to the best of our times keeps our fortunes from us till our oldness cannot relish them I begin to"
+              }
+            ],
+            "model": "mock-model",
+            "stream": false,
+            "max_completion_tokens": 1
+          },
+          "body_bytes": "{\"messages\":[{\"role\":\"user\",\"content\":\"\\n II A room in Caesars palace Thunder and lightning Enter Caesar in his nightg\\n the book of honour razed quite And all the rest forgot for which he\\n womans fault LADY PERCY Now God help thee HOTSPUR\\n us the manyheaded multitude THIRD CITIZEN We have been called so of ever but slenderly known himself GONERIL The best and soundest of his time hath been but rash then must we look from his age to receive not alone the imperfections of longengrafted condition but therewithal the unruly waywardness that infirm and choleric years bring with them REGAN Such unconstant starts are we like to have from him as this of Kents banishment GONERIL There is further compliment of leavetaking between France and him Pray you let us hit together if our father carry authority with such disposition as he bears this last surrender of his will but offend us REGAN We shall further think of it GONERIL We must do something and i th heat Exeunt SCENE II A Hall in the Earl of Gloucesters Castle Enter Edmund with a letter EDMUND Thou Nature art my goddess to thy law My services are bound Wherefore should I Stand in the plague of custom and permit The curiosity of nations to deprive me For that I am some twelve or fourteen moonshines Lag of a brother Why bastard Wherefore base When my dimensions are as well compact My mind as generous and my shape as true As honest madams issue Why brand they us With base With baseness bastardy Base base Who in the lusty stealth of nature take More composition and fierce quality Than doth within a dull stale tired bed Go to the creating a whole tribe of fops Got tween asleep and wake Well then Legitimate Edgar I must have your land Our fathers love is to the bastard Edmund As to the legitimate fine word legitimate Well my legitimate if this letter speed And my invention thrive Edmund the base Shall top the legitimate I grow I prosper Now gods stand up for bastards Enter Gloucester GLOUCESTER Kent banishd thus and France in choler parted And the King gone tonight Prescribd his powr Confind to exhibition All this done Upon the gadEdmund how now What news EDMUND So please your lordship none Putting up the letter GLOUCESTER Why so earnestly seek you to put up that letter EDMUND I know no news my lord GLOUCESTER What paper were you reading EDMUND Nothing my lord GLOUCESTER No What needed then that terrible dispatch of it into your pocket The quality of nothing hath not such need to hide itself Lets see Come if it be nothing I shall not need spectacles EDMUND I beseech you sir pardon me It is a letter from my brother that I have not all oerread and for so much as I have perusd I find it not fit for your oerlooking GLOUCESTER Give me the letter sir EDMUND I shall offend either to detain or give it The contents as in part I understand them are to blame GLOUCESTER Lets see lets see EDMUND I hope for my brothers justification he wrote this but as an essay or taste of my virtue GLOUCESTER Reads This policy and reverence of age makes the world bitter to the best of our times keeps our fortunes from us till our oldness cannot relish them I begin to\"}],\"model\":\"mock-model\",\"stream\":false,\"max_completion_tokens\":1}",
+          "delay_ms": null
+        },
+        {
+          "body": {
+            "messages": [
+              {
+                "role": "user",
+                "content": "literal input bypasses hashes"
+              }
+            ],
+            "model": "mock-model",
+            "stream": false,
+            "max_completion_tokens": 1,
+            "temperature": 0.25
+          },
+          "body_bytes": "{\"messages\":[{\"role\":\"user\",\"content\":\"literal input bypasses hashes\"}],\"model\":\"mock-model\",\"stream\":false,\"max_completion_tokens\":1,\"temperature\":0.25}",
+          "delay_ms": 7
+        }
+      ]
+    },
+    {
+      "name": "baseten-control",
+      "format": "baseten_trace",
+      "filename": "baseten-control.parquet",
+      "bytes_base64": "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QXdBQmdBRkFBZ0FDZ0FBQUFBQkJBQU1BQUFBQ0FBSUFBQUFCQUFJQUFBQUJBQUFBQWNBQUFDVUFRQUFWQUVBQUJnQkFBRGNBQUFBcEFBQUFEd0FBQUFFQUFBQW1QNy8vd0FBQVFJUUFBQUFIQUFBQUFRQUFBQUFBQUFBQ2dBQUFHSnNiMk5yWDNOcGVtVUFBSHorLy84QUFBQUJRQUFBQU16Ky8vOEFBQUVNRkFBQUFDUUFBQUFFQUFBQUFRQUFBQndBQUFBTUFBQUFkRzkwWVd4ZmFHRnphR1Z6QUFBQUFBVC8vLzhBLy8vL0FBQUJBaEFBQUFBWUFBQUFCQUFBQUFBQUFBQUhBQUFBWld4bGJXVnVkQURnL3YvL0FBQUFBVUFBQUFBdy8vLy9BQUFCQlJBQUFBQWtBQUFBQkFBQUFBQUFBQUFUQUFBQWNISnZkbWxrWldSZmMyVnpjMmx2Ymw5cFpBQm8vLy8vWlAvLy93QUFBUUlRQUFBQUlBQUFBQVFBQUFBQUFBQUFEUUFBQUc5MWRIQjFkRjkwYjJ0bGJuTUFBQUJNLy8vL0FBQUFBVUFBQUFDYy8vLy9BQUFCQWhBQUFBQWdBQUFBQkFBQUFBQUFBQUFNQUFBQWFXNXdkWFJmZEc5clpXNXpBQUFBQUlULy8vOEFBQUFCUUFBQUFOVC8vLzhBQUFFRkVBQUFBQndBQUFBRUFBQUFBQUFBQUFZQUFBQndjbTl0Y0hRQUFBUUFCQUFFQUFBQUVBQVVBQWdBQmdBSEFBd0FBQUFRQUJBQUFBQUFBQUVDRUFBQUFEQUFBQUFFQUFBQUFBQUFBQmNBQUFCMGFXMWxjM1JoYlhCZmMzUmhjblJmZFc1cGVGOXRjd0FJQUF3QUNBQUhBQWdBQUFBQUFBQUJRQUFBQUFBQUFBQT0AGCBwYXJxdWV0LWNwcC1hcnJvdyB2ZXJzaW9uIDI2LjAuMRl8HAAAHAAAHAAAHAAAHAAAHAAAHAAAABsHAABQQVIx",
+      "expected": [
+        {
+          "body": {
+            "messages": [
+              {
+                "role": "user",
+                "content": "Baseten literal unchanged"
+              }
+            ],
+            "model": "mock-model",
+            "stream": false,
+            "max_completion_tokens": 1,
+            "min_tokens": 1,
+            "hash_ids": [
+              8,
+              7
+            ],
+            "block_size": 16
+          },
+          "body_bytes": "{\"messages\":[{\"role\":\"user\",\"content\":\"Baseten literal unchanged\"}],\"model\":\"mock-model\",\"stream\":false,\"max_completion_tokens\":1,\"min_tokens\":1,\"hash_ids\":[8,7],\"block_size\":16}",
+          "delay_ms": null
+        },
+        {
+          "body": {
+            "messages": [
+              {
+                "role": "user",
+                "content": "Baseten literal second row"
+              }
+            ],
+            "model": "mock-model",
+            "stream": false,
+            "max_completion_tokens": 1,
+            "min_tokens": 1,
+            "hash_ids": [
+              8,
+              7
+            ],
+            "block_size": 16
+          },
+          "body_bytes": "{\"messages\":[{\"role\":\"user\",\"content\":\"Baseten literal second row\"}],\"model\":\"mock-model\",\"stream\":false,\"max_completion_tokens\":1,\"min_tokens\":1,\"hash_ids\":[8,7],\"block_size\":16}",
+          "delay_ms": null
+        }
+      ]
+    }
+  ]
+}

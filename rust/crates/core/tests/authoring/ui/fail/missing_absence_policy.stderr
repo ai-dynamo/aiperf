@@ -1,0 +1,5 @@
+error: canonical option `timeout_seconds` is missing required policy `absence` (`required`, `default(function)`, or `grouped(policy)`)
+  --> tests/authoring/ui/fail/missing_absence_policy.rs:26:5
+   |
+26 |     timeout_seconds: f64;
+   |     ^^^^^^^^^^^^^^^

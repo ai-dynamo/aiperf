@@ -1,0 +1,5 @@
+error: canonical option `unsafe_mode` declares cli key `field` on a `switch` surface, which authors no collected value
+  --> tests/authoring/ui/fail/cli_field_on_switch.rs:15:20
+   |
+15 |             long = "unsafe-mode",
+   |                    ^^^^^^^^^^^^^

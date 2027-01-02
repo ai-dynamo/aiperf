@@ -1,0 +1,10 @@
+{
+  "schema_version": "1.0",
+  "trace_id": "openlab-recorded-replay",
+  "stage_bound": 1,
+  "channels": {"prompt": {"type": "messages", "reducer": "add_messages"}},
+  "nodes": [{"id": "recorded-model", "kind": "model", "binding": "primary", "inputs": ["prompt"], "output": "prompt", "streaming": true, "max_tokens": 32}],
+  "edges": [{"source": "START", "target": "recorded-model"}, {"source": "recorded-model", "target": "END"}],
+  "terminal_outputs": [],
+  "initial_state": {"prompt": [{"role": "user", "content": "openlab recorded replay"}]}
+}

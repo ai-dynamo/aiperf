@@ -1,0 +1,2342 @@
+[
+ {
+  "text": "",
+  "width": 20,
+  "subsequent_indent": "           ",
+  "expected": ""
+ },
+ {
+  "text": "",
+  "width": 20,
+  "subsequent_indent": "",
+  "expected": ""
+ },
+ {
+  "text": "",
+  "width": 21,
+  "subsequent_indent": "           ",
+  "expected": ""
+ },
+ {
+  "text": "",
+  "width": 33,
+  "subsequent_indent": "           ",
+  "expected": ""
+ },
+ {
+  "text": "",
+  "width": 65,
+  "subsequent_indent": "           ",
+  "expected": ""
+ },
+ {
+  "text": "",
+  "width": 65,
+  "subsequent_indent": "",
+  "expected": ""
+ },
+ {
+  "text": "",
+  "width": 85,
+  "subsequent_indent": "           ",
+  "expected": ""
+ },
+ {
+  "text": "",
+  "width": 105,
+  "subsequent_indent": "           ",
+  "expected": ""
+ },
+ {
+  "text": "",
+  "width": 185,
+  "subsequent_indent": "           ",
+  "expected": ""
+ },
+ {
+  "text": "",
+  "width": 225,
+  "subsequent_indent": "           ",
+  "expected": ""
+ },
+ {
+  "text": " ",
+  "width": 20,
+  "subsequent_indent": "           ",
+  "expected": ""
+ },
+ {
+  "text": " ",
+  "width": 20,
+  "subsequent_indent": "",
+  "expected": ""
+ },
+ {
+  "text": " ",
+  "width": 21,
+  "subsequent_indent": "           ",
+  "expected": ""
+ },
+ {
+  "text": " ",
+  "width": 33,
+  "subsequent_indent": "           ",
+  "expected": ""
+ },
+ {
+  "text": " ",
+  "width": 65,
+  "subsequent_indent": "           ",
+  "expected": ""
+ },
+ {
+  "text": " ",
+  "width": 65,
+  "subsequent_indent": "",
+  "expected": ""
+ },
+ {
+  "text": " ",
+  "width": 85,
+  "subsequent_indent": "           ",
+  "expected": ""
+ },
+ {
+  "text": " ",
+  "width": 105,
+  "subsequent_indent": "           ",
+  "expected": ""
+ },
+ {
+  "text": " ",
+  "width": 185,
+  "subsequent_indent": "           ",
+  "expected": ""
+ },
+ {
+  "text": " ",
+  "width": 225,
+  "subsequent_indent": "           ",
+  "expected": ""
+ },
+ {
+  "text": "   leading and trailing   ",
+  "width": 20,
+  "subsequent_indent": "           ",
+  "expected": "   leading and\n           trailing"
+ },
+ {
+  "text": "   leading and trailing   ",
+  "width": 20,
+  "subsequent_indent": "",
+  "expected": "   leading and\ntrailing"
+ },
+ {
+  "text": "   leading and trailing   ",
+  "width": 21,
+  "subsequent_indent": "           ",
+  "expected": "   leading and\n           trailing"
+ },
+ {
+  "text": "   leading and trailing   ",
+  "width": 33,
+  "subsequent_indent": "           ",
+  "expected": "   leading and trailing"
+ },
+ {
+  "text": "   leading and trailing   ",
+  "width": 65,
+  "subsequent_indent": "           ",
+  "expected": "   leading and trailing"
+ },
+ {
+  "text": "   leading and trailing   ",
+  "width": 65,
+  "subsequent_indent": "",
+  "expected": "   leading and trailing"
+ },
+ {
+  "text": "   leading and trailing   ",
+  "width": 85,
+  "subsequent_indent": "           ",
+  "expected": "   leading and trailing"
+ },
+ {
+  "text": "   leading and trailing   ",
+  "width": 105,
+  "subsequent_indent": "           ",
+  "expected": "   leading and trailing"
+ },
+ {
+  "text": "   leading and trailing   ",
+  "width": 185,
+  "subsequent_indent": "           ",
+  "expected": "   leading and trailing"
+ },
+ {
+  "text": "   leading and trailing   ",
+  "width": 225,
+  "subsequent_indent": "           ",
+  "expected": "   leading and trailing"
+ },
+ {
+  "text": "hello",
+  "width": 20,
+  "subsequent_indent": "           ",
+  "expected": "hello"
+ },
+ {
+  "text": "hello",
+  "width": 20,
+  "subsequent_indent": "",
+  "expected": "hello"
+ },
+ {
+  "text": "hello",
+  "width": 21,
+  "subsequent_indent": "           ",
+  "expected": "hello"
+ },
+ {
+  "text": "hello",
+  "width": 33,
+  "subsequent_indent": "           ",
+  "expected": "hello"
+ },
+ {
+  "text": "hello",
+  "width": 65,
+  "subsequent_indent": "           ",
+  "expected": "hello"
+ },
+ {
+  "text": "hello",
+  "width": 65,
+  "subsequent_indent": "",
+  "expected": "hello"
+ },
+ {
+  "text": "hello",
+  "width": 85,
+  "subsequent_indent": "           ",
+  "expected": "hello"
+ },
+ {
+  "text": "hello",
+  "width": 105,
+  "subsequent_indent": "           ",
+  "expected": "hello"
+ },
+ {
+  "text": "hello",
+  "width": 185,
+  "subsequent_indent": "           ",
+  "expected": "hello"
+ },
+ {
+  "text": "hello",
+  "width": 225,
+  "subsequent_indent": "           ",
+  "expected": "hello"
+ },
+ {
+  "text": "hello world",
+  "width": 20,
+  "subsequent_indent": "           ",
+  "expected": "hello world"
+ },
+ {
+  "text": "hello world",
+  "width": 20,
+  "subsequent_indent": "",
+  "expected": "hello world"
+ },
+ {
+  "text": "hello world",
+  "width": 21,
+  "subsequent_indent": "           ",
+  "expected": "hello world"
+ },
+ {
+  "text": "hello world",
+  "width": 33,
+  "subsequent_indent": "           ",
+  "expected": "hello world"
+ },
+ {
+  "text": "hello world",
+  "width": 65,
+  "subsequent_indent": "           ",
+  "expected": "hello world"
+ },
+ {
+  "text": "hello world",
+  "width": 65,
+  "subsequent_indent": "",
+  "expected": "hello world"
+ },
+ {
+  "text": "hello world",
+  "width": 85,
+  "subsequent_indent": "           ",
+  "expected": "hello world"
+ },
+ {
+  "text": "hello world",
+  "width": 105,
+  "subsequent_indent": "           ",
+  "expected": "hello world"
+ },
+ {
+  "text": "hello world",
+  "width": 185,
+  "subsequent_indent": "           ",
+  "expected": "hello world"
+ },
+ {
+  "text": "hello world",
+  "width": 225,
+  "subsequent_indent": "           ",
+  "expected": "hello world"
+ },
+ {
+  "text": "a b c d e f g h i j k l m n o p q r s t u v w x y z",
+  "width": 20,
+  "subsequent_indent": "           ",
+  "expected": "a b c d e f g h i j\n           k l m n o\n           p q r s t\n           u v w x y\n           z"
+ },
+ {
+  "text": "a b c d e f g h i j k l m n o p q r s t u v w x y z",
+  "width": 20,
+  "subsequent_indent": "",
+  "expected": "a b c d e f g h i j\nk l m n o p q r s t\nu v w x y z"
+ },
+ {
+  "text": "a b c d e f g h i j k l m n o p q r s t u v w x y z",
+  "width": 21,
+  "subsequent_indent": "           ",
+  "expected": "a b c d e f g h i j k\n           l m n o p\n           q r s t u\n           v w x y z"
+ },
+ {
+  "text": "a b c d e f g h i j k l m n o p q r s t u v w x y z",
+  "width": 33,
+  "subsequent_indent": "           ",
+  "expected": "a b c d e f g h i j k l m n o p q\n           r s t u v w x y z"
+ },
+ {
+  "text": "a b c d e f g h i j k l m n o p q r s t u v w x y z",
+  "width": 65,
+  "subsequent_indent": "           ",
+  "expected": "a b c d e f g h i j k l m n o p q r s t u v w x y z"
+ },
+ {
+  "text": "a b c d e f g h i j k l m n o p q r s t u v w x y z",
+  "width": 65,
+  "subsequent_indent": "",
+  "expected": "a b c d e f g h i j k l m n o p q r s t u v w x y z"
+ },
+ {
+  "text": "a b c d e f g h i j k l m n o p q r s t u v w x y z",
+  "width": 85,
+  "subsequent_indent": "           ",
+  "expected": "a b c d e f g h i j k l m n o p q r s t u v w x y z"
+ },
+ {
+  "text": "a b c d e f g h i j k l m n o p q r s t u v w x y z",
+  "width": 105,
+  "subsequent_indent": "           ",
+  "expected": "a b c d e f g h i j k l m n o p q r s t u v w x y z"
+ },
+ {
+  "text": "a b c d e f g h i j k l m n o p q r s t u v w x y z",
+  "width": 185,
+  "subsequent_indent": "           ",
+  "expected": "a b c d e f g h i j k l m n o p q r s t u v w x y z"
+ },
+ {
+  "text": "a b c d e f g h i j k l m n o p q r s t u v w x y z",
+  "width": 225,
+  "subsequent_indent": "           ",
+  "expected": "a b c d e f g h i j k l m n o p q r s t u v w x y z"
+ },
+ {
+  "text": "Failed to prepare the dataset: the synthetic input token distribution requested a mean of 550 tokens with a standard deviation of 0 but the tokenizer could not encode the corpus prompt; check --tokenizer and --synthetic-input-tokens-mean.",
+  "width": 20,
+  "subsequent_indent": "           ",
+  "expected": "Failed to prepare\n           the\n           dataset:\n           the\n           synthetic\n           input\n           token dis\n           tribution\n           requested\n           a mean of\n           550\n           tokens\n           with a\n           standard\n           deviation\n           of 0 but\n           the\n           tokenizer\n           could not\n           encode\n           the\n           corpus\n           prompt;\n           check --t\n           okenizer\n           and --syn\n           thetic-\n           input-\n           tokens-\n           mean."
+ },
+ {
+  "text": "Failed to prepare the dataset: the synthetic input token distribution requested a mean of 550 tokens with a standard deviation of 0 but the tokenizer could not encode the corpus prompt; check --tokenizer and --synthetic-input-tokens-mean.",
+  "width": 20,
+  "subsequent_indent": "",
+  "expected": "Failed to prepare\nthe dataset: the\nsynthetic input\ntoken distribution\nrequested a mean of\n550 tokens with a\nstandard deviation\nof 0 but the\ntokenizer could not\nencode the corpus\nprompt; check\n--tokenizer and\n--synthetic-input-\ntokens-mean."
+ },
+ {
+  "text": "Failed to prepare the dataset: the synthetic input token distribution requested a mean of 550 tokens with a standard deviation of 0 but the tokenizer could not encode the corpus prompt; check --tokenizer and --synthetic-input-tokens-mean.",
+  "width": 21,
+  "subsequent_indent": "           ",
+  "expected": "Failed to prepare the\n           dataset:\n           the\n           synthetic\n           input\n           token dist\n           ribution\n           requested\n           a mean of\n           550 tokens\n           with a\n           standard\n           deviation\n           of 0 but\n           the\n           tokenizer\n           could not\n           encode the\n           corpus\n           prompt;\n           check --to\n           kenizer\n           and --synt\n           hetic-\n           input-\n           tokens-\n           mean."
+ },
+ {
+  "text": "Failed to prepare the dataset: the synthetic input token distribution requested a mean of 550 tokens with a standard deviation of 0 but the tokenizer could not encode the corpus prompt; check --tokenizer and --synthetic-input-tokens-mean.",
+  "width": 33,
+  "subsequent_indent": "           ",
+  "expected": "Failed to prepare the dataset:\n           the synthetic input\n           token distribution\n           requested a mean of\n           550 tokens with a\n           standard deviation of\n           0 but the tokenizer\n           could not encode the\n           corpus prompt; check\n           --tokenizer and\n           --synthetic-input-\n           tokens-mean."
+ },
+ {
+  "text": "Failed to prepare the dataset: the synthetic input token distribution requested a mean of 550 tokens with a standard deviation of 0 but the tokenizer could not encode the corpus prompt; check --tokenizer and --synthetic-input-tokens-mean.",
+  "width": 65,
+  "subsequent_indent": "           ",
+  "expected": "Failed to prepare the dataset: the synthetic input token\n           distribution requested a mean of 550 tokens with a\n           standard deviation of 0 but the tokenizer could not\n           encode the corpus prompt; check --tokenizer and\n           --synthetic-input-tokens-mean."
+ },
+ {
+  "text": "Failed to prepare the dataset: the synthetic input token distribution requested a mean of 550 tokens with a standard deviation of 0 but the tokenizer could not encode the corpus prompt; check --tokenizer and --synthetic-input-tokens-mean.",
+  "width": 65,
+  "subsequent_indent": "",
+  "expected": "Failed to prepare the dataset: the synthetic input token\ndistribution requested a mean of 550 tokens with a standard\ndeviation of 0 but the tokenizer could not encode the corpus\nprompt; check --tokenizer and --synthetic-input-tokens-mean."
+ },
+ {
+  "text": "Failed to prepare the dataset: the synthetic input token distribution requested a mean of 550 tokens with a standard deviation of 0 but the tokenizer could not encode the corpus prompt; check --tokenizer and --synthetic-input-tokens-mean.",
+  "width": 85,
+  "subsequent_indent": "           ",
+  "expected": "Failed to prepare the dataset: the synthetic input token distribution requested a\n           mean of 550 tokens with a standard deviation of 0 but the tokenizer could\n           not encode the corpus prompt; check --tokenizer and --synthetic-input-\n           tokens-mean."
+ },
+ {
+  "text": "Failed to prepare the dataset: the synthetic input token distribution requested a mean of 550 tokens with a standard deviation of 0 but the tokenizer could not encode the corpus prompt; check --tokenizer and --synthetic-input-tokens-mean.",
+  "width": 105,
+  "subsequent_indent": "           ",
+  "expected": "Failed to prepare the dataset: the synthetic input token distribution requested a mean of 550 tokens with\n           a standard deviation of 0 but the tokenizer could not encode the corpus prompt; check\n           --tokenizer and --synthetic-input-tokens-mean."
+ },
+ {
+  "text": "Failed to prepare the dataset: the synthetic input token distribution requested a mean of 550 tokens with a standard deviation of 0 but the tokenizer could not encode the corpus prompt; check --tokenizer and --synthetic-input-tokens-mean.",
+  "width": 185,
+  "subsequent_indent": "           ",
+  "expected": "Failed to prepare the dataset: the synthetic input token distribution requested a mean of 550 tokens with a standard deviation of 0 but the tokenizer could not encode the corpus prompt;\n           check --tokenizer and --synthetic-input-tokens-mean."
+ },
+ {
+  "text": "Failed to prepare the dataset: the synthetic input token distribution requested a mean of 550 tokens with a standard deviation of 0 but the tokenizer could not encode the corpus prompt; check --tokenizer and --synthetic-input-tokens-mean.",
+  "width": 225,
+  "subsequent_indent": "           ",
+  "expected": "Failed to prepare the dataset: the synthetic input token distribution requested a mean of 550 tokens with a standard deviation of 0 but the tokenizer could not encode the corpus prompt; check --tokenizer and --synthetic-\n           input-tokens-mean."
+ },
+ {
+  "text": "endpoint returned HTTP 503 Service Unavailable after 3 retries",
+  "width": 20,
+  "subsequent_indent": "           ",
+  "expected": "endpoint returned\n           HTTP 503\n           Service U\n           navailabl\n           e after 3\n           retries"
+ },
+ {
+  "text": "endpoint returned HTTP 503 Service Unavailable after 3 retries",
+  "width": 20,
+  "subsequent_indent": "",
+  "expected": "endpoint returned\nHTTP 503 Service\nUnavailable after 3\nretries"
+ },
+ {
+  "text": "endpoint returned HTTP 503 Service Unavailable after 3 retries",
+  "width": 21,
+  "subsequent_indent": "           ",
+  "expected": "endpoint returned\n           HTTP 503\n           Service Un\n           available\n           after 3\n           retries"
+ },
+ {
+  "text": "endpoint returned HTTP 503 Service Unavailable after 3 retries",
+  "width": 33,
+  "subsequent_indent": "           ",
+  "expected": "endpoint returned HTTP 503\n           Service Unavailable\n           after 3 retries"
+ },
+ {
+  "text": "endpoint returned HTTP 503 Service Unavailable after 3 retries",
+  "width": 65,
+  "subsequent_indent": "           ",
+  "expected": "endpoint returned HTTP 503 Service Unavailable after 3 retries"
+ },
+ {
+  "text": "endpoint returned HTTP 503 Service Unavailable after 3 retries",
+  "width": 65,
+  "subsequent_indent": "",
+  "expected": "endpoint returned HTTP 503 Service Unavailable after 3 retries"
+ },
+ {
+  "text": "endpoint returned HTTP 503 Service Unavailable after 3 retries",
+  "width": 85,
+  "subsequent_indent": "           ",
+  "expected": "endpoint returned HTTP 503 Service Unavailable after 3 retries"
+ },
+ {
+  "text": "endpoint returned HTTP 503 Service Unavailable after 3 retries",
+  "width": 105,
+  "subsequent_indent": "           ",
+  "expected": "endpoint returned HTTP 503 Service Unavailable after 3 retries"
+ },
+ {
+  "text": "endpoint returned HTTP 503 Service Unavailable after 3 retries",
+  "width": 185,
+  "subsequent_indent": "           ",
+  "expected": "endpoint returned HTTP 503 Service Unavailable after 3 retries"
+ },
+ {
+  "text": "endpoint returned HTTP 503 Service Unavailable after 3 retries",
+  "width": 225,
+  "subsequent_indent": "           ",
+  "expected": "endpoint returned HTTP 503 Service Unavailable after 3 retries"
+ },
+ {
+  "text": "well-known state-of-the-art error-handling self-contained multi-part-hyphenated",
+  "width": 20,
+  "subsequent_indent": "           ",
+  "expected": "well-known state-of-\n           the-art\n           error-\n           handling\n           self-\n           contained\n           multi-\n           part-hyph\n           enated"
+ },
+ {
+  "text": "well-known state-of-the-art error-handling self-contained multi-part-hyphenated",
+  "width": 20,
+  "subsequent_indent": "",
+  "expected": "well-known state-of-\nthe-art error-\nhandling self-\ncontained multi-\npart-hyphenated"
+ },
+ {
+  "text": "well-known state-of-the-art error-handling self-contained multi-part-hyphenated",
+  "width": 21,
+  "subsequent_indent": "           ",
+  "expected": "well-known state-of-\n           the-art\n           error-\n           handling\n           self-\n           contained\n           multi-\n           part-\n           hyphenated"
+ },
+ {
+  "text": "well-known state-of-the-art error-handling self-contained multi-part-hyphenated",
+  "width": 33,
+  "subsequent_indent": "           ",
+  "expected": "well-known state-of-the-art\n           error-handling self-\n           contained multi-part-\n           hyphenated"
+ },
+ {
+  "text": "well-known state-of-the-art error-handling self-contained multi-part-hyphenated",
+  "width": 65,
+  "subsequent_indent": "           ",
+  "expected": "well-known state-of-the-art error-handling self-contained multi-\n           part-hyphenated"
+ },
+ {
+  "text": "well-known state-of-the-art error-handling self-contained multi-part-hyphenated",
+  "width": 65,
+  "subsequent_indent": "",
+  "expected": "well-known state-of-the-art error-handling self-contained multi-\npart-hyphenated"
+ },
+ {
+  "text": "well-known state-of-the-art error-handling self-contained multi-part-hyphenated",
+  "width": 85,
+  "subsequent_indent": "           ",
+  "expected": "well-known state-of-the-art error-handling self-contained multi-part-hyphenated"
+ },
+ {
+  "text": "well-known state-of-the-art error-handling self-contained multi-part-hyphenated",
+  "width": 105,
+  "subsequent_indent": "           ",
+  "expected": "well-known state-of-the-art error-handling self-contained multi-part-hyphenated"
+ },
+ {
+  "text": "well-known state-of-the-art error-handling self-contained multi-part-hyphenated",
+  "width": 185,
+  "subsequent_indent": "           ",
+  "expected": "well-known state-of-the-art error-handling self-contained multi-part-hyphenated"
+ },
+ {
+  "text": "well-known state-of-the-art error-handling self-contained multi-part-hyphenated",
+  "width": 225,
+  "subsequent_indent": "           ",
+  "expected": "well-known state-of-the-art error-handling self-contained multi-part-hyphenated"
+ },
+ {
+  "text": "co-operate re-entrant e-mail x-ray A-B a-1 1-a --flag -x foo--bar foo -- bar",
+  "width": 20,
+  "subsequent_indent": "           ",
+  "expected": "co-operate re-\n           entrant\n           e-mail\n           x-ray A-B\n           a-1 1-a\n           --flag -x\n           foo--bar\n           foo --\n           bar"
+ },
+ {
+  "text": "co-operate re-entrant e-mail x-ray A-B a-1 1-a --flag -x foo--bar foo -- bar",
+  "width": 20,
+  "subsequent_indent": "",
+  "expected": "co-operate re-\nentrant e-mail x-ray\nA-B a-1 1-a --flag\n-x foo--bar foo --\nbar"
+ },
+ {
+  "text": "co-operate re-entrant e-mail x-ray A-B a-1 1-a --flag -x foo--bar foo -- bar",
+  "width": 21,
+  "subsequent_indent": "           ",
+  "expected": "co-operate re-entrant\n           e-mail\n           x-ray A-B\n           a-1 1-a\n           --flag -x\n           foo--bar\n           foo -- bar"
+ },
+ {
+  "text": "co-operate re-entrant e-mail x-ray A-B a-1 1-a --flag -x foo--bar foo -- bar",
+  "width": 33,
+  "subsequent_indent": "           ",
+  "expected": "co-operate re-entrant e-mail\n           x-ray A-B a-1 1-a\n           --flag -x foo--bar foo\n           -- bar"
+ },
+ {
+  "text": "co-operate re-entrant e-mail x-ray A-B a-1 1-a --flag -x foo--bar foo -- bar",
+  "width": 65,
+  "subsequent_indent": "           ",
+  "expected": "co-operate re-entrant e-mail x-ray A-B a-1 1-a --flag -x foo--bar\n           foo -- bar"
+ },
+ {
+  "text": "co-operate re-entrant e-mail x-ray A-B a-1 1-a --flag -x foo--bar foo -- bar",
+  "width": 65,
+  "subsequent_indent": "",
+  "expected": "co-operate re-entrant e-mail x-ray A-B a-1 1-a --flag -x foo--bar\nfoo -- bar"
+ },
+ {
+  "text": "co-operate re-entrant e-mail x-ray A-B a-1 1-a --flag -x foo--bar foo -- bar",
+  "width": 85,
+  "subsequent_indent": "           ",
+  "expected": "co-operate re-entrant e-mail x-ray A-B a-1 1-a --flag -x foo--bar foo -- bar"
+ },
+ {
+  "text": "co-operate re-entrant e-mail x-ray A-B a-1 1-a --flag -x foo--bar foo -- bar",
+  "width": 105,
+  "subsequent_indent": "           ",
+  "expected": "co-operate re-entrant e-mail x-ray A-B a-1 1-a --flag -x foo--bar foo -- bar"
+ },
+ {
+  "text": "co-operate re-entrant e-mail x-ray A-B a-1 1-a --flag -x foo--bar foo -- bar",
+  "width": 185,
+  "subsequent_indent": "           ",
+  "expected": "co-operate re-entrant e-mail x-ray A-B a-1 1-a --flag -x foo--bar foo -- bar"
+ },
+ {
+  "text": "co-operate re-entrant e-mail x-ray A-B a-1 1-a --flag -x foo--bar foo -- bar",
+  "width": 225,
+  "subsequent_indent": "           ",
+  "expected": "co-operate re-entrant e-mail x-ray A-B a-1 1-a --flag -x foo--bar foo -- bar"
+ },
+ {
+  "text": "Look, goof-ball -- use the -b option!",
+  "width": 20,
+  "subsequent_indent": "           ",
+  "expected": "Look, goof-ball --\n           use the\n           -b\n           option!"
+ },
+ {
+  "text": "Look, goof-ball -- use the -b option!",
+  "width": 20,
+  "subsequent_indent": "",
+  "expected": "Look, goof-ball --\nuse the -b option!"
+ },
+ {
+  "text": "Look, goof-ball -- use the -b option!",
+  "width": 21,
+  "subsequent_indent": "           ",
+  "expected": "Look, goof-ball --\n           use the -b\n           option!"
+ },
+ {
+  "text": "Look, goof-ball -- use the -b option!",
+  "width": 33,
+  "subsequent_indent": "           ",
+  "expected": "Look, goof-ball -- use the -b\n           option!"
+ },
+ {
+  "text": "Look, goof-ball -- use the -b option!",
+  "width": 65,
+  "subsequent_indent": "           ",
+  "expected": "Look, goof-ball -- use the -b option!"
+ },
+ {
+  "text": "Look, goof-ball -- use the -b option!",
+  "width": 65,
+  "subsequent_indent": "",
+  "expected": "Look, goof-ball -- use the -b option!"
+ },
+ {
+  "text": "Look, goof-ball -- use the -b option!",
+  "width": 85,
+  "subsequent_indent": "           ",
+  "expected": "Look, goof-ball -- use the -b option!"
+ },
+ {
+  "text": "Look, goof-ball -- use the -b option!",
+  "width": 105,
+  "subsequent_indent": "           ",
+  "expected": "Look, goof-ball -- use the -b option!"
+ },
+ {
+  "text": "Look, goof-ball -- use the -b option!",
+  "width": 185,
+  "subsequent_indent": "           ",
+  "expected": "Look, goof-ball -- use the -b option!"
+ },
+ {
+  "text": "Look, goof-ball -- use the -b option!",
+  "width": 225,
+  "subsequent_indent": "           ",
+  "expected": "Look, goof-ball -- use the -b option!"
+ },
+ {
+  "text": "em--dash and word---triple and a-- trailing and --leading",
+  "width": 20,
+  "subsequent_indent": "           ",
+  "expected": "em--dash and word---\n           triple\n           and a--\n           trailing\n           and\n           --leading"
+ },
+ {
+  "text": "em--dash and word---triple and a-- trailing and --leading",
+  "width": 20,
+  "subsequent_indent": "",
+  "expected": "em--dash and word---\ntriple and a--\ntrailing and\n--leading"
+ },
+ {
+  "text": "em--dash and word---triple and a-- trailing and --leading",
+  "width": 21,
+  "subsequent_indent": "           ",
+  "expected": "em--dash and word---\n           triple and\n           a--\n           trailing\n           and\n           --leading"
+ },
+ {
+  "text": "em--dash and word---triple and a-- trailing and --leading",
+  "width": 33,
+  "subsequent_indent": "           ",
+  "expected": "em--dash and word---triple and\n           a-- trailing and\n           --leading"
+ },
+ {
+  "text": "em--dash and word---triple and a-- trailing and --leading",
+  "width": 65,
+  "subsequent_indent": "           ",
+  "expected": "em--dash and word---triple and a-- trailing and --leading"
+ },
+ {
+  "text": "em--dash and word---triple and a-- trailing and --leading",
+  "width": 65,
+  "subsequent_indent": "",
+  "expected": "em--dash and word---triple and a-- trailing and --leading"
+ },
+ {
+  "text": "em--dash and word---triple and a-- trailing and --leading",
+  "width": 85,
+  "subsequent_indent": "           ",
+  "expected": "em--dash and word---triple and a-- trailing and --leading"
+ },
+ {
+  "text": "em--dash and word---triple and a-- trailing and --leading",
+  "width": 105,
+  "subsequent_indent": "           ",
+  "expected": "em--dash and word---triple and a-- trailing and --leading"
+ },
+ {
+  "text": "em--dash and word---triple and a-- trailing and --leading",
+  "width": 185,
+  "subsequent_indent": "           ",
+  "expected": "em--dash and word---triple and a-- trailing and --leading"
+ },
+ {
+  "text": "em--dash and word---triple and a-- trailing and --leading",
+  "width": 225,
+  "subsequent_indent": "           ",
+  "expected": "em--dash and word---triple and a-- trailing and --leading"
+ },
+ {
+  "text": "under_score_name-with-hyphen and snake_case-ish",
+  "width": 20,
+  "subsequent_indent": "           ",
+  "expected": "under_score_name-\n           with-\n           hyphen\n           and snake\n           _case-ish"
+ },
+ {
+  "text": "under_score_name-with-hyphen and snake_case-ish",
+  "width": 20,
+  "subsequent_indent": "",
+  "expected": "under_score_name-\nwith-hyphen and\nsnake_case-ish"
+ },
+ {
+  "text": "under_score_name-with-hyphen and snake_case-ish",
+  "width": 21,
+  "subsequent_indent": "           ",
+  "expected": "under_score_name-\n           with-\n           hyphen and\n           snake_case\n           -ish"
+ },
+ {
+  "text": "under_score_name-with-hyphen and snake_case-ish",
+  "width": 33,
+  "subsequent_indent": "           ",
+  "expected": "under_score_name-with-hyphen and\n           snake_case-ish"
+ },
+ {
+  "text": "under_score_name-with-hyphen and snake_case-ish",
+  "width": 65,
+  "subsequent_indent": "           ",
+  "expected": "under_score_name-with-hyphen and snake_case-ish"
+ },
+ {
+  "text": "under_score_name-with-hyphen and snake_case-ish",
+  "width": 65,
+  "subsequent_indent": "",
+  "expected": "under_score_name-with-hyphen and snake_case-ish"
+ },
+ {
+  "text": "under_score_name-with-hyphen and snake_case-ish",
+  "width": 85,
+  "subsequent_indent": "           ",
+  "expected": "under_score_name-with-hyphen and snake_case-ish"
+ },
+ {
+  "text": "under_score_name-with-hyphen and snake_case-ish",
+  "width": 105,
+  "subsequent_indent": "           ",
+  "expected": "under_score_name-with-hyphen and snake_case-ish"
+ },
+ {
+  "text": "under_score_name-with-hyphen and snake_case-ish",
+  "width": 185,
+  "subsequent_indent": "           ",
+  "expected": "under_score_name-with-hyphen and snake_case-ish"
+ },
+ {
+  "text": "under_score_name-with-hyphen and snake_case-ish",
+  "width": 225,
+  "subsequent_indent": "           ",
+  "expected": "under_score_name-with-hyphen and snake_case-ish"
+ },
+ {
+  "text": "https://models.example.com/org/very-long-model-name-0123456789abcdef/resolve/main/tokenizer_config.json?revision=0e9e39f249a16976918f6564b8830bc894c89659&count=42",
+  "width": 20,
+  "subsequent_indent": "           ",
+  "expected": "https://models.examp\n           le.com/or\n           g/very-\n           long-\n           model-nam\n           e-\n           012345678\n           9abcdef/r\n           esolve/ma\n           in/tokeni\n           zer_confi\n           g.json?re\n           vision=0e\n           9e39f249a\n           16976918f\n           6564b8830\n           bc894c896\n           59&count=\n           42"
+ },
+ {
+  "text": "https://models.example.com/org/very-long-model-name-0123456789abcdef/resolve/main/tokenizer_config.json?revision=0e9e39f249a16976918f6564b8830bc894c89659&count=42",
+  "width": 20,
+  "subsequent_indent": "",
+  "expected": "https://models.examp\nle.com/org/very-\nlong-model-name-\n0123456789abcdef/res\nolve/main/tokenizer_\nconfig.json?revision\n=0e9e39f249a16976918\nf6564b8830bc894c8965\n9&count=42"
+ },
+ {
+  "text": "https://models.example.com/org/very-long-model-name-0123456789abcdef/resolve/main/tokenizer_config.json?revision=0e9e39f249a16976918f6564b8830bc894c89659&count=42",
+  "width": 21,
+  "subsequent_indent": "           ",
+  "expected": "https://models.exampl\n           e.com/org/\n           very-long-\n           model-name\n           -012345678\n           9abcdef/re\n           solve/main\n           /tokenizer\n           _config.js\n           on?revisio\n           n=0e9e39f2\n           49a1697691\n           8f6564b883\n           0bc894c896\n           59&count=4\n           2"
+ },
+ {
+  "text": "https://models.example.com/org/very-long-model-name-0123456789abcdef/resolve/main/tokenizer_config.json?revision=0e9e39f249a16976918f6564b8830bc894c89659&count=42",
+  "width": 33,
+  "subsequent_indent": "           ",
+  "expected": "https://models.example.com/org/ve\n           ry-long-model-name-\n           0123456789abcdef/resol\n           ve/main/tokenizer_conf\n           ig.json?revision=0e9e3\n           9f249a16976918f6564b88\n           30bc894c89659&count=42"
+ },
+ {
+  "text": "https://models.example.com/org/very-long-model-name-0123456789abcdef/resolve/main/tokenizer_config.json?revision=0e9e39f249a16976918f6564b8830bc894c89659&count=42",
+  "width": 65,
+  "subsequent_indent": "           ",
+  "expected": "https://models.example.com/org/very-long-model-name-\n           0123456789abcdef/resolve/main/tokenizer_config.json?re\n           vision=0e9e39f249a16976918f6564b8830bc894c89659&count=\n           42"
+ },
+ {
+  "text": "https://models.example.com/org/very-long-model-name-0123456789abcdef/resolve/main/tokenizer_config.json?revision=0e9e39f249a16976918f6564b8830bc894c89659&count=42",
+  "width": 65,
+  "subsequent_indent": "",
+  "expected": "https://models.example.com/org/very-long-model-name-\n0123456789abcdef/resolve/main/tokenizer_config.json?revision=0e9e\n39f249a16976918f6564b8830bc894c89659&count=42"
+ },
+ {
+  "text": "https://models.example.com/org/very-long-model-name-0123456789abcdef/resolve/main/tokenizer_config.json?revision=0e9e39f249a16976918f6564b8830bc894c89659&count=42",
+  "width": 85,
+  "subsequent_indent": "           ",
+  "expected": "https://models.example.com/org/very-long-model-name-\n           0123456789abcdef/resolve/main/tokenizer_config.json?revision=0e9e39f249a16\n           976918f6564b8830bc894c89659&count=42"
+ },
+ {
+  "text": "https://models.example.com/org/very-long-model-name-0123456789abcdef/resolve/main/tokenizer_config.json?revision=0e9e39f249a16976918f6564b8830bc894c89659&count=42",
+  "width": 105,
+  "subsequent_indent": "           ",
+  "expected": "https://models.example.com/org/very-long-model-name-\n           0123456789abcdef/resolve/main/tokenizer_config.json?revision=0e9e39f249a16976918f6564b8830bc89\n           4c89659&count=42"
+ },
+ {
+  "text": "https://models.example.com/org/very-long-model-name-0123456789abcdef/resolve/main/tokenizer_config.json?revision=0e9e39f249a16976918f6564b8830bc894c89659&count=42",
+  "width": 185,
+  "subsequent_indent": "           ",
+  "expected": "https://models.example.com/org/very-long-model-name-0123456789abcdef/resolve/main/tokenizer_config.json?revision=0e9e39f249a16976918f6564b8830bc894c89659&count=42"
+ },
+ {
+  "text": "https://models.example.com/org/very-long-model-name-0123456789abcdef/resolve/main/tokenizer_config.json?revision=0e9e39f249a16976918f6564b8830bc894c89659&count=42",
+  "width": 225,
+  "subsequent_indent": "           ",
+  "expected": "https://models.example.com/org/very-long-model-name-0123456789abcdef/resolve/main/tokenizer_config.json?revision=0e9e39f249a16976918f6564b8830bc894c89659&count=42"
+ },
+ {
+  "text": "see https://models.example.com/org/very-long-model-name-0123456789abcdef/resolve/main/tokenizer_config.json?revision=0e9e39f249a16976918f6564b8830bc894c89659&count=42 for details",
+  "width": 20,
+  "subsequent_indent": "           ",
+  "expected": "see https://models.e\n           xample.co\n           m/org/ver\n           y-long-\n           model-nam\n           e-\n           012345678\n           9abcdef/r\n           esolve/ma\n           in/tokeni\n           zer_confi\n           g.json?re\n           vision=0e\n           9e39f249a\n           16976918f\n           6564b8830\n           bc894c896\n           59&count=\n           42 for\n           details"
+ },
+ {
+  "text": "see https://models.example.com/org/very-long-model-name-0123456789abcdef/resolve/main/tokenizer_config.json?revision=0e9e39f249a16976918f6564b8830bc894c89659&count=42 for details",
+  "width": 20,
+  "subsequent_indent": "",
+  "expected": "see https://models.e\nxample.com/org/very-\nlong-model-name-\n0123456789abcdef/res\nolve/main/tokenizer_\nconfig.json?revision\n=0e9e39f249a16976918\nf6564b8830bc894c8965\n9&count=42 for\ndetails"
+ },
+ {
+  "text": "see https://models.example.com/org/very-long-model-name-0123456789abcdef/resolve/main/tokenizer_config.json?revision=0e9e39f249a16976918f6564b8830bc894c89659&count=42 for details",
+  "width": 21,
+  "subsequent_indent": "           ",
+  "expected": "see https://models.ex\n           ample.com/\n           org/very-\n           long-\n           model-name\n           -012345678\n           9abcdef/re\n           solve/main\n           /tokenizer\n           _config.js\n           on?revisio\n           n=0e9e39f2\n           49a1697691\n           8f6564b883\n           0bc894c896\n           59&count=4\n           2 for\n           details"
+ },
+ {
+  "text": "see https://models.example.com/org/very-long-model-name-0123456789abcdef/resolve/main/tokenizer_config.json?revision=0e9e39f249a16976918f6564b8830bc894c89659&count=42 for details",
+  "width": 33,
+  "subsequent_indent": "           ",
+  "expected": "see https://models.example.com/or\n           g/very-long-model-name\n           -0123456789abcdef/reso\n           lve/main/tokenizer_con\n           fig.json?revision=0e9e\n           39f249a16976918f6564b8\n           830bc894c89659&count=4\n           2 for details"
+ },
+ {
+  "text": "see https://models.example.com/org/very-long-model-name-0123456789abcdef/resolve/main/tokenizer_config.json?revision=0e9e39f249a16976918f6564b8830bc894c89659&count=42 for details",
+  "width": 65,
+  "subsequent_indent": "           ",
+  "expected": "see https://models.example.com/org/very-long-model-name-\n           0123456789abcdef/resolve/main/tokenizer_config.json?re\n           vision=0e9e39f249a16976918f6564b8830bc894c89659&count=\n           42 for details"
+ },
+ {
+  "text": "see https://models.example.com/org/very-long-model-name-0123456789abcdef/resolve/main/tokenizer_config.json?revision=0e9e39f249a16976918f6564b8830bc894c89659&count=42 for details",
+  "width": 65,
+  "subsequent_indent": "",
+  "expected": "see https://models.example.com/org/very-long-model-name-\n0123456789abcdef/resolve/main/tokenizer_config.json?revision=0e9e\n39f249a16976918f6564b8830bc894c89659&count=42 for details"
+ },
+ {
+  "text": "see https://models.example.com/org/very-long-model-name-0123456789abcdef/resolve/main/tokenizer_config.json?revision=0e9e39f249a16976918f6564b8830bc894c89659&count=42 for details",
+  "width": 85,
+  "subsequent_indent": "           ",
+  "expected": "see https://models.example.com/org/very-long-model-name-\n           0123456789abcdef/resolve/main/tokenizer_config.json?revision=0e9e39f249a16\n           976918f6564b8830bc894c89659&count=42 for details"
+ },
+ {
+  "text": "see https://models.example.com/org/very-long-model-name-0123456789abcdef/resolve/main/tokenizer_config.json?revision=0e9e39f249a16976918f6564b8830bc894c89659&count=42 for details",
+  "width": 105,
+  "subsequent_indent": "           ",
+  "expected": "see https://models.example.com/org/very-long-model-name-\n           0123456789abcdef/resolve/main/tokenizer_config.json?revision=0e9e39f249a16976918f6564b8830bc89\n           4c89659&count=42 for details"
+ },
+ {
+  "text": "see https://models.example.com/org/very-long-model-name-0123456789abcdef/resolve/main/tokenizer_config.json?revision=0e9e39f249a16976918f6564b8830bc894c89659&count=42 for details",
+  "width": 185,
+  "subsequent_indent": "           ",
+  "expected": "see https://models.example.com/org/very-long-model-name-0123456789abcdef/resolve/main/tokenizer_config.json?revision=0e9e39f249a16976918f6564b8830bc894c89659&count=42 for details"
+ },
+ {
+  "text": "see https://models.example.com/org/very-long-model-name-0123456789abcdef/resolve/main/tokenizer_config.json?revision=0e9e39f249a16976918f6564b8830bc894c89659&count=42 for details",
+  "width": 225,
+  "subsequent_indent": "           ",
+  "expected": "see https://models.example.com/org/very-long-model-name-0123456789abcdef/resolve/main/tokenizer_config.json?revision=0e9e39f249a16976918f6564b8830bc894c89659&count=42 for details"
+ },
+ {
+  "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+  "width": 20,
+  "subsequent_indent": "           ",
+  "expected": "xxxxxxxxxxxxxxxxxxxx\n           xxxxxxxxx\n           xxxxxxxxx\n           xxxxxxxxx\n           xxxxxxxxx\n           xxxxxxxxx\n           xxxxxxxxx\n           xxxxxxxxx\n           xxxxxxxxx\n           xxxxxxxxx\n           xxxxxxxxx\n           xxxxxxxxx\n           xxxxxxxxx\n           xxxxxxxxx\n           xxxxxxxxx\n           xxxxxxxxx\n           xxxxxxxxx\n           xxxxxxxxx\n           xxxxxxxxx\n           xxxxxxxxx\n           xxxxxxxxx\n           xxxxxxxxx\n           xxxxxxxxx\n           xxxxxxxxx\n           xxxxxxxxx\n           xxxxxxxxx\n           xxxxx"
+ },
+ {
+  "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+  "width": 20,
+  "subsequent_indent": "",
+  "expected": "xxxxxxxxxxxxxxxxxxxx\nxxxxxxxxxxxxxxxxxxxx\nxxxxxxxxxxxxxxxxxxxx\nxxxxxxxxxxxxxxxxxxxx\nxxxxxxxxxxxxxxxxxxxx\nxxxxxxxxxxxxxxxxxxxx\nxxxxxxxxxxxxxxxxxxxx\nxxxxxxxxxxxxxxxxxxxx\nxxxxxxxxxxxxxxxxxxxx\nxxxxxxxxxxxxxxxxxxxx\nxxxxxxxxxxxxxxxxxxxx\nxxxxxxxxxxxxxxxxxxxx\nxxxxxxxxxx"
+ },
+ {
+  "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+  "width": 21,
+  "subsequent_indent": "           ",
+  "expected": "xxxxxxxxxxxxxxxxxxxxx\n           xxxxxxxxxx\n           xxxxxxxxxx\n           xxxxxxxxxx\n           xxxxxxxxxx\n           xxxxxxxxxx\n           xxxxxxxxxx\n           xxxxxxxxxx\n           xxxxxxxxxx\n           xxxxxxxxxx\n           xxxxxxxxxx\n           xxxxxxxxxx\n           xxxxxxxxxx\n           xxxxxxxxxx\n           xxxxxxxxxx\n           xxxxxxxxxx\n           xxxxxxxxxx\n           xxxxxxxxxx\n           xxxxxxxxxx\n           xxxxxxxxxx\n           xxxxxxxxxx\n           xxxxxxxxxx\n           xxxxxxxxxx\n           xxxxxxxxx"
+ },
+ {
+  "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+  "width": 33,
+  "subsequent_indent": "           ",
+  "expected": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n           xxxxxxxxxxxxxxxxxxxxxx\n           xxxxxxxxxxxxxxxxxxxxxx\n           xxxxxxxxxxxxxxxxxxxxxx\n           xxxxxxxxxxxxxxxxxxxxxx\n           xxxxxxxxxxxxxxxxxxxxxx\n           xxxxxxxxxxxxxxxxxxxxxx\n           xxxxxxxxxxxxxxxxxxxxxx\n           xxxxxxxxxxxxxxxxxxxxxx\n           xxxxxxxxxxxxxxxxxxxxxx\n           xxxxxxxxxxxxxxxxxxx"
+ },
+ {
+  "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+  "width": 65,
+  "subsequent_indent": "           ",
+  "expected": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n           xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n           xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n           xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n           xxxxxxxxxxxxxxxxxxxxxxx"
+ },
+ {
+  "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+  "width": 65,
+  "subsequent_indent": "",
+  "expected": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\nxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\nxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\nxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+ },
+ {
+  "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+  "width": 85,
+  "subsequent_indent": "           ",
+  "expected": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n           xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n           xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n           xxxxxxxxxxxxxxxxx"
+ },
+ {
+  "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+  "width": 105,
+  "subsequent_indent": "           ",
+  "expected": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n           xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n           xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+ },
+ {
+  "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+  "width": 185,
+  "subsequent_indent": "           ",
+  "expected": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n           xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+ },
+ {
+  "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+  "width": 225,
+  "subsequent_indent": "           ",
+  "expected": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n           xxxxxxxxxxxxxxxxxxxxxxxxx"
+ },
+ {
+  "text": "------------------------------------------------------------",
+  "width": 20,
+  "subsequent_indent": "           ",
+  "expected": "--------------------\n           ---------\n           ---------\n           ---------\n           ---------\n           ----"
+ },
+ {
+  "text": "------------------------------------------------------------",
+  "width": 20,
+  "subsequent_indent": "",
+  "expected": "--------------------\n--------------------\n--------------------"
+ },
+ {
+  "text": "------------------------------------------------------------",
+  "width": 21,
+  "subsequent_indent": "           ",
+  "expected": "---------------------\n           ----------\n           ----------\n           ----------\n           ---------"
+ },
+ {
+  "text": "------------------------------------------------------------",
+  "width": 33,
+  "subsequent_indent": "           ",
+  "expected": "---------------------------------\n           ----------------------\n           -----"
+ },
+ {
+  "text": "------------------------------------------------------------",
+  "width": 65,
+  "subsequent_indent": "           ",
+  "expected": "------------------------------------------------------------"
+ },
+ {
+  "text": "------------------------------------------------------------",
+  "width": 65,
+  "subsequent_indent": "",
+  "expected": "------------------------------------------------------------"
+ },
+ {
+  "text": "------------------------------------------------------------",
+  "width": 85,
+  "subsequent_indent": "           ",
+  "expected": "------------------------------------------------------------"
+ },
+ {
+  "text": "------------------------------------------------------------",
+  "width": 105,
+  "subsequent_indent": "           ",
+  "expected": "------------------------------------------------------------"
+ },
+ {
+  "text": "------------------------------------------------------------",
+  "width": 185,
+  "subsequent_indent": "           ",
+  "expected": "------------------------------------------------------------"
+ },
+ {
+  "text": "------------------------------------------------------------",
+  "width": 225,
+  "subsequent_indent": "           ",
+  "expected": "------------------------------------------------------------"
+ },
+ {
+  "text": "aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-",
+  "width": 20,
+  "subsequent_indent": "           ",
+  "expected": "aaaa-aaaa-aaaa-aaaa-\n           aaaa-\n           aaaa-\n           aaaa-\n           aaaa-\n           aaaa-\n           aaaa-\n           aaaa-\n           aaaa-\n           aaaa-\n           aaaa-\n           aaaa-\n           aaaa-\n           aaaa-\n           aaaa-\n           aaaa-\n           aaaa-\n           aaaa-\n           aaaa-\n           aaaa-\n           aaaa-\n           aaaa-\n           aaaa-\n           aaaa-\n           aaaa-\n           aaaa-\n           aaaa-"
+ },
+ {
+  "text": "aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-",
+  "width": 20,
+  "subsequent_indent": "",
+  "expected": "aaaa-aaaa-aaaa-aaaa-\naaaa-aaaa-aaaa-aaaa-\naaaa-aaaa-aaaa-aaaa-\naaaa-aaaa-aaaa-aaaa-\naaaa-aaaa-aaaa-aaaa-\naaaa-aaaa-aaaa-aaaa-\naaaa-aaaa-aaaa-aaaa-\naaaa-aaaa-"
+ },
+ {
+  "text": "aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-",
+  "width": 21,
+  "subsequent_indent": "           ",
+  "expected": "aaaa-aaaa-aaaa-aaaa-\n           aaaa-aaaa-\n           aaaa-aaaa-\n           aaaa-aaaa-\n           aaaa-aaaa-\n           aaaa-aaaa-\n           aaaa-aaaa-\n           aaaa-aaaa-\n           aaaa-aaaa-\n           aaaa-aaaa-\n           aaaa-aaaa-\n           aaaa-aaaa-\n           aaaa-aaaa-\n           aaaa-aaaa-"
+ },
+ {
+  "text": "aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-",
+  "width": 33,
+  "subsequent_indent": "           ",
+  "expected": "aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-\n           aaaa-aaaa-aaaa-aaaa-\n           aaaa-aaaa-aaaa-aaaa-\n           aaaa-aaaa-aaaa-aaaa-\n           aaaa-aaaa-aaaa-aaaa-\n           aaaa-aaaa-aaaa-aaaa-\n           aaaa-aaaa-aaaa-aaaa-"
+ },
+ {
+  "text": "aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-",
+  "width": 65,
+  "subsequent_indent": "           ",
+  "expected": "aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-\n           aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-\n           aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-"
+ },
+ {
+  "text": "aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-",
+  "width": 65,
+  "subsequent_indent": "",
+  "expected": "aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-\naaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-\naaaa-aaaa-aaaa-aaaa-"
+ },
+ {
+  "text": "aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-",
+  "width": 85,
+  "subsequent_indent": "           ",
+  "expected": "aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-\n           aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-"
+ },
+ {
+  "text": "aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-",
+  "width": 105,
+  "subsequent_indent": "           ",
+  "expected": "aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-\n           aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-"
+ },
+ {
+  "text": "aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-",
+  "width": 185,
+  "subsequent_indent": "           ",
+  "expected": "aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-"
+ },
+ {
+  "text": "aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-",
+  "width": 225,
+  "subsequent_indent": "           ",
+  "expected": "aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-aaaa-"
+ },
+ {
+  "text": "-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "width": 20,
+  "subsequent_indent": "           ",
+  "expected": "-aaaaaaaaaaaaaaaaaaa\n           aaaaaaaaa\n           aaaaaaaaa\n           aaaaaaaaa\n           a"
+ },
+ {
+  "text": "-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "width": 20,
+  "subsequent_indent": "",
+  "expected": "-aaaaaaaaaaaaaaaaaaa\naaaaaaaaaaaaaaaaaaaa\naaaaaaaa"
+ },
+ {
+  "text": "-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "width": 21,
+  "subsequent_indent": "           ",
+  "expected": "-aaaaaaaaaaaaaaaaaaaa\n           aaaaaaaaaa\n           aaaaaaaaaa\n           aaaaaaa"
+ },
+ {
+  "text": "-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "width": 33,
+  "subsequent_indent": "           ",
+  "expected": "-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n           aaaaaaaaaaaaaaa"
+ },
+ {
+  "text": "-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "width": 65,
+  "subsequent_indent": "           ",
+  "expected": "-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+ },
+ {
+  "text": "-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "width": 65,
+  "subsequent_indent": "",
+  "expected": "-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+ },
+ {
+  "text": "-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "width": 85,
+  "subsequent_indent": "           ",
+  "expected": "-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+ },
+ {
+  "text": "-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "width": 105,
+  "subsequent_indent": "           ",
+  "expected": "-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+ },
+ {
+  "text": "-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "width": 185,
+  "subsequent_indent": "           ",
+  "expected": "-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+ },
+ {
+  "text": "-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "width": 225,
+  "subsequent_indent": "           ",
+  "expected": "-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+ },
+ {
+  "text": "tab\tseparated\tcolumns\there",
+  "width": 20,
+  "subsequent_indent": "           ",
+  "expected": "tab     separated\n           columns\n           here"
+ },
+ {
+  "text": "tab\tseparated\tcolumns\there",
+  "width": 20,
+  "subsequent_indent": "",
+  "expected": "tab     separated\ncolumns here"
+ },
+ {
+  "text": "tab\tseparated\tcolumns\there",
+  "width": 21,
+  "subsequent_indent": "           ",
+  "expected": "tab     separated\n           columns\n           here"
+ },
+ {
+  "text": "tab\tseparated\tcolumns\there",
+  "width": 33,
+  "subsequent_indent": "           ",
+  "expected": "tab     separated       columns\n           here"
+ },
+ {
+  "text": "tab\tseparated\tcolumns\there",
+  "width": 65,
+  "subsequent_indent": "           ",
+  "expected": "tab     separated       columns here"
+ },
+ {
+  "text": "tab\tseparated\tcolumns\there",
+  "width": 65,
+  "subsequent_indent": "",
+  "expected": "tab     separated       columns here"
+ },
+ {
+  "text": "tab\tseparated\tcolumns\there",
+  "width": 85,
+  "subsequent_indent": "           ",
+  "expected": "tab     separated       columns here"
+ },
+ {
+  "text": "tab\tseparated\tcolumns\there",
+  "width": 105,
+  "subsequent_indent": "           ",
+  "expected": "tab     separated       columns here"
+ },
+ {
+  "text": "tab\tseparated\tcolumns\there",
+  "width": 185,
+  "subsequent_indent": "           ",
+  "expected": "tab     separated       columns here"
+ },
+ {
+  "text": "tab\tseparated\tcolumns\there",
+  "width": 225,
+  "subsequent_indent": "           ",
+  "expected": "tab     separated       columns here"
+ },
+ {
+  "text": "\tleading tab then words",
+  "width": 20,
+  "subsequent_indent": "           ",
+  "expected": "        leading tab\n           then\n           words"
+ },
+ {
+  "text": "\tleading tab then words",
+  "width": 20,
+  "subsequent_indent": "",
+  "expected": "        leading tab\nthen words"
+ },
+ {
+  "text": "\tleading tab then words",
+  "width": 21,
+  "subsequent_indent": "           ",
+  "expected": "        leading tab\n           then words"
+ },
+ {
+  "text": "\tleading tab then words",
+  "width": 33,
+  "subsequent_indent": "           ",
+  "expected": "        leading tab then words"
+ },
+ {
+  "text": "\tleading tab then words",
+  "width": 65,
+  "subsequent_indent": "           ",
+  "expected": "        leading tab then words"
+ },
+ {
+  "text": "\tleading tab then words",
+  "width": 65,
+  "subsequent_indent": "",
+  "expected": "        leading tab then words"
+ },
+ {
+  "text": "\tleading tab then words",
+  "width": 85,
+  "subsequent_indent": "           ",
+  "expected": "        leading tab then words"
+ },
+ {
+  "text": "\tleading tab then words",
+  "width": 105,
+  "subsequent_indent": "           ",
+  "expected": "        leading tab then words"
+ },
+ {
+  "text": "\tleading tab then words",
+  "width": 185,
+  "subsequent_indent": "           ",
+  "expected": "        leading tab then words"
+ },
+ {
+  "text": "\tleading tab then words",
+  "width": 225,
+  "subsequent_indent": "           ",
+  "expected": "        leading tab then words"
+ },
+ {
+  "text": "mixed\t\ttabs and\nnewlines\r\nand\u000bvertical\ffeeds",
+  "width": 20,
+  "subsequent_indent": "           ",
+  "expected": "mixed           tabs\n           and\n           newlines\n           and\n           vertical\n           feeds"
+ },
+ {
+  "text": "mixed\t\ttabs and\nnewlines\r\nand\u000bvertical\ffeeds",
+  "width": 20,
+  "subsequent_indent": "",
+  "expected": "mixed           tabs\nand newlines  and\nvertical feeds"
+ },
+ {
+  "text": "mixed\t\ttabs and\nnewlines\r\nand\u000bvertical\ffeeds",
+  "width": 21,
+  "subsequent_indent": "           ",
+  "expected": "mixed           tabs\n           and\n           newlines\n           and\n           vertical\n           feeds"
+ },
+ {
+  "text": "mixed\t\ttabs and\nnewlines\r\nand\u000bvertical\ffeeds",
+  "width": 33,
+  "subsequent_indent": "           ",
+  "expected": "mixed           tabs and newlines\n           and vertical feeds"
+ },
+ {
+  "text": "mixed\t\ttabs and\nnewlines\r\nand\u000bvertical\ffeeds",
+  "width": 65,
+  "subsequent_indent": "           ",
+  "expected": "mixed           tabs and newlines  and vertical feeds"
+ },
+ {
+  "text": "mixed\t\ttabs and\nnewlines\r\nand\u000bvertical\ffeeds",
+  "width": 65,
+  "subsequent_indent": "",
+  "expected": "mixed           tabs and newlines  and vertical feeds"
+ },
+ {
+  "text": "mixed\t\ttabs and\nnewlines\r\nand\u000bvertical\ffeeds",
+  "width": 85,
+  "subsequent_indent": "           ",
+  "expected": "mixed           tabs and newlines  and vertical feeds"
+ },
+ {
+  "text": "mixed\t\ttabs and\nnewlines\r\nand\u000bvertical\ffeeds",
+  "width": 105,
+  "subsequent_indent": "           ",
+  "expected": "mixed           tabs and newlines  and vertical feeds"
+ },
+ {
+  "text": "mixed\t\ttabs and\nnewlines\r\nand\u000bvertical\ffeeds",
+  "width": 185,
+  "subsequent_indent": "           ",
+  "expected": "mixed           tabs and newlines  and vertical feeds"
+ },
+ {
+  "text": "mixed\t\ttabs and\nnewlines\r\nand\u000bvertical\ffeeds",
+  "width": 225,
+  "subsequent_indent": "           ",
+  "expected": "mixed           tabs and newlines  and vertical feeds"
+ },
+ {
+  "text": "line one\nline two\n\nline four",
+  "width": 20,
+  "subsequent_indent": "           ",
+  "expected": "line one line two\n           line four"
+ },
+ {
+  "text": "line one\nline two\n\nline four",
+  "width": 20,
+  "subsequent_indent": "",
+  "expected": "line one line two\nline four"
+ },
+ {
+  "text": "line one\nline two\n\nline four",
+  "width": 21,
+  "subsequent_indent": "           ",
+  "expected": "line one line two\n           line four"
+ },
+ {
+  "text": "line one\nline two\n\nline four",
+  "width": 33,
+  "subsequent_indent": "           ",
+  "expected": "line one line two  line four"
+ },
+ {
+  "text": "line one\nline two\n\nline four",
+  "width": 65,
+  "subsequent_indent": "           ",
+  "expected": "line one line two  line four"
+ },
+ {
+  "text": "line one\nline two\n\nline four",
+  "width": 65,
+  "subsequent_indent": "",
+  "expected": "line one line two  line four"
+ },
+ {
+  "text": "line one\nline two\n\nline four",
+  "width": 85,
+  "subsequent_indent": "           ",
+  "expected": "line one line two  line four"
+ },
+ {
+  "text": "line one\nline two\n\nline four",
+  "width": 105,
+  "subsequent_indent": "           ",
+  "expected": "line one line two  line four"
+ },
+ {
+  "text": "line one\nline two\n\nline four",
+  "width": 185,
+  "subsequent_indent": "           ",
+  "expected": "line one line two  line four"
+ },
+ {
+  "text": "line one\nline two\n\nline four",
+  "width": 225,
+  "subsequent_indent": "           ",
+  "expected": "line one line two  line four"
+ },
+ {
+  "text": "trailing newline\n",
+  "width": 20,
+  "subsequent_indent": "           ",
+  "expected": "trailing newline"
+ },
+ {
+  "text": "trailing newline\n",
+  "width": 20,
+  "subsequent_indent": "",
+  "expected": "trailing newline"
+ },
+ {
+  "text": "trailing newline\n",
+  "width": 21,
+  "subsequent_indent": "           ",
+  "expected": "trailing newline"
+ },
+ {
+  "text": "trailing newline\n",
+  "width": 33,
+  "subsequent_indent": "           ",
+  "expected": "trailing newline"
+ },
+ {
+  "text": "trailing newline\n",
+  "width": 65,
+  "subsequent_indent": "           ",
+  "expected": "trailing newline"
+ },
+ {
+  "text": "trailing newline\n",
+  "width": 65,
+  "subsequent_indent": "",
+  "expected": "trailing newline"
+ },
+ {
+  "text": "trailing newline\n",
+  "width": 85,
+  "subsequent_indent": "           ",
+  "expected": "trailing newline"
+ },
+ {
+  "text": "trailing newline\n",
+  "width": 105,
+  "subsequent_indent": "           ",
+  "expected": "trailing newline"
+ },
+ {
+  "text": "trailing newline\n",
+  "width": 185,
+  "subsequent_indent": "           ",
+  "expected": "trailing newline"
+ },
+ {
+  "text": "trailing newline\n",
+  "width": 225,
+  "subsequent_indent": "           ",
+  "expected": "trailing newline"
+ },
+ {
+  "text": "unicode café naïve résumé über-groß straße",
+  "width": 20,
+  "subsequent_indent": "           ",
+  "expected": "unicode café naïve\n           résumé\n           über-groß\n           straße"
+ },
+ {
+  "text": "unicode café naïve résumé über-groß straße",
+  "width": 20,
+  "subsequent_indent": "",
+  "expected": "unicode café naïve\nrésumé über-groß\nstraße"
+ },
+ {
+  "text": "unicode café naïve résumé über-groß straße",
+  "width": 21,
+  "subsequent_indent": "           ",
+  "expected": "unicode café naïve\n           résumé\n           über-groß\n           straße"
+ },
+ {
+  "text": "unicode café naïve résumé über-groß straße",
+  "width": 33,
+  "subsequent_indent": "           ",
+  "expected": "unicode café naïve résumé über-\n           groß straße"
+ },
+ {
+  "text": "unicode café naïve résumé über-groß straße",
+  "width": 65,
+  "subsequent_indent": "           ",
+  "expected": "unicode café naïve résumé über-groß straße"
+ },
+ {
+  "text": "unicode café naïve résumé über-groß straße",
+  "width": 65,
+  "subsequent_indent": "",
+  "expected": "unicode café naïve résumé über-groß straße"
+ },
+ {
+  "text": "unicode café naïve résumé über-groß straße",
+  "width": 85,
+  "subsequent_indent": "           ",
+  "expected": "unicode café naïve résumé über-groß straße"
+ },
+ {
+  "text": "unicode café naïve résumé über-groß straße",
+  "width": 105,
+  "subsequent_indent": "           ",
+  "expected": "unicode café naïve résumé über-groß straße"
+ },
+ {
+  "text": "unicode café naïve résumé über-groß straße",
+  "width": 185,
+  "subsequent_indent": "           ",
+  "expected": "unicode café naïve résumé über-groß straße"
+ },
+ {
+  "text": "unicode café naïve résumé über-groß straße",
+  "width": 225,
+  "subsequent_indent": "           ",
+  "expected": "unicode café naïve résumé über-groß straße"
+ },
+ {
+  "text": "日本語のエラーメッセージ があります",
+  "width": 20,
+  "subsequent_indent": "           ",
+  "expected": "日本語のエラーメッセージ があります"
+ },
+ {
+  "text": "日本語のエラーメッセージ があります",
+  "width": 20,
+  "subsequent_indent": "",
+  "expected": "日本語のエラーメッセージ があります"
+ },
+ {
+  "text": "日本語のエラーメッセージ があります",
+  "width": 21,
+  "subsequent_indent": "           ",
+  "expected": "日本語のエラーメッセージ があります"
+ },
+ {
+  "text": "日本語のエラーメッセージ があります",
+  "width": 33,
+  "subsequent_indent": "           ",
+  "expected": "日本語のエラーメッセージ があります"
+ },
+ {
+  "text": "日本語のエラーメッセージ があります",
+  "width": 65,
+  "subsequent_indent": "           ",
+  "expected": "日本語のエラーメッセージ があります"
+ },
+ {
+  "text": "日本語のエラーメッセージ があります",
+  "width": 65,
+  "subsequent_indent": "",
+  "expected": "日本語のエラーメッセージ があります"
+ },
+ {
+  "text": "日本語のエラーメッセージ があります",
+  "width": 85,
+  "subsequent_indent": "           ",
+  "expected": "日本語のエラーメッセージ があります"
+ },
+ {
+  "text": "日本語のエラーメッセージ があります",
+  "width": 105,
+  "subsequent_indent": "           ",
+  "expected": "日本語のエラーメッセージ があります"
+ },
+ {
+  "text": "日本語のエラーメッセージ があります",
+  "width": 185,
+  "subsequent_indent": "           ",
+  "expected": "日本語のエラーメッセージ があります"
+ },
+ {
+  "text": "日本語のエラーメッセージ があります",
+  "width": 225,
+  "subsequent_indent": "           ",
+  "expected": "日本語のエラーメッセージ があります"
+ },
+ {
+  "text": "emoji 😀 smile 🚀 rocket-ship ✅ done",
+  "width": 20,
+  "subsequent_indent": "           ",
+  "expected": "emoji 😀 smile 🚀\n           rocket-\n           ship ✅\n           done"
+ },
+ {
+  "text": "emoji 😀 smile 🚀 rocket-ship ✅ done",
+  "width": 20,
+  "subsequent_indent": "",
+  "expected": "emoji 😀 smile 🚀\nrocket-ship ✅ done"
+ },
+ {
+  "text": "emoji 😀 smile 🚀 rocket-ship ✅ done",
+  "width": 21,
+  "subsequent_indent": "           ",
+  "expected": "emoji 😀 smile 🚀\n           rocket-\n           ship ✅\n           done"
+ },
+ {
+  "text": "emoji 😀 smile 🚀 rocket-ship ✅ done",
+  "width": 33,
+  "subsequent_indent": "           ",
+  "expected": "emoji 😀 smile 🚀 rocket-ship ✅\n           done"
+ },
+ {
+  "text": "emoji 😀 smile 🚀 rocket-ship ✅ done",
+  "width": 65,
+  "subsequent_indent": "           ",
+  "expected": "emoji 😀 smile 🚀 rocket-ship ✅ done"
+ },
+ {
+  "text": "emoji 😀 smile 🚀 rocket-ship ✅ done",
+  "width": 65,
+  "subsequent_indent": "",
+  "expected": "emoji 😀 smile 🚀 rocket-ship ✅ done"
+ },
+ {
+  "text": "emoji 😀 smile 🚀 rocket-ship ✅ done",
+  "width": 85,
+  "subsequent_indent": "           ",
+  "expected": "emoji 😀 smile 🚀 rocket-ship ✅ done"
+ },
+ {
+  "text": "emoji 😀 smile 🚀 rocket-ship ✅ done",
+  "width": 105,
+  "subsequent_indent": "           ",
+  "expected": "emoji 😀 smile 🚀 rocket-ship ✅ done"
+ },
+ {
+  "text": "emoji 😀 smile 🚀 rocket-ship ✅ done",
+  "width": 185,
+  "subsequent_indent": "           ",
+  "expected": "emoji 😀 smile 🚀 rocket-ship ✅ done"
+ },
+ {
+  "text": "emoji 😀 smile 🚀 rocket-ship ✅ done",
+  "width": 225,
+  "subsequent_indent": "           ",
+  "expected": "emoji 😀 smile 🚀 rocket-ship ✅ done"
+ },
+ {
+  "text": "non breaking space and 　 ideographic em space",
+  "width": 20,
+  "subsequent_indent": "           ",
+  "expected": "non breaking space\n           and 　 ide\n           ographic \n           em space"
+ },
+ {
+  "text": "non breaking space and 　 ideographic em space",
+  "width": 20,
+  "subsequent_indent": "",
+  "expected": "non breaking space\nand 　 ideographic em\nspace"
+ },
+ {
+  "text": "non breaking space and 　 ideographic em space",
+  "width": 21,
+  "subsequent_indent": "           ",
+  "expected": "non breaking space\n           and 　 ideo\n           graphic em\n           space"
+ },
+ {
+  "text": "non breaking space and 　 ideographic em space",
+  "width": 33,
+  "subsequent_indent": "           ",
+  "expected": "non breaking space and 　\n           ideographic em space"
+ },
+ {
+  "text": "non breaking space and 　 ideographic em space",
+  "width": 65,
+  "subsequent_indent": "           ",
+  "expected": "non breaking space and 　 ideographic em space"
+ },
+ {
+  "text": "non breaking space and 　 ideographic em space",
+  "width": 65,
+  "subsequent_indent": "",
+  "expected": "non breaking space and 　 ideographic em space"
+ },
+ {
+  "text": "non breaking space and 　 ideographic em space",
+  "width": 85,
+  "subsequent_indent": "           ",
+  "expected": "non breaking space and 　 ideographic em space"
+ },
+ {
+  "text": "non breaking space and 　 ideographic em space",
+  "width": 105,
+  "subsequent_indent": "           ",
+  "expected": "non breaking space and 　 ideographic em space"
+ },
+ {
+  "text": "non breaking space and 　 ideographic em space",
+  "width": 185,
+  "subsequent_indent": "           ",
+  "expected": "non breaking space and 　 ideographic em space"
+ },
+ {
+  "text": "non breaking space and 　 ideographic em space",
+  "width": 225,
+  "subsequent_indent": "           ",
+  "expected": "non breaking space and 　 ideographic em space"
+ },
+ {
+  "text": "sep\u001cchars\u001d here \u001e \u001f",
+  "width": 20,
+  "subsequent_indent": "           ",
+  "expected": "sep\u001cchars\u001d here \u001e "
+ },
+ {
+  "text": "sep\u001cchars\u001d here \u001e \u001f",
+  "width": 20,
+  "subsequent_indent": "",
+  "expected": "sep\u001cchars\u001d here \u001e "
+ },
+ {
+  "text": "sep\u001cchars\u001d here \u001e \u001f",
+  "width": 21,
+  "subsequent_indent": "           ",
+  "expected": "sep\u001cchars\u001d here \u001e "
+ },
+ {
+  "text": "sep\u001cchars\u001d here \u001e \u001f",
+  "width": 33,
+  "subsequent_indent": "           ",
+  "expected": "sep\u001cchars\u001d here \u001e "
+ },
+ {
+  "text": "sep\u001cchars\u001d here \u001e \u001f",
+  "width": 65,
+  "subsequent_indent": "           ",
+  "expected": "sep\u001cchars\u001d here \u001e "
+ },
+ {
+  "text": "sep\u001cchars\u001d here \u001e \u001f",
+  "width": 65,
+  "subsequent_indent": "",
+  "expected": "sep\u001cchars\u001d here \u001e "
+ },
+ {
+  "text": "sep\u001cchars\u001d here \u001e \u001f",
+  "width": 85,
+  "subsequent_indent": "           ",
+  "expected": "sep\u001cchars\u001d here \u001e "
+ },
+ {
+  "text": "sep\u001cchars\u001d here \u001e \u001f",
+  "width": 105,
+  "subsequent_indent": "           ",
+  "expected": "sep\u001cchars\u001d here \u001e "
+ },
+ {
+  "text": "sep\u001cchars\u001d here \u001e \u001f",
+  "width": 185,
+  "subsequent_indent": "           ",
+  "expected": "sep\u001cchars\u001d here \u001e "
+ },
+ {
+  "text": "sep\u001cchars\u001d here \u001e \u001f",
+  "width": 225,
+  "subsequent_indent": "           ",
+  "expected": "sep\u001cchars\u001d here \u001e "
+ },
+ {
+  "text": "digits-123-456 and 12-ab ab-12 ١٢-٣٤ x١-y",
+  "width": 20,
+  "subsequent_indent": "           ",
+  "expected": "digits-123-456 and\n           12-ab\n           ab-12\n           ١٢-٣٤\n           x١-y"
+ },
+ {
+  "text": "digits-123-456 and 12-ab ab-12 ١٢-٣٤ x١-y",
+  "width": 20,
+  "subsequent_indent": "",
+  "expected": "digits-123-456 and\n12-ab ab-12 ١٢-٣٤\nx١-y"
+ },
+ {
+  "text": "digits-123-456 and 12-ab ab-12 ١٢-٣٤ x١-y",
+  "width": 21,
+  "subsequent_indent": "           ",
+  "expected": "digits-123-456 and\n           12-ab\n           ab-12\n           ١٢-٣٤ x١-y"
+ },
+ {
+  "text": "digits-123-456 and 12-ab ab-12 ١٢-٣٤ x١-y",
+  "width": 33,
+  "subsequent_indent": "           ",
+  "expected": "digits-123-456 and 12-ab ab-12\n           ١٢-٣٤ x١-y"
+ },
+ {
+  "text": "digits-123-456 and 12-ab ab-12 ١٢-٣٤ x١-y",
+  "width": 65,
+  "subsequent_indent": "           ",
+  "expected": "digits-123-456 and 12-ab ab-12 ١٢-٣٤ x١-y"
+ },
+ {
+  "text": "digits-123-456 and 12-ab ab-12 ١٢-٣٤ x١-y",
+  "width": 65,
+  "subsequent_indent": "",
+  "expected": "digits-123-456 and 12-ab ab-12 ١٢-٣٤ x١-y"
+ },
+ {
+  "text": "digits-123-456 and 12-ab ab-12 ١٢-٣٤ x١-y",
+  "width": 85,
+  "subsequent_indent": "           ",
+  "expected": "digits-123-456 and 12-ab ab-12 ١٢-٣٤ x١-y"
+ },
+ {
+  "text": "digits-123-456 and 12-ab ab-12 ١٢-٣٤ x١-y",
+  "width": 105,
+  "subsequent_indent": "           ",
+  "expected": "digits-123-456 and 12-ab ab-12 ١٢-٣٤ x١-y"
+ },
+ {
+  "text": "digits-123-456 and 12-ab ab-12 ١٢-٣٤ x١-y",
+  "width": 185,
+  "subsequent_indent": "           ",
+  "expected": "digits-123-456 and 12-ab ab-12 ١٢-٣٤ x١-y"
+ },
+ {
+  "text": "digits-123-456 and 12-ab ab-12 ١٢-٣٤ x١-y",
+  "width": 225,
+  "subsequent_indent": "           ",
+  "expected": "digits-123-456 and 12-ab ab-12 ١٢-٣٤ x١-y"
+ },
+ {
+  "text": "Cyrillic привет-мир Greek αβ-γδ",
+  "width": 20,
+  "subsequent_indent": "           ",
+  "expected": "Cyrillic привет-мир\n           Greek αβ-\n           γδ"
+ },
+ {
+  "text": "Cyrillic привет-мир Greek αβ-γδ",
+  "width": 20,
+  "subsequent_indent": "",
+  "expected": "Cyrillic привет-мир\nGreek αβ-γδ"
+ },
+ {
+  "text": "Cyrillic привет-мир Greek αβ-γδ",
+  "width": 21,
+  "subsequent_indent": "           ",
+  "expected": "Cyrillic привет-мир\n           Greek αβ-\n           γδ"
+ },
+ {
+  "text": "Cyrillic привет-мир Greek αβ-γδ",
+  "width": 33,
+  "subsequent_indent": "           ",
+  "expected": "Cyrillic привет-мир Greek αβ-γδ"
+ },
+ {
+  "text": "Cyrillic привет-мир Greek αβ-γδ",
+  "width": 65,
+  "subsequent_indent": "           ",
+  "expected": "Cyrillic привет-мир Greek αβ-γδ"
+ },
+ {
+  "text": "Cyrillic привет-мир Greek αβ-γδ",
+  "width": 65,
+  "subsequent_indent": "",
+  "expected": "Cyrillic привет-мир Greek αβ-γδ"
+ },
+ {
+  "text": "Cyrillic привет-мир Greek αβ-γδ",
+  "width": 85,
+  "subsequent_indent": "           ",
+  "expected": "Cyrillic привет-мир Greek αβ-γδ"
+ },
+ {
+  "text": "Cyrillic привет-мир Greek αβ-γδ",
+  "width": 105,
+  "subsequent_indent": "           ",
+  "expected": "Cyrillic привет-мир Greek αβ-γδ"
+ },
+ {
+  "text": "Cyrillic привет-мир Greek αβ-γδ",
+  "width": 185,
+  "subsequent_indent": "           ",
+  "expected": "Cyrillic привет-мир Greek αβ-γδ"
+ },
+ {
+  "text": "Cyrillic привет-мир Greek αβ-γδ",
+  "width": 225,
+  "subsequent_indent": "           ",
+  "expected": "Cyrillic привет-мир Greek αβ-γδ"
+ },
+ {
+  "text": "combining é-éé and devanagari का-खि",
+  "width": 20,
+  "subsequent_indent": "           ",
+  "expected": "combining é-éé\n           and devan\n           agari\n           का-खि"
+ },
+ {
+  "text": "combining é-éé and devanagari का-खि",
+  "width": 20,
+  "subsequent_indent": "",
+  "expected": "combining é-éé\nand devanagari का-खि"
+ },
+ {
+  "text": "combining é-éé and devanagari का-खि",
+  "width": 21,
+  "subsequent_indent": "           ",
+  "expected": "combining é-éé and\n           devanagari\n           का-खि"
+ },
+ {
+  "text": "combining é-éé and devanagari का-खि",
+  "width": 33,
+  "subsequent_indent": "           ",
+  "expected": "combining é-éé and devanagari\n           का-खि"
+ },
+ {
+  "text": "combining é-éé and devanagari का-खि",
+  "width": 65,
+  "subsequent_indent": "           ",
+  "expected": "combining é-éé and devanagari का-खि"
+ },
+ {
+  "text": "combining é-éé and devanagari का-खि",
+  "width": 65,
+  "subsequent_indent": "",
+  "expected": "combining é-éé and devanagari का-खि"
+ },
+ {
+  "text": "combining é-éé and devanagari का-खि",
+  "width": 85,
+  "subsequent_indent": "           ",
+  "expected": "combining é-éé and devanagari का-खि"
+ },
+ {
+  "text": "combining é-éé and devanagari का-खि",
+  "width": 105,
+  "subsequent_indent": "           ",
+  "expected": "combining é-éé and devanagari का-खि"
+ },
+ {
+  "text": "combining é-éé and devanagari का-खि",
+  "width": 185,
+  "subsequent_indent": "           ",
+  "expected": "combining é-éé and devanagari का-खि"
+ },
+ {
+  "text": "combining é-éé and devanagari का-खि",
+  "width": 225,
+  "subsequent_indent": "           ",
+  "expected": "combining é-éé and devanagari का-खि"
+ },
+ {
+  "text": "circled ⒶⒷ-ⒸⒹ letters",
+  "width": 20,
+  "subsequent_indent": "           ",
+  "expected": "circled ⒶⒷ-ⒸⒹ\n           letters"
+ },
+ {
+  "text": "circled ⒶⒷ-ⒸⒹ letters",
+  "width": 20,
+  "subsequent_indent": "",
+  "expected": "circled ⒶⒷ-ⒸⒹ\nletters"
+ },
+ {
+  "text": "circled ⒶⒷ-ⒸⒹ letters",
+  "width": 21,
+  "subsequent_indent": "           ",
+  "expected": "circled ⒶⒷ-ⒸⒹ letters"
+ },
+ {
+  "text": "circled ⒶⒷ-ⒸⒹ letters",
+  "width": 33,
+  "subsequent_indent": "           ",
+  "expected": "circled ⒶⒷ-ⒸⒹ letters"
+ },
+ {
+  "text": "circled ⒶⒷ-ⒸⒹ letters",
+  "width": 65,
+  "subsequent_indent": "           ",
+  "expected": "circled ⒶⒷ-ⒸⒹ letters"
+ },
+ {
+  "text": "circled ⒶⒷ-ⒸⒹ letters",
+  "width": 65,
+  "subsequent_indent": "",
+  "expected": "circled ⒶⒷ-ⒸⒹ letters"
+ },
+ {
+  "text": "circled ⒶⒷ-ⒸⒹ letters",
+  "width": 85,
+  "subsequent_indent": "           ",
+  "expected": "circled ⒶⒷ-ⒸⒹ letters"
+ },
+ {
+  "text": "circled ⒶⒷ-ⒸⒹ letters",
+  "width": 105,
+  "subsequent_indent": "           ",
+  "expected": "circled ⒶⒷ-ⒸⒹ letters"
+ },
+ {
+  "text": "circled ⒶⒷ-ⒸⒹ letters",
+  "width": 185,
+  "subsequent_indent": "           ",
+  "expected": "circled ⒶⒷ-ⒸⒹ letters"
+ },
+ {
+  "text": "circled ⒶⒷ-ⒸⒹ letters",
+  "width": 225,
+  "subsequent_indent": "           ",
+  "expected": "circled ⒶⒷ-ⒸⒹ letters"
+ },
+ {
+  "text": "quote's \"quoted\"--next and!--bang and?--q and&--amp",
+  "width": 20,
+  "subsequent_indent": "           ",
+  "expected": "quote's \"quoted\"--\n           next and!\n           --bang\n           and?--q\n           and&--amp"
+ },
+ {
+  "text": "quote's \"quoted\"--next and!--bang and?--q and&--amp",
+  "width": 20,
+  "subsequent_indent": "",
+  "expected": "quote's \"quoted\"--\nnext and!--bang and?\n--q and&--amp"
+ },
+ {
+  "text": "quote's \"quoted\"--next and!--bang and?--q and&--amp",
+  "width": 21,
+  "subsequent_indent": "           ",
+  "expected": "quote's \"quoted\"--\n           next and!\n           --bang\n           and?--q\n           and&--amp"
+ },
+ {
+  "text": "quote's \"quoted\"--next and!--bang and?--q and&--amp",
+  "width": 33,
+  "subsequent_indent": "           ",
+  "expected": "quote's \"quoted\"--next and!--bang\n           and?--q and&--amp"
+ },
+ {
+  "text": "quote's \"quoted\"--next and!--bang and?--q and&--amp",
+  "width": 65,
+  "subsequent_indent": "           ",
+  "expected": "quote's \"quoted\"--next and!--bang and?--q and&--amp"
+ },
+ {
+  "text": "quote's \"quoted\"--next and!--bang and?--q and&--amp",
+  "width": 65,
+  "subsequent_indent": "",
+  "expected": "quote's \"quoted\"--next and!--bang and?--q and&--amp"
+ },
+ {
+  "text": "quote's \"quoted\"--next and!--bang and?--q and&--amp",
+  "width": 85,
+  "subsequent_indent": "           ",
+  "expected": "quote's \"quoted\"--next and!--bang and?--q and&--amp"
+ },
+ {
+  "text": "quote's \"quoted\"--next and!--bang and?--q and&--amp",
+  "width": 105,
+  "subsequent_indent": "           ",
+  "expected": "quote's \"quoted\"--next and!--bang and?--q and&--amp"
+ },
+ {
+  "text": "quote's \"quoted\"--next and!--bang and?--q and&--amp",
+  "width": 185,
+  "subsequent_indent": "           ",
+  "expected": "quote's \"quoted\"--next and!--bang and?--q and&--amp"
+ },
+ {
+  "text": "quote's \"quoted\"--next and!--bang and?--q and&--amp",
+  "width": 225,
+  "subsequent_indent": "           ",
+  "expected": "quote's \"quoted\"--next and!--bang and?--q and&--amp"
+ },
+ {
+  "text": "path /workspace/artifacts/meta-llama_Llama-3.1-8B-Instruct-openai-chat-concurrency8/logs/aiperf.log",
+  "width": 20,
+  "subsequent_indent": "           ",
+  "expected": "path /workspace/arti\n           facts/met\n           a-llama_L\n           lama-3.1-\n           8B-\n           Instruct-\n           openai-\n           chat-conc\n           urrency8/\n           logs/aipe\n           rf.log"
+ },
+ {
+  "text": "path /workspace/artifacts/meta-llama_Llama-3.1-8B-Instruct-openai-chat-concurrency8/logs/aiperf.log",
+  "width": 20,
+  "subsequent_indent": "",
+  "expected": "path /workspace/arti\nfacts/meta-llama_Lla\nma-3.1-8B-Instruct-\nopenai-chat-concurre\nncy8/logs/aiperf.log"
+ },
+ {
+  "text": "path /workspace/artifacts/meta-llama_Llama-3.1-8B-Instruct-openai-chat-concurrency8/logs/aiperf.log",
+  "width": 21,
+  "subsequent_indent": "           ",
+  "expected": "path /workspace/artif\n           acts/meta-\n           llama_Llam\n           a-3.1-8B-\n           Instruct-\n           openai-\n           chat-concu\n           rrency8/lo\n           gs/aiperf.\n           log"
+ },
+ {
+  "text": "path /workspace/artifacts/meta-llama_Llama-3.1-8B-Instruct-openai-chat-concurrency8/logs/aiperf.log",
+  "width": 33,
+  "subsequent_indent": "           ",
+  "expected": "path /workspace/artifacts/meta-\n           llama_Llama-3.1-8B-\n           Instruct-openai-chat-c\n           oncurrency8/logs/aiper\n           f.log"
+ },
+ {
+  "text": "path /workspace/artifacts/meta-llama_Llama-3.1-8B-Instruct-openai-chat-concurrency8/logs/aiperf.log",
+  "width": 65,
+  "subsequent_indent": "           ",
+  "expected": "path /workspace/artifacts/meta-llama_Llama-3.1-8B-Instruct-\n           openai-chat-concurrency8/logs/aiperf.log"
+ },
+ {
+  "text": "path /workspace/artifacts/meta-llama_Llama-3.1-8B-Instruct-openai-chat-concurrency8/logs/aiperf.log",
+  "width": 65,
+  "subsequent_indent": "",
+  "expected": "path /workspace/artifacts/meta-llama_Llama-3.1-8B-Instruct-\nopenai-chat-concurrency8/logs/aiperf.log"
+ },
+ {
+  "text": "path /workspace/artifacts/meta-llama_Llama-3.1-8B-Instruct-openai-chat-concurrency8/logs/aiperf.log",
+  "width": 85,
+  "subsequent_indent": "           ",
+  "expected": "path /workspace/artifacts/meta-llama_Llama-3.1-8B-Instruct-openai-chat-\n           concurrency8/logs/aiperf.log"
+ },
+ {
+  "text": "path /workspace/artifacts/meta-llama_Llama-3.1-8B-Instruct-openai-chat-concurrency8/logs/aiperf.log",
+  "width": 105,
+  "subsequent_indent": "           ",
+  "expected": "path /workspace/artifacts/meta-llama_Llama-3.1-8B-Instruct-openai-chat-concurrency8/logs/aiperf.log"
+ },
+ {
+  "text": "path /workspace/artifacts/meta-llama_Llama-3.1-8B-Instruct-openai-chat-concurrency8/logs/aiperf.log",
+  "width": 185,
+  "subsequent_indent": "           ",
+  "expected": "path /workspace/artifacts/meta-llama_Llama-3.1-8B-Instruct-openai-chat-concurrency8/logs/aiperf.log"
+ },
+ {
+  "text": "path /workspace/artifacts/meta-llama_Llama-3.1-8B-Instruct-openai-chat-concurrency8/logs/aiperf.log",
+  "width": 225,
+  "subsequent_indent": "           ",
+  "expected": "path /workspace/artifacts/meta-llama_Llama-3.1-8B-Instruct-openai-chat-concurrency8/logs/aiperf.log"
+ },
+ {
+  "text": "[bold]markup-like[/bold] text [link=x]y[/link]",
+  "width": 20,
+  "subsequent_indent": "           ",
+  "expected": "[bold]markup-\n           like[/bol\n           d] text [\n           link=x]y[\n           /link]"
+ },
+ {
+  "text": "[bold]markup-like[/bold] text [link=x]y[/link]",
+  "width": 20,
+  "subsequent_indent": "",
+  "expected": "[bold]markup-\nlike[/bold] text\n[link=x]y[/link]"
+ },
+ {
+  "text": "[bold]markup-like[/bold] text [link=x]y[/link]",
+  "width": 21,
+  "subsequent_indent": "           ",
+  "expected": "[bold]markup-\n           like[/bold\n           ] text [li\n           nk=x]y[/li\n           nk]"
+ },
+ {
+  "text": "[bold]markup-like[/bold] text [link=x]y[/link]",
+  "width": 33,
+  "subsequent_indent": "           ",
+  "expected": "[bold]markup-like[/bold] text\n           [link=x]y[/link]"
+ },
+ {
+  "text": "[bold]markup-like[/bold] text [link=x]y[/link]",
+  "width": 65,
+  "subsequent_indent": "           ",
+  "expected": "[bold]markup-like[/bold] text [link=x]y[/link]"
+ },
+ {
+  "text": "[bold]markup-like[/bold] text [link=x]y[/link]",
+  "width": 65,
+  "subsequent_indent": "",
+  "expected": "[bold]markup-like[/bold] text [link=x]y[/link]"
+ },
+ {
+  "text": "[bold]markup-like[/bold] text [link=x]y[/link]",
+  "width": 85,
+  "subsequent_indent": "           ",
+  "expected": "[bold]markup-like[/bold] text [link=x]y[/link]"
+ },
+ {
+  "text": "[bold]markup-like[/bold] text [link=x]y[/link]",
+  "width": 105,
+  "subsequent_indent": "           ",
+  "expected": "[bold]markup-like[/bold] text [link=x]y[/link]"
+ },
+ {
+  "text": "[bold]markup-like[/bold] text [link=x]y[/link]",
+  "width": 185,
+  "subsequent_indent": "           ",
+  "expected": "[bold]markup-like[/bold] text [link=x]y[/link]"
+ },
+ {
+  "text": "[bold]markup-like[/bold] text [link=x]y[/link]",
+  "width": 225,
+  "subsequent_indent": "           ",
+  "expected": "[bold]markup-like[/bold] text [link=x]y[/link]"
+ },
+ {
+  "text": "a-b-c-d-e-f-g-h-i-j-k-l-m-n-o-p-q-r-s-t-u-v-w-x-y-z",
+  "width": 20,
+  "subsequent_indent": "           ",
+  "expected": "a-b-c-d-e-f-g-h-i-j-\n           k-l-m-n-\n           o-p-q-r-\n           s-t-u-v-\n           w-x-y-z"
+ },
+ {
+  "text": "a-b-c-d-e-f-g-h-i-j-k-l-m-n-o-p-q-r-s-t-u-v-w-x-y-z",
+  "width": 20,
+  "subsequent_indent": "",
+  "expected": "a-b-c-d-e-f-g-h-i-j-\nk-l-m-n-o-p-q-r-s-t-\nu-v-w-x-y-z"
+ },
+ {
+  "text": "a-b-c-d-e-f-g-h-i-j-k-l-m-n-o-p-q-r-s-t-u-v-w-x-y-z",
+  "width": 21,
+  "subsequent_indent": "           ",
+  "expected": "a-b-c-d-e-f-g-h-i-j-\n           k-l-m-n-o-\n           p-q-r-s-t-\n           u-v-w-x-\n           y-z"
+ },
+ {
+  "text": "a-b-c-d-e-f-g-h-i-j-k-l-m-n-o-p-q-r-s-t-u-v-w-x-y-z",
+  "width": 33,
+  "subsequent_indent": "           ",
+  "expected": "a-b-c-d-e-f-g-h-i-j-k-l-m-n-o-p-\n           q-r-s-t-u-v-w-x-y-z"
+ },
+ {
+  "text": "a-b-c-d-e-f-g-h-i-j-k-l-m-n-o-p-q-r-s-t-u-v-w-x-y-z",
+  "width": 65,
+  "subsequent_indent": "           ",
+  "expected": "a-b-c-d-e-f-g-h-i-j-k-l-m-n-o-p-q-r-s-t-u-v-w-x-y-z"
+ },
+ {
+  "text": "a-b-c-d-e-f-g-h-i-j-k-l-m-n-o-p-q-r-s-t-u-v-w-x-y-z",
+  "width": 65,
+  "subsequent_indent": "",
+  "expected": "a-b-c-d-e-f-g-h-i-j-k-l-m-n-o-p-q-r-s-t-u-v-w-x-y-z"
+ },
+ {
+  "text": "a-b-c-d-e-f-g-h-i-j-k-l-m-n-o-p-q-r-s-t-u-v-w-x-y-z",
+  "width": 85,
+  "subsequent_indent": "           ",
+  "expected": "a-b-c-d-e-f-g-h-i-j-k-l-m-n-o-p-q-r-s-t-u-v-w-x-y-z"
+ },
+ {
+  "text": "a-b-c-d-e-f-g-h-i-j-k-l-m-n-o-p-q-r-s-t-u-v-w-x-y-z",
+  "width": 105,
+  "subsequent_indent": "           ",
+  "expected": "a-b-c-d-e-f-g-h-i-j-k-l-m-n-o-p-q-r-s-t-u-v-w-x-y-z"
+ },
+ {
+  "text": "a-b-c-d-e-f-g-h-i-j-k-l-m-n-o-p-q-r-s-t-u-v-w-x-y-z",
+  "width": 185,
+  "subsequent_indent": "           ",
+  "expected": "a-b-c-d-e-f-g-h-i-j-k-l-m-n-o-p-q-r-s-t-u-v-w-x-y-z"
+ },
+ {
+  "text": "a-b-c-d-e-f-g-h-i-j-k-l-m-n-o-p-q-r-s-t-u-v-w-x-y-z",
+  "width": 225,
+  "subsequent_indent": "           ",
+  "expected": "a-b-c-d-e-f-g-h-i-j-k-l-m-n-o-p-q-r-s-t-u-v-w-x-y-z"
+ },
+ {
+  "text": "ab-cd-ef-gh-ij-kl-mn-op-qr-st-uv-wx-yz-ab-cd-ef-gh-ij",
+  "width": 20,
+  "subsequent_indent": "           ",
+  "expected": "ab-cd-ef-gh-ij-kl-\n           mn-op-qr-\n           st-uv-wx-\n           yz-ab-cd-\n           ef-gh-ij"
+ },
+ {
+  "text": "ab-cd-ef-gh-ij-kl-mn-op-qr-st-uv-wx-yz-ab-cd-ef-gh-ij",
+  "width": 20,
+  "subsequent_indent": "",
+  "expected": "ab-cd-ef-gh-ij-kl-\nmn-op-qr-st-uv-wx-\nyz-ab-cd-ef-gh-ij"
+ },
+ {
+  "text": "ab-cd-ef-gh-ij-kl-mn-op-qr-st-uv-wx-yz-ab-cd-ef-gh-ij",
+  "width": 21,
+  "subsequent_indent": "           ",
+  "expected": "ab-cd-ef-gh-ij-kl-mn-\n           op-qr-st-\n           uv-wx-yz-\n           ab-cd-ef-\n           gh-ij"
+ },
+ {
+  "text": "ab-cd-ef-gh-ij-kl-mn-op-qr-st-uv-wx-yz-ab-cd-ef-gh-ij",
+  "width": 33,
+  "subsequent_indent": "           ",
+  "expected": "ab-cd-ef-gh-ij-kl-mn-op-qr-st-uv-\n           wx-yz-ab-cd-ef-gh-ij"
+ },
+ {
+  "text": "ab-cd-ef-gh-ij-kl-mn-op-qr-st-uv-wx-yz-ab-cd-ef-gh-ij",
+  "width": 65,
+  "subsequent_indent": "           ",
+  "expected": "ab-cd-ef-gh-ij-kl-mn-op-qr-st-uv-wx-yz-ab-cd-ef-gh-ij"
+ },
+ {
+  "text": "ab-cd-ef-gh-ij-kl-mn-op-qr-st-uv-wx-yz-ab-cd-ef-gh-ij",
+  "width": 65,
+  "subsequent_indent": "",
+  "expected": "ab-cd-ef-gh-ij-kl-mn-op-qr-st-uv-wx-yz-ab-cd-ef-gh-ij"
+ },
+ {
+  "text": "ab-cd-ef-gh-ij-kl-mn-op-qr-st-uv-wx-yz-ab-cd-ef-gh-ij",
+  "width": 85,
+  "subsequent_indent": "           ",
+  "expected": "ab-cd-ef-gh-ij-kl-mn-op-qr-st-uv-wx-yz-ab-cd-ef-gh-ij"
+ },
+ {
+  "text": "ab-cd-ef-gh-ij-kl-mn-op-qr-st-uv-wx-yz-ab-cd-ef-gh-ij",
+  "width": 105,
+  "subsequent_indent": "           ",
+  "expected": "ab-cd-ef-gh-ij-kl-mn-op-qr-st-uv-wx-yz-ab-cd-ef-gh-ij"
+ },
+ {
+  "text": "ab-cd-ef-gh-ij-kl-mn-op-qr-st-uv-wx-yz-ab-cd-ef-gh-ij",
+  "width": 185,
+  "subsequent_indent": "           ",
+  "expected": "ab-cd-ef-gh-ij-kl-mn-op-qr-st-uv-wx-yz-ab-cd-ef-gh-ij"
+ },
+ {
+  "text": "ab-cd-ef-gh-ij-kl-mn-op-qr-st-uv-wx-yz-ab-cd-ef-gh-ij",
+  "width": 225,
+  "subsequent_indent": "           ",
+  "expected": "ab-cd-ef-gh-ij-kl-mn-op-qr-st-uv-wx-yz-ab-cd-ef-gh-ij"
+ },
+ {
+  "text": "ConnectionRefusedError: [Errno 111] Connect call failed ('127.0.0.1', 8000)",
+  "width": 20,
+  "subsequent_indent": "           ",
+  "expected": "ConnectionRefusedErr\n           or:\n           [Errno\n           111]\n           Connect\n           call\n           failed ('\n           127.0.0.1\n           ', 8000)"
+ },
+ {
+  "text": "ConnectionRefusedError: [Errno 111] Connect call failed ('127.0.0.1', 8000)",
+  "width": 20,
+  "subsequent_indent": "",
+  "expected": "ConnectionRefusedErr\nor: [Errno 111]\nConnect call failed\n('127.0.0.1', 8000)"
+ },
+ {
+  "text": "ConnectionRefusedError: [Errno 111] Connect call failed ('127.0.0.1', 8000)",
+  "width": 21,
+  "subsequent_indent": "           ",
+  "expected": "ConnectionRefusedErro\n           r: [Errno\n           111]\n           Connect\n           call\n           failed ('1\n           27.0.0.1',\n           8000)"
+ },
+ {
+  "text": "ConnectionRefusedError: [Errno 111] Connect call failed ('127.0.0.1', 8000)",
+  "width": 33,
+  "subsequent_indent": "           ",
+  "expected": "ConnectionRefusedError: [Errno\n           111] Connect call\n           failed ('127.0.0.1',\n           8000)"
+ },
+ {
+  "text": "ConnectionRefusedError: [Errno 111] Connect call failed ('127.0.0.1', 8000)",
+  "width": 65,
+  "subsequent_indent": "           ",
+  "expected": "ConnectionRefusedError: [Errno 111] Connect call failed\n           ('127.0.0.1', 8000)"
+ },
+ {
+  "text": "ConnectionRefusedError: [Errno 111] Connect call failed ('127.0.0.1', 8000)",
+  "width": 65,
+  "subsequent_indent": "",
+  "expected": "ConnectionRefusedError: [Errno 111] Connect call failed\n('127.0.0.1', 8000)"
+ },
+ {
+  "text": "ConnectionRefusedError: [Errno 111] Connect call failed ('127.0.0.1', 8000)",
+  "width": 85,
+  "subsequent_indent": "           ",
+  "expected": "ConnectionRefusedError: [Errno 111] Connect call failed ('127.0.0.1', 8000)"
+ },
+ {
+  "text": "ConnectionRefusedError: [Errno 111] Connect call failed ('127.0.0.1', 8000)",
+  "width": 105,
+  "subsequent_indent": "           ",
+  "expected": "ConnectionRefusedError: [Errno 111] Connect call failed ('127.0.0.1', 8000)"
+ },
+ {
+  "text": "ConnectionRefusedError: [Errno 111] Connect call failed ('127.0.0.1', 8000)",
+  "width": 185,
+  "subsequent_indent": "           ",
+  "expected": "ConnectionRefusedError: [Errno 111] Connect call failed ('127.0.0.1', 8000)"
+ },
+ {
+  "text": "ConnectionRefusedError: [Errno 111] Connect call failed ('127.0.0.1', 8000)",
+  "width": 225,
+  "subsequent_indent": "           ",
+  "expected": "ConnectionRefusedError: [Errno 111] Connect call failed ('127.0.0.1', 8000)"
+ }
+]

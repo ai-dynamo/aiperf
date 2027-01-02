@@ -1,0 +1,8 @@
+$ aiperf profile --log-level
+exit: Some(2)
+--- stdout
+--- stderr
+error: a value is required for '--log-level <LOG_LEVEL>' but none was supplied
+  [possible values: trace, debug, info, notice, warning, success, error, critical]
+
+For more information, try '--help'.

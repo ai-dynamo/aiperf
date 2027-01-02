@@ -1,0 +1,119 @@
+# SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+
+[env]
+# Cargo resolves this against the source root containing .cargo, not crate depth.
+# Foreign-CWD builds must supply their owning absolute root explicitly.
+AIPERF_BUILD_SOURCE_ROOT = { value = ".", relative = true, force = false }
+# Maturin 1.15 wraps Linux binaries with external shared libraries in a Python
+# launcher and moves the native executable into platlib. Keep the canonical
+# wheel's command a direct native executable by statically linking PCRE2.
+PCRE2_SYS_STATIC = { value = "1", force = false }
+
+[build]
+# Dynamo's runtime-protocol feature exposes Tokio runtime metrics whose public
+# API is intentionally gated by Tokio's `tokio_unstable` cfg. Keep the native
+# AIPerf consumer on the same compile contract as Dynamo's canonical workspace.
+rustflags = ["--cfg", "tokio_unstable"]
+
+[target.x86_64-unknown-linux-gnu]
+linker = "clang"
+# Cargo gives target-specific rustflags precedence over build.rustflags, so the
+# target entry must repeat the shared Tokio cfg while scoping mold to Linux x86.
+rustflags = ["--cfg", "tokio_unstable", "-C", "link-arg=-fuse-ld=mold"]
+
+[target.aarch64-unknown-linux-gnu]
+linker = "clang"
+# Same contract as the x86_64 entry above, with lld as the link backend. mold is
+# not an option here: its ARM64 backend aborts on this workspace's binary size
+# (`elf/thunks.cc`: assertion `thunk->size() < max_thunk_size`). Without this
+# entry rustc falls back to GNU ld, and a cold `--all-targets --all-features`
+# build on the linux-arm64 CI leg spent 81.5 minutes in the link phase without
+# finishing. With lld the same cold leg links in 24.3 minutes
+# and completes the whole step in 41.9. lld accepts the same
+# link args and is multi-threaded, so it replaces GNU ld for every aarch64 Linux
+# build: CI, the manylinux wheel container, and local arm64 dev machines.
+rustflags = ["--cfg", "tokio_unstable", "-C", "link-arg=-fuse-ld=lld"]
+
+# Dev-loop compile cost is dominated by DWARF. Cargo's `debug = 2` default emits
+# full debug info for every unit, and this workspace's ~720 external crates
+# (arrow, aws-sdk, tonic, tokenizers, rustls, ...) are the bulk of the unit
+# count. Nothing in the dev loop reads a dependency's locals, and a panic
+# backtrace only needs `file:line`, which line tables keep. `"*"` matches
+# non-workspace packages only, so the workspace's own crates are untouched by
+# these two tables and keep the level set by the profile below. Proc macros and
+# build scripts already default to no debug info via `build-override`.
+[profile.dev.package."*"]
+debug = false
+
+[profile.test.package."*"]
+debug = false
+
+# The held-member projection engine (`redact_stream`) is a per-byte hot loop;
+# at the test profile's default opt-level 0 the provider-output fidelity
+# fixtures (a pinned 2 MiB x 6 workload) cost ~4 s per pass. opt-level 2 keeps
+# debug assertions and overflow checks while making those passes several times
+# cheaper; the bump stays scoped to the crate that owns the loop.
+#
+# The bump targets the `report::io` module of `aiperf-results`. Its compile
+# cost has not been re-measured against `aiperf-results` (a single sequential
+# measurement of the same loop elsewhere went 8.6 s -> 17.9 s for the
+# test-profile compile); the grammar the loop drives
+# (`raw_json::stream`) lives in `aiperf-core`'s `fsio` module and stays at the default.
+#
+# Trade-off to know about: opt-level 2 inlines aggressively, so test-failure
+# backtraces lose inlined `report::io` frames even though the profile
+# keeps line tables. That module is where the intricate redaction failures
+# are diagnosed, so expect thinner stacks there. The speed figures are single
+# unpaired runs from a contended host, not interleaved A/B; treat the ratio as
+# indicative.
+#
+# The override names the crate that owns `report::io`, `aiperf-results`: every `aiperf-results` module builds at
+# opt-level 2 in the test profile (a longer test-profile compile for the crate,
+# not re-measured).
+[profile.test.package.aiperf-results]
+opt-level = 2
+
+# The stream-past-bound fixtures are per-byte hot loops of the same kind:
+# `program_companion_transfer_streams_past_legacy_document_bound` spent 7.78 s
+# of 8.01 s in user CPU at opt-level 0 (seven SHA-256 passes over its 64 MiB
+# payload; measured on a Linux development host). Their payload size is load-bearing — it
+# must exceed MAX_DOCUMENT_BYTES (64 MiB) to cross the bound the test exists to
+# cross — so the fix is codegen, not a smaller fixture. `Sha256::update` lives
+# in `sha2` as a non-generic impl, so optimizing `sha2` alone makes those
+# hashing passes cheap. opt-level 2 keeps debug assertions and overflow checks,
+# exactly as for `report::io` above.
+#
+# The sibling `fixed_chunks_stream_past_legacy_document_bound_without_a_file_cap`
+# (11.71 s of 11.86 s, serde_json framing the payload as a JSON byte array) is
+# NOT bumped. Its framing loop is generic (`serde_json::Serializer<W, F>`) and
+# monomorphized into the calling crate, so only a bump on that crate helps. That
+# code lives in `aiperf-eval`'s `runs` module,
+# and a package override there would compile the whole eval crate at opt-level 2
+# in every test build that links it — the CLI and the eval test harness. One slow
+# unit test does not justify that build cost, so the test runs at the default level.
+[profile.test.package.sha2]
+opt-level = 2
+
+[profile.dev]
+# Line tables only: `RUST_BACKTRACE=1` still prints file:line, including inlined
+# frames, for workspace code. (`aiperf-results` builds at opt-level 2 in the test
+# profile, so tail calls and merged code can still drop frames from its stacks.)
+# Level 1 ("limited") also emitted function-level debug information that only a
+# debugger uses. Measured on a shared pod with a 96-CPU quota,
+# an incremental leaf-edit rebuild of the `aiperf-workloads` unit-test crate took
+# 52 s at level 1 and 48 s with line tables only (rustc `-Z time-passes`, two
+# runs each, 2026-12). Full DWARF is a per-invocation opt-in when
+# a debugger session actually needs locals, via `CARGO_PROFILE_DEV_DEBUG=2`.
+debug = "line-tables-only"
+# Emit DWARF into side files rather than into the executable. Linking is a large
+# share of a workspace-wide rebuild, and mold then never has to copy debug
+# sections into the output.
+split-debuginfo = "unpacked"
+
+[profile.test]
+# Keep practical test backtraces (file:line, as for `dev` above) while emitting
+# DWARF outside the final test executable, reducing the cost of linking AIPerf's
+# large integration binaries. Full DWARF: `CARGO_PROFILE_TEST_DEBUG=2`.
+debug = "line-tables-only"
+split-debuginfo = "unpacked"

@@ -1,0 +1,5 @@
+error: canonical option `nested_leaf` declares a nested YAML section on a RootNode-shape owner without a matching `section(...)` item; a RootNode resolved field is a config/CLI replacement-root pair, not an `Option` section, so there is no honest section emission
+  --> tests/authoring/ui/fail/rootnode_nested_section.rs:18:26
+   |
+18 |         yaml(canonical = "nested.leaf"),
+   |                          ^^^^^^^^^^^^^

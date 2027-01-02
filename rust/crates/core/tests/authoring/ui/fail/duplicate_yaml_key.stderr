@@ -1,0 +1,5 @@
+error: duplicate YAML key `timeout` in the `endpoint` owner block
+  --> tests/authoring/ui/fail/duplicate_yaml_key.rs:25:26
+   |
+25 |         yaml(canonical = "timeout"),
+   |                          ^^^^^^^^^

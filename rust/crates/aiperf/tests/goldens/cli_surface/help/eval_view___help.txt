@@ -1,0 +1,28 @@
+$ aiperf eval view --help
+exit: Some(0)
+--- stdout
+Serve one retained eval run in the local web viewer: a multi-trial eval run (its plan.json + journal.jsonl directory) replays its committed lifecycle into the observation projection, and a single-trial terminal run projects its validated closure with honestly reduced capabilities. Offline/final state is labelled as such. The viewer binds loopback by default and is read-only.
+
+Usage: aiperf eval view [OPTIONS] <RUN_DIR>
+
+Arguments:
+  <RUN_DIR>
+          The run directory (a multi-trial eval run's `plan.json` + `journal.jsonl`, or a terminal run's `plan.json` + `trials/` tree)
+
+Options:
+      --web-host <HOST>
+          Host the viewer binds; loopback by default. Any other host exposes the run's evidence on that interface — the viewer has no TLS, authentication, or tenant isolation. A wildcard address (0.0.0.0) answers on every interface: the viewer then admits any literal address as its Host, never a name
+
+          [default: 127.0.0.1]
+
+      --web-port <PORT>
+          Port the viewer binds; 0 (the default) asks the OS for an ephemeral port. A port already in use refuses the viewer
+
+          [default: 0]
+
+  -h, --help
+          Print help (see a summary with '-h')
+
+Example: aiperf eval view jobs/my-run
+The viewer URL is logged on stderr; Ctrl-C stops the viewer. The run directory is opened read-only and is never modified.
+--- stderr

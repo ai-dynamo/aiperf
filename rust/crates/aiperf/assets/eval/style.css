@@ -1,0 +1,275 @@
+/*
+ * SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * Eval observatory: one token owner for the shell and both inspection surfaces.
+ * Palette contrast is verified from these exact values by eval-shots.mjs.
+ * No remote fonts, dependencies, or event-driven motion. Only interaction
+ * colours may transition; geometry and incoming data always change instantly.
+ */
+
+:root {
+  color-scheme: light;
+  --plane: #f9f9f7;
+  --inset: #eef2f7;
+  --surface: #ffffff;
+  --surface-2: #f4f7fc;
+  --surface-overlay: #ffffff;
+  --border: #dfe5ed;
+  --border-strong: #b9c7d9;
+  --text: #19263b;
+  --text-secondary: #47576b;
+  --text-tertiary: #59687c;
+
+  --selection: #255fb0;
+  --series-secondary: #0e7d8a;
+  --focus: #255fb0;
+  --tab-active: #255fb0;
+  --entity-0: #2a78d6;
+  --entity-1: #c36c13;
+  --entity-2: #7153be;
+  --entity-3: #008c73;
+
+  --status-ok: #187454;
+  --status-fail: #b32d45;
+  --status-warn: #8b5a16;
+  --status-info: #255fb0;
+  --status-muted: #59687c;
+  --stage-early: #527eb6;
+  --stage-active: #255fb0;
+  --stage-late: #173f7c;
+  --on-accent: #ffffff;
+
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px;
+  --space-5: 20px; --space-6: 24px; --space-8: 32px;
+  --fs-micro: 11px; --lh-micro: 16px;
+  --fs-meta: 12px; --lh-meta: 18px;
+  --fs-body: 13px; --lh-body: 20px;
+  --fs-title: 16px; --lh-title: 24px;
+  --fs-display: 30px; --lh-display: 36px;
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --font-mono: "SFMono-Regular", "Cascadia Code", "Adwaita Mono", "Liberation Mono", Menlo, Consolas, monospace;
+  --tracking-label: 0.075em;
+  --radius-control: 6px;
+  --radius-container: 12px;
+  --radius-overlay: 14px;
+  --radius-pill: 999px;
+  --dur-fast: 110ms;
+  --ease: cubic-bezier(0.2, 0, 0.2, 1);
+  --shadow-panel: 0 2px 5px rgb(23 43 75 / 0.025), 0 12px 30px rgb(23 43 75 / 0.035);
+  --shadow-overlay: 0 12px 32px rgb(23 43 75 / 0.16);
+  --shell-h: 57px;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --plane: #0d1119;
+  --inset: #101722;
+  --surface: #151d29;
+  --surface-2: #1b2738;
+  --surface-overlay: #253247;
+  --border: #29374b;
+  --border-strong: #40516a;
+  --text: #e7edf6;
+  --text-secondary: #a6b6cb;
+  --text-tertiary: #8f9fb5;
+
+  --selection: #91baff;
+  --series-secondary: #22d3ee;
+  --focus: #91baff;
+  --tab-active: #91baff;
+  --entity-0: #3987e5;
+  --entity-1: #cc783b;
+  --entity-2: #9085e9;
+  --entity-3: #199e70;
+
+  --status-ok: #63d7b0;
+  --status-fail: #ff8d93;
+  --status-warn: #e8b56b;
+  --status-info: #91baff;
+  --status-muted: #9caac0;
+  --stage-early: #5598e7;
+  --stage-active: #85b7f5;
+  --stage-late: #b8d7ff;
+  --on-accent: #101722;
+
+  --shadow-panel: 0 1px 0 rgb(255 255 255 / 0.025) inset, 0 12px 32px rgb(0 0 0 / 0.14);
+  --shadow-overlay: 0 12px 32px rgb(0 0 0 / 0.45);
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--plane);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: var(--fs-body);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  scrollbar-color: var(--border-strong) transparent;
+}
+code, pre, .mono { font-family: var(--font-mono); }
+.num { font-variant-numeric: tabular-nums; text-align: right; }
+button, select { font: inherit; }
+button { touch-action: manipulation; }
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* The identity stays exact in the DOM; a long hash is not a page headline. */
+.shell-header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  padding: var(--space-3) var(--space-6);
+  border-bottom: 1px solid var(--border);
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  backdrop-filter: blur(16px);
+}
+.shell-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  min-height: 32px;
+  max-width: 1600px;
+  margin: auto;
+}
+.shell-sep { width: 1px; height: 18px; background: var(--border-strong); flex: none; }
+.shell-spacer { flex: 1 1 auto; }
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: 700;
+  font-size: var(--fs-title);
+  letter-spacing: -0.025em;
+  white-space: nowrap;
+}
+.brand-mark { width: 22px; height: 22px; color: var(--selection); }
+.brand-sub {
+  margin-left: var(--space-1);
+  font-size: var(--fs-meta);
+  font-weight: 400;
+  color: var(--text-secondary);
+  letter-spacing: 0;
+}
+.shell-header .run-title {
+  font-size: var(--fs-meta);
+  color: var(--text-secondary);
+  max-width: 28ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.shell-header .run-meta { color: var(--text-tertiary); font-size: var(--fs-meta); }
+.connection-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--inset);
+  color: var(--text-secondary);
+  font-size: var(--fs-meta);
+  min-height: 30px;
+}
+.connection-pill::before {
+  content: "";
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--text-secondary);
+  flex: none;
+}
+.connection-pill.state-live::before { background: var(--status-ok); }
+.connection-pill.state-connecting::before,
+.connection-pill.state-catching_up::before,
+.connection-pill.state-offline_artifact::before { background: var(--status-info); }
+.connection-pill.state-reconnecting::before { background: var(--status-warn); }
+.connection-pill.tone-warn { border-color: var(--status-warn); }
+
+.tab-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  padding: 0 var(--space-6);
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+.tab-bar button {
+  position: relative;
+  min-height: 44px;
+  padding: 0 var(--space-1);
+  border: none;
+  background: none;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+.tab-bar button::after {
+  content: "";
+  position: absolute;
+  left: 0; right: 0; bottom: -1px;
+  height: 2px;
+  border-radius: 2px 2px 0 0;
+  background: transparent;
+}
+.tab-bar button:hover:not(:disabled) { color: var(--text); }
+.tab-bar button[aria-selected="true"] { color: var(--text); font-weight: 600; }
+.tab-bar button[aria-selected="true"]::after { background: var(--tab-active); }
+.tab-bar button:disabled { color: var(--text-tertiary); opacity: 0.6; cursor: not-allowed; }
+.theme-toggle {
+  min-height: 30px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--text-secondary);
+  font-size: var(--fs-meta);
+  cursor: pointer;
+}
+.theme-toggle:hover { color: var(--text); border-color: var(--selection); }
+.theme-toggle[aria-pressed="true"] { color: var(--text); }
+.panel { padding: 0; margin-bottom: var(--space-6); }
+main {
+  padding: var(--space-6) var(--space-6) var(--space-8);
+  max-width: 1648px;
+  margin: 0 auto;
+}
+
+/* Section-heading voice is an explicit product contract, not body styling. */
+.panel h2, .ribbon-head h2, .task-table-head h2, .workbench h3 {
+  font-family: var(--font-mono);
+  font-size: var(--fs-micro);
+  font-weight: 600;
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+.sr-only {
+  position: absolute;
+  width: 1px; height: 1px;
+  padding: 0; margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+@media (max-width: 1100px) { .shell-header .run-meta { display: none; } }
+@media (max-width: 700px) {
+  :root { --shell-h: 85px; }
+  .shell-header { padding: var(--space-2) var(--space-4); }
+  .shell-top { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-2); }
+  .shell-header .run-title { max-width: 24ch; grid-column: 1; grid-row: 2; }
+  .shell-top .theme-toggle { grid-column: 2; grid-row: 1; justify-self: end; }
+  .shell-top .connection-pill { grid-column: 2; grid-row: 2; justify-self: end; max-width: 175px; }
+  .shell-sep, .brand-sub, .shell-spacer { display: none; }
+  .tab-bar { padding: 0 var(--space-4); gap: var(--space-3); }
+  .tab-bar button { font-size: var(--fs-meta); }
+  main { padding: var(--space-4) var(--space-3) var(--space-6); }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

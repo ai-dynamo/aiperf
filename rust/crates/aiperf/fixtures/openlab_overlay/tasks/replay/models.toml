@@ -1,0 +1,23 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES.
+# SPDX-License-Identifier: Apache-2.0
+
+[[model_bindings]]
+id = "primary"
+endpoint_profile_id = "provider-default"
+endpoint_factory_id = "chat"
+transport_factory_id = "http"
+model = "openlab-fixture-model"
+urls = ["__AIPERF_OPENLAB_MOCK_ENDPOINT__/v1"]
+streaming = true
+request_timeout_ms = 30000
+capture = "redacted_raw"
+
+[model_bindings.tokenizer]
+type = "local"
+name = "builtin"
+revision = "main"
+apply_chat_template = false
+
+[model_bindings.generation]
+max_tokens = 32
+min_tokens = 1

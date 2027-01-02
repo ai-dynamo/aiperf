@@ -1,0 +1,2429 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+
+# Rust CI for the native workspace under rust/.
+#
+# Triggers follow this repository's copy-pr-bot model: pushes to main, release/*
+# and pull-request/<N> copies, merge-queue groups, and manual dispatch.
+# `detect-changes` selects the work. `run_rust` is true for any change under
+# rust/ or to the Rust workflows; `run_full` adds the platform builds and the
+# workspace test suites. `run_full` is true on main, release/*, the merge queue
+# and dispatch, and on a pull-request/<N> copy whose pull request carries the
+# `ci:full` label.
+#
+# Two aggregates report the result. `Rust Fast Gate` covers formatting, Clippy,
+# licenses, unused dependencies, the five-platform compile check, the smoke
+# suites, the macOS eval host primitives and the freshness of the generated
+# CLI, config and environment references and Config v2 schema. `Rust CI Gate`
+# requires every fast member plus the platform builds, the workspace and CLI
+# test suites, the Windows target check and the Windows inputs proof. Both pass
+# when nothing Rust-relevant changed, and both fail closed when the detector
+# fails.
+#
+# Two jobs sit outside both gates. `test-timing-serial` runs the real-clock
+# timing tier with continue-on-error, so its failure is reported but never
+# fails the run. `windows-artifacts-proof` runs only on manual dispatch.
+
+name: Rust CI
+
+on:
+  push:
+    branches:
+      - main
+      - 'pull-request/[0-9]+'
+      - 'release/*'
+  merge_group:
+    types: [checks_requested]
+  workflow_dispatch:
+
+# A new copy of a pull request supersedes the run on its previous head. The
+# event name is part of the key, so a push to pull-request/<N> never cancels a
+# dispatched run on that branch (a newer dispatch there supersedes an older
+# one). Every other event gets its own group, so main, release and queue runs
+# are never cancelled.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ startsWith(github.ref, 'refs/heads/pull-request/') && github.ref || github.run_id }}
+  cancel-in-progress: ${{ startsWith(github.ref, 'refs/heads/pull-request/') }}
+
+permissions:
+  contents: read
+
+env:
+  CARGO_INCREMENTAL: "0"
+  CARGO_PROFILE_DEV_DEBUG: "0"
+  CARGO_PROFILE_DEV_STRIP: symbols
+  CARGO_PROFILE_TEST_DEBUG: "0"
+  CARGO_PROFILE_TEST_STRIP: symbols
+
+jobs:
+  detect-changes:
+    name: Detect Rust changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      run_rust: ${{ steps.compare.outputs.run_rust }}
+      run_full: ${{ steps.compare.outputs.run_full }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+          filter: blob:none
+      - id: compare
+        name: Decide whether this change can affect the Rust build
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+          REPOSITORY: ${{ github.repository }}
+          PUSH_BEFORE: ${{ github.event.before }}
+          PUSH_SHA: ${{ github.sha }}
+          MERGE_GROUP_BASE_SHA: ${{ github.event.merge_group.base_sha }}
+          MERGE_GROUP_HEAD_SHA: ${{ github.event.merge_group.head_sha }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          # The complete set runs on main, release/*, the merge queue and
+          # dispatch. A pull-request/<N> copy runs the fast set unless its pull
+          # request carries `ci:full`. An unreadable label list selects the
+          # complete set rather than silently proving less.
+          full=true
+          if [[ "${EVENT_NAME}" == "push" && "${REF_NAME}" == pull-request/* ]]; then
+            number="${REF_NAME#pull-request/}"
+            if labels="$(gh api "repos/${REPOSITORY}/pulls/${number}" --jq '.labels[].name')"; then
+              full=false
+              if grep -Fxq 'ci:full' <<< "${labels}"; then
+                full=true
+              fi
+            else
+              echo "::warning::could not read the labels of pull request ${number}; running the complete set."
+            fi
+          fi
+          rust_gate() {
+            echo "run_rust=true" >> "$GITHUB_OUTPUT"
+            echo "run_full=${full}" >> "$GITHUB_OUTPUT"
+          }
+          no_gate() {
+            echo "run_rust=false" >> "$GITHUB_OUTPUT"
+            echo "run_full=false" >> "$GITHUB_OUTPUT"
+          }
+          # Anything unresolvable runs the Rust gate rather than reporting a
+          # green verdict for an unexamined change.
+          case "${EVENT_NAME}" in
+            merge_group)
+              BASE="${MERGE_GROUP_BASE_SHA}"
+              HEAD="${MERGE_GROUP_HEAD_SHA}"
+              ;;
+            push)
+              HEAD="${PUSH_SHA}"
+              if [[ "${REF_NAME}" == pull-request/* ]]; then
+                # A pull-request copy is measured on its cumulative change
+                # against main, not on the latest pushed increment.
+                if ! BASE="$(git merge-base refs/remotes/origin/main "${HEAD}" 2>/dev/null)" || [[ -z "${BASE}" ]]; then
+                  echo "::warning::no merge base between origin/main and ${HEAD}; running the Rust gate."
+                  rust_gate
+                  exit 0
+                fi
+              else
+                BASE="${PUSH_BEFORE}"
+              fi
+              ;;
+            *)
+              rust_gate
+              exit 0
+              ;;
+          esac
+          if [[ -z "${BASE}" || "${BASE}" == "0000000000000000000000000000000000000000" ]] \
+            || ! git cat-file -e "${BASE}^{commit}" 2>/dev/null; then
+            echo "::warning::base '${BASE}' is not available; running the Rust gate."
+            rust_gate
+            exit 0
+          fi
+          # --no-renames keeps a file moved out of rust/ visible as a change.
+          # Native doc pages that crate tests read (or execute) are Rust inputs;
+          # ordinary docs/rust prose is not.
+          if ! changed="$(git diff --no-renames --name-only "${BASE}..${HEAD}")"; then
+            echo "::warning::could not diff ${BASE}..${HEAD}; running the Rust gate."
+            rust_gate
+            exit 0
+          fi
+          while IFS= read -r file; do
+            case "${file}" in
+              rust/*|.gitattributes|.github/workflows/rust-ci.yml|.github/workflows/rust-e2e-tests.yml|.github/scripts/run-native-tool.sh|.github/actions/windows-pagefile/*|docs/rust/accuracy/agentic-evals.md|docs/rust/accuracy/examples/*)
+                echo "Rust-relevant change: ${file}"
+                rust_gate
+                exit 0
+                ;;
+            esac
+          done <<< "${changed}"
+          echo "No Rust-relevant change; the Rust jobs are not needed."
+          no_gate
+
+  unused-deps:
+    name: unused workspace dependencies (cargo-machete)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    needs: detect-changes
+    if: needs.detect-changes.outputs.run_rust == 'true'
+    defaults:
+      run:
+        working-directory: rust
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Install the Rust toolchain pinned in rust-toolchain.toml
+        shell: bash
+        env:
+          RUST_COMPONENTS: ''
+          RUST_TARGETS: ''
+        run: |
+          set -euo pipefail
+          cargo_bin="${CARGO_HOME:-${HOME}/.cargo}/bin"
+          if ! command -v rustup >/dev/null 2>&1; then
+            if [[ "${RUNNER_OS}" == Windows ]]; then
+              echo "::error::rustup is missing on this Windows runner"
+              exit 1
+            fi
+            if [[ ! -x "${cargo_bin}/rustup" ]]; then
+              case "$(uname -s)-$(uname -m)" in
+                Linux-x86_64) triple=x86_64-unknown-linux-gnu sha256=dd881cd289f588cae10e098b675fe77e2dc66cba7246a2ef2381f33a0f363c13 ;;
+                Linux-aarch64) triple=aarch64-unknown-linux-gnu sha256=62688ed6e38d7331725d3d7d6029811188350be85d74f07f6edf22929a8a9125 ;;
+                Darwin-arm64) triple=aarch64-apple-darwin sha256=217d1f3386b158fa54c14e234bf59b060abfb955d511e2603e94ace0467796f8 ;;
+                Darwin-x86_64) triple=x86_64-apple-darwin sha256=f97e49b1b02ec47930267463c8f1167971e1cef8b664ef98eabb891cdd420d40 ;;
+                *)
+                  echo "::error::no pinned rustup-init for $(uname -s)-$(uname -m)"
+                  exit 1
+                  ;;
+              esac
+              init="${RUNNER_TEMP}/rustup-init"
+              curl --proto '=https' --tlsv1.2 --retry 10 --retry-connrefused -sSfL -o "${init}" \
+                "https://static.rust-lang.org/rustup/archive/1.29.4/${triple}/rustup-init"
+              if command -v sha256sum >/dev/null 2>&1; then
+                echo "${sha256}  ${init}" | sha256sum --check --strict -
+              else
+                echo "${sha256}  ${init}" | shasum -a 256 --check --strict -
+              fi
+              chmod +x "${init}"
+              "${init}" -y --default-toolchain none --no-modify-path
+              rm -f "${init}"
+            fi
+            echo "${cargo_bin}" >> "$GITHUB_PATH"
+            export PATH="${cargo_bin}:${PATH}"
+          fi
+          channel="$(sed -n 's/^channel *= *"\([^"]*\)" *$/\1/p' rust-toolchain.toml)"
+          pinned="$(sed -n 's/^components *= *\[\(.*\)\] *$/\1/p' rust-toolchain.toml | tr -d '" ')"
+          if [[ -z "${channel}" ]]; then
+            echo "::error::rust-toolchain.toml does not pin a channel"
+            exit 1
+          fi
+          flags=(--profile minimal --no-self-update)
+          for c in ${pinned//,/ } ${RUST_COMPONENTS//,/ }; do flags+=(--component "${c}"); done
+          for t in ${RUST_TARGETS//,/ }; do flags+=(--target "${t}"); done
+          rustup toolchain install "${channel}" "${flags[@]}"
+          rustup default "${channel}"
+          echo "CARGO_TERM_COLOR=always" >> "$GITHUB_ENV"
+          rustc --version
+      - uses: swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+        with:
+          workspaces: rust -> target
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Install cargo-machete
+        run: cargo install cargo-machete --locked --version 0.9.2
+      - name: Check for declared-but-unused workspace dependencies
+        run: cargo machete --with-metadata
+
+  licenses:
+    name: cargo-deny licenses and bans
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    needs: detect-changes
+    if: needs.detect-changes.outputs.run_rust == 'true'
+    defaults:
+      run:
+        working-directory: rust
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Install the Rust toolchain pinned in rust-toolchain.toml
+        shell: bash
+        env:
+          RUST_COMPONENTS: ''
+          RUST_TARGETS: ''
+        run: |
+          set -euo pipefail
+          cargo_bin="${CARGO_HOME:-${HOME}/.cargo}/bin"
+          if ! command -v rustup >/dev/null 2>&1; then
+            if [[ "${RUNNER_OS}" == Windows ]]; then
+              echo "::error::rustup is missing on this Windows runner"
+              exit 1
+            fi
+            if [[ ! -x "${cargo_bin}/rustup" ]]; then
+              case "$(uname -s)-$(uname -m)" in
+                Linux-x86_64) triple=x86_64-unknown-linux-gnu sha256=dd881cd289f588cae10e098b675fe77e2dc66cba7246a2ef2381f33a0f363c13 ;;
+                Linux-aarch64) triple=aarch64-unknown-linux-gnu sha256=62688ed6e38d7331725d3d7d6029811188350be85d74f07f6edf22929a8a9125 ;;
+                Darwin-arm64) triple=aarch64-apple-darwin sha256=217d1f3386b158fa54c14e234bf59b060abfb955d511e2603e94ace0467796f8 ;;
+                Darwin-x86_64) triple=x86_64-apple-darwin sha256=f97e49b1b02ec47930267463c8f1167971e1cef8b664ef98eabb891cdd420d40 ;;
+                *)
+                  echo "::error::no pinned rustup-init for $(uname -s)-$(uname -m)"
+                  exit 1
+                  ;;
+              esac
+              init="${RUNNER_TEMP}/rustup-init"
+              curl --proto '=https' --tlsv1.2 --retry 10 --retry-connrefused -sSfL -o "${init}" \
+                "https://static.rust-lang.org/rustup/archive/1.29.4/${triple}/rustup-init"
+              if command -v sha256sum >/dev/null 2>&1; then
+                echo "${sha256}  ${init}" | sha256sum --check --strict -
+              else
+                echo "${sha256}  ${init}" | shasum -a 256 --check --strict -
+              fi
+              chmod +x "${init}"
+              "${init}" -y --default-toolchain none --no-modify-path
+              rm -f "${init}"
+            fi
+            echo "${cargo_bin}" >> "$GITHUB_PATH"
+            export PATH="${cargo_bin}:${PATH}"
+          fi
+          channel="$(sed -n 's/^channel *= *"\([^"]*\)" *$/\1/p' rust-toolchain.toml)"
+          pinned="$(sed -n 's/^components *= *\[\(.*\)\] *$/\1/p' rust-toolchain.toml | tr -d '" ')"
+          if [[ -z "${channel}" ]]; then
+            echo "::error::rust-toolchain.toml does not pin a channel"
+            exit 1
+          fi
+          flags=(--profile minimal --no-self-update)
+          for c in ${pinned//,/ } ${RUST_COMPONENTS//,/ }; do flags+=(--component "${c}"); done
+          for t in ${RUST_TARGETS//,/ }; do flags+=(--target "${t}"); done
+          rustup toolchain install "${channel}" "${flags[@]}"
+          rustup default "${channel}"
+          echo "CARGO_TERM_COLOR=always" >> "$GITHUB_ENV"
+          rustc --version
+      - uses: swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+        with:
+          workspaces: rust -> target
+          shared-key: licenses-linux-amd64
+          cache-targets: false
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Install cargo-deny
+        run: |
+          if ! cargo-deny --version 2>/dev/null | grep -q '^cargo-deny 0\.20\.2$'; then
+            cargo install cargo-deny@0.20.2 --locked
+          fi
+      - name: Check third-party licenses and banned crates
+        run: cargo-deny --locked --all-features check licenses bans
+
+  fmt:
+    name: cargo fmt --check
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    needs: detect-changes
+    if: needs.detect-changes.outputs.run_rust == 'true'
+    defaults:
+      run:
+        working-directory: rust
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Install the Rust toolchain pinned in rust-toolchain.toml
+        shell: bash
+        env:
+          RUST_COMPONENTS: 'rustfmt'
+          RUST_TARGETS: ''
+        run: |
+          set -euo pipefail
+          cargo_bin="${CARGO_HOME:-${HOME}/.cargo}/bin"
+          if ! command -v rustup >/dev/null 2>&1; then
+            if [[ "${RUNNER_OS}" == Windows ]]; then
+              echo "::error::rustup is missing on this Windows runner"
+              exit 1
+            fi
+            if [[ ! -x "${cargo_bin}/rustup" ]]; then
+              case "$(uname -s)-$(uname -m)" in
+                Linux-x86_64) triple=x86_64-unknown-linux-gnu sha256=dd881cd289f588cae10e098b675fe77e2dc66cba7246a2ef2381f33a0f363c13 ;;
+                Linux-aarch64) triple=aarch64-unknown-linux-gnu sha256=62688ed6e38d7331725d3d7d6029811188350be85d74f07f6edf22929a8a9125 ;;
+                Darwin-arm64) triple=aarch64-apple-darwin sha256=217d1f3386b158fa54c14e234bf59b060abfb955d511e2603e94ace0467796f8 ;;
+                Darwin-x86_64) triple=x86_64-apple-darwin sha256=f97e49b1b02ec47930267463c8f1167971e1cef8b664ef98eabb891cdd420d40 ;;
+                *)
+                  echo "::error::no pinned rustup-init for $(uname -s)-$(uname -m)"
+                  exit 1
+                  ;;
+              esac
+              init="${RUNNER_TEMP}/rustup-init"
+              curl --proto '=https' --tlsv1.2 --retry 10 --retry-connrefused -sSfL -o "${init}" \
+                "https://static.rust-lang.org/rustup/archive/1.29.4/${triple}/rustup-init"
+              if command -v sha256sum >/dev/null 2>&1; then
+                echo "${sha256}  ${init}" | sha256sum --check --strict -
+              else
+                echo "${sha256}  ${init}" | shasum -a 256 --check --strict -
+              fi
+              chmod +x "${init}"
+              "${init}" -y --default-toolchain none --no-modify-path
+              rm -f "${init}"
+            fi
+            echo "${cargo_bin}" >> "$GITHUB_PATH"
+            export PATH="${cargo_bin}:${PATH}"
+          fi
+          channel="$(sed -n 's/^channel *= *"\([^"]*\)" *$/\1/p' rust-toolchain.toml)"
+          pinned="$(sed -n 's/^components *= *\[\(.*\)\] *$/\1/p' rust-toolchain.toml | tr -d '" ')"
+          if [[ -z "${channel}" ]]; then
+            echo "::error::rust-toolchain.toml does not pin a channel"
+            exit 1
+          fi
+          flags=(--profile minimal --no-self-update)
+          for c in ${pinned//,/ } ${RUST_COMPONENTS//,/ }; do flags+=(--component "${c}"); done
+          for t in ${RUST_TARGETS//,/ }; do flags+=(--target "${t}"); done
+          rustup toolchain install "${channel}" "${flags[@]}"
+          rustup default "${channel}"
+          echo "CARGO_TERM_COLOR=always" >> "$GITHUB_ENV"
+          rustc --version
+      - name: Show toolchain
+        run: |
+          cargo --version
+          rustfmt --version
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+
+  build:
+    name: cargo build (${{ matrix.name }}, warnings denied)
+    runs-on: ${{ github.repository == 'ai-dynamo/aiperf' && matrix.runner || matrix.os }}
+    timeout-minutes: ${{ matrix.timeout }}
+    needs: detect-changes
+    if: needs.detect-changes.outputs.run_full == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            runner: prod-aiperf-builder-amd-v1
+            name: linux-amd64
+            timeout: 120
+            build_timeout: 100
+          - os: ubuntu-24.04-arm
+            runner: prod-aiperf-builder-arm-v1
+            name: linux-arm64
+            timeout: 120
+            build_timeout: 100
+          - os: windows-latest
+            name: windows-amd64
+            timeout: 210
+            build_timeout: 180
+    defaults:
+      run:
+        working-directory: rust
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Enlarge the Windows pagefile
+        uses: ./.github/actions/windows-pagefile
+      - name: Install Linux linker toolchain
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes clang mold lld
+      - name: Reclaim Linux runner disk space
+        if: runner.os == 'Linux' && runner.environment == 'github-hosted'
+        shell: bash
+        run: |
+          df -h /
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc \
+            /usr/local/.ghcup /usr/share/swift /usr/local/share/powershell \
+            /opt/microsoft /opt/az /usr/lib/jvm
+          sudo docker image prune --all --force || true
+          df -h /
+      - name: Install the Rust toolchain pinned in rust-toolchain.toml
+        shell: bash
+        env:
+          RUST_COMPONENTS: ''
+          RUST_TARGETS: ''
+        run: |
+          set -euo pipefail
+          cargo_bin="${CARGO_HOME:-${HOME}/.cargo}/bin"
+          if ! command -v rustup >/dev/null 2>&1; then
+            if [[ "${RUNNER_OS}" == Windows ]]; then
+              echo "::error::rustup is missing on this Windows runner"
+              exit 1
+            fi
+            if [[ ! -x "${cargo_bin}/rustup" ]]; then
+              case "$(uname -s)-$(uname -m)" in
+                Linux-x86_64) triple=x86_64-unknown-linux-gnu sha256=dd881cd289f588cae10e098b675fe77e2dc66cba7246a2ef2381f33a0f363c13 ;;
+                Linux-aarch64) triple=aarch64-unknown-linux-gnu sha256=62688ed6e38d7331725d3d7d6029811188350be85d74f07f6edf22929a8a9125 ;;
+                Darwin-arm64) triple=aarch64-apple-darwin sha256=217d1f3386b158fa54c14e234bf59b060abfb955d511e2603e94ace0467796f8 ;;
+                Darwin-x86_64) triple=x86_64-apple-darwin sha256=f97e49b1b02ec47930267463c8f1167971e1cef8b664ef98eabb891cdd420d40 ;;
+                *)
+                  echo "::error::no pinned rustup-init for $(uname -s)-$(uname -m)"
+                  exit 1
+                  ;;
+              esac
+              init="${RUNNER_TEMP}/rustup-init"
+              curl --proto '=https' --tlsv1.2 --retry 10 --retry-connrefused -sSfL -o "${init}" \
+                "https://static.rust-lang.org/rustup/archive/1.29.4/${triple}/rustup-init"
+              if command -v sha256sum >/dev/null 2>&1; then
+                echo "${sha256}  ${init}" | sha256sum --check --strict -
+              else
+                echo "${sha256}  ${init}" | shasum -a 256 --check --strict -
+              fi
+              chmod +x "${init}"
+              "${init}" -y --default-toolchain none --no-modify-path
+              rm -f "${init}"
+            fi
+            echo "${cargo_bin}" >> "$GITHUB_PATH"
+            export PATH="${cargo_bin}:${PATH}"
+          fi
+          channel="$(sed -n 's/^channel *= *"\([^"]*\)" *$/\1/p' rust-toolchain.toml)"
+          pinned="$(sed -n 's/^components *= *\[\(.*\)\] *$/\1/p' rust-toolchain.toml | tr -d '" ')"
+          if [[ -z "${channel}" ]]; then
+            echo "::error::rust-toolchain.toml does not pin a channel"
+            exit 1
+          fi
+          flags=(--profile minimal --no-self-update)
+          for c in ${pinned//,/ } ${RUST_COMPONENTS//,/ }; do flags+=(--component "${c}"); done
+          for t in ${RUST_TARGETS//,/ }; do flags+=(--target "${t}"); done
+          rustup toolchain install "${channel}" "${flags[@]}"
+          rustup default "${channel}"
+          echo "CARGO_TERM_COLOR=always" >> "$GITHUB_ENV"
+          rustc --version
+      - name: Compose RUSTFLAGS
+        shell: bash
+        run: |
+          flags="-D warnings --cfg tokio_unstable"
+          if [[ "$RUNNER_OS" == "Linux" && "$(uname -m)" == "x86_64" ]]; then
+            flags="$flags -C link-arg=-fuse-ld=mold"
+          elif [[ "$RUNNER_OS" == "Linux" && "$(uname -m)" == "aarch64" ]]; then
+            flags="$flags -C link-arg=-fuse-ld=lld"
+          fi
+          echo "RUSTFLAGS=$flags" >> "$GITHUB_ENV"
+      - uses: swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+        with:
+          workspaces: rust -> target
+          shared-key: ci-${{ matrix.name }}
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+          cache-on-failure: ${{ matrix.name == 'linux-arm64' }}
+      - name: Show toolchain
+        run: |
+          cargo --version
+          rustc --version
+      - name: Limit parallel rustc jobs on memory-constrained arm64
+        if: matrix.name == 'linux-arm64'
+        shell: bash
+        run: echo "CARGO_BUILD_JOBS=1" >> "$GITHUB_ENV"
+      - name: Set up Python for exact native-test selection
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - name: Build workspace
+        id: build-workspace
+        timeout-minutes: ${{ matrix.build_timeout }}
+        shell: bash
+        run: |
+          [[ "$RUSTFLAGS" == *tokio_unstable* ]] || {
+            echo "::error::RUSTFLAGS must keep --cfg tokio_unstable (see Compose RUSTFLAGS)"
+            exit 1
+          }
+          if [[ '${{ matrix.name }}' == 'linux-amd64' ]]; then
+            export CARGO_BUILD_JOBS=1
+            source tools/ci_workspace_resources.sh
+            cargo check --locked -p aiperf-results
+          fi
+          windows_flags=''
+          if [[ '${{ matrix.name }}' == windows-* ]]; then
+            windows_flags='--profile test --timings'
+            export CARGO_BUILD_JOBS=3
+          fi
+          cargo build --workspace --all-targets --all-features --locked --keep-going $windows_flags
+          if [[ '${{ matrix.name }}' != windows-* ]]; then
+            python tools/cargo_test_suites.py \
+              --suite content_server::server::tests \
+              --test-threads 1 -- \
+              cargo test --locked --workspace --all-features --lib
+            cargo test --locked -p aiperf-core --all-features --test authoring_ui
+          fi
+      - name: Upload cargo build timings (Windows)
+        if: ${{ !cancelled() && runner.os == 'Windows' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: cargo-timings-${{ matrix.name }}
+          path: rust/target/cargo-timings/
+          if-no-files-found: warn
+
+  build-macos:
+    name: cargo build (macos-arm64, warnings denied)
+    runs-on: macos-latest
+    timeout-minutes: 360
+    needs: detect-changes
+    if: needs.detect-changes.outputs.run_full == 'true'
+    defaults:
+      run:
+        working-directory: rust
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Install the Rust toolchain pinned in rust-toolchain.toml
+        shell: bash
+        env:
+          RUST_COMPONENTS: ''
+          RUST_TARGETS: ''
+        run: |
+          set -euo pipefail
+          cargo_bin="${CARGO_HOME:-${HOME}/.cargo}/bin"
+          if ! command -v rustup >/dev/null 2>&1; then
+            if [[ "${RUNNER_OS}" == Windows ]]; then
+              echo "::error::rustup is missing on this Windows runner"
+              exit 1
+            fi
+            if [[ ! -x "${cargo_bin}/rustup" ]]; then
+              case "$(uname -s)-$(uname -m)" in
+                Linux-x86_64) triple=x86_64-unknown-linux-gnu sha256=dd881cd289f588cae10e098b675fe77e2dc66cba7246a2ef2381f33a0f363c13 ;;
+                Linux-aarch64) triple=aarch64-unknown-linux-gnu sha256=62688ed6e38d7331725d3d7d6029811188350be85d74f07f6edf22929a8a9125 ;;
+                Darwin-arm64) triple=aarch64-apple-darwin sha256=217d1f3386b158fa54c14e234bf59b060abfb955d511e2603e94ace0467796f8 ;;
+                Darwin-x86_64) triple=x86_64-apple-darwin sha256=f97e49b1b02ec47930267463c8f1167971e1cef8b664ef98eabb891cdd420d40 ;;
+                *)
+                  echo "::error::no pinned rustup-init for $(uname -s)-$(uname -m)"
+                  exit 1
+                  ;;
+              esac
+              init="${RUNNER_TEMP}/rustup-init"
+              curl --proto '=https' --tlsv1.2 --retry 10 --retry-connrefused -sSfL -o "${init}" \
+                "https://static.rust-lang.org/rustup/archive/1.29.4/${triple}/rustup-init"
+              if command -v sha256sum >/dev/null 2>&1; then
+                echo "${sha256}  ${init}" | sha256sum --check --strict -
+              else
+                echo "${sha256}  ${init}" | shasum -a 256 --check --strict -
+              fi
+              chmod +x "${init}"
+              "${init}" -y --default-toolchain none --no-modify-path
+              rm -f "${init}"
+            fi
+            echo "${cargo_bin}" >> "$GITHUB_PATH"
+            export PATH="${cargo_bin}:${PATH}"
+          fi
+          channel="$(sed -n 's/^channel *= *"\([^"]*\)" *$/\1/p' rust-toolchain.toml)"
+          pinned="$(sed -n 's/^components *= *\[\(.*\)\] *$/\1/p' rust-toolchain.toml | tr -d '" ')"
+          if [[ -z "${channel}" ]]; then
+            echo "::error::rust-toolchain.toml does not pin a channel"
+            exit 1
+          fi
+          flags=(--profile minimal --no-self-update)
+          for c in ${pinned//,/ } ${RUST_COMPONENTS//,/ }; do flags+=(--component "${c}"); done
+          for t in ${RUST_TARGETS//,/ }; do flags+=(--target "${t}"); done
+          rustup toolchain install "${channel}" "${flags[@]}"
+          rustup default "${channel}"
+          echo "CARGO_TERM_COLOR=always" >> "$GITHUB_ENV"
+          rustc --version
+      - name: Install the macOS command-authority target
+        run: rustup target add aarch64-unknown-linux-musl
+      - name: Compose RUSTFLAGS
+        shell: bash
+        run: |
+          flags="-D warnings --cfg tokio_unstable"
+          if [[ "$RUNNER_OS" == "Linux" && "$(uname -m)" == "x86_64" ]]; then
+            flags="$flags -C link-arg=-fuse-ld=mold"
+          fi
+          echo "RUSTFLAGS=$flags" >> "$GITHUB_ENV"
+      - uses: swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+        with:
+          workspaces: rust -> target
+          shared-key: ci-macos-arm64
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Show toolchain
+        run: |
+          cargo --version
+          rustc --version
+      - name: Set up Python for exact native-test selection
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - name: Build workspace
+        id: build-workspace
+        shell: bash
+        run: |
+          [[ "$RUSTFLAGS" == *tokio_unstable* ]] || {
+            echo "::error::RUSTFLAGS must keep --cfg tokio_unstable (see Compose RUSTFLAGS)"
+            exit 1
+          }
+          cargo build --workspace --all-targets --all-features --locked --keep-going \
+            --message-format=json-render-diagnostics > "$RUNNER_TEMP/macos-build-artifacts.jsonl"
+          python tools/cargo_test_suites.py \
+            --suite content_server::server::tests \
+            --test-threads 1 \
+            --built-test-artifacts "$RUNNER_TEMP/macos-build-artifacts.jsonl" \
+            --test-manifest crates/engine/Cargo.toml
+
+  windows-inputs-proof:
+    name: Windows inputs atomic replacement proof
+    needs: detect-changes
+    if: needs.detect-changes.outputs.run_full == 'true'
+    runs-on: windows-latest
+    timeout-minutes: 180
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: rust
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Set up Python for exact-test selection
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - name: Install the Rust toolchain pinned in rust-toolchain.toml
+        shell: bash
+        env:
+          RUST_COMPONENTS: ''
+          RUST_TARGETS: ''
+        run: |
+          set -euo pipefail
+          cargo_bin="${CARGO_HOME:-${HOME}/.cargo}/bin"
+          if ! command -v rustup >/dev/null 2>&1; then
+            if [[ "${RUNNER_OS}" == Windows ]]; then
+              echo "::error::rustup is missing on this Windows runner"
+              exit 1
+            fi
+            if [[ ! -x "${cargo_bin}/rustup" ]]; then
+              case "$(uname -s)-$(uname -m)" in
+                Linux-x86_64) triple=x86_64-unknown-linux-gnu sha256=dd881cd289f588cae10e098b675fe77e2dc66cba7246a2ef2381f33a0f363c13 ;;
+                Linux-aarch64) triple=aarch64-unknown-linux-gnu sha256=62688ed6e38d7331725d3d7d6029811188350be85d74f07f6edf22929a8a9125 ;;
+                Darwin-arm64) triple=aarch64-apple-darwin sha256=217d1f3386b158fa54c14e234bf59b060abfb955d511e2603e94ace0467796f8 ;;
+                Darwin-x86_64) triple=x86_64-apple-darwin sha256=f97e49b1b02ec47930267463c8f1167971e1cef8b664ef98eabb891cdd420d40 ;;
+                *)
+                  echo "::error::no pinned rustup-init for $(uname -s)-$(uname -m)"
+                  exit 1
+                  ;;
+              esac
+              init="${RUNNER_TEMP}/rustup-init"
+              curl --proto '=https' --tlsv1.2 --retry 10 --retry-connrefused -sSfL -o "${init}" \
+                "https://static.rust-lang.org/rustup/archive/1.29.4/${triple}/rustup-init"
+              if command -v sha256sum >/dev/null 2>&1; then
+                echo "${sha256}  ${init}" | sha256sum --check --strict -
+              else
+                echo "${sha256}  ${init}" | shasum -a 256 --check --strict -
+              fi
+              chmod +x "${init}"
+              "${init}" -y --default-toolchain none --no-modify-path
+              rm -f "${init}"
+            fi
+            echo "${cargo_bin}" >> "$GITHUB_PATH"
+            export PATH="${cargo_bin}:${PATH}"
+          fi
+          channel="$(sed -n 's/^channel *= *"\([^"]*\)" *$/\1/p' rust-toolchain.toml)"
+          pinned="$(sed -n 's/^components *= *\[\(.*\)\] *$/\1/p' rust-toolchain.toml | tr -d '" ')"
+          if [[ -z "${channel}" ]]; then
+            echo "::error::rust-toolchain.toml does not pin a channel"
+            exit 1
+          fi
+          flags=(--profile minimal --no-self-update)
+          for c in ${pinned//,/ } ${RUST_COMPONENTS//,/ }; do flags+=(--component "${c}"); done
+          for t in ${RUST_TARGETS//,/ }; do flags+=(--target "${t}"); done
+          rustup toolchain install "${channel}" "${flags[@]}"
+          rustup default "${channel}"
+          echo "CARGO_TERM_COLOR=always" >> "$GITHUB_ENV"
+          rustc --version
+      - name: Compose proof RUSTFLAGS
+        shell: bash
+        run: echo "RUSTFLAGS=-D warnings --cfg tokio_unstable" >> "$GITHUB_ENV"
+      - uses: swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+        with:
+          workspaces: rust -> target
+          shared-key: ci-windows-amd64
+          save-if: false
+      - name: Show proof toolchain
+        run: |
+          cargo --version
+          rustc --version
+      - name: Record exact inputs proof source manifest
+        shell: bash
+        run: |
+          git rev-parse HEAD HEAD^{tree}
+          test -z "$(git status --porcelain --untracked-files=no)"
+          git ls-tree -r HEAD > windows-inputs-source-manifest.txt
+          sha256sum windows-inputs-source-manifest.txt Cargo.lock crates/core/src/fsio/windows_nt.rs crates/results/src/records/writers.rs tools/cargo_test_suites.py
+      - name: Upload inputs proof source manifest
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-inputs-source-manifest
+          path: rust/windows-inputs-source-manifest.txt
+          if-no-files-found: error
+      - name: Run full Windows native selections
+        shell: bash
+        env:
+          CARGO_BUILD_JOBS: "1"
+        run: |
+          python tools/cargo_test_suites.py \
+            --suite content_server::server::tests \
+            --test-threads 1 -- \
+            cargo test --locked --workspace --all-features --lib
+          cargo test --locked -p aiperf-core --all-features --test authoring_ui
+          python tools/cargo_test_suites.py \
+            --suite profile_fixed_schedule \
+            --suite kube_eval::v2_input_publication_refuses_before_credentials_or_registry_effects \
+            --suite kube_credential_windows::suspended_provider_job_owns_and_terminates_descendant_pipe_writers \
+            --suite profile_native_supervision::sent_typed_cancel_remains_healthy_until_a_later_terminal \
+            --suite profile_native_supervision::windows_stderr_capture_timeout_reclaims_reader_with_open_writer \
+            --suite delegate_preflight_native::preflight_probe_times_out_kills_and_reaps \
+            --suite clock_integration::real_clock::real_clock_advances_finer_than_a_windows_monotonic_tick \
+            --suite kube_logs_children \
+            --test-threads 1 -- \
+            cargo test --locked -p aiperf -p aiperf-core --all-features --test integration
+          python tools/cargo_test_suites.py \
+            --suite kube::tests::log_output_directory_writes_one_prefixed_file_per_pod \
+            --suite kube::tests::log_output_retains_directory_when_path_is_replaced \
+            --suite kube::tests::log_output_overwrites_regular_files_and_rejects_non_files \
+            --suite kube::tests::log_output_refuses_leaf_symlink_without_truncating_target \
+            --suite kube::tests::log_output_refuses_directory_junction_and_preserves_outside_sentinel \
+            --suite kube::tests::log_output_acquires_non_verbatim_long_path_and_writes \
+            --suite local_results::windows_result_path_tests::result_reader_refuses_a_parent_junction_and_accepts_plain_components \
+            --suite kube::roles::tests::direct_result_listing_preserves_safe_nested_artifacts \
+            --test-threads 1 -- \
+            cargo test --locked --workspace --all-features --lib
+          python tools/cargo_test_suites.py \
+            --suite sweep::publish::tests::rotation_archives_the_prior_generation_and_leaves_a_first_run_untouched \
+            --suite sweep::publish::tests::rotation_repeated_siblings_preserve_whole_subtrees_and_other_cells \
+            --suite sweep::publish::tests::rotation_directory_probes_and_archive_collisions_fail_closed \
+            --suite sweep::publish::tests::rotation_clears_the_prepublished_design_directory_for_a_rerun \
+            --suite sweep::publish::tests::rotation_notice_announces_the_absolute_archive_destination \
+            --suite sweep::artifacts::tests::windows_planner_recovery_truncates_valid_unterminated_tail_and_appends \
+            --suite fsio::windows_nt::tests::component_validation_rejects_paths_and_preserves_direct_child_names \
+            --suite fsio::windows_nt::tests::directory_names_stay_on_the_retained_directory_after_a_junction_swap \
+            --suite fsio::windows_nt::tests::directory_batch_accepts_a_final_one_character_record \
+            --suite fsio::windows_nt::tests::directory_batch_accepts_multiple_records_and_padding \
+            --suite fsio::windows_nt::tests::directory_batch_rejects_a_name_overlapping_the_next_record \
+            --suite fsio::windows_nt::tests::directory_batch_rejects_offset_underflow_and_truncation \
+            --suite fsio::windows_nt::tests::directory_batch_rejects_unaligned_records_and_odd_name_lengths \
+            --suite fsio::staged_dir::windows_tests::a_name_that_is_not_one_plain_component_is_refused \
+            --suite runs::trial::images::ledger::tests::loading_refuses_a_replaced_path_without_repairing_the_locked_inode \
+            --suite runs::trial::images::ledger::tests::append_refuses_a_path_replaced_after_the_writer_opened \
+            --suite runs::trial::images::ledger::tests::windows_writer_reopens_a_nonempty_ledger_for_append \
+            --suite runs::trial::images::ledger::tests::windows_symlinks_are_refused_without_touching_their_targets \
+            --test-threads 1 -- \
+            cargo test --locked --workspace --all-features --lib
+      - name: Test native Windows NT handle and ACL controls
+        shell: bash
+        run: |
+          [[ "$RUSTFLAGS" == *tokio_unstable* ]] || {
+            echo "::error::RUSTFLAGS must keep --cfg tokio_unstable"
+            exit 1
+          }
+          python tools/cargo_test_suites.py \
+            --suite fsio::windows_nt::tests \
+            --test-threads 1 -- \
+            cargo test --locked -p aiperf-core --all-features --lib
+      - name: Test native inputs replacement and publication controls
+        shell: bash
+        run: |
+          [[ "$RUSTFLAGS" == *tokio_unstable* ]] || {
+            echo "::error::RUSTFLAGS must keep --cfg tokio_unstable"
+            exit 1
+          }
+          python tools/cargo_test_suites.py \
+            --suite records::writers::tests::inputs_production_staging_handle_denies_reads \
+            --suite records::writers::tests::inputs_destination_probe_errors_preserve_old_document_and_clean_staging \
+            --suite records::writers::tests::inputs_publication_needs_destination_attributes_but_not_contents \
+            --suite records::writers::tests::inputs_publication_replaces_a_file_symlink_without_following_it \
+            --suite records::writers::tests::inputs_publication_preserves_old_reader_and_retries_after_admission \
+            --suite records::writers::tests::inputs_publication_replaces_an_existing_destination \
+            --suite records::writers::tests::inputs_two_publishers_never_share_a_staging_file \
+            --suite records::writers::tests::inputs_staging_forced_collisions_preserve_held_files \
+            --suite records::writers::tests::invalid_inputs_json_payload_leaves_no_artifact \
+            --suite records::writers::tests::inputs_file_sync_failure_occurs_before_the_rename \
+            --suite records::writers::tests::inputs_post_rename_failure_never_deletes_destination \
+            --suite records::writers::tests::inputs_publication_preserves_authored_parent_junction \
+            --suite records::writers::tests::inputs_publication_refuses_a_junction_leaf_without_following_it \
+            --suite records::writers::tests::inputs_drive_relative_destination_uses_drive_current_directory \
+            --test-threads 1 -- \
+            cargo test --locked -p aiperf-results --all-features --lib
+      - name: Check native core, results and ACL test support with Clippy
+        shell: bash
+        run: |
+          rustup component add clippy
+          cargo clippy --version
+          cargo clippy --locked -p aiperf-core -p aiperf-results -p aiperf-test-support --all-targets --all-features -- -D warnings
+      - name: Prove inputs controls reject targeted mutants
+        shell: bash
+        run: |
+          python -I - <<'PY'
+          import os
+          from pathlib import Path
+          import subprocess
+
+          core = Path("crates/core/src/fsio/windows_nt.rs")
+          records = Path("crates/results/src/records/writers.rs")
+          skip = (
+              "            if std::fs::symlink_metadata(path)\n"
+              "                .is_err_and(|error| error.kind() == io::ErrorKind::NotFound)\n"
+              "            {\n"
+              "                continue;\n"
+              "            }\n"
+          )
+          cases = [
+              (
+                  "cleanup-absence-skip", core, skip, "", "aiperf-core",
+                  "fsio::windows_nt::tests::acl_restore_guard_restores_native_access_during_unwind",
+              ),
+              (
+                  "production-read-data-mask", records,
+                  "windows_nt::write_only_delete_file_access(),",
+                  "windows_nt::writable_file_access(),", "aiperf-results",
+                  "records::writers::tests::inputs_production_staging_handle_denies_reads",
+              ),
+              (
+                  "remove-classic-retry", core,
+                  "if should_fallback_to_classic_replace(flags, status) {",
+                  "if false && should_fallback_to_classic_replace(flags, status) {", "aiperf-core",
+                  "fsio::windows_nt::tests::rename_fallback_executes_classic_retry_only_for_unsupported_status",
+              ),
+              (
+                  "admit-directory-junction", records,
+                  "if inspect()?.is_directory() {",
+                  "if false && inspect()?.is_directory() {", "aiperf-results",
+                  "records::writers::tests::inputs_publication_refuses_a_junction_leaf_without_following_it",
+              ),
+          ]
+          env = dict(os.environ, CARGO_TERM_COLOR="never")
+          for label, path, before, after, package, test in cases:
+              original = path.read_bytes()
+              # Preserve checkout line endings exactly when restoring the source.
+              text = original.decode("utf-8").replace("\r\n", "\n")
+              if text.count(before) != 1:
+                  raise SystemExit(f"{label}: mutation anchor is not unique")
+              try:
+                  path.write_text(text.replace(before, after, 1), encoding="utf-8", newline="\n")
+                  result = subprocess.run(
+                      ["cargo", "test", "--locked", "-p", package, "--all-features", "--lib",
+                       test, "--", "--exact", "--test-threads=1"],
+                      env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                  )
+                  print(result.stdout, flush=True)
+                  if (
+                      result.returncode != 101
+                      or f"---- {test} stdout ----" not in result.stdout
+                      or "test result: FAILED. 0 passed; 1 failed;" not in result.stdout
+                  ):
+                      raise SystemExit(f"{label}: mutant was not killed by its exact executed test")
+                  print(f"MUTATION-KILLED {label}: selected=1 failed=1 exit=101", flush=True)
+              finally:
+                  path.write_bytes(original)
+          subprocess.run(["git", "diff", "--exit-code", "--", str(core), str(records)], check=True)
+          print("MUTATION-SOURCES-RESTORED", flush=True)
+          PY
+
+  windows-artifacts-proof:
+    name: Windows artifact pair and sweep library proof
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: windows-latest
+    timeout-minutes: 180
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: rust
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Set up Python for exact-test selection
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - name: Install the Rust toolchain pinned in rust-toolchain.toml
+        shell: bash
+        env:
+          RUST_COMPONENTS: 'clippy'
+          RUST_TARGETS: ''
+        run: |
+          set -euo pipefail
+          cargo_bin="${CARGO_HOME:-${HOME}/.cargo}/bin"
+          if ! command -v rustup >/dev/null 2>&1; then
+            if [[ "${RUNNER_OS}" == Windows ]]; then
+              echo "::error::rustup is missing on this Windows runner"
+              exit 1
+            fi
+            if [[ ! -x "${cargo_bin}/rustup" ]]; then
+              case "$(uname -s)-$(uname -m)" in
+                Linux-x86_64) triple=x86_64-unknown-linux-gnu sha256=dd881cd289f588cae10e098b675fe77e2dc66cba7246a2ef2381f33a0f363c13 ;;
+                Linux-aarch64) triple=aarch64-unknown-linux-gnu sha256=62688ed6e38d7331725d3d7d6029811188350be85d74f07f6edf22929a8a9125 ;;
+                Darwin-arm64) triple=aarch64-apple-darwin sha256=217d1f3386b158fa54c14e234bf59b060abfb955d511e2603e94ace0467796f8 ;;
+                Darwin-x86_64) triple=x86_64-apple-darwin sha256=f97e49b1b02ec47930267463c8f1167971e1cef8b664ef98eabb891cdd420d40 ;;
+                *)
+                  echo "::error::no pinned rustup-init for $(uname -s)-$(uname -m)"
+                  exit 1
+                  ;;
+              esac
+              init="${RUNNER_TEMP}/rustup-init"
+              curl --proto '=https' --tlsv1.2 --retry 10 --retry-connrefused -sSfL -o "${init}" \
+                "https://static.rust-lang.org/rustup/archive/1.29.4/${triple}/rustup-init"
+              if command -v sha256sum >/dev/null 2>&1; then
+                echo "${sha256}  ${init}" | sha256sum --check --strict -
+              else
+                echo "${sha256}  ${init}" | shasum -a 256 --check --strict -
+              fi
+              chmod +x "${init}"
+              "${init}" -y --default-toolchain none --no-modify-path
+              rm -f "${init}"
+            fi
+            echo "${cargo_bin}" >> "$GITHUB_PATH"
+            export PATH="${cargo_bin}:${PATH}"
+          fi
+          channel="$(sed -n 's/^channel *= *"\([^"]*\)" *$/\1/p' rust-toolchain.toml)"
+          pinned="$(sed -n 's/^components *= *\[\(.*\)\] *$/\1/p' rust-toolchain.toml | tr -d '" ')"
+          if [[ -z "${channel}" ]]; then
+            echo "::error::rust-toolchain.toml does not pin a channel"
+            exit 1
+          fi
+          flags=(--profile minimal --no-self-update)
+          for c in ${pinned//,/ } ${RUST_COMPONENTS//,/ }; do flags+=(--component "${c}"); done
+          for t in ${RUST_TARGETS//,/ }; do flags+=(--target "${t}"); done
+          rustup toolchain install "${channel}" "${flags[@]}"
+          rustup default "${channel}"
+          echo "CARGO_TERM_COLOR=always" >> "$GITHUB_ENV"
+          rustc --version
+      - name: Compose proof RUSTFLAGS
+        shell: bash
+        run: echo "RUSTFLAGS=-D warnings --cfg tokio_unstable" >> "$GITHUB_ENV"
+      - uses: swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+        with:
+          workspaces: rust -> target
+          shared-key: ci-windows-amd64
+          save-if: false
+      - name: Show proof toolchain
+        run: |
+          cargo --version
+          rustc --version
+          cargo clippy --version
+      - name: Test direct pair publication and collision cleanup
+        shell: bash
+        run: |
+          python tools/cargo_test_suites.py \
+            --suite sweep::artifacts::tests::pinned_atomic_pair_publishes_one_complete_directory_generation \
+            --test-threads 1 -- \
+            cargo test --locked -p aiperf --all-features --lib
+      - name: Test complete sweep crate library
+        run: cargo test --locked -p aiperf --all-features --lib 'sweep::'
+      - name: Run sweep crate Clippy
+        run: cargo clippy --locked -p aiperf --all-targets --all-features -- -D warnings
+
+  clippy:
+    name: cargo clippy (warnings denied)
+    runs-on: ${{ github.repository == 'ai-dynamo/aiperf' && 'prod-aiperf-builder-amd-v1' || 'ubuntu-latest' }}
+    needs: detect-changes
+    if: needs.detect-changes.outputs.run_rust == 'true'
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: rust
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Install Linux linker toolchain
+        shell: bash
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes clang mold
+      - name: Install the Rust toolchain pinned in rust-toolchain.toml
+        shell: bash
+        env:
+          RUST_COMPONENTS: 'clippy'
+          RUST_TARGETS: ''
+        run: |
+          set -euo pipefail
+          cargo_bin="${CARGO_HOME:-${HOME}/.cargo}/bin"
+          if ! command -v rustup >/dev/null 2>&1; then
+            if [[ "${RUNNER_OS}" == Windows ]]; then
+              echo "::error::rustup is missing on this Windows runner"
+              exit 1
+            fi
+            if [[ ! -x "${cargo_bin}/rustup" ]]; then
+              case "$(uname -s)-$(uname -m)" in
+                Linux-x86_64) triple=x86_64-unknown-linux-gnu sha256=dd881cd289f588cae10e098b675fe77e2dc66cba7246a2ef2381f33a0f363c13 ;;
+                Linux-aarch64) triple=aarch64-unknown-linux-gnu sha256=62688ed6e38d7331725d3d7d6029811188350be85d74f07f6edf22929a8a9125 ;;
+                Darwin-arm64) triple=aarch64-apple-darwin sha256=217d1f3386b158fa54c14e234bf59b060abfb955d511e2603e94ace0467796f8 ;;
+                Darwin-x86_64) triple=x86_64-apple-darwin sha256=f97e49b1b02ec47930267463c8f1167971e1cef8b664ef98eabb891cdd420d40 ;;
+                *)
+                  echo "::error::no pinned rustup-init for $(uname -s)-$(uname -m)"
+                  exit 1
+                  ;;
+              esac
+              init="${RUNNER_TEMP}/rustup-init"
+              curl --proto '=https' --tlsv1.2 --retry 10 --retry-connrefused -sSfL -o "${init}" \
+                "https://static.rust-lang.org/rustup/archive/1.29.4/${triple}/rustup-init"
+              if command -v sha256sum >/dev/null 2>&1; then
+                echo "${sha256}  ${init}" | sha256sum --check --strict -
+              else
+                echo "${sha256}  ${init}" | shasum -a 256 --check --strict -
+              fi
+              chmod +x "${init}"
+              "${init}" -y --default-toolchain none --no-modify-path
+              rm -f "${init}"
+            fi
+            echo "${cargo_bin}" >> "$GITHUB_PATH"
+            export PATH="${cargo_bin}:${PATH}"
+          fi
+          channel="$(sed -n 's/^channel *= *"\([^"]*\)" *$/\1/p' rust-toolchain.toml)"
+          pinned="$(sed -n 's/^components *= *\[\(.*\)\] *$/\1/p' rust-toolchain.toml | tr -d '" ')"
+          if [[ -z "${channel}" ]]; then
+            echo "::error::rust-toolchain.toml does not pin a channel"
+            exit 1
+          fi
+          flags=(--profile minimal --no-self-update)
+          for c in ${pinned//,/ } ${RUST_COMPONENTS//,/ }; do flags+=(--component "${c}"); done
+          for t in ${RUST_TARGETS//,/ }; do flags+=(--target "${t}"); done
+          rustup toolchain install "${channel}" "${flags[@]}"
+          rustup default "${channel}"
+          echo "CARGO_TERM_COLOR=always" >> "$GITHUB_ENV"
+          rustc --version
+      - uses: swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+        with:
+          workspaces: rust -> target
+          shared-key: clippy-linux-amd64
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Show toolchain
+        run: |
+          cargo --version
+          cargo clippy --version
+      - name: Run clippy
+        run: |
+          cargo clippy --workspace --all-targets --all-features --locked --keep-going -- -D warnings
+      - name: Lint count ratchets (panic, cast, parser)
+        shell: bash
+        run: |
+          set -o pipefail
+          cargo clippy --workspace --exclude aiperf-test-support --exclude aiperf-macros \
+            --lib --bins --all-features --locked --message-format=json -- \
+            $(python3 tools/check_lint_ratchet.py --print-force-warn panic cast parser) \
+            > "$RUNNER_TEMP/lint-ratchet.json"
+          status=0
+          for lint_set in panic cast parser; do
+            python3 tools/check_lint_ratchet.py --set "$lint_set" "$RUNNER_TEMP/lint-ratchet.json" || status=1
+          done
+          exit "$status"
+
+  test-workspace:
+    name: cargo test (linux-amd64, workspace lib + integration excluding CLI)
+    runs-on: ${{ github.repository == 'ai-dynamo/aiperf' && 'prod-aiperf-builder-amd-v1' || 'ubuntu-latest' }}
+    needs: detect-changes
+    if: needs.detect-changes.outputs.run_full == 'true'
+    timeout-minutes: 180
+    defaults:
+      run:
+        working-directory: rust
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Install Linux linker toolchain
+        shell: bash
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes clang mold
+      - name: Reclaim Linux runner disk space
+        if: runner.environment == 'github-hosted'
+        shell: bash
+        run: |
+          df -h /
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc \
+            /usr/local/.ghcup /opt/hostedtoolcache/CodeQL /usr/share/swift \
+            /usr/local/share/powershell /opt/microsoft /opt/az /usr/lib/jvm
+          sudo apt-get -y clean
+          sudo docker system prune -af || true
+          df -h /
+      - name: Install the Rust toolchain pinned in rust-toolchain.toml
+        shell: bash
+        env:
+          RUST_COMPONENTS: ''
+          RUST_TARGETS: ''
+        run: |
+          set -euo pipefail
+          cargo_bin="${CARGO_HOME:-${HOME}/.cargo}/bin"
+          if ! command -v rustup >/dev/null 2>&1; then
+            if [[ "${RUNNER_OS}" == Windows ]]; then
+              echo "::error::rustup is missing on this Windows runner"
+              exit 1
+            fi
+            if [[ ! -x "${cargo_bin}/rustup" ]]; then
+              case "$(uname -s)-$(uname -m)" in
+                Linux-x86_64) triple=x86_64-unknown-linux-gnu sha256=dd881cd289f588cae10e098b675fe77e2dc66cba7246a2ef2381f33a0f363c13 ;;
+                Linux-aarch64) triple=aarch64-unknown-linux-gnu sha256=62688ed6e38d7331725d3d7d6029811188350be85d74f07f6edf22929a8a9125 ;;
+                Darwin-arm64) triple=aarch64-apple-darwin sha256=217d1f3386b158fa54c14e234bf59b060abfb955d511e2603e94ace0467796f8 ;;
+                Darwin-x86_64) triple=x86_64-apple-darwin sha256=f97e49b1b02ec47930267463c8f1167971e1cef8b664ef98eabb891cdd420d40 ;;
+                *)
+                  echo "::error::no pinned rustup-init for $(uname -s)-$(uname -m)"
+                  exit 1
+                  ;;
+              esac
+              init="${RUNNER_TEMP}/rustup-init"
+              curl --proto '=https' --tlsv1.2 --retry 10 --retry-connrefused -sSfL -o "${init}" \
+                "https://static.rust-lang.org/rustup/archive/1.29.4/${triple}/rustup-init"
+              if command -v sha256sum >/dev/null 2>&1; then
+                echo "${sha256}  ${init}" | sha256sum --check --strict -
+              else
+                echo "${sha256}  ${init}" | shasum -a 256 --check --strict -
+              fi
+              chmod +x "${init}"
+              "${init}" -y --default-toolchain none --no-modify-path
+              rm -f "${init}"
+            fi
+            echo "${cargo_bin}" >> "$GITHUB_PATH"
+            export PATH="${cargo_bin}:${PATH}"
+          fi
+          channel="$(sed -n 's/^channel *= *"\([^"]*\)" *$/\1/p' rust-toolchain.toml)"
+          pinned="$(sed -n 's/^components *= *\[\(.*\)\] *$/\1/p' rust-toolchain.toml | tr -d '" ')"
+          if [[ -z "${channel}" ]]; then
+            echo "::error::rust-toolchain.toml does not pin a channel"
+            exit 1
+          fi
+          flags=(--profile minimal --no-self-update)
+          for c in ${pinned//,/ } ${RUST_COMPONENTS//,/ }; do flags+=(--component "${c}"); done
+          for t in ${RUST_TARGETS//,/ }; do flags+=(--target "${t}"); done
+          rustup toolchain install "${channel}" "${flags[@]}"
+          rustup default "${channel}"
+          echo "CARGO_TERM_COLOR=always" >> "$GITHUB_ENV"
+          rustc --version
+      - name: Compose RUSTFLAGS
+        shell: bash
+        run: |
+          flags="-D warnings --cfg tokio_unstable"
+          if [[ "$RUNNER_OS" == "Linux" && "$(uname -m)" == "x86_64" ]]; then
+            flags="$flags -C link-arg=-fuse-ld=mold"
+          fi
+          echo "RUSTFLAGS=$flags" >> "$GITHUB_ENV"
+      - uses: swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+        with:
+          workspaces: rust -> target
+          shared-key: ci-linux-amd64
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Show toolchain
+        run: |
+          cargo --version
+          rustc --version
+      - name: Prefetch workspace sources for offline dependency proofs
+        run: cargo fetch --locked --target x86_64-unknown-linux-gnu
+      - name: Check resolved logical tiers and model purity
+        shell: bash
+        run: |
+          set -euo pipefail
+          for profile in default minimal all; do
+            flags=()
+            case "$profile" in
+              minimal) flags=(--no-default-features) ;;
+              all) flags=(--all-features) ;;
+            esac
+            metadata="$RUNNER_TEMP/model-metadata-$profile.json"
+            cargo metadata --locked --offline --format-version 1 \
+              --filter-platform x86_64-unknown-linux-gnu "${flags[@]}" > "$metadata"
+            python3 tools/check_model_metadata.py "$metadata"
+          done
+      - name: Run workspace tests (excluding aiperf)
+        shell: bash
+        env:
+          RUST_BACKTRACE: "1"
+          CARGO_BUILD_JOBS: "1"
+        run: |
+          [[ "$RUSTFLAGS" == *tokio_unstable* ]] || {
+            echo "::error::RUSTFLAGS must keep --cfg tokio_unstable (see Compose RUSTFLAGS)"
+            exit 1
+          }
+          source tools/ci_workspace_resources.sh
+          make test-rust-workspace-no-cli
+      - name: Require deterministic tokenizer holder publication
+        shell: bash
+        run: exec make test-hf-lock-integration
+      - name: Require virtual polling and executable retry integration
+        shell: bash
+        run: exec make test-http-wire-integration test-docker-retry-integration
+      - name: Run lean server-metrics suites (no server-metrics-storage)
+        shell: bash
+        env:
+          RUST_BACKTRACE: "1"
+        run: |
+          python3 tools/cargo_test_suites.py \
+            --suite server_metrics::accumulator::tests::storage_history_fails_closed_without_the_feature \
+            --suite server_metrics \
+            -- cargo test --locked -p aiperf-results --lib
+          python3 tools/cargo_test_suites.py \
+            --suite capture::server_metrics::tests::lean_capture_retains_the_memory_history_after_storage_activation \
+            --suite distributed::controller::tests::lean_controller_merge_retains_worker_telemetry \
+            --suite capture::server_metrics \
+            --suite distributed::controller::tests::controller_server_metrics_transport_matches_worker_evidence \
+            --suite distributed::controller::tests::controller_server_metrics_selects_lowest_group_per_endpoint \
+            --suite distributed::controller::tests::disabled_server_metrics_ignore_malformed_storage_environment \
+            -- cargo test --locked -p aiperf-engine --lib
+      - name: Run bare results redaction controls (no default features)
+        shell: bash
+        run: |
+          python3 tools/cargo_test_suites.py \
+            --suite distributed_role::tests::non_distributed_terminal_uses_structural_redaction_without_secret_inventory \
+            --suite distributed_role::tests::failed_terminal_runtime_metadata_is_secret_scrubbed_in_distributed_results \
+            -- cargo test --locked -p aiperf --no-default-features --lib
+      - name: Require IPv6 gRPC channel acquisition
+        shell: bash
+        env:
+          AIPERF_TEST_REQUIRE_IPV6: "1"
+        run: >-
+          python3 tools/cargo_test_suites.py
+          --suite grpc_wire_integration::native_connect::ipv6_literal_target_establishes_a_real_channel
+          -- cargo test --locked -p aiperf-engine --all-features
+          --test integration
+
+  test-cli-lib:
+    name: cargo test (linux-amd64, CLI units and native serial proofs)
+    runs-on: ubuntu-latest
+    needs: detect-changes
+    if: needs.detect-changes.outputs.run_full == 'true'
+    timeout-minutes: 120
+    defaults:
+      run:
+        working-directory: rust
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Install Linux linker toolchain
+        shell: bash
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes clang mold
+      - name: Reclaim Linux runner disk space
+        if: runner.environment == 'github-hosted'
+        shell: bash
+        run: |
+          df -h /
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc \
+            /usr/local/.ghcup /opt/hostedtoolcache/CodeQL /usr/share/swift \
+            /usr/local/share/powershell /opt/microsoft /opt/az /usr/lib/jvm
+          sudo apt-get -y clean
+          sudo docker system prune -af || true
+          df -h /
+      - name: Install the Rust toolchain pinned in rust-toolchain.toml
+        shell: bash
+        env:
+          RUST_COMPONENTS: ''
+          RUST_TARGETS: ''
+        run: |
+          set -euo pipefail
+          cargo_bin="${CARGO_HOME:-${HOME}/.cargo}/bin"
+          if ! command -v rustup >/dev/null 2>&1; then
+            if [[ "${RUNNER_OS}" == Windows ]]; then
+              echo "::error::rustup is missing on this Windows runner"
+              exit 1
+            fi
+            if [[ ! -x "${cargo_bin}/rustup" ]]; then
+              case "$(uname -s)-$(uname -m)" in
+                Linux-x86_64) triple=x86_64-unknown-linux-gnu sha256=dd881cd289f588cae10e098b675fe77e2dc66cba7246a2ef2381f33a0f363c13 ;;
+                Linux-aarch64) triple=aarch64-unknown-linux-gnu sha256=62688ed6e38d7331725d3d7d6029811188350be85d74f07f6edf22929a8a9125 ;;
+                Darwin-arm64) triple=aarch64-apple-darwin sha256=217d1f3386b158fa54c14e234bf59b060abfb955d511e2603e94ace0467796f8 ;;
+                Darwin-x86_64) triple=x86_64-apple-darwin sha256=f97e49b1b02ec47930267463c8f1167971e1cef8b664ef98eabb891cdd420d40 ;;
+                *)
+                  echo "::error::no pinned rustup-init for $(uname -s)-$(uname -m)"
+                  exit 1
+                  ;;
+              esac
+              init="${RUNNER_TEMP}/rustup-init"
+              curl --proto '=https' --tlsv1.2 --retry 10 --retry-connrefused -sSfL -o "${init}" \
+                "https://static.rust-lang.org/rustup/archive/1.29.4/${triple}/rustup-init"
+              if command -v sha256sum >/dev/null 2>&1; then
+                echo "${sha256}  ${init}" | sha256sum --check --strict -
+              else
+                echo "${sha256}  ${init}" | shasum -a 256 --check --strict -
+              fi
+              chmod +x "${init}"
+              "${init}" -y --default-toolchain none --no-modify-path
+              rm -f "${init}"
+            fi
+            echo "${cargo_bin}" >> "$GITHUB_PATH"
+            export PATH="${cargo_bin}:${PATH}"
+          fi
+          channel="$(sed -n 's/^channel *= *"\([^"]*\)" *$/\1/p' rust-toolchain.toml)"
+          pinned="$(sed -n 's/^components *= *\[\(.*\)\] *$/\1/p' rust-toolchain.toml | tr -d '" ')"
+          if [[ -z "${channel}" ]]; then
+            echo "::error::rust-toolchain.toml does not pin a channel"
+            exit 1
+          fi
+          flags=(--profile minimal --no-self-update)
+          for c in ${pinned//,/ } ${RUST_COMPONENTS//,/ }; do flags+=(--component "${c}"); done
+          for t in ${RUST_TARGETS//,/ }; do flags+=(--target "${t}"); done
+          rustup toolchain install "${channel}" "${flags[@]}"
+          rustup default "${channel}"
+          echo "CARGO_TERM_COLOR=always" >> "$GITHUB_ENV"
+          rustc --version
+      - name: Compose RUSTFLAGS
+        shell: bash
+        run: |
+          flags="-D warnings --cfg tokio_unstable"
+          if [[ "$RUNNER_OS" == "Linux" && "$(uname -m)" == "x86_64" ]]; then
+            flags="$flags -C link-arg=-fuse-ld=mold"
+          fi
+          echo "RUSTFLAGS=$flags" >> "$GITHUB_ENV"
+      - uses: swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+        with:
+          workspaces: rust -> target
+          shared-key: ci-linux-amd64
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Show toolchain
+        run: |
+          cargo --version
+          rustc --version
+      - name: Run aiperf unit tests
+        id: cli-lib-unit
+        env:
+          RUST_BACKTRACE: "1"
+        run: |
+          [[ "$RUSTFLAGS" == *tokio_unstable* ]] || {
+            echo "::error::RUSTFLAGS must keep --cfg tokio_unstable (see Compose RUSTFLAGS)"
+            exit 1
+          }
+          cargo test -p aiperf --lib --all-features --locked --no-fail-fast
+      - name: Run CLI configuration, preflight, log-refusal and archive integration tests
+        if: ${{ !cancelled() && steps.cli-lib-unit.outcome != 'skipped' }}
+        env:
+          RUST_BACKTRACE: "1"
+        run: |
+          cargo test -p aiperf --test integration --all-features --locked config_validate::
+          cargo test -p aiperf --test integration --all-features --locked \
+            native_profile_search_options::config_sweepflags_document_sla_filters_reach_the_emitted_sweep_artifact
+          cargo test -p aiperf --test integration --all-features --locked \
+            slurm_generate_quoting::
+          python3 tools/cargo_test_suites.py \
+            --suite profile_native_supervision::native_child_stderr_log_opens_and_appends_a_regular_file \
+            --suite profile_native_supervision::native_child_stderr_log_refuses_a_symlinked_log_directory \
+            --suite profile_native_supervision::native_child_stderr_log_refuses_a_symlinked_log_file \
+            --suite profile_native_supervision::native_profile_parent_and_child_logs_refuse_preplanted_symlinks_in_order \
+            --suite dataset_cache_archive_e2e::finite_baseten_archive_creation_with_large_deferred_payload_has_cursor_headroom \
+            -- cargo test -p aiperf --test integration --all-features --locked
+      - name: Run native virtual deadline integration contracts
+        if: ${{ !cancelled() && steps.cli-lib-unit.outcome != 'skipped' }}
+        run: make test-engine-virtual-deadlines
+      - name: Enable user namespaces for the live PID-1 control
+        if: ${{ !cancelled() && steps.cli-lib-unit.outcome != 'skipped' }}
+        run: |
+          if ! unshare --user --map-root-user --pid --fork true >/dev/null 2>&1; then
+            sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
+            sudo sysctl -w kernel.unprivileged_userns_clone=1 || true
+          fi
+      - name: Run native unit timing proofs serially
+        if: ${{ !cancelled() && steps.cli-lib-unit.outcome != 'skipped' }}
+        env:
+          RUST_BACKTRACE: "1"
+        run: make test-native-unit-timing-serial
+
+  test-timing-serial:
+    name: cargo test (linux-amd64, runtime real-clock timing, serial)
+    runs-on: ${{ github.repository == 'ai-dynamo/aiperf' && 'prod-aiperf-builder-amd-v1' || 'ubuntu-latest' }}
+    needs: detect-changes
+    if: needs.detect-changes.outputs.run_full == 'true'
+    timeout-minutes: 90
+    continue-on-error: true
+    defaults:
+      run:
+        working-directory: rust
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Install Linux linker toolchain
+        shell: bash
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes clang mold
+      - name: Reclaim Linux runner disk space
+        if: runner.environment == 'github-hosted'
+        shell: bash
+        run: |
+          df -h /
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc \
+            /usr/local/.ghcup /opt/hostedtoolcache/CodeQL /usr/share/swift \
+            /usr/local/share/powershell /opt/microsoft /opt/az /usr/lib/jvm
+          sudo apt-get -y clean
+          sudo docker system prune -af || true
+          df -h /
+      - name: Install the Rust toolchain pinned in rust-toolchain.toml
+        shell: bash
+        env:
+          RUST_COMPONENTS: ''
+          RUST_TARGETS: ''
+        run: |
+          set -euo pipefail
+          cargo_bin="${CARGO_HOME:-${HOME}/.cargo}/bin"
+          if ! command -v rustup >/dev/null 2>&1; then
+            if [[ "${RUNNER_OS}" == Windows ]]; then
+              echo "::error::rustup is missing on this Windows runner"
+              exit 1
+            fi
+            if [[ ! -x "${cargo_bin}/rustup" ]]; then
+              case "$(uname -s)-$(uname -m)" in
+                Linux-x86_64) triple=x86_64-unknown-linux-gnu sha256=dd881cd289f588cae10e098b675fe77e2dc66cba7246a2ef2381f33a0f363c13 ;;
+                Linux-aarch64) triple=aarch64-unknown-linux-gnu sha256=62688ed6e38d7331725d3d7d6029811188350be85d74f07f6edf22929a8a9125 ;;
+                Darwin-arm64) triple=aarch64-apple-darwin sha256=217d1f3386b158fa54c14e234bf59b060abfb955d511e2603e94ace0467796f8 ;;
+                Darwin-x86_64) triple=x86_64-apple-darwin sha256=f97e49b1b02ec47930267463c8f1167971e1cef8b664ef98eabb891cdd420d40 ;;
+                *)
+                  echo "::error::no pinned rustup-init for $(uname -s)-$(uname -m)"
+                  exit 1
+                  ;;
+              esac
+              init="${RUNNER_TEMP}/rustup-init"
+              curl --proto '=https' --tlsv1.2 --retry 10 --retry-connrefused -sSfL -o "${init}" \
+                "https://static.rust-lang.org/rustup/archive/1.29.4/${triple}/rustup-init"
+              if command -v sha256sum >/dev/null 2>&1; then
+                echo "${sha256}  ${init}" | sha256sum --check --strict -
+              else
+                echo "${sha256}  ${init}" | shasum -a 256 --check --strict -
+              fi
+              chmod +x "${init}"
+              "${init}" -y --default-toolchain none --no-modify-path
+              rm -f "${init}"
+            fi
+            echo "${cargo_bin}" >> "$GITHUB_PATH"
+            export PATH="${cargo_bin}:${PATH}"
+          fi
+          channel="$(sed -n 's/^channel *= *"\([^"]*\)" *$/\1/p' rust-toolchain.toml)"
+          pinned="$(sed -n 's/^components *= *\[\(.*\)\] *$/\1/p' rust-toolchain.toml | tr -d '" ')"
+          if [[ -z "${channel}" ]]; then
+            echo "::error::rust-toolchain.toml does not pin a channel"
+            exit 1
+          fi
+          flags=(--profile minimal --no-self-update)
+          for c in ${pinned//,/ } ${RUST_COMPONENTS//,/ }; do flags+=(--component "${c}"); done
+          for t in ${RUST_TARGETS//,/ }; do flags+=(--target "${t}"); done
+          rustup toolchain install "${channel}" "${flags[@]}"
+          rustup default "${channel}"
+          echo "CARGO_TERM_COLOR=always" >> "$GITHUB_ENV"
+          rustc --version
+      - name: Compose RUSTFLAGS
+        shell: bash
+        run: |
+          flags="-D warnings --cfg tokio_unstable"
+          if [[ "$RUNNER_OS" == "Linux" && "$(uname -m)" == "x86_64" ]]; then
+            flags="$flags -C link-arg=-fuse-ld=mold"
+          fi
+          echo "RUSTFLAGS=$flags" >> "$GITHUB_ENV"
+      - uses: swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+        with:
+          workspaces: rust -> target
+          shared-key: ci-linux-amd64
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Show toolchain
+        run: |
+          cargo --version
+          rustc --version
+      - name: Run serial runtime real-clock timing proof
+        env:
+          RUST_BACKTRACE: "1"
+        run: make test-runtime-calibration-serial
+
+  macos-eval-host:
+    name: cargo test (macos-arm64, eval host primitives)
+    runs-on: macos-latest
+    needs: detect-changes
+    if: needs.detect-changes.outputs.run_rust == 'true'
+    timeout-minutes: 120
+    defaults:
+      run:
+        working-directory: rust
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Install the Rust toolchain pinned in rust-toolchain.toml
+        shell: bash
+        env:
+          RUST_COMPONENTS: ''
+          RUST_TARGETS: 'aarch64-unknown-linux-musl,x86_64-unknown-linux-musl'
+        run: |
+          set -euo pipefail
+          cargo_bin="${CARGO_HOME:-${HOME}/.cargo}/bin"
+          if ! command -v rustup >/dev/null 2>&1; then
+            if [[ "${RUNNER_OS}" == Windows ]]; then
+              echo "::error::rustup is missing on this Windows runner"
+              exit 1
+            fi
+            if [[ ! -x "${cargo_bin}/rustup" ]]; then
+              case "$(uname -s)-$(uname -m)" in
+                Linux-x86_64) triple=x86_64-unknown-linux-gnu sha256=dd881cd289f588cae10e098b675fe77e2dc66cba7246a2ef2381f33a0f363c13 ;;
+                Linux-aarch64) triple=aarch64-unknown-linux-gnu sha256=62688ed6e38d7331725d3d7d6029811188350be85d74f07f6edf22929a8a9125 ;;
+                Darwin-arm64) triple=aarch64-apple-darwin sha256=217d1f3386b158fa54c14e234bf59b060abfb955d511e2603e94ace0467796f8 ;;
+                Darwin-x86_64) triple=x86_64-apple-darwin sha256=f97e49b1b02ec47930267463c8f1167971e1cef8b664ef98eabb891cdd420d40 ;;
+                *)
+                  echo "::error::no pinned rustup-init for $(uname -s)-$(uname -m)"
+                  exit 1
+                  ;;
+              esac
+              init="${RUNNER_TEMP}/rustup-init"
+              curl --proto '=https' --tlsv1.2 --retry 10 --retry-connrefused -sSfL -o "${init}" \
+                "https://static.rust-lang.org/rustup/archive/1.29.4/${triple}/rustup-init"
+              if command -v sha256sum >/dev/null 2>&1; then
+                echo "${sha256}  ${init}" | sha256sum --check --strict -
+              else
+                echo "${sha256}  ${init}" | shasum -a 256 --check --strict -
+              fi
+              chmod +x "${init}"
+              "${init}" -y --default-toolchain none --no-modify-path
+              rm -f "${init}"
+            fi
+            echo "${cargo_bin}" >> "$GITHUB_PATH"
+            export PATH="${cargo_bin}:${PATH}"
+          fi
+          channel="$(sed -n 's/^channel *= *"\([^"]*\)" *$/\1/p' rust-toolchain.toml)"
+          pinned="$(sed -n 's/^components *= *\[\(.*\)\] *$/\1/p' rust-toolchain.toml | tr -d '" ')"
+          if [[ -z "${channel}" ]]; then
+            echo "::error::rust-toolchain.toml does not pin a channel"
+            exit 1
+          fi
+          flags=(--profile minimal --no-self-update)
+          for c in ${pinned//,/ } ${RUST_COMPONENTS//,/ }; do flags+=(--component "${c}"); done
+          for t in ${RUST_TARGETS//,/ }; do flags+=(--target "${t}"); done
+          rustup toolchain install "${channel}" "${flags[@]}"
+          rustup default "${channel}"
+          echo "CARGO_TERM_COLOR=always" >> "$GITHUB_ENV"
+          rustc --version
+      - name: Compose RUSTFLAGS
+        shell: bash
+        run: |
+          flags="-D warnings --cfg tokio_unstable"
+          if [[ "$RUNNER_OS" == "Linux" && "$(uname -m)" == "x86_64" ]]; then
+            flags="$flags -C link-arg=-fuse-ld=mold"
+          fi
+          echo "RUSTFLAGS=$flags" >> "$GITHUB_ENV"
+      - uses: swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+        with:
+          workspaces: rust -> target
+          shared-key: ci-macos-arm64
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Show toolchain
+        run: |
+          cargo --version
+          rustc --version
+      - name: Run the eval host-primitive tests
+        shell: bash
+        env:
+          RUST_BACKTRACE: "1"
+        run: |
+          set -euo pipefail
+          [[ "$RUSTFLAGS" == *tokio_unstable* ]] || {
+            echo "::error::RUSTFLAGS must keep --cfg tokio_unstable (see Compose RUSTFLAGS)"
+            exit 1
+          }
+          cargo test --locked -p aiperf-eval --lib -- \
+            pinned_dir \
+            source_tree
+          python3 tools/cargo_test_suites.py \
+            --suite source_integration::cache_custody::root_walk_refuses_symlinked_ancestors_and_keeps_the_leaf_owner_private \
+            -- cargo test --locked -p aiperf-eval --features test-util --test integration
+          cargo test --locked -p aiperf-eval --lib -- macos_build_embeds
+          authority_tests=execution_integration::command_authority_build::authority_build::tests::macos_cross_build
+          listed="$(cargo test --locked -p aiperf-eval --features test-util --test integration "$authority_tests" -- --list --include-ignored)"
+          printf '%s\n' "$listed"
+          grep -Eq "^${authority_tests}[^:]*: test$" <<< "$listed"
+          cargo test --locked -p aiperf-eval --features test-util --test integration "$authority_tests" -- --include-ignored
+          cargo test --locked -p aiperf-eval --lib -- emulation
+          python3 tools/cargo_test_suites.py \
+            --suite runs_integration::pool::a_migrated_image_store_refuses_unrecorded_emulation_and_reprepares \
+            --suite runs_integration::pool::arm64_daemon_builds_amd64_pinned_images_under_recorded_emulation \
+            --suite runs_integration::pool::image_emulation_labels_every_platform_the_daemon_does_not_share \
+            --suite runs_integration::pool::disk_and_arch_refuse_before_first_task_build \
+            -- cargo test --locked -p aiperf-eval --features test-util --test integration
+          cargo test --locked -p aiperf-eval --lib -- host_capacity
+          cargo test --locked -p aiperf-eval --lib -- \
+            daemon_bind_sources trial_directories_are_symlink_free valid_override_root
+          cargo test --locked -p aiperf-eval --lib -- environment
+          cargo check --locked -p aiperf-results --all-targets --all-features
+          cargo test --locked -p aiperf-results --lib --tests --all-features --no-fail-fast
+
+  windows-target-check:
+    name: cargo check (x86_64-pc-windows-gnu, all targets, warnings denied)
+    runs-on: ${{ github.repository == 'ai-dynamo/aiperf' && 'prod-aiperf-builder-amd-v1' || 'ubuntu-latest' }}
+    needs: detect-changes
+    if: needs.detect-changes.outputs.run_full == 'true'
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: rust
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Install Linux linker toolchain
+        shell: bash
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes clang
+      - name: Install the mingw-w64 cross C/C++ toolchain
+        shell: bash
+        run: |
+          sudo apt-get install --yes gcc-mingw-w64-x86-64 g++-mingw-w64-x86-64
+      - name: Reclaim Linux runner disk space
+        if: runner.environment == 'github-hosted'
+        shell: bash
+        run: |
+          df -h /
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc \
+            /usr/local/.ghcup /opt/hostedtoolcache/CodeQL /usr/share/swift \
+            /usr/local/share/powershell /opt/microsoft /opt/az /usr/lib/jvm
+          sudo apt-get -y clean
+          sudo docker system prune -af || true
+          df -h /
+      - name: Install the Rust toolchain pinned in rust-toolchain.toml
+        shell: bash
+        env:
+          RUST_COMPONENTS: 'clippy'
+          RUST_TARGETS: 'x86_64-pc-windows-gnu'
+        run: |
+          set -euo pipefail
+          cargo_bin="${CARGO_HOME:-${HOME}/.cargo}/bin"
+          if ! command -v rustup >/dev/null 2>&1; then
+            if [[ "${RUNNER_OS}" == Windows ]]; then
+              echo "::error::rustup is missing on this Windows runner"
+              exit 1
+            fi
+            if [[ ! -x "${cargo_bin}/rustup" ]]; then
+              case "$(uname -s)-$(uname -m)" in
+                Linux-x86_64) triple=x86_64-unknown-linux-gnu sha256=dd881cd289f588cae10e098b675fe77e2dc66cba7246a2ef2381f33a0f363c13 ;;
+                Linux-aarch64) triple=aarch64-unknown-linux-gnu sha256=62688ed6e38d7331725d3d7d6029811188350be85d74f07f6edf22929a8a9125 ;;
+                Darwin-arm64) triple=aarch64-apple-darwin sha256=217d1f3386b158fa54c14e234bf59b060abfb955d511e2603e94ace0467796f8 ;;
+                Darwin-x86_64) triple=x86_64-apple-darwin sha256=f97e49b1b02ec47930267463c8f1167971e1cef8b664ef98eabb891cdd420d40 ;;
+                *)
+                  echo "::error::no pinned rustup-init for $(uname -s)-$(uname -m)"
+                  exit 1
+                  ;;
+              esac
+              init="${RUNNER_TEMP}/rustup-init"
+              curl --proto '=https' --tlsv1.2 --retry 10 --retry-connrefused -sSfL -o "${init}" \
+                "https://static.rust-lang.org/rustup/archive/1.29.4/${triple}/rustup-init"
+              if command -v sha256sum >/dev/null 2>&1; then
+                echo "${sha256}  ${init}" | sha256sum --check --strict -
+              else
+                echo "${sha256}  ${init}" | shasum -a 256 --check --strict -
+              fi
+              chmod +x "${init}"
+              "${init}" -y --default-toolchain none --no-modify-path
+              rm -f "${init}"
+            fi
+            echo "${cargo_bin}" >> "$GITHUB_PATH"
+            export PATH="${cargo_bin}:${PATH}"
+          fi
+          channel="$(sed -n 's/^channel *= *"\([^"]*\)" *$/\1/p' rust-toolchain.toml)"
+          pinned="$(sed -n 's/^components *= *\[\(.*\)\] *$/\1/p' rust-toolchain.toml | tr -d '" ')"
+          if [[ -z "${channel}" ]]; then
+            echo "::error::rust-toolchain.toml does not pin a channel"
+            exit 1
+          fi
+          flags=(--profile minimal --no-self-update)
+          for c in ${pinned//,/ } ${RUST_COMPONENTS//,/ }; do flags+=(--component "${c}"); done
+          for t in ${RUST_TARGETS//,/ }; do flags+=(--target "${t}"); done
+          rustup toolchain install "${channel}" "${flags[@]}"
+          rustup default "${channel}"
+          echo "CARGO_TERM_COLOR=always" >> "$GITHUB_ENV"
+          rustc --version
+      - name: Compose RUSTFLAGS
+        shell: bash
+        run: |
+          echo "RUSTFLAGS=-D warnings --cfg tokio_unstable" >> "$GITHUB_ENV"
+      - uses: swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+        with:
+          workspaces: rust -> target
+          shared-key: ci-windows-target-check
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Show toolchain
+        run: |
+          cargo --version
+          rustc --version
+      - name: Guard the gnu/msvc cfg equivalence
+        shell: bash
+        run: |
+          set -eo pipefail
+          scan() {
+            find crates -name '*.rs' -type f -print0 \
+              | xargs -0 -r perl -0777 -ne '
+                  while (/cfg(_attr)?\([^)]*target_(env|abi)/g) {
+                    my $pos    = $-[0];
+                    my $prefix = substr($_, 0, $pos);
+                    my $line   = 1 + ($prefix =~ tr/\n//);
+                    my $ls     = rindex($prefix, "\n") + 1;
+                    my $le     = index($_, "\n", $pos);
+                    $le = length($_) if $le < 0;
+                    my $text   = substr($_, $ls, $le - $ls);
+                    next if $text =~ /^\s*\/\//;
+                    print "$ARGV:$line:$text\n";
+                  }
+                '
+          }
+          if ! matches=$(scan); then
+            echo "::error::the target_env/target_abi scan itself failed to run; refusing to pass the guard"
+            exit 1
+          fi
+          if [[ -n "$matches" ]]; then
+            echo "::error::crates/ now gates on target_env/target_abi, which x86_64-pc-windows-gnu and x86_64-pc-windows-msvc disagree on; this job cannot stand in for the msvc legs (see the job comment)"
+            echo "$matches"
+            exit 1
+          fi
+      - name: Lint every target for Windows
+        shell: bash
+        run: |
+          [[ "$RUSTFLAGS" == *tokio_unstable* ]] || {
+            echo "::error::RUSTFLAGS must keep --cfg tokio_unstable (see Compose RUSTFLAGS)"
+            exit 1
+          }
+          cargo clippy --workspace --all-targets --all-features --locked \
+            --keep-going --target x86_64-pc-windows-gnu -- -D warnings
+      - name: Lint aiperf-core fsio for Windows
+        shell: bash
+        run: |
+          cargo clippy --locked -p aiperf-core --all-targets --all-features \
+            --target x86_64-pc-windows-gnu -- -D warnings
+
+  quick-platform-check:
+    name: cargo check + targeted tests (${{ matrix.name }}, quick)
+    runs-on: ${{ github.repository == 'ai-dynamo/aiperf' && matrix.runner || matrix.os }}
+    needs: detect-changes
+    if: needs.detect-changes.outputs.run_rust == 'true'
+    timeout-minutes: ${{ matrix.timeout }}
+    continue-on-error: ${{ matrix.name == 'windows-arm64' && startsWith(github.ref, 'refs/heads/pull-request/') }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            runner: prod-aiperf-builder-amd-v1
+            name: linux-amd64
+            timeout: 30
+          - os: ubuntu-24.04-arm
+            runner: prod-aiperf-builder-arm-v1
+            name: linux-arm64
+            timeout: 30
+          - os: windows-latest
+            name: windows-amd64
+            timeout: 60
+          - os: windows-11-arm
+            name: windows-arm64
+            timeout: 60
+    defaults:
+      run:
+        working-directory: rust
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Install Linux linker toolchain
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes clang mold lld
+      - name: Reclaim Linux runner disk space
+        if: runner.os == 'Linux' && runner.environment == 'github-hosted'
+        shell: bash
+        run: |
+          df -h /
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc \
+            /usr/local/.ghcup /usr/share/swift /usr/local/share/powershell \
+            /opt/microsoft /opt/az /usr/lib/jvm
+          sudo docker image prune --all --force || true
+          df -h /
+      - name: Install the Rust toolchain pinned in rust-toolchain.toml
+        shell: bash
+        env:
+          RUST_COMPONENTS: ''
+          RUST_TARGETS: ''
+        run: |
+          set -euo pipefail
+          cargo_bin="${CARGO_HOME:-${HOME}/.cargo}/bin"
+          if ! command -v rustup >/dev/null 2>&1; then
+            if [[ "${RUNNER_OS}" == Windows ]]; then
+              echo "::error::rustup is missing on this Windows runner"
+              exit 1
+            fi
+            if [[ ! -x "${cargo_bin}/rustup" ]]; then
+              case "$(uname -s)-$(uname -m)" in
+                Linux-x86_64) triple=x86_64-unknown-linux-gnu sha256=dd881cd289f588cae10e098b675fe77e2dc66cba7246a2ef2381f33a0f363c13 ;;
+                Linux-aarch64) triple=aarch64-unknown-linux-gnu sha256=62688ed6e38d7331725d3d7d6029811188350be85d74f07f6edf22929a8a9125 ;;
+                Darwin-arm64) triple=aarch64-apple-darwin sha256=217d1f3386b158fa54c14e234bf59b060abfb955d511e2603e94ace0467796f8 ;;
+                Darwin-x86_64) triple=x86_64-apple-darwin sha256=f97e49b1b02ec47930267463c8f1167971e1cef8b664ef98eabb891cdd420d40 ;;
+                *)
+                  echo "::error::no pinned rustup-init for $(uname -s)-$(uname -m)"
+                  exit 1
+                  ;;
+              esac
+              init="${RUNNER_TEMP}/rustup-init"
+              curl --proto '=https' --tlsv1.2 --retry 10 --retry-connrefused -sSfL -o "${init}" \
+                "https://static.rust-lang.org/rustup/archive/1.29.4/${triple}/rustup-init"
+              if command -v sha256sum >/dev/null 2>&1; then
+                echo "${sha256}  ${init}" | sha256sum --check --strict -
+              else
+                echo "${sha256}  ${init}" | shasum -a 256 --check --strict -
+              fi
+              chmod +x "${init}"
+              "${init}" -y --default-toolchain none --no-modify-path
+              rm -f "${init}"
+            fi
+            echo "${cargo_bin}" >> "$GITHUB_PATH"
+            export PATH="${cargo_bin}:${PATH}"
+          fi
+          channel="$(sed -n 's/^channel *= *"\([^"]*\)" *$/\1/p' rust-toolchain.toml)"
+          pinned="$(sed -n 's/^components *= *\[\(.*\)\] *$/\1/p' rust-toolchain.toml | tr -d '" ')"
+          if [[ -z "${channel}" ]]; then
+            echo "::error::rust-toolchain.toml does not pin a channel"
+            exit 1
+          fi
+          flags=(--profile minimal --no-self-update)
+          for c in ${pinned//,/ } ${RUST_COMPONENTS//,/ }; do flags+=(--component "${c}"); done
+          for t in ${RUST_TARGETS//,/ }; do flags+=(--target "${t}"); done
+          rustup toolchain install "${channel}" "${flags[@]}"
+          rustup default "${channel}"
+          echo "CARGO_TERM_COLOR=always" >> "$GITHUB_ENV"
+          rustc --version
+      - name: Compose RUSTFLAGS
+        shell: bash
+        run: |
+          flags="-D warnings --cfg tokio_unstable"
+          if [[ "$RUNNER_OS" == "Linux" && "$(uname -m)" == "x86_64" ]]; then
+            flags="$flags -C link-arg=-fuse-ld=mold"
+          elif [[ "$RUNNER_OS" == "Linux" && "$(uname -m)" == "aarch64" ]]; then
+            flags="$flags -C link-arg=-fuse-ld=lld"
+          fi
+          echo "RUSTFLAGS=$flags" >> "$GITHUB_ENV"
+      - uses: swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+        with:
+          workspaces: rust -> target
+          shared-key: ci-quick-check-${{ matrix.name }}
+          save-if: ${{ false }}
+      - name: Show toolchain
+        run: |
+          cargo --version
+          rustc --version
+      - name: Set up Python for Windows exact-test selection
+        if: startsWith(matrix.name, 'windows-')
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - name: Limit parallel rustc jobs on memory-constrained arm64
+        if: matrix.name == 'linux-arm64'
+        shell: bash
+        run: echo "CARGO_BUILD_JOBS=2" >> "$GITHUB_ENV"
+      - name: Type-check the workspace on this platform
+        shell: bash
+        run: |
+          [[ "$RUSTFLAGS" == *tokio_unstable* ]] || {
+            echo "::error::RUSTFLAGS must keep --cfg tokio_unstable (see Compose RUSTFLAGS)"
+            exit 1
+          }
+          cargo check --workspace --all-targets --all-features --locked --keep-going
+      - name: Test aggregate directory publication on Windows
+        shell: bash
+        run: |
+          if [[ '${{ matrix.name }}' == windows-* ]]; then
+            python tools/cargo_test_suites.py \
+              --suite export_integration::aggregate_publication::confidence_pair_publication_publishes_bytes_and_cleans_staging \
+              --suite export_integration::aggregate_publication::collated_publication_publishes_all_three_files \
+              --suite export_integration::sweep_aggregate::writer_atomically_publishes_exact_directory_and_refuses_replacement \
+              --test-threads 1 -- \
+              cargo test --locked -p aiperf-results --test integration --features test-util
+            python tools/cargo_test_suites.py \
+              --suite fsio::staged_dir::windows_tests::a_destination_created_after_staging_is_refused_and_never_adopted \
+              --suite fsio::windows_nt::tests::following_directory_identity_accepts_cloud_attributes_but_not_files \
+              --test-threads 1 -- \
+              cargo test --locked -p aiperf-core --lib
+            python tools/cargo_test_suites.py \
+              --suite fsio_integration::windows_directory_identity::attribute_only_directory_open_retains_identity_and_refuses_files \
+              --test-threads 1 -- \
+              cargo test --locked -p aiperf-core --test integration
+          fi
+
+  quick-platform-check-macos:
+    name: cargo check + targeted tests (macos-arm64, quick)
+    runs-on: macos-latest
+    needs: detect-changes
+    if: needs.detect-changes.outputs.run_rust == 'true'
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: rust
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Install the Rust toolchain pinned in rust-toolchain.toml
+        shell: bash
+        env:
+          RUST_COMPONENTS: ''
+          RUST_TARGETS: ''
+        run: |
+          set -euo pipefail
+          cargo_bin="${CARGO_HOME:-${HOME}/.cargo}/bin"
+          if ! command -v rustup >/dev/null 2>&1; then
+            if [[ "${RUNNER_OS}" == Windows ]]; then
+              echo "::error::rustup is missing on this Windows runner"
+              exit 1
+            fi
+            if [[ ! -x "${cargo_bin}/rustup" ]]; then
+              case "$(uname -s)-$(uname -m)" in
+                Linux-x86_64) triple=x86_64-unknown-linux-gnu sha256=dd881cd289f588cae10e098b675fe77e2dc66cba7246a2ef2381f33a0f363c13 ;;
+                Linux-aarch64) triple=aarch64-unknown-linux-gnu sha256=62688ed6e38d7331725d3d7d6029811188350be85d74f07f6edf22929a8a9125 ;;
+                Darwin-arm64) triple=aarch64-apple-darwin sha256=217d1f3386b158fa54c14e234bf59b060abfb955d511e2603e94ace0467796f8 ;;
+                Darwin-x86_64) triple=x86_64-apple-darwin sha256=f97e49b1b02ec47930267463c8f1167971e1cef8b664ef98eabb891cdd420d40 ;;
+                *)
+                  echo "::error::no pinned rustup-init for $(uname -s)-$(uname -m)"
+                  exit 1
+                  ;;
+              esac
+              init="${RUNNER_TEMP}/rustup-init"
+              curl --proto '=https' --tlsv1.2 --retry 10 --retry-connrefused -sSfL -o "${init}" \
+                "https://static.rust-lang.org/rustup/archive/1.29.4/${triple}/rustup-init"
+              if command -v sha256sum >/dev/null 2>&1; then
+                echo "${sha256}  ${init}" | sha256sum --check --strict -
+              else
+                echo "${sha256}  ${init}" | shasum -a 256 --check --strict -
+              fi
+              chmod +x "${init}"
+              "${init}" -y --default-toolchain none --no-modify-path
+              rm -f "${init}"
+            fi
+            echo "${cargo_bin}" >> "$GITHUB_PATH"
+            export PATH="${cargo_bin}:${PATH}"
+          fi
+          channel="$(sed -n 's/^channel *= *"\([^"]*\)" *$/\1/p' rust-toolchain.toml)"
+          pinned="$(sed -n 's/^components *= *\[\(.*\)\] *$/\1/p' rust-toolchain.toml | tr -d '" ')"
+          if [[ -z "${channel}" ]]; then
+            echo "::error::rust-toolchain.toml does not pin a channel"
+            exit 1
+          fi
+          flags=(--profile minimal --no-self-update)
+          for c in ${pinned//,/ } ${RUST_COMPONENTS//,/ }; do flags+=(--component "${c}"); done
+          for t in ${RUST_TARGETS//,/ }; do flags+=(--target "${t}"); done
+          rustup toolchain install "${channel}" "${flags[@]}"
+          rustup default "${channel}"
+          echo "CARGO_TERM_COLOR=always" >> "$GITHUB_ENV"
+          rustc --version
+      - name: Install the macOS command-authority target
+        run: rustup target add aarch64-unknown-linux-musl
+      - name: Compose RUSTFLAGS
+        shell: bash
+        run: echo "RUSTFLAGS=-D warnings --cfg tokio_unstable" >> "$GITHUB_ENV"
+      - uses: swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+        with:
+          workspaces: rust -> target
+          shared-key: ci-quick-check-macos-arm64
+          save-if: ${{ false }}
+      - name: Show toolchain
+        run: |
+          cargo --version
+          rustc --version
+      - name: Type-check the workspace on this platform
+        shell: bash
+        run: |
+          [[ "$RUSTFLAGS" == *tokio_unstable* ]] || {
+            echo "::error::RUSTFLAGS must keep --cfg tokio_unstable (see Compose RUSTFLAGS)"
+            exit 1
+          }
+          cargo check --workspace --all-targets --all-features --locked --keep-going
+
+  quick-smoke-tests:
+    name: cargo test (linux-amd64, targeted smoke, ${{ matrix.suite }})
+    runs-on: ${{ github.repository == 'ai-dynamo/aiperf' && 'prod-aiperf-builder-amd-v1' || 'ubuntu-latest' }}
+    needs: detect-changes
+    if: needs.detect-changes.outputs.run_rust == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [native-cli, workloads]
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: rust
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Install Linux linker toolchain
+        shell: bash
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes clang mold
+      - name: Reclaim Linux runner disk space
+        if: runner.environment == 'github-hosted'
+        shell: bash
+        run: |
+          df -h /
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc \
+            /usr/local/.ghcup /usr/share/swift /usr/local/share/powershell \
+            /opt/microsoft /opt/az /usr/lib/jvm
+          sudo docker image prune --all --force || true
+          df -h /
+      - name: Install the Rust toolchain pinned in rust-toolchain.toml
+        shell: bash
+        env:
+          RUST_COMPONENTS: ''
+          RUST_TARGETS: ''
+        run: |
+          set -euo pipefail
+          cargo_bin="${CARGO_HOME:-${HOME}/.cargo}/bin"
+          if ! command -v rustup >/dev/null 2>&1; then
+            if [[ "${RUNNER_OS}" == Windows ]]; then
+              echo "::error::rustup is missing on this Windows runner"
+              exit 1
+            fi
+            if [[ ! -x "${cargo_bin}/rustup" ]]; then
+              case "$(uname -s)-$(uname -m)" in
+                Linux-x86_64) triple=x86_64-unknown-linux-gnu sha256=dd881cd289f588cae10e098b675fe77e2dc66cba7246a2ef2381f33a0f363c13 ;;
+                Linux-aarch64) triple=aarch64-unknown-linux-gnu sha256=62688ed6e38d7331725d3d7d6029811188350be85d74f07f6edf22929a8a9125 ;;
+                Darwin-arm64) triple=aarch64-apple-darwin sha256=217d1f3386b158fa54c14e234bf59b060abfb955d511e2603e94ace0467796f8 ;;
+                Darwin-x86_64) triple=x86_64-apple-darwin sha256=f97e49b1b02ec47930267463c8f1167971e1cef8b664ef98eabb891cdd420d40 ;;
+                *)
+                  echo "::error::no pinned rustup-init for $(uname -s)-$(uname -m)"
+                  exit 1
+                  ;;
+              esac
+              init="${RUNNER_TEMP}/rustup-init"
+              curl --proto '=https' --tlsv1.2 --retry 10 --retry-connrefused -sSfL -o "${init}" \
+                "https://static.rust-lang.org/rustup/archive/1.29.4/${triple}/rustup-init"
+              if command -v sha256sum >/dev/null 2>&1; then
+                echo "${sha256}  ${init}" | sha256sum --check --strict -
+              else
+                echo "${sha256}  ${init}" | shasum -a 256 --check --strict -
+              fi
+              chmod +x "${init}"
+              "${init}" -y --default-toolchain none --no-modify-path
+              rm -f "${init}"
+            fi
+            echo "${cargo_bin}" >> "$GITHUB_PATH"
+            export PATH="${cargo_bin}:${PATH}"
+          fi
+          channel="$(sed -n 's/^channel *= *"\([^"]*\)" *$/\1/p' rust-toolchain.toml)"
+          pinned="$(sed -n 's/^components *= *\[\(.*\)\] *$/\1/p' rust-toolchain.toml | tr -d '" ')"
+          if [[ -z "${channel}" ]]; then
+            echo "::error::rust-toolchain.toml does not pin a channel"
+            exit 1
+          fi
+          flags=(--profile minimal --no-self-update)
+          for c in ${pinned//,/ } ${RUST_COMPONENTS//,/ }; do flags+=(--component "${c}"); done
+          for t in ${RUST_TARGETS//,/ }; do flags+=(--target "${t}"); done
+          rustup toolchain install "${channel}" "${flags[@]}"
+          rustup default "${channel}"
+          echo "CARGO_TERM_COLOR=always" >> "$GITHUB_ENV"
+          rustc --version
+      - name: Compose RUSTFLAGS
+        shell: bash
+        run: |
+          flags="-D warnings --cfg tokio_unstable"
+          if [[ "$RUNNER_OS" == "Linux" && "$(uname -m)" == "x86_64" ]]; then
+            flags="$flags -C link-arg=-fuse-ld=mold"
+          fi
+          echo "RUSTFLAGS=$flags" >> "$GITHUB_ENV"
+      - uses: swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+        with:
+          workspaces: rust -> target
+          shared-key: ci-quick-smoke-tests-${{ matrix.suite }}
+          save-if: ${{ false }}
+      - name: Show toolchain
+        run: |
+          cargo --version
+          rustc --version
+      - name: Run the protocol smoke suite
+        if: matrix.suite == 'native-cli'
+        shell: bash
+        run: |
+          python3 tools/cargo_test_suites.py --suite protocol -- cargo test --locked -p aiperf-core --lib
+          python3 tools/cargo_test_suites.py --suite protocol_benchmark_run_schema --suite protocol_sweep_run_event_wire -- cargo test --locked -p aiperf-core --test integration
+          python3 tools/cargo_test_suites.py --suite model::exchange::diagnostics::tests::sensitive_unknown_fields_use_actual_redactor_before_path_truncation -- cargo test --locked -p aiperf-core --lib
+          python3 tools/cargo_test_suites.py --suite redaction_stdio::protocol_diagnostics_redact_secret_assignments_and_url_userinfo -- cargo test --locked -p aiperf --test integration
+          python3 tools/cargo_test_suites.py --suite distributed_role::tests::a_refused_controller_run_names_the_field_without_its_value -- cargo test --locked -p aiperf --lib
+      - name: Run the metric catalog fingerprint guard
+        if: matrix.suite == 'native-cli'
+        shell: bash
+        run: |
+          python3 tools/cargo_test_suites.py --suite model::metrics -- cargo test --locked -p aiperf-core --lib
+      - name: Run the CLI surface goldens
+        if: matrix.suite == 'native-cli'
+        shell: bash
+        run: |
+          python3 tools/cargo_test_suites.py --suite cli_surface_goldens -- cargo test --locked -p aiperf --test integration
+      - name: Check the generated Config v2 schema
+        if: matrix.suite == 'native-cli'
+        shell: bash
+        run: make check-config-schema
+      - name: Test concrete offline-value seams
+        if: matrix.suite == 'workloads'
+        shell: bash
+        env:
+          RUST_BACKTRACE: "1"
+        run: |
+          python3 tools/cargo_test_suites.py \
+            --suite input::online_tokenizer::tests::hf_hub_main_no_directory_applies_controller_decision_after_download \
+            --suite dataset::remote::tests::remote_offline_environment_uses_shared_value_semantics \
+            --suite dataset::dataset_timing::tests::cache_environment_reports_effective_remote_offline_values \
+            --test-threads 1 -- \
+            cargo test --locked -p aiperf-workloads --features hub-download,test-util --lib
+          python3 tools/cargo_test_suites.py \
+            --suite dataset_huggingface_integration::hub_revalidation::false_offline_values_download_through_the_real_hub \
+            --test-threads 1 -- \
+            cargo test --locked -p aiperf-workloads --features hub-download,test-util --test integration
+      - name: Test native execute-v2 offline values
+        if: matrix.suite == 'native-cli'
+        shell: bash
+        env:
+          RUST_BACKTRACE: "1"
+        run: |
+          python3 tools/cargo_test_suites.py \
+            --suite dry_run::recorded_replay_controls::aiperf_public_typed_wire_false_offline_values_download_local_shards \
+            --test-threads 1 -- \
+            cargo test --locked -p aiperf --test dry_run
+
+  generated-docs:
+    name: generated reference docs (env vars, CLI options, dataset catalogs)
+    runs-on: ${{ github.repository == 'ai-dynamo/aiperf' && 'prod-aiperf-builder-amd-v1' || 'ubuntu-latest' }}
+    needs: detect-changes
+    if: needs.detect-changes.outputs.run_rust == 'true'
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: rust
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Reclaim Linux runner disk space
+        if: runner.os == 'Linux' && runner.environment == 'github-hosted'
+        shell: bash
+        run: |
+          df -h /
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc \
+            /usr/local/.ghcup /usr/share/swift /usr/local/share/powershell \
+            /opt/microsoft /opt/az /usr/lib/jvm
+          sudo docker image prune --all --force || true
+          df -h /
+      - name: Install Linux linker toolchain
+        shell: bash
+        run: sudo apt-get update && sudo apt-get install --yes clang mold
+      - name: Install the Rust toolchain pinned in rust-toolchain.toml
+        shell: bash
+        env:
+          RUST_COMPONENTS: ''
+          RUST_TARGETS: ''
+        run: |
+          set -euo pipefail
+          cargo_bin="${CARGO_HOME:-${HOME}/.cargo}/bin"
+          if ! command -v rustup >/dev/null 2>&1; then
+            if [[ "${RUNNER_OS}" == Windows ]]; then
+              echo "::error::rustup is missing on this Windows runner"
+              exit 1
+            fi
+            if [[ ! -x "${cargo_bin}/rustup" ]]; then
+              case "$(uname -s)-$(uname -m)" in
+                Linux-x86_64) triple=x86_64-unknown-linux-gnu sha256=dd881cd289f588cae10e098b675fe77e2dc66cba7246a2ef2381f33a0f363c13 ;;
+                Linux-aarch64) triple=aarch64-unknown-linux-gnu sha256=62688ed6e38d7331725d3d7d6029811188350be85d74f07f6edf22929a8a9125 ;;
+                Darwin-arm64) triple=aarch64-apple-darwin sha256=217d1f3386b158fa54c14e234bf59b060abfb955d511e2603e94ace0467796f8 ;;
+                Darwin-x86_64) triple=x86_64-apple-darwin sha256=f97e49b1b02ec47930267463c8f1167971e1cef8b664ef98eabb891cdd420d40 ;;
+                *)
+                  echo "::error::no pinned rustup-init for $(uname -s)-$(uname -m)"
+                  exit 1
+                  ;;
+              esac
+              init="${RUNNER_TEMP}/rustup-init"
+              curl --proto '=https' --tlsv1.2 --retry 10 --retry-connrefused -sSfL -o "${init}" \
+                "https://static.rust-lang.org/rustup/archive/1.29.4/${triple}/rustup-init"
+              if command -v sha256sum >/dev/null 2>&1; then
+                echo "${sha256}  ${init}" | sha256sum --check --strict -
+              else
+                echo "${sha256}  ${init}" | shasum -a 256 --check --strict -
+              fi
+              chmod +x "${init}"
+              "${init}" -y --default-toolchain none --no-modify-path
+              rm -f "${init}"
+            fi
+            echo "${cargo_bin}" >> "$GITHUB_PATH"
+            export PATH="${cargo_bin}:${PATH}"
+          fi
+          channel="$(sed -n 's/^channel *= *"\([^"]*\)" *$/\1/p' rust-toolchain.toml)"
+          pinned="$(sed -n 's/^components *= *\[\(.*\)\] *$/\1/p' rust-toolchain.toml | tr -d '" ')"
+          if [[ -z "${channel}" ]]; then
+            echo "::error::rust-toolchain.toml does not pin a channel"
+            exit 1
+          fi
+          flags=(--profile minimal --no-self-update)
+          for c in ${pinned//,/ } ${RUST_COMPONENTS//,/ }; do flags+=(--component "${c}"); done
+          for t in ${RUST_TARGETS//,/ }; do flags+=(--target "${t}"); done
+          rustup toolchain install "${channel}" "${flags[@]}"
+          rustup default "${channel}"
+          echo "CARGO_TERM_COLOR=always" >> "$GITHUB_ENV"
+          rustc --version
+      - name: Compose RUSTFLAGS
+        shell: bash
+        run: |
+          flags="-D warnings --cfg tokio_unstable"
+          if [[ "$(uname -m)" == "x86_64" ]]; then
+            flags="$flags -C link-arg=-fuse-ld=mold"
+          fi
+          echo "RUSTFLAGS=$flags" >> "$GITHUB_ENV"
+      - uses: swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+        with:
+          workspaces: rust -> target
+          shared-key: ci-linux-amd64
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Pre-build the public dataset catalog generator
+        shell: bash
+        run: |
+          cargo build --locked --all-features -p aiperf \
+            --bin generate_public_dataset_catalogs
+      - name: Check generated Rust environment documentation
+        shell: bash
+        run: make check-env-vars-docs-rust
+      - name: Check generated CLI options documentation
+        shell: bash
+        run: make check-cli-docs
+      - name: Check public dataset catalogs
+        shell: bash
+        env:
+          PUBLIC_DATASET_CATALOGS_BIN: target/debug/generate_public_dataset_catalogs
+        run: make check-public-dataset-catalogs
+
+  # Fast aggregate: lint, license, format, compile checks and smoke suites.
+  rust-fast-gate:
+    name: Rust Fast Gate
+    needs: [detect-changes, unused-deps, licenses, fmt, clippy, macos-eval-host, quick-platform-check, quick-platform-check-macos, quick-smoke-tests, generated-docs]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Require the Rust Fast Gate members to pass
+        env:
+          DETECT: ${{ needs.detect-changes.result }}
+          RUN_RUST: ${{ needs.detect-changes.outputs.run_rust }}
+          RUN_FULL: ${{ needs.detect-changes.outputs.run_full }}
+          UNUSED_DEPS: ${{ needs.unused-deps.result }}
+          LICENSES: ${{ needs.licenses.result }}
+          FMT: ${{ needs.fmt.result }}
+          CLIPPY: ${{ needs.clippy.result }}
+          MACOS_EVAL_HOST: ${{ needs.macos-eval-host.result }}
+          QUICK_PLATFORM_CHECK: ${{ needs.quick-platform-check.result }}
+          QUICK_PLATFORM_CHECK_MACOS: ${{ needs.quick-platform-check-macos.result }}
+          QUICK_SMOKE_TESTS: ${{ needs.quick-smoke-tests.result }}
+          GENERATED_DOCS: ${{ needs.generated-docs.result }}
+        run: |
+          set -euo pipefail
+          echo "detect-changes: ${DETECT} (run_rust=${RUN_RUST} run_full=${RUN_FULL})"
+          if [[ "${DETECT}" != "success" ]]; then
+            echo "::error::detect-changes reported '${DETECT}'; refusing to pass the gate"
+            exit 1
+          fi
+          for eligibility in "${RUN_RUST}" "${RUN_FULL}"; do
+            case "${eligibility}" in
+              true|false) ;;
+              *)
+                echo "::error::detect-changes emitted an invalid eligibility '${eligibility}'"
+                exit 1
+                ;;
+            esac
+          done
+          # <job>:<result>:<selected>. A skip passes only for a member its
+          # detector output did not select; failure and cancellation always fail.
+          for member in \
+            "unused-deps:${UNUSED_DEPS}:${RUN_RUST}" \
+            "licenses:${LICENSES}:${RUN_RUST}" \
+            "fmt:${FMT}:${RUN_RUST}" \
+            "clippy:${CLIPPY}:${RUN_RUST}" \
+            "macos-eval-host:${MACOS_EVAL_HOST}:${RUN_RUST}" \
+            "quick-platform-check:${QUICK_PLATFORM_CHECK}:${RUN_RUST}" \
+            "quick-platform-check-macos:${QUICK_PLATFORM_CHECK_MACOS}:${RUN_RUST}" \
+            "quick-smoke-tests:${QUICK_SMOKE_TESTS}:${RUN_RUST}" \
+            "generated-docs:${GENERATED_DOCS}:${RUN_RUST}"
+          do
+            IFS=':' read -r name result selected <<< "${member}"
+            case "${result}" in
+              success) ;;
+              skipped)
+                if [[ "${selected}" == "true" ]]; then
+                  echo "::error::gate member '${name}' was selected but reported 'skipped'"
+                  exit 1
+                fi
+                ;;
+              *)
+                echo "::error::gate member '${name}' reported '${result}'"
+                exit 1
+                ;;
+            esac
+          done
+
+  # Complete aggregate: the fast members plus platform builds and workspace suites.
+  rust-ci-gate:
+    name: Rust CI Gate
+    needs: [detect-changes, unused-deps, licenses, fmt, clippy, build, build-macos, test-workspace, test-cli-lib, macos-eval-host, windows-target-check, windows-inputs-proof, quick-platform-check, quick-platform-check-macos, quick-smoke-tests, generated-docs]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Require the Rust CI Gate members to pass
+        env:
+          DETECT: ${{ needs.detect-changes.result }}
+          RUN_RUST: ${{ needs.detect-changes.outputs.run_rust }}
+          RUN_FULL: ${{ needs.detect-changes.outputs.run_full }}
+          UNUSED_DEPS: ${{ needs.unused-deps.result }}
+          LICENSES: ${{ needs.licenses.result }}
+          FMT: ${{ needs.fmt.result }}
+          CLIPPY: ${{ needs.clippy.result }}
+          BUILD: ${{ needs.build.result }}
+          BUILD_MACOS: ${{ needs.build-macos.result }}
+          TEST_WORKSPACE: ${{ needs.test-workspace.result }}
+          TEST_CLI_LIB: ${{ needs.test-cli-lib.result }}
+          MACOS_EVAL_HOST: ${{ needs.macos-eval-host.result }}
+          WINDOWS_TARGET_CHECK: ${{ needs.windows-target-check.result }}
+          WINDOWS_INPUTS_PROOF: ${{ needs.windows-inputs-proof.result }}
+          QUICK_PLATFORM_CHECK: ${{ needs.quick-platform-check.result }}
+          QUICK_PLATFORM_CHECK_MACOS: ${{ needs.quick-platform-check-macos.result }}
+          QUICK_SMOKE_TESTS: ${{ needs.quick-smoke-tests.result }}
+          GENERATED_DOCS: ${{ needs.generated-docs.result }}
+        run: |
+          set -euo pipefail
+          echo "detect-changes: ${DETECT} (run_rust=${RUN_RUST} run_full=${RUN_FULL})"
+          if [[ "${DETECT}" != "success" ]]; then
+            echo "::error::detect-changes reported '${DETECT}'; refusing to pass the gate"
+            exit 1
+          fi
+          for eligibility in "${RUN_RUST}" "${RUN_FULL}"; do
+            case "${eligibility}" in
+              true|false) ;;
+              *)
+                echo "::error::detect-changes emitted an invalid eligibility '${eligibility}'"
+                exit 1
+                ;;
+            esac
+          done
+          # <job>:<result>:<selected>. A skip passes only for a member its
+          # detector output did not select; failure and cancellation always fail.
+          for member in \
+            "unused-deps:${UNUSED_DEPS}:${RUN_RUST}" \
+            "licenses:${LICENSES}:${RUN_RUST}" \
+            "fmt:${FMT}:${RUN_RUST}" \
+            "clippy:${CLIPPY}:${RUN_RUST}" \
+            "build:${BUILD}:${RUN_FULL}" \
+            "build-macos:${BUILD_MACOS}:${RUN_FULL}" \
+            "test-workspace:${TEST_WORKSPACE}:${RUN_FULL}" \
+            "test-cli-lib:${TEST_CLI_LIB}:${RUN_FULL}" \
+            "macos-eval-host:${MACOS_EVAL_HOST}:${RUN_RUST}" \
+            "windows-target-check:${WINDOWS_TARGET_CHECK}:${RUN_FULL}" \
+            "windows-inputs-proof:${WINDOWS_INPUTS_PROOF}:${RUN_FULL}" \
+            "quick-platform-check:${QUICK_PLATFORM_CHECK}:${RUN_RUST}" \
+            "quick-platform-check-macos:${QUICK_PLATFORM_CHECK_MACOS}:${RUN_RUST}" \
+            "quick-smoke-tests:${QUICK_SMOKE_TESTS}:${RUN_RUST}" \
+            "generated-docs:${GENERATED_DOCS}:${RUN_RUST}"
+          do
+            IFS=':' read -r name result selected <<< "${member}"
+            case "${result}" in
+              success) ;;
+              skipped)
+                if [[ "${selected}" == "true" ]]; then
+                  echo "::error::gate member '${name}' was selected but reported 'skipped'"
+                  exit 1
+                fi
+                ;;
+              *)
+                echo "::error::gate member '${name}' reported '${result}'"
+                exit 1
+                ;;
+            esac
+          done

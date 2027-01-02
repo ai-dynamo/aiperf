@@ -1,0 +1,5 @@
+error: the `cli` surface requires non-empty `samples(cli_invalid = [...])` descriptor test data
+  --> tests/authoring/ui/fail/empty_cli_invalid_qualified_validator.rs:17:20
+   |
+17 |             long = "request-timeout-seconds",
+   |                    ^^^^^^^^^^^^^^^^^^^^^^^^^

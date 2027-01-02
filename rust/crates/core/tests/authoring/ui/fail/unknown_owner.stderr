@@ -1,0 +1,5 @@
+error: unknown canonical option owner `telemetry` (supported owners: endpoint, metrics, mlflow, otel, wandb, root, artifacts, accuracy, runtime, multi_run, server_metrics, content_server, benchmark; list and surface owners: phase, dataset, frontend, generator, kube, kube_<leaf>, config_<leaf>, metrics_<leaf>, or plugins_<leaf> leaves, and the chat, synthesize, speed_bench_report, analyze_trace, compare, validate, and controller commands)
+  --> tests/authoring/ui/fail/unknown_owner.rs:10:13
+   |
+10 |     owner = telemetry;
+   |             ^^^^^^^^^

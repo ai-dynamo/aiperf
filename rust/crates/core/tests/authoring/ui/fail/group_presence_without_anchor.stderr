@@ -1,0 +1,5 @@
+error: the `presence` policy is defined relative to the group anchor; declare `anchor = <field>`
+  --> tests/authoring/ui/fail/group_presence_without_anchor.rs:15:13
+   |
+15 |             "--alpha options require --alpha-anchor",
+   |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^

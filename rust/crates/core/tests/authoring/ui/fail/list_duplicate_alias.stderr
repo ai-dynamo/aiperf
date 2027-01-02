@@ -1,0 +1,5 @@
+error: duplicate cli long `other`
+  --> tests/authoring/ui/fail/list_duplicate_alias.rs:11:25
+   |
+11 |     #[option(cli(long = "other", help = "Other"))]
+   |                         ^^^^^^^

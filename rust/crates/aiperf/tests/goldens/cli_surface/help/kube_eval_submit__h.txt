@@ -1,0 +1,15 @@
+$ aiperf kube eval submit -h
+exit: Some(0)
+--- stdout
+Create a detached evaluation from an immutable deployment document
+
+Usage: aiperf kube eval submit [OPTIONS] --kube-context <CONTEXT> --namespace <NAMESPACE> --file <FILE>
+
+Options:
+      --kubeconfig <KUBECONFIG>  Explicit kubeconfig file (otherwise the standard kubeconfig is read)
+      --kube-context <CONTEXT>   Exact kubeconfig context; never the ambient current-context
+  -n, --namespace <NAMESPACE>    Explicit submission namespace; never a kubeconfig default
+  -f, --file <FILE>              Complete strict AIPerfEval JSON or YAML document with immutable input and slot references
+      --dry-run                  Validate and print the create-only request without contacting Kubernetes
+  -h, --help                     Print help
+--- stderr

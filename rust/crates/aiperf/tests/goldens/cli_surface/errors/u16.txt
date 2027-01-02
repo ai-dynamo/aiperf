@@ -1,0 +1,7 @@
+$ aiperf profile --content-server-port 70000
+exit: Some(2)
+--- stdout
+--- stderr
+error: invalid value '70000' for '--content-server-port <CONTENT_SERVER_PORT>': 70000 is not in 0..=65535
+
+For more information, try '--help'.

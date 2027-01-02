@@ -1,0 +1,5 @@
+error: duplicate `path` policy
+  --> tests/authoring/ui/fail/scalar_duplicate_path.rs:11:9
+   |
+11 |         path = "two",
+   |         ^^^^

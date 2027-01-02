@@ -1,0 +1,1 @@
+{"anyOf":[{"type":"boolean"},{"type":"null"}],"default":null,"description":"AGENTIC_REPLAY only: run-level form of the per-phase burst-vs-spread switch for the WARMUP-start and PROFILING-start dispatches. A phase-level value must agree with it; the agreed value is hoisted to the run.","title":"Burstphasestarts"}

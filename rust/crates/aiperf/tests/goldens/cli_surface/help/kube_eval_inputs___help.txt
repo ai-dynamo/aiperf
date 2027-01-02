@@ -1,0 +1,13 @@
+$ aiperf kube eval inputs --help
+exit: Some(0)
+--- stdout
+Explicit immutable input artifact publication; submission never uploads implicitly
+
+Usage: aiperf kube eval inputs <COMMAND>
+
+Commands:
+  publish  Explicitly authorize complete input corpus/config publication to one OCI repository
+
+Options:
+  -h, --help  Print help
+--- stderr

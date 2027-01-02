@@ -1,0 +1,5 @@
+error: option `cache` is missing `#[option(...)]`
+ --> tests/authoring/ui/fail/list_missing_option.rs:9:5
+  |
+9 |     cache: bool;
+  |     ^^^^^

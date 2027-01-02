@@ -1,0 +1,5 @@
+error: duplicate yaml key `count`
+  --> tests/authoring/ui/fail/list_duplicate_yaml.rs:11:31
+   |
+11 |     #[option(yaml(canonical = "count"), validate = accept, absence = derived(lower), auto = forbidden)]
+   |                               ^^^^^^^

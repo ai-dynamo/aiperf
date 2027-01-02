@@ -1,0 +1,7 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+
+interface:
+  display_name: "Native AIPerf Code Review"
+  short_description: "Review contracts and resolve attributable findings"
+  default_prompt: "Use $aiperf-native-code-review to assess this change with proportionate proof and same-reviewer finding follow-up."

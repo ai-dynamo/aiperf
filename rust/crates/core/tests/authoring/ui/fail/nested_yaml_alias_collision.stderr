@@ -1,0 +1,5 @@
+error: duplicate YAML key `sec.bar` in the `endpoint` owner block
+  --> tests/authoring/ui/fail/nested_yaml_alias_collision.rs:10:31
+   |
+10 |     #[option(yaml(canonical = "sec.bar"), absence = grouped(policy), validate = accept, auto = forbidden, samples(yaml_valid = ["1"]...
+   |                               ^^^^^^^^^

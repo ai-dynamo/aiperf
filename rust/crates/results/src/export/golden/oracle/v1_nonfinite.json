@@ -1,0 +1,18 @@
+{
+  "schema_version": "1.4",
+  "aiperf_version": "0.0.0-test",
+  "request_latency": {
+    "unit": "ms",
+    "avg": null,
+    "p50": 150.0,
+    "p99": null,
+    "min": 100.0,
+    "max": null,
+    "std": null,
+    "count": 2,
+    "sum": null
+  },
+  "was_cancelled": false,
+  "is_complete": true,
+  "error_summary": []
+}

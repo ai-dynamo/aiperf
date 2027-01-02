@@ -1,0 +1,5 @@
+error: cli `negation` generates the mutual conflict and authors `false` itself; drop `conflicts_with`/`construct`
+ --> tests/authoring/ui/fail/list_negation_conflict.rs:9:61
+  |
+9 |     #[option(cli(long = "cache", shape = switch, negation = "no-cache", conflicts_with = "other", help = "Cache"))]
+  |                                                             ^^^^^^^^^^

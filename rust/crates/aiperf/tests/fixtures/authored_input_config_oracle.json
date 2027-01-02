@@ -1,0 +1,369 @@
+{
+  "oracle": "62510dc2b2d86a2d7a07be1a4eacdefb03369f89",
+  "cases": {
+    "minimal": {
+      "models": {
+        "items": [
+          {
+            "name": "m"
+          }
+        ]
+      },
+      "endpoint": {
+        "urls": [
+          "http://localhost:8000"
+        ]
+      },
+      "datasets": [
+        {
+          "name": "main",
+          "type": "synthetic",
+          "prompts": {
+            "isl": {
+              "mean": 550.0
+            }
+          }
+        }
+      ],
+      "phases": [
+        {
+          "name": "profiling",
+          "kind": "profiling",
+          "type": "concurrency",
+          "requests": 10
+        }
+      ],
+      "artifacts": {
+        "auto_plot": false,
+        "plot_required": false
+      },
+      "tokenizer": {},
+      "gpu_telemetry": {
+        "enabled": true
+      },
+      "server_metrics": {
+        "enabled": true,
+        "urls": [],
+        "formats": [
+          "json",
+          "csv"
+        ]
+      },
+      "network_latency": {
+        "enabled": false
+      },
+      "otel": {},
+      "mlflow": {},
+      "wandb": {},
+      "runtime": {
+        "ui": "none"
+      }
+    },
+    "explicit_defaults": {
+      "models": {
+        "items": [
+          {
+            "name": "m"
+          }
+        ]
+      },
+      "endpoint": {
+        "urls": [
+          "http://localhost:8000"
+        ],
+        "streaming": false,
+        "use_server_token_count": false
+      },
+      "datasets": [
+        {
+          "name": "main",
+          "type": "synthetic",
+          "prompts": {
+            "isl": {
+              "mean": 550.0
+            }
+          }
+        }
+      ],
+      "phases": [
+        {
+          "name": "profiling",
+          "kind": "profiling",
+          "type": "concurrency",
+          "requests": 10,
+          "concurrency": 1
+        }
+      ],
+      "artifacts": {
+        "auto_plot": false,
+        "plot_required": false
+      },
+      "tokenizer": {},
+      "gpu_telemetry": {
+        "enabled": true
+      },
+      "server_metrics": {
+        "enabled": true,
+        "urls": [],
+        "formats": [
+          "json",
+          "csv"
+        ]
+      },
+      "network_latency": {
+        "enabled": false
+      },
+      "otel": {},
+      "mlflow": {},
+      "wandb": {},
+      "runtime": {
+        "ui": "none"
+      }
+    },
+    "file": {
+      "models": {
+        "items": [
+          {
+            "name": "m"
+          }
+        ]
+      },
+      "endpoint": {
+        "urls": [
+          "http://localhost:8000"
+        ]
+      },
+      "datasets": [
+        {
+          "name": "main",
+          "type": "file",
+          "path": "crates/aiperf/tests/fixtures/authored_input_records.json",
+          "format": "single_turn"
+        }
+      ],
+      "phases": [
+        {
+          "name": "profiling",
+          "kind": "profiling",
+          "type": "concurrency",
+          "requests": 10
+        }
+      ],
+      "artifacts": {
+        "auto_plot": false,
+        "plot_required": false
+      },
+      "tokenizer": {},
+      "gpu_telemetry": {
+        "enabled": true
+      },
+      "server_metrics": {
+        "enabled": true,
+        "urls": [],
+        "formats": [
+          "json",
+          "csv"
+        ]
+      },
+      "network_latency": {
+        "enabled": false
+      },
+      "otel": {},
+      "mlflow": {},
+      "wandb": {},
+      "runtime": {
+        "ui": "none"
+      }
+    },
+    "graph": {
+      "models": {
+        "items": [
+          {
+            "name": "m"
+          }
+        ]
+      },
+      "endpoint": {
+        "urls": [
+          "http://localhost:8000"
+        ]
+      },
+      "datasets": [
+        {
+          "name": "main",
+          "type": "file",
+          "path": "crates/aiperf/tests/fixtures/authored_input_records.json",
+          "format": "dag_jsonl"
+        }
+      ],
+      "phases": [
+        {
+          "name": "profiling",
+          "kind": "profiling",
+          "type": "concurrency",
+          "requests": 10
+        }
+      ],
+      "artifacts": {
+        "auto_plot": false,
+        "plot_required": false
+      },
+      "tokenizer": {},
+      "gpu_telemetry": {
+        "enabled": true
+      },
+      "server_metrics": {
+        "enabled": true,
+        "urls": [],
+        "formats": [
+          "json",
+          "csv"
+        ]
+      },
+      "network_latency": {
+        "enabled": false
+      },
+      "otel": {},
+      "mlflow": {},
+      "wandb": {},
+      "runtime": {
+        "ui": "none"
+      }
+    },
+    "warmup": {
+      "models": {
+        "items": [
+          {
+            "name": "m"
+          }
+        ]
+      },
+      "endpoint": {
+        "urls": [
+          "http://localhost:8000"
+        ]
+      },
+      "datasets": [
+        {
+          "name": "main",
+          "type": "synthetic",
+          "prompts": {
+            "isl": {
+              "mean": 550.0
+            }
+          }
+        }
+      ],
+      "phases": [
+        {
+          "name": "warmup",
+          "kind": "warmup",
+          "type": "concurrency",
+          "exclude_from_results": true,
+          "requests": 1,
+          "concurrency": 1
+        },
+        {
+          "name": "profiling",
+          "kind": "profiling",
+          "type": "concurrency",
+          "requests": 10
+        }
+      ],
+      "artifacts": {
+        "auto_plot": false,
+        "plot_required": false
+      },
+      "tokenizer": {},
+      "gpu_telemetry": {
+        "enabled": true
+      },
+      "server_metrics": {
+        "enabled": true,
+        "urls": [],
+        "formats": [
+          "json",
+          "csv"
+        ]
+      },
+      "network_latency": {
+        "enabled": false
+      },
+      "otel": {},
+      "mlflow": {},
+      "wandb": {},
+      "runtime": {
+        "ui": "none"
+      }
+    },
+    "warmup_duration": {
+      "models": {
+        "items": [
+          {
+            "name": "m"
+          }
+        ]
+      },
+      "endpoint": {
+        "urls": [
+          "http://localhost:8000"
+        ]
+      },
+      "datasets": [
+        {
+          "name": "main",
+          "type": "synthetic",
+          "prompts": {
+            "isl": {
+              "mean": 550.0
+            }
+          }
+        }
+      ],
+      "phases": [
+        {
+          "name": "warmup",
+          "kind": "warmup",
+          "type": "concurrency",
+          "exclude_from_results": true,
+          "duration": 1.0,
+          "concurrency": 1
+        },
+        {
+          "name": "profiling",
+          "kind": "profiling",
+          "type": "concurrency",
+          "requests": 10
+        }
+      ],
+      "artifacts": {
+        "auto_plot": false,
+        "plot_required": false
+      },
+      "tokenizer": {},
+      "gpu_telemetry": {
+        "enabled": true
+      },
+      "server_metrics": {
+        "enabled": true,
+        "urls": [],
+        "formats": [
+          "json",
+          "csv"
+        ]
+      },
+      "network_latency": {
+        "enabled": false
+      },
+      "otel": {},
+      "mlflow": {},
+      "wandb": {},
+      "runtime": {
+        "ui": "none"
+      }
+    }
+  },
+  "unsupported_formats": {
+    "agent_recording": "ValidationError"
+  }
+}

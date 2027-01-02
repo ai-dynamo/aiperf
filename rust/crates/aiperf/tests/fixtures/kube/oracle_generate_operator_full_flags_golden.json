@@ -1,0 +1,181 @@
+{
+ "provenance": {
+  "oracle": "ai-dynamo/aiperf@62510dc2b2d86a2d7a07be1a4eacdefb03369f89",
+  "command": "aiperf kube generate --operator --model Qwen/Qwen3-0.6B --url localhost:8000 --image aiperf:latest --namespace bench --name bench-full --image-pull-policy Always --total-workers 20 --ttl-seconds 600 --node-selector gpu=true --tolerations '[{\"key\": \"nvidia.com/gpu\", \"operator\": \"Exists\"}]' --queue-name my-queue --priority-class high --annotations a=b --labels team=x --image-pull-secrets regcred --env-vars FOO=bar --env-from-secrets API_KEY=llm-secret/key --secret-mounts '[{\"name\": \"creds\", \"mount_path\": \"/etc/secrets\"}]' --service-account bench-sa --concurrency 100",
+  "harvested": "2026-10-23 on <capture-host> (oracle venv over the pinned checkout)",
+  "note": "stdout YAML canonicalized to key-sorted JSON; the stderr memory-estimate panel is out of band."
+ },
+ "document": {
+  "apiVersion": "aiperf.nvidia.com/v1alpha1",
+  "kind": "AIPerfJob",
+  "metadata": {
+   "name": "bench-full",
+   "namespace": "bench"
+  },
+  "spec": {
+   "benchmark": {
+    "artifacts": {
+     "autoPlot": false,
+     "plotRequired": false
+    },
+    "datasets": [
+     {
+      "name": "main",
+      "prompts": {
+       "isl": {
+        "mean": 550.0
+       }
+      },
+      "type": "synthetic"
+     }
+    ],
+    "endpoint": {
+     "urls": [
+      "http://localhost:8000"
+     ]
+    },
+    "gpuTelemetry": {
+     "enabled": true
+    },
+    "mlflow": {},
+    "models": {
+     "items": [
+      {
+       "name": "Qwen/Qwen3-0.6B"
+      }
+     ]
+    },
+    "networkLatency": {
+     "enabled": false
+    },
+    "otel": {},
+    "phases": [
+     {
+      "concurrency": 100,
+      "kind": "profiling",
+      "name": "profiling",
+      "requests": 10,
+      "type": "concurrency"
+     }
+    ],
+    "runtime": {
+     "ui": "none",
+     "workers": 20
+    },
+    "serverMetrics": {
+     "enabled": true,
+     "formats": [
+      "json",
+      "csv"
+     ],
+     "urls": []
+    },
+    "tokenizer": {},
+    "wandb": {}
+   },
+   "connectionsPerWorker": 5,
+   "image": "aiperf:latest",
+   "imagePullPolicy": "Always",
+   "podTemplate": {
+    "annotations": {
+     "a": "b"
+    },
+    "env": [
+     {
+      "name": "FOO",
+      "value": "bar"
+     },
+     {
+      "name": "API_KEY",
+      "valueFrom": {
+       "secretKeyRef": {
+        "key": "key",
+        "name": "llm-secret"
+       }
+      }
+     }
+    ],
+    "imagePullSecrets": [
+     {
+      "name": "regcred"
+     }
+    ],
+    "labels": {
+     "team": "x"
+    },
+    "nodeSelector": {
+     "gpu": "true"
+    },
+    "serviceAccountName": "bench-sa",
+    "tolerations": [
+     {
+      "key": "nvidia.com/gpu",
+      "operator": "Exists"
+     }
+    ],
+    "volumeMounts": [
+     {
+      "mountPath": "/etc/secrets",
+      "name": "secret-creds",
+      "readOnly": true
+     }
+    ],
+    "volumes": [
+     {
+      "name": "secret-creds",
+      "secret": {
+       "secretName": "creds"
+      }
+     }
+    ]
+   },
+   "scheduling": {
+    "priorityClass": "high",
+    "queueName": "my-queue"
+   },
+   "ttlSecondsAfterFinished": 600
+  }
+ },
+ "classified_divergences": [
+  {
+   "path": "spec.schemaVersion",
+   "class": "declared-contract",
+   "note": "native stamps the Config-v2 marker; the oracle omits it for flag-derived configs (exclude_unset)."
+  },
+  {
+   "path": "spec.benchmark.dataset",
+   "class": "representational",
+   "note": "native re-collapses a single unnamed dataset to the advertised shorthand; the CRD admits both spellings."
+  },
+  {
+   "path": "spec.benchmark.datasets",
+   "class": "representational",
+   "note": "oracle plural emission of the same single dataset."
+  },
+  {
+   "path": "spec.benchmark.mlflow",
+   "class": "representational",
+   "note": "oracle materializes empty envelope sections client-side; native omits empty sections. Same for otel/wandb/tokenizer."
+  },
+  {
+   "path": "spec.benchmark.otel",
+   "class": "representational",
+   "note": "see mlflow."
+  },
+  {
+   "path": "spec.benchmark.wandb",
+   "class": "representational",
+   "note": "see mlflow."
+  },
+  {
+   "path": "spec.benchmark.tokenizer",
+   "class": "representational",
+   "note": "see mlflow."
+  },
+  {
+   "path": "spec.benchmark.phases[0].requests",
+   "class": "oracle-pin-predates-upstream",
+   "note": "A newer upstream default applies: an unbounded concurrency run uses max(10, 2 * concurrency), so --concurrency 100 yields 200 requests. The integration test separately asserts the exact native value."
+  }
+ ]
+}

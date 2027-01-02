@@ -1,0 +1,10 @@
+{
+  "manifest": "4d2ae98d6ae49bacea89c3dca85b7971bde2c522dd67a2806d40db3bc839a41c",
+  "recordings": {
+    "pinchbench:task_k8s_debugging": "c5bf152f4ab7ef02a417cbaac416338dfc46b1deb9b492c975041f3a84f5e400",
+    "pinchbench:task_skill_search": "aafca94c58da5b7ae070d6b6fb52388cf89774decfeb2edc0309b6db7bdee155",
+    "swebench:django__django-14500": "c7b210d576de708563bc8c2a9ba50b9809216cc7569c0552857d64ae64cf57f2",
+    "swebench:django__django-15851": "9df708d1fd423a262e5e9687240f0b2bdd4370577b97fd5a544188d0b391dd9b",
+    "swebench:sphinx-doc__sphinx-10614": "d8537cdcf12bc0501355273373a0b19d8fd88b43b60fc4a4d674cb0226262195"
+  }
+}

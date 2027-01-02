@@ -1,0 +1,315 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ReplayTrace",
+  "description": "Replay trace version 1: one run's replay context and the instant-stamped observations it received, in trace order. The wire form of aiperf_core::replay::ReplayTrace (crates/core/src/replay.rs). Every instant is a signed nanosecond count on the run's logical clock.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "context",
+    "observations"
+  ],
+  "properties": {
+    "context": {
+      "$ref": "#/$defs/ReplayContext"
+    },
+    "observations": {
+      "description": "Every observation the run received, in the order it was delivered. Observations that share an instant are applied in this order.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Observation"
+      }
+    }
+  },
+  "$defs": {
+    "LogicalInstant": {
+      "description": "aiperf_core::clock::LogicalInstant: a signed nanosecond count on the run's logical clock.",
+      "type": "integer",
+      "minimum": -9223372036854775808,
+      "maximum": 9223372036854775807
+    },
+    "U32": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4294967295
+    },
+    "NonZeroU32": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 4294967295
+    },
+    "ReplayContext": {
+      "description": "aiperf_core::replay::ReplayContext: the identity of one replayable run. Two runs are comparable only when their contexts are equal.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "trace_version",
+        "workload",
+        "seed",
+        "rng",
+        "identity",
+        "topology",
+        "dispatch",
+        "origin"
+      ],
+      "properties": {
+        "trace_version": {
+          "description": "REPLAY_TRACE_VERSION. A reader refuses any other version by name.",
+          "const": 1
+        },
+        "workload": {
+          "description": "aiperf_core::digest::artifact_digest::ArtifactDigest of the canonical portable prepared input the run executed.",
+          "type": "string",
+          "pattern": "^blake3:[0-9a-f]{64}$"
+        },
+        "seed": {
+          "description": "The resolved run seed every decision stream derives from.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 18446744073709551615
+        },
+        "rng": {
+          "$ref": "#/$defs/RngPolicy"
+        },
+        "identity": {
+          "$ref": "#/$defs/IdentityPolicy"
+        },
+        "topology": {
+          "$ref": "#/$defs/Topology"
+        },
+        "dispatch": {
+          "description": "aiperf_core::config::model::DispatchMode in its canonical spelling. The reader also normalizes case, without trimming whitespace, as it does for runtime.dispatch, so a padded spelling is rejected; a writer emits only these spellings.",
+          "enum": [
+            "independent",
+            "centralized"
+          ]
+        },
+        "origin": {
+          "description": "The instant at which the run's logical clock starts.",
+          "$ref": "#/$defs/LogicalInstant"
+        }
+      }
+    },
+    "RngPolicy": {
+      "description": "aiperf_core::replay::RngPolicy: the algorithm the run's random streams are drawn with.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "backend",
+        "algorithm_version"
+      ],
+      "properties": {
+        "backend": {
+          "description": "aiperf_core::rng::RuntimeRngBackend.",
+          "enum": [
+            "rust",
+            "python"
+          ]
+        },
+        "algorithm_version": {
+          "description": "The selected backend's stream-algorithm version, independent of trace_version.",
+          "$ref": "#/$defs/NonZeroU32"
+        }
+      }
+    },
+    "IdentityPolicy": {
+      "description": "aiperf_core::replay::IdentityPolicy: how request and session identities are minted. A trace recorded under random describes its run but cannot be replayed.",
+      "enum": [
+        "coordinate_v1",
+        "random"
+      ]
+    },
+    "Topology": {
+      "description": "aiperf_core::replay::Topology: the worker topology the run's lanes are laid out over.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "worker_groups",
+        "workers_per_group"
+      ],
+      "properties": {
+        "worker_groups": {
+          "$ref": "#/$defs/NonZeroU32"
+        },
+        "workers_per_group": {
+          "$ref": "#/$defs/NonZeroU32"
+        }
+      }
+    },
+    "RequestId": {
+      "description": "aiperf_core::replay::RequestId: the UUID a request carries to its transport, as hyphenated lowercase text. The reader also accepts the other UUID text forms the uuid crate parses; a writer emits only this form.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "Observation": {
+      "description": "aiperf_core::replay::Observation: one instant-stamped fact about a request the workload issued.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "at",
+        "request",
+        "class"
+      ],
+      "properties": {
+        "at": {
+          "description": "The instant the fact became visible to the client.",
+          "$ref": "#/$defs/LogicalInstant"
+        },
+        "request": {
+          "$ref": "#/$defs/RequestId"
+        },
+        "class": {
+          "$ref": "#/$defs/ObservationClass"
+        }
+      }
+    },
+    "ObservationClass": {
+      "description": "aiperf_core::replay::ObservationClass, internally tagged by kind.",
+      "oneOf": [
+        {
+          "description": "The serving engine admitted the request.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "reused_tokens"
+          ],
+          "properties": {
+            "kind": {
+              "const": "admitted"
+            },
+            "reused_tokens": {
+              "description": "Prefix tokens the engine reused at this admission.",
+              "$ref": "#/$defs/U32"
+            }
+          }
+        },
+        {
+          "description": "Client-visible output tokens arrived. The first such observation of a request is its first token.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "count"
+          ],
+          "properties": {
+            "kind": {
+              "const": "tokens"
+            },
+            "count": {
+              "description": "Output tokens delivered at this instant; never zero.",
+              "$ref": "#/$defs/NonZeroU32"
+            }
+          }
+        },
+        {
+          "description": "The request's single final outcome. cached_tokens and error are always written; a reader treats an absent one as null.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "status"
+          ],
+          "properties": {
+            "kind": {
+              "const": "terminal"
+            },
+            "status": {
+              "$ref": "#/$defs/TerminalStatus"
+            },
+            "cached_tokens": {
+              "description": "Prompt tokens the engine reported served from cache; null when not measured, never a zero measurement.",
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/U32"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "error": {
+              "description": "Why a rejected or failed request ended, when the producer classified it; null for a completed or canceled request.",
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/ErrorClass"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "allOf": [
+            {
+              "if": {
+                "required": [
+                  "status"
+                ],
+                "properties": {
+                  "status": {
+                    "enum": [
+                      "completed",
+                      "canceled"
+                    ]
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "error": {
+                    "type": "null"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "TerminalStatus": {
+      "description": "aiperf_core::replay::TerminalStatus.",
+      "enum": [
+        "completed",
+        "rejected",
+        "canceled",
+        "failed"
+      ]
+    },
+    "ErrorClass": {
+      "description": "aiperf_core::replay::ErrorClass. A live request failure is externally tagged as transport, carrying aiperf_core::model::exchange::measure::ErrorKind by its Rust variant name.",
+      "oneOf": [
+        {
+          "enum": [
+            "context_overflow",
+            "kv_capacity"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "transport"
+          ],
+          "properties": {
+            "transport": {
+              "enum": [
+                "Http",
+                "Sse",
+                "Cancelled",
+                "Connect",
+                "Protocol",
+                "Timeout",
+                "SendTimeout",
+                "Decode",
+                "Other",
+                "SseDepthLimit",
+                "AwsEventStream",
+                "InvalidInferenceResult"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  }
+}

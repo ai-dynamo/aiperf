@@ -1,0 +1,665 @@
+{
+ "schema": "aiperf.console-golden/1",
+ "oracle": "62510dc2b2d86a2d7a07be1a4eacdefb03369f89",
+ "rich": "14.1.0",
+ "scenario": "spec_decode",
+ "description": "ConsoleSpecDecodeExporter.export (aiperf/exporters/console_spec_decode_exporter.py): 'NVIDIA AIPerf | LLM Metrics: Spec Decode' table plus the cyan histogram line from format_acceptance_histogram_line with buckets folded at >=8.",
+ "document": {
+  "schema": "aiperf.console-document/1",
+  "prints": [
+   {
+    "objects": [
+     {
+      "type": "str",
+      "markup": "\n"
+     }
+    ],
+    "sep": " ",
+    "end": "\n",
+    "style": null,
+    "justify": null,
+    "overflow": null,
+    "no_wrap": null,
+    "emoji": null,
+    "markup": null,
+    "highlight": null,
+    "width": null,
+    "height": null,
+    "crop": true,
+    "soft_wrap": null,
+    "new_line_start": false
+   },
+   {
+    "objects": [
+     {
+      "type": "table",
+      "title": {
+       "type": "str",
+       "markup": "NVIDIA AIPerf | LLM Metrics: Spec Decode"
+      },
+      "caption": null,
+      "title_style": null,
+      "caption_style": null,
+      "title_justify": "center",
+      "caption_justify": "center",
+      "box": "HEAVY_HEAD",
+      "safe_box": null,
+      "show_header": true,
+      "show_footer": false,
+      "show_edge": true,
+      "show_lines": false,
+      "leading": 0,
+      "header_style": "table.header",
+      "footer_style": "table.footer",
+      "border_style": null,
+      "style": "none",
+      "row_styles": [],
+      "pad_edge": true,
+      "expand": false,
+      "width": null,
+      "min_width": null,
+      "padding": [
+       0,
+       1,
+       0,
+       1
+      ],
+      "collapse_padding": false,
+      "highlight": false,
+      "columns": [
+       {
+        "header": {
+         "type": "str",
+         "markup": "Metric"
+        },
+        "footer": {
+         "type": "str",
+         "markup": ""
+        },
+        "justify": "right",
+        "vertical": "top",
+        "overflow": "ellipsis",
+        "width": null,
+        "min_width": null,
+        "max_width": null,
+        "ratio": null,
+        "no_wrap": false,
+        "style": "cyan",
+        "header_style": "",
+        "footer_style": "",
+        "highlight": false
+       },
+       {
+        "header": {
+         "type": "str",
+         "markup": "avg"
+        },
+        "footer": {
+         "type": "str",
+         "markup": ""
+        },
+        "justify": "right",
+        "vertical": "top",
+        "overflow": "ellipsis",
+        "width": null,
+        "min_width": null,
+        "max_width": null,
+        "ratio": null,
+        "no_wrap": false,
+        "style": "green",
+        "header_style": "",
+        "footer_style": "",
+        "highlight": false
+       },
+       {
+        "header": {
+         "type": "str",
+         "markup": "min"
+        },
+        "footer": {
+         "type": "str",
+         "markup": ""
+        },
+        "justify": "right",
+        "vertical": "top",
+        "overflow": "ellipsis",
+        "width": null,
+        "min_width": null,
+        "max_width": null,
+        "ratio": null,
+        "no_wrap": false,
+        "style": "green",
+        "header_style": "",
+        "footer_style": "",
+        "highlight": false
+       },
+       {
+        "header": {
+         "type": "str",
+         "markup": "max"
+        },
+        "footer": {
+         "type": "str",
+         "markup": ""
+        },
+        "justify": "right",
+        "vertical": "top",
+        "overflow": "ellipsis",
+        "width": null,
+        "min_width": null,
+        "max_width": null,
+        "ratio": null,
+        "no_wrap": false,
+        "style": "green",
+        "header_style": "",
+        "footer_style": "",
+        "highlight": false
+       },
+       {
+        "header": {
+         "type": "str",
+         "markup": "p99"
+        },
+        "footer": {
+         "type": "str",
+         "markup": ""
+        },
+        "justify": "right",
+        "vertical": "top",
+        "overflow": "ellipsis",
+        "width": null,
+        "min_width": null,
+        "max_width": null,
+        "ratio": null,
+        "no_wrap": false,
+        "style": "green",
+        "header_style": "",
+        "footer_style": "",
+        "highlight": false
+       },
+       {
+        "header": {
+         "type": "str",
+         "markup": "p90"
+        },
+        "footer": {
+         "type": "str",
+         "markup": ""
+        },
+        "justify": "right",
+        "vertical": "top",
+        "overflow": "ellipsis",
+        "width": null,
+        "min_width": null,
+        "max_width": null,
+        "ratio": null,
+        "no_wrap": false,
+        "style": "green",
+        "header_style": "",
+        "footer_style": "",
+        "highlight": false
+       },
+       {
+        "header": {
+         "type": "str",
+         "markup": "p50"
+        },
+        "footer": {
+         "type": "str",
+         "markup": ""
+        },
+        "justify": "right",
+        "vertical": "top",
+        "overflow": "ellipsis",
+        "width": null,
+        "min_width": null,
+        "max_width": null,
+        "ratio": null,
+        "no_wrap": false,
+        "style": "green",
+        "header_style": "",
+        "footer_style": "",
+        "highlight": false
+       },
+       {
+        "header": {
+         "type": "str",
+         "markup": "std"
+        },
+        "footer": {
+         "type": "str",
+         "markup": ""
+        },
+        "justify": "right",
+        "vertical": "top",
+        "overflow": "ellipsis",
+        "width": null,
+        "min_width": null,
+        "max_width": null,
+        "ratio": null,
+        "no_wrap": false,
+        "style": "green",
+        "header_style": "",
+        "footer_style": "",
+        "highlight": false
+       }
+      ],
+      "rows": [
+       {
+        "cells": [
+         {
+          "type": "str",
+          "markup": "Acceptance Length (ratio)"
+         },
+         {
+          "type": "str",
+          "markup": "3.25"
+         },
+         {
+          "type": "str",
+          "markup": "1.00"
+         },
+         {
+          "type": "str",
+          "markup": "6.00"
+         },
+         {
+          "type": "str",
+          "markup": "5.90"
+         },
+         {
+          "type": "str",
+          "markup": "4.80"
+         },
+         {
+          "type": "str",
+          "markup": "3.20"
+         },
+         {
+          "type": "str",
+          "markup": "0.90"
+         }
+        ],
+        "style": null,
+        "end_section": false
+       },
+       {
+        "cells": [
+         {
+          "type": "str",
+          "markup": "Token-Weighted Acceptance Length\n(ratio)"
+         },
+         {
+          "type": "str",
+          "markup": "3.40"
+         },
+         {
+          "type": "str",
+          "markup": "[dim]N/A[/dim]"
+         },
+         {
+          "type": "str",
+          "markup": "[dim]N/A[/dim]"
+         },
+         {
+          "type": "str",
+          "markup": "[dim]N/A[/dim]"
+         },
+         {
+          "type": "str",
+          "markup": "[dim]N/A[/dim]"
+         },
+         {
+          "type": "str",
+          "markup": "[dim]N/A[/dim]"
+         },
+         {
+          "type": "str",
+          "markup": "[dim]N/A[/dim]"
+         }
+        ],
+        "style": null,
+        "end_section": false
+       },
+       {
+        "cells": [
+         {
+          "type": "str",
+          "markup": "Draft Acceptance Rate (%)"
+         },
+         {
+          "type": "str",
+          "markup": "56.25"
+         },
+         {
+          "type": "str",
+          "markup": "0.00"
+         },
+         {
+          "type": "str",
+          "markup": "100.00"
+         },
+         {
+          "type": "str",
+          "markup": "100.00"
+         },
+         {
+          "type": "str",
+          "markup": "85.00"
+         },
+         {
+          "type": "str",
+          "markup": "57.00"
+         },
+         {
+          "type": "str",
+          "markup": "18.00"
+         }
+        ],
+        "style": null,
+        "end_section": false
+       },
+       {
+        "cells": [
+         {
+          "type": "str",
+          "markup": "Overall Draft Acceptance Rate (%)"
+         },
+         {
+          "type": "str",
+          "markup": "55.50"
+         },
+         {
+          "type": "str",
+          "markup": "[dim]N/A[/dim]"
+         },
+         {
+          "type": "str",
+          "markup": "[dim]N/A[/dim]"
+         },
+         {
+          "type": "str",
+          "markup": "[dim]N/A[/dim]"
+         },
+         {
+          "type": "str",
+          "markup": "[dim]N/A[/dim]"
+         },
+         {
+          "type": "str",
+          "markup": "[dim]N/A[/dim]"
+         },
+         {
+          "type": "str",
+          "markup": "[dim]N/A[/dim]"
+         }
+        ],
+        "style": null,
+        "end_section": false
+       },
+       {
+        "cells": [
+         {
+          "type": "str",
+          "markup": "Accepted per Verified (ratio)"
+         },
+         {
+          "type": "str",
+          "markup": "2.25"
+         },
+         {
+          "type": "str",
+          "markup": "0.00"
+         },
+         {
+          "type": "str",
+          "markup": "5.00"
+         },
+         {
+          "type": "str",
+          "markup": "5.00"
+         },
+         {
+          "type": "str",
+          "markup": "3.80"
+         },
+         {
+          "type": "str",
+          "markup": "2.20"
+         },
+         {
+          "type": "str",
+          "markup": "0.90"
+         }
+        ],
+        "style": null,
+        "end_section": false
+       },
+       {
+        "cells": [
+         {
+          "type": "str",
+          "markup": "Spec Decode Steps (count)"
+         },
+         {
+          "type": "str",
+          "markup": "80.00"
+         },
+         {
+          "type": "str",
+          "markup": "2.00"
+         },
+         {
+          "type": "str",
+          "markup": "170.00"
+         },
+         {
+          "type": "str",
+          "markup": "169.00"
+         },
+         {
+          "type": "str",
+          "markup": "120.00"
+         },
+         {
+          "type": "str",
+          "markup": "78.00"
+         },
+         {
+          "type": "str",
+          "markup": "30.00"
+         }
+        ],
+        "style": null,
+        "end_section": false
+       }
+      ]
+     }
+    ],
+    "sep": " ",
+    "end": "\n",
+    "style": null,
+    "justify": null,
+    "overflow": null,
+    "no_wrap": null,
+    "emoji": null,
+    "markup": null,
+    "highlight": null,
+    "width": null,
+    "height": null,
+    "crop": true,
+    "soft_wrap": null,
+    "new_line_start": false
+   },
+   {
+    "objects": [
+     {
+      "type": "str",
+      "markup": "  [cyan]Accepted drafts per step (% of steps):  0: 12%   1: 30%   2: 25%   3: 18%   4: 0%   5: 6%   6: 0%   7: 3%   >=8: 6%[/cyan]"
+     }
+    ],
+    "sep": " ",
+    "end": "\n",
+    "style": null,
+    "justify": null,
+    "overflow": null,
+    "no_wrap": null,
+    "emoji": null,
+    "markup": null,
+    "highlight": null,
+    "width": null,
+    "height": null,
+    "crop": true,
+    "soft_wrap": null,
+    "new_line_start": false
+   }
+  ]
+ },
+ "renders": [
+  {
+   "width": 100,
+   "mode": "ansi",
+   "console": {
+    "force_terminal": true,
+    "width": 100,
+    "_environ": {
+     "TERM": "xterm",
+     "COLUMNS": "100"
+    }
+   },
+   "color_system": "standard",
+   "output": "\n\n\u001b[3m                           NVIDIA AIPerf | LLM Metrics: Spec Decode                            \u001b[0m\n┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━┳━━━━━━┳━━━━━━━━┳━━━━━━━━┳━━━━━━━━┳━━━━━━━┳━━━━━━━┓\n┃\u001b[1m \u001b[0m\u001b[1m                           Metric\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m  avg\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m min\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m   max\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m   p99\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m   p90\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m  p50\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m  std\u001b[0m\u001b[1m \u001b[0m┃\n┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━╇━━━━━━╇━━━━━━━━╇━━━━━━━━╇━━━━━━━━╇━━━━━━━╇━━━━━━━┩\n│\u001b[36m \u001b[0m\u001b[36m        Acceptance Length (ratio)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m 3.25\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m1.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  6.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  5.90\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  4.80\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m 3.20\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m 0.90\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m Token-Weighted Acceptance Length\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m 3.40\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m                          (ratio)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m       \u001b[0m│\u001b[32m      \u001b[0m│\u001b[32m        \u001b[0m│\u001b[32m        \u001b[0m│\u001b[32m        \u001b[0m│\u001b[32m       \u001b[0m│\u001b[32m       \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m        Draft Acceptance Rate (%)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m56.25\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m0.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m100.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m100.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m 85.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m57.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m18.00\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36mOverall Draft Acceptance Rate (%)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m55.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m    Accepted per Verified (ratio)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m 2.25\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m0.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  5.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  5.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  3.80\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m 2.20\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m 0.90\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m        Spec Decode Steps (count)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m80.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m2.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m170.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m169.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m120.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m78.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m30.00\u001b[0m\u001b[32m \u001b[0m│\n└───────────────────────────────────┴───────┴──────┴────────┴────────┴────────┴───────┴───────┘\n  \u001b[36mAccepted drafts per step \u001b[0m\u001b[1;36m(\u001b[0m\u001b[36m% of steps\u001b[0m\u001b[1;36m)\u001b[0m\u001b[36m:  \u001b[0m\u001b[1;36m0\u001b[0m\u001b[36m: \u001b[0m\u001b[1;36m12\u001b[0m\u001b[36m%   \u001b[0m\u001b[1;36m1\u001b[0m\u001b[36m: \u001b[0m\u001b[1;36m30\u001b[0m\u001b[36m%   \u001b[0m\u001b[1;36m2\u001b[0m\u001b[36m: \u001b[0m\u001b[1;36m25\u001b[0m\u001b[36m%   \u001b[0m\u001b[1;36m3\u001b[0m\u001b[36m: \u001b[0m\u001b[1;36m18\u001b[0m\u001b[36m%   \u001b[0m\u001b[1;36m4\u001b[0m\u001b[36m: \u001b[0m\u001b[1;36m0\u001b[0m\u001b[36m%   \u001b[0m\u001b[1;36m5\u001b[0m\u001b[36m: \u001b[0m\u001b[1;36m6\u001b[0m\u001b[36m%   \u001b[0m\u001b[1;36m6\u001b[0m\u001b[36m: \u001b[0m\u001b[1;36m0\u001b[0m\u001b[36m% \u001b[0m\n\u001b[1;36m7\u001b[0m\u001b[36m: \u001b[0m\u001b[1;36m3\u001b[0m\u001b[36m%   >=\u001b[0m\u001b[1;36m8\u001b[0m\u001b[36m: \u001b[0m\u001b[1;36m6\u001b[0m\u001b[36m%\u001b[0m\n"
+  },
+  {
+   "width": 120,
+   "mode": "ansi",
+   "console": {
+    "force_terminal": true,
+    "width": 120,
+    "_environ": {
+     "TERM": "xterm",
+     "COLUMNS": "120"
+    }
+   },
+   "color_system": "standard",
+   "output": "\n\n\u001b[3m                           NVIDIA AIPerf | LLM Metrics: Spec Decode                            \u001b[0m\n┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━┳━━━━━━┳━━━━━━━━┳━━━━━━━━┳━━━━━━━━┳━━━━━━━┳━━━━━━━┓\n┃\u001b[1m \u001b[0m\u001b[1m                           Metric\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m  avg\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m min\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m   max\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m   p99\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m   p90\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m  p50\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m  std\u001b[0m\u001b[1m \u001b[0m┃\n┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━╇━━━━━━╇━━━━━━━━╇━━━━━━━━╇━━━━━━━━╇━━━━━━━╇━━━━━━━┩\n│\u001b[36m \u001b[0m\u001b[36m        Acceptance Length (ratio)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m 3.25\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m1.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  6.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  5.90\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  4.80\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m 3.20\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m 0.90\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m Token-Weighted Acceptance Length\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m 3.40\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m                          (ratio)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m       \u001b[0m│\u001b[32m      \u001b[0m│\u001b[32m        \u001b[0m│\u001b[32m        \u001b[0m│\u001b[32m        \u001b[0m│\u001b[32m       \u001b[0m│\u001b[32m       \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m        Draft Acceptance Rate (%)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m56.25\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m0.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m100.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m100.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m 85.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m57.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m18.00\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36mOverall Draft Acceptance Rate (%)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m55.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m    Accepted per Verified (ratio)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m 2.25\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m0.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  5.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  5.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  3.80\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m 2.20\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m 0.90\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m        Spec Decode Steps (count)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m80.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m2.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m170.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m169.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m120.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m78.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m30.00\u001b[0m\u001b[32m \u001b[0m│\n└───────────────────────────────────┴───────┴──────┴────────┴────────┴────────┴───────┴───────┘\n  \u001b[36mAccepted drafts per step \u001b[0m\u001b[1;36m(\u001b[0m\u001b[36m% of steps\u001b[0m\u001b[1;36m)\u001b[0m\u001b[36m:  \u001b[0m\u001b[1;36m0\u001b[0m\u001b[36m: \u001b[0m\u001b[1;36m12\u001b[0m\u001b[36m%   \u001b[0m\u001b[1;36m1\u001b[0m\u001b[36m: \u001b[0m\u001b[1;36m30\u001b[0m\u001b[36m%   \u001b[0m\u001b[1;36m2\u001b[0m\u001b[36m: \u001b[0m\u001b[1;36m25\u001b[0m\u001b[36m%   \u001b[0m\u001b[1;36m3\u001b[0m\u001b[36m: \u001b[0m\u001b[1;36m18\u001b[0m\u001b[36m%   \u001b[0m\u001b[1;36m4\u001b[0m\u001b[36m: \u001b[0m\u001b[1;36m0\u001b[0m\u001b[36m%   \u001b[0m\u001b[1;36m5\u001b[0m\u001b[36m: \u001b[0m\u001b[1;36m6\u001b[0m\u001b[36m%   \u001b[0m\u001b[1;36m6\u001b[0m\u001b[36m: \u001b[0m\u001b[1;36m0\u001b[0m\u001b[36m%   \u001b[0m\u001b[1;36m7\u001b[0m\u001b[36m: \u001b[0m\u001b[1;36m3\u001b[0m\u001b[36m%   >=\u001b[0m\u001b[1;36m8\u001b[0m\u001b[36m: \u001b[0m\u001b[1;36m6\u001b[0m\u001b[36m%\u001b[0m\n"
+  },
+  {
+   "width": 160,
+   "mode": "ansi",
+   "console": {
+    "force_terminal": true,
+    "width": 160,
+    "_environ": {
+     "TERM": "xterm",
+     "COLUMNS": "160"
+    }
+   },
+   "color_system": "standard",
+   "output": "\n\n\u001b[3m                           NVIDIA AIPerf | LLM Metrics: Spec Decode                            \u001b[0m\n┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━┳━━━━━━┳━━━━━━━━┳━━━━━━━━┳━━━━━━━━┳━━━━━━━┳━━━━━━━┓\n┃\u001b[1m \u001b[0m\u001b[1m                           Metric\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m  avg\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m min\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m   max\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m   p99\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m   p90\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m  p50\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m  std\u001b[0m\u001b[1m \u001b[0m┃\n┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━╇━━━━━━╇━━━━━━━━╇━━━━━━━━╇━━━━━━━━╇━━━━━━━╇━━━━━━━┩\n│\u001b[36m \u001b[0m\u001b[36m        Acceptance Length (ratio)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m 3.25\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m1.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  6.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  5.90\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  4.80\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m 3.20\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m 0.90\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m Token-Weighted Acceptance Length\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m 3.40\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m                          (ratio)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m       \u001b[0m│\u001b[32m      \u001b[0m│\u001b[32m        \u001b[0m│\u001b[32m        \u001b[0m│\u001b[32m        \u001b[0m│\u001b[32m       \u001b[0m│\u001b[32m       \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m        Draft Acceptance Rate (%)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m56.25\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m0.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m100.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m100.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m 85.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m57.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m18.00\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36mOverall Draft Acceptance Rate (%)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m55.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m    Accepted per Verified (ratio)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m 2.25\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m0.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  5.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  5.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  3.80\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m 2.20\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m 0.90\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m        Spec Decode Steps (count)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m80.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m2.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m170.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m169.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m120.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m78.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m30.00\u001b[0m\u001b[32m \u001b[0m│\n└───────────────────────────────────┴───────┴──────┴────────┴────────┴────────┴───────┴───────┘\n  \u001b[36mAccepted drafts per step \u001b[0m\u001b[1;36m(\u001b[0m\u001b[36m% of steps\u001b[0m\u001b[1;36m)\u001b[0m\u001b[36m:  \u001b[0m\u001b[1;36m0\u001b[0m\u001b[36m: \u001b[0m\u001b[1;36m12\u001b[0m\u001b[36m%   \u001b[0m\u001b[1;36m1\u001b[0m\u001b[36m: \u001b[0m\u001b[1;36m30\u001b[0m\u001b[36m%   \u001b[0m\u001b[1;36m2\u001b[0m\u001b[36m: \u001b[0m\u001b[1;36m25\u001b[0m\u001b[36m%   \u001b[0m\u001b[1;36m3\u001b[0m\u001b[36m: \u001b[0m\u001b[1;36m18\u001b[0m\u001b[36m%   \u001b[0m\u001b[1;36m4\u001b[0m\u001b[36m: \u001b[0m\u001b[1;36m0\u001b[0m\u001b[36m%   \u001b[0m\u001b[1;36m5\u001b[0m\u001b[36m: \u001b[0m\u001b[1;36m6\u001b[0m\u001b[36m%   \u001b[0m\u001b[1;36m6\u001b[0m\u001b[36m: \u001b[0m\u001b[1;36m0\u001b[0m\u001b[36m%   \u001b[0m\u001b[1;36m7\u001b[0m\u001b[36m: \u001b[0m\u001b[1;36m3\u001b[0m\u001b[36m%   >=\u001b[0m\u001b[1;36m8\u001b[0m\u001b[36m: \u001b[0m\u001b[1;36m6\u001b[0m\u001b[36m%\u001b[0m\n"
+  },
+  {
+   "width": 200,
+   "mode": "ansi",
+   "console": {
+    "force_terminal": true,
+    "width": 200,
+    "_environ": {
+     "TERM": "xterm",
+     "COLUMNS": "200"
+    }
+   },
+   "color_system": "standard",
+   "output": "\n\n\u001b[3m                           NVIDIA AIPerf | LLM Metrics: Spec Decode                            \u001b[0m\n┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━┳━━━━━━┳━━━━━━━━┳━━━━━━━━┳━━━━━━━━┳━━━━━━━┳━━━━━━━┓\n┃\u001b[1m \u001b[0m\u001b[1m                           Metric\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m  avg\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m min\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m   max\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m   p99\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m   p90\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m  p50\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m  std\u001b[0m\u001b[1m \u001b[0m┃\n┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━╇━━━━━━╇━━━━━━━━╇━━━━━━━━╇━━━━━━━━╇━━━━━━━╇━━━━━━━┩\n│\u001b[36m \u001b[0m\u001b[36m        Acceptance Length (ratio)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m 3.25\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m1.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  6.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  5.90\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  4.80\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m 3.20\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m 0.90\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m Token-Weighted Acceptance Length\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m 3.40\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m                          (ratio)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m       \u001b[0m│\u001b[32m      \u001b[0m│\u001b[32m        \u001b[0m│\u001b[32m        \u001b[0m│\u001b[32m        \u001b[0m│\u001b[32m       \u001b[0m│\u001b[32m       \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m        Draft Acceptance Rate (%)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m56.25\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m0.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m100.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m100.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m 85.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m57.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m18.00\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36mOverall Draft Acceptance Rate (%)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m55.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m    Accepted per Verified (ratio)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m 2.25\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m0.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  5.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  5.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  3.80\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m 2.20\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m 0.90\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m        Spec Decode Steps (count)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m80.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m2.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m170.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m169.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m120.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m78.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m30.00\u001b[0m\u001b[32m \u001b[0m│\n└───────────────────────────────────┴───────┴──────┴────────┴────────┴────────┴───────┴───────┘\n  \u001b[36mAccepted drafts per step \u001b[0m\u001b[1;36m(\u001b[0m\u001b[36m% of steps\u001b[0m\u001b[1;36m)\u001b[0m\u001b[36m:  \u001b[0m\u001b[1;36m0\u001b[0m\u001b[36m: \u001b[0m\u001b[1;36m12\u001b[0m\u001b[36m%   \u001b[0m\u001b[1;36m1\u001b[0m\u001b[36m: \u001b[0m\u001b[1;36m30\u001b[0m\u001b[36m%   \u001b[0m\u001b[1;36m2\u001b[0m\u001b[36m: \u001b[0m\u001b[1;36m25\u001b[0m\u001b[36m%   \u001b[0m\u001b[1;36m3\u001b[0m\u001b[36m: \u001b[0m\u001b[1;36m18\u001b[0m\u001b[36m%   \u001b[0m\u001b[1;36m4\u001b[0m\u001b[36m: \u001b[0m\u001b[1;36m0\u001b[0m\u001b[36m%   \u001b[0m\u001b[1;36m5\u001b[0m\u001b[36m: \u001b[0m\u001b[1;36m6\u001b[0m\u001b[36m%   \u001b[0m\u001b[1;36m6\u001b[0m\u001b[36m: \u001b[0m\u001b[1;36m0\u001b[0m\u001b[36m%   \u001b[0m\u001b[1;36m7\u001b[0m\u001b[36m: \u001b[0m\u001b[1;36m3\u001b[0m\u001b[36m%   >=\u001b[0m\u001b[1;36m8\u001b[0m\u001b[36m: \u001b[0m\u001b[1;36m6\u001b[0m\u001b[36m%\u001b[0m\n"
+  },
+  {
+   "width": 240,
+   "mode": "ansi",
+   "console": {
+    "force_terminal": true,
+    "width": 240,
+    "_environ": {
+     "TERM": "xterm",
+     "COLUMNS": "240"
+    }
+   },
+   "color_system": "standard",
+   "output": "\n\n\u001b[3m                           NVIDIA AIPerf | LLM Metrics: Spec Decode                            \u001b[0m\n┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━┳━━━━━━┳━━━━━━━━┳━━━━━━━━┳━━━━━━━━┳━━━━━━━┳━━━━━━━┓\n┃\u001b[1m \u001b[0m\u001b[1m                           Metric\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m  avg\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m min\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m   max\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m   p99\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m   p90\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m  p50\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m  std\u001b[0m\u001b[1m \u001b[0m┃\n┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━╇━━━━━━╇━━━━━━━━╇━━━━━━━━╇━━━━━━━━╇━━━━━━━╇━━━━━━━┩\n│\u001b[36m \u001b[0m\u001b[36m        Acceptance Length (ratio)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m 3.25\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m1.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  6.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  5.90\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  4.80\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m 3.20\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m 0.90\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m Token-Weighted Acceptance Length\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m 3.40\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m                          (ratio)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m       \u001b[0m│\u001b[32m      \u001b[0m│\u001b[32m        \u001b[0m│\u001b[32m        \u001b[0m│\u001b[32m        \u001b[0m│\u001b[32m       \u001b[0m│\u001b[32m       \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m        Draft Acceptance Rate (%)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m56.25\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m0.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m100.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m100.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m 85.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m57.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m18.00\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36mOverall Draft Acceptance Rate (%)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m55.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  \u001b[0m\u001b[2;32mN/A\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m    Accepted per Verified (ratio)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m 2.25\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m0.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  5.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  5.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  3.80\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m 2.20\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m 0.90\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m        Spec Decode Steps (count)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m80.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m2.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m170.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m169.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m120.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m78.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m30.00\u001b[0m\u001b[32m \u001b[0m│\n└───────────────────────────────────┴───────┴──────┴────────┴────────┴────────┴───────┴───────┘\n  \u001b[36mAccepted drafts per step \u001b[0m\u001b[1;36m(\u001b[0m\u001b[36m% of steps\u001b[0m\u001b[1;36m)\u001b[0m\u001b[36m:  \u001b[0m\u001b[1;36m0\u001b[0m\u001b[36m: \u001b[0m\u001b[1;36m12\u001b[0m\u001b[36m%   \u001b[0m\u001b[1;36m1\u001b[0m\u001b[36m: \u001b[0m\u001b[1;36m30\u001b[0m\u001b[36m%   \u001b[0m\u001b[1;36m2\u001b[0m\u001b[36m: \u001b[0m\u001b[1;36m25\u001b[0m\u001b[36m%   \u001b[0m\u001b[1;36m3\u001b[0m\u001b[36m: \u001b[0m\u001b[1;36m18\u001b[0m\u001b[36m%   \u001b[0m\u001b[1;36m4\u001b[0m\u001b[36m: \u001b[0m\u001b[1;36m0\u001b[0m\u001b[36m%   \u001b[0m\u001b[1;36m5\u001b[0m\u001b[36m: \u001b[0m\u001b[1;36m6\u001b[0m\u001b[36m%   \u001b[0m\u001b[1;36m6\u001b[0m\u001b[36m: \u001b[0m\u001b[1;36m0\u001b[0m\u001b[36m%   \u001b[0m\u001b[1;36m7\u001b[0m\u001b[36m: \u001b[0m\u001b[1;36m3\u001b[0m\u001b[36m%   >=\u001b[0m\u001b[1;36m8\u001b[0m\u001b[36m: \u001b[0m\u001b[1;36m6\u001b[0m\u001b[36m%\u001b[0m\n"
+  },
+  {
+   "width": 100,
+   "mode": "plain",
+   "console": {
+    "record": true,
+    "force_terminal": true,
+    "width": 100,
+    "_environ": {
+     "TERM": "xterm",
+     "COLUMNS": "100"
+    }
+   },
+   "color_system": "standard",
+   "output": "\n\n                           NVIDIA AIPerf | LLM Metrics: Spec Decode                            \n┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━┳━━━━━━┳━━━━━━━━┳━━━━━━━━┳━━━━━━━━┳━━━━━━━┳━━━━━━━┓\n┃                            Metric ┃   avg ┃  min ┃    max ┃    p99 ┃    p90 ┃   p50 ┃   std ┃\n┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━╇━━━━━━╇━━━━━━━━╇━━━━━━━━╇━━━━━━━━╇━━━━━━━╇━━━━━━━┩\n│         Acceptance Length (ratio) │  3.25 │ 1.00 │   6.00 │   5.90 │   4.80 │  3.20 │  0.90 │\n│  Token-Weighted Acceptance Length │  3.40 │  N/A │    N/A │    N/A │    N/A │   N/A │   N/A │\n│                           (ratio) │       │      │        │        │        │       │       │\n│         Draft Acceptance Rate (%) │ 56.25 │ 0.00 │ 100.00 │ 100.00 │  85.00 │ 57.00 │ 18.00 │\n│ Overall Draft Acceptance Rate (%) │ 55.50 │  N/A │    N/A │    N/A │    N/A │   N/A │   N/A │\n│     Accepted per Verified (ratio) │  2.25 │ 0.00 │   5.00 │   5.00 │   3.80 │  2.20 │  0.90 │\n│         Spec Decode Steps (count) │ 80.00 │ 2.00 │ 170.00 │ 169.00 │ 120.00 │ 78.00 │ 30.00 │\n└───────────────────────────────────┴───────┴──────┴────────┴────────┴────────┴───────┴───────┘\n  Accepted drafts per step (% of steps):  0: 12%   1: 30%   2: 25%   3: 18%   4: 0%   5: 6%   6: 0% \n7: 3%   >=8: 6%\n"
+  },
+  {
+   "width": 120,
+   "mode": "plain",
+   "console": {
+    "record": true,
+    "force_terminal": true,
+    "width": 120,
+    "_environ": {
+     "TERM": "xterm",
+     "COLUMNS": "120"
+    }
+   },
+   "color_system": "standard",
+   "output": "\n\n                           NVIDIA AIPerf | LLM Metrics: Spec Decode                            \n┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━┳━━━━━━┳━━━━━━━━┳━━━━━━━━┳━━━━━━━━┳━━━━━━━┳━━━━━━━┓\n┃                            Metric ┃   avg ┃  min ┃    max ┃    p99 ┃    p90 ┃   p50 ┃   std ┃\n┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━╇━━━━━━╇━━━━━━━━╇━━━━━━━━╇━━━━━━━━╇━━━━━━━╇━━━━━━━┩\n│         Acceptance Length (ratio) │  3.25 │ 1.00 │   6.00 │   5.90 │   4.80 │  3.20 │  0.90 │\n│  Token-Weighted Acceptance Length │  3.40 │  N/A │    N/A │    N/A │    N/A │   N/A │   N/A │\n│                           (ratio) │       │      │        │        │        │       │       │\n│         Draft Acceptance Rate (%) │ 56.25 │ 0.00 │ 100.00 │ 100.00 │  85.00 │ 57.00 │ 18.00 │\n│ Overall Draft Acceptance Rate (%) │ 55.50 │  N/A │    N/A │    N/A │    N/A │   N/A │   N/A │\n│     Accepted per Verified (ratio) │  2.25 │ 0.00 │   5.00 │   5.00 │   3.80 │  2.20 │  0.90 │\n│         Spec Decode Steps (count) │ 80.00 │ 2.00 │ 170.00 │ 169.00 │ 120.00 │ 78.00 │ 30.00 │\n└───────────────────────────────────┴───────┴──────┴────────┴────────┴────────┴───────┴───────┘\n  Accepted drafts per step (% of steps):  0: 12%   1: 30%   2: 25%   3: 18%   4: 0%   5: 6%   6: 0%   7: 3%   >=8: 6%\n"
+  },
+  {
+   "width": 160,
+   "mode": "plain",
+   "console": {
+    "record": true,
+    "force_terminal": true,
+    "width": 160,
+    "_environ": {
+     "TERM": "xterm",
+     "COLUMNS": "160"
+    }
+   },
+   "color_system": "standard",
+   "output": "\n\n                           NVIDIA AIPerf | LLM Metrics: Spec Decode                            \n┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━┳━━━━━━┳━━━━━━━━┳━━━━━━━━┳━━━━━━━━┳━━━━━━━┳━━━━━━━┓\n┃                            Metric ┃   avg ┃  min ┃    max ┃    p99 ┃    p90 ┃   p50 ┃   std ┃\n┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━╇━━━━━━╇━━━━━━━━╇━━━━━━━━╇━━━━━━━━╇━━━━━━━╇━━━━━━━┩\n│         Acceptance Length (ratio) │  3.25 │ 1.00 │   6.00 │   5.90 │   4.80 │  3.20 │  0.90 │\n│  Token-Weighted Acceptance Length │  3.40 │  N/A │    N/A │    N/A │    N/A │   N/A │   N/A │\n│                           (ratio) │       │      │        │        │        │       │       │\n│         Draft Acceptance Rate (%) │ 56.25 │ 0.00 │ 100.00 │ 100.00 │  85.00 │ 57.00 │ 18.00 │\n│ Overall Draft Acceptance Rate (%) │ 55.50 │  N/A │    N/A │    N/A │    N/A │   N/A │   N/A │\n│     Accepted per Verified (ratio) │  2.25 │ 0.00 │   5.00 │   5.00 │   3.80 │  2.20 │  0.90 │\n│         Spec Decode Steps (count) │ 80.00 │ 2.00 │ 170.00 │ 169.00 │ 120.00 │ 78.00 │ 30.00 │\n└───────────────────────────────────┴───────┴──────┴────────┴────────┴────────┴───────┴───────┘\n  Accepted drafts per step (% of steps):  0: 12%   1: 30%   2: 25%   3: 18%   4: 0%   5: 6%   6: 0%   7: 3%   >=8: 6%\n"
+  },
+  {
+   "width": 200,
+   "mode": "plain",
+   "console": {
+    "record": true,
+    "force_terminal": true,
+    "width": 200,
+    "_environ": {
+     "TERM": "xterm",
+     "COLUMNS": "200"
+    }
+   },
+   "color_system": "standard",
+   "output": "\n\n                           NVIDIA AIPerf | LLM Metrics: Spec Decode                            \n┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━┳━━━━━━┳━━━━━━━━┳━━━━━━━━┳━━━━━━━━┳━━━━━━━┳━━━━━━━┓\n┃                            Metric ┃   avg ┃  min ┃    max ┃    p99 ┃    p90 ┃   p50 ┃   std ┃\n┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━╇━━━━━━╇━━━━━━━━╇━━━━━━━━╇━━━━━━━━╇━━━━━━━╇━━━━━━━┩\n│         Acceptance Length (ratio) │  3.25 │ 1.00 │   6.00 │   5.90 │   4.80 │  3.20 │  0.90 │\n│  Token-Weighted Acceptance Length │  3.40 │  N/A │    N/A │    N/A │    N/A │   N/A │   N/A │\n│                           (ratio) │       │      │        │        │        │       │       │\n│         Draft Acceptance Rate (%) │ 56.25 │ 0.00 │ 100.00 │ 100.00 │  85.00 │ 57.00 │ 18.00 │\n│ Overall Draft Acceptance Rate (%) │ 55.50 │  N/A │    N/A │    N/A │    N/A │   N/A │   N/A │\n│     Accepted per Verified (ratio) │  2.25 │ 0.00 │   5.00 │   5.00 │   3.80 │  2.20 │  0.90 │\n│         Spec Decode Steps (count) │ 80.00 │ 2.00 │ 170.00 │ 169.00 │ 120.00 │ 78.00 │ 30.00 │\n└───────────────────────────────────┴───────┴──────┴────────┴────────┴────────┴───────┴───────┘\n  Accepted drafts per step (% of steps):  0: 12%   1: 30%   2: 25%   3: 18%   4: 0%   5: 6%   6: 0%   7: 3%   >=8: 6%\n"
+  },
+  {
+   "width": 240,
+   "mode": "plain",
+   "console": {
+    "record": true,
+    "force_terminal": true,
+    "width": 240,
+    "_environ": {
+     "TERM": "xterm",
+     "COLUMNS": "240"
+    }
+   },
+   "color_system": "standard",
+   "output": "\n\n                           NVIDIA AIPerf | LLM Metrics: Spec Decode                            \n┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━┳━━━━━━┳━━━━━━━━┳━━━━━━━━┳━━━━━━━━┳━━━━━━━┳━━━━━━━┓\n┃                            Metric ┃   avg ┃  min ┃    max ┃    p99 ┃    p90 ┃   p50 ┃   std ┃\n┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━╇━━━━━━╇━━━━━━━━╇━━━━━━━━╇━━━━━━━━╇━━━━━━━╇━━━━━━━┩\n│         Acceptance Length (ratio) │  3.25 │ 1.00 │   6.00 │   5.90 │   4.80 │  3.20 │  0.90 │\n│  Token-Weighted Acceptance Length │  3.40 │  N/A │    N/A │    N/A │    N/A │   N/A │   N/A │\n│                           (ratio) │       │      │        │        │        │       │       │\n│         Draft Acceptance Rate (%) │ 56.25 │ 0.00 │ 100.00 │ 100.00 │  85.00 │ 57.00 │ 18.00 │\n│ Overall Draft Acceptance Rate (%) │ 55.50 │  N/A │    N/A │    N/A │    N/A │   N/A │   N/A │\n│     Accepted per Verified (ratio) │  2.25 │ 0.00 │   5.00 │   5.00 │   3.80 │  2.20 │  0.90 │\n│         Spec Decode Steps (count) │ 80.00 │ 2.00 │ 170.00 │ 169.00 │ 120.00 │ 78.00 │ 30.00 │\n└───────────────────────────────────┴───────┴──────┴────────┴────────┴────────┴───────┴───────┘\n  Accepted drafts per step (% of steps):  0: 12%   1: 30%   2: 25%   3: 18%   4: 0%   5: 6%   6: 0%   7: 3%   >=8: 6%\n"
+  }
+ ]
+}

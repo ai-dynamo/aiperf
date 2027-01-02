@@ -1,0 +1,19 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+
+[package]
+name = "aiperf-declaration-retention-fixture"
+version = "0.16.0-dev.0"
+edition = "2024"
+license = "Apache-2.0"
+publish = false
+
+[dependencies]
+aiperf-core = { path = "../../../crates/core" }
+linkme = "0.3.37"
+
+[workspace]
+
+# `linkme`: resolved from this manifest by `aiperf_core::register_endpoint!` expansions.
+[package.metadata.cargo-machete]
+ignored = ["linkme"]

@@ -1,0 +1,7 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+
+interface:
+  display_name: "AIPerf Critical-Path Preflight"
+  short_description: "Prepare slow AIPerf verification lanes"
+  default_prompt: "Use $aiperf-critical-path-preflight to prepare compatible slow verification work early and track lane freshness, ownership, readiness, and logs."

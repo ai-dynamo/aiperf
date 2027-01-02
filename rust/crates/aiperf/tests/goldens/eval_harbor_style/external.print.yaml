@@ -1,0 +1,36 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+# Synthesized by aiperf eval run; immutable dataset lock.
+# Package external Driver scores use the recorded task policy; absent model observations stay absent and provider qualification is separate.
+# Executable dataset lock SHA-256: 2b052a59f27cec81d8f56dc8de2528e3b0b343db7be284c18c76873c611e6b33
+schema: aiperf.eval/1
+dataset:
+  kind: harbor
+  lock: dataset.lock.json
+  repositories: {}
+  fetch: true
+  max_source_bytes: 18446744073709551615
+  max_source_entries: 18446744073709551615
+  tasks:
+  - swe-fixture
+endpoint_profiles:
+  default:
+    type: chat
+    urls:
+    - http://localhost:8000/v1
+    model: hosted_vllm/org/model
+    streaming: true
+    api_key_env: null
+    extra: null
+agent:
+  kind: external
+  limits:
+    model_calls: null
+    wall_time_seconds: null
+    command_timeout_seconds: null
+    context_tokens: null
+  model_binding: /binding.toml
+sandbox:
+  verify: authored
+  verifier_egress: authored
+  image_ledger: /cache/eval/images/2b052a59f27cec81d8f56dc8de2528e3b0b343db7be284c18c76873c611e6b33/as-published-v1.jsonl

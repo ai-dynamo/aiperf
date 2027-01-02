@@ -1,0 +1,5469 @@
+{
+  "boundary": "actual orchestrator/strategy/issuer with injected router and metadata; not profile or real worker processes",
+  "cases": [
+    {
+      "concurrency": 1,
+      "credits": [
+        {
+          "conversation_id": 11,
+          "credit_id": 0,
+          "draw_ordinal": 0,
+          "phase": "warmup",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 8,
+          "credit_id": 1,
+          "draw_ordinal": 1,
+          "phase": "warmup",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 11,
+          "credit_id": 2,
+          "draw_ordinal": 2,
+          "phase": "warmup",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 11,
+          "credit_id": 3,
+          "draw_ordinal": 3,
+          "phase": "warmup",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 11,
+          "credit_id": 0,
+          "draw_ordinal": 4,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 8,
+          "credit_id": 1,
+          "draw_ordinal": 5,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 11,
+          "credit_id": 2,
+          "draw_ordinal": 6,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 8,
+          "credit_id": 3,
+          "draw_ordinal": 7,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 1,
+          "credit_id": 4,
+          "draw_ordinal": 8,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 3,
+          "credit_id": 5,
+          "draw_ordinal": 9,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 1,
+          "credit_id": 6,
+          "draw_ordinal": 10,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 11,
+          "credit_id": 7,
+          "draw_ordinal": 11,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 8,
+          "credit_id": 8,
+          "draw_ordinal": 12,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 11,
+          "credit_id": 9,
+          "draw_ordinal": 13,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 3,
+          "credit_id": 10,
+          "draw_ordinal": 14,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 8,
+          "credit_id": 11,
+          "draw_ordinal": 15,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        }
+      ],
+      "draws": [
+        {
+          "conversation_id": 11,
+          "ordinal": 0,
+          "phase": "warmup"
+        },
+        {
+          "conversation_id": 8,
+          "ordinal": 1,
+          "phase": "warmup"
+        },
+        {
+          "conversation_id": 11,
+          "ordinal": 2,
+          "phase": "warmup"
+        },
+        {
+          "conversation_id": 11,
+          "ordinal": 3,
+          "phase": "warmup"
+        },
+        {
+          "conversation_id": 11,
+          "ordinal": 4,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 8,
+          "ordinal": 5,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 11,
+          "ordinal": 6,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 8,
+          "ordinal": 7,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 1,
+          "ordinal": 8,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 3,
+          "ordinal": 9,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 1,
+          "ordinal": 10,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 11,
+          "ordinal": 11,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 8,
+          "ordinal": 12,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 11,
+          "ordinal": 13,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 3,
+          "ordinal": 14,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 8,
+          "ordinal": 15,
+          "phase": "profiling"
+        }
+      ],
+      "outcome": "ok",
+      "strategy": "random",
+      "warmup": 4,
+      "worker_stub_count": 1
+    },
+    {
+      "concurrency": 2,
+      "credits": [
+        {
+          "conversation_id": 11,
+          "credit_id": 0,
+          "draw_ordinal": 0,
+          "phase": "warmup",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 8,
+          "credit_id": 1,
+          "draw_ordinal": 1,
+          "phase": "warmup",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 11,
+          "credit_id": 2,
+          "draw_ordinal": 2,
+          "phase": "warmup",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 11,
+          "credit_id": 3,
+          "draw_ordinal": 3,
+          "phase": "warmup",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 11,
+          "credit_id": 0,
+          "draw_ordinal": 4,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 8,
+          "credit_id": 1,
+          "draw_ordinal": 5,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 11,
+          "credit_id": 2,
+          "draw_ordinal": 6,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 8,
+          "credit_id": 3,
+          "draw_ordinal": 7,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 1,
+          "credit_id": 4,
+          "draw_ordinal": 8,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 3,
+          "credit_id": 5,
+          "draw_ordinal": 9,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 1,
+          "credit_id": 6,
+          "draw_ordinal": 10,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 11,
+          "credit_id": 7,
+          "draw_ordinal": 11,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 8,
+          "credit_id": 8,
+          "draw_ordinal": 12,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 11,
+          "credit_id": 9,
+          "draw_ordinal": 13,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 3,
+          "credit_id": 10,
+          "draw_ordinal": 14,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 8,
+          "credit_id": 11,
+          "draw_ordinal": 15,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        }
+      ],
+      "draws": [
+        {
+          "conversation_id": 11,
+          "ordinal": 0,
+          "phase": "warmup"
+        },
+        {
+          "conversation_id": 8,
+          "ordinal": 1,
+          "phase": "warmup"
+        },
+        {
+          "conversation_id": 11,
+          "ordinal": 2,
+          "phase": "warmup"
+        },
+        {
+          "conversation_id": 11,
+          "ordinal": 3,
+          "phase": "warmup"
+        },
+        {
+          "conversation_id": 11,
+          "ordinal": 4,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 8,
+          "ordinal": 5,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 11,
+          "ordinal": 6,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 8,
+          "ordinal": 7,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 1,
+          "ordinal": 8,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 3,
+          "ordinal": 9,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 1,
+          "ordinal": 10,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 11,
+          "ordinal": 11,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 8,
+          "ordinal": 12,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 11,
+          "ordinal": 13,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 3,
+          "ordinal": 14,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 8,
+          "ordinal": 15,
+          "phase": "profiling"
+        }
+      ],
+      "outcome": "ok",
+      "strategy": "random",
+      "warmup": 4,
+      "worker_stub_count": 2
+    },
+    {
+      "concurrency": 3,
+      "credits": [
+        {
+          "conversation_id": 11,
+          "credit_id": 0,
+          "draw_ordinal": 0,
+          "phase": "warmup",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 8,
+          "credit_id": 1,
+          "draw_ordinal": 1,
+          "phase": "warmup",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 11,
+          "credit_id": 2,
+          "draw_ordinal": 2,
+          "phase": "warmup",
+          "phase_index": null,
+          "worker_stub": "worker-2"
+        },
+        {
+          "conversation_id": 11,
+          "credit_id": 3,
+          "draw_ordinal": 3,
+          "phase": "warmup",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 11,
+          "credit_id": 0,
+          "draw_ordinal": 4,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 8,
+          "credit_id": 1,
+          "draw_ordinal": 5,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-2"
+        },
+        {
+          "conversation_id": 11,
+          "credit_id": 2,
+          "draw_ordinal": 6,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 8,
+          "credit_id": 3,
+          "draw_ordinal": 7,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 1,
+          "credit_id": 4,
+          "draw_ordinal": 8,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-2"
+        },
+        {
+          "conversation_id": 3,
+          "credit_id": 5,
+          "draw_ordinal": 9,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 1,
+          "credit_id": 6,
+          "draw_ordinal": 10,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 11,
+          "credit_id": 7,
+          "draw_ordinal": 11,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-2"
+        },
+        {
+          "conversation_id": 8,
+          "credit_id": 8,
+          "draw_ordinal": 12,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 11,
+          "credit_id": 9,
+          "draw_ordinal": 13,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 3,
+          "credit_id": 10,
+          "draw_ordinal": 14,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-2"
+        },
+        {
+          "conversation_id": 8,
+          "credit_id": 11,
+          "draw_ordinal": 15,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        }
+      ],
+      "draws": [
+        {
+          "conversation_id": 11,
+          "ordinal": 0,
+          "phase": "warmup"
+        },
+        {
+          "conversation_id": 8,
+          "ordinal": 1,
+          "phase": "warmup"
+        },
+        {
+          "conversation_id": 11,
+          "ordinal": 2,
+          "phase": "warmup"
+        },
+        {
+          "conversation_id": 11,
+          "ordinal": 3,
+          "phase": "warmup"
+        },
+        {
+          "conversation_id": 11,
+          "ordinal": 4,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 8,
+          "ordinal": 5,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 11,
+          "ordinal": 6,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 8,
+          "ordinal": 7,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 1,
+          "ordinal": 8,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 3,
+          "ordinal": 9,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 1,
+          "ordinal": 10,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 11,
+          "ordinal": 11,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 8,
+          "ordinal": 12,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 11,
+          "ordinal": 13,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 3,
+          "ordinal": 14,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 8,
+          "ordinal": 15,
+          "phase": "profiling"
+        }
+      ],
+      "outcome": "ok",
+      "strategy": "random",
+      "warmup": 4,
+      "worker_stub_count": 3
+    },
+    {
+      "concurrency": 1,
+      "credits": [
+        {
+          "conversation_id": 11,
+          "credit_id": 0,
+          "draw_ordinal": 0,
+          "phase": "warmup",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 8,
+          "credit_id": 1,
+          "draw_ordinal": 1,
+          "phase": "warmup",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 11,
+          "credit_id": 2,
+          "draw_ordinal": 2,
+          "phase": "warmup",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 11,
+          "credit_id": 3,
+          "draw_ordinal": 3,
+          "phase": "warmup",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 11,
+          "credit_id": 4,
+          "draw_ordinal": 4,
+          "phase": "warmup",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 8,
+          "credit_id": 0,
+          "draw_ordinal": 5,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 11,
+          "credit_id": 1,
+          "draw_ordinal": 6,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 8,
+          "credit_id": 2,
+          "draw_ordinal": 7,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 1,
+          "credit_id": 3,
+          "draw_ordinal": 8,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 3,
+          "credit_id": 4,
+          "draw_ordinal": 9,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 1,
+          "credit_id": 5,
+          "draw_ordinal": 10,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 11,
+          "credit_id": 6,
+          "draw_ordinal": 11,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 8,
+          "credit_id": 7,
+          "draw_ordinal": 12,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 11,
+          "credit_id": 8,
+          "draw_ordinal": 13,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 3,
+          "credit_id": 9,
+          "draw_ordinal": 14,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 8,
+          "credit_id": 10,
+          "draw_ordinal": 15,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 3,
+          "credit_id": 11,
+          "draw_ordinal": 16,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        }
+      ],
+      "draws": [
+        {
+          "conversation_id": 11,
+          "ordinal": 0,
+          "phase": "warmup"
+        },
+        {
+          "conversation_id": 8,
+          "ordinal": 1,
+          "phase": "warmup"
+        },
+        {
+          "conversation_id": 11,
+          "ordinal": 2,
+          "phase": "warmup"
+        },
+        {
+          "conversation_id": 11,
+          "ordinal": 3,
+          "phase": "warmup"
+        },
+        {
+          "conversation_id": 11,
+          "ordinal": 4,
+          "phase": "warmup"
+        },
+        {
+          "conversation_id": 8,
+          "ordinal": 5,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 11,
+          "ordinal": 6,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 8,
+          "ordinal": 7,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 1,
+          "ordinal": 8,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 3,
+          "ordinal": 9,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 1,
+          "ordinal": 10,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 11,
+          "ordinal": 11,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 8,
+          "ordinal": 12,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 11,
+          "ordinal": 13,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 3,
+          "ordinal": 14,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 8,
+          "ordinal": 15,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 3,
+          "ordinal": 16,
+          "phase": "profiling"
+        }
+      ],
+      "outcome": "ok",
+      "strategy": "random",
+      "warmup": 5,
+      "worker_stub_count": 1
+    },
+    {
+      "concurrency": 2,
+      "credits": [
+        {
+          "conversation_id": 11,
+          "credit_id": 0,
+          "draw_ordinal": 0,
+          "phase": "warmup",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 8,
+          "credit_id": 1,
+          "draw_ordinal": 1,
+          "phase": "warmup",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 11,
+          "credit_id": 2,
+          "draw_ordinal": 2,
+          "phase": "warmup",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 11,
+          "credit_id": 3,
+          "draw_ordinal": 3,
+          "phase": "warmup",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 11,
+          "credit_id": 4,
+          "draw_ordinal": 4,
+          "phase": "warmup",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 8,
+          "credit_id": 0,
+          "draw_ordinal": 5,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 11,
+          "credit_id": 1,
+          "draw_ordinal": 6,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 8,
+          "credit_id": 2,
+          "draw_ordinal": 7,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 1,
+          "credit_id": 3,
+          "draw_ordinal": 8,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 3,
+          "credit_id": 4,
+          "draw_ordinal": 9,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 1,
+          "credit_id": 5,
+          "draw_ordinal": 10,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 11,
+          "credit_id": 6,
+          "draw_ordinal": 11,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 8,
+          "credit_id": 7,
+          "draw_ordinal": 12,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 11,
+          "credit_id": 8,
+          "draw_ordinal": 13,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 3,
+          "credit_id": 9,
+          "draw_ordinal": 14,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 8,
+          "credit_id": 10,
+          "draw_ordinal": 15,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 3,
+          "credit_id": 11,
+          "draw_ordinal": 16,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        }
+      ],
+      "draws": [
+        {
+          "conversation_id": 11,
+          "ordinal": 0,
+          "phase": "warmup"
+        },
+        {
+          "conversation_id": 8,
+          "ordinal": 1,
+          "phase": "warmup"
+        },
+        {
+          "conversation_id": 11,
+          "ordinal": 2,
+          "phase": "warmup"
+        },
+        {
+          "conversation_id": 11,
+          "ordinal": 3,
+          "phase": "warmup"
+        },
+        {
+          "conversation_id": 11,
+          "ordinal": 4,
+          "phase": "warmup"
+        },
+        {
+          "conversation_id": 8,
+          "ordinal": 5,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 11,
+          "ordinal": 6,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 8,
+          "ordinal": 7,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 1,
+          "ordinal": 8,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 3,
+          "ordinal": 9,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 1,
+          "ordinal": 10,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 11,
+          "ordinal": 11,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 8,
+          "ordinal": 12,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 11,
+          "ordinal": 13,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 3,
+          "ordinal": 14,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 8,
+          "ordinal": 15,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 3,
+          "ordinal": 16,
+          "phase": "profiling"
+        }
+      ],
+      "outcome": "ok",
+      "strategy": "random",
+      "warmup": 5,
+      "worker_stub_count": 2
+    },
+    {
+      "concurrency": 2,
+      "credits": [
+        {
+          "conversation_id": 11,
+          "credit_id": 0,
+          "draw_ordinal": 0,
+          "phase": "warmup",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 8,
+          "credit_id": 1,
+          "draw_ordinal": 1,
+          "phase": "warmup",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 11,
+          "credit_id": 2,
+          "draw_ordinal": 2,
+          "phase": "warmup",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 11,
+          "credit_id": 3,
+          "draw_ordinal": 3,
+          "phase": "warmup",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 11,
+          "credit_id": 4,
+          "draw_ordinal": 4,
+          "phase": "warmup",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 8,
+          "credit_id": 0,
+          "draw_ordinal": 5,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 11,
+          "credit_id": 1,
+          "draw_ordinal": 6,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 8,
+          "credit_id": 2,
+          "draw_ordinal": 7,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 1,
+          "credit_id": 3,
+          "draw_ordinal": 8,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 3,
+          "credit_id": 4,
+          "draw_ordinal": 9,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 1,
+          "credit_id": 5,
+          "draw_ordinal": 10,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 11,
+          "credit_id": 6,
+          "draw_ordinal": 11,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 8,
+          "credit_id": 7,
+          "draw_ordinal": 12,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 11,
+          "credit_id": 8,
+          "draw_ordinal": 13,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 3,
+          "credit_id": 9,
+          "draw_ordinal": 14,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 8,
+          "credit_id": 10,
+          "draw_ordinal": 15,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 3,
+          "credit_id": 11,
+          "draw_ordinal": 16,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        }
+      ],
+      "draws": [
+        {
+          "conversation_id": 11,
+          "ordinal": 0,
+          "phase": "warmup"
+        },
+        {
+          "conversation_id": 8,
+          "ordinal": 1,
+          "phase": "warmup"
+        },
+        {
+          "conversation_id": 11,
+          "ordinal": 2,
+          "phase": "warmup"
+        },
+        {
+          "conversation_id": 11,
+          "ordinal": 3,
+          "phase": "warmup"
+        },
+        {
+          "conversation_id": 11,
+          "ordinal": 4,
+          "phase": "warmup"
+        },
+        {
+          "conversation_id": 8,
+          "ordinal": 5,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 11,
+          "ordinal": 6,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 8,
+          "ordinal": 7,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 1,
+          "ordinal": 8,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 3,
+          "ordinal": 9,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 1,
+          "ordinal": 10,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 11,
+          "ordinal": 11,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 8,
+          "ordinal": 12,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 11,
+          "ordinal": 13,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 3,
+          "ordinal": 14,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 8,
+          "ordinal": 15,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 3,
+          "ordinal": 16,
+          "phase": "profiling"
+        }
+      ],
+      "outcome": "fail",
+      "strategy": "random",
+      "warmup": 5,
+      "worker_stub_count": 2
+    },
+    {
+      "concurrency": 2,
+      "credits": [
+        {
+          "conversation_id": 11,
+          "credit_id": 0,
+          "draw_ordinal": 0,
+          "phase": "warmup",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 8,
+          "credit_id": 1,
+          "draw_ordinal": 1,
+          "phase": "warmup",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 11,
+          "credit_id": 2,
+          "draw_ordinal": 2,
+          "phase": "warmup",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 11,
+          "credit_id": 3,
+          "draw_ordinal": 3,
+          "phase": "warmup",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 11,
+          "credit_id": 4,
+          "draw_ordinal": 4,
+          "phase": "warmup",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 8,
+          "credit_id": 0,
+          "draw_ordinal": 5,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 11,
+          "credit_id": 1,
+          "draw_ordinal": 6,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 8,
+          "credit_id": 2,
+          "draw_ordinal": 7,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 1,
+          "credit_id": 3,
+          "draw_ordinal": 8,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 3,
+          "credit_id": 4,
+          "draw_ordinal": 9,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 1,
+          "credit_id": 5,
+          "draw_ordinal": 10,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 11,
+          "credit_id": 6,
+          "draw_ordinal": 11,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 8,
+          "credit_id": 7,
+          "draw_ordinal": 12,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 11,
+          "credit_id": 8,
+          "draw_ordinal": 13,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 3,
+          "credit_id": 9,
+          "draw_ordinal": 14,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 8,
+          "credit_id": 10,
+          "draw_ordinal": 15,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 3,
+          "credit_id": 11,
+          "draw_ordinal": 16,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        }
+      ],
+      "draws": [
+        {
+          "conversation_id": 11,
+          "ordinal": 0,
+          "phase": "warmup"
+        },
+        {
+          "conversation_id": 8,
+          "ordinal": 1,
+          "phase": "warmup"
+        },
+        {
+          "conversation_id": 11,
+          "ordinal": 2,
+          "phase": "warmup"
+        },
+        {
+          "conversation_id": 11,
+          "ordinal": 3,
+          "phase": "warmup"
+        },
+        {
+          "conversation_id": 11,
+          "ordinal": 4,
+          "phase": "warmup"
+        },
+        {
+          "conversation_id": 8,
+          "ordinal": 5,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 11,
+          "ordinal": 6,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 8,
+          "ordinal": 7,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 1,
+          "ordinal": 8,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 3,
+          "ordinal": 9,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 1,
+          "ordinal": 10,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 11,
+          "ordinal": 11,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 8,
+          "ordinal": 12,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 11,
+          "ordinal": 13,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 3,
+          "ordinal": 14,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 8,
+          "ordinal": 15,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 3,
+          "ordinal": 16,
+          "phase": "profiling"
+        }
+      ],
+      "outcome": "cancel",
+      "strategy": "random",
+      "warmup": 5,
+      "worker_stub_count": 2
+    },
+    {
+      "concurrency": 3,
+      "credits": [
+        {
+          "conversation_id": 11,
+          "credit_id": 0,
+          "draw_ordinal": 0,
+          "phase": "warmup",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 8,
+          "credit_id": 1,
+          "draw_ordinal": 1,
+          "phase": "warmup",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 11,
+          "credit_id": 2,
+          "draw_ordinal": 2,
+          "phase": "warmup",
+          "phase_index": null,
+          "worker_stub": "worker-2"
+        },
+        {
+          "conversation_id": 11,
+          "credit_id": 3,
+          "draw_ordinal": 3,
+          "phase": "warmup",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 11,
+          "credit_id": 4,
+          "draw_ordinal": 4,
+          "phase": "warmup",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 8,
+          "credit_id": 0,
+          "draw_ordinal": 5,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-2"
+        },
+        {
+          "conversation_id": 11,
+          "credit_id": 1,
+          "draw_ordinal": 6,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 8,
+          "credit_id": 2,
+          "draw_ordinal": 7,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 1,
+          "credit_id": 3,
+          "draw_ordinal": 8,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-2"
+        },
+        {
+          "conversation_id": 3,
+          "credit_id": 4,
+          "draw_ordinal": 9,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 1,
+          "credit_id": 5,
+          "draw_ordinal": 10,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 11,
+          "credit_id": 6,
+          "draw_ordinal": 11,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-2"
+        },
+        {
+          "conversation_id": 8,
+          "credit_id": 7,
+          "draw_ordinal": 12,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 11,
+          "credit_id": 8,
+          "draw_ordinal": 13,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 3,
+          "credit_id": 9,
+          "draw_ordinal": 14,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-2"
+        },
+        {
+          "conversation_id": 8,
+          "credit_id": 10,
+          "draw_ordinal": 15,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 3,
+          "credit_id": 11,
+          "draw_ordinal": 16,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        }
+      ],
+      "draws": [
+        {
+          "conversation_id": 11,
+          "ordinal": 0,
+          "phase": "warmup"
+        },
+        {
+          "conversation_id": 8,
+          "ordinal": 1,
+          "phase": "warmup"
+        },
+        {
+          "conversation_id": 11,
+          "ordinal": 2,
+          "phase": "warmup"
+        },
+        {
+          "conversation_id": 11,
+          "ordinal": 3,
+          "phase": "warmup"
+        },
+        {
+          "conversation_id": 11,
+          "ordinal": 4,
+          "phase": "warmup"
+        },
+        {
+          "conversation_id": 8,
+          "ordinal": 5,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 11,
+          "ordinal": 6,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 8,
+          "ordinal": 7,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 1,
+          "ordinal": 8,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 3,
+          "ordinal": 9,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 1,
+          "ordinal": 10,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 11,
+          "ordinal": 11,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 8,
+          "ordinal": 12,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 11,
+          "ordinal": 13,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 3,
+          "ordinal": 14,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 8,
+          "ordinal": 15,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 3,
+          "ordinal": 16,
+          "phase": "profiling"
+        }
+      ],
+      "outcome": "ok",
+      "strategy": "random",
+      "warmup": 5,
+      "worker_stub_count": 3
+    },
+    {
+      "concurrency": 1,
+      "credits": [
+        {
+          "conversation_id": 11,
+          "credit_id": 0,
+          "draw_ordinal": 0,
+          "phase": "warmup",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 3,
+          "credit_id": 1,
+          "draw_ordinal": 1,
+          "phase": "warmup",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 8,
+          "credit_id": 2,
+          "draw_ordinal": 2,
+          "phase": "warmup",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 1,
+          "credit_id": 3,
+          "draw_ordinal": 3,
+          "phase": "warmup",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 11,
+          "credit_id": 0,
+          "draw_ordinal": 4,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 3,
+          "credit_id": 1,
+          "draw_ordinal": 5,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 8,
+          "credit_id": 2,
+          "draw_ordinal": 6,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 1,
+          "credit_id": 3,
+          "draw_ordinal": 7,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 11,
+          "credit_id": 4,
+          "draw_ordinal": 8,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 3,
+          "credit_id": 5,
+          "draw_ordinal": 9,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 8,
+          "credit_id": 6,
+          "draw_ordinal": 10,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 1,
+          "credit_id": 7,
+          "draw_ordinal": 11,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 11,
+          "credit_id": 8,
+          "draw_ordinal": 12,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 3,
+          "credit_id": 9,
+          "draw_ordinal": 13,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 8,
+          "credit_id": 10,
+          "draw_ordinal": 14,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 1,
+          "credit_id": 11,
+          "draw_ordinal": 15,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        }
+      ],
+      "draws": [
+        {
+          "conversation_id": 11,
+          "ordinal": 0,
+          "phase": "warmup"
+        },
+        {
+          "conversation_id": 3,
+          "ordinal": 1,
+          "phase": "warmup"
+        },
+        {
+          "conversation_id": 8,
+          "ordinal": 2,
+          "phase": "warmup"
+        },
+        {
+          "conversation_id": 1,
+          "ordinal": 3,
+          "phase": "warmup"
+        },
+        {
+          "conversation_id": 11,
+          "ordinal": 4,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 3,
+          "ordinal": 5,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 8,
+          "ordinal": 6,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 1,
+          "ordinal": 7,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 11,
+          "ordinal": 8,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 3,
+          "ordinal": 9,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 8,
+          "ordinal": 10,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 1,
+          "ordinal": 11,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 11,
+          "ordinal": 12,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 3,
+          "ordinal": 13,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 8,
+          "ordinal": 14,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 1,
+          "ordinal": 15,
+          "phase": "profiling"
+        }
+      ],
+      "outcome": "ok",
+      "strategy": "sequential",
+      "warmup": 4,
+      "worker_stub_count": 1
+    },
+    {
+      "concurrency": 2,
+      "credits": [
+        {
+          "conversation_id": 11,
+          "credit_id": 0,
+          "draw_ordinal": 0,
+          "phase": "warmup",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 3,
+          "credit_id": 1,
+          "draw_ordinal": 1,
+          "phase": "warmup",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 8,
+          "credit_id": 2,
+          "draw_ordinal": 2,
+          "phase": "warmup",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 1,
+          "credit_id": 3,
+          "draw_ordinal": 3,
+          "phase": "warmup",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 11,
+          "credit_id": 0,
+          "draw_ordinal": 4,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 3,
+          "credit_id": 1,
+          "draw_ordinal": 5,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 8,
+          "credit_id": 2,
+          "draw_ordinal": 6,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 1,
+          "credit_id": 3,
+          "draw_ordinal": 7,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 11,
+          "credit_id": 4,
+          "draw_ordinal": 8,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 3,
+          "credit_id": 5,
+          "draw_ordinal": 9,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 8,
+          "credit_id": 6,
+          "draw_ordinal": 10,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 1,
+          "credit_id": 7,
+          "draw_ordinal": 11,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 11,
+          "credit_id": 8,
+          "draw_ordinal": 12,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 3,
+          "credit_id": 9,
+          "draw_ordinal": 13,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 8,
+          "credit_id": 10,
+          "draw_ordinal": 14,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 1,
+          "credit_id": 11,
+          "draw_ordinal": 15,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        }
+      ],
+      "draws": [
+        {
+          "conversation_id": 11,
+          "ordinal": 0,
+          "phase": "warmup"
+        },
+        {
+          "conversation_id": 3,
+          "ordinal": 1,
+          "phase": "warmup"
+        },
+        {
+          "conversation_id": 8,
+          "ordinal": 2,
+          "phase": "warmup"
+        },
+        {
+          "conversation_id": 1,
+          "ordinal": 3,
+          "phase": "warmup"
+        },
+        {
+          "conversation_id": 11,
+          "ordinal": 4,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 3,
+          "ordinal": 5,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 8,
+          "ordinal": 6,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 1,
+          "ordinal": 7,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 11,
+          "ordinal": 8,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 3,
+          "ordinal": 9,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 8,
+          "ordinal": 10,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 1,
+          "ordinal": 11,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 11,
+          "ordinal": 12,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 3,
+          "ordinal": 13,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 8,
+          "ordinal": 14,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 1,
+          "ordinal": 15,
+          "phase": "profiling"
+        }
+      ],
+      "outcome": "ok",
+      "strategy": "sequential",
+      "warmup": 4,
+      "worker_stub_count": 2
+    },
+    {
+      "concurrency": 3,
+      "credits": [
+        {
+          "conversation_id": 11,
+          "credit_id": 0,
+          "draw_ordinal": 0,
+          "phase": "warmup",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 3,
+          "credit_id": 1,
+          "draw_ordinal": 1,
+          "phase": "warmup",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 8,
+          "credit_id": 2,
+          "draw_ordinal": 2,
+          "phase": "warmup",
+          "phase_index": null,
+          "worker_stub": "worker-2"
+        },
+        {
+          "conversation_id": 1,
+          "credit_id": 3,
+          "draw_ordinal": 3,
+          "phase": "warmup",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 11,
+          "credit_id": 0,
+          "draw_ordinal": 4,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 3,
+          "credit_id": 1,
+          "draw_ordinal": 5,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-2"
+        },
+        {
+          "conversation_id": 8,
+          "credit_id": 2,
+          "draw_ordinal": 6,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 1,
+          "credit_id": 3,
+          "draw_ordinal": 7,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 11,
+          "credit_id": 4,
+          "draw_ordinal": 8,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-2"
+        },
+        {
+          "conversation_id": 3,
+          "credit_id": 5,
+          "draw_ordinal": 9,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 8,
+          "credit_id": 6,
+          "draw_ordinal": 10,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 1,
+          "credit_id": 7,
+          "draw_ordinal": 11,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-2"
+        },
+        {
+          "conversation_id": 11,
+          "credit_id": 8,
+          "draw_ordinal": 12,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 3,
+          "credit_id": 9,
+          "draw_ordinal": 13,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 8,
+          "credit_id": 10,
+          "draw_ordinal": 14,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-2"
+        },
+        {
+          "conversation_id": 1,
+          "credit_id": 11,
+          "draw_ordinal": 15,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        }
+      ],
+      "draws": [
+        {
+          "conversation_id": 11,
+          "ordinal": 0,
+          "phase": "warmup"
+        },
+        {
+          "conversation_id": 3,
+          "ordinal": 1,
+          "phase": "warmup"
+        },
+        {
+          "conversation_id": 8,
+          "ordinal": 2,
+          "phase": "warmup"
+        },
+        {
+          "conversation_id": 1,
+          "ordinal": 3,
+          "phase": "warmup"
+        },
+        {
+          "conversation_id": 11,
+          "ordinal": 4,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 3,
+          "ordinal": 5,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 8,
+          "ordinal": 6,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 1,
+          "ordinal": 7,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 11,
+          "ordinal": 8,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 3,
+          "ordinal": 9,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 8,
+          "ordinal": 10,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 1,
+          "ordinal": 11,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 11,
+          "ordinal": 12,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 3,
+          "ordinal": 13,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 8,
+          "ordinal": 14,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 1,
+          "ordinal": 15,
+          "phase": "profiling"
+        }
+      ],
+      "outcome": "ok",
+      "strategy": "sequential",
+      "warmup": 4,
+      "worker_stub_count": 3
+    },
+    {
+      "concurrency": 1,
+      "credits": [
+        {
+          "conversation_id": 11,
+          "credit_id": 0,
+          "draw_ordinal": 0,
+          "phase": "warmup",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 3,
+          "credit_id": 1,
+          "draw_ordinal": 1,
+          "phase": "warmup",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 8,
+          "credit_id": 2,
+          "draw_ordinal": 2,
+          "phase": "warmup",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 1,
+          "credit_id": 3,
+          "draw_ordinal": 3,
+          "phase": "warmup",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 11,
+          "credit_id": 4,
+          "draw_ordinal": 4,
+          "phase": "warmup",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 3,
+          "credit_id": 0,
+          "draw_ordinal": 5,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 8,
+          "credit_id": 1,
+          "draw_ordinal": 6,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 1,
+          "credit_id": 2,
+          "draw_ordinal": 7,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 11,
+          "credit_id": 3,
+          "draw_ordinal": 8,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 3,
+          "credit_id": 4,
+          "draw_ordinal": 9,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 8,
+          "credit_id": 5,
+          "draw_ordinal": 10,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 1,
+          "credit_id": 6,
+          "draw_ordinal": 11,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 11,
+          "credit_id": 7,
+          "draw_ordinal": 12,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 3,
+          "credit_id": 8,
+          "draw_ordinal": 13,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 8,
+          "credit_id": 9,
+          "draw_ordinal": 14,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 1,
+          "credit_id": 10,
+          "draw_ordinal": 15,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 11,
+          "credit_id": 11,
+          "draw_ordinal": 16,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        }
+      ],
+      "draws": [
+        {
+          "conversation_id": 11,
+          "ordinal": 0,
+          "phase": "warmup"
+        },
+        {
+          "conversation_id": 3,
+          "ordinal": 1,
+          "phase": "warmup"
+        },
+        {
+          "conversation_id": 8,
+          "ordinal": 2,
+          "phase": "warmup"
+        },
+        {
+          "conversation_id": 1,
+          "ordinal": 3,
+          "phase": "warmup"
+        },
+        {
+          "conversation_id": 11,
+          "ordinal": 4,
+          "phase": "warmup"
+        },
+        {
+          "conversation_id": 3,
+          "ordinal": 5,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 8,
+          "ordinal": 6,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 1,
+          "ordinal": 7,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 11,
+          "ordinal": 8,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 3,
+          "ordinal": 9,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 8,
+          "ordinal": 10,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 1,
+          "ordinal": 11,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 11,
+          "ordinal": 12,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 3,
+          "ordinal": 13,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 8,
+          "ordinal": 14,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 1,
+          "ordinal": 15,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 11,
+          "ordinal": 16,
+          "phase": "profiling"
+        }
+      ],
+      "outcome": "ok",
+      "strategy": "sequential",
+      "warmup": 5,
+      "worker_stub_count": 1
+    },
+    {
+      "concurrency": 2,
+      "credits": [
+        {
+          "conversation_id": 11,
+          "credit_id": 0,
+          "draw_ordinal": 0,
+          "phase": "warmup",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 3,
+          "credit_id": 1,
+          "draw_ordinal": 1,
+          "phase": "warmup",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 8,
+          "credit_id": 2,
+          "draw_ordinal": 2,
+          "phase": "warmup",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 1,
+          "credit_id": 3,
+          "draw_ordinal": 3,
+          "phase": "warmup",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 11,
+          "credit_id": 4,
+          "draw_ordinal": 4,
+          "phase": "warmup",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 3,
+          "credit_id": 0,
+          "draw_ordinal": 5,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 8,
+          "credit_id": 1,
+          "draw_ordinal": 6,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 1,
+          "credit_id": 2,
+          "draw_ordinal": 7,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 11,
+          "credit_id": 3,
+          "draw_ordinal": 8,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 3,
+          "credit_id": 4,
+          "draw_ordinal": 9,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 8,
+          "credit_id": 5,
+          "draw_ordinal": 10,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 1,
+          "credit_id": 6,
+          "draw_ordinal": 11,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 11,
+          "credit_id": 7,
+          "draw_ordinal": 12,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 3,
+          "credit_id": 8,
+          "draw_ordinal": 13,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 8,
+          "credit_id": 9,
+          "draw_ordinal": 14,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 1,
+          "credit_id": 10,
+          "draw_ordinal": 15,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 11,
+          "credit_id": 11,
+          "draw_ordinal": 16,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        }
+      ],
+      "draws": [
+        {
+          "conversation_id": 11,
+          "ordinal": 0,
+          "phase": "warmup"
+        },
+        {
+          "conversation_id": 3,
+          "ordinal": 1,
+          "phase": "warmup"
+        },
+        {
+          "conversation_id": 8,
+          "ordinal": 2,
+          "phase": "warmup"
+        },
+        {
+          "conversation_id": 1,
+          "ordinal": 3,
+          "phase": "warmup"
+        },
+        {
+          "conversation_id": 11,
+          "ordinal": 4,
+          "phase": "warmup"
+        },
+        {
+          "conversation_id": 3,
+          "ordinal": 5,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 8,
+          "ordinal": 6,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 1,
+          "ordinal": 7,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 11,
+          "ordinal": 8,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 3,
+          "ordinal": 9,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 8,
+          "ordinal": 10,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 1,
+          "ordinal": 11,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 11,
+          "ordinal": 12,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 3,
+          "ordinal": 13,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 8,
+          "ordinal": 14,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 1,
+          "ordinal": 15,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 11,
+          "ordinal": 16,
+          "phase": "profiling"
+        }
+      ],
+      "outcome": "ok",
+      "strategy": "sequential",
+      "warmup": 5,
+      "worker_stub_count": 2
+    },
+    {
+      "concurrency": 2,
+      "credits": [
+        {
+          "conversation_id": 11,
+          "credit_id": 0,
+          "draw_ordinal": 0,
+          "phase": "warmup",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 3,
+          "credit_id": 1,
+          "draw_ordinal": 1,
+          "phase": "warmup",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 8,
+          "credit_id": 2,
+          "draw_ordinal": 2,
+          "phase": "warmup",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 1,
+          "credit_id": 3,
+          "draw_ordinal": 3,
+          "phase": "warmup",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 11,
+          "credit_id": 4,
+          "draw_ordinal": 4,
+          "phase": "warmup",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 3,
+          "credit_id": 0,
+          "draw_ordinal": 5,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 8,
+          "credit_id": 1,
+          "draw_ordinal": 6,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 1,
+          "credit_id": 2,
+          "draw_ordinal": 7,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 11,
+          "credit_id": 3,
+          "draw_ordinal": 8,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 3,
+          "credit_id": 4,
+          "draw_ordinal": 9,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 8,
+          "credit_id": 5,
+          "draw_ordinal": 10,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 1,
+          "credit_id": 6,
+          "draw_ordinal": 11,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 11,
+          "credit_id": 7,
+          "draw_ordinal": 12,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 3,
+          "credit_id": 8,
+          "draw_ordinal": 13,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 8,
+          "credit_id": 9,
+          "draw_ordinal": 14,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 1,
+          "credit_id": 10,
+          "draw_ordinal": 15,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 11,
+          "credit_id": 11,
+          "draw_ordinal": 16,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        }
+      ],
+      "draws": [
+        {
+          "conversation_id": 11,
+          "ordinal": 0,
+          "phase": "warmup"
+        },
+        {
+          "conversation_id": 3,
+          "ordinal": 1,
+          "phase": "warmup"
+        },
+        {
+          "conversation_id": 8,
+          "ordinal": 2,
+          "phase": "warmup"
+        },
+        {
+          "conversation_id": 1,
+          "ordinal": 3,
+          "phase": "warmup"
+        },
+        {
+          "conversation_id": 11,
+          "ordinal": 4,
+          "phase": "warmup"
+        },
+        {
+          "conversation_id": 3,
+          "ordinal": 5,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 8,
+          "ordinal": 6,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 1,
+          "ordinal": 7,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 11,
+          "ordinal": 8,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 3,
+          "ordinal": 9,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 8,
+          "ordinal": 10,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 1,
+          "ordinal": 11,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 11,
+          "ordinal": 12,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 3,
+          "ordinal": 13,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 8,
+          "ordinal": 14,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 1,
+          "ordinal": 15,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 11,
+          "ordinal": 16,
+          "phase": "profiling"
+        }
+      ],
+      "outcome": "fail",
+      "strategy": "sequential",
+      "warmup": 5,
+      "worker_stub_count": 2
+    },
+    {
+      "concurrency": 2,
+      "credits": [
+        {
+          "conversation_id": 11,
+          "credit_id": 0,
+          "draw_ordinal": 0,
+          "phase": "warmup",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 3,
+          "credit_id": 1,
+          "draw_ordinal": 1,
+          "phase": "warmup",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 8,
+          "credit_id": 2,
+          "draw_ordinal": 2,
+          "phase": "warmup",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 1,
+          "credit_id": 3,
+          "draw_ordinal": 3,
+          "phase": "warmup",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 11,
+          "credit_id": 4,
+          "draw_ordinal": 4,
+          "phase": "warmup",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 3,
+          "credit_id": 0,
+          "draw_ordinal": 5,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 8,
+          "credit_id": 1,
+          "draw_ordinal": 6,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 1,
+          "credit_id": 2,
+          "draw_ordinal": 7,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 11,
+          "credit_id": 3,
+          "draw_ordinal": 8,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 3,
+          "credit_id": 4,
+          "draw_ordinal": 9,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 8,
+          "credit_id": 5,
+          "draw_ordinal": 10,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 1,
+          "credit_id": 6,
+          "draw_ordinal": 11,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 11,
+          "credit_id": 7,
+          "draw_ordinal": 12,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 3,
+          "credit_id": 8,
+          "draw_ordinal": 13,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 8,
+          "credit_id": 9,
+          "draw_ordinal": 14,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 1,
+          "credit_id": 10,
+          "draw_ordinal": 15,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 11,
+          "credit_id": 11,
+          "draw_ordinal": 16,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        }
+      ],
+      "draws": [
+        {
+          "conversation_id": 11,
+          "ordinal": 0,
+          "phase": "warmup"
+        },
+        {
+          "conversation_id": 3,
+          "ordinal": 1,
+          "phase": "warmup"
+        },
+        {
+          "conversation_id": 8,
+          "ordinal": 2,
+          "phase": "warmup"
+        },
+        {
+          "conversation_id": 1,
+          "ordinal": 3,
+          "phase": "warmup"
+        },
+        {
+          "conversation_id": 11,
+          "ordinal": 4,
+          "phase": "warmup"
+        },
+        {
+          "conversation_id": 3,
+          "ordinal": 5,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 8,
+          "ordinal": 6,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 1,
+          "ordinal": 7,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 11,
+          "ordinal": 8,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 3,
+          "ordinal": 9,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 8,
+          "ordinal": 10,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 1,
+          "ordinal": 11,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 11,
+          "ordinal": 12,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 3,
+          "ordinal": 13,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 8,
+          "ordinal": 14,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 1,
+          "ordinal": 15,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 11,
+          "ordinal": 16,
+          "phase": "profiling"
+        }
+      ],
+      "outcome": "cancel",
+      "strategy": "sequential",
+      "warmup": 5,
+      "worker_stub_count": 2
+    },
+    {
+      "concurrency": 3,
+      "credits": [
+        {
+          "conversation_id": 11,
+          "credit_id": 0,
+          "draw_ordinal": 0,
+          "phase": "warmup",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 3,
+          "credit_id": 1,
+          "draw_ordinal": 1,
+          "phase": "warmup",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 8,
+          "credit_id": 2,
+          "draw_ordinal": 2,
+          "phase": "warmup",
+          "phase_index": null,
+          "worker_stub": "worker-2"
+        },
+        {
+          "conversation_id": 1,
+          "credit_id": 3,
+          "draw_ordinal": 3,
+          "phase": "warmup",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 11,
+          "credit_id": 4,
+          "draw_ordinal": 4,
+          "phase": "warmup",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 3,
+          "credit_id": 0,
+          "draw_ordinal": 5,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-2"
+        },
+        {
+          "conversation_id": 8,
+          "credit_id": 1,
+          "draw_ordinal": 6,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 1,
+          "credit_id": 2,
+          "draw_ordinal": 7,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 11,
+          "credit_id": 3,
+          "draw_ordinal": 8,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-2"
+        },
+        {
+          "conversation_id": 3,
+          "credit_id": 4,
+          "draw_ordinal": 9,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 8,
+          "credit_id": 5,
+          "draw_ordinal": 10,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 1,
+          "credit_id": 6,
+          "draw_ordinal": 11,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-2"
+        },
+        {
+          "conversation_id": 11,
+          "credit_id": 7,
+          "draw_ordinal": 12,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 3,
+          "credit_id": 8,
+          "draw_ordinal": 13,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 8,
+          "credit_id": 9,
+          "draw_ordinal": 14,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-2"
+        },
+        {
+          "conversation_id": 1,
+          "credit_id": 10,
+          "draw_ordinal": 15,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 11,
+          "credit_id": 11,
+          "draw_ordinal": 16,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        }
+      ],
+      "draws": [
+        {
+          "conversation_id": 11,
+          "ordinal": 0,
+          "phase": "warmup"
+        },
+        {
+          "conversation_id": 3,
+          "ordinal": 1,
+          "phase": "warmup"
+        },
+        {
+          "conversation_id": 8,
+          "ordinal": 2,
+          "phase": "warmup"
+        },
+        {
+          "conversation_id": 1,
+          "ordinal": 3,
+          "phase": "warmup"
+        },
+        {
+          "conversation_id": 11,
+          "ordinal": 4,
+          "phase": "warmup"
+        },
+        {
+          "conversation_id": 3,
+          "ordinal": 5,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 8,
+          "ordinal": 6,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 1,
+          "ordinal": 7,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 11,
+          "ordinal": 8,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 3,
+          "ordinal": 9,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 8,
+          "ordinal": 10,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 1,
+          "ordinal": 11,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 11,
+          "ordinal": 12,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 3,
+          "ordinal": 13,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 8,
+          "ordinal": 14,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 1,
+          "ordinal": 15,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 11,
+          "ordinal": 16,
+          "phase": "profiling"
+        }
+      ],
+      "outcome": "ok",
+      "strategy": "sequential",
+      "warmup": 5,
+      "worker_stub_count": 3
+    },
+    {
+      "concurrency": 1,
+      "credits": [
+        {
+          "conversation_id": 11,
+          "credit_id": 0,
+          "draw_ordinal": 0,
+          "phase": "warmup",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 3,
+          "credit_id": 1,
+          "draw_ordinal": 1,
+          "phase": "warmup",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 1,
+          "credit_id": 2,
+          "draw_ordinal": 2,
+          "phase": "warmup",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 8,
+          "credit_id": 3,
+          "draw_ordinal": 3,
+          "phase": "warmup",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 8,
+          "credit_id": 0,
+          "draw_ordinal": 4,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 1,
+          "credit_id": 1,
+          "draw_ordinal": 5,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 3,
+          "credit_id": 2,
+          "draw_ordinal": 6,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 11,
+          "credit_id": 3,
+          "draw_ordinal": 7,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 1,
+          "credit_id": 4,
+          "draw_ordinal": 8,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 8,
+          "credit_id": 5,
+          "draw_ordinal": 9,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 3,
+          "credit_id": 6,
+          "draw_ordinal": 10,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 11,
+          "credit_id": 7,
+          "draw_ordinal": 11,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 3,
+          "credit_id": 8,
+          "draw_ordinal": 12,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 8,
+          "credit_id": 9,
+          "draw_ordinal": 13,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 11,
+          "credit_id": 10,
+          "draw_ordinal": 14,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 1,
+          "credit_id": 11,
+          "draw_ordinal": 15,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        }
+      ],
+      "draws": [
+        {
+          "conversation_id": 11,
+          "ordinal": 0,
+          "phase": "warmup"
+        },
+        {
+          "conversation_id": 3,
+          "ordinal": 1,
+          "phase": "warmup"
+        },
+        {
+          "conversation_id": 1,
+          "ordinal": 2,
+          "phase": "warmup"
+        },
+        {
+          "conversation_id": 8,
+          "ordinal": 3,
+          "phase": "warmup"
+        },
+        {
+          "conversation_id": 8,
+          "ordinal": 4,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 1,
+          "ordinal": 5,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 3,
+          "ordinal": 6,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 11,
+          "ordinal": 7,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 1,
+          "ordinal": 8,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 8,
+          "ordinal": 9,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 3,
+          "ordinal": 10,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 11,
+          "ordinal": 11,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 3,
+          "ordinal": 12,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 8,
+          "ordinal": 13,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 11,
+          "ordinal": 14,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 1,
+          "ordinal": 15,
+          "phase": "profiling"
+        }
+      ],
+      "outcome": "ok",
+      "strategy": "shuffle",
+      "warmup": 4,
+      "worker_stub_count": 1
+    },
+    {
+      "concurrency": 2,
+      "credits": [
+        {
+          "conversation_id": 11,
+          "credit_id": 0,
+          "draw_ordinal": 0,
+          "phase": "warmup",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 3,
+          "credit_id": 1,
+          "draw_ordinal": 1,
+          "phase": "warmup",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 1,
+          "credit_id": 2,
+          "draw_ordinal": 2,
+          "phase": "warmup",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 8,
+          "credit_id": 3,
+          "draw_ordinal": 3,
+          "phase": "warmup",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 8,
+          "credit_id": 0,
+          "draw_ordinal": 4,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 1,
+          "credit_id": 1,
+          "draw_ordinal": 5,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 3,
+          "credit_id": 2,
+          "draw_ordinal": 6,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 11,
+          "credit_id": 3,
+          "draw_ordinal": 7,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 1,
+          "credit_id": 4,
+          "draw_ordinal": 8,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 8,
+          "credit_id": 5,
+          "draw_ordinal": 9,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 3,
+          "credit_id": 6,
+          "draw_ordinal": 10,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 11,
+          "credit_id": 7,
+          "draw_ordinal": 11,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 3,
+          "credit_id": 8,
+          "draw_ordinal": 12,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 8,
+          "credit_id": 9,
+          "draw_ordinal": 13,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 11,
+          "credit_id": 10,
+          "draw_ordinal": 14,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 1,
+          "credit_id": 11,
+          "draw_ordinal": 15,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        }
+      ],
+      "draws": [
+        {
+          "conversation_id": 11,
+          "ordinal": 0,
+          "phase": "warmup"
+        },
+        {
+          "conversation_id": 3,
+          "ordinal": 1,
+          "phase": "warmup"
+        },
+        {
+          "conversation_id": 1,
+          "ordinal": 2,
+          "phase": "warmup"
+        },
+        {
+          "conversation_id": 8,
+          "ordinal": 3,
+          "phase": "warmup"
+        },
+        {
+          "conversation_id": 8,
+          "ordinal": 4,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 1,
+          "ordinal": 5,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 3,
+          "ordinal": 6,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 11,
+          "ordinal": 7,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 1,
+          "ordinal": 8,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 8,
+          "ordinal": 9,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 3,
+          "ordinal": 10,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 11,
+          "ordinal": 11,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 3,
+          "ordinal": 12,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 8,
+          "ordinal": 13,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 11,
+          "ordinal": 14,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 1,
+          "ordinal": 15,
+          "phase": "profiling"
+        }
+      ],
+      "outcome": "ok",
+      "strategy": "shuffle",
+      "warmup": 4,
+      "worker_stub_count": 2
+    },
+    {
+      "concurrency": 3,
+      "credits": [
+        {
+          "conversation_id": 11,
+          "credit_id": 0,
+          "draw_ordinal": 0,
+          "phase": "warmup",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 3,
+          "credit_id": 1,
+          "draw_ordinal": 1,
+          "phase": "warmup",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 1,
+          "credit_id": 2,
+          "draw_ordinal": 2,
+          "phase": "warmup",
+          "phase_index": null,
+          "worker_stub": "worker-2"
+        },
+        {
+          "conversation_id": 8,
+          "credit_id": 3,
+          "draw_ordinal": 3,
+          "phase": "warmup",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 8,
+          "credit_id": 0,
+          "draw_ordinal": 4,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 1,
+          "credit_id": 1,
+          "draw_ordinal": 5,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-2"
+        },
+        {
+          "conversation_id": 3,
+          "credit_id": 2,
+          "draw_ordinal": 6,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 11,
+          "credit_id": 3,
+          "draw_ordinal": 7,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 1,
+          "credit_id": 4,
+          "draw_ordinal": 8,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-2"
+        },
+        {
+          "conversation_id": 8,
+          "credit_id": 5,
+          "draw_ordinal": 9,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 3,
+          "credit_id": 6,
+          "draw_ordinal": 10,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 11,
+          "credit_id": 7,
+          "draw_ordinal": 11,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-2"
+        },
+        {
+          "conversation_id": 3,
+          "credit_id": 8,
+          "draw_ordinal": 12,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 8,
+          "credit_id": 9,
+          "draw_ordinal": 13,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 11,
+          "credit_id": 10,
+          "draw_ordinal": 14,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-2"
+        },
+        {
+          "conversation_id": 1,
+          "credit_id": 11,
+          "draw_ordinal": 15,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        }
+      ],
+      "draws": [
+        {
+          "conversation_id": 11,
+          "ordinal": 0,
+          "phase": "warmup"
+        },
+        {
+          "conversation_id": 3,
+          "ordinal": 1,
+          "phase": "warmup"
+        },
+        {
+          "conversation_id": 1,
+          "ordinal": 2,
+          "phase": "warmup"
+        },
+        {
+          "conversation_id": 8,
+          "ordinal": 3,
+          "phase": "warmup"
+        },
+        {
+          "conversation_id": 8,
+          "ordinal": 4,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 1,
+          "ordinal": 5,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 3,
+          "ordinal": 6,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 11,
+          "ordinal": 7,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 1,
+          "ordinal": 8,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 8,
+          "ordinal": 9,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 3,
+          "ordinal": 10,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 11,
+          "ordinal": 11,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 3,
+          "ordinal": 12,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 8,
+          "ordinal": 13,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 11,
+          "ordinal": 14,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 1,
+          "ordinal": 15,
+          "phase": "profiling"
+        }
+      ],
+      "outcome": "ok",
+      "strategy": "shuffle",
+      "warmup": 4,
+      "worker_stub_count": 3
+    },
+    {
+      "concurrency": 1,
+      "credits": [
+        {
+          "conversation_id": 11,
+          "credit_id": 0,
+          "draw_ordinal": 0,
+          "phase": "warmup",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 3,
+          "credit_id": 1,
+          "draw_ordinal": 1,
+          "phase": "warmup",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 1,
+          "credit_id": 2,
+          "draw_ordinal": 2,
+          "phase": "warmup",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 8,
+          "credit_id": 3,
+          "draw_ordinal": 3,
+          "phase": "warmup",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 8,
+          "credit_id": 4,
+          "draw_ordinal": 4,
+          "phase": "warmup",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 1,
+          "credit_id": 0,
+          "draw_ordinal": 5,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 3,
+          "credit_id": 1,
+          "draw_ordinal": 6,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 11,
+          "credit_id": 2,
+          "draw_ordinal": 7,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 1,
+          "credit_id": 3,
+          "draw_ordinal": 8,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 8,
+          "credit_id": 4,
+          "draw_ordinal": 9,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 3,
+          "credit_id": 5,
+          "draw_ordinal": 10,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 11,
+          "credit_id": 6,
+          "draw_ordinal": 11,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 3,
+          "credit_id": 7,
+          "draw_ordinal": 12,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 8,
+          "credit_id": 8,
+          "draw_ordinal": 13,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 11,
+          "credit_id": 9,
+          "draw_ordinal": 14,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 1,
+          "credit_id": 10,
+          "draw_ordinal": 15,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 3,
+          "credit_id": 11,
+          "draw_ordinal": 16,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        }
+      ],
+      "draws": [
+        {
+          "conversation_id": 11,
+          "ordinal": 0,
+          "phase": "warmup"
+        },
+        {
+          "conversation_id": 3,
+          "ordinal": 1,
+          "phase": "warmup"
+        },
+        {
+          "conversation_id": 1,
+          "ordinal": 2,
+          "phase": "warmup"
+        },
+        {
+          "conversation_id": 8,
+          "ordinal": 3,
+          "phase": "warmup"
+        },
+        {
+          "conversation_id": 8,
+          "ordinal": 4,
+          "phase": "warmup"
+        },
+        {
+          "conversation_id": 1,
+          "ordinal": 5,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 3,
+          "ordinal": 6,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 11,
+          "ordinal": 7,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 1,
+          "ordinal": 8,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 8,
+          "ordinal": 9,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 3,
+          "ordinal": 10,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 11,
+          "ordinal": 11,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 3,
+          "ordinal": 12,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 8,
+          "ordinal": 13,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 11,
+          "ordinal": 14,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 1,
+          "ordinal": 15,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 3,
+          "ordinal": 16,
+          "phase": "profiling"
+        }
+      ],
+      "outcome": "ok",
+      "strategy": "shuffle",
+      "warmup": 5,
+      "worker_stub_count": 1
+    },
+    {
+      "concurrency": 2,
+      "credits": [
+        {
+          "conversation_id": 11,
+          "credit_id": 0,
+          "draw_ordinal": 0,
+          "phase": "warmup",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 3,
+          "credit_id": 1,
+          "draw_ordinal": 1,
+          "phase": "warmup",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 1,
+          "credit_id": 2,
+          "draw_ordinal": 2,
+          "phase": "warmup",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 8,
+          "credit_id": 3,
+          "draw_ordinal": 3,
+          "phase": "warmup",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 8,
+          "credit_id": 4,
+          "draw_ordinal": 4,
+          "phase": "warmup",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 1,
+          "credit_id": 0,
+          "draw_ordinal": 5,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 3,
+          "credit_id": 1,
+          "draw_ordinal": 6,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 11,
+          "credit_id": 2,
+          "draw_ordinal": 7,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 1,
+          "credit_id": 3,
+          "draw_ordinal": 8,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 8,
+          "credit_id": 4,
+          "draw_ordinal": 9,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 3,
+          "credit_id": 5,
+          "draw_ordinal": 10,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 11,
+          "credit_id": 6,
+          "draw_ordinal": 11,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 3,
+          "credit_id": 7,
+          "draw_ordinal": 12,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 8,
+          "credit_id": 8,
+          "draw_ordinal": 13,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 11,
+          "credit_id": 9,
+          "draw_ordinal": 14,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 1,
+          "credit_id": 10,
+          "draw_ordinal": 15,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 3,
+          "credit_id": 11,
+          "draw_ordinal": 16,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        }
+      ],
+      "draws": [
+        {
+          "conversation_id": 11,
+          "ordinal": 0,
+          "phase": "warmup"
+        },
+        {
+          "conversation_id": 3,
+          "ordinal": 1,
+          "phase": "warmup"
+        },
+        {
+          "conversation_id": 1,
+          "ordinal": 2,
+          "phase": "warmup"
+        },
+        {
+          "conversation_id": 8,
+          "ordinal": 3,
+          "phase": "warmup"
+        },
+        {
+          "conversation_id": 8,
+          "ordinal": 4,
+          "phase": "warmup"
+        },
+        {
+          "conversation_id": 1,
+          "ordinal": 5,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 3,
+          "ordinal": 6,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 11,
+          "ordinal": 7,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 1,
+          "ordinal": 8,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 8,
+          "ordinal": 9,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 3,
+          "ordinal": 10,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 11,
+          "ordinal": 11,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 3,
+          "ordinal": 12,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 8,
+          "ordinal": 13,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 11,
+          "ordinal": 14,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 1,
+          "ordinal": 15,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 3,
+          "ordinal": 16,
+          "phase": "profiling"
+        }
+      ],
+      "outcome": "ok",
+      "strategy": "shuffle",
+      "warmup": 5,
+      "worker_stub_count": 2
+    },
+    {
+      "concurrency": 2,
+      "credits": [
+        {
+          "conversation_id": 11,
+          "credit_id": 0,
+          "draw_ordinal": 0,
+          "phase": "warmup",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 3,
+          "credit_id": 1,
+          "draw_ordinal": 1,
+          "phase": "warmup",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 1,
+          "credit_id": 2,
+          "draw_ordinal": 2,
+          "phase": "warmup",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 8,
+          "credit_id": 3,
+          "draw_ordinal": 3,
+          "phase": "warmup",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 8,
+          "credit_id": 4,
+          "draw_ordinal": 4,
+          "phase": "warmup",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 1,
+          "credit_id": 0,
+          "draw_ordinal": 5,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 3,
+          "credit_id": 1,
+          "draw_ordinal": 6,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 11,
+          "credit_id": 2,
+          "draw_ordinal": 7,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 1,
+          "credit_id": 3,
+          "draw_ordinal": 8,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 8,
+          "credit_id": 4,
+          "draw_ordinal": 9,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 3,
+          "credit_id": 5,
+          "draw_ordinal": 10,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 11,
+          "credit_id": 6,
+          "draw_ordinal": 11,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 3,
+          "credit_id": 7,
+          "draw_ordinal": 12,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 8,
+          "credit_id": 8,
+          "draw_ordinal": 13,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 11,
+          "credit_id": 9,
+          "draw_ordinal": 14,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 1,
+          "credit_id": 10,
+          "draw_ordinal": 15,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 3,
+          "credit_id": 11,
+          "draw_ordinal": 16,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        }
+      ],
+      "draws": [
+        {
+          "conversation_id": 11,
+          "ordinal": 0,
+          "phase": "warmup"
+        },
+        {
+          "conversation_id": 3,
+          "ordinal": 1,
+          "phase": "warmup"
+        },
+        {
+          "conversation_id": 1,
+          "ordinal": 2,
+          "phase": "warmup"
+        },
+        {
+          "conversation_id": 8,
+          "ordinal": 3,
+          "phase": "warmup"
+        },
+        {
+          "conversation_id": 8,
+          "ordinal": 4,
+          "phase": "warmup"
+        },
+        {
+          "conversation_id": 1,
+          "ordinal": 5,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 3,
+          "ordinal": 6,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 11,
+          "ordinal": 7,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 1,
+          "ordinal": 8,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 8,
+          "ordinal": 9,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 3,
+          "ordinal": 10,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 11,
+          "ordinal": 11,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 3,
+          "ordinal": 12,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 8,
+          "ordinal": 13,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 11,
+          "ordinal": 14,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 1,
+          "ordinal": 15,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 3,
+          "ordinal": 16,
+          "phase": "profiling"
+        }
+      ],
+      "outcome": "fail",
+      "strategy": "shuffle",
+      "warmup": 5,
+      "worker_stub_count": 2
+    },
+    {
+      "concurrency": 2,
+      "credits": [
+        {
+          "conversation_id": 11,
+          "credit_id": 0,
+          "draw_ordinal": 0,
+          "phase": "warmup",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 3,
+          "credit_id": 1,
+          "draw_ordinal": 1,
+          "phase": "warmup",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 1,
+          "credit_id": 2,
+          "draw_ordinal": 2,
+          "phase": "warmup",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 8,
+          "credit_id": 3,
+          "draw_ordinal": 3,
+          "phase": "warmup",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 8,
+          "credit_id": 4,
+          "draw_ordinal": 4,
+          "phase": "warmup",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 1,
+          "credit_id": 0,
+          "draw_ordinal": 5,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 3,
+          "credit_id": 1,
+          "draw_ordinal": 6,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 11,
+          "credit_id": 2,
+          "draw_ordinal": 7,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 1,
+          "credit_id": 3,
+          "draw_ordinal": 8,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 8,
+          "credit_id": 4,
+          "draw_ordinal": 9,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 3,
+          "credit_id": 5,
+          "draw_ordinal": 10,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 11,
+          "credit_id": 6,
+          "draw_ordinal": 11,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 3,
+          "credit_id": 7,
+          "draw_ordinal": 12,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 8,
+          "credit_id": 8,
+          "draw_ordinal": 13,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 11,
+          "credit_id": 9,
+          "draw_ordinal": 14,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 1,
+          "credit_id": 10,
+          "draw_ordinal": 15,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 3,
+          "credit_id": 11,
+          "draw_ordinal": 16,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        }
+      ],
+      "draws": [
+        {
+          "conversation_id": 11,
+          "ordinal": 0,
+          "phase": "warmup"
+        },
+        {
+          "conversation_id": 3,
+          "ordinal": 1,
+          "phase": "warmup"
+        },
+        {
+          "conversation_id": 1,
+          "ordinal": 2,
+          "phase": "warmup"
+        },
+        {
+          "conversation_id": 8,
+          "ordinal": 3,
+          "phase": "warmup"
+        },
+        {
+          "conversation_id": 8,
+          "ordinal": 4,
+          "phase": "warmup"
+        },
+        {
+          "conversation_id": 1,
+          "ordinal": 5,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 3,
+          "ordinal": 6,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 11,
+          "ordinal": 7,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 1,
+          "ordinal": 8,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 8,
+          "ordinal": 9,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 3,
+          "ordinal": 10,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 11,
+          "ordinal": 11,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 3,
+          "ordinal": 12,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 8,
+          "ordinal": 13,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 11,
+          "ordinal": 14,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 1,
+          "ordinal": 15,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 3,
+          "ordinal": 16,
+          "phase": "profiling"
+        }
+      ],
+      "outcome": "cancel",
+      "strategy": "shuffle",
+      "warmup": 5,
+      "worker_stub_count": 2
+    },
+    {
+      "concurrency": 3,
+      "credits": [
+        {
+          "conversation_id": 11,
+          "credit_id": 0,
+          "draw_ordinal": 0,
+          "phase": "warmup",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 3,
+          "credit_id": 1,
+          "draw_ordinal": 1,
+          "phase": "warmup",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 1,
+          "credit_id": 2,
+          "draw_ordinal": 2,
+          "phase": "warmup",
+          "phase_index": null,
+          "worker_stub": "worker-2"
+        },
+        {
+          "conversation_id": 8,
+          "credit_id": 3,
+          "draw_ordinal": 3,
+          "phase": "warmup",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 8,
+          "credit_id": 4,
+          "draw_ordinal": 4,
+          "phase": "warmup",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 1,
+          "credit_id": 0,
+          "draw_ordinal": 5,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-2"
+        },
+        {
+          "conversation_id": 3,
+          "credit_id": 1,
+          "draw_ordinal": 6,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 11,
+          "credit_id": 2,
+          "draw_ordinal": 7,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 1,
+          "credit_id": 3,
+          "draw_ordinal": 8,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-2"
+        },
+        {
+          "conversation_id": 8,
+          "credit_id": 4,
+          "draw_ordinal": 9,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 3,
+          "credit_id": 5,
+          "draw_ordinal": 10,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 11,
+          "credit_id": 6,
+          "draw_ordinal": 11,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-2"
+        },
+        {
+          "conversation_id": 3,
+          "credit_id": 7,
+          "draw_ordinal": 12,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 8,
+          "credit_id": 8,
+          "draw_ordinal": 13,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        },
+        {
+          "conversation_id": 11,
+          "credit_id": 9,
+          "draw_ordinal": 14,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-2"
+        },
+        {
+          "conversation_id": 1,
+          "credit_id": 10,
+          "draw_ordinal": 15,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-0"
+        },
+        {
+          "conversation_id": 3,
+          "credit_id": 11,
+          "draw_ordinal": 16,
+          "phase": "profiling",
+          "phase_index": null,
+          "worker_stub": "worker-1"
+        }
+      ],
+      "draws": [
+        {
+          "conversation_id": 11,
+          "ordinal": 0,
+          "phase": "warmup"
+        },
+        {
+          "conversation_id": 3,
+          "ordinal": 1,
+          "phase": "warmup"
+        },
+        {
+          "conversation_id": 1,
+          "ordinal": 2,
+          "phase": "warmup"
+        },
+        {
+          "conversation_id": 8,
+          "ordinal": 3,
+          "phase": "warmup"
+        },
+        {
+          "conversation_id": 8,
+          "ordinal": 4,
+          "phase": "warmup"
+        },
+        {
+          "conversation_id": 1,
+          "ordinal": 5,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 3,
+          "ordinal": 6,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 11,
+          "ordinal": 7,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 1,
+          "ordinal": 8,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 8,
+          "ordinal": 9,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 3,
+          "ordinal": 10,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 11,
+          "ordinal": 11,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 3,
+          "ordinal": 12,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 8,
+          "ordinal": 13,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 11,
+          "ordinal": 14,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 1,
+          "ordinal": 15,
+          "phase": "profiling"
+        },
+        {
+          "conversation_id": 3,
+          "ordinal": 16,
+          "phase": "profiling"
+        }
+      ],
+      "outcome": "ok",
+      "strategy": "shuffle",
+      "warmup": 5,
+      "worker_stub_count": 3
+    }
+  ],
+  "oracle": {
+    "repo": "ai-dynamo/aiperf",
+    "revision": "62510dc2b2d86a2d7a07be1a4eacdefb03369f89"
+  },
+  "positions": [
+    11,
+    3,
+    8,
+    1
+  ],
+  "profiling_requests": 12,
+  "seed": 42,
+  "version": 1
+}

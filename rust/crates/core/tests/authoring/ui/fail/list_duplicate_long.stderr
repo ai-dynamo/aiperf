@@ -1,0 +1,5 @@
+error: duplicate cli long `count`
+  --> tests/authoring/ui/fail/list_duplicate_long.rs:11:25
+   |
+11 |     #[option(cli(long = "count", help = "Other"))]
+   |                         ^^^^^^^

@@ -1,0 +1,22 @@
+{
+  "provenance": "Authored valid-shape contract vectors; not measured oracle output or product-path evidence.",
+  "cases": [
+    {"name": "envelope_numeric", "response": {"data": [{"object": "embedding", "embedding": [0.25, -0.5]}]}, "expected_data": {"type": "embeddings", "embeddings": [[0.25, -0.5]]}},
+    {"name": "envelope_opaque", "response": {"data": [{"object": "embedding", "embedding": "not base64!"}]}, "expected_data": {"type": "embeddings", "embeddings": ["not base64!"]}},
+    {"name": "envelope_empty_string", "response": {"data": [{"object": "embedding", "embedding": ""}]}, "expected_data": {"type": "embeddings", "embeddings": [""]}},
+    {"name": "envelope_mixed", "response": {"data": [{"object": "embedding", "embedding": [0.25]}, {"object": "embedding", "embedding": "AACAPwAAAEA="}]}, "expected_data": {"type": "embeddings", "embeddings": [[0.25], "AACAPwAAAEA="]}},
+    {"name": "top_vector", "response": [0.25, -0.5], "expected_data": {"type": "embeddings", "embeddings": [[0.25, -0.5]]}},
+    {"name": "top_vectors", "response": [[0.25], [-0.5]], "expected_data": {"type": "embeddings", "embeddings": [[0.25], [-0.5]]}},
+    {"name": "top_rankings", "response": [{"index": 0, "score": 0.9}], "expected_data": {"type": "rankings", "rankings": [{"index": 0, "score": 0.9}]}},
+    {"name": "simple_embedding", "response": {"embedding": [0.25, -0.5]}, "expected_data": {"type": "embeddings", "embeddings": [[0.25, -0.5]]}},
+    {"name": "simple_embeddings", "response": {"embeddings": [[0.25], [-0.5]]}, "expected_data": {"type": "embeddings", "embeddings": [[0.25], [-0.5]]}},
+    {"name": "simple_rankings", "response": {"rankings": [{"index": 0, "score": 0.9}]}, "expected_data": {"type": "rankings", "rankings": [{"index": 0, "score": 0.9}]}},
+    {"name": "simple_results", "response": {"results": [{"index": 0, "score": 0.9}]}, "expected_data": {"type": "rankings", "rankings": [{"index": 0, "score": 0.9}]}},
+    {"name": "simple_text", "response": {"text": "fixture answer"}, "expected_data": {"type": "text", "text": "fixture answer"}},
+    {"name": "joined_text", "response": {"text": ["fixture ", "answer"]}, "expected_data": {"type": "text", "text": "fixture answer"}},
+    {"name": "choices_text", "response": {"choices": [{"message": {"content": "fixture answer"}}]}, "expected_data": {"type": "text", "text": "fixture answer"}},
+    {"name": "choices_empty_text_then_message", "response": {"choices": [{"text": "", "message": {"content": "fixture answer"}}]}, "expected_data": {"type": "text", "text": "fixture answer"}},
+    {"name": "choices_empty_message_then_delta", "response": {"choices": [{"message": {"content": ""}, "delta": {"content": "fixture answer"}}]}, "expected_data": {"type": "text", "text": "fixture answer"}},
+    {"name": "top_string_response", "response": "fixture answer", "expected_data": {"type": "text", "text": "fixture answer"}}
+  ]
+}

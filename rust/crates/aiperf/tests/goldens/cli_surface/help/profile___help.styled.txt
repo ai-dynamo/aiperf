@@ -1,0 +1,1312 @@
+$ aiperf profile --help
+exit: Some(0)
+--- stdout
+Profile an inference endpoint: generate load, measure latency and throughput, and export results
+
+[1m[4mUsage:[0m [1maiperf profile[0m [OPTIONS]
+
+[1m[4mOptions:[0m
+  [1m-h[0m, [1m--help[0m
+          Print help (see a summary with '-h')
+
+[1m[4mEndpoint:[0m
+      [1m--request-timeout-seconds[0m <REQUEST_TIMEOUT_SECONDS>
+          Maximum time in seconds to wait for a single request to complete
+
+      [1m--read-idle-timeout-seconds[0m <READ_IDLE_TIMEOUT_SECONDS>
+          HTTP response-body idle limit in seconds; also bounds the streaming response-head wait (HTTP/2: fixed elapsed-time ceiling including upload, even while bytes move). Non-streaming time to first byte uses only the total timeout; the total deadline can always expire first (0 disables this idle/head bound)
+
+      [1m--wait-for-model-timeout[0m <WAIT_FOR_MODEL_TIMEOUT>
+          Maximum time in seconds to wait for the model to become ready (0 disables the readiness probe)
+
+      [1m--wait-for-model-interval[0m <WAIT_FOR_MODEL_INTERVAL>
+          Interval in seconds between model readiness checks
+
+      [1m--streaming[0m [<STREAMING>]
+          Request server-sent-events streaming; automatically disabled with a warning when the endpoint does not support it
+
+          Registry applicability: requires the selected transport to provide streaming capability. Composed providers: dry_run, grpc, http, sagemaker, websocket. Rule: transport.streaming.v1.
+
+          [possible values: true, false]
+
+      [1m--allow-empty-content[0m
+          Retain explicitly empty content or reasoning strings as timed responses for streaming OpenAI Chat Completions. This changes TTFT and all metrics using the shared response timeline, but TTFO still requires non-empty output and empty strings add no tokens.
+
+      [1m--use-server-token-count[0m [<USE_SERVER_TOKEN_COUNT>]
+          Trust the server's reported token counts over local tokenization
+
+          [possible values: true, false]
+
+      [1m--use-legacy-max-tokens[0m
+          Emit max_tokens instead of max_completion_tokens
+
+      [1m--download-video-content[0m
+          Download video content referenced by responses
+
+      [1m--session-header[0m <SESSION_HEADER>
+          Session-affinity header name
+
+      [1m--api-key[0m <API_KEY>
+          Authenticate requests with this bearer API key
+
+      [1m--custom-endpoint[0m <CUSTOM_ENDPOINT>
+          URL path override applied to every request
+
+          [aliases: --endpoint, --endpoint-path]
+
+      [1m--url-strategy[0m <URL_STRATEGY>
+          URL-selection policy across the configured endpoint URLs
+
+      [1m--connection-reuse-strategy[0m <CONNECTION_REUSE_STRATEGY>
+          Connection-reuse policy: pooled, never, or sticky-user-sessions
+
+      [1m--request-content-type[0m <REQUEST_CONTENT_TYPE>
+          Request body content type: application/json or multipart/form-data
+
+      [1m--wait-for-model-mode[0m <WAIT_FOR_MODEL_MODE>
+          Readiness-probe mode: models, inference, or both
+
+      [1m--auth-type[0m <AUTH_TYPE>
+          Request signing method: sigv4 signs every request with AWS credentials (credential scope from --aws-service)
+
+      [1m--per-chunk-usage[0m
+          Request cumulative server usage on every streamed chat content chunk
+
+      [1m--uuid-and-strip[0m
+          Ask single-turn dataset composition to retain the first image payload for each UUID in a session and emit UUID-only references thereafter
+
+      [1m--aws-region[0m <AWS_REGION>
+          AWS region for SigV4-signed requests (e.g. `us-east-1`). Required when `--auth-type sigv4` (the `--auth-type` surface itself is a canonical option declared in `crate::canonical_options::endpoint`).
+
+      [1m--aws-profile[0m <AWS_PROFILE>
+          Named AWS credentials profile. Unset uses the AWS SDK's default credential chain (environment variables, instance role, `~/.aws` default profile).
+
+      [1m--aws-service[0m <AWS_SERVICE>
+          SigV4 signing name — the credential scope the signature is bound to, which is not always the API id (the `sagemaker-runtime` API signs as `sagemaker`). Required when `--auth-type sigv4`.
+
+      [1m--sagemaker-endpoint-name[0m <SAGEMAKER_ENDPOINT_NAME>
+          Name of the SageMaker endpoint to invoke. Usually the only AWS flag needed besides `--aws-region`: it selects the SageMaker transport, turns on SigV4 signing, and derives the runtime URL. Note that the endpoint type's usual path (e.g. `/v1/chat/completions`) is NOT used -- SageMaker routes on the request body, so every endpoint type is invoked through `/endpoints/{name}/invocations`.
+
+      [1m--sagemaker-target-model[0m <SAGEMAKER_TARGET_MODEL>
+          SageMaker `TargetModel` value, for multi-model endpoints only: SageMaker rejects requests that carry it on a single-model endpoint. Sent only when set, never derived from `-m`, since it is a relative model-artifact path. Not sent on streaming requests -- the streaming operation does not accept it.
+
+      [1m--sagemaker-inference-component-name[0m <SAGEMAKER_INFERENCE_COMPONENT_NAME>
+          SageMaker `InferenceComponentName` to target, for endpoints hosting multiple inference components.
+
+      [1m--sagemaker-target-variant[0m <SAGEMAKER_TARGET_VARIANT>
+          SageMaker production variant to pin every request to, bypassing the endpoint's traffic split. Use to benchmark one variant of an A/B deployment in isolation.
+
+      [1m--reset-kv-cache[0m
+          Reset the endpoint's KV cache before the run
+
+      [1m--reset-kv-cache-timeout-seconds[0m <RESET_KV_CACHE_TIMEOUT_SECONDS>
+          Timeout in seconds for each KV-cache reset request
+
+      [1m--reset-kv-cache-path[0m <RESET_KV_CACHE_PATH>
+          Origin-relative path override for the KV-cache reset request
+
+      [1m--server-profiler[0m
+          Run the server-profiler start/stop hooks around the benchmark
+
+      [1m--server-profiler-url[0m <SERVER_PROFILER_URLS>...
+          Profiler control server URL(s), separate from inference URLs; repeat or use multiple values. Defaults to inference origins
+
+      [1m--server-profiler-start-body[0m <SERVER_PROFILER_START_BODY>
+          JSON object sent with profiler start requests. Defaults to an empty request body
+
+      [1m--server-profiler-timeout-seconds[0m <SERVER_PROFILER_TIMEOUT_SECONDS>
+          Timeout in seconds for each server-profiler request
+
+      [1m--server-profiler-start-path[0m <SERVER_PROFILER_START_PATH>
+          Origin-relative path override for the server-profiler start request
+
+      [1m--server-profiler-stop-path[0m <SERVER_PROFILER_STOP_PATH>
+          Origin-relative path override for the server-profiler stop request
+
+      [1m--dry-run[0m
+          Exercise the full benchmark pipeline without network I/O to the benchmarked endpoint: synthetic responses from an analytic latency model
+
+      [1m--dry-run-clock[0m <DRY_RUN_CLOCK>
+          Clock driver for --dry-run: `sim` (deterministic virtual time, default) or `real` (wall clock; required for live OTLP and MLflow streaming, which a virtual clock cannot drive)
+
+      [1m--dry-run-ttft-ms[0m <DRY_RUN_TTFT_MS>
+          Synthetic time-to-first-token floor for --dry-run, in milliseconds
+
+      [1m--dry-run-itl-ms[0m <DRY_RUN_ITL_MS>
+          Synthetic inter-token latency floor for --dry-run, in milliseconds
+
+      [1m--endpoint-type[0m <ENDPOINT_TYPE>
+          The API endpoint type to benchmark; determines request/response format and supported features (for example `chat`, `completions`, `embeddings`, `rankings`)
+
+  [1m-u[0m, [1m--url[0m <URL>...
+          Base URL(s) of the API server(s) to benchmark; repeatable, multi-token, and comma-separated for load balancing across multiple instances (`auto` resolves to the default endpoint, http://127.0.0.1:8000)
+
+          [alias: --endpoint-url]
+
+  [1m-H[0m, [1m--header[0m <HEADER>
+          Custom HTTP headers to include with every request
+
+      [1m--extra-inputs[0m <EXTRA_INPUTS>...
+          Additional input parameters to include in every API request payload
+
+  [1m-m[0m, [1m--model[0m <MODEL>
+          Model name(s) to benchmark; a comma-separated list, repeatable (appends). Omitted or `auto` queries the endpoint's model listing and adopts the single served model
+
+      [1m--model-names[0m <MODEL_NAMES>
+          Model name(s) to benchmark; a comma-separated list, repeatable (appends) — same list surface as --model, including the `auto` discovery spelling
+
+      [1m--tokenizer[0m <TOKENIZER>
+          HuggingFace tokenizer identifier, local path, or `builtin` for token counting in prompts and responses (defaults to the primary model name; `auto` forces that derivation; a placeholder-looking model name keeps `builtin` with a warning)
+
+          Registry applicability: requires the selected endpoint to provide tokenizer capability. Composed providers: chat, chat_embeddings, cohere_rankings, completions, embeddings, hf_tei_rankings, huggingface_generate, image_edit, image_generation, kserve_chat, kserve_completions, kserve_embeddings, kserve_v1_predict, kserve_v2_embeddings, kserve_v2_images, kserve_v2_infer, kserve_v2_rankings, kserve_v2_vlm, messages, nim_embeddings, nim_rankings, nvext_token_data, ollama_chat, ollama_embed, ollama_embeddings, ollama_generate, raw, realtime, responses, riva_analyze_entities, riva_analyze_intent, riva_natural_query, riva_punctuate_text, riva_text_classify, riva_token_classify, riva_transform_text, riva_tts, sglang_generate, sglang_runtime_v1_generate, sglang_runtime_v1_text_generate, solido_rag, template, video_generation, vllm_generate, vllm_grpc_generate. Rule: endpoint.tokenizer.v1.
+
+      [1m--tokenizer-revision[0m <TOKENIZER_REVISION>
+          Tokenizer version to load from HuggingFace Hub: a branch, tag, or full commit hash [default: main]
+
+          Registry applicability: requires the selected endpoint to provide tokenizer capability. Composed providers: chat, chat_embeddings, cohere_rankings, completions, embeddings, hf_tei_rankings, huggingface_generate, image_edit, image_generation, kserve_chat, kserve_completions, kserve_embeddings, kserve_v1_predict, kserve_v2_embeddings, kserve_v2_images, kserve_v2_infer, kserve_v2_rankings, kserve_v2_vlm, messages, nim_embeddings, nim_rankings, nvext_token_data, ollama_chat, ollama_embed, ollama_embeddings, ollama_generate, raw, realtime, responses, riva_analyze_entities, riva_analyze_intent, riva_natural_query, riva_punctuate_text, riva_text_classify, riva_token_classify, riva_transform_text, riva_tts, sglang_generate, sglang_runtime_v1_generate, sglang_runtime_v1_text_generate, solido_rag, template, video_generation, vllm_generate, vllm_grpc_generate. Rule: endpoint.tokenizer.v1.
+
+      [1m--tokenizer-trust-remote-code[0m
+          Allow execution of custom code from HuggingFace Hub tokenizer repositories; only enable for trusted repositories
+
+          Registry applicability: requires the selected endpoint to provide tokenizer capability. Composed providers: chat, chat_embeddings, cohere_rankings, completions, embeddings, hf_tei_rankings, huggingface_generate, image_edit, image_generation, kserve_chat, kserve_completions, kserve_embeddings, kserve_v1_predict, kserve_v2_embeddings, kserve_v2_images, kserve_v2_infer, kserve_v2_rankings, kserve_v2_vlm, messages, nim_embeddings, nim_rankings, nvext_token_data, ollama_chat, ollama_embed, ollama_embeddings, ollama_generate, raw, realtime, responses, riva_analyze_entities, riva_analyze_intent, riva_natural_query, riva_punctuate_text, riva_text_classify, riva_token_classify, riva_transform_text, riva_tts, sglang_generate, sglang_runtime_v1_generate, sglang_runtime_v1_text_generate, solido_rag, template, video_generation, vllm_generate, vllm_grpc_generate. Rule: endpoint.tokenizer.v1.
+
+      [1m--apply-chat-template[0m
+          Apply the tokenizer's chat template when counting input tokens
+
+          Registry applicability: requires the selected endpoint to provide tokenizer capability. Composed providers: chat, chat_embeddings, cohere_rankings, completions, embeddings, hf_tei_rankings, huggingface_generate, image_edit, image_generation, kserve_chat, kserve_completions, kserve_embeddings, kserve_v1_predict, kserve_v2_embeddings, kserve_v2_images, kserve_v2_infer, kserve_v2_rankings, kserve_v2_vlm, messages, nim_embeddings, nim_rankings, nvext_token_data, ollama_chat, ollama_embed, ollama_embeddings, ollama_generate, raw, realtime, responses, riva_analyze_entities, riva_analyze_intent, riva_natural_query, riva_punctuate_text, riva_text_classify, riva_token_classify, riva_transform_text, riva_tts, sglang_generate, sglang_runtime_v1_generate, sglang_runtime_v1_text_generate, solido_rag, template, video_generation, vllm_generate, vllm_grpc_generate. Rule: endpoint.tokenizer.v1.
+
+      [1m--transport[0m <TRANSPORT>
+          Transport protocol for API requests (`http` or `sagemaker`); when no transport is authored, a `grpc://`/`grpcs://`/`ws://`/`wss://` endpoint URL selects gRPC/WebSocket (docs/rust/tutorials/grpc-transport.md)
+
+          [alias: --transport-type]
+
+      [1m--model-selection-strategy[0m <MODEL_SELECTION_STRATEGY>
+          Policy for assigning a model to each prompt when multiple models are specified: round_robin, random, or weighted
+
+[1m[4mLoad:[0m
+      [1m--request-count[0m <REQUEST_COUNT>
+          The maximum number of requests to send; also the row cap for a streaming public dataset. Without a stop, suite datasets default to one full pass (docs/benchmark-modes/timing-modes-reference.md)
+
+          [alias: --num-requests]
+
+      [1m--concurrency[0m <CONCURRENCY>
+          Number of concurrent requests to maintain
+
+      [1m--warmup-request-count[0m <WARMUP_REQUEST_COUNT>
+          The maximum number of warmup requests to send before benchmarking
+
+          [alias: --num-warmup-requests]
+
+      [1m--warmup-duration[0m <WARMUP_DURATION>
+          The maximum duration in seconds for the warmup phase
+
+      [1m--warmup-requests-per-lane[0m <WARMUP_REQUESTS_PER_LANE>
+          Number of warmup requests issued per concurrency lane
+
+      [1m--num-warmup-sessions[0m <NUM_WARMUP_SESSIONS>
+          The number of sessions to use for the warmup phase
+
+      [1m--warmup-concurrency[0m <WARMUP_CONCURRENCY>
+          The concurrency value to use for the warmup phase
+
+      [1m--warmup-prefill-concurrency[0m <WARMUP_PREFILL_CONCURRENCY>
+          The prefill concurrency value to use for the warmup phase
+
+      [1m--warmup-request-rate[0m <WARMUP_REQUEST_RATE>
+          The request rate to use for the warmup phase
+
+      [1m--warmup-arrival-pattern[0m <WARMUP_ARRIVAL_PATTERN>
+          Warmup arrival pattern: poisson, gamma, constant, concurrency_burst, neyman_scott, bartlett_lewis, or cox. Case-insensitive; dashes and underscores are equivalent. With a rate, concurrency_burst selects Poisson, not burst scheduling
+
+      [1m--warmup-grace-period[0m <WARMUP_GRACE_PERIOD>
+          The grace period in seconds to wait for responses after warmup phase ends
+
+      [1m--warmup-concurrency-ramp-duration[0m <WARMUP_CONCURRENCY_RAMP_DURATION>
+          Duration in seconds to ramp warmup session concurrency from 1 to target
+
+      [1m--warmup-prefill-concurrency-ramp-duration[0m <WARMUP_PREFILL_CONCURRENCY_RAMP_DURATION>
+          Duration in seconds to ramp warmup prefill concurrency from 1 to target
+
+      [1m--warmup-request-rate-ramp-duration[0m <WARMUP_REQUEST_RATE_RAMP_DURATION>
+          Duration in seconds to ramp warmup request rate from a proportional minimum to target
+
+      [1m--agentic-cache-warmup-duration[0m <AGENTIC_CACHE_WARMUP_DURATION>
+          Additional agentic replay warmup duration in seconds
+
+      [1m--agentic-warmup-grace-period[0m <AGENTIC_WARMUP_GRACE_PERIOD>
+          AGENTIC_REPLAY only: grace period in seconds the auto-synthesized warmup barrier waits for in-flight priming requests after the warmup burst sends
+
+      [1m--request-rate[0m <REQUEST_RATE>
+          Target request rate in requests per second
+
+      [1m--request-rate-series[0m <REQUEST_RATE_SERIES>
+          JSON file containing request-rate points for piecewise-linear request-rate control
+
+      [1m--arrival-pattern[0m <ARRIVAL_PATTERN>
+          Sets the arrival pattern for the load generated by AIPerf
+
+          [alias: --request-rate-mode]
+
+      [1m--arrival-smoothness[0m <ARRIVAL_SMOOTHNESS>
+          Smoothness parameter for gamma distribution arrivals (--arrival-pattern gamma)
+
+          [alias: --vllm-burstiness]
+
+      [1m--user-centric-rate[0m <USER_CENTRIC_RATE>
+          Enable user-centric rate limiting mode with the specified request rate (QPS)
+
+          Registry applicability: requires the selected dataset_format to provide multi-turn-dataset capability. Composed providers: multi_turn. Rule: dataset_format.user_centric_multi_turn.v1.
+
+      [1m--num-users[0m <NUM_USERS>
+          The number of initial users to use for --user-centric-rate mode
+
+          Registry applicability: requires the selected dataset_format to provide multi-turn-dataset capability. Composed providers: multi_turn. Rule: dataset_format.user_centric_multi_turn.v1.
+
+      [1m--prefill-concurrency[0m <PREFILL_CONCURRENCY>
+          Max concurrent requests waiting for first token (prefill phase)
+
+      [1m--concurrency-ramp-duration[0m <CONCURRENCY_RAMP_DURATION>
+          Duration in seconds to ramp session concurrency from 1 to target
+
+      [1m--prefill-concurrency-ramp-duration[0m <PREFILL_CONCURRENCY_RAMP_DURATION>
+          Duration in seconds to ramp prefill concurrency from 1 to target
+
+      [1m--request-rate-ramp-duration[0m <REQUEST_RATE_RAMP_DURATION>
+          Duration in seconds to ramp request rate from a proportional minimum to target
+
+      [1m--failed-request-threshold[0m <FAILED_REQUEST_THRESHOLD>
+          Abort early when failed_records / total_records exceeds this ratio (0..=1, e.g. 0.1). Opt in to fail a mixed-success run after a server outage; otherwise connect failures back off and the existing exit policy is retained
+
+      [1m--benchmark-duration[0m <BENCHMARK_DURATION>
+          Maximum benchmark runtime in seconds; on a streaming public dataset it removes the implied request-count row cap
+
+      [1m--benchmark-grace-period[0m <BENCHMARK_GRACE_PERIOD>
+          The grace period in seconds to wait for responses after benchmark duration ends
+
+      [1m--request-cancellation-rate[0m <REQUEST_CANCELLATION_RATE>
+          Percentage (0-100) of requests to cancel for testing cancellation handling
+
+      [1m--request-cancellation-delay[0m <REQUEST_CANCELLATION_DELAY>
+          Seconds to wait after the request is fully sent before cancelling
+
+      [1m--fixed-schedule[0m
+          Run requests according to timestamps specified in the input dataset
+
+          Registry applicability: requires the selected sampler to provide stable-sequential-replay capability. Composed providers: sequential. Rule: sampler.fixed_schedule_replay.v1.
+
+      [1m--no-fixed-schedule[0m
+          Suppress the automatic switch to fixed-schedule mode for trace datasets that carry per-record timestamps; weka_trace is promoted by type instead, since its timing is nested per request and its input is usually a directory. For weka_trace and tracelab, --ignore-trace-delays and --use-think-time-only also suppress promotion. Not supported with --config; author the phase type in YAML instead
+
+      [1m--fixed-schedule-auto-offset[0m [<FIXED_SCHEDULE_AUTO_OFFSET>]
+          Automatically normalize timestamps in fixed schedule by shifting all timestamps so the first timestamp becomes 0
+
+          Registry applicability: requires the selected sampler to provide stable-sequential-replay capability. Composed providers: sequential. Rule: sampler.fixed_schedule_replay.v1.
+
+          [possible values: true, false]
+
+      [1m--fixed-schedule-start-offset[0m <FIXED_SCHEDULE_START_OFFSET>
+          Start offset in milliseconds for fixed schedule replay
+
+          Registry applicability: requires the selected sampler to provide stable-sequential-replay capability. Composed providers: sequential. Rule: sampler.fixed_schedule_replay.v1.
+
+      [1m--fixed-schedule-end-offset[0m <FIXED_SCHEDULE_END_OFFSET>
+          End offset in milliseconds for fixed schedule replay
+
+          Registry applicability: requires the selected sampler to provide stable-sequential-replay capability. Composed providers: sequential. Rule: sampler.fixed_schedule_replay.v1.
+
+      [1m--arrival-cluster-size[0m <ARRIVAL_CLUSTER_SIZE>
+          Mean cluster size for neyman_scott or bartlett_lewis arrivals (default 10)
+
+      [1m--warmup-arrival-cluster-size[0m <WARMUP_ARRIVAL_CLUSTER_SIZE>
+          Warmup mean cluster size for neyman_scott or bartlett_lewis arrivals
+
+      [1m--arrival-cluster-span[0m <ARRIVAL_CLUSTER_SPAN>
+          Cluster span in seconds for neyman_scott or bartlett_lewis arrivals (default 1)
+
+      [1m--warmup-arrival-cluster-span[0m <WARMUP_ARRIVAL_CLUSTER_SPAN>
+          Warmup cluster span in seconds
+
+      [1m--arrival-intensity-shape[0m <ARRIVAL_INTENSITY_SHAPE>
+          Cox intensity gamma shape (default 1)
+
+      [1m--warmup-arrival-intensity-shape[0m <WARMUP_ARRIVAL_INTENSITY_SHAPE>
+          Warmup Cox intensity gamma shape
+
+      [1m--arrival-intensity-interval[0m <ARRIVAL_INTENSITY_INTERVAL>
+          Cox intensity redraw interval in seconds (default 1)
+
+      [1m--warmup-arrival-intensity-interval[0m <WARMUP_ARRIVAL_INTENSITY_INTERVAL>
+          Warmup Cox intensity redraw interval in seconds
+
+      [1m--goodput[0m <GOODPUT>...
+          Service-level objectives for goodput as space-separated KEY:VALUE pairs (metric tag and threshold in the metric's display unit)
+
+[1m[4mInput:[0m
+  [1m-f[0m, [1m--config[0m <CONFIG>
+          Config-v2 file (YAML or JSON) to drive the benchmark; CLI flags override file values
+
+      [1m--dataset-cache-archive[0m <DATASET_CACHE_ARCHIVE>
+          Restore prepared content from an archive created by `aiperf cache create`, without local dataset loading/recomposition; existing untyped local files may still be probed for format. Ordinary scheduled remote sources are independently resolved and may be downloaded; offline mode uses verified remote caches. Diagnostic `aiperf cache restore` performs no remote acquisition or dataset recomposition, but may probe local formats. Single-process execution only
+
+      [1m--num-conversations[0m <NUM_CONVERSATIONS>
+          The total number of conversations to issue during benchmarking, including from ordinary file datasets. When --num-dataset-entries is not explicitly set, also sizes synthetic and random_pool datasets and limits file-backed Weka source selection; --num-dataset-entries takes precedence over this fallback. Generated conversations can be reused until benchmarking is complete. Pass a comma-separated list (e.g. --num-conversations 50,100,200) to sweep over session-bounded run lengths; the list becomes a sweep on phases.profiling.sessions
+
+          [aliases: --num-sessions, --conversation-num]
+
+      [1m--synthetic-input-tokens-mean[0m <SYNTHETIC_INPUT_TOKENS_MEAN>
+          Mean number of tokens for synthetically generated input prompts. The value counts the special tokens the `--tokenizer` adds (e.g. BOS) and any prompt-budget overhead (chat-template wrapping under `--apply-chat-template`, cache-bust markers), so prompt text is generated around this value minus both. The server sees this length only when it uses the same tokenizer and adds nothing outside the budget (a chat endpoint wraps messages in its own template unless `--apply-chat-template` budgets that wrapping). `--seq-dist` pairs skip the special-token subtraction but still lose the overhead. Pass a comma-separated list (e.g. --isl 128,512,2048) to sweep over multiple input lengths; the list becomes a sweep on datasets.main.prompts.isl.mean
+
+          [aliases: --prompt-input-tokens-mean, --isl]
+
+      [1m--synthetic-input-tokens-stddev[0m <SYNTHETIC_INPUT_TOKENS_STDDEV>
+          Standard deviation for synthetic input prompt token lengths. Pass a comma-separated list (e.g. --isl-stddev 10,50,200) to sweep over multiple stddev values; the list becomes a sweep on datasets.main.prompts.isl.stddev. Pair with a zip-mode --isl sweep to model realistic small/medium/large traffic shapes
+
+          [aliases: --prompt-input-tokens-stddev, --isl-stddev]
+
+      [1m--prompt-corpus[0m <PROMPT_CORPUS>
+          Source corpus for synthetic prompt text: 'sonnet' (Shakespeare sonnets) or 'coding' (code, shell output, JSON, tracebacks, diffs)
+
+      [1m--output-tokens-mean[0m <OUTPUT_TOKENS_MEAN>
+          Mean number of tokens to request in model outputs via `max_completion_tokens` field. Controls response length for synthetic and some custom datasets; ordinary single_turn and multi_turn files use it as a fallback when a turn has no authored output_length. When not set, the model determines output length unless the dataset supplies it. Pass a comma-separated list (e.g. --osl 64,128,256) to sweep over multiple output lengths; the list becomes a sweep on datasets.main.prompts.osl.mean
+
+          [aliases: --prompt-output-tokens-mean, --osl]
+
+      [1m--output-tokens-stddev[0m <OUTPUT_TOKENS_STDDEV>
+          Standard deviation for output token length requests. Pass a comma-separated list (e.g. --osl-stddev 10,50) to sweep over multiple stddev values; the list becomes a sweep on datasets.main.prompts.osl.stddev
+
+          [aliases: --prompt-output-tokens-stddev, --osl-stddev]
+
+      [1m--audio-length-mean[0m <AUDIO_LENGTH_MEAN>
+          Mean duration in seconds for synthetically generated audio files
+
+          Registry applicability: requires the selected endpoint to provide input-modality capability. Composed providers: audio_transcription, chat, chat_embeddings, cohere_rankings, completions, embeddings, hf_tei_rankings, huggingface_generate, image_edit, image_generation, image_retrieval, kserve_chat, kserve_completions, kserve_embeddings, kserve_v1_predict, kserve_v2_embeddings, kserve_v2_images, kserve_v2_infer, kserve_v2_rankings, kserve_v2_vlm, messages, nim_embeddings, nim_rankings, nvext_token_data, ollama_chat, ollama_embed, ollama_embeddings, ollama_generate, raw, realtime, responses, riva_analyze_entities, riva_analyze_intent, riva_asr, riva_natural_query, riva_punctuate_text, riva_text_classify, riva_token_classify, riva_transform_text, riva_tts, sglang_generate, sglang_runtime_v1_generate, sglang_runtime_v1_text_generate, solido_rag, template, video_generation, vllm_generate, vllm_grpc_generate. Rule: endpoint.input_modality.v1.
+
+      [1m--audio-length-stddev[0m <AUDIO_LENGTH_STDDEV>
+          Standard deviation for synthetic audio duration in seconds
+
+          Registry applicability: requires the selected endpoint to provide input-modality capability. Composed providers: audio_transcription, chat, chat_embeddings, cohere_rankings, completions, embeddings, hf_tei_rankings, huggingface_generate, image_edit, image_generation, image_retrieval, kserve_chat, kserve_completions, kserve_embeddings, kserve_v1_predict, kserve_v2_embeddings, kserve_v2_images, kserve_v2_infer, kserve_v2_rankings, kserve_v2_vlm, messages, nim_embeddings, nim_rankings, nvext_token_data, ollama_chat, ollama_embed, ollama_embeddings, ollama_generate, raw, realtime, responses, riva_analyze_entities, riva_analyze_intent, riva_asr, riva_natural_query, riva_punctuate_text, riva_text_classify, riva_token_classify, riva_transform_text, riva_tts, sglang_generate, sglang_runtime_v1_generate, sglang_runtime_v1_text_generate, solido_rag, template, video_generation, vllm_generate, vllm_grpc_generate. Rule: endpoint.input_modality.v1.
+
+      [1m--audio-format[0m <AUDIO_FORMAT>
+          File format for generated audio files
+
+          Registry applicability: requires the selected endpoint to provide input-modality capability. Composed providers: audio_transcription, chat, chat_embeddings, cohere_rankings, completions, embeddings, hf_tei_rankings, huggingface_generate, image_edit, image_generation, image_retrieval, kserve_chat, kserve_completions, kserve_embeddings, kserve_v1_predict, kserve_v2_embeddings, kserve_v2_images, kserve_v2_infer, kserve_v2_rankings, kserve_v2_vlm, messages, nim_embeddings, nim_rankings, nvext_token_data, ollama_chat, ollama_embed, ollama_embeddings, ollama_generate, raw, realtime, responses, riva_analyze_entities, riva_analyze_intent, riva_asr, riva_natural_query, riva_punctuate_text, riva_text_classify, riva_token_classify, riva_transform_text, riva_tts, sglang_generate, sglang_runtime_v1_generate, sglang_runtime_v1_text_generate, solido_rag, template, video_generation, vllm_generate, vllm_grpc_generate. Rule: endpoint.input_modality.v1.
+
+      [1m--audio-batch-size[0m <AUDIO_BATCH_SIZE>
+          The number of audio inputs to include in each request
+
+          Registry applicability: requires the selected endpoint to provide input-modality capability. Composed providers: audio_transcription, chat, chat_embeddings, cohere_rankings, completions, embeddings, hf_tei_rankings, huggingface_generate, image_edit, image_generation, image_retrieval, kserve_chat, kserve_completions, kserve_embeddings, kserve_v1_predict, kserve_v2_embeddings, kserve_v2_images, kserve_v2_infer, kserve_v2_rankings, kserve_v2_vlm, messages, nim_embeddings, nim_rankings, nvext_token_data, ollama_chat, ollama_embed, ollama_embeddings, ollama_generate, raw, realtime, responses, riva_analyze_entities, riva_analyze_intent, riva_asr, riva_natural_query, riva_punctuate_text, riva_text_classify, riva_token_classify, riva_transform_text, riva_tts, sglang_generate, sglang_runtime_v1_generate, sglang_runtime_v1_text_generate, solido_rag, template, video_generation, vllm_generate, vllm_grpc_generate. Rule: endpoint.input_modality.v1.
+
+          [alias: --batch-size-audio]
+
+      [1m--audio-depths[0m <AUDIO_DEPTHS>...
+          List of audio bit depths in bits to randomly select from when generating audio files
+
+          Registry applicability: requires the selected endpoint to provide input-modality capability. Composed providers: audio_transcription, chat, chat_embeddings, cohere_rankings, completions, embeddings, hf_tei_rankings, huggingface_generate, image_edit, image_generation, image_retrieval, kserve_chat, kserve_completions, kserve_embeddings, kserve_v1_predict, kserve_v2_embeddings, kserve_v2_images, kserve_v2_infer, kserve_v2_rankings, kserve_v2_vlm, messages, nim_embeddings, nim_rankings, nvext_token_data, ollama_chat, ollama_embed, ollama_embeddings, ollama_generate, raw, realtime, responses, riva_analyze_entities, riva_analyze_intent, riva_asr, riva_natural_query, riva_punctuate_text, riva_text_classify, riva_token_classify, riva_transform_text, riva_tts, sglang_generate, sglang_runtime_v1_generate, sglang_runtime_v1_text_generate, solido_rag, template, video_generation, vllm_generate, vllm_grpc_generate. Rule: endpoint.input_modality.v1.
+
+      [1m--audio-sample-rates[0m <AUDIO_SAMPLE_RATES>...
+          A list of audio sample rates to randomly select from in kHz
+
+          Registry applicability: requires the selected endpoint to provide input-modality capability. Composed providers: audio_transcription, chat, chat_embeddings, cohere_rankings, completions, embeddings, hf_tei_rankings, huggingface_generate, image_edit, image_generation, image_retrieval, kserve_chat, kserve_completions, kserve_embeddings, kserve_v1_predict, kserve_v2_embeddings, kserve_v2_images, kserve_v2_infer, kserve_v2_rankings, kserve_v2_vlm, messages, nim_embeddings, nim_rankings, nvext_token_data, ollama_chat, ollama_embed, ollama_embeddings, ollama_generate, raw, realtime, responses, riva_analyze_entities, riva_analyze_intent, riva_asr, riva_natural_query, riva_punctuate_text, riva_text_classify, riva_token_classify, riva_transform_text, riva_tts, sglang_generate, sglang_runtime_v1_generate, sglang_runtime_v1_text_generate, solido_rag, template, video_generation, vllm_generate, vllm_grpc_generate. Rule: endpoint.input_modality.v1.
+
+      [1m--audio-num-channels[0m <AUDIO_NUM_CHANNELS>
+          Number of audio channels for synthetic audio generation
+
+          Registry applicability: requires the selected endpoint to provide input-modality capability. Composed providers: audio_transcription, chat, chat_embeddings, cohere_rankings, completions, embeddings, hf_tei_rankings, huggingface_generate, image_edit, image_generation, image_retrieval, kserve_chat, kserve_completions, kserve_embeddings, kserve_v1_predict, kserve_v2_embeddings, kserve_v2_images, kserve_v2_infer, kserve_v2_rankings, kserve_v2_vlm, messages, nim_embeddings, nim_rankings, nvext_token_data, ollama_chat, ollama_embed, ollama_embeddings, ollama_generate, raw, realtime, responses, riva_analyze_entities, riva_analyze_intent, riva_asr, riva_natural_query, riva_punctuate_text, riva_text_classify, riva_token_classify, riva_transform_text, riva_tts, sglang_generate, sglang_runtime_v1_generate, sglang_runtime_v1_text_generate, solido_rag, template, video_generation, vllm_generate, vllm_grpc_generate. Rule: endpoint.input_modality.v1.
+
+      [1m--rankings-passages-mean[0m <RANKINGS_PASSAGES_MEAN>
+          Mean number of passages to include per ranking request
+
+          Registry applicability: requires the selected endpoint to provide input-modality capability. Composed providers: audio_transcription, chat, chat_embeddings, cohere_rankings, completions, embeddings, hf_tei_rankings, huggingface_generate, image_edit, image_generation, image_retrieval, kserve_chat, kserve_completions, kserve_embeddings, kserve_v1_predict, kserve_v2_embeddings, kserve_v2_images, kserve_v2_infer, kserve_v2_rankings, kserve_v2_vlm, messages, nim_embeddings, nim_rankings, nvext_token_data, ollama_chat, ollama_embed, ollama_embeddings, ollama_generate, raw, realtime, responses, riva_analyze_entities, riva_analyze_intent, riva_asr, riva_natural_query, riva_punctuate_text, riva_text_classify, riva_token_classify, riva_transform_text, riva_tts, sglang_generate, sglang_runtime_v1_generate, sglang_runtime_v1_text_generate, solido_rag, template, video_generation, vllm_generate, vllm_grpc_generate. Rule: endpoint.input_modality.v1.
+
+          Registry applicability: requires the selected endpoint to provide output-modality capability. Composed providers: audio_transcription, chat, chat_embeddings, cohere_rankings, completions, embeddings, hf_tei_rankings, huggingface_generate, image_edit, image_generation, image_retrieval, kserve_chat, kserve_completions, kserve_embeddings, kserve_v1_predict, kserve_v2_embeddings, kserve_v2_images, kserve_v2_infer, kserve_v2_rankings, kserve_v2_vlm, messages, nim_embeddings, nim_rankings, nvext_token_data, ollama_chat, ollama_embed, ollama_embeddings, ollama_generate, raw, realtime, responses, riva_analyze_entities, riva_analyze_intent, riva_asr, riva_natural_query, riva_punctuate_text, riva_text_classify, riva_token_classify, riva_transform_text, riva_tts, sglang_generate, sglang_runtime_v1_generate, sglang_runtime_v1_text_generate, solido_rag, template, video_generation, vllm_generate, vllm_grpc_generate. Rule: endpoint.output_modality.v1.
+
+      [1m--rankings-passages-stddev[0m <RANKINGS_PASSAGES_STDDEV>
+          Standard deviation for number of passages per ranking request
+
+          Registry applicability: requires the selected endpoint to provide input-modality capability. Composed providers: audio_transcription, chat, chat_embeddings, cohere_rankings, completions, embeddings, hf_tei_rankings, huggingface_generate, image_edit, image_generation, image_retrieval, kserve_chat, kserve_completions, kserve_embeddings, kserve_v1_predict, kserve_v2_embeddings, kserve_v2_images, kserve_v2_infer, kserve_v2_rankings, kserve_v2_vlm, messages, nim_embeddings, nim_rankings, nvext_token_data, ollama_chat, ollama_embed, ollama_embeddings, ollama_generate, raw, realtime, responses, riva_analyze_entities, riva_analyze_intent, riva_asr, riva_natural_query, riva_punctuate_text, riva_text_classify, riva_token_classify, riva_transform_text, riva_tts, sglang_generate, sglang_runtime_v1_generate, sglang_runtime_v1_text_generate, solido_rag, template, video_generation, vllm_generate, vllm_grpc_generate. Rule: endpoint.input_modality.v1.
+
+          Registry applicability: requires the selected endpoint to provide output-modality capability. Composed providers: audio_transcription, chat, chat_embeddings, cohere_rankings, completions, embeddings, hf_tei_rankings, huggingface_generate, image_edit, image_generation, image_retrieval, kserve_chat, kserve_completions, kserve_embeddings, kserve_v1_predict, kserve_v2_embeddings, kserve_v2_images, kserve_v2_infer, kserve_v2_rankings, kserve_v2_vlm, messages, nim_embeddings, nim_rankings, nvext_token_data, ollama_chat, ollama_embed, ollama_embeddings, ollama_generate, raw, realtime, responses, riva_analyze_entities, riva_analyze_intent, riva_asr, riva_natural_query, riva_punctuate_text, riva_text_classify, riva_token_classify, riva_transform_text, riva_tts, sglang_generate, sglang_runtime_v1_generate, sglang_runtime_v1_text_generate, solido_rag, template, video_generation, vllm_generate, vllm_grpc_generate. Rule: endpoint.output_modality.v1.
+
+      [1m--rankings-passages-prompt-token-mean[0m <RANKINGS_PASSAGES_PROMPT_TOKEN_MEAN>
+          Mean token length for each passage in ranking requests
+
+          Registry applicability: requires the selected endpoint to provide input-modality capability. Composed providers: audio_transcription, chat, chat_embeddings, cohere_rankings, completions, embeddings, hf_tei_rankings, huggingface_generate, image_edit, image_generation, image_retrieval, kserve_chat, kserve_completions, kserve_embeddings, kserve_v1_predict, kserve_v2_embeddings, kserve_v2_images, kserve_v2_infer, kserve_v2_rankings, kserve_v2_vlm, messages, nim_embeddings, nim_rankings, nvext_token_data, ollama_chat, ollama_embed, ollama_embeddings, ollama_generate, raw, realtime, responses, riva_analyze_entities, riva_analyze_intent, riva_asr, riva_natural_query, riva_punctuate_text, riva_text_classify, riva_token_classify, riva_transform_text, riva_tts, sglang_generate, sglang_runtime_v1_generate, sglang_runtime_v1_text_generate, solido_rag, template, video_generation, vllm_generate, vllm_grpc_generate. Rule: endpoint.input_modality.v1.
+
+          Registry applicability: requires the selected endpoint to provide output-modality capability. Composed providers: audio_transcription, chat, chat_embeddings, cohere_rankings, completions, embeddings, hf_tei_rankings, huggingface_generate, image_edit, image_generation, image_retrieval, kserve_chat, kserve_completions, kserve_embeddings, kserve_v1_predict, kserve_v2_embeddings, kserve_v2_images, kserve_v2_infer, kserve_v2_rankings, kserve_v2_vlm, messages, nim_embeddings, nim_rankings, nvext_token_data, ollama_chat, ollama_embed, ollama_embeddings, ollama_generate, raw, realtime, responses, riva_analyze_entities, riva_analyze_intent, riva_asr, riva_natural_query, riva_punctuate_text, riva_text_classify, riva_token_classify, riva_transform_text, riva_tts, sglang_generate, sglang_runtime_v1_generate, sglang_runtime_v1_text_generate, solido_rag, template, video_generation, vllm_generate, vllm_grpc_generate. Rule: endpoint.output_modality.v1.
+
+      [1m--rankings-passages-prompt-token-stddev[0m <RANKINGS_PASSAGES_PROMPT_TOKEN_STDDEV>
+          Standard deviation for passage token lengths in ranking requests
+
+          Registry applicability: requires the selected endpoint to provide input-modality capability. Composed providers: audio_transcription, chat, chat_embeddings, cohere_rankings, completions, embeddings, hf_tei_rankings, huggingface_generate, image_edit, image_generation, image_retrieval, kserve_chat, kserve_completions, kserve_embeddings, kserve_v1_predict, kserve_v2_embeddings, kserve_v2_images, kserve_v2_infer, kserve_v2_rankings, kserve_v2_vlm, messages, nim_embeddings, nim_rankings, nvext_token_data, ollama_chat, ollama_embed, ollama_embeddings, ollama_generate, raw, realtime, responses, riva_analyze_entities, riva_analyze_intent, riva_asr, riva_natural_query, riva_punctuate_text, riva_text_classify, riva_token_classify, riva_transform_text, riva_tts, sglang_generate, sglang_runtime_v1_generate, sglang_runtime_v1_text_generate, solido_rag, template, video_generation, vllm_generate, vllm_grpc_generate. Rule: endpoint.input_modality.v1.
+
+          Registry applicability: requires the selected endpoint to provide output-modality capability. Composed providers: audio_transcription, chat, chat_embeddings, cohere_rankings, completions, embeddings, hf_tei_rankings, huggingface_generate, image_edit, image_generation, image_retrieval, kserve_chat, kserve_completions, kserve_embeddings, kserve_v1_predict, kserve_v2_embeddings, kserve_v2_images, kserve_v2_infer, kserve_v2_rankings, kserve_v2_vlm, messages, nim_embeddings, nim_rankings, nvext_token_data, ollama_chat, ollama_embed, ollama_embeddings, ollama_generate, raw, realtime, responses, riva_analyze_entities, riva_analyze_intent, riva_asr, riva_natural_query, riva_punctuate_text, riva_text_classify, riva_token_classify, riva_transform_text, riva_tts, sglang_generate, sglang_runtime_v1_generate, sglang_runtime_v1_text_generate, solido_rag, template, video_generation, vllm_generate, vllm_grpc_generate. Rule: endpoint.output_modality.v1.
+
+      [1m--rankings-query-prompt-token-mean[0m <RANKINGS_QUERY_PROMPT_TOKEN_MEAN>
+          Mean token length for query text in ranking requests
+
+          Registry applicability: requires the selected endpoint to provide input-modality capability. Composed providers: audio_transcription, chat, chat_embeddings, cohere_rankings, completions, embeddings, hf_tei_rankings, huggingface_generate, image_edit, image_generation, image_retrieval, kserve_chat, kserve_completions, kserve_embeddings, kserve_v1_predict, kserve_v2_embeddings, kserve_v2_images, kserve_v2_infer, kserve_v2_rankings, kserve_v2_vlm, messages, nim_embeddings, nim_rankings, nvext_token_data, ollama_chat, ollama_embed, ollama_embeddings, ollama_generate, raw, realtime, responses, riva_analyze_entities, riva_analyze_intent, riva_asr, riva_natural_query, riva_punctuate_text, riva_text_classify, riva_token_classify, riva_transform_text, riva_tts, sglang_generate, sglang_runtime_v1_generate, sglang_runtime_v1_text_generate, solido_rag, template, video_generation, vllm_generate, vllm_grpc_generate. Rule: endpoint.input_modality.v1.
+
+          Registry applicability: requires the selected endpoint to provide output-modality capability. Composed providers: audio_transcription, chat, chat_embeddings, cohere_rankings, completions, embeddings, hf_tei_rankings, huggingface_generate, image_edit, image_generation, image_retrieval, kserve_chat, kserve_completions, kserve_embeddings, kserve_v1_predict, kserve_v2_embeddings, kserve_v2_images, kserve_v2_infer, kserve_v2_rankings, kserve_v2_vlm, messages, nim_embeddings, nim_rankings, nvext_token_data, ollama_chat, ollama_embed, ollama_embeddings, ollama_generate, raw, realtime, responses, riva_analyze_entities, riva_analyze_intent, riva_asr, riva_natural_query, riva_punctuate_text, riva_text_classify, riva_token_classify, riva_transform_text, riva_tts, sglang_generate, sglang_runtime_v1_generate, sglang_runtime_v1_text_generate, solido_rag, template, video_generation, vllm_generate, vllm_grpc_generate. Rule: endpoint.output_modality.v1.
+
+      [1m--rankings-query-prompt-token-stddev[0m <RANKINGS_QUERY_PROMPT_TOKEN_STDDEV>
+          Standard deviation for query token lengths in ranking requests
+
+          Registry applicability: requires the selected endpoint to provide input-modality capability. Composed providers: audio_transcription, chat, chat_embeddings, cohere_rankings, completions, embeddings, hf_tei_rankings, huggingface_generate, image_edit, image_generation, image_retrieval, kserve_chat, kserve_completions, kserve_embeddings, kserve_v1_predict, kserve_v2_embeddings, kserve_v2_images, kserve_v2_infer, kserve_v2_rankings, kserve_v2_vlm, messages, nim_embeddings, nim_rankings, nvext_token_data, ollama_chat, ollama_embed, ollama_embeddings, ollama_generate, raw, realtime, responses, riva_analyze_entities, riva_analyze_intent, riva_asr, riva_natural_query, riva_punctuate_text, riva_text_classify, riva_token_classify, riva_transform_text, riva_tts, sglang_generate, sglang_runtime_v1_generate, sglang_runtime_v1_text_generate, solido_rag, template, video_generation, vllm_generate, vllm_grpc_generate. Rule: endpoint.input_modality.v1.
+
+          Registry applicability: requires the selected endpoint to provide output-modality capability. Composed providers: audio_transcription, chat, chat_embeddings, cohere_rankings, completions, embeddings, hf_tei_rankings, huggingface_generate, image_edit, image_generation, image_retrieval, kserve_chat, kserve_completions, kserve_embeddings, kserve_v1_predict, kserve_v2_embeddings, kserve_v2_images, kserve_v2_infer, kserve_v2_rankings, kserve_v2_vlm, messages, nim_embeddings, nim_rankings, nvext_token_data, ollama_chat, ollama_embed, ollama_embeddings, ollama_generate, raw, realtime, responses, riva_analyze_entities, riva_analyze_intent, riva_asr, riva_natural_query, riva_punctuate_text, riva_text_classify, riva_token_classify, riva_transform_text, riva_tts, sglang_generate, sglang_runtime_v1_generate, sglang_runtime_v1_text_generate, solido_rag, template, video_generation, vllm_generate, vllm_grpc_generate. Rule: endpoint.output_modality.v1.
+
+      [1m--video-width[0m <VIDEO_WIDTH>
+          Video frame width in pixels
+
+          Registry applicability: requires the selected endpoint to provide input-modality capability. Composed providers: audio_transcription, chat, chat_embeddings, cohere_rankings, completions, embeddings, hf_tei_rankings, huggingface_generate, image_edit, image_generation, image_retrieval, kserve_chat, kserve_completions, kserve_embeddings, kserve_v1_predict, kserve_v2_embeddings, kserve_v2_images, kserve_v2_infer, kserve_v2_rankings, kserve_v2_vlm, messages, nim_embeddings, nim_rankings, nvext_token_data, ollama_chat, ollama_embed, ollama_embeddings, ollama_generate, raw, realtime, responses, riva_analyze_entities, riva_analyze_intent, riva_asr, riva_natural_query, riva_punctuate_text, riva_text_classify, riva_token_classify, riva_transform_text, riva_tts, sglang_generate, sglang_runtime_v1_generate, sglang_runtime_v1_text_generate, solido_rag, template, video_generation, vllm_generate, vllm_grpc_generate. Rule: endpoint.input_modality.v1.
+
+      [1m--video-height[0m <VIDEO_HEIGHT>
+          Video frame height in pixels
+
+          Registry applicability: requires the selected endpoint to provide input-modality capability. Composed providers: audio_transcription, chat, chat_embeddings, cohere_rankings, completions, embeddings, hf_tei_rankings, huggingface_generate, image_edit, image_generation, image_retrieval, kserve_chat, kserve_completions, kserve_embeddings, kserve_v1_predict, kserve_v2_embeddings, kserve_v2_images, kserve_v2_infer, kserve_v2_rankings, kserve_v2_vlm, messages, nim_embeddings, nim_rankings, nvext_token_data, ollama_chat, ollama_embed, ollama_embeddings, ollama_generate, raw, realtime, responses, riva_analyze_entities, riva_analyze_intent, riva_asr, riva_natural_query, riva_punctuate_text, riva_text_classify, riva_token_classify, riva_transform_text, riva_tts, sglang_generate, sglang_runtime_v1_generate, sglang_runtime_v1_text_generate, solido_rag, template, video_generation, vllm_generate, vllm_grpc_generate. Rule: endpoint.input_modality.v1.
+
+      [1m--video-duration[0m <VIDEO_DURATION>
+          Duration in seconds for each synthetically generated video clip
+
+          Registry applicability: requires the selected endpoint to provide input-modality capability. Composed providers: audio_transcription, chat, chat_embeddings, cohere_rankings, completions, embeddings, hf_tei_rankings, huggingface_generate, image_edit, image_generation, image_retrieval, kserve_chat, kserve_completions, kserve_embeddings, kserve_v1_predict, kserve_v2_embeddings, kserve_v2_images, kserve_v2_infer, kserve_v2_rankings, kserve_v2_vlm, messages, nim_embeddings, nim_rankings, nvext_token_data, ollama_chat, ollama_embed, ollama_embeddings, ollama_generate, raw, realtime, responses, riva_analyze_entities, riva_analyze_intent, riva_asr, riva_natural_query, riva_punctuate_text, riva_text_classify, riva_token_classify, riva_transform_text, riva_tts, sglang_generate, sglang_runtime_v1_generate, sglang_runtime_v1_text_generate, solido_rag, template, video_generation, vllm_generate, vllm_grpc_generate. Rule: endpoint.input_modality.v1.
+
+      [1m--video-fps[0m <VIDEO_FPS>
+          Frames per second for generated video
+
+          Registry applicability: requires the selected endpoint to provide input-modality capability. Composed providers: audio_transcription, chat, chat_embeddings, cohere_rankings, completions, embeddings, hf_tei_rankings, huggingface_generate, image_edit, image_generation, image_retrieval, kserve_chat, kserve_completions, kserve_embeddings, kserve_v1_predict, kserve_v2_embeddings, kserve_v2_images, kserve_v2_infer, kserve_v2_rankings, kserve_v2_vlm, messages, nim_embeddings, nim_rankings, nvext_token_data, ollama_chat, ollama_embed, ollama_embeddings, ollama_generate, raw, realtime, responses, riva_analyze_entities, riva_analyze_intent, riva_asr, riva_natural_query, riva_punctuate_text, riva_text_classify, riva_token_classify, riva_transform_text, riva_tts, sglang_generate, sglang_runtime_v1_generate, sglang_runtime_v1_text_generate, solido_rag, template, video_generation, vllm_generate, vllm_grpc_generate. Rule: endpoint.input_modality.v1.
+
+      [1m--video-format[0m <VIDEO_FORMAT>
+          Container format for generated video files
+
+          Registry applicability: requires the selected endpoint to provide input-modality capability. Composed providers: audio_transcription, chat, chat_embeddings, cohere_rankings, completions, embeddings, hf_tei_rankings, huggingface_generate, image_edit, image_generation, image_retrieval, kserve_chat, kserve_completions, kserve_embeddings, kserve_v1_predict, kserve_v2_embeddings, kserve_v2_images, kserve_v2_infer, kserve_v2_rankings, kserve_v2_vlm, messages, nim_embeddings, nim_rankings, nvext_token_data, ollama_chat, ollama_embed, ollama_embeddings, ollama_generate, raw, realtime, responses, riva_analyze_entities, riva_analyze_intent, riva_asr, riva_natural_query, riva_punctuate_text, riva_text_classify, riva_token_classify, riva_transform_text, riva_tts, sglang_generate, sglang_runtime_v1_generate, sglang_runtime_v1_text_generate, solido_rag, template, video_generation, vllm_generate, vllm_grpc_generate. Rule: endpoint.input_modality.v1.
+
+      [1m--video-codec[0m <VIDEO_CODEC>
+          Video codec for generated video files
+
+          Registry applicability: requires the selected endpoint to provide input-modality capability. Composed providers: audio_transcription, chat, chat_embeddings, cohere_rankings, completions, embeddings, hf_tei_rankings, huggingface_generate, image_edit, image_generation, image_retrieval, kserve_chat, kserve_completions, kserve_embeddings, kserve_v1_predict, kserve_v2_embeddings, kserve_v2_images, kserve_v2_infer, kserve_v2_rankings, kserve_v2_vlm, messages, nim_embeddings, nim_rankings, nvext_token_data, ollama_chat, ollama_embed, ollama_embeddings, ollama_generate, raw, realtime, responses, riva_analyze_entities, riva_analyze_intent, riva_asr, riva_natural_query, riva_punctuate_text, riva_text_classify, riva_token_classify, riva_transform_text, riva_tts, sglang_generate, sglang_runtime_v1_generate, sglang_runtime_v1_text_generate, solido_rag, template, video_generation, vllm_generate, vllm_grpc_generate. Rule: endpoint.input_modality.v1.
+
+      [1m--video-synth-type[0m <VIDEO_SYNTH_TYPE>
+          Algorithm for generating synthetic video content
+
+          Registry applicability: requires the selected endpoint to provide input-modality capability. Composed providers: audio_transcription, chat, chat_embeddings, cohere_rankings, completions, embeddings, hf_tei_rankings, huggingface_generate, image_edit, image_generation, image_retrieval, kserve_chat, kserve_completions, kserve_embeddings, kserve_v1_predict, kserve_v2_embeddings, kserve_v2_images, kserve_v2_infer, kserve_v2_rankings, kserve_v2_vlm, messages, nim_embeddings, nim_rankings, nvext_token_data, ollama_chat, ollama_embed, ollama_embeddings, ollama_generate, raw, realtime, responses, riva_analyze_entities, riva_analyze_intent, riva_asr, riva_natural_query, riva_punctuate_text, riva_text_classify, riva_token_classify, riva_transform_text, riva_tts, sglang_generate, sglang_runtime_v1_generate, sglang_runtime_v1_text_generate, solido_rag, template, video_generation, vllm_generate, vllm_grpc_generate. Rule: endpoint.input_modality.v1.
+
+      [1m--video-audio-num-channels[0m <VIDEO_AUDIO_NUM_CHANNELS>
+          Number of audio channels to embed in generated video files. 0 = disabled (no audio track, default), 1 = mono, 2 = stereo
+
+          Registry applicability: requires the selected endpoint to provide input-modality capability. Composed providers: audio_transcription, chat, chat_embeddings, cohere_rankings, completions, embeddings, hf_tei_rankings, huggingface_generate, image_edit, image_generation, image_retrieval, kserve_chat, kserve_completions, kserve_embeddings, kserve_v1_predict, kserve_v2_embeddings, kserve_v2_images, kserve_v2_infer, kserve_v2_rankings, kserve_v2_vlm, messages, nim_embeddings, nim_rankings, nvext_token_data, ollama_chat, ollama_embed, ollama_embeddings, ollama_generate, raw, realtime, responses, riva_analyze_entities, riva_analyze_intent, riva_asr, riva_natural_query, riva_punctuate_text, riva_text_classify, riva_token_classify, riva_transform_text, riva_tts, sglang_generate, sglang_runtime_v1_generate, sglang_runtime_v1_text_generate, solido_rag, template, video_generation, vllm_generate, vllm_grpc_generate. Rule: endpoint.input_modality.v1.
+
+      [1m--video-audio-sample-rate[0m <VIDEO_AUDIO_SAMPLE_RATE>
+          Audio sample rate in Hz or kHz for the embedded audio track
+
+          Registry applicability: requires the selected endpoint to provide input-modality capability. Composed providers: audio_transcription, chat, chat_embeddings, cohere_rankings, completions, embeddings, hf_tei_rankings, huggingface_generate, image_edit, image_generation, image_retrieval, kserve_chat, kserve_completions, kserve_embeddings, kserve_v1_predict, kserve_v2_embeddings, kserve_v2_images, kserve_v2_infer, kserve_v2_rankings, kserve_v2_vlm, messages, nim_embeddings, nim_rankings, nvext_token_data, ollama_chat, ollama_embed, ollama_embeddings, ollama_generate, raw, realtime, responses, riva_analyze_entities, riva_analyze_intent, riva_asr, riva_natural_query, riva_punctuate_text, riva_text_classify, riva_token_classify, riva_transform_text, riva_tts, sglang_generate, sglang_runtime_v1_generate, sglang_runtime_v1_text_generate, solido_rag, template, video_generation, vllm_generate, vllm_grpc_generate. Rule: endpoint.input_modality.v1.
+
+      [1m--video-audio-codec[0m <VIDEO_AUDIO_CODEC>
+          Audio codec for the embedded audio track
+
+          Registry applicability: requires the selected endpoint to provide input-modality capability. Composed providers: audio_transcription, chat, chat_embeddings, cohere_rankings, completions, embeddings, hf_tei_rankings, huggingface_generate, image_edit, image_generation, image_retrieval, kserve_chat, kserve_completions, kserve_embeddings, kserve_v1_predict, kserve_v2_embeddings, kserve_v2_images, kserve_v2_infer, kserve_v2_rankings, kserve_v2_vlm, messages, nim_embeddings, nim_rankings, nvext_token_data, ollama_chat, ollama_embed, ollama_embeddings, ollama_generate, raw, realtime, responses, riva_analyze_entities, riva_analyze_intent, riva_asr, riva_natural_query, riva_punctuate_text, riva_text_classify, riva_token_classify, riva_transform_text, riva_tts, sglang_generate, sglang_runtime_v1_generate, sglang_runtime_v1_text_generate, solido_rag, template, video_generation, vllm_generate, vllm_grpc_generate. Rule: endpoint.input_modality.v1.
+
+      [1m--video-batch-size[0m <VIDEO_BATCH_SIZE>
+          Number of video files to include in each multimodal request
+
+          Registry applicability: requires the selected endpoint to provide input-modality capability. Composed providers: audio_transcription, chat, chat_embeddings, cohere_rankings, completions, embeddings, hf_tei_rankings, huggingface_generate, image_edit, image_generation, image_retrieval, kserve_chat, kserve_completions, kserve_embeddings, kserve_v1_predict, kserve_v2_embeddings, kserve_v2_images, kserve_v2_infer, kserve_v2_rankings, kserve_v2_vlm, messages, nim_embeddings, nim_rankings, nvext_token_data, ollama_chat, ollama_embed, ollama_embeddings, ollama_generate, raw, realtime, responses, riva_analyze_entities, riva_analyze_intent, riva_asr, riva_natural_query, riva_punctuate_text, riva_text_classify, riva_token_classify, riva_transform_text, riva_tts, sglang_generate, sglang_runtime_v1_generate, sglang_runtime_v1_text_generate, solido_rag, template, video_generation, vllm_generate, vllm_grpc_generate. Rule: endpoint.input_modality.v1.
+
+          [alias: --batch-size-video]
+
+      [1m--video-audio-depth[0m <VIDEO_AUDIO_DEPTH>
+          Audio bit depth for the embedded audio track
+
+          Registry applicability: requires the selected endpoint to provide input-modality capability. Composed providers: audio_transcription, chat, chat_embeddings, cohere_rankings, completions, embeddings, hf_tei_rankings, huggingface_generate, image_edit, image_generation, image_retrieval, kserve_chat, kserve_completions, kserve_embeddings, kserve_v1_predict, kserve_v2_embeddings, kserve_v2_images, kserve_v2_infer, kserve_v2_rankings, kserve_v2_vlm, messages, nim_embeddings, nim_rankings, nvext_token_data, ollama_chat, ollama_embed, ollama_embeddings, ollama_generate, raw, realtime, responses, riva_analyze_entities, riva_analyze_intent, riva_asr, riva_natural_query, riva_punctuate_text, riva_text_classify, riva_token_classify, riva_transform_text, riva_tts, sglang_generate, sglang_runtime_v1_generate, sglang_runtime_v1_text_generate, solido_rag, template, video_generation, vllm_generate, vllm_grpc_generate. Rule: endpoint.input_modality.v1.
+
+      [1m--image-width-mean[0m <IMAGE_WIDTH_MEAN>
+          Mean width in pixels for synthetically generated images
+
+          Registry applicability: requires the selected endpoint to provide input-modality capability. Composed providers: audio_transcription, chat, chat_embeddings, cohere_rankings, completions, embeddings, hf_tei_rankings, huggingface_generate, image_edit, image_generation, image_retrieval, kserve_chat, kserve_completions, kserve_embeddings, kserve_v1_predict, kserve_v2_embeddings, kserve_v2_images, kserve_v2_infer, kserve_v2_rankings, kserve_v2_vlm, messages, nim_embeddings, nim_rankings, nvext_token_data, ollama_chat, ollama_embed, ollama_embeddings, ollama_generate, raw, realtime, responses, riva_analyze_entities, riva_analyze_intent, riva_asr, riva_natural_query, riva_punctuate_text, riva_text_classify, riva_token_classify, riva_transform_text, riva_tts, sglang_generate, sglang_runtime_v1_generate, sglang_runtime_v1_text_generate, solido_rag, template, video_generation, vllm_generate, vllm_grpc_generate. Rule: endpoint.input_modality.v1.
+
+      [1m--image-width-stddev[0m <IMAGE_WIDTH_STDDEV>
+          Standard deviation for synthetic image widths in pixels
+
+          Registry applicability: requires the selected endpoint to provide input-modality capability. Composed providers: audio_transcription, chat, chat_embeddings, cohere_rankings, completions, embeddings, hf_tei_rankings, huggingface_generate, image_edit, image_generation, image_retrieval, kserve_chat, kserve_completions, kserve_embeddings, kserve_v1_predict, kserve_v2_embeddings, kserve_v2_images, kserve_v2_infer, kserve_v2_rankings, kserve_v2_vlm, messages, nim_embeddings, nim_rankings, nvext_token_data, ollama_chat, ollama_embed, ollama_embeddings, ollama_generate, raw, realtime, responses, riva_analyze_entities, riva_analyze_intent, riva_asr, riva_natural_query, riva_punctuate_text, riva_text_classify, riva_token_classify, riva_transform_text, riva_tts, sglang_generate, sglang_runtime_v1_generate, sglang_runtime_v1_text_generate, solido_rag, template, video_generation, vllm_generate, vllm_grpc_generate. Rule: endpoint.input_modality.v1.
+
+      [1m--image-height-mean[0m <IMAGE_HEIGHT_MEAN>
+          Mean height in pixels for synthetically generated images
+
+          Registry applicability: requires the selected endpoint to provide input-modality capability. Composed providers: audio_transcription, chat, chat_embeddings, cohere_rankings, completions, embeddings, hf_tei_rankings, huggingface_generate, image_edit, image_generation, image_retrieval, kserve_chat, kserve_completions, kserve_embeddings, kserve_v1_predict, kserve_v2_embeddings, kserve_v2_images, kserve_v2_infer, kserve_v2_rankings, kserve_v2_vlm, messages, nim_embeddings, nim_rankings, nvext_token_data, ollama_chat, ollama_embed, ollama_embeddings, ollama_generate, raw, realtime, responses, riva_analyze_entities, riva_analyze_intent, riva_asr, riva_natural_query, riva_punctuate_text, riva_text_classify, riva_token_classify, riva_transform_text, riva_tts, sglang_generate, sglang_runtime_v1_generate, sglang_runtime_v1_text_generate, solido_rag, template, video_generation, vllm_generate, vllm_grpc_generate. Rule: endpoint.input_modality.v1.
+
+      [1m--image-height-stddev[0m <IMAGE_HEIGHT_STDDEV>
+          Standard deviation for synthetic image heights in pixels
+
+          Registry applicability: requires the selected endpoint to provide input-modality capability. Composed providers: audio_transcription, chat, chat_embeddings, cohere_rankings, completions, embeddings, hf_tei_rankings, huggingface_generate, image_edit, image_generation, image_retrieval, kserve_chat, kserve_completions, kserve_embeddings, kserve_v1_predict, kserve_v2_embeddings, kserve_v2_images, kserve_v2_infer, kserve_v2_rankings, kserve_v2_vlm, messages, nim_embeddings, nim_rankings, nvext_token_data, ollama_chat, ollama_embed, ollama_embeddings, ollama_generate, raw, realtime, responses, riva_analyze_entities, riva_analyze_intent, riva_asr, riva_natural_query, riva_punctuate_text, riva_text_classify, riva_token_classify, riva_transform_text, riva_tts, sglang_generate, sglang_runtime_v1_generate, sglang_runtime_v1_text_generate, solido_rag, template, video_generation, vllm_generate, vllm_grpc_generate. Rule: endpoint.input_modality.v1.
+
+      [1m--image-batch-size[0m <IMAGE_BATCH_SIZE>
+          Number of images to include in each multimodal request
+
+          Registry applicability: requires the selected endpoint to provide input-modality capability. Composed providers: audio_transcription, chat, chat_embeddings, cohere_rankings, completions, embeddings, hf_tei_rankings, huggingface_generate, image_edit, image_generation, image_retrieval, kserve_chat, kserve_completions, kserve_embeddings, kserve_v1_predict, kserve_v2_embeddings, kserve_v2_images, kserve_v2_infer, kserve_v2_rankings, kserve_v2_vlm, messages, nim_embeddings, nim_rankings, nvext_token_data, ollama_chat, ollama_embed, ollama_embeddings, ollama_generate, raw, realtime, responses, riva_analyze_entities, riva_analyze_intent, riva_asr, riva_natural_query, riva_punctuate_text, riva_text_classify, riva_token_classify, riva_transform_text, riva_tts, sglang_generate, sglang_runtime_v1_generate, sglang_runtime_v1_text_generate, solido_rag, template, video_generation, vllm_generate, vllm_grpc_generate. Rule: endpoint.input_modality.v1.
+
+          [alias: --batch-size-image]
+
+      [1m--image-format[0m <IMAGE_FORMAT>
+          Image file format for generated images
+
+          Registry applicability: requires the selected endpoint to provide input-modality capability. Composed providers: audio_transcription, chat, chat_embeddings, cohere_rankings, completions, embeddings, hf_tei_rankings, huggingface_generate, image_edit, image_generation, image_retrieval, kserve_chat, kserve_completions, kserve_embeddings, kserve_v1_predict, kserve_v2_embeddings, kserve_v2_images, kserve_v2_infer, kserve_v2_rankings, kserve_v2_vlm, messages, nim_embeddings, nim_rankings, nvext_token_data, ollama_chat, ollama_embed, ollama_embeddings, ollama_generate, raw, realtime, responses, riva_analyze_entities, riva_analyze_intent, riva_asr, riva_natural_query, riva_punctuate_text, riva_text_classify, riva_token_classify, riva_transform_text, riva_tts, sglang_generate, sglang_runtime_v1_generate, sglang_runtime_v1_text_generate, solido_rag, template, video_generation, vllm_generate, vllm_grpc_generate. Rule: endpoint.input_modality.v1.
+
+      [1m--image-source[0m <IMAGE_SOURCE>
+          Source image generation mode (default `noise`)
+
+          Registry applicability: requires the selected endpoint to provide input-modality capability. Composed providers: audio_transcription, chat, chat_embeddings, cohere_rankings, completions, embeddings, hf_tei_rankings, huggingface_generate, image_edit, image_generation, image_retrieval, kserve_chat, kserve_completions, kserve_embeddings, kserve_v1_predict, kserve_v2_embeddings, kserve_v2_images, kserve_v2_infer, kserve_v2_rankings, kserve_v2_vlm, messages, nim_embeddings, nim_rankings, nvext_token_data, ollama_chat, ollama_embed, ollama_embeddings, ollama_generate, raw, realtime, responses, riva_analyze_entities, riva_analyze_intent, riva_asr, riva_natural_query, riva_punctuate_text, riva_text_classify, riva_token_classify, riva_transform_text, riva_tts, sglang_generate, sglang_runtime_v1_generate, sglang_runtime_v1_text_generate, solido_rag, template, video_generation, vllm_generate, vllm_grpc_generate. Rule: endpoint.input_modality.v1.
+
+      [1m--image-source-sampling[0m <IMAGE_SOURCE_SAMPLING>
+          How source images are selected from finite image sources selected by `--image-source assets` or `--image-source <directory>`
+
+          Registry applicability: requires the selected endpoint to provide input-modality capability. Composed providers: audio_transcription, chat, chat_embeddings, cohere_rankings, completions, embeddings, hf_tei_rankings, huggingface_generate, image_edit, image_generation, image_retrieval, kserve_chat, kserve_completions, kserve_embeddings, kserve_v1_predict, kserve_v2_embeddings, kserve_v2_images, kserve_v2_infer, kserve_v2_rankings, kserve_v2_vlm, messages, nim_embeddings, nim_rankings, nvext_token_data, ollama_chat, ollama_embed, ollama_embeddings, ollama_generate, raw, realtime, responses, riva_analyze_entities, riva_analyze_intent, riva_asr, riva_natural_query, riva_punctuate_text, riva_text_classify, riva_token_classify, riva_transform_text, riva_tts, sglang_generate, sglang_runtime_v1_generate, sglang_runtime_v1_text_generate, solido_rag, template, video_generation, vllm_generate, vllm_grpc_generate. Rule: endpoint.input_modality.v1.
+
+  [1m-b[0m, [1m--prompt-batch-size[0m <PROMPT_BATCH_SIZE>
+          Number of text inputs to include in each request for batch processing endpoints
+
+          [aliases: --batch-size-text, --batch-size]
+
+      [1m--prompt-prefix-pool-size[0m <PROMPT_PREFIX_POOL_SIZE>
+          Number of distinct prefix prompts to generate for K-V cache testing
+
+          [aliases: --prefix-prompt-pool-size, --num-prefix-prompts]
+
+      [1m--prompt-prefix-length[0m <PROMPT_PREFIX_LENGTH>
+          Token length of each generated prefix prompt
+
+          [alias: --prefix-prompt-length]
+
+      [1m--shared-system-prompt-length[0m <PROMPT_PREFIX_SHARED_SYSTEM_LENGTH>
+          Token length of the shared system-prompt prefix prepended to every prompt
+
+          Registry applicability: requires the selected endpoint to provide system-message capability. Composed providers: chat, chat_embeddings, kserve_chat, messages, responses, sglang_runtime_v1_text_generate, vllm_grpc_generate. Rule: endpoint.system_message.v1.
+
+      [1m--user-context-prompt-length[0m <PROMPT_PREFIX_USER_CONTEXT_LENGTH>
+          Token length of the per-user context suffix appended after the shared system prompt
+
+      [1m--random-range-ratio[0m <PROMPT_RANDOM_RANGE_RATIO>
+          Sample ISL and OSL uniformly from a ratio-defined integer window around the configured means
+
+      [1m--random-corpus-style[0m <PROMPT_RANDOM_CORPUS_STYLE>
+          Benchmark style for RANDOM corpus generation
+
+      [1m--num-dataset-entries[0m <NUM_DATASET_ENTRIES>
+          Total number of unique entries to generate for the dataset. For random_pool files, sizes generated conversations without limiting pool rows. Does not cap source records in single_turn, multi_turn, raw_payload, or most trace files. For weka_trace files, selects only the first eligible traces up to this limit; use --num-conversations to limit conversations issued from ordinary files. On a streaming public-dataset key that is not entries-first this does not raise the implied request-count cap — use --request-count or --num-conversations (docs/benchmark-datasets.md)
+
+          [alias: --num-prompts]
+
+      [1m--session-turns-mean[0m <SESSION_TURNS_MEAN>
+          Mean number of request-response turns per conversation. Pass a comma-separated list (e.g. --conversation-turn-mean 1,3,8) to sweep over multiple turn-mean values; the list becomes a sweep on datasets.main.turns.mean
+
+          [alias: --conversation-turn-mean]
+
+      [1m--session-turns-stddev[0m <SESSION_TURNS_STDDEV>
+          Standard deviation for number of turns per conversation
+
+          [alias: --conversation-turn-stddev]
+
+      [1m--session-turn-delay-mean[0m <SESSION_TURN_DELAY_MEAN>
+          Mean delay in milliseconds between consecutive turns within a multi-turn conversation
+
+          [alias: --conversation-turn-delay-mean]
+
+      [1m--session-turn-delay-stddev[0m <SESSION_TURN_DELAY_STDDEV>
+          Standard deviation for turn delays in milliseconds
+
+          [alias: --conversation-turn-delay-stddev]
+
+      [1m--session-delay-ratio[0m <SESSION_DELAY_RATIO>
+          Multiplier for scaling all turn delays within conversations
+
+          [alias: --conversation-turn-delay-ratio]
+
+      [1m--sequence-distribution[0m <SEQUENCE_DISTRIBUTION>
+          Distribution of (ISL, OSL) pairs with probabilities for mixed workload simulation
+
+          [alias: --seq-dist]
+
+      [1m--context-mode[0m <CONTEXT_MODE>
+          Context construction mode for replayed turns: deltas_without_responses, deltas_with_responses, message_array_with_responses, or message_array_without_responses
+
+      [1m--input-file[0m <INPUT_FILE>
+          Path to file or directory containing benchmark dataset, or a remote reference: hf://[datasets/]<org>/<repo>[@<rev>][/<path>], an https:// / http:// URL, or an s3://<bucket>/<key>[?versionId=<id>] reference downloaded into a local cache before the run
+
+      [1m--public-dataset[0m <PUBLIC_DATASET>
+          Pre-configured public dataset to download and use for benchmarking (e.g., `sharegpt`); a bare run on a streaming catalog key loads at most the implied profiling request count (10 at the default concurrency), so set an explicit corpus bound (docs/benchmark-datasets.md)
+
+      [1m--hf-dataset[0m <HF_DATASET>
+          Hugging Face dataset repository ID to load directly, bypassing the public dataset catalog
+
+      [1m--hf-subset[0m <HF_DATASET_SUBSET>
+          Hugging Face dataset subset/config name to override the default (for example 'sharegpt4o')
+
+      [1m--hf-split[0m <HF_DATASET_SPLIT>
+          Hugging Face dataset split to load (for example `train`)
+
+      [1m--hf-revision[0m <HF_DATASET_REVISION>
+          Hugging Face dataset revision: a branch, tag, or commit hash
+
+      [1m--hf-text-column[0m <HF_TEXT_COLUMN>
+          Name of the input text column in the Hugging Face dataset
+
+      [1m--hf-output-column[0m <HF_OUTPUT_COLUMN>
+          Name of the output (response) column in the Hugging Face dataset
+
+      [1m--hf-output-len[0m <HF_OUTPUT_LEN>
+          Synthetic output length for generated responses; only supported by --hf-format hf
+
+      [1m--hf-format[0m <HF_DATASET_FORMAT>
+          Hugging Face dataset row format: hf, hf_conversation, or hf_instruction_response [default: hf]
+
+      [1m--hf-weka-dataset[0m <HF_WEKA_DATASET>
+          Hugging Face dataset repo for the generic Weka loader (for example semianalysisai/cc-traces-weka-formatted); requires --public-dataset weka_hf
+
+      [1m--dataset-filter[0m <DATASET_FILTER>
+          Dataset-specific filter in key=value form; repeat for multiple filters; requires a public dataset whose loader declares filter support (h_cua_perf, exgentic, exgentic_v2, mooncake_hf), the generic --hf-dataset source, or a file dataset (--input-file), where keys pass through as loader options
+
+      [1m--custom-dataset-type[0m <CUSTOM_DATASET_TYPE>
+          Format specification for custom dataset provided via `--input-file`
+
+      [1m--graph-format[0m <GRAPH_FORMAT>
+          Graph input format for `--input-file`; accepts any built-in graph format
+
+      [1m--graph-recording-source[0m <GRAPH_RECORDING_SOURCE>
+          Recorded-agent source decoder (the producer format of the recording)
+
+      [1m--graph-include-subagents[0m [<GRAPH_INCLUDE_SUBAGENTS>]
+          Whether direct subagent sessions participate in replay
+
+          [possible values: true, false]
+
+      [1m--graph-replay-root[0m <GRAPH_REPLAY_ROOT>
+          Root directory for manifest-relative recordings and task assets
+
+      [1m--graph-execute-tools[0m
+          Execute recorded tool commands rather than retaining recorded gaps
+
+      [1m--graph-tool-image[0m <GRAPH_TOOL_IMAGE>
+          Fallback image for a low-level tool recipe without an adapter image
+
+      [1m--graph-pinch-image[0m <GRAPH_PINCH_IMAGE>
+          PinchBench environment image
+
+      [1m--graph-tool-command-timeout[0m <GRAPH_TOOL_COMMAND_TIMEOUT>
+          Per-command deadline in seconds
+
+      [1m--graph-tool-container-stop-timeout[0m <GRAPH_TOOL_CONTAINER_STOP_TIMEOUT>
+          Container stop/removal deadline in seconds
+
+      [1m--graph-tool-session-close-grace[0m <GRAPH_TOOL_SESSION_CLOSE_GRACE>
+          Session-shell graceful shutdown deadline in seconds
+
+      [1m--hf-mooncake-dataset[0m <HF_MOONCAKE_DATASET>
+          Hugging Face dataset repo for the generic Mooncake trajectory loader (for example org/trajectory-dataset); auto-selects --public-dataset mooncake_hf
+
+      [1m--graph-emit-warmup[0m
+          Emit one excluded warmup plan before each trace
+
+      [1m--graph-resume[0m
+          Resume an interrupted manifest run
+
+      [1m--graph-playback-output[0m <GRAPH_PLAYBACK_OUTPUT>
+          Opt-in Playback Bundle v1 output directory for recorded-agent replay; one execution subdirectory is written per completed replay trace this invocation actually dispatches
+
+      [1m--graph-atif-aggregated-steps[0m <GRAPH_ATIF_AGGREGATED_STEPS>
+          Policy for Harbor ATIF steps with `llm_call_count > 1`: `refuse` (default) refuses the whole trajectory; `reconstruct` lowers each aggregated step to one reconstructed call labeled `aggregated_step` (lossy; never counts toward the acceptance bar). Only valid with `--graph-recording-source harbor_atif`
+
+      [1m--system-prompt[0m <SYSTEM_PROMPT>
+          System prompt text prepended to requests
+
+          Registry applicability: requires the selected endpoint to provide system-message capability. Composed providers: chat, chat_embeddings, kserve_chat, messages, responses, sglang_runtime_v1_text_generate, vllm_grpc_generate. Rule: endpoint.system_message.v1.
+
+      [1m--system-prompt-file[0m <SYSTEM_PROMPT_FILE>
+          Path to a file whose contents are used as the system prompt
+
+          Registry applicability: requires the selected endpoint to provide system-message capability. Composed providers: chat, chat_embeddings, kserve_chat, messages, responses, sglang_runtime_v1_text_generate, vllm_grpc_generate. Rule: endpoint.system_message.v1.
+
+      [1m--dataset-sampling-strategy[0m <DATASET_SAMPLING_STRATEGY>
+          Strategy for selecting dataset entries during benchmarking: sequential, shuffle, or random
+
+      [1m--isl-block-size[0m <ISL_BLOCK_SIZE>
+          Token block size for hash-based prompt synthesis when dataset entries carry hash_ids
+
+          [aliases: --prompt-input-tokens-block-size, --synthetic-input-tokens-block-size]
+
+      [1m--ignore-trace-delays[0m
+          Ignore relative scheduled inter-turn delays or graph edge delays; trajectory WEKA replay also drops per-turn timestamps and API times. Under a fixed schedule the recorded timestamps drive dispatch, so this flag has no effect there; for weka_trace and tracelab it therefore suppresses fixed-schedule auto-promotion, and an explicit --fixed-schedule wins and the flag is ignored
+
+      [1m--use-think-time-only[0m
+          For weka_trace and tracelab inputs, schedule turns using only the recorded per-request think_time instead of the full inter-arrival delta. For dynamo_trace/aiperf_trace recorded replay, true is reported as ineffective and recorded timing is preserved. Under a fixed schedule the recorded timestamps drive dispatch, so this flag has no effect there; for weka_trace and tracelab it therefore suppresses fixed-schedule auto-promotion, and an explicit --fixed-schedule wins and the flag is ignored.
+
+      [1m--synthesis-speedup-ratio[0m <SYNTHESIS_SPEEDUP_RATIO>
+          Multiplier for timestamp scaling in synthesized traces
+
+      [1m--synthesis-prefix-len-multiplier[0m <SYNTHESIS_PREFIX_LEN_MULTIPLIER>
+          Multiplier for core prefix branch lengths in radix tree
+
+      [1m--synthesis-prefix-root-multiplier[0m <SYNTHESIS_PREFIX_ROOT_MULTIPLIER>
+          Number of independent radix trees to distribute traces across
+
+      [1m--synthesis-prompt-len-multiplier[0m <SYNTHESIS_PROMPT_LEN_MULTIPLIER>
+          Multiplier for leaf path (unique prompt) lengths
+
+      [1m--synthesis-output-len-multiplier[0m <SYNTHESIS_OUTPUT_LEN_MULTIPLIER>
+          Multiplier for output lengths in synthesized traces
+
+      [1m--synthesis-max-isl[0m <SYNTHESIS_MAX_ISL>
+          Maximum input sequence length for filtering
+
+      [1m--synthesis-max-osl[0m <SYNTHESIS_MAX_OSL>
+          Maximum output sequence length for filtering. For recorded graph replay, output capping applies only to weka_trace/tracelab; dynamo_trace/aiperf_trace preserve recorded output budgets and report this control as ineffective.
+
+      [1m--trace-idle-gap-cap-seconds[0m <TRACE_IDLE_GAP_CAP_SECONDS>
+          Hard ceiling (seconds) for idle gaps within each individual trace
+
+      [1m--max-context-length[0m <MAX_CONTEXT_LENGTH>
+          Maximum context length in tokens for trace synthesis and replay
+
+      [1m--trace-session-sample-ratio[0m <TRACE_SESSION_SAMPLE_RATIO>
+          Fraction of trace sessions to keep for replay, sampled whole-session to preserve multi-turn integrity; deterministic when `--random-seed` is set
+
+      [1m--inter-turn-delay-cap-seconds[0m <INTER_TURN_DELAY_CAP_SECONDS>
+          Clamp per-turn replay delays to at most this many seconds (authored graphs: dag_jsonl only; conditional_graph uses edge anchors)
+
+      [1m--max-idle-gap-cap-seconds[0m <MAX_IDLE_GAP_CAP_SECONDS>
+          Collapse idle gaps between consecutive requests across all sessions to at most this many seconds
+
+      [1m--replay-speedup[0m <REPLAY_SPEEDUP>
+          Trace replay wall-clock compression (10 = 10x faster than recorded)
+
+      [1m--open-loop-replay[0m [<OPEN_LOOP_REPLAY>]
+          Open-loop replay (default): each session starts at its absolute recorded timestamp, scaled by --replay-speedup
+
+          [possible values: true, false]
+
+      [1m--no-open-loop-replay[0m
+          Disable `--open-loop-replay`
+
+      [1m--hf-mooncake-split[0m <HF_MOONCAKE_SPLIT>
+          Hugging Face split for mooncake_hf (for example train or test) [default: test]
+
+      [1m--open-loop-strict[0m
+          In open-loop replay, fire every trace row at its absolute recorded timestamp as an independent single-turn session, trading away multi-turn grouping and session metrics
+
+      [1m--omit-kv-hints[0m
+          Drop recorded KV-cache hints (hash_ids, block_size) from replayed request bodies, for strict frontends that reject unknown parameters
+
+      [1m--force-min-tokens[0m [<FORCE_MIN_TOKENS>]
+          Pin min_tokens to the recorded output length so replayed generations match recorded lengths
+
+          [possible values: true, false]
+
+      [1m--no-force-min-tokens[0m
+          Disable `--force-min-tokens`
+
+      [1m--mooncake-trace-to-hf-mapping[0m <MOONCAKE_TRACE_TO_HF_MAPPING>
+          Mooncake target field to dotted source column path for mooncake_hf (target=source); targets are session_id, messages, tools, output_length, extra, or extra.PARAMETER
+
+      [1m--prefetch-media-urls[0m
+          Download remote image URLs before the run starts
+
+      [1m--allow-dataset-wrap[0m [<ALLOW_DATASET_WRAP>]
+          Allow weka/agentic replay and authored dag_jsonl/conditional_graph inputs to wrap (reuse distinct eligible traces across concurrency lanes) when concurrency exceeds the loaded pool; recorded replay defaults to false, authored graphs to true
+
+          [possible values: true, false]
+
+      [1m--no-allow-dataset-wrap[0m
+          Disable `--allow-dataset-wrap`
+
+      [1m--cache-bust[0m <CACHE_BUST>
+          Strategy for defeating prefix-cache reuse between requests: none, system_prefix, system_suffix, first_turn_prefix, first_turn_suffix, warmup_isolation_system, or warmup_isolation_first_turn
+
+          Registry applicability: requires the selected endpoint to provide cache-bust capability. Composed providers: chat, kserve_chat, messages, responses. Rule: endpoint.cache_bust.v1.
+
+      [1m--cache-bust-media-uuids[0m
+          Append the trajectory's RID digest to every media uuid; requires a RID --cache-bust target and --endpoint-type chat
+
+      [1m--prefix-reuse-fraction[0m <PREFIX_REUSE_FRACTION>
+          Fraction of synthetic prompts that reuse a shared leading prefix (0-1)
+
+      [1m--prefix-reuse-ratio[0m <PREFIX_REUSE_RATIO>
+          Shared-prefix fraction of each reusing prompt's length (0-1)
+
+      [1m--weka-nested-timestamp-basis[0m <WEKA_NESTED_TIMESTAMP_BASIS>
+          Interpretation of timestamps inside Weka subagent entries: `absolute` treats them as root-trace timestamps, `relative` adds the subagent marker timestamp, and `auto` selects relative for the entire corpus if any child precedes its marker by more than 1 microsecond, otherwise absolute. Full-input validation always runs; auto is a heuristic and cannot detect every mixed or malformed convention. Use an explicit basis when the producer convention is known
+
+          [possible values: auto, absolute, relative]
+
+      [1m--end-conversation-on-truncation[0m [<END_CONVERSATION_ON_TRUNCATION>]
+          End a multi-turn conversation as soon as a turn is truncated by the output-token cap (finish_reason=length, Anthropic stop_reason=max_tokens, or an incomplete Responses reply), skipping its remaining turns; the truncated turn is still measured. Default: on for the SPEED-Bench qualitative public datasets (and their per-category splits), spec_al_mtbench, and file datasets with format speed_bench_qualitative, off otherwise. Rejected for DAG datasets and agentic replay. The ended-conversation and skipped-turn counts are recorded in the phase statistics and exported as conversations_ended_on_truncation and turns_skipped_on_truncation on scheduled runs, including controller-routed distributed runs; independent distributed reports omit them
+
+          [possible values: true, false]
+
+      [1m--no-end-conversation-on-truncation[0m
+          Disable `--end-conversation-on-truncation`
+
+      [1m--agent-harness-headers[0m <AGENT_HARNESS_HEADERS>
+          Harness header dialect a generated_agent run stamps on every request: `none` (default), `claude-code` or `codex`
+
+          [possible values: none, claude-code, codex]
+
+      [1m--dynamo-session-final[0m
+          Mark the last request of each generated_agent session so Dynamo can release its session state
+
+      [1m--agent-arrival-rate-scale[0m <AGENT_ARRIVAL_RATE_SCALE>
+          Multiplier applied to a generated_agent arrival schedule's rates; refused for a streams profile
+
+      [1m--plan-fidelity-gate[0m
+          Fail a generated_agent run (exit 1) unless every planned request succeeded with completion usage equal to its planned output budget and every planned abort aborted
+
+      [1m--agent-salt[0m <AGENT_SALT>
+          Salt for a generated_agent run's block labels past the shared prefix: `run` (default) derives it from the run's execution nonce, `none` sends unsalted labels, and `fixed:<u64>` (ASCII decimal digits) replays a recorded salt so two runs send identical token content
+
+      [1m--agent-execution-nonce[0m <AGENT_EXECUTION_NONCE>
+          Execution nonce (a UUID) for a generated_agent run, replaying an earlier run's identity: its harness wire session IDs and, with the default `run` salt, its block-label salt. The plan-context artifact labels the run as a replayed identity. Omit it and every run mints a fresh nonce
+
+      [1m--replay-engine[0m <REPLAY_ENGINE>
+          Replay engine: trajectory (trajectory replay: each lane enters a recorded session tree at a point in time, primes its history, replays and recycles; the agentic replay engine, default for weka_trace (except when a profiling `fixed_schedule` phase is authored, which resolves to graph) and for dag_jsonl under timing_mode agentic_replay) or graph (the graph engine: the dataset compiled to one graph plan; default for other runs)
+
+      [1m--scenario[0m <SCENARIO>
+          Lock all benchmark invariants for a named scenario ('agentx', 'inferencex-agentx-mvp', 'recorded-agent-default' or 'agentperf-v2'); conflicts fail at startup unless --unsafe-override is passed
+
+      [1m--trajectory-start-min-ratio[0m <TRAJECTORY_START_MIN_RATIO>
+          AGENTIC_REPLAY only: lower bound on the random start position within each trajectory, as a fraction of the trace's total turn count
+
+      [1m--trajectory-start-max-ratio[0m <TRAJECTORY_START_MAX_RATIO>
+          AGENTIC_REPLAY only: upper bound on the random start position within each trajectory, as a fraction of the trace's total turn count
+
+      [1m--burst-phase-starts[0m
+          AGENTIC_REPLAY and the AgentPerf v2 loop (either engine): collapse warmup-start and profiling-start dispatches into synchronized bursts instead of spreading them by recorded offsets
+
+      [1m--finite-replay[0m
+          AGENTIC_REPLAY only: run each selected root once at its recorded turn 0 and drain its descendants without recycling lanes; selects at most --concurrency roots, so raise concurrency to cover the dataset
+
+      [1m--content-server[0m
+          Enable the run-owned content server that publishes generated media files over HTTP for the endpoint to fetch
+
+      [1m--no-content-server[0m
+          Disable the run-owned content server
+
+      [1m--content-server-dir[0m <CONTENT_SERVER_DIR>
+          Existing directory of media files to publish; setting it activates file publishing
+
+      [1m--content-server-host[0m <CONTENT_SERVER_HOST>
+          Interface to bind (loopback by default); also the host embedded in generated media URLs, so set an address a remote inference server can reach
+
+      [1m--content-server-port[0m <CONTENT_SERVER_PORT>
+          Listener port for the content server
+
+      [1m--content-server-max-tracked-records[0m <CONTENT_SERVER_MAX_TRACKED_RECORDS>
+          Recent completed transfers retained in memory
+
+      [1m--system-idle-gap-cap-seconds[0m <SYSTEM_IDLE_GAP_CAP_SECONDS>
+          AGENTIC_REPLAY only: maximum time in seconds the replay may remain globally idle while future requests are scheduled
+
+[1m[4mOutput:[0m
+      [1m--export-outputs-json[0m
+          Export per-request model outputs to the run's outputs JSON file
+
+      [1m--no-export-outputs-json[0m
+          Disable `--export-outputs-json`
+
+      [1m--plot-required[0m
+          Make an auto-plot failure determine the profile exit status
+
+      [1m--auto-plot[0m [<AUTO_PLOT>]
+          Invoke the supported aiperf plot utility after a successful profile
+
+          [possible values: true, false]
+
+      [1m--no-auto-plot[0m
+          Disable `--auto-plot`
+
+      [1m--export-http-trace[0m
+          Export the raw HTTP request/response trace for the run
+
+      [1m--show-trace-timing[0m
+          Native summaries always retain computed HTTP timing metrics. This flag requests their console presentation; it also enables the raw trace export, because the timing presentation folds into `trace`.
+
+      [1m--export-level[0m <EXPORT_LEVEL>
+          Which output files to generate: `summary` (aggregate metrics only), `records` (adds per-request metrics), or `raw` (adds raw request/response data)
+
+          [alias: --profile-export-level]
+
+      [1m--profile-export-prefix[0m <PROFILE_EXPORT_PREFIX>
+          Base filename for all exported files (for example `foo.csv`, `foo.jsonl`); an empty value authors the literal stem `.` (files like `..jsonl`)
+
+          [alias: --profile-export-file]
+
+      [1m--profile-artifact-contract[0m <PROFILE_ARTIFACT_CONTRACT>
+          Profile artifact contract: `native` (the default) or `agentx-1.0.12`
+
+      [1m--ui[0m <UI>
+          UI mode: simple (progress rows), none, or dashboard (an interactive full-screen dashboard on a TTY, falling back to simple otherwise); it also selects the live-statistics cadence. Defaults to dashboard on an interactive terminal and none when stdout is not a TTY. `none` disables live progress only — log verbosity is controlled by --log-level
+
+          [alias: --ui-type]
+
+      [1m--artifact-dir[0m <ARTIFACT_DIR>
+          Output directory for all benchmark artifacts
+
+          [alias: --output-artifact-dir]
+
+[1m[4mTelemetry:[0m
+      [1m--sketch-metrics[0m
+          Enable bounded-memory sketch retention for per-record metrics
+
+      [1m--usage-diff-threshold-pct[0m <USAGE_DIFF_THRESHOLD_PCT>
+          Warn when client and server token counts differ by more than this percentage (0..100)
+
+      [1m--osl-mismatch-threshold-pct[0m <OSL_MISMATCH_THRESHOLD_PCT>
+          Output-length mismatch percentage allowance (0..100), capped by --osl-mismatch-max-tokens
+
+      [1m--osl-mismatch-max-tokens[0m <OSL_MISMATCH_MAX_TOKENS>
+          Absolute cap on the output-length mismatch allowance (at least 1 token)
+
+      [1m--steady-state[0m
+          Enable closed-loop steady-state windowing for concurrency-target runs
+
+      [1m--slice-duration[0m <SLICE_DURATION>
+          Divide the benchmark timeline into fixed-length windows of this many seconds and compute metrics per window
+
+      [1m--server-metrics[0m <SERVER_METRICS>...
+          Enable server-metrics collection and scrape these URLs
+
+      [1m--server-metrics-formats[0m <SERVER_METRICS_FORMATS>...
+          Server-metrics output formats (space- or comma-separated)
+
+      [1m--no-server-metrics[0m
+          Disable server metrics collection entirely
+
+      [1m--otel-url[0m <OTEL_URL>
+          OTLP metrics endpoint URL (the exporter appends /v1/metrics)
+
+      [1m--gen-ai-provider[0m <GEN_AI_PROVIDER>
+          GenAI provider label attached to OTLP records
+
+      [1m--otel-buffer-capacity[0m <OTEL_BUFFER_CAPACITY>
+          Bounded native OTLP queue capacity
+
+      [1m--otel-max-batch-records[0m <OTEL_MAX_BATCH_RECORDS>
+          Maximum records per native OTLP export batch
+
+      [1m--otel-flush-interval-seconds[0m <OTEL_FLUSH_INTERVAL_SECONDS>
+          Maximum interval between native OTLP exports, in seconds
+
+      [1m--stream[0m <STREAM>...
+          Stream terminal request metric records to the live OTLP sink
+
+      [1m--otel-resource-attributes[0m <OTEL_RESOURCE_ATTRIBUTES>
+          Additional OpenTelemetry resource attributes (key=value) attached to exported records
+
+      [1m--wandb-entity[0m <WANDB_ENTITY>
+          W&B entity (user or team) owning the run
+
+      [1m--wandb-project[0m <WANDB_PROJECT>
+          W&B project
+
+      [1m--wandb-run-name[0m <WANDB_RUN_NAME>
+          W&B run name
+
+      [1m--wandb-tag[0m <WANDB_TAG>
+          W&B run tag (repeatable)
+
+      [1m--wandb-sync-url[0m <WANDB_SYNC_URL>
+          AIPerf datastore receiver URL for W&B run sync
+
+      [1m--wandb-online[0m
+          Upload W&B runs online (requires a nonempty --wandb-project; cannot be combined with --wandb-sync-url)
+
+      [1m--mlflow-tracking-uri[0m <MLFLOW_TRACKING_URI>
+          MLflow tracking URI
+
+      [1m--mlflow-experiment[0m <MLFLOW_EXPERIMENT>
+          MLflow experiment name
+
+      [1m--mlflow-run-name[0m <MLFLOW_RUN_NAME>
+          MLflow run name
+
+      [1m--mlflow-parent-run-id[0m <MLFLOW_PARENT_RUN_ID>
+          MLflow parent run id for nested runs
+
+      [1m--mlflow-artifact-glob[0m <MLFLOW_ARTIFACT_GLOB>...
+          Glob(s) of local files to upload to the MLflow run as artifacts
+
+      [1m--mlflow-tag[0m <MLFLOW_TAG>
+          MLflow run tag (key=value); repeatable
+
+      [1m--no-gpu-telemetry[0m
+          Disable GPU telemetry collection entirely
+
+      [1m--gpu-telemetry[0m [<GPU_TELEMETRY>...]
+          Collect GPU telemetry; values are DCGM endpoint URLs, a local collector (`pynvml`, `amdsmi`), `dashboard`, or a `.csv` metrics file. With no value, enable collection from the default DCGM endpoints, or from the sources a --config file sets
+
+      [1m--stats-interval[0m <STATS_INTERVAL>
+          Real-time statistics interval in seconds; 0 disables the per-tick log block
+
+[1m[4mSweeps and Search:[0m
+      [1m--num-profile-runs[0m <NUM_PROFILE_RUNS>
+          Number of times to repeat the profile (trials per sweep coordinate)
+
+      [1m--profile-run-cooldown-seconds[0m <PROFILE_RUN_COOLDOWN_SECONDS>
+          Cooldown in seconds between repeated profile trials
+
+      [1m--confidence-level[0m <CONFIDENCE_LEVEL>
+          Confidence level for convergence confidence intervals
+
+      [1m--profile-run-disable-warmup-after-first[0m
+          Disable warmup runs after the first trial so later trials measure steady state
+
+      [1m--no-profile-run-disable-warmup-after-first[0m
+          Disable `--profile-run-disable-warmup-after-first`
+
+      [1m--set-consistent-seed[0m
+          Use one consistent seed across trials (a multi-run group without an authored seed is pinned to 42)
+
+      [1m--no-set-consistent-seed[0m
+          Disable `--set-consistent-seed`
+
+      [1m--vary-seed-per-trial[0m
+          Vary the seed per trial to capture input- and runtime-noise variance
+
+      [1m--no-vary-seed-per-trial[0m
+          Disable `--vary-seed-per-trial`
+
+      [1m--convergence-metric[0m <CONVERGENCE_METRIC>
+          Metric that drives adaptive early-stop convergence
+
+      [1m--convergence-threshold[0m <CONVERGENCE_THRESHOLD>
+          Relative convergence threshold for adaptive early-stop
+
+      [1m--convergence-stat[0m <CONVERGENCE_STAT>
+          Summary statistic the convergence criterion evaluates (avg, min, max, sum, p1, p5, p10, p25, p50, p75, p90, p95, p99, std)
+
+      [1m--convergence-mode[0m <CONVERGENCE_MODE>
+          Convergence criterion for adaptive early-stop: ci_width, cv, or distribution
+
+      [1m--sweep-type[0m <SWEEP_TYPE>
+          Topology used when multiple CLI magic-list flags (--concurrency, --request-rate, --isl, --osl, ...) are passed together. 'grid' (default) takes the Cartesian product of all lists; 'zip' pairs them element-wise (all lists must have equal length, like the YAML `sweep: {type: zip}` block). Ignored when only one magic-list flag is set. With --config, rejected when the config file declares its own sweep or no magic-list flag is passed
+
+      [1m--parameter-sweep-cooldown-seconds[0m <PARAMETER_SWEEP_COOLDOWN_SECONDS>
+          Cooldown seconds between sweep variations (e.g. between --concurrency 10 and --concurrency 20)
+
+      [1m--parameter-sweep-mode[0m <PARAMETER_SWEEP_MODE>
+          Execution order for sweep and multi-trial composition: repeated (trials outer, default) or independent
+
+      [1m--parameter-sweep-same-seed[0m
+          Reuse the same random seed for every sweep variation
+
+      [1m--no-parameter-sweep-same-seed[0m
+          Disable `--parameter-sweep-same-seed`
+
+      [1m--search-space[0m <PATH:LO,HI[:KIND]>
+          Search dimension as PATH:LO,HI[:KIND]; repeatable
+
+      [1m--search-metric[0m <SEARCH_METRIC>
+          Metric the adaptive search optimizes
+
+      [1m--search-stat[0m <SEARCH_STAT>
+          Statistic of the search metric to optimize (for example avg, p99)
+
+      [1m--search-direction[0m <SEARCH_DIRECTION>
+          Optimization direction: minimize or maximize
+
+      [1m--search-max-iterations[0m <SEARCH_MAX_ITERATIONS>
+          Maximum number of adaptive-search trials
+
+      [1m--search-initial-points[0m <SEARCH_INITIAL_POINTS>
+          Number of initial random trials before model-based search
+
+      [1m--search-random-seed[0m <SEARCH_RANDOM_SEED>
+          Random seed for the adaptive search planner
+
+      [1m--search-planner[0m <SEARCH_PLANNER>
+          Adaptive search planner implementation
+
+      [1m--optuna-sampler[0m <OPTUNA_SAMPLER>
+          Optuna sampler for the search planner
+
+      [1m--optuna-acquisition[0m <OPTUNA_ACQUISITION>
+          Optuna acquisition function
+
+      [1m--optuna-terminator[0m <OPTUNA_TERMINATOR>
+          Optuna terminator policy
+
+      [1m--search-percentile-pooling[0m <SEARCH_PERCENTILE_POOLING>
+          Pooling policy for percentile stats across repeated trials
+
+      [1m--bo-constraint-mode[0m <BO_CONSTRAINT_MODE>
+          Constraint handling mode for Bayesian optimization
+
+      [1m--search-sla[0m <METRIC:STAT:OP:THRESHOLD>
+          SLA constraint as METRIC:STAT:OP:THRESHOLD; repeatable
+
+      [1m--search-sla-tier[0m <[LABEL:]FILTER[,FILTER...]>
+          Named SLA tier as [LABEL:]FILTER[,FILTER...]; repeatable
+
+      [1m--search-recipe[0m <SEARCH_RECIPE>
+          Compose typed static coordinates from a named search recipe
+
+      [1m--ttft-sla-ms[0m <TTFT_SLA_MS>
+          Time-to-first-token SLA threshold in milliseconds
+
+      [1m--itl-sla-ms[0m <ITL_SLA_MS>
+          Inter-token latency SLA threshold in milliseconds
+
+      [1m--tpot-sla-ms[0m <TPOT_SLA_MS>
+          Time-per-output-token SLA threshold in milliseconds
+
+      [1m--e2e-sla-ms[0m <E2E_SLA_MS>
+          End-to-end request latency SLA threshold in milliseconds
+
+      [1m--error-rate-sla[0m <ERROR_RATE_SLA>
+          Maximum allowed request error rate (0-1)
+
+      [1m--slo-attainment-fraction[0m <SLO_ATTAINMENT_FRACTION>
+          Required fraction of requests meeting the SLO thresholds
+
+      [1m--search-style[0m <SEARCH_STYLE>
+          Search execution style [default: smooth_isotonic]
+
+      [1m--degradation-threshold[0m <DEGRADATION_THRESHOLD>
+          Stop the adaptive search when the objective degrades beyond this fraction [default: 0.20]
+
+      [1m--degradation-metric-tag[0m <DEGRADATION_METRIC_TAG>
+          Metric tag watched for degradation early-stopping
+
+      [1m--degradation-stat[0m <DEGRADATION_STAT>
+          Statistic of the degradation metric to watch
+
+      [1m--isl-osl-pairs[0m <ISL_OSL_PAIRS>
+          Comma-separated ISL:OSL pairs to sweep over
+
+      [1m--isl-min[0m <ISL_MIN>
+          Lower bound of the input-length sweep range
+
+      [1m--isl-max[0m <ISL_MAX>
+          Upper bound of the input-length sweep range
+
+      [1m--isl-steps[0m <ISL_STEPS>
+          Number of steps in the input-length sweep range
+
+      [1m--concurrency-min[0m <CONCURRENCY_MIN>
+          Lower bound of the concurrency sweep range
+
+      [1m--concurrency-max[0m <CONCURRENCY_MAX>
+          Upper bound of the concurrency sweep range
+
+      [1m--concurrency-steps[0m <CONCURRENCY_STEPS>
+          Number of steps in the concurrency sweep range
+
+      [1m--osl-min[0m <OSL_MIN>
+          Lower bound of the output-length sweep range
+
+      [1m--osl-max[0m <OSL_MAX>
+          Upper bound of the output-length sweep range
+
+      [1m--osl-steps[0m <OSL_STEPS>
+          Number of steps in the output-length sweep range
+
+      [1m--variant[0m <[NAME:]KEY=VALUE,...>
+          Sweep variation as [NAME:]KEY=VALUE,...; repeatable
+
+      [1m--sweep-variant[0m <[NAME:]KEY=VALUE,...>
+          Additional sweep variation as [NAME:]KEY=VALUE,...; repeatable
+
+      [1m--no-sweep-table[0m
+          Suppress the per-cell streaming sweep table during multi-variation sweeps. Auto-suppressed when stdout is non-interactive or for single-cell sweeps; under the dashboard UI the table is held and printed once the dashboard closes
+
+[1m[4mAdvanced:[0m
+      [1m--accuracy-benchmark[0m <ACCURACY_BENCHMARK>
+          Accuracy benchmark to run (for example `mmlu`)
+
+      [1m--accuracy-grader[0m <ACCURACY_GRADER>
+          Grader id for the accuracy benchmark
+
+      [1m--accuracy-grader-engine[0m <ACCURACY_GRADER_ENGINE>
+          Accuracy grading engine: python (comparable with Python AIPerf) or native (not comparable with Python AIPerf); omitted selects per grader, native where the Rust grader is proven equivalent to Python AIPerf's or the python engine cannot serve it (code_execution, extension graders), otherwise python
+
+      [1m--accuracy-n-shots[0m <ACCURACY_N_SHOTS>
+          Few-shot examples prepended to each problem
+
+      [1m--accuracy-system-prompt[0m <ACCURACY_SYSTEM_PROMPT>
+          System prompt prepended to every accuracy request
+
+      [1m--accuracy-verbose[0m
+          Log every accuracy grading decision; the grader's reason and extracted answer stay in the per-record artifacts
+
+      [1m--accuracy-tasks[0m <ACCURACY_TASKS>
+          Accuracy task ids to run (comma-separated or repeated)
+
+      [1m--accuracy-enable-cot[0m
+          Enable chain-of-thought reasoning for the accuracy grader
+
+      [1m--accuracy-no-enable-cot[0m
+          Disable `--accuracy-enable-cot`
+
+      [1m--unsafe-override[0m
+          Bypass the scenario safety locks (single all-or-nothing override)
+
+      [1m--network-latency-automatic[0m [<NETWORK_LATENCY_AUTOMATIC>]
+          Measure the endpoint round-trip time for network-adjusted latency metrics; bare or true clears a fixed mean, false disables calibration and preserves fixed settings
+
+      [1m--network-latency-mean[0m <NETWORK_LATENCY_MEAN>
+          Fixed mean round-trip network latency in milliseconds used for network-adjusted latency metrics
+
+      [1m--network-latency-ping-interval[0m <NETWORK_LATENCY_PING_INTERVAL>
+          Seconds between RTT calibration probes; requires --network-latency-automatic
+
+      [1m--agentx-fast[0m
+          Use InferenceX's diagnostic AgentX policy: one cache-pressure warmup request per active lane and a 1,200-second profiling window
+
+      [1m--workers-max[0m <WORKERS_MAX>
+          Maximum number of worker threads sending requests. Unset defaults to max(1, min(int(cpu_count * 0.75) - 1, 32)), where cpu_count is the CPUs the process may use after its affinity mask and cgroup CPU quota (factor and cap overridable via AIPERF_WORKER_CPU_UTILIZATION_FACTOR and AIPERF_WORKER_MAX_WORKERS_CAP); the authored or default count is then capped at the maximum profiling-phase concurrency and floored at --workers-min (or 1)
+
+          [alias: --max-workers]
+
+      [1m--worker-groups[0m <WORKER_GROUPS>
+          Distributed (multi-process) worker group count; 1 is the single-process path
+
+      [1m--dispatch[0m <DISPATCH>
+          Admission strategy for multi-worker scheduled execution: independent or centralized (default: centralized, one issuer routing each credit to a worker, in single-process and distributed runs)
+
+      [1m--show-env[0m
+          Print the resolved value and precedence source (cli/env/yaml/default) of every Config-v2 environment overlay field after static admission, then exit without running the benchmark
+
+      [1m--record-processors[0m <RECORD_PROCESSORS>
+          Accepted and ignored: record-processor thread count is selected by the native runtime, so this value has no effect
+
+          [alias: --record-processor-service-count]
+
+  [1m-v[0m, [1m--verbose[0m...
+          Increase log verbosity to DEBUG
+
+      [1m--extra-verbose[0m
+          Increase log verbosity to TRACE
+
+      [1m--vv[0m
+          Increase log verbosity to TRACE (alias of --extra-verbose)
+
+      [1m--log-level[0m <LOG_LEVEL>
+          Set the logging verbosity level: trace, debug, info, notice, warning, success, error, or critical (case-insensitive)
+
+          [possible values: trace, debug, info, notice, warning, success, error, critical]
+
+      [1m--random-seed[0m <RANDOM_SEED>
+          Seed the run's authored random decisions for reproducible replay (dataset, timing, and sweep streams); the native RNG backend's draws differ from Python AIPerf's — docs/rust/reproducibility.md scopes the AIPERF_RNG_BACKEND=python compatibility surface
+
+[1m[4mService:[0m
+      [1m--api-port[0m <API_PORT>
+          Read-only live-observation HTTP/WebSocket port for the local web surface (1-65535); unset disables the web surface
+
+      [1m--api-host[0m <API_HOST>
+          Read-only live-observation bind host for the local web surface; requires an effective --api-port (or AIPERF_API_SERVER_PORT); unset binds loopback
+
+Registry capability inventory:
+  phase.user_centric: Registry applicability: requires the selected dataset_format to provide multi-turn-dataset capability. Composed providers: multi_turn. Rule: dataset_format.user_centric_multi_turn.v1.
+  dataset.cache_bust: Registry applicability: requires the selected endpoint to provide cache-bust capability. Composed providers: chat, kserve_chat, messages, responses. Rule: endpoint.cache_bust.v1.
+  dataset.input_modality: Registry applicability: requires the selected endpoint to provide input-modality capability. Composed providers: audio_transcription, chat, chat_embeddings, cohere_rankings, completions, embeddings, hf_tei_rankings, huggingface_generate, image_edit, image_generation, image_retrieval, kserve_chat, kserve_completions, kserve_embeddings, kserve_v1_predict, kserve_v2_embeddings, kserve_v2_images, kserve_v2_infer, kserve_v2_rankings, kserve_v2_vlm, messages, nim_embeddings, nim_rankings, nvext_token_data, ollama_chat, ollama_embed, ollama_embeddings, ollama_generate, raw, realtime, responses, riva_analyze_entities, riva_analyze_intent, riva_asr, riva_natural_query, riva_punctuate_text, riva_text_classify, riva_token_classify, riva_transform_text, riva_tts, sglang_generate, sglang_runtime_v1_generate, sglang_runtime_v1_text_generate, solido_rag, template, video_generation, vllm_generate, vllm_grpc_generate. Rule: endpoint.input_modality.v1.
+  dataset.system_prompt: Registry applicability: requires the selected endpoint to provide system-message capability. Composed providers: chat, chat_embeddings, kserve_chat, messages, responses, sglang_runtime_v1_text_generate, vllm_grpc_generate. Rule: endpoint.system_message.v1.
+  tokenizer.name: Registry applicability: requires the selected endpoint to provide tokenizer capability. Composed providers: chat, chat_embeddings, cohere_rankings, completions, embeddings, hf_tei_rankings, huggingface_generate, image_edit, image_generation, kserve_chat, kserve_completions, kserve_embeddings, kserve_v1_predict, kserve_v2_embeddings, kserve_v2_images, kserve_v2_infer, kserve_v2_rankings, kserve_v2_vlm, messages, nim_embeddings, nim_rankings, nvext_token_data, ollama_chat, ollama_embed, ollama_embeddings, ollama_generate, raw, realtime, responses, riva_analyze_entities, riva_analyze_intent, riva_natural_query, riva_punctuate_text, riva_text_classify, riva_token_classify, riva_transform_text, riva_tts, sglang_generate, sglang_runtime_v1_generate, sglang_runtime_v1_text_generate, solido_rag, template, video_generation, vllm_generate, vllm_grpc_generate. Rule: endpoint.tokenizer.v1.
+  workload.output_modality: Registry applicability: requires the selected endpoint to provide output-modality capability. Composed providers: audio_transcription, chat, chat_embeddings, cohere_rankings, completions, embeddings, hf_tei_rankings, huggingface_generate, image_edit, image_generation, image_retrieval, kserve_chat, kserve_completions, kserve_embeddings, kserve_v1_predict, kserve_v2_embeddings, kserve_v2_images, kserve_v2_infer, kserve_v2_rankings, kserve_v2_vlm, messages, nim_embeddings, nim_rankings, nvext_token_data, ollama_chat, ollama_embed, ollama_embeddings, ollama_generate, raw, realtime, responses, riva_analyze_entities, riva_analyze_intent, riva_asr, riva_natural_query, riva_punctuate_text, riva_text_classify, riva_token_classify, riva_transform_text, riva_tts, sglang_generate, sglang_runtime_v1_generate, sglang_runtime_v1_text_generate, solido_rag, template, video_generation, vllm_generate, vllm_grpc_generate. Rule: endpoint.output_modality.v1.
+  phase.fixed_schedule: Registry applicability: requires the selected sampler to provide stable-sequential-replay capability. Composed providers: sequential. Rule: sampler.fixed_schedule_replay.v1.
+  endpoint.streaming: Registry applicability: requires the selected transport to provide streaming capability. Composed providers: dry_run, grpc, http, sagemaker, websocket. Rule: transport.streaming.v1.
+  dataset.raw_token_ids: Registry deferred applicability: loaded data is checked against the selected endpoint raw-token-ID capability. Composed providers: nvext_token_data, sglang_generate, sglang_runtime_v1_generate, vllm_generate. Rule: endpoint.raw_token_ids.loaded_data.v1.
+--- stderr

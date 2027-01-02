@@ -1,0 +1,2094 @@
+# SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  name: aiperfsweeps.aiperf.nvidia.com
+  labels:
+    {{- include "aiperf-operator.labels" . | nindent 4 }}
+  annotations:
+    helm.sh/resource-policy: keep
+spec:
+  group: aiperf.nvidia.com
+  names:
+    kind: AIPerfSweep
+    listKind: AIPerfSweepList
+    plural: aiperfsweeps
+    singular: aiperfsweep
+    shortNames:
+    - aps
+    categories:
+    - all
+    - aiperf
+  scope: Namespaced
+  versions:
+  - name: v1alpha1
+    served: true
+    storage: true
+    additionalPrinterColumns:
+    - name: Phase
+      type: string
+      jsonPath: .status.phase
+    - name: Completed
+      type: integer
+      jsonPath: .status.completedRuns
+    - name: Total
+      type: integer
+      jsonPath: .status.maxTotalRuns
+    - name: Failed
+      type: integer
+      jsonPath: .status.failedRuns
+    - name: Current
+      type: string
+      jsonPath: .status.currentChildRef.label
+    - name: Age
+      type: date
+      jsonPath: .metadata.creationTimestamp
+    subresources:
+      status: {}
+    schema:
+      openAPIV3Schema:
+        type: object
+        required:
+        - spec
+        properties:
+          spec:
+            type: object
+            description: |-
+              Validated AIPerfSweep spec; requires `spec.sweep` to be set.
+
+              The sweep block drives variation generation; the rest of the workload
+              body (`benchmark`, `multi_run`, deployment fields) acts as the per-child
+              template. ``from_crd_spec`` is a thin back-compat alias for
+              ``model_validate``.
+            properties:
+              image:
+                type: string
+                description: Container image for AIPerf
+                default: {{ default (printf "%s:%s" .Values.image.repository (.Values.image.tag | default .Chart.AppVersion)) .Values.defaults.image | quote }}
+                minLength: 1
+              imagePullPolicy:
+                type: string
+                {{- with .Values.defaults.imagePullPolicy }}
+                default: {{ . | quote }}
+                {{- end }}
+                description: |-
+                  Kubernetes image pull policy: `Always`, `Never` or `IfNotPresent`.
+
+                  Matched case-insensitively, so `always` and `ALWAYS` select the same
+                  policy as `Always` — the same domain the operator's decoder applies.
+                  An absent value defers to Kubernetes' own default for the image tag.
+
+                  See https://kubernetes.io/docs/concepts/containers/images/#image-pull-policy
+                pattern: '^([Aa][Ll][Ww][Aa][Yy][Ss]|[Nn][Ee][Vv][Ee][Rr]|[Ii][Ff][Nn][Oo][Tt][Pp][Rr][Ee][Ss][Ee][Nn][Tt])$'
+              resourceMode:
+                type: string
+                description: CPU/memory resource mode for controller and worker pods. 'burstable' (default) sets requests
+                  only, no limits (Burstable QoS) so the controller can grow beyond the request during aggregation without
+                  being OOM-killed. 'guaranteed' applies requests==limits (Guaranteed QoS). 'none' omits CPU/memory requests
+                  and limits as an escape hatch.
+                enum:
+                - guaranteed
+                - burstable
+                - none
+                default: burstable
+              connectionsPerWorker:
+                type: integer
+                description: Maximum concurrent connections each worker handles. 100 keeps the asyncio event loop responsive
+                  while amortizing per-process overhead.
+                default: 100
+                minimum: 1
+              timeoutSeconds:
+                type: number
+                description: Job timeout in seconds (0 = no timeout)
+                default: 0
+                minimum: 0
+              ttlSecondsAfterFinished:
+                type: integer
+                minimum: 0
+                description: TTL after finished (seconds)
+                default: 300
+              resultsTtlDays:
+                type: integer
+                minimum: 1
+                maximum: 365
+                description: Days to retain result files before cleanup
+              keepFailedPods:
+                type: boolean
+                description: Preserve failed JobSet pod attempts for debugging.
+                default: false
+              cancel:
+                type: boolean
+                description: Set to true to cancel the job
+                default: false
+              podTemplate:
+                type: object
+                description: Pod template configuration
+                properties:
+                  env:
+                    type: array
+                    description: Environment variables in K8s EnvVar format
+                    items:
+                      type: object
+                      x-kubernetes-preserve-unknown-fields: true
+                  volumes:
+                    type: array
+                    description: Pod volumes in K8s Volume format. Host-backed sources (hostPath, nfs, iscsi, ...) are permitted
+                      because GPU benchmarking needs them, but they are logged as warnings at validation time because they
+                      grant access outside AIPerf's pod hardening.
+                    items:
+                      type: object
+                      x-kubernetes-preserve-unknown-fields: true
+                  volumeMounts:
+                    type: array
+                    description: Volume mounts in K8s VolumeMount format
+                    items:
+                      type: object
+                      x-kubernetes-preserve-unknown-fields: true
+                  nodeSelector:
+                    type: object
+                    description: Node selector labels
+                    additionalProperties:
+                      type: string
+                  tolerations:
+                    type: array
+                    description: Pod tolerations for scheduling on tainted nodes
+                    items:
+                      type: object
+                      x-kubernetes-preserve-unknown-fields: true
+                  affinity:
+                    type: object
+                    description: Pod affinity/anti-affinity rules in K8s Affinity format (nodeAffinity, podAffinity, podAntiAffinity).
+                      Use to co-locate or separate bench pods from other workloads (e.g. keep benchmark pods off inference
+                      nodes via podAntiAffinity topologyKey=kubernetes.io/hostname).
+                    x-kubernetes-preserve-unknown-fields: true
+                  annotations:
+                    type: object
+                    description: Additional pod annotations
+                    additionalProperties:
+                      type: string
+                  labels:
+                    type: object
+                    description: Additional pod labels
+                    additionalProperties:
+                      type: string
+                  imagePullSecrets:
+                    type: array
+                    description: 'Image pull secrets, K8s LocalObjectReference shape: `[{name: secretName}, ...]`.'
+                    items:
+                      type: object
+                      x-kubernetes-preserve-unknown-fields: true
+                  serviceAccountName:
+                    type: string
+                    description: Service account name for pods. The named ServiceAccount must exist in the benchmark namespace
+                      (preflight fails otherwise), and its token is projected into every container of every benchmark pod,
+                      so any RBAC bound to it is reachable from benchmark code. Prefer a dedicated, least-privilege ServiceAccount
+                      over a shared or default one. See docs/kubernetes/rbac-security.md.
+                  containerSecurityContext:
+                    type: object
+                    description: 'Container securityContext overrides (merged into each container spec). Privilege-escalating
+                      values are rejected: privileged=true, allowPrivilegeEscalation=true, runAsNonRoot=false, runAsUser=0,
+                      runAsGroup=0. Baseline-widening values are permitted but logged as warnings, because profiling, GPU,
+                      and tracing workloads need them: capabilities.add, a capabilities.drop that is not ALL, readOnlyRootFilesystem=false,
+                      and a seccompProfile.type other than RuntimeDefault.'
+                    x-kubernetes-preserve-unknown-fields: true
+                  shareProcessNamespace:
+                    type: boolean
+                    description: When true, all containers in the pod share a single PID namespace. Enables kubectl exec cross-container
+                      kills for chaos tests. Keep false in production.
+                    default: false
+                  priorityClassName:
+                    type: string
+                    description: Native K8s PriorityClass name for the pod. Distinct from scheduling.priorityClass, which
+                      is the Kueue WorkloadPriorityClass. Use this to preempt lower-priority pods via the default scheduler.
+                  runtimeClassName:
+                    type: string
+                    description: K8s RuntimeClass name (e.g. 'nvidia' for GPU runtime, 'kata' for sandboxed runtime).
+                  schedulerName:
+                    type: string
+                    description: Name of the scheduler to dispatch the pod to (e.g. a custom GPU topology scheduler). Omit
+                      to use the default scheduler.
+                  topologySpreadConstraints:
+                    type: array
+                    description: Pod TopologySpreadConstraints in K8s format. Useful to spread worker pods evenly across zones/nodes
+                      independent of affinity rules.
+                    items:
+                      type: object
+                      x-kubernetes-preserve-unknown-fields: true
+                  hostAliases:
+                    type: array
+                    description: 'Entries appended to the pod''s /etc/hosts (K8s HostAlias format: {ip, hostnames: [...]}).
+                      Useful when benchmarking endpoints that aren''t in cluster DNS.'
+                    items:
+                      type: object
+                      x-kubernetes-preserve-unknown-fields: true
+                  dnsPolicy:
+                    type: string
+                    enum:
+                    - ClusterFirst
+                    - ClusterFirstWithHostNet
+                    - Default
+                    - None
+                    description: Pod DNS policy. Defaults to 'ClusterFirst' (K8s default); set 'None' to supply dns_config
+                      entirely.
+                  dnsConfig:
+                    type: object
+                    description: 'Pod DNS config (K8s PodDNSConfig format: nameservers, searches, options). Typically paired
+                      with dns_policy=''None''.'
+                    x-kubernetes-preserve-unknown-fields: true
+                  terminationGracePeriodSeconds:
+                    type: integer
+                    minimum: 0
+                    description: Seconds the kubelet waits for the pod to terminate gracefully before SIGKILL. Defaults to
+                      30 in K8s; raise for long-running benchmarks that need extra time to flush artifacts.
+                  podSecurityContext:
+                    type: object
+                    description: 'Pod-level securityContext (PodSecurityContext format: fsGroup, runAsUser, runAsNonRoot,
+                      supplementalGroups, sysctls, etc.). Distinct from container_security_context which applies per-container.
+                      Privilege-escalating values are rejected: runAsNonRoot=false, runAsUser=0, runAsGroup=0. Baseline-widening
+                      values (seccompProfile.type other than RuntimeDefault, etc.) are permitted but logged as warnings.'
+                    x-kubernetes-preserve-unknown-fields: true
+                  initContainers:
+                    type: array
+                    description: InitContainers that run to completion before the main containers start. Full K8s Container
+                      format. Useful for sysctl tweaks (e.g. bumping ip_local_port_range), model pre-fetch, or permission
+                      fixups. An init container that does not declare its own securityContext receives AIPerf's hardened container
+                      baseline (minus readOnlyRootFilesystem); one that does declare a securityContext is passed through verbatim
+                      so privileged setup work stays possible, and is logged as a warning at validation time. Worker roles
+                      remove credential-named env and Secret-backed envFrom with a warning, and withhold credential mounts.
+                      Any envFrom makes Secret, CSI, and hostPath mounts controller-only; ConfigMap envFrom remains.
+                    items:
+                      type: object
+                      x-kubernetes-preserve-unknown-fields: true
+                  extraPodSpec:
+                    type: object
+                    description: 'Escape hatch: raw PodSpec keys merged into the rendered pod spec last (keys here override
+                      typed fields above). volumes replaces the entire list, including framework entries; an empty list is explicitly empty.
+                      Declare all required mounted/cache/bootstrap volumes. Final validation rejects dangling mounts, missing storage,
+                      and changed config/bootstrap authority sources; worker credential filtering never restores removed Secrets.
+                      initContainers replaces only authored entries while framework init containers remain.
+                      Use for K8s PodSpec fields not yet modeled here (e.g. schedulingGates, resourceClaims,
+                      overhead). Typed fields are preferred when available because preflight checks, env merging, and securityContext
+                      merging only apply to typed fields. Security-critical keys are NOT overridable and are rejected at validation
+                      time: securityContext, containers, hostNetwork, hostPID, hostIPC, hostUsers. The renderer drops those
+                      keys again before merging, so the hardened pod securityContext cannot be weakened even by an unvalidated
+                      spec.'
+                    x-kubernetes-preserve-unknown-fields: true
+              scheduling:
+                type: object
+                description: Kueue gang-scheduling configuration. Set scheduling.queueName to a LocalQueue name to admit this
+                  job's controller + worker pods atomically via Kueue. When unset, the operator falls back to AIPERF_K8S_JOBSET_KUEUE_DEFAULT_QUEUE_NAME
+                  (operator-deploy env). Safe to leave unset on clusters without Kueue.
+                properties:
+                  queueName:
+                    type: string
+                    description: Kueue LocalQueue name for gang-scheduling
+                  priorityClass:
+                    type: string
+                    description: Kueue WorkloadPriorityClass name (for queue admission ordering). Distinct from podTemplate.priorityClassName,
+                      which is the native K8s PriorityClass used by the default scheduler for preemption.
+              schemaVersion:
+                type: string
+                description: AIPerf config schema version. Pinned to '2.0' for the envelope/body shape (envelope keys at top
+                  level, swept body under ``benchmark``).
+                enum:
+                - '2.0'
+                default: '2.0'
+              runtime:
+                type: object
+                description: Runtime configuration for native execution.
+                properties:
+                  ui:
+                    type: string
+                    enum:
+                    - none
+                    - simple
+                    description: 'User interface mode. simple: text progress, none: silent operation. Kubernetes controller
+                      pods are non-interactive and always use simple; dashboard is available only for interactive local terminals.
+                      The shared Config v2 schema and both CRDs admit only none and simple; native local decoding additionally
+                      accepts dashboard.'
+                    default: simple
+                  workers:
+                    type: integer
+                    minimum: 1
+                    description: Total worker processes across the deployment (the maximum, ramped up to from `workers_min`).
+                      null = auto-detect based on CPU cores. Distinct from `workers_min` (lower bound for adaptive ramp).
+                  apiPort:
+                    type: integer
+                    minimum: 1
+                    maximum: 65535
+                    description: Read-only live-observation HTTP/WebSocket port for the local web surface (1-65535); unset
+                      disables the web surface
+                  apiHost:
+                    type: string
+                    description: Read-only live-observation bind host for the local web surface; requires an effective api_port;
+                      unset binds loopback
+                  preparedCorpusBaseUrl:
+                    type: string
+                    description: 'Controller-owned prepared-corpus HTTP service: http://HOST:PORT/dataset with an explicit
+                      nonzero port and no credentials. Unset auto-enables delivery on eligible Kubernetes jobs (the operator
+                      supplies the controller URL and a controller-only 0.0.0.0:9700 bind) and preserves authored-source loading
+                      elsewhere. An authored URL is preserved with no generated bind. A literal null disables delivery. Plain
+                      HTTP does not authenticate the publisher or protect corpus confidentiality.'
+                    nullable: true
+                  workersMax:
+                    type: integer
+                    minimum: 0
+                    maximum: 4294967295
+                    description: Native decode-only field retained through admission so direct execution can reject unsupported
+                      runtime.workers_max explicitly. Use workers to select the worker count.
+                  workersMin:
+                    type: integer
+                    minimum: 1
+                    description: Lower bound on worker processes for the adaptive ramp. Distinct from `workers` (the upper
+                      bound / target total).
+                  workerGroups:
+                    type: integer
+                    minimum: 1
+                    description: Distributed (multi-process) worker-group count; 1 = single process. Mirrors the CLI-only
+                      `--worker-groups` flag (`CLIConfig.worker_groups`) so a YAML-authored run can select it directly.
+                  dispatch:
+                    type: string
+                    enum:
+                    - independent
+                    - centralized
+                    description: 'Admission strategy for workers>1: ''independent'' (each worker its own load generator, fastest,
+                      approximate aggregate limits) or ''centralized'' (default; one issuer decides every request''s time
+                      and order, exact limits and arrival timing at a lower throughput ceiling). Unset resolves to ''centralized'',
+                      except a distributed run with a source_paced phase, which resolves to ''independent''.'
+                  statsInterval:
+                    type: number
+                    minimum: 0.0
+                    maximum: 1000.0
+                    description: Interval in seconds between realtime stats publishes and the per-tick log block. 0 disables
+                      the log block. Defaults to 30s. Overrides AIPERF_UI_REALTIME_METRICS_INTERVAL.
+                  recordProcessors:
+                    type: integer
+                    minimum: 1
+                    description: Retired Config-v2 key. The native runtime selects its own record-processor thread count,
+                      so admission rejects a CR that sets this. Use the --record-processors CLI flag (accepted and ignored).
+                  recordProcessorsPerPod:
+                    type: integer
+                    minimum: 1
+                    maximum: 100
+                    description: Retired Config-v2 key. The native runtime runs no record-processor pods, so admission rejects
+                      a CR that sets this.
+                  workersPerPod:
+                    type: integer
+                    minimum: 1
+                    maximum: 100
+                    description: Retired Config-v2 key. Pod packing is the operator's fixed 10-workers-per-pod factor, so
+                      admission rejects a CR that sets this. Scale with --total-workers instead.
+                  datasetApiBaseUrl:
+                    type: string
+                    description: Retired Config-v2 key. The dataset-service URL is operator-managed and has no user-facing
+                      equivalent, so admission rejects a CR that sets this.
+                  serviceRunType:
+                    type: string
+                    description: Retired Config-v2 key. The command and role select the execution mode (the Python AIPerf
+                      operator sets it on the controller pod), so admission rejects a CR that sets this.
+                  communication:
+                    type: object
+                    x-kubernetes-preserve-unknown-fields: true
+                    description: Retired Config-v2 key. The service mesh it configured is retired and there is no inter-process
+                      communication section, so admission rejects a CR that sets this.
+                  prepared_corpus_base_url:
+                    type: string
+                    description: 'Controller-owned prepared-corpus HTTP service: http://HOST:PORT/dataset with an explicit
+                      nonzero port and no credentials. Unset auto-enables delivery on eligible Kubernetes jobs (the operator
+                      supplies the controller URL and a controller-only 0.0.0.0:9700 bind) and preserves authored-source loading
+                      elsewhere. An authored URL is preserved with no generated bind. A literal null disables delivery. Plain
+                      HTTP does not authenticate the publisher or protect corpus confidentiality.'
+                    nullable: true
+                x-kubernetes-validations:
+                - rule: '!has(self.apiHost) || has(self.apiPort)'
+                  message: runtime.apiHost requires runtime.apiPort to be set
+                - rule: '!has(self.workersMin) || !has(self.workers) || int(self.workersMin) <= int(self.workers)'
+                  message: runtime.workersMin must be <= runtime.workers
+                - rule: '!has(self.recordProcessors)'
+                  message: runtime.recordProcessors is retired and is refused at admission; remove the key
+                - rule: '!has(self.recordProcessorsPerPod)'
+                  message: runtime.recordProcessorsPerPod is retired and is refused at admission; remove the key
+                - rule: '!has(self.workersPerPod)'
+                  message: runtime.workersPerPod is retired and is refused at admission; remove the key
+                - rule: '!has(self.datasetApiBaseUrl)'
+                  message: runtime.datasetApiBaseUrl is retired and is refused at admission; remove the key
+                - rule: '!has(self.serviceRunType)'
+                  message: runtime.serviceRunType is retired and is refused at admission; remove the key
+                - rule: '!has(self.communication)'
+                  message: runtime.communication is retired and is refused at admission; remove the key
+              benchmark:
+                type: object
+                description: Benchmark workload (the swept body).
+                properties:
+                  models:
+                    x-kubernetes-preserve-unknown-fields: true
+                    description: Model configuration. Accepts a single model name string, a list of model names, or an advanced
+                      configuration with strategy and weighted items. All forms are normalized to ModelsAdvanced. Accepts
+                      a model name string, list of model names, or full ModelsAdvanced config.
+                  endpoint:
+                    type: object
+                    description: Endpoint configuration for connecting to inference server(s). Includes URLs, API type, authentication,
+                      timeout, and connection settings.
+                    properties:
+                      urls:
+                        x-kubernetes-preserve-unknown-fields: true
+                        description: 'List of server URLs to benchmark. Requests distributed according to url_strategy. URLs
+                          without a scheme have ``http://`` prepended automatically. Example: [''http://localhost:8000/v1/chat/completions'']'
+                      urlStrategy:
+                        type: string
+                        enum:
+                        - round_robin
+                        description: 'Strategy for distributing requests across multiple URLs. round_robin cycles through
+                          URLs in order. Default: "round_robin".'
+                      type:
+                        type: string
+                        enum:
+                        - audio_transcription
+                        - chat
+                        - chat_embeddings
+                        - cohere_rankings
+                        - completions
+                        - nvext_token_data
+                        - embeddings
+                        - hf_tei_rankings
+                        - huggingface_generate
+                        - image_edit
+                        - image_generation
+                        - image_retrieval
+                        - kserve_chat
+                        - kserve_completions
+                        - kserve_embeddings
+                        - kserve_v1_predict
+                        - kserve_v2_embeddings
+                        - kserve_v2_images
+                        - kserve_v2_infer
+                        - kserve_v2_rankings
+                        - kserve_v2_vlm
+                        - messages
+                        - nim_embeddings
+                        - nim_rankings
+                        - ollama_chat
+                        - ollama_embed
+                        - ollama_embeddings
+                        - ollama_generate
+                        - raw
+                        - realtime
+                        - responses
+                        - riva_analyze_entities
+                        - riva_analyze_intent
+                        - riva_asr
+                        - riva_natural_query
+                        - riva_punctuate_text
+                        - riva_text_classify
+                        - riva_token_classify
+                        - riva_transform_text
+                        - riva_tts
+                        - sglang_generate
+                        - sglang_runtime_v1_generate
+                        - sglang_runtime_v1_text_generate
+                        - solido_rag
+                        - template
+                        - video_generation
+                        - vllm_generate
+                        - vllm_grpc_generate
+                        description: 'API endpoint type determining request/response format. chat: OpenAI chat completions,
+                          completions: OpenAI completions, embeddings: vector embeddings, rankings: reranking, template: custom
+                          format, and others — see `aiperf plugins` for the full list.'
+                      path:
+                        type: string
+                        description: 'Override default endpoint path. Use for servers with non-standard API paths. Example:
+                          ''/custom/v2/generate'''
+                      apiKey:
+                        type: string
+                        description: 'API authentication key. Supports environment variable substitution: ${OPENAI_API_KEY}.
+                          Can also use ${VAR:default} syntax for defaults.'
+                      authType:
+                        type: string
+                        enum:
+                        - sigv4
+                        description: 'Request signing method. ''sigv4'' enables AWS Signature Version 4 request signing and
+                          replaces bearer-token auth: apiKey is ignored when this is set. Signing intent is configuration;
+                          credentials are resolved from the runtime environment and never serialized.'
+                      awsRegion:
+                        type: string
+                        description: AWS region for the request. Required when authType is 'sigv4'.
+                      awsProfile:
+                        type: string
+                        description: Named AWS credentials profile. If unset, the AWS SDK default credential chain is used.
+                      awsService:
+                        type: string
+                        description: AWS SigV4 signing name - the credential scope, which is not always the API id (the sagemaker-runtime
+                          API signs as 'sagemaker'). Required when authType is 'sigv4' unless the selected transport declares
+                          the service (the sagemaker transport signs as 'sagemaker'); any non-empty signing name is accepted
+                          (e.g. 'execute-api', 'sagemaker', 'bedrock').
+                      sagemaker:
+                        type: object
+                        properties:
+                          endpointName:
+                            type: string
+                            description: 'Name of the SageMaker endpoint to invoke. Setting this is normally all that is needed:
+                              it selects the SageMaker transport, enables SigV4 signing, and derives the runtime base URL
+                              from aws_region.'
+                          targetModel:
+                            type: string
+                            description: 'SageMaker TargetModel value, for multi-model endpoints only: SageMaker rejects requests
+                              that carry it on a single-model endpoint. Sent only when set -- it is a relative model-artifact
+                              path, so the request''s model name is never used in its place. Not sent on streaming requests,
+                              which the API does not accept it on.'
+                          inferenceComponentName:
+                            type: string
+                            description: SageMaker InferenceComponentName to target, for endpoints hosting multiple inference
+                              components.
+                          targetVariant:
+                            type: string
+                            description: SageMaker production variant to pin every request to, bypassing the endpoint's traffic
+                              split. Useful for benchmarking one variant of an A/B deployment in isolation.
+                        description: SageMaker Runtime routing options. Setting sagemaker.endpointName selects the SageMaker
+                          transport.
+                      timeout:
+                        x-kubernetes-preserve-unknown-fields: true
+                        description: Request timeout in seconds (0 = no timeout). Requests exceeding this duration are marked
+                          as failed. Should exceed expected max response time.
+                      sslVerify:
+                        type: boolean
+                        description: 'Verify TLS peer certificates. Set to false to accept self-signed certs. Default: true.'
+                      sslCaBundlePath:
+                        type: string
+                        description: PEM bundle of certificate-authority roots for this endpoint; replaces the ambient native
+                          roots (custom CA / enterprise TLS interception).
+                      sslClientCertPath:
+                        type: string
+                        description: PEM client certificate chain for mutual TLS. Must be authored together with `sslClientKeyPath`.
+                      sslClientKeyPath:
+                        type: string
+                        description: PEM client private key for mutual TLS. Must be authored together with `sslClientCertPath`.
+                      connectionLimit:
+                        type: integer
+                        minimum: 1
+                        description: Maximum number of concurrent connections.
+                      keepaliveTimeout:
+                        type: number
+                        exclusiveMinimum: true
+                        minimum: 0
+                        description: Idle keep-alive timeout, in seconds.
+                      readIdleTimeout:
+                        type: number
+                        minimum: 0
+                        description: 'Maximum time in seconds with no wire progress (a response byte or a request-body write)
+                          before the request fails. Applies to the HTTP transports: an authored value, including 0 or 300,
+                          is refused on gRPC and WebSocket, while a plugin transport accepts the value and owns whether it
+                          is enforced. On HTTP, 0 disables this bound. Streaming profiles also bound the wait for the response
+                          head, and an HTTP/2 head wait is a fixed elapsed-time ceiling that includes upload even while bytes
+                          move. Non-streaming time to first byte is bounded only by the total timeout, but the bound still
+                          applies to a non-streaming response that sends its head and then stalls. The total endpoint.timeout
+                          can always expire first. Default: 0.'
+                      maxConnectRetries:
+                        type: integer
+                        minimum: 0
+                        maximum: 4294967295
+                        description: Extra trials to (re)establish a connection after a connect-phase failure.
+                      connectRetryBackoffSeconds:
+                        type: number
+                        minimum: 0
+                        maximum: 9223372036
+                        description: Base linear backoff, in seconds, slept between connect retries.
+                      maxResponseBodyBytes:
+                        type: integer
+                        exclusiveMinimum: true
+                        minimum: 0
+                        description: Maximum decoded HTTP response body size in bytes.
+                      http2:
+                        type: boolean
+                        description: 'Prefer HTTP/2 (h2/h2c) negotiation over HTTP/1.1. Off by default. Default: false.'
+                      udsPath:
+                        type: string
+                        description: Dial this Unix-domain socket instead of the URL host. The URL still supplies the request
+                          path and Host header.
+                      proxy:
+                        type: string
+                        description: Route benchmark traffic through this forward proxy (HTTP CONNECT tunnel), e.g. `http://user:pass@proxy:3128`.
+                          Applied to the endpoint as authored, including loopback.
+                      proxyFromEnv:
+                        type: boolean
+                        description: 'Honor the ambient proxy environment (HTTPS_PROXY/NO_PROXY, loopback excluded) for benchmark
+                          traffic. Ignored when `proxy` is set. Default: false.'
+                      pollingIntervalSeconds:
+                        type: number
+                        exclusiveMinimum: true
+                        minimum: 0
+                        description: Polling interval between status checks, seconds.
+                      streaming:
+                        type: boolean
+                        description: 'Enable streaming (Server-Sent Events) responses. Required for accurate TTFT (time to
+                          first token) measurement. Server must support streaming for this to work. Default: false.'
+                      allowEmptyContent:
+                        type: boolean
+                        description: 'Retain explicitly empty content or reasoning strings as timed responses for streaming
+                          OpenAI Chat Completions. This changes the shared response timeline without adding output tokens.
+                          Default: false.'
+                      transport:
+                        type: string
+                        enum:
+                        - http
+                        - sagemaker
+                        description: Transport plugin name. 'http' (aiohttp-based HTTP/1.1) and 'sagemaker' (AWS SageMaker
+                          Runtime, normally derived from sagemaker.endpointName) are shipped. Auto-detected from the URL when
+                          unset, which always selects 'http'; explicit setting overrides auto-detection.
+                      connectionReuse:
+                        type: string
+                        description: 'HTTP connection management strategy. pooled: shared connection pool (fastest), never:
+                          new connection per request (includes TCP overhead), sticky-user-sessions: dedicated connection per
+                          user session. Default: "pooled".'
+                        enum:
+                        - pooled
+                        - never
+                        - sticky-user-sessions
+                      useLegacyMaxTokens:
+                        type: boolean
+                        description: 'Use ''max_tokens'' field instead of ''max_completion_tokens''. Enable for compatibility
+                          with older OpenAI API versions. Default: false.'
+                      useServerTokenCount:
+                        type: boolean
+                        description: 'Use server-reported token counts from response usage field. When true, trusts usage.prompt_tokens
+                          and usage.completion_tokens. When false, counts tokens locally using configured tokenizer. Default:
+                          false.'
+                      perChunkUsage:
+                        type: boolean
+                        description: 'Request per-chunk token usage on streaming responses by setting stream_options.continuous_usage_stats.
+                          When true, the server reports cumulative usage on every chunk (not just the final one), which lets
+                          inter-token latency subtract the first content chunk''s real token count instead of assuming one
+                          token. Requires a server that supports continuous_usage_stats (e.g. vLLM, TRT-LLM); strict OpenAI
+                          rejects it. Requires use_server_token_count so OSL and the first-chunk count share the server source.
+                          Default: false.'
+                      template:
+                        type: object
+                        description: |-
+                          Configuration for custom template-based endpoints.
+
+                          When endpoint type is "template", this configures how requests
+                          are formatted and responses are parsed.
+                        properties:
+                          body:
+                            type: string
+                            description: 'Jinja2 template string for request body. Variables: {{ "{{" }}prompt{{ "}}" }}, {{ "{{" }}max_tokens{{ "}}" }},
+                              {{ "{{" }}model{{ "}}" }}, {{ "{{" }}messages{{ "}}" }}, etc.'
+                          responseField:
+                            type: string
+                            description: 'JSON path to extract response text from API response. Use dot notation for nested
+                              fields: ''choices.0.message.content''. Default: "text".'
+                        required:
+                        - body
+                      headers:
+                        type: object
+                        description: Custom HTTP headers to include in all requests. Useful for authentication, tracing, or
+                          routing. Values support environment variable substitution.
+                        additionalProperties:
+                          type: string
+                      extra:
+                        type: object
+                        description: 'Additional fields to include in request body. Merged into every request. Common fields:
+                          temperature, top_p, top_k, stop.'
+                        x-kubernetes-preserve-unknown-fields: true
+                      downloadVideoContent:
+                        type: boolean
+                        description: 'For video generation endpoints, download the video content after generation completes.
+                          Adds a content download step to the async polling flow. Default: false.'
+                      requestContentType:
+                        type: string
+                        description: Content type for HTTP request body serialization.
+                        enum:
+                        - application/json
+                        - multipart/form-data
+                      sessionHeader:
+                        type: string
+                        description: HTTP header name used to carry the per-session affinity identifier. When set, replaces
+                          the default `X-Correlation-ID` header. Useful when the inference server expects a custom session-affinity
+                          header (e.g. `--session-header X-Session-ID`).
+                      uuidAndStrip:
+                        type: boolean
+                        description: 'Enable AIPerf-managed image stripping for vLLM''s multimodal processor cache. Dataset-authored
+                          image UUIDs, including UUID-only cache references, always pass through on the chat endpoint; this
+                          flag only strips repeated content after AIPerf observes it in the same session. Automatic stripping
+                          supports only single_turn datasets with session_id-grouped rows; multi_turn is rejected. The server
+                          cache must cover the working set, and requests in a session must reach a replica that retains earlier
+                          UUIDs. Default: false.'
+                      waitForModelTimeout:
+                        x-kubernetes-preserve-unknown-fields: true
+                        description: Enable a pre-flight readiness probe by setting this to a positive value (seconds). aiperf
+                          applies this timeout to each URL/model probe before starting the benchmark, aborting with a non-zero
+                          exit if any probe times out. For multiple URLs or models, worst-case wall-clock time can be roughly
+                          this timeout multiplied by the number of URL/model probes. The probe strategy is controlled by `--wait-for-model-mode`,
+                          which defaults to sending a 1-token inference request. 0 (default) disables the probe. Eliminates
+                          the need for external shell-based readiness loops in containers and Kubernetes recipes.
+                      waitForModelInterval:
+                        x-kubernetes-preserve-unknown-fields: true
+                        description: Seconds between readiness probe attempts. Only consulted when `--wait-for-model-timeout`
+                          is positive.
+                      readinessPath:
+                        type: string
+                        description: Origin-relative readiness path overriding the endpoint dialect.
+                      waitForModelMode:
+                        type: string
+                        description: 'Strategy for the readiness probe. ''inference'' (default): POST a 1-token inference
+                          request to the configured endpoint; this is the strongest signal — it proves the full stack (frontend,
+                          scheduler, worker, forward pass) is live. Any HTTP status < 500 counts as ready. ''models'': GET
+                          `/v1/models` and verify the model id appears in `data[]` (cheaper, no tokens consumed; falls back
+                          to a plain GET on the base URL on 404). ''both'': run ''models'' first, then ''inference''. In every
+                          mode, a SigV4-signed probe fails closed on a credential rejection: 401/403, and a 400 whose body
+                          names an AWS credential error code, are fatal and non-retryable. Only consulted when `--wait-for-model-timeout`
+                          is positive. Default: "inference".'
+                        enum:
+                        - models
+                        - inference
+                        - both
+                      resetKvCache:
+                        x-kubernetes-preserve-unknown-fields: true
+                        description: When enabled, POST a KV-cache reset once per logical benchmark cell before warmup/profiling.
+                          Accepts false | true | {timeout_seconds?, path?}.
+                      dryRun:
+                        type: object
+                        description: |-
+                          Analytic-latency-model parameters for ``--dry-run``.
+
+                          All fields are optional: an omitted field uses the runtime default.
+                        properties:
+                          ttftMs:
+                            type: number
+                            description: Synthetic time-to-first-token in milliseconds. Omitted uses the runtime default.
+                          itlMs:
+                            type: number
+                            description: Synthetic inter-token latency in milliseconds. Omitted uses the runtime default.
+                          ttftPerIslTokenMs:
+                            type: number
+                            description: 'Analytic prefill cost per input token, ms: TTFT += this*ISL.'
+                          ttftConcurrencyQuadMs:
+                            type: number
+                            description: Analytic super-linear prefill contention, ms per inflight^2.
+                          itlPerOslTokenMs:
+                            type: number
+                            description: 'Analytic decode cost per output token, ms: ITL += this*OSL.'
+                          itlConcurrencyLinMs:
+                            type: number
+                            description: Analytic linear decode contention, ms per inflight.
+                          ttftJitterCv:
+                            type: number
+                            description: Lognormal TTFT jitter coefficient of variation.
+                          itlJitterCv:
+                            type: number
+                            description: Lognormal ITL jitter coefficient of variation.
+                          seed:
+                            type: integer
+                            minimum: 0
+                            description: Root seed for the per-request jitter draw.
+                          latencyModel:
+                            type: string
+                            enum:
+                            - linear
+                            - aiconfigurator_polynomial
+                            - recorded
+                            description: 'Latency model: ''linear'' (default), ''aiconfigurator_polynomial'', or ''recorded''
+                              (reproduce each request''s pre-known recorded api_time on the recorded graph path, for timing-parity
+                              checking; analytic fallback otherwise).'
+                          kvUtilization:
+                            type: number
+                            description: KV-cache utilization in [0,1] for the polynomial decode curve.
+                          clock:
+                            type: string
+                            enum:
+                            - sim
+                            - real
+                            description: 'Clock driver: ''sim'' (default: deterministic instant virtual time, full artifact
+                              set) or ''real'' (wall-clock self-benchmark; waits real time for arrival pacing / fixed-schedule
+                              timestamps).'
+                      serverProfiler:
+                        x-kubernetes-preserve-unknown-fields: true
+                        description: When enabled, start/stop the server profiler around each profiling phase. Accepts false
+                          | true | {urls?, start_body?, timeout_seconds?, start_path?, stop_path?}.
+                        properties:
+                          urls:
+                            type: array
+                            items:
+                              type: string
+                            minItems: 1
+                            description: Profiler control server URLs. When unset, uses the inference endpoint origins. Paths
+                              and queries are ignored.
+                          startBody:
+                            type: object
+                            x-kubernetes-preserve-unknown-fields: true
+                            description: JSON object sent with profiler start requests. When unset, sends an empty body.
+                          start_body:
+                            type: object
+                            x-kubernetes-preserve-unknown-fields: true
+                            description: JSON object sent with profiler start requests. When unset, sends an empty body.
+                      url:
+                        x-kubernetes-preserve-unknown-fields: true
+                        description: 'Shorthand for ''urls''. Accepts a single value which will be converted to a list/dict.
+                          List of server URLs to benchmark. Requests distributed according to url_strategy. URLs without a
+                          scheme have ``http://`` prepended automatically. Example: [''http://localhost:8000/v1/chat/completions'']'
+                    x-kubernetes-validations:
+                    - rule: '!has(self.type) || self.type != ''template'' || has(self.template)'
+                      message: endpoint.template is required when endpoint.type='template'
+                    - rule: '!has(self.template) || !has(self.type) || self.type == ''template'''
+                      message: endpoint.template is only used when endpoint.type='template' (omit type to have it inferred)
+                    - rule: '!has(self.requestContentType) || self.requestContentType != ''multipart/form-data'' || !has(self.type)
+                        || self.type in [''audio_transcription'', ''image_edit'', ''video_generation'']'
+                      message: 'requestContentType=''multipart/form-data'' is only supported on endpoint types that accept
+                        form data: audio_transcription, image_edit, video_generation'
+                    - rule: '!has(self.path) || self.path.startsWith(''/'')'
+                      message: endpoint.path must start with '/' (e.g. '/v1/chat/completions', not 'v1/chat/completions')
+                    - rule: '!has(self.sagemaker) || !has(self.sagemaker.endpointName) || size(self.sagemaker.endpointName)
+                        == 0 || (has(self.awsRegion) && size(self.awsRegion) > 0)'
+                      message: endpoint.awsRegion is required when endpoint.sagemaker.endpointName is set
+                  transport:
+                    x-kubernetes-preserve-unknown-fields: true
+                    description: Native transport selection as Rust's exact `type`-tagged transport object; bare string ids
+                      are not accepted. The typed DryRunTransport arm validates dry-run fields; other objects require a shipped
+                      transport discriminant and retain factory-owned fields.
+                  datasets:
+                    type: array
+                    description: Finite dataset configuration as a zero-or-one-element list. It is empty only when dataset_streams
+                      and shadow_replay author the native streaming resource instead. Singular `dataset:` shorthand is normalized
+                      to a one-entry list with name='default'.
+                    items:
+                      type: object
+                      x-kubernetes-preserve-unknown-fields: true
+                    maxItems: 1
+                  datasetStreams:
+                    type: object
+                    description: Native streaming dataset resources in authored order.
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          type: object
+                          description: One named native dataset stream.
+                          properties:
+                            id:
+                              type: string
+                            source:
+                              type: object
+                              description: One native registry selection and its factory-owned JSON payload.
+                              properties:
+                                id:
+                                  type: string
+                                  minLength: 1
+                                config:
+                                  type: object
+                                  x-kubernetes-preserve-unknown-fields: true
+                              required: &id001
+                              - id
+                            format:
+                              type: object
+                              description: One native registry selection and its factory-owned JSON payload.
+                              properties:
+                                id:
+                                  type: string
+                                  minLength: 1
+                                config:
+                                  type: object
+                                  x-kubernetes-preserve-unknown-fields: true
+                              required: *id001
+                            sessionProgram:
+                              type: object
+                              description: One native registry selection and its factory-owned JSON payload.
+                              properties:
+                                id:
+                                  type: string
+                                  minLength: 1
+                                config:
+                                  type: object
+                                  x-kubernetes-preserve-unknown-fields: true
+                              required: *id001
+                            limits:
+                              type: object
+                              description: Retention capacities for one dataset stream.
+                              properties:
+                                acquiredPartitions:
+                                  x-kubernetes-preserve-unknown-fields: true
+                                decodedFragments:
+                                  x-kubernetes-preserve-unknown-fields: true
+                                decodedBytes:
+                                  x-kubernetes-preserve-unknown-fields: true
+                                stateMemory:
+                                  x-kubernetes-preserve-unknown-fields: true
+                                stateDisk:
+                                  x-kubernetes-preserve-unknown-fields: true
+                                batchFreezeIntervalMs:
+                                  x-kubernetes-preserve-unknown-fields: true
+                              required:
+                              - acquiredPartitions
+                              - decodedFragments
+                              - decodedBytes
+                              - stateMemory
+                              - stateDisk
+                          required:
+                          - id
+                          - source
+                          - format
+                          - sessionProgram
+                          - limits
+                      reliability:
+                        type: object
+                        description: Fault-handling policy authored for all configured streams.
+                        properties:
+                          partitionRetryLimit:
+                            x-kubernetes-preserve-unknown-fields: true
+                          endpointRetryLimit:
+                            x-kubernetes-preserve-unknown-fields: true
+                          exportRetryLimit:
+                            x-kubernetes-preserve-unknown-fields: true
+                          retryBackoffMs:
+                            x-kubernetes-preserve-unknown-fields: true
+                          partitionHolesBeforeAdmissionFence:
+                            type: integer
+                            minimum: 1
+                            maximum: 18446744073709551615
+                          quarantinesBeforeAdmissionFence:
+                            type: integer
+                            minimum: 1
+                            maximum: 18446744073709551615
+                          endpointFailuresBeforeAdmissionFence:
+                            type: integer
+                            minimum: 1
+                            maximum: 18446744073709551615
+                    required:
+                    - items
+                  shadowReplay:
+                    type: object
+                    description: Native shadow-replay execution policy.
+                    properties:
+                      stream:
+                        type: string
+                      actions:
+                        type: object
+                        additionalProperties:
+                          type: object
+                          description: One native registry selection and its factory-owned JSON payload.
+                          properties:
+                            id:
+                              type: string
+                              minLength: 1
+                            config:
+                              type: object
+                              x-kubernetes-preserve-unknown-fields: true
+                          required: *id001
+                      time:
+                        type: object
+                        description: Interpretation of recorded replay timestamps.
+                        properties:
+                          mode:
+                            type: string
+                            enum:
+                            - relative
+                            - absolute
+                        required:
+                        - mode
+                      ordering:
+                        type: object
+                        description: Watermark source and disposition for late units.
+                        properties:
+                          watermark:
+                            type: string
+                            enum:
+                            - source_order
+                            - event_time
+                          late:
+                            type: string
+                            enum:
+                            - fail
+                            - drop
+                        required:
+                        - watermark
+                        - late
+                      overload:
+                        type: object
+                        description: Admission behavior when replay cannot keep up.
+                        properties:
+                          mode:
+                            type: string
+                            enum:
+                            - backpressure
+                            - shed
+                        required:
+                        - mode
+                    required:
+                    - stream
+                    - actions
+                    - time
+                    - ordering
+                    - overload
+                  phases:
+                    x-kubernetes-preserve-unknown-fields: true
+                    description: 'Ordered benchmark phases. Each entry must have a unique ''name'' (e.g. ''warmup'', ''profiling'').
+                      Order in the list IS the execution order; the first phase runs first. Single-config shorthand ({''type'':
+                      ''concurrency'', ...}) is normalized to a list of one. Top-level ''warmup:''/''profiling:'' shorthand
+                      is normalized to a [warmup, profiling] list pre-validation. Shorthand: use a single phase config directly
+                      (with ''type'' key) and it is normalized to a one-entry phases list.'
+                  artifacts:
+                    type: object
+                    description: Artifacts configuration for benchmark output. Controls output directory and export formats.
+                    properties:
+                      dir:
+                        type: string
+                        description: 'Output directory for all benchmark artifacts. Created if it doesn''t exist. Default:
+                          "artifacts".'
+                      prefix:
+                        type: string
+                        description: 'Base filename override applied to ALL profile and server-metrics exports. With prefix=''foo''
+                          every output becomes `foo.csv`, `foo.json`, `foo_timeslices.{csv,json}`, `foo.jsonl`, `foo_raw.jsonl`,
+                          `foo_gpu_telemetry.jsonl`, `foo_server_metrics.{jsonl,json,csv,parquet}`. When unset (the default),
+                          the standard per-file names are used: `profile_export_aiperf.csv/json`, `profile_export.jsonl`,
+                          `profile_export_raw.jsonl`, `gpu_telemetry_export.jsonl`, `server_metrics_export.{jsonl,json,csv,parquet}`.
+                          Known suffixes (`_raw.jsonl`, `_timeslices.{csv,json}`, `_gpu_telemetry.jsonl`, `_server_metrics.{jsonl,json,csv,parquet}`,
+                          `.csv`/`.json`/`.jsonl`/`.parquet`) are stripped from the supplied value so `--profile-export-prefix
+                          foo_raw.jsonl` still yields a clean `foo` base. An empty string clears the override, so the default
+                          per-file names above are used.'
+                      summary:
+                        x-kubernetes-preserve-unknown-fields: true
+                        description: Summary export formats. Only 'json' is wired up to this field; the CSV summary is emitted
+                          regardless. Set to false to disable the summary JSON file only.
+                      records:
+                        x-kubernetes-preserve-unknown-fields: true
+                        description: Per-request records export formats. The native engine writes JSONL, CSV, and Parquet;
+                          Parquet is always built in, never feature-gated. Set to false to disable per-record output.
+                      raw:
+                        type: boolean
+                        description: 'Export raw request/response payloads as JSONL. Default: false.'
+                      trace:
+                        type: boolean
+                        description: 'Export HTTP trace data for debugging. Default: false.'
+                      sliceDuration:
+                        type: number
+                        description: 'Time slice duration in seconds for trend analysis (must be > 0). Divides benchmark into
+                          windows for per-window statistics. Supports: 30, ''30s'', ''5m'', ''2h''.'
+                      showTraceTiming:
+                        type: boolean
+                        description: 'Display HTTP trace timing metrics in console output. Shows detailed timing breakdown:
+                          blocked, DNS, connecting, sending, waiting (TTFB), receiving, and total duration. Default: false.'
+                      userFiles:
+                        type: array
+                        description: User-defined templated files materialized into the run directory before the benchmark
+                          begins.
+                        items:
+                          type: object
+                          description: |-
+                            One user-declared output file rendered into the run directory before benchmark start.
+
+                            Path is relative to the run directory; subdirectories are allowed; absolute
+                            paths and any segment equal to '..' are rejected. Content is rendered with
+                            jinja2 against a documented context (variables: + system-injected names).
+                          properties:
+                            path:
+                              type: string
+                              description: Output path relative to the run directory. Subdirectories allowed. Absolute paths
+                                and any segment equal to '..' are rejected.
+                            format:
+                              type: string
+                              enum:
+                              - json
+                              - yaml
+                              - text
+                              description: 'Serialization format. If omitted: ''text'' when content is a string, ''json''
+                                otherwise.'
+                            content:
+                              x-kubernetes-preserve-unknown-fields: true
+                              description: Templated value. Structured (dict/list/scalar) for json/yaml; string for text.
+                                Jinja2 expressions in any string leaf are rendered with the user_files context.
+                          required:
+                          - path
+                          - content
+                      autoPlot:
+                        type: boolean
+                        description: 'Auto-invoke `aiperf plot` against the artifact directory after the benchmark completes.
+                          Resolved by the CLI converter from the tri-state CLI flag and the active search recipe''s auto_plot_default;
+                          by the time it lands here it is a plain bool. Default: false.'
+                      plotRequired:
+                        type: boolean
+                        description: 'Treat auto-plot failures as fatal: re-raise so `aiperf profile` exits non-zero. Only
+                          meaningful when auto_plot is True. Default False = warn and continue. Default: false.'
+                      exportOutputsJson:
+                        type: boolean
+                        description: 'Export generated response text to outputs.json after the run. Default: false.'
+                      profile_contract:
+                        type: string
+                        description: 'Explicitly selected profile artifact contract: `native` (the default) or `agentx-1.0.12`
+                          (the pinned AgentX 1.0.12 artifact shapes). Absent resolves to native; an explicit null and unknown
+                          spellings are rejected. Default: "native".'
+                        enum:
+                        - native
+                        - agentx-1.0.12
+                      profileContract:
+                        type: string
+                        description: 'Explicitly selected profile artifact contract: `native` (the default) or `agentx-1.0.12`
+                          (the pinned AgentX 1.0.12 artifact shapes). Absent resolves to native; an explicit null and unknown
+                          spellings are rejected. Default: "native".'
+                        enum:
+                        - native
+                        - agentx-1.0.12
+                      exportLevel:
+                        type: string
+                        description: 'Export depth: which export files to write. `summary` writes aggregate metrics only,
+                          `records` adds per-request metrics, and `raw` adds raw request/response payloads. Default: "records".'
+                        enum:
+                        - summary
+                        - records
+                        - raw
+                  metadata:
+                    type: object
+                    description: Endpoint environment facts preserved for native reporting.
+                    properties:
+                      hardware:
+                        type: string
+                      endpointPlacement:
+                        type: string
+                        description: 'Default: "unknown".'
+                  slos:
+                    type: object
+                    additionalProperties:
+                      x-kubernetes-preserve-unknown-fields: true
+                    description: SLO (Service Level Objectives) configuration as a generic dict. Maps metric names to threshold
+                      values. A request is counted as good only if it meets ALL specified thresholds.
+                  tokenizer:
+                    type: object
+                    description: |-
+                      Tokenizer configuration for token counting and prompt generation.
+
+                      The native engine owns tokenizer resolution and loading: defaults,
+                      acquisition, and execution.
+                    properties:
+                      name:
+                        type: string
+                        description: 'Tokenizer identifier, local filesystem path, or `builtin` for a zero-network-access
+                          tokenizer backed by tiktoken (o200k_base encoding). When absent, the native engine derives the primary
+                          model. Example: ''meta-llama/Llama-3.1-8B-Instruct'''
+                      revision:
+                        type: string
+                        description: 'Model revision to use: branch name, tag, or commit hash. Use for version pinning to
+                          ensure reproducibility. Default: "main".'
+                      trustRemoteCode:
+                        type: boolean
+                        description: 'Authored HuggingFace trust-remote-code policy. The native tokenizer does not execute
+                          repository Python, so this is currently inert. Default: false.'
+                      applyChatTemplate:
+                        type: boolean
+                        description: 'Apply the HuggingFace tokenizer''s chat template when counting input tokens. When enabled:
+                          synthetic ISL is compensated for chat-template wrapping (BOS, role headers, EOT, generation-prompt
+                          suffix) and the record processor reports ISL using `apply_chat_template(tokenize=True, add_generation_prompt=True)`
+                          for chat-shape payloads. When disabled (default), both paths use bare-text encoding, so reported
+                          ISL matches the prompt content the user asked for and ignores template overhead. Requires an HF
+                          tokenizer with a chat template configured; no-ops on tiktoken / un-templated models. Default: false.'
+                      serverUrl:
+                        type: string
+                        description: Opt-in server-side tokenizer origin forwarded unchanged to the native engine.
+                  gpuTelemetry:
+                    x-kubernetes-preserve-unknown-fields: true
+                    description: 'GPU telemetry configuration for DCGM metrics collection. Collects GPU metrics (power, utilization,
+                      temperature) from DCGM endpoints. Enabled by default. Set enabled: false to disable.'
+                  serverMetrics:
+                    x-kubernetes-preserve-unknown-fields: true
+                    description: 'Server metrics configuration for Prometheus scraping. Collects operational metrics (queue
+                      depth, KV cache, batch sizes) from inference server Prometheus endpoints. Enabled by default. Set enabled:
+                      false to disable.'
+                  networkLatency:
+                    x-kubernetes-preserve-unknown-fields: true
+                    description: Network latency calibration configuration. Probes the endpoint RTT during profiling and subtracts
+                      the mean from latency metrics, emitted as separate network_adjusted_* metrics. Disabled by default.
+                  contentServer:
+                    x-kubernetes-preserve-unknown-fields: true
+                    description: Content-server delivery configuration. Publishes generated images and videos as files served
+                      over HTTP instead of embedding them in requests. An absent section leaves the server disabled.
+                  otel:
+                    type: object
+                    description: OpenTelemetry metrics streaming configuration.
+                    properties:
+                      metricsUrl:
+                        type: string
+                        description: OTLP/HTTP metrics endpoint URL.
+                      streamMetricsEnabled:
+                        type: boolean
+                        description: 'Stream metric records to OTel. Default: true.'
+                      streamTimingEnabled:
+                        type: boolean
+                        description: 'Stream timing records to OTel. Default: true.'
+                      customResourceAttributes:
+                        type: object
+                        description: Custom OTel resource attributes.
+                        additionalProperties:
+                          type: string
+                      resourceAttributes:
+                        type: object
+                        description: Native OTel resource attributes (resource_attributes is also accepted by native configuration).
+                        additionalProperties:
+                          type: string
+                      bufferCapacity:
+                        type: integer
+                        minimum: 1
+                        description: Native OTLP live queue capacity.
+                      maxBatchRecords:
+                        type: integer
+                        minimum: 1
+                        description: Native OTLP live batch limit.
+                      flushIntervalSeconds:
+                        type: number
+                        exclusiveMinimum: true
+                        minimum: 0
+                        description: Native OTLP live flush interval in seconds.
+                      requestTimeoutSeconds:
+                        type: number
+                        exclusiveMinimum: true
+                        minimum: 0
+                        description: Native OTLP request timeout in seconds.
+                      genAiProvider:
+                        type: string
+                        description: GenAI semantic convention provider override.
+                  mlflow:
+                    type: object
+                    description: MLflow tracking and artifact-upload configuration.
+                    properties:
+                      trackingUri:
+                        type: string
+                        description: MLflow tracking URI.
+                      experiment:
+                        type: string
+                        description: 'MLflow experiment name. Default: "aiperf".'
+                      runName:
+                        type: string
+                        description: MLflow run name.
+                      tags:
+                        x-kubernetes-preserve-unknown-fields: true
+                        description: Additional MLflow run tags to attach on upload.
+                      parentRunId:
+                        type: string
+                        description: Optional MLflow parent run ID.
+                      artifactGlobs:
+                        type: array
+                        items:
+                          type: string
+                        description: Artifact glob overrides for MLflow upload.
+                  wandb:
+                    type: object
+                    description: Weights & Biases run-upload configuration.
+                    properties:
+                      project:
+                        type: string
+                        description: Weights & Biases project name. Setting this enables wandb export.
+                      entity:
+                        type: string
+                        description: Weights & Biases entity (team or user). Defaults to the API key's default entity.
+                      runName:
+                        type: string
+                        description: Weights & Biases run name.
+                      tags:
+                        type: array
+                        items:
+                          type: string
+                        description: Additional Weights & Biases run tags to attach on upload.
+                      syncUrl:
+                        type: string
+                        description: Optional AIPerf W&B datastore receiver URL.
+                      online:
+                        type: boolean
+                        description: 'Explicit opt-in to online W&B upload; offline export remains the default. Default: false.'
+                  runtime:
+                    type: object
+                    description: Runtime configuration for native execution.
+                    properties:
+                      ui:
+                        type: string
+                        enum:
+                        - none
+                        - simple
+                        description: 'User interface mode. simple: text progress, none: silent operation. Kubernetes controller
+                          pods are non-interactive and always use simple; dashboard is available only for interactive local
+                          terminals. The shared Config v2 schema and both CRDs admit only none and simple; native local decoding
+                          additionally accepts dashboard. Default: "simple".'
+                      workers:
+                        type: integer
+                        minimum: 1
+                        description: Total worker processes across the deployment (the maximum, ramped up to from `workers_min`).
+                          null = auto-detect based on CPU cores. Distinct from `workers_min` (lower bound for adaptive ramp).
+                      apiPort:
+                        type: integer
+                        minimum: 1
+                        maximum: 65535
+                        description: Read-only live-observation HTTP/WebSocket port for the local web surface (1-65535); unset
+                          disables the web surface
+                      apiHost:
+                        type: string
+                        description: Read-only live-observation bind host for the local web surface; requires an effective
+                          api_port; unset binds loopback
+                      preparedCorpusBaseUrl:
+                        type: string
+                        description: 'Controller-owned prepared-corpus HTTP service: http://HOST:PORT/dataset with an explicit
+                          nonzero port and no credentials. Unset auto-enables delivery on eligible Kubernetes jobs (the operator
+                          supplies the controller URL and a controller-only 0.0.0.0:9700 bind) and preserves authored-source
+                          loading elsewhere. An authored URL is preserved with no generated bind. A literal null disables
+                          delivery. Plain HTTP does not authenticate the publisher or protect corpus confidentiality.'
+                        nullable: true
+                      workersMax:
+                        type: integer
+                        minimum: 0
+                        maximum: 4294967295
+                        description: Native decode-only field retained through admission so direct execution can reject unsupported
+                          runtime.workers_max explicitly. Use workers to select the worker count.
+                      workersMin:
+                        type: integer
+                        minimum: 1
+                        description: Lower bound on worker processes for the adaptive ramp. Distinct from `workers` (the upper
+                          bound / target total).
+                      workerGroups:
+                        type: integer
+                        minimum: 1
+                        description: Distributed (multi-process) worker-group count; 1 = single process. Mirrors the CLI-only
+                          `--worker-groups` flag (`CLIConfig.worker_groups`) so a YAML-authored run can select it directly.
+                      dispatch:
+                        type: string
+                        enum:
+                        - independent
+                        - centralized
+                        description: 'Admission strategy for workers>1: ''independent'' (each worker its own load generator,
+                          fastest, approximate aggregate limits) or ''centralized'' (default; one issuer decides every request''s
+                          time and order, exact limits and arrival timing at a lower throughput ceiling). Unset resolves to
+                          ''centralized'', except a distributed run with a source_paced phase, which resolves to ''independent''.'
+                      statsInterval:
+                        type: number
+                        minimum: 0.0
+                        maximum: 1000.0
+                        description: Interval in seconds between realtime stats publishes and the per-tick log block. 0 disables
+                          the log block. Defaults to 30s. Overrides AIPERF_UI_REALTIME_METRICS_INTERVAL.
+                      recordProcessors:
+                        type: integer
+                        minimum: 1
+                        description: Retired Config-v2 key. The native runtime selects its own record-processor thread count,
+                          so admission rejects a CR that sets this. Use the --record-processors CLI flag (accepted and ignored).
+                      recordProcessorsPerPod:
+                        type: integer
+                        minimum: 1
+                        maximum: 100
+                        description: Retired Config-v2 key. The native runtime runs no record-processor pods, so admission
+                          rejects a CR that sets this.
+                      workersPerPod:
+                        type: integer
+                        minimum: 1
+                        maximum: 100
+                        description: Retired Config-v2 key. Pod packing is the operator's fixed 10-workers-per-pod factor,
+                          so admission rejects a CR that sets this. Scale with --total-workers instead.
+                      datasetApiBaseUrl:
+                        type: string
+                        description: Retired Config-v2 key. The dataset-service URL is operator-managed and has no user-facing
+                          equivalent, so admission rejects a CR that sets this.
+                      serviceRunType:
+                        type: string
+                        description: Retired Config-v2 key. The command and role select the execution mode (the Python AIPerf
+                          operator sets it on the controller pod), so admission rejects a CR that sets this.
+                      communication:
+                        type: object
+                        x-kubernetes-preserve-unknown-fields: true
+                        description: Retired Config-v2 key. The service mesh it configured is retired and there is no inter-process
+                          communication section, so admission rejects a CR that sets this.
+                      prepared_corpus_base_url:
+                        type: string
+                        description: 'Controller-owned prepared-corpus HTTP service: http://HOST:PORT/dataset with an explicit
+                          nonzero port and no credentials. Unset auto-enables delivery on eligible Kubernetes jobs (the operator
+                          supplies the controller URL and a controller-only 0.0.0.0:9700 bind) and preserves authored-source
+                          loading elsewhere. An authored URL is preserved with no generated bind. A literal null disables
+                          delivery. Plain HTTP does not authenticate the publisher or protect corpus confidentiality.'
+                        nullable: true
+                    x-kubernetes-validations:
+                    - rule: '!has(self.apiHost) || has(self.apiPort)'
+                      message: runtime.apiHost requires runtime.apiPort to be set
+                    - rule: '!has(self.workersMin) || !has(self.workers) || int(self.workersMin) <= int(self.workers)'
+                      message: runtime.workersMin must be <= runtime.workers
+                    - rule: '!has(self.recordProcessors)'
+                      message: runtime.recordProcessors is retired and is refused at admission; remove the key
+                    - rule: '!has(self.recordProcessorsPerPod)'
+                      message: runtime.recordProcessorsPerPod is retired and is refused at admission; remove the key
+                    - rule: '!has(self.workersPerPod)'
+                      message: runtime.workersPerPod is retired and is refused at admission; remove the key
+                    - rule: '!has(self.datasetApiBaseUrl)'
+                      message: runtime.datasetApiBaseUrl is retired and is refused at admission; remove the key
+                    - rule: '!has(self.serviceRunType)'
+                      message: runtime.serviceRunType is retired and is refused at admission; remove the key
+                    - rule: '!has(self.communication)'
+                      message: runtime.communication is retired and is refused at admission; remove the key
+                  logging:
+                    type: object
+                    description: Logging configuration for verbosity and debug settings.
+                    properties:
+                      level:
+                        type: string
+                        description: 'Global logging verbosity level (loguru-style severity ladder; TRACE most verbose, CRITICAL
+                          least). NOTICE and SUCCESS are loguru-specific intermediate levels (between INFO and WARNING) and
+                          have no equivalent in the Python stdlib `logging` module — pick INFO/WARNING/ERROR if you want stdlib-compatible
+                          severities. Default: "INFO".'
+                        enum:
+                        - TRACE
+                        - DEBUG
+                        - INFO
+                        - NOTICE
+                        - WARNING
+                        - SUCCESS
+                        - ERROR
+                        - CRITICAL
+                  metrics:
+                    type: object
+                    description: Metrics aggregation configuration for benchmark summaries.
+                    properties:
+                      sketch:
+                        type: boolean
+                        description: 'Default: false.'
+                      steadyState:
+                        type: object
+                        description: Native steady-state summary policy for concurrency-target runs.
+                        properties:
+                          enabled:
+                            type: boolean
+                            description: 'Default: false.'
+                          fraction:
+                            type: number
+                          hybridLatency:
+                            type: boolean
+                            description: 'Default: false.'
+                      usageDiffThresholdPct:
+                        type: number
+                      oslMismatchThresholdPct:
+                        type: number
+                      oslMismatchMaxTokens:
+                        type: number
+                  accuracy:
+                    type: object
+                    description: |-
+                      Configuration for accuracy benchmarking mode.
+
+                      When benchmark is set, enables accuracy evaluation alongside
+                      performance profiling using standard benchmarks (MMLU, AIME, etc.).
+                    properties:
+                      benchmark:
+                        type: string
+                        enum:
+                        - mmlu
+                        - mmlu_pro
+                        - aime
+                        - hellaswag
+                        - bigbench
+                        - aime24
+                        - aime25
+                        - math_500
+                        - gsm8k
+                        - gpqa_diamond
+                        - lcb_codegeneration
+                        - mmlu-pro
+                        - bbh
+                        - bigbench-hard
+                        - aime-2024
+                        - aime-2025
+                        - math-500
+                        - gpqa-diamond
+                        - lcb-codegeneration
+                        - lcb:codegeneration
+                        description: 'Accuracy benchmark to run. When set, enables accuracy benchmarking alongside performance
+                          profiling. AIME variants: ''aime'' is the legacy combined set (deprecated for new runs); prefer
+                          the year-pinned ''aime24'' or ''aime25'' for reproducibility.'
+                      tasks:
+                        x-kubernetes-preserve-unknown-fields: true
+                        description: Specific tasks or subtasks within the benchmark to evaluate (e.g., specific MMLU subjects).
+                          Accepts comma-separated values (e.g. abstract_algebra,anatomy) or repeated flags. If not set, all
+                          tasks are included.
+                      nShots:
+                        type: integer
+                        minimum: 0
+                        maximum: 32
+                        description: Number of few-shot examples to include in the prompt. 0 means zero-shot evaluation, None
+                          uses the benchmark default (e.g. MMLU=5). Maximum 32.
+                      enableCot:
+                        type: boolean
+                        description: Enable chain-of-thought prompting for accuracy evaluation. Adds reasoning instructions
+                          to the prompt. Defaults to the benchmark's ``default_enable_cot`` metadata when unset (e.g. AIME
+                          defaults to True).
+                      grader:
+                        type: string
+                        enum:
+                        - exact_match
+                        - math
+                        - multiple_choice
+                        - code_execution
+                        - lighteval_expr
+                        - lighteval_latex
+                        - lighteval_gpqa
+                        - lighteval_gsm8k
+                        - mmlu_pro
+                        - mmlu-pro
+                        - exact-match
+                        - multiple-choice
+                        - expression
+                        - latex
+                        - gpqa
+                        - gsm8k
+                        - code-execution
+                        description: Override the default grader for the selected benchmark (e.g., exact_match, math, multiple_choice,
+                          code_execution). If not set, uses the benchmark's default grader.
+                      graderEngine:
+                        type: string
+                        enum:
+                        - python
+                        - native
+                        description: 'Grading engine. python runs Python AIPerf''s vendored graders in the grade/v1 process
+                          pool and is comparable with Python AIPerf; native grades with the native graders and carries a disclosure
+                          label saying it is not comparable with Python AIPerf. Omitted selects per grader: native where the
+                          Rust grader is proven equivalent to Python AIPerf''s or the python engine cannot serve it (code_execution,
+                          extension graders), otherwise python.'
+                      systemPrompt:
+                        type: string
+                        description: Custom system prompt to use for accuracy evaluation. Overrides any benchmark-specific
+                          system prompt.
+                      verbose:
+                        type: boolean
+                        description: 'Enable verbose output for accuracy evaluation, showing per-problem grading details.
+                          Default: false.'
+                    required:
+                    - benchmark
+                  agent:
+                    type: object
+                    properties:
+                      kind:
+                        type: object
+                        x-kubernetes-preserve-unknown-fields: true
+                        description: native runs a built preset under aiperf profile; external is eval-only and refused.
+                        enum:
+                        - native
+                        - external
+                      preset:
+                        type: object
+                        x-kubernetes-preserve-unknown-fields: true
+                        description: The built preset the session loop runs.
+                        enum:
+                        - aiperf-shell-v1
+                        - aiperf-shell-editor-v1
+                        - echo
+                      limits:
+                        type: object
+                        properties:
+                          model_calls:
+                            type: integer
+                            description: Planned model calls per session (the session's planned turns).
+                            minimum: 1
+                          wall_time_seconds:
+                            type: number
+                            exclusiveMinimum: true
+                            minimum: 0
+                          command_timeout_seconds:
+                            type: number
+                            exclusiveMinimum: true
+                            minimum: 0
+                          context_tokens:
+                            type: integer
+                            minimum: 1
+                          enable_summarize:
+                            type: boolean
+                          proactive_summarization_threshold:
+                            type: integer
+                            minimum: 0
+                            maximum: 4294967295
+                          consecutive_format_errors:
+                            type: integer
+                            minimum: 1
+                            maximum: 255
+                          max_parallel_tool_calls:
+                            type: integer
+                            description: Maximum concurrent Shared tool calls in one turn; absent keeps the preset default
+                              of one for strictly-sequential, reference-comparable command semantics.
+                            minimum: 1
+                            maximum: 4
+                        required:
+                        - model_calls
+                      sampling:
+                        type: object
+                        properties:
+                          temperature:
+                            type: number
+                            minimum: 0
+                          max_output_tokens:
+                            type: integer
+                            minimum: 1
+                        required:
+                        - temperature
+                        - max_output_tokens
+                      retry:
+                        type: object
+                        properties:
+                          max_attempts:
+                            type: integer
+                            description: Maximum physical tries per logical model call, including the first; absent retry
+                              preserves fail-fast behavior.
+                            minimum: 1
+                            maximum: 4294967295
+                        required:
+                        - max_attempts
+                      environment:
+                        type: object
+                        properties:
+                          kind:
+                            type: object
+                            x-kubernetes-preserve-unknown-fields: true
+                            enum:
+                            - none
+                            - docker
+                            description: 'Default: "none".'
+                          allow_docker:
+                            type: boolean
+                            description: 'The explicit opt-in kind: docker requires under aiperf profile (one sandbox per
+                              live session; --network none, no credentials). Default: false.'
+                          image:
+                            type: string
+                          workdir:
+                            type: string
+                            description: The sandbox working directory (default /testbed).
+                          user:
+                            type: string
+                          cpus_millis:
+                            type: integer
+                            minimum: 1
+                          memory_bytes:
+                            type: integer
+                            minimum: 1
+                      trajectory:
+                        type: object
+                        x-kubernetes-preserve-unknown-fields: true
+                        description: 'Only off is accepted under aiperf profile in this release. Default: "off".'
+                        enum:
+                        - 'off'
+                        - summary
+                        - full
+                      delegation:
+                        type: object
+                        properties:
+                          max_depth:
+                            type: integer
+                            minimum: 1
+                          max_live:
+                            type: integer
+                            minimum: 1
+                          max_total:
+                            type: integer
+                            minimum: 1
+                          child_model_calls:
+                            type: integer
+                            minimum: 1
+                        required:
+                        - max_depth
+                        - max_live
+                        - max_total
+                        - child_model_calls
+                    required:
+                    - kind
+                    - preset
+                    - limits
+                    - sampling
+                    description: 'Native extension: live agent sessions as the profile load (the agent workload). Pairs with
+                      exactly one dataset of type agent_tasks (path: the instructions JSONL); phases are concurrency (N live
+                      sessions) or a rate phase (the session-arrival rate). A phase''s requests bound counts model calls (wire
+                      requests) and its sessions bound counts admitted sessions: requests: 100 with model_calls: 4 admits
+                      about 25 sessions. The requests budget is split across runtime.workers, so a per-worker slice below
+                      model_calls ends each session at the slice (prefer sessions or duration for short runs).'
+                  scenario:
+                    type: string
+                    description: Lock all benchmark invariants for a named scenario (e.g. 'inferencex-agentx-mvp'). Plain
+                      data here; the lock is applied by the ScenarioResolver step in the pre-bootstrap resolver chain (auto-fills
+                      defaults, validates, raises ScenarioLockError on conflict). Distinct from the sweep ``scenarios`` strategy
+                      (SweepConfig), which expands hand-picked named runs -- this field is a single invariant LOCK, not a
+                      sweep.
+                  unsafeOverride:
+                    type: boolean
+                    description: 'Convert scenario lock errors to warnings; stamps submission_valid=false in the resolved
+                      scenario outcome. No-op without ``scenario``. Plain data; consumed by the ScenarioResolver. Default:
+                      false.'
+                  model:
+                    x-kubernetes-preserve-unknown-fields: true
+                    description: Shorthand for 'models'. Accepts a single value which will be converted to a list/dict. Model
+                      configuration. Accepts a single model name string, a list of model names, or an advanced configuration
+                      with strategy and weighted items. All forms are normalized to ModelsAdvanced.
+                  dataset:
+                    type: object
+                    x-kubernetes-preserve-unknown-fields: true
+                    description: Single dataset config (normalized to a one-entry datasets list).
+                  warmup:
+                    type: object
+                    x-kubernetes-preserve-unknown-fields: true
+                    description: Warmup phase shorthand. Requires profiling when used.
+                  profiling:
+                    type: object
+                    x-kubernetes-preserve-unknown-fields: true
+                    description: Profiling phase shorthand. Normalized to a phases entry named 'profiling'.
+                  agentxFast:
+                    type: boolean
+                    description: 'Native extension: accept the AgentX fast path. Requires ``scenario: inferencex-agentx-mvp``;
+                      rejected for any other scenario.'
+                  replayEngine:
+                    type: string
+                    enum:
+                    - trajectory
+                    - graph
+                    description: 'Native extension: replay engine. trajectory is trajectory replay: each lane enters a recorded
+                      session tree at a point in time, primes its history, replays and recycles (the agentic replay engine;
+                      default for weka_trace (except when a profiling `fixed_schedule` phase is authored, which resolves to
+                      graph) and for dag_jsonl with timing_mode agentic_replay). graph is the graph engine: the dataset compiled
+                      to one graph plan (default for other runs).'
+                  trajectoryStartMinRatio:
+                    type: number
+                    minimum: 0.0
+                    maximum: 1.0
+                    description: 'AGENTIC_REPLAY only: run-level form of the per-phase lower bound (inclusive) on the random
+                      start position within each trajectory, expressed as a fraction of the trace''s recorded wall-clock duration
+                      (timestamped traces) or its total turn count (timestamp-less traces). A phase-level value must agree
+                      with it; the agreed value is hoisted to the run.'
+                  trajectoryStartMaxRatio:
+                    type: number
+                    minimum: 0.0
+                    maximum: 1.0
+                    description: 'AGENTIC_REPLAY only: run-level form of the per-phase upper bound (inclusive) on the random
+                      start position within each trajectory, expressed as a fraction of the trace''s recorded wall-clock duration
+                      (timestamped traces) or its total turn count (timestamp-less traces). A phase-level value must agree
+                      with it; the agreed value is hoisted to the run.'
+                  burstPhaseStarts:
+                    type: boolean
+                    description: 'AGENTIC_REPLAY only: run-level form of the per-phase burst-vs-spread switch for the WARMUP-start
+                      and PROFILING-start dispatches. A phase-level value must agree with it; the agreed value is hoisted
+                      to the run.'
+                  finiteReplay:
+                    type: boolean
+                    description: 'AGENTIC_REPLAY only: opt-in finite replay. Each selected root runs once at its recorded
+                      turn 0, no drained lane is recycled, and the phase ends after every selected tree drains. Cannot be
+                      combined with an authored sessions, requests, or duration cutoff.'
+                  ignoreTraceDelays:
+                    type: boolean
+                    description: 'Ignore recorded trace pacing: drop relative scheduled inter-turn delays or graph edge delays
+                      while preserving scheduled absolute timestamps. The single dataset''s ``ignoreTraceDelays`` hoists to
+                      this run-level key; authoring both requires them to agree. Under a fixed schedule the recorded timestamps
+                      drive dispatch, so this flag has no effect there. The trajectory replay engine honours it by dropping
+                      every recorded per-turn timestamp, delay and API time while keeping the spawn/join structure; the graph
+                      engine collapses recorded edge delays instead. Default: false.'
+                required:
+                - endpoint
+              sweep:
+                type: object
+                x-kubernetes-preserve-unknown-fields: true
+                description: Sweep configuration for parameter exploration. Supports grid (Cartesian product), zip (lock-stepped
+                  axes), scenarios (hand-picked), sobol / latin_hypercube (QMC sampling), and adaptive_search (Bayesian /
+                  monotonic outer-loop) strategies.
+              multiRun:
+                type: object
+                description: Multi-run benchmarking configuration for statistical reporting. When num_runs > 1, executes multiple
+                  runs and computes aggregate statistics.
+                properties:
+                  numRuns:
+                    x-kubernetes-preserve-unknown-fields: true
+                    description: Upper bound on trials per variation. When `convergence` is set, trials may stop earlier;
+                      this is the hard ceiling. Cap matches `BenchmarkPlan.trials` so programmatic plan assembly cannot exceed
+                      what user-facing config validation allows.
+                  cooldownSeconds:
+                    x-kubernetes-preserve-unknown-fields: true
+                    description: Cooldown between trials within a single variation. Capped at 24h to surface typos like `1e18`
+                      at config-load time rather than blocking the orchestrator inside ``asyncio.sleep``.
+                  confidenceLevel:
+                    x-kubernetes-preserve-unknown-fields: true
+                    description: Confidence level for aggregate statistics (0.90, 0.95, 0.99).
+                  setConsistentSeed:
+                    type: boolean
+                    description: Auto-set a random seed when none is given for cross-trial consistency.
+                    default: true
+                  varySeedPerTrial:
+                    type: boolean
+                    description: When True, derive a distinct seed for each trial of a variation via SHA-256 over `(envelope_seed,
+                      variation.label, trial)`. When False (default), all trials of a variation share the variation's seed.
+                      Off gives pure-runtime variance for confidence statistics; on captures end-to-end variance including
+                      per-trial workload sampling.
+                    default: false
+                  disableWarmupAfterFirst:
+                    type: boolean
+                    description: Skip warmup on trials 2..N of a variation (steady-state measurement).
+                    default: true
+                  convergence:
+                    type: object
+                    description: |-
+                      Adaptive trial-stopping criterion.
+
+                      Presence of this object on `MultiRunConfig.convergence` enables
+                      adaptive stopping: trials run until the criterion fires (or
+                      `MultiRunConfig.num_runs` is reached, whichever comes first).
+                    properties:
+                      metric:
+                        type: string
+                        description: Metric tag to evaluate convergence on (e.g., 'ttft').
+                      stat:
+                        type: string
+                        description: Statistic on the metric to inspect (avg/p50/p90/p95/p99).
+                        enum:
+                        - avg
+                        - p50
+                        - p90
+                        - p95
+                        - p99
+                        - min
+                        - max
+                        default: avg
+                      mode:
+                        type: string
+                        enum:
+                        - ci_width
+                        - cv
+                        - distribution
+                        description: Convergence criterion plugin name (ci_width|cv|distribution).
+                        default: ci_width
+                      threshold:
+                        type: number
+                        exclusiveMinimum: true
+                        minimum: 0
+                        exclusiveMaximum: true
+                        maximum: 1
+                        description: 'Criterion threshold (interpretation depends on `mode`). When None (default), each criterion
+                          uses its own algorithm-specific default: ci_width=0.10, cv=0.05, distribution=0.05 (KS p-value).'
+                      minRuns:
+                        x-kubernetes-preserve-unknown-fields: true
+                        description: Minimum trials before the criterion is checked.
+                    required:
+                    - metric
+              plot:
+                type: object
+                x-kubernetes-preserve-unknown-fields: true
+                description: Plot configuration for this run/sweep. When set, ``~/.aiperf/plot_config.yaml`` is ignored. May
+                  be a bare-string path to a plot YAML (resolved relative to the AIPerf config file's directory, or absolute),
+                  or an inline mapping mirroring ``default_plot_config.yaml``. Presence implies ``artifacts.auto_plot=True``
+                  unless explicitly set False.
+              variables:
+                type: object
+                description: 'User-defined values exposed to Jinja2 in `{{ "{{" }} ... {{ "}}" }}` expressions during config load. Cross-variation:
+                  scenario `runs[i].variables:` deep-merge over this base. Preserved on the resolved config so run-time renderers
+                  can resolve them again.'
+                x-kubernetes-preserve-unknown-fields: true
+              randomSeed:
+                type: integer
+                minimum: 0
+                description: Global random seed for reproducibility. Base seed for per-variation derivation in sweep mode
+                  (variation N gets base + N). Must be non-negative; numpy and scipy reject negative seeds.
+              noSweepTable:
+                type: boolean
+                description: Suppress the per-cell streaming sweep table during multi-variation sweeps. Auto-suppressed when
+                  stdout is non-interactive, or for single-cell sweeps.
+                default: false
+              skipEndpointCheck:
+                type: boolean
+                description: Skip the operator-side endpoint reachability probe before deploying.
+                default: false
+              failurePolicy:
+                type: object
+                description: AIPerfSweep failure handling policy. Governs whether a failed child aborts the sweep or advances
+                  to the next variation. AIPerfJob does not advertise failurePolicy; strict validation and native decoding
+                  reject it, while a request that permits unknown-field pruning can drop it before decoding.
+                properties:
+                  onChildFailure:
+                    type: string
+                    description: 'continue: failed child becomes a status entry, advance to next variation. abort: any failure
+                      terminates the sweep with phase=Failed.'
+                    enum:
+                    - continue
+                    - abort
+                    default: continue
+                  maxFailures:
+                    type: integer
+                    description: 'Hard failure budget for the entire sweep. 0 = unbounded (no early-abort on count). When
+                      >0, the orchestrator stops scheduling new children once failedRuns >= maxFailures and the sweep terminates
+                      with phase=Failed. Independent of terminal-phase resolution: a sweep with 0 < failedRuns < total and
+                      the threshold not exceeded ends as PartiallyFailed.'
+                    default: 0
+                    minimum: 0
+              datasetPins:
+                type: array
+                description: |-
+                  Credential-free host-resolved pins applied to each static coordinate after
+                  materialization and before trial cloning. No resolver runs during application.
+                  Each target names one file dataset by variation and dataset index.
+                items:
+                  type: object
+                  required: [variationIndex, datasets]
+                  properties:
+                    variationIndex:
+                      type: integer
+                      minimum: 0
+                    datasets:
+                      type: array
+                      items:
+                        type: object
+                        required: [datasetIndex, path]
+                        properties:
+                          datasetIndex:
+                            type: integer
+                            minimum: 0
+                          path:
+                            type: string
+                            minLength: 1
+                            description: |-
+                              Public credential-free pinned reference. HTTP(S) references MUST carry a
+                              #sha256= fragment containing exactly 64 hexadecimal characters. Hugging
+                              Face references MUST use an immutable commit consisting of exactly 40
+                              lowercase hexadecimal characters, not a branch or tag. S3 retains its
+                              resolved object version/ETag or listing identity.
+                          format:
+                            type: string
+                            minLength: 1
+                          blockSize:
+                            type: integer
+                            minimum: 1
+                          timingValidated:
+                            type: boolean
+                            default: false
+              childMetadata:
+                type: object
+                description: |-
+                  Subset of Kubernetes ObjectMeta safe to stamp onto child CRs.
+
+                  Only labels and annotations are merged into children; name/namespace/uid
+                  are managed by the controller, so accepting them here would silently lose
+                  user intent. extra='forbid' surfaces unknown keys at submit time.
+                properties:
+                  labels:
+                    type: object
+                    description: Labels merged into every child AIPerfJob.
+                    additionalProperties:
+                      type: string
+                  annotations:
+                    type: object
+                    description: Annotations merged into every child AIPerfJob.
+                    additionalProperties:
+                      type: string
+            required:
+            - benchmark
+            x-kubernetes-validations:
+            - rule: has(self.sweep)
+              message: 'AIPerfSweep.spec.sweep is required. Use kind: AIPerfJob for single benchmarks.'
+            - rule: has(oldSelf.image) == has(self.image) && (!has(self.image) || oldSelf.image == self.image)
+              message: spec.image is immutable after creation; create a new AIPerfSweep to change it
+            - rule: has(oldSelf.imagePullPolicy) == has(self.imagePullPolicy) && (!has(self.imagePullPolicy) || oldSelf.imagePullPolicy
+                == self.imagePullPolicy)
+              message: spec.imagePullPolicy is immutable after creation; create a new AIPerfSweep to change it
+            - rule: has(oldSelf.resourceMode) == has(self.resourceMode) && (!has(self.resourceMode) || oldSelf.resourceMode
+                == self.resourceMode)
+              message: spec.resourceMode is immutable after creation; create a new AIPerfSweep to change it
+            - rule: has(oldSelf.connectionsPerWorker) == has(self.connectionsPerWorker) && (!has(self.connectionsPerWorker)
+                || oldSelf.connectionsPerWorker == self.connectionsPerWorker)
+              message: spec.connectionsPerWorker is immutable after creation; create a new AIPerfSweep to change it
+            - rule: has(oldSelf.timeoutSeconds) == has(self.timeoutSeconds) && (!has(self.timeoutSeconds) || oldSelf.timeoutSeconds
+                == self.timeoutSeconds)
+              message: spec.timeoutSeconds is immutable after creation; create a new AIPerfSweep to change it
+            - rule: has(oldSelf.resultsTtlDays) == has(self.resultsTtlDays) && (!has(self.resultsTtlDays) || oldSelf.resultsTtlDays
+                == self.resultsTtlDays)
+              message: spec.resultsTtlDays is immutable after creation; create a new AIPerfSweep to change it
+            - rule: has(oldSelf.keepFailedPods) == has(self.keepFailedPods) && (!has(self.keepFailedPods) || oldSelf.keepFailedPods
+                == self.keepFailedPods)
+              message: spec.keepFailedPods is immutable after creation; create a new AIPerfSweep to change it
+            - rule: has(oldSelf.podTemplate) == has(self.podTemplate) && (!has(self.podTemplate) || oldSelf.podTemplate ==
+                self.podTemplate)
+              message: spec.podTemplate is immutable after creation; create a new AIPerfSweep to change it
+            - rule: has(oldSelf.scheduling) == has(self.scheduling) && (!has(self.scheduling) || oldSelf.scheduling == self.scheduling)
+              message: spec.scheduling is immutable after creation; create a new AIPerfSweep to change it
+            - rule: has(oldSelf.schemaVersion) == has(self.schemaVersion) && (!has(self.schemaVersion) || oldSelf.schemaVersion
+                == self.schemaVersion)
+              message: spec.schemaVersion is immutable after creation; create a new AIPerfSweep to change it
+            - rule: has(oldSelf.runtime) == has(self.runtime) && (!has(self.runtime) || oldSelf.runtime == self.runtime)
+              message: spec.runtime is immutable after creation; create a new AIPerfSweep to change it
+            - rule: has(oldSelf.benchmark) == has(self.benchmark) && (!has(self.benchmark) || oldSelf.benchmark == self.benchmark)
+              message: spec.benchmark is immutable after creation; create a new AIPerfSweep to change it
+            - rule: has(oldSelf.sweep) == has(self.sweep) && (!has(self.sweep) || oldSelf.sweep == self.sweep)
+              message: spec.sweep is immutable after creation; create a new AIPerfSweep to change it
+            - rule: has(oldSelf.multiRun) == has(self.multiRun) && (!has(self.multiRun) || oldSelf.multiRun == self.multiRun)
+              message: spec.multiRun is immutable after creation; create a new AIPerfSweep to change it
+            - rule: has(oldSelf.plot) == has(self.plot) && (!has(self.plot) || oldSelf.plot == self.plot)
+              message: spec.plot is immutable after creation; create a new AIPerfSweep to change it
+            - rule: has(oldSelf.variables) == has(self.variables) && (!has(self.variables) || oldSelf.variables == self.variables)
+              message: spec.variables is immutable after creation; create a new AIPerfSweep to change it
+            - rule: has(oldSelf.randomSeed) == has(self.randomSeed) && (!has(self.randomSeed) || oldSelf.randomSeed == self.randomSeed)
+              message: spec.randomSeed is immutable after creation; create a new AIPerfSweep to change it
+            - rule: has(oldSelf.noSweepTable) == has(self.noSweepTable) && (!has(self.noSweepTable) || oldSelf.noSweepTable
+                == self.noSweepTable)
+              message: spec.noSweepTable is immutable after creation; create a new AIPerfSweep to change it
+            - rule: has(oldSelf.skipEndpointCheck) == has(self.skipEndpointCheck) && (!has(self.skipEndpointCheck) || oldSelf.skipEndpointCheck
+                == self.skipEndpointCheck)
+              message: spec.skipEndpointCheck is immutable after creation; create a new AIPerfSweep to change it
+            - rule: has(oldSelf.failurePolicy) == has(self.failurePolicy) && (!has(self.failurePolicy) || oldSelf.failurePolicy
+                == self.failurePolicy)
+              message: spec.failurePolicy is immutable after creation; create a new AIPerfSweep to change it
+            - rule: has(oldSelf.datasetPins) == has(self.datasetPins) && (!has(self.datasetPins) || oldSelf.datasetPins == self.datasetPins)
+              message: spec.datasetPins is immutable after creation; create a new AIPerfSweep to change it
+            - rule: has(oldSelf.childMetadata) == has(self.childMetadata) && (!has(self.childMetadata) || oldSelf.childMetadata
+                == self.childMetadata)
+              message: spec.childMetadata is immutable after creation; create a new AIPerfSweep to change it
+          status:
+            type: object
+            x-kubernetes-preserve-unknown-fields: true
+            properties:
+              observedGeneration:
+                type: integer
+                format: int64
+                description: Generation of the spec that was last processed
+              phase:
+                type: string
+                enum:
+                - Pending
+                - Running
+                - Aggregating
+                - Succeeded
+                - PartiallyFailed
+                - Failed
+                - Cancelled
+              runEpoch:
+                type: integer
+                format: int64
+              totalVariations:
+                type: integer
+                format: int32
+              maxTotalRuns:
+                type: integer
+                format: int32
+              completedRuns:
+                type: integer
+                format: int32
+              failedRuns:
+                type: integer
+                format: int32
+              runStates:
+                type: object
+                x-kubernetes-preserve-unknown-fields: true
+                description: 'Breakdown of child run states by phase: pending, running, completed, failed, cancelled.'
+              currentChildRef:
+                type: object
+                x-kubernetes-preserve-unknown-fields: true
+                description: 'Reference to the currently-active child: name, index, label, and, when the child carries a trial-index label, trial.'
+              apiUrl:
+                type: string
+                description: API endpoint URL for accessing sweep results and drill-down.
+              cells:
+                type: object
+                x-kubernetes-preserve-unknown-fields: true
+              aggregation:
+                type: object
+                x-kubernetes-preserve-unknown-fields: true
+              aggregateRef:
+                type: object
+                x-kubernetes-preserve-unknown-fields: true
+              runtimeRef:
+                type: object
+                x-kubernetes-preserve-unknown-fields: true
+              startTime:
+                type: string
+                format: date-time
+              completionTime:
+                type: string
+                format: date-time
+              lastChildEvent:
+                type: object
+                x-kubernetes-preserve-unknown-fields: true
+              conditions:
+                type: array
+                items:
+                  type: object
+                  x-kubernetes-preserve-unknown-fields: true

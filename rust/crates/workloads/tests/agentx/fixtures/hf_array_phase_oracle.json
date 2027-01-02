@@ -1,0 +1,5996 @@
+{
+  "schema": "sol4-hf-source-boundaries-v1",
+  "control_group": "array-early-numeric-storage-and-frozen-string-cast-followup",
+  "provenance": {
+    "executable": "<oracle-root>/python",
+    "python": "3.11.15 (main, Mar  3 2026, 14:59:53) [Clang 21.1.4 ]",
+    "machine": "x86_64",
+    "datasets": "5.1.0",
+    "pandas": "2.3.3",
+    "pyarrow": "26.0.0",
+    "pydantic": "2.14.1",
+    "weka_model_sha256": "e64c1474f9148c8a53a1a54ab5f99af5b9718908ab975ebda887d19f672d19d0",
+    "generator": "<oracle-root>/generate_sol4_hf_array_phase_followup_r1.py",
+    "generator_sha256": "ea9bce9147f3d9e010366fe5261ca365d3e63f5e590721ea4787723029784fe2",
+    "harness": "<oracle-root>/generate_sol4_hf_source_boundaries_r1.py",
+    "harness_sha256": "46cfbea63b23d489eae987ef9a5efd1888e18f6d616e05ede375a81c7ae8c34b",
+    "review_head": "badf57126b9c7bf69e378a7288fe8cd58999b03b",
+    "modules": [
+      {
+        "name": "datasets.packaged_modules.json.json",
+        "path": "<oracle-root>/json.py",
+        "sha256": "f2f8af4534e712b1a2c13de9c78a22d999f03193a0536919ea8b92fe9d02382d"
+      },
+      {
+        "name": "datasets.utils.json",
+        "path": "<oracle-root>/json.py",
+        "sha256": "672f9785287c4f3cf65c55007d2e95c1276f8b47b90be4fb8ce8dc775db41fed"
+      },
+      {
+        "name": "datasets.features.features",
+        "path": "<oracle-root>/features.py",
+        "sha256": "506b2cba5298ad26aa1076ee9f12752acf5299c1e91bc3225de067d65ae979da"
+      },
+      {
+        "name": "datasets.table",
+        "path": "<oracle-root>/table.py",
+        "sha256": "5311276789fcea7a7b7d34aa7360e607faac327da458f5bd7e70e59204a23a16"
+      },
+      {
+        "name": "datasets.arrow_writer",
+        "path": "<oracle-root>/arrow_writer.py",
+        "sha256": "d1721f3b70dc10013d822cbb646dbe0cf67e973a82b5474128c76931b35cf963"
+      },
+      {
+        "name": "datasets.builder",
+        "path": "<oracle-root>/builder.py",
+        "sha256": "c4521e90a38cc3ffb355e40ad001ba9c586505d74b2b07ec9985b71f7f5659c6"
+      },
+      {
+        "name": "pandas.io.json._json",
+        "path": "<oracle-root>/_json.py",
+        "sha256": "9f2ce737cdb56a3a427defb3fa07845aa40335a5a71ec9e7ff7b5f0d3f350e3f"
+      },
+      {
+        "name": "pandas._libs.json",
+        "path": "<oracle-root>/json.cpython-311-x86_64-linux-gnu.so",
+        "sha256": "3452ba3e867e018f7b24fad709fbeeeb7f8f427fb32c610919c429c4fd206232"
+      },
+      {
+        "name": "aiperf.dataset.loader.weka_trace_models",
+        "path": "<oracle-root>/weka_trace_models.py",
+        "sha256": "e64c1474f9148c8a53a1a54ab5f99af5b9718908ab975ebda887d19f672d19d0"
+      }
+    ],
+    "scope": "Seven new fabricated controls executed against the pinned local actual HF/model/ArrowWriter harness. No source edits, builds, installs, network, native execution, source corpus, or benchmark RAW. Original six-case generator/fixture remain unchanged. Float values use kind/bits, not nonstandard JSON constants."
+  },
+  "counts": {
+    "cases": 7,
+    "source_files": 12,
+    "inference_completed": 4,
+    "inference_full_read_disallowed": 3,
+    "generation_completed": 7,
+    "generated_tables": 12,
+    "model_rows_accepted": 13,
+    "model_rows_rejected": 0,
+    "writer_finalize_completed": 5,
+    "writer_finalize_rejected": 2,
+    "full_source_accepted": 5
+  },
+  "cases": [
+    {
+      "label": "array_NaN_then_float",
+      "chunk_bytes": 1024,
+      "files": [
+        {
+          "name": "first.jsonl",
+          "shard_index": 0,
+          "source": "[{\"id\":\"a\",\"models\":[\"m\"],\"block_size\":64,\"hash_id_scope\":\"local\",\"requests\":[{\"type\":\"n\",\"t\":0,\"model\":\"m\",\"in\":128,\"out\":1,\"api_time\":NaN}]}]\n",
+          "source_utf8_sha256": "f73d1abfca6a23130ec00dad7b3741dbc14c97d10e39464689b5c7e3c68389c8",
+          "source_bytes": 144
+        },
+        {
+          "name": "second.jsonl",
+          "shard_index": 1,
+          "source": "{\"id\":\"b\",\"models\":[\"m\"],\"block_size\":64,\"hash_id_scope\":\"local\",\"requests\":[{\"type\":\"n\",\"t\":0,\"model\":\"m\",\"in\":128,\"out\":1,\"api_time\":0.1}]}\n",
+          "source_utf8_sha256": "eb2c9199def7543e6d64045027e5e3309c1ce42fb72da0632be1fc4534e261e7",
+          "source_bytes": 142
+        }
+      ],
+      "inference": {
+        "features_before": {
+          "presence": "absent"
+        },
+        "status": "full_read_disallowed",
+        "error": {
+          "type": "FullReadDisallowed",
+          "message": ""
+        },
+        "features_after": {
+          "presence": "absent"
+        },
+        "cast_calls": []
+      },
+      "generation": {
+        "batches": [
+          {
+            "key": "(0, 0)",
+            "row_count": 1,
+            "schema": {
+              "text": "id: string\nmodels: list<item: string>\n  child 0, item: string\nblock_size: int64\nhash_id_scope: string\nrequests: list<item: struct<type: string, t: int64, model: string, in: int64, out: int64, api_time: null>>\n  child 0, item: struct<type: string, t: int64, model: string, in: int64, out: int64, api_time: null>\n      child 0, type: string\n      child 1, t: int64\n      child 2, model: string\n      child 3, in: int64\n      child 4, out: int64\n      child 5, api_time: null",
+              "ordered_fields": [
+                {
+                  "path": [],
+                  "fields": [
+                    "id",
+                    "models",
+                    "block_size",
+                    "hash_id_scope",
+                    "requests"
+                  ]
+                },
+                {
+                  "path": [
+                    "requests",
+                    0
+                  ],
+                  "fields": [
+                    "type",
+                    "t",
+                    "model",
+                    "in",
+                    "out",
+                    "api_time"
+                  ]
+                }
+              ]
+            },
+            "raw_scalar_facts": [
+              {
+                "path": [
+                  0,
+                  "id"
+                ],
+                "kind": "str",
+                "value": "a"
+              },
+              {
+                "path": [
+                  0,
+                  "models",
+                  0
+                ],
+                "kind": "str",
+                "value": "m"
+              },
+              {
+                "path": [
+                  0,
+                  "block_size"
+                ],
+                "kind": "int",
+                "value": 64
+              },
+              {
+                "path": [
+                  0,
+                  "hash_id_scope"
+                ],
+                "kind": "str",
+                "value": "local"
+              },
+              {
+                "path": [
+                  0,
+                  "requests",
+                  0,
+                  "type"
+                ],
+                "kind": "str",
+                "value": "n"
+              },
+              {
+                "path": [
+                  0,
+                  "requests",
+                  0,
+                  "t"
+                ],
+                "kind": "int",
+                "value": 0
+              },
+              {
+                "path": [
+                  0,
+                  "requests",
+                  0,
+                  "model"
+                ],
+                "kind": "str",
+                "value": "m"
+              },
+              {
+                "path": [
+                  0,
+                  "requests",
+                  0,
+                  "in"
+                ],
+                "kind": "int",
+                "value": 128
+              },
+              {
+                "path": [
+                  0,
+                  "requests",
+                  0,
+                  "out"
+                ],
+                "kind": "int",
+                "value": 1
+              },
+              {
+                "path": [
+                  0,
+                  "requests",
+                  0,
+                  "api_time"
+                ],
+                "kind": "NoneType",
+                "value": null
+              }
+            ],
+            "model_outcomes": [
+              {
+                "row_index": 0,
+                "status": "accepted",
+                "scalar_facts": [
+                  {
+                    "path": [
+                      "id"
+                    ],
+                    "kind": "str",
+                    "value": "a"
+                  },
+                  {
+                    "path": [
+                      "models",
+                      0
+                    ],
+                    "kind": "str",
+                    "value": "m"
+                  },
+                  {
+                    "path": [
+                      "block_size"
+                    ],
+                    "kind": "int",
+                    "value": 64
+                  },
+                  {
+                    "path": [
+                      "hash_id_scope"
+                    ],
+                    "kind": "str",
+                    "value": "local"
+                  },
+                  {
+                    "path": [
+                      "tool_tokens"
+                    ],
+                    "kind": "int",
+                    "value": 0
+                  },
+                  {
+                    "path": [
+                      "system_tokens"
+                    ],
+                    "kind": "int",
+                    "value": 0
+                  },
+                  {
+                    "path": [
+                      "requests",
+                      0,
+                      "t"
+                    ],
+                    "kind": "float",
+                    "bits": "0000000000000000",
+                    "finite": true
+                  },
+                  {
+                    "path": [
+                      "requests",
+                      0,
+                      "type"
+                    ],
+                    "kind": "str",
+                    "value": "n"
+                  },
+                  {
+                    "path": [
+                      "requests",
+                      0,
+                      "model"
+                    ],
+                    "kind": "str",
+                    "value": "m"
+                  },
+                  {
+                    "path": [
+                      "requests",
+                      0,
+                      "in"
+                    ],
+                    "kind": "int",
+                    "value": 128
+                  },
+                  {
+                    "path": [
+                      "requests",
+                      0,
+                      "out"
+                    ],
+                    "kind": "int",
+                    "value": 1
+                  },
+                  {
+                    "path": [
+                      "requests",
+                      0,
+                      "stop"
+                    ],
+                    "kind": "str",
+                    "value": ""
+                  },
+                  {
+                    "path": [
+                      "requests",
+                      0,
+                      "api_time"
+                    ],
+                    "kind": "NoneType",
+                    "value": null
+                  },
+                  {
+                    "path": [
+                      "requests",
+                      0,
+                      "think_time"
+                    ],
+                    "kind": "NoneType",
+                    "value": null
+                  },
+                  {
+                    "path": [
+                      "totals"
+                    ],
+                    "kind": "NoneType",
+                    "value": null
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "key": "(1, 0)",
+            "row_count": 1,
+            "schema": {
+              "text": "id: string\nmodels: list<item: string>\n  child 0, item: string\nblock_size: int64\nhash_id_scope: string\nrequests: list<item: struct<type: string, t: int64, model: string, in: int64, out: int64, api_time: double>>\n  child 0, item: struct<type: string, t: int64, model: string, in: int64, out: int64, api_time: double>\n      child 0, type: string\n      child 1, t: int64\n      child 2, model: string\n      child 3, in: int64\n      child 4, out: int64\n      child 5, api_time: double",
+              "ordered_fields": [
+                {
+                  "path": [],
+                  "fields": [
+                    "id",
+                    "models",
+                    "block_size",
+                    "hash_id_scope",
+                    "requests"
+                  ]
+                },
+                {
+                  "path": [
+                    "requests",
+                    0
+                  ],
+                  "fields": [
+                    "type",
+                    "t",
+                    "model",
+                    "in",
+                    "out",
+                    "api_time"
+                  ]
+                }
+              ]
+            },
+            "raw_scalar_facts": [
+              {
+                "path": [
+                  0,
+                  "id"
+                ],
+                "kind": "str",
+                "value": "b"
+              },
+              {
+                "path": [
+                  0,
+                  "models",
+                  0
+                ],
+                "kind": "str",
+                "value": "m"
+              },
+              {
+                "path": [
+                  0,
+                  "block_size"
+                ],
+                "kind": "int",
+                "value": 64
+              },
+              {
+                "path": [
+                  0,
+                  "hash_id_scope"
+                ],
+                "kind": "str",
+                "value": "local"
+              },
+              {
+                "path": [
+                  0,
+                  "requests",
+                  0,
+                  "type"
+                ],
+                "kind": "str",
+                "value": "n"
+              },
+              {
+                "path": [
+                  0,
+                  "requests",
+                  0,
+                  "t"
+                ],
+                "kind": "int",
+                "value": 0
+              },
+              {
+                "path": [
+                  0,
+                  "requests",
+                  0,
+                  "model"
+                ],
+                "kind": "str",
+                "value": "m"
+              },
+              {
+                "path": [
+                  0,
+                  "requests",
+                  0,
+                  "in"
+                ],
+                "kind": "int",
+                "value": 128
+              },
+              {
+                "path": [
+                  0,
+                  "requests",
+                  0,
+                  "out"
+                ],
+                "kind": "int",
+                "value": 1
+              },
+              {
+                "path": [
+                  0,
+                  "requests",
+                  0,
+                  "api_time"
+                ],
+                "kind": "float",
+                "bits": "3fb999999999999a",
+                "finite": true
+              }
+            ],
+            "model_outcomes": [
+              {
+                "row_index": 0,
+                "status": "accepted",
+                "scalar_facts": [
+                  {
+                    "path": [
+                      "id"
+                    ],
+                    "kind": "str",
+                    "value": "b"
+                  },
+                  {
+                    "path": [
+                      "models",
+                      0
+                    ],
+                    "kind": "str",
+                    "value": "m"
+                  },
+                  {
+                    "path": [
+                      "block_size"
+                    ],
+                    "kind": "int",
+                    "value": 64
+                  },
+                  {
+                    "path": [
+                      "hash_id_scope"
+                    ],
+                    "kind": "str",
+                    "value": "local"
+                  },
+                  {
+                    "path": [
+                      "tool_tokens"
+                    ],
+                    "kind": "int",
+                    "value": 0
+                  },
+                  {
+                    "path": [
+                      "system_tokens"
+                    ],
+                    "kind": "int",
+                    "value": 0
+                  },
+                  {
+                    "path": [
+                      "requests",
+                      0,
+                      "t"
+                    ],
+                    "kind": "float",
+                    "bits": "0000000000000000",
+                    "finite": true
+                  },
+                  {
+                    "path": [
+                      "requests",
+                      0,
+                      "type"
+                    ],
+                    "kind": "str",
+                    "value": "n"
+                  },
+                  {
+                    "path": [
+                      "requests",
+                      0,
+                      "model"
+                    ],
+                    "kind": "str",
+                    "value": "m"
+                  },
+                  {
+                    "path": [
+                      "requests",
+                      0,
+                      "in"
+                    ],
+                    "kind": "int",
+                    "value": 128
+                  },
+                  {
+                    "path": [
+                      "requests",
+                      0,
+                      "out"
+                    ],
+                    "kind": "int",
+                    "value": 1
+                  },
+                  {
+                    "path": [
+                      "requests",
+                      0,
+                      "stop"
+                    ],
+                    "kind": "str",
+                    "value": ""
+                  },
+                  {
+                    "path": [
+                      "requests",
+                      0,
+                      "api_time"
+                    ],
+                    "kind": "float",
+                    "bits": "3fb999999999999a",
+                    "finite": true
+                  },
+                  {
+                    "path": [
+                      "requests",
+                      0,
+                      "think_time"
+                    ],
+                    "kind": "NoneType",
+                    "value": null
+                  },
+                  {
+                    "path": [
+                      "totals"
+                    ],
+                    "kind": "NoneType",
+                    "value": null
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "status": "completed",
+        "cast_calls": [
+          {
+            "encoding_paths": [],
+            "input_schema": {
+              "text": "id: string\nmodels: list<item: string>\n  child 0, item: string\nblock_size: int64\nhash_id_scope: string\nrequests: list<item: struct<type: string, t: int64, model: string, in: int64, out: int64, api_time: null>>\n  child 0, item: struct<type: string, t: int64, model: string, in: int64, out: int64, api_time: null>\n      child 0, type: string\n      child 1, t: int64\n      child 2, model: string\n      child 3, in: int64\n      child 4, out: int64\n      child 5, api_time: null",
+              "ordered_fields": [
+                {
+                  "path": [],
+                  "fields": [
+                    "id",
+                    "models",
+                    "block_size",
+                    "hash_id_scope",
+                    "requests"
+                  ]
+                },
+                {
+                  "path": [
+                    "requests",
+                    0
+                  ],
+                  "fields": [
+                    "type",
+                    "t",
+                    "model",
+                    "in",
+                    "out",
+                    "api_time"
+                  ]
+                }
+              ]
+            },
+            "status": "completed",
+            "output_schema": {
+              "text": "id: string\nmodels: list<item: string>\n  child 0, item: string\nblock_size: int64\nhash_id_scope: string\nrequests: list<item: struct<type: string, t: int64, model: string, in: int64, out: int64, api_time: null>>\n  child 0, item: struct<type: string, t: int64, model: string, in: int64, out: int64, api_time: null>\n      child 0, type: string\n      child 1, t: int64\n      child 2, model: string\n      child 3, in: int64\n      child 4, out: int64\n      child 5, api_time: null",
+              "ordered_fields": [
+                {
+                  "path": [],
+                  "fields": [
+                    "id",
+                    "models",
+                    "block_size",
+                    "hash_id_scope",
+                    "requests"
+                  ]
+                },
+                {
+                  "path": [
+                    "requests",
+                    0
+                  ],
+                  "fields": [
+                    "type",
+                    "t",
+                    "model",
+                    "in",
+                    "out",
+                    "api_time"
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "encoding_paths": [],
+            "input_schema": {
+              "text": "id: string\nmodels: list<item: string>\n  child 0, item: string\nblock_size: int64\nhash_id_scope: string\nrequests: list<item: struct<type: string, t: int64, model: string, in: int64, out: int64, api_time: double>>\n  child 0, item: struct<type: string, t: int64, model: string, in: int64, out: int64, api_time: double>\n      child 0, type: string\n      child 1, t: int64\n      child 2, model: string\n      child 3, in: int64\n      child 4, out: int64\n      child 5, api_time: double",
+              "ordered_fields": [
+                {
+                  "path": [],
+                  "fields": [
+                    "id",
+                    "models",
+                    "block_size",
+                    "hash_id_scope",
+                    "requests"
+                  ]
+                },
+                {
+                  "path": [
+                    "requests",
+                    0
+                  ],
+                  "fields": [
+                    "type",
+                    "t",
+                    "model",
+                    "in",
+                    "out",
+                    "api_time"
+                  ]
+                }
+              ]
+            },
+            "status": "completed",
+            "output_schema": {
+              "text": "id: string\nmodels: list<item: string>\n  child 0, item: string\nblock_size: int64\nhash_id_scope: string\nrequests: list<item: struct<type: string, t: int64, model: string, in: int64, out: int64, api_time: double>>\n  child 0, item: struct<type: string, t: int64, model: string, in: int64, out: int64, api_time: double>\n      child 0, type: string\n      child 1, t: int64\n      child 2, model: string\n      child 3, in: int64\n      child 4, out: int64\n      child 5, api_time: double",
+              "ordered_fields": [
+                {
+                  "path": [],
+                  "fields": [
+                    "id",
+                    "models",
+                    "block_size",
+                    "hash_id_scope",
+                    "requests"
+                  ]
+                },
+                {
+                  "path": [
+                    "requests",
+                    0
+                  ],
+                  "fields": [
+                    "type",
+                    "t",
+                    "model",
+                    "in",
+                    "out",
+                    "api_time"
+                  ]
+                }
+              ]
+            }
+          }
+        ],
+        "builder_features_after": {
+          "presence": "absent"
+        }
+      },
+      "writer": {
+        "calls": [
+          {
+            "method": "write_row",
+            "row_count": 1,
+            "schema": {
+              "text": "id: string\nmodels: list<item: string>\n  child 0, item: string\nblock_size: int64\nhash_id_scope: string\nrequests: list<item: struct<type: string, t: int64, model: string, in: int64, out: int64, api_time: null>>\n  child 0, item: struct<type: string, t: int64, model: string, in: int64, out: int64, api_time: null>\n      child 0, type: string\n      child 1, t: int64\n      child 2, model: string\n      child 3, in: int64\n      child 4, out: int64\n      child 5, api_time: null",
+              "ordered_fields": [
+                {
+                  "path": [],
+                  "fields": [
+                    "id",
+                    "models",
+                    "block_size",
+                    "hash_id_scope",
+                    "requests"
+                  ]
+                },
+                {
+                  "path": [
+                    "requests",
+                    0
+                  ],
+                  "fields": [
+                    "type",
+                    "t",
+                    "model",
+                    "in",
+                    "out",
+                    "api_time"
+                  ]
+                }
+              ]
+            },
+            "status": "completed"
+          },
+          {
+            "method": "write_row",
+            "row_count": 1,
+            "schema": {
+              "text": "id: string\nmodels: list<item: string>\n  child 0, item: string\nblock_size: int64\nhash_id_scope: string\nrequests: list<item: struct<type: string, t: int64, model: string, in: int64, out: int64, api_time: double>>\n  child 0, item: struct<type: string, t: int64, model: string, in: int64, out: int64, api_time: double>\n      child 0, type: string\n      child 1, t: int64\n      child 2, model: string\n      child 3, in: int64\n      child 4, out: int64\n      child 5, api_time: double",
+              "ordered_fields": [
+                {
+                  "path": [],
+                  "fields": [
+                    "id",
+                    "models",
+                    "block_size",
+                    "hash_id_scope",
+                    "requests"
+                  ]
+                },
+                {
+                  "path": [
+                    "requests",
+                    0
+                  ],
+                  "fields": [
+                    "type",
+                    "t",
+                    "model",
+                    "in",
+                    "out",
+                    "api_time"
+                  ]
+                }
+              ]
+            },
+            "status": "completed"
+          }
+        ],
+        "finalize": {
+          "status": "rejected",
+          "error": {
+            "type": "ArrowInvalid",
+            "message": "Schema at index 1 was different: \nid: string\nmodels: list<item: string>\nblock_size: int64\nhash_id_scope: string\nrequests: list<item: struct<type: string, t: int64, model: string, in: int64, out: int64, api_time: null>>\nvs\nid: string\nmodels: list<item: string>\nblock_size: int64\nhash_id_scope: string\nrequests: list<item: struct<type: string, t: int64, model: string, in: int64, out: int64, api_time: double>>"
+          }
+        },
+        "features_after": {
+          "presence": "absent"
+        },
+        "schema_after": null,
+        "full_source_accepted": false
+      }
+    },
+    {
+      "label": "array_Infinity_then_float",
+      "chunk_bytes": 1024,
+      "files": [
+        {
+          "name": "first.jsonl",
+          "shard_index": 0,
+          "source": "[{\"id\":\"a\",\"models\":[\"m\"],\"block_size\":64,\"hash_id_scope\":\"local\",\"requests\":[{\"type\":\"n\",\"t\":0,\"model\":\"m\",\"in\":128,\"out\":1,\"api_time\":Infinity}]}]\n",
+          "source_utf8_sha256": "62555e6e690a525a23ca5a3fc6e46d8380eded2a9579a9cea872b0c4aac85bca",
+          "source_bytes": 149
+        },
+        {
+          "name": "second.jsonl",
+          "shard_index": 1,
+          "source": "{\"id\":\"b\",\"models\":[\"m\"],\"block_size\":64,\"hash_id_scope\":\"local\",\"requests\":[{\"type\":\"n\",\"t\":0,\"model\":\"m\",\"in\":128,\"out\":1,\"api_time\":0.1}]}\n",
+          "source_utf8_sha256": "eb2c9199def7543e6d64045027e5e3309c1ce42fb72da0632be1fc4534e261e7",
+          "source_bytes": 142
+        }
+      ],
+      "inference": {
+        "features_before": {
+          "presence": "absent"
+        },
+        "status": "full_read_disallowed",
+        "error": {
+          "type": "FullReadDisallowed",
+          "message": ""
+        },
+        "features_after": {
+          "presence": "absent"
+        },
+        "cast_calls": []
+      },
+      "generation": {
+        "batches": [
+          {
+            "key": "(0, 0)",
+            "row_count": 1,
+            "schema": {
+              "text": "id: string\nmodels: list<item: string>\n  child 0, item: string\nblock_size: int64\nhash_id_scope: string\nrequests: list<item: struct<type: string, t: int64, model: string, in: int64, out: int64, api_time: null>>\n  child 0, item: struct<type: string, t: int64, model: string, in: int64, out: int64, api_time: null>\n      child 0, type: string\n      child 1, t: int64\n      child 2, model: string\n      child 3, in: int64\n      child 4, out: int64\n      child 5, api_time: null",
+              "ordered_fields": [
+                {
+                  "path": [],
+                  "fields": [
+                    "id",
+                    "models",
+                    "block_size",
+                    "hash_id_scope",
+                    "requests"
+                  ]
+                },
+                {
+                  "path": [
+                    "requests",
+                    0
+                  ],
+                  "fields": [
+                    "type",
+                    "t",
+                    "model",
+                    "in",
+                    "out",
+                    "api_time"
+                  ]
+                }
+              ]
+            },
+            "raw_scalar_facts": [
+              {
+                "path": [
+                  0,
+                  "id"
+                ],
+                "kind": "str",
+                "value": "a"
+              },
+              {
+                "path": [
+                  0,
+                  "models",
+                  0
+                ],
+                "kind": "str",
+                "value": "m"
+              },
+              {
+                "path": [
+                  0,
+                  "block_size"
+                ],
+                "kind": "int",
+                "value": 64
+              },
+              {
+                "path": [
+                  0,
+                  "hash_id_scope"
+                ],
+                "kind": "str",
+                "value": "local"
+              },
+              {
+                "path": [
+                  0,
+                  "requests",
+                  0,
+                  "type"
+                ],
+                "kind": "str",
+                "value": "n"
+              },
+              {
+                "path": [
+                  0,
+                  "requests",
+                  0,
+                  "t"
+                ],
+                "kind": "int",
+                "value": 0
+              },
+              {
+                "path": [
+                  0,
+                  "requests",
+                  0,
+                  "model"
+                ],
+                "kind": "str",
+                "value": "m"
+              },
+              {
+                "path": [
+                  0,
+                  "requests",
+                  0,
+                  "in"
+                ],
+                "kind": "int",
+                "value": 128
+              },
+              {
+                "path": [
+                  0,
+                  "requests",
+                  0,
+                  "out"
+                ],
+                "kind": "int",
+                "value": 1
+              },
+              {
+                "path": [
+                  0,
+                  "requests",
+                  0,
+                  "api_time"
+                ],
+                "kind": "NoneType",
+                "value": null
+              }
+            ],
+            "model_outcomes": [
+              {
+                "row_index": 0,
+                "status": "accepted",
+                "scalar_facts": [
+                  {
+                    "path": [
+                      "id"
+                    ],
+                    "kind": "str",
+                    "value": "a"
+                  },
+                  {
+                    "path": [
+                      "models",
+                      0
+                    ],
+                    "kind": "str",
+                    "value": "m"
+                  },
+                  {
+                    "path": [
+                      "block_size"
+                    ],
+                    "kind": "int",
+                    "value": 64
+                  },
+                  {
+                    "path": [
+                      "hash_id_scope"
+                    ],
+                    "kind": "str",
+                    "value": "local"
+                  },
+                  {
+                    "path": [
+                      "tool_tokens"
+                    ],
+                    "kind": "int",
+                    "value": 0
+                  },
+                  {
+                    "path": [
+                      "system_tokens"
+                    ],
+                    "kind": "int",
+                    "value": 0
+                  },
+                  {
+                    "path": [
+                      "requests",
+                      0,
+                      "t"
+                    ],
+                    "kind": "float",
+                    "bits": "0000000000000000",
+                    "finite": true
+                  },
+                  {
+                    "path": [
+                      "requests",
+                      0,
+                      "type"
+                    ],
+                    "kind": "str",
+                    "value": "n"
+                  },
+                  {
+                    "path": [
+                      "requests",
+                      0,
+                      "model"
+                    ],
+                    "kind": "str",
+                    "value": "m"
+                  },
+                  {
+                    "path": [
+                      "requests",
+                      0,
+                      "in"
+                    ],
+                    "kind": "int",
+                    "value": 128
+                  },
+                  {
+                    "path": [
+                      "requests",
+                      0,
+                      "out"
+                    ],
+                    "kind": "int",
+                    "value": 1
+                  },
+                  {
+                    "path": [
+                      "requests",
+                      0,
+                      "stop"
+                    ],
+                    "kind": "str",
+                    "value": ""
+                  },
+                  {
+                    "path": [
+                      "requests",
+                      0,
+                      "api_time"
+                    ],
+                    "kind": "NoneType",
+                    "value": null
+                  },
+                  {
+                    "path": [
+                      "requests",
+                      0,
+                      "think_time"
+                    ],
+                    "kind": "NoneType",
+                    "value": null
+                  },
+                  {
+                    "path": [
+                      "totals"
+                    ],
+                    "kind": "NoneType",
+                    "value": null
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "key": "(1, 0)",
+            "row_count": 1,
+            "schema": {
+              "text": "id: string\nmodels: list<item: string>\n  child 0, item: string\nblock_size: int64\nhash_id_scope: string\nrequests: list<item: struct<type: string, t: int64, model: string, in: int64, out: int64, api_time: double>>\n  child 0, item: struct<type: string, t: int64, model: string, in: int64, out: int64, api_time: double>\n      child 0, type: string\n      child 1, t: int64\n      child 2, model: string\n      child 3, in: int64\n      child 4, out: int64\n      child 5, api_time: double",
+              "ordered_fields": [
+                {
+                  "path": [],
+                  "fields": [
+                    "id",
+                    "models",
+                    "block_size",
+                    "hash_id_scope",
+                    "requests"
+                  ]
+                },
+                {
+                  "path": [
+                    "requests",
+                    0
+                  ],
+                  "fields": [
+                    "type",
+                    "t",
+                    "model",
+                    "in",
+                    "out",
+                    "api_time"
+                  ]
+                }
+              ]
+            },
+            "raw_scalar_facts": [
+              {
+                "path": [
+                  0,
+                  "id"
+                ],
+                "kind": "str",
+                "value": "b"
+              },
+              {
+                "path": [
+                  0,
+                  "models",
+                  0
+                ],
+                "kind": "str",
+                "value": "m"
+              },
+              {
+                "path": [
+                  0,
+                  "block_size"
+                ],
+                "kind": "int",
+                "value": 64
+              },
+              {
+                "path": [
+                  0,
+                  "hash_id_scope"
+                ],
+                "kind": "str",
+                "value": "local"
+              },
+              {
+                "path": [
+                  0,
+                  "requests",
+                  0,
+                  "type"
+                ],
+                "kind": "str",
+                "value": "n"
+              },
+              {
+                "path": [
+                  0,
+                  "requests",
+                  0,
+                  "t"
+                ],
+                "kind": "int",
+                "value": 0
+              },
+              {
+                "path": [
+                  0,
+                  "requests",
+                  0,
+                  "model"
+                ],
+                "kind": "str",
+                "value": "m"
+              },
+              {
+                "path": [
+                  0,
+                  "requests",
+                  0,
+                  "in"
+                ],
+                "kind": "int",
+                "value": 128
+              },
+              {
+                "path": [
+                  0,
+                  "requests",
+                  0,
+                  "out"
+                ],
+                "kind": "int",
+                "value": 1
+              },
+              {
+                "path": [
+                  0,
+                  "requests",
+                  0,
+                  "api_time"
+                ],
+                "kind": "float",
+                "bits": "3fb999999999999a",
+                "finite": true
+              }
+            ],
+            "model_outcomes": [
+              {
+                "row_index": 0,
+                "status": "accepted",
+                "scalar_facts": [
+                  {
+                    "path": [
+                      "id"
+                    ],
+                    "kind": "str",
+                    "value": "b"
+                  },
+                  {
+                    "path": [
+                      "models",
+                      0
+                    ],
+                    "kind": "str",
+                    "value": "m"
+                  },
+                  {
+                    "path": [
+                      "block_size"
+                    ],
+                    "kind": "int",
+                    "value": 64
+                  },
+                  {
+                    "path": [
+                      "hash_id_scope"
+                    ],
+                    "kind": "str",
+                    "value": "local"
+                  },
+                  {
+                    "path": [
+                      "tool_tokens"
+                    ],
+                    "kind": "int",
+                    "value": 0
+                  },
+                  {
+                    "path": [
+                      "system_tokens"
+                    ],
+                    "kind": "int",
+                    "value": 0
+                  },
+                  {
+                    "path": [
+                      "requests",
+                      0,
+                      "t"
+                    ],
+                    "kind": "float",
+                    "bits": "0000000000000000",
+                    "finite": true
+                  },
+                  {
+                    "path": [
+                      "requests",
+                      0,
+                      "type"
+                    ],
+                    "kind": "str",
+                    "value": "n"
+                  },
+                  {
+                    "path": [
+                      "requests",
+                      0,
+                      "model"
+                    ],
+                    "kind": "str",
+                    "value": "m"
+                  },
+                  {
+                    "path": [
+                      "requests",
+                      0,
+                      "in"
+                    ],
+                    "kind": "int",
+                    "value": 128
+                  },
+                  {
+                    "path": [
+                      "requests",
+                      0,
+                      "out"
+                    ],
+                    "kind": "int",
+                    "value": 1
+                  },
+                  {
+                    "path": [
+                      "requests",
+                      0,
+                      "stop"
+                    ],
+                    "kind": "str",
+                    "value": ""
+                  },
+                  {
+                    "path": [
+                      "requests",
+                      0,
+                      "api_time"
+                    ],
+                    "kind": "float",
+                    "bits": "3fb999999999999a",
+                    "finite": true
+                  },
+                  {
+                    "path": [
+                      "requests",
+                      0,
+                      "think_time"
+                    ],
+                    "kind": "NoneType",
+                    "value": null
+                  },
+                  {
+                    "path": [
+                      "totals"
+                    ],
+                    "kind": "NoneType",
+                    "value": null
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "status": "completed",
+        "cast_calls": [
+          {
+            "encoding_paths": [],
+            "input_schema": {
+              "text": "id: string\nmodels: list<item: string>\n  child 0, item: string\nblock_size: int64\nhash_id_scope: string\nrequests: list<item: struct<type: string, t: int64, model: string, in: int64, out: int64, api_time: null>>\n  child 0, item: struct<type: string, t: int64, model: string, in: int64, out: int64, api_time: null>\n      child 0, type: string\n      child 1, t: int64\n      child 2, model: string\n      child 3, in: int64\n      child 4, out: int64\n      child 5, api_time: null",
+              "ordered_fields": [
+                {
+                  "path": [],
+                  "fields": [
+                    "id",
+                    "models",
+                    "block_size",
+                    "hash_id_scope",
+                    "requests"
+                  ]
+                },
+                {
+                  "path": [
+                    "requests",
+                    0
+                  ],
+                  "fields": [
+                    "type",
+                    "t",
+                    "model",
+                    "in",
+                    "out",
+                    "api_time"
+                  ]
+                }
+              ]
+            },
+            "status": "completed",
+            "output_schema": {
+              "text": "id: string\nmodels: list<item: string>\n  child 0, item: string\nblock_size: int64\nhash_id_scope: string\nrequests: list<item: struct<type: string, t: int64, model: string, in: int64, out: int64, api_time: null>>\n  child 0, item: struct<type: string, t: int64, model: string, in: int64, out: int64, api_time: null>\n      child 0, type: string\n      child 1, t: int64\n      child 2, model: string\n      child 3, in: int64\n      child 4, out: int64\n      child 5, api_time: null",
+              "ordered_fields": [
+                {
+                  "path": [],
+                  "fields": [
+                    "id",
+                    "models",
+                    "block_size",
+                    "hash_id_scope",
+                    "requests"
+                  ]
+                },
+                {
+                  "path": [
+                    "requests",
+                    0
+                  ],
+                  "fields": [
+                    "type",
+                    "t",
+                    "model",
+                    "in",
+                    "out",
+                    "api_time"
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "encoding_paths": [],
+            "input_schema": {
+              "text": "id: string\nmodels: list<item: string>\n  child 0, item: string\nblock_size: int64\nhash_id_scope: string\nrequests: list<item: struct<type: string, t: int64, model: string, in: int64, out: int64, api_time: double>>\n  child 0, item: struct<type: string, t: int64, model: string, in: int64, out: int64, api_time: double>\n      child 0, type: string\n      child 1, t: int64\n      child 2, model: string\n      child 3, in: int64\n      child 4, out: int64\n      child 5, api_time: double",
+              "ordered_fields": [
+                {
+                  "path": [],
+                  "fields": [
+                    "id",
+                    "models",
+                    "block_size",
+                    "hash_id_scope",
+                    "requests"
+                  ]
+                },
+                {
+                  "path": [
+                    "requests",
+                    0
+                  ],
+                  "fields": [
+                    "type",
+                    "t",
+                    "model",
+                    "in",
+                    "out",
+                    "api_time"
+                  ]
+                }
+              ]
+            },
+            "status": "completed",
+            "output_schema": {
+              "text": "id: string\nmodels: list<item: string>\n  child 0, item: string\nblock_size: int64\nhash_id_scope: string\nrequests: list<item: struct<type: string, t: int64, model: string, in: int64, out: int64, api_time: double>>\n  child 0, item: struct<type: string, t: int64, model: string, in: int64, out: int64, api_time: double>\n      child 0, type: string\n      child 1, t: int64\n      child 2, model: string\n      child 3, in: int64\n      child 4, out: int64\n      child 5, api_time: double",
+              "ordered_fields": [
+                {
+                  "path": [],
+                  "fields": [
+                    "id",
+                    "models",
+                    "block_size",
+                    "hash_id_scope",
+                    "requests"
+                  ]
+                },
+                {
+                  "path": [
+                    "requests",
+                    0
+                  ],
+                  "fields": [
+                    "type",
+                    "t",
+                    "model",
+                    "in",
+                    "out",
+                    "api_time"
+                  ]
+                }
+              ]
+            }
+          }
+        ],
+        "builder_features_after": {
+          "presence": "absent"
+        }
+      },
+      "writer": {
+        "calls": [
+          {
+            "method": "write_row",
+            "row_count": 1,
+            "schema": {
+              "text": "id: string\nmodels: list<item: string>\n  child 0, item: string\nblock_size: int64\nhash_id_scope: string\nrequests: list<item: struct<type: string, t: int64, model: string, in: int64, out: int64, api_time: null>>\n  child 0, item: struct<type: string, t: int64, model: string, in: int64, out: int64, api_time: null>\n      child 0, type: string\n      child 1, t: int64\n      child 2, model: string\n      child 3, in: int64\n      child 4, out: int64\n      child 5, api_time: null",
+              "ordered_fields": [
+                {
+                  "path": [],
+                  "fields": [
+                    "id",
+                    "models",
+                    "block_size",
+                    "hash_id_scope",
+                    "requests"
+                  ]
+                },
+                {
+                  "path": [
+                    "requests",
+                    0
+                  ],
+                  "fields": [
+                    "type",
+                    "t",
+                    "model",
+                    "in",
+                    "out",
+                    "api_time"
+                  ]
+                }
+              ]
+            },
+            "status": "completed"
+          },
+          {
+            "method": "write_row",
+            "row_count": 1,
+            "schema": {
+              "text": "id: string\nmodels: list<item: string>\n  child 0, item: string\nblock_size: int64\nhash_id_scope: string\nrequests: list<item: struct<type: string, t: int64, model: string, in: int64, out: int64, api_time: double>>\n  child 0, item: struct<type: string, t: int64, model: string, in: int64, out: int64, api_time: double>\n      child 0, type: string\n      child 1, t: int64\n      child 2, model: string\n      child 3, in: int64\n      child 4, out: int64\n      child 5, api_time: double",
+              "ordered_fields": [
+                {
+                  "path": [],
+                  "fields": [
+                    "id",
+                    "models",
+                    "block_size",
+                    "hash_id_scope",
+                    "requests"
+                  ]
+                },
+                {
+                  "path": [
+                    "requests",
+                    0
+                  ],
+                  "fields": [
+                    "type",
+                    "t",
+                    "model",
+                    "in",
+                    "out",
+                    "api_time"
+                  ]
+                }
+              ]
+            },
+            "status": "completed"
+          }
+        ],
+        "finalize": {
+          "status": "rejected",
+          "error": {
+            "type": "ArrowInvalid",
+            "message": "Schema at index 1 was different: \nid: string\nmodels: list<item: string>\nblock_size: int64\nhash_id_scope: string\nrequests: list<item: struct<type: string, t: int64, model: string, in: int64, out: int64, api_time: null>>\nvs\nid: string\nmodels: list<item: string>\nblock_size: int64\nhash_id_scope: string\nrequests: list<item: struct<type: string, t: int64, model: string, in: int64, out: int64, api_time: double>>"
+          }
+        },
+        "features_after": {
+          "presence": "absent"
+        },
+        "schema_after": null,
+        "full_source_accepted": false
+      }
+    },
+    {
+      "label": "array_wrapped_signed_hash",
+      "chunk_bytes": 1024,
+      "files": [
+        {
+          "name": "first.jsonl",
+          "shard_index": 0,
+          "source": "[{\"id\":\"a\",\"models\":[\"m\"],\"block_size\":64,\"hash_id_scope\":\"local\",\"requests\":[{\"type\":\"n\",\"t\":0,\"model\":\"m\",\"in\":128,\"out\":1,\"hash_ids\":[25000000000000000001]}]}]\n",
+          "source_utf8_sha256": "35e2ba2f35bb367ebed90a822de33711e29ef47613f9151feaa7d4782838d57b",
+          "source_bytes": 163
+        }
+      ],
+      "inference": {
+        "features_before": {
+          "presence": "absent"
+        },
+        "status": "full_read_disallowed",
+        "error": {
+          "type": "FullReadDisallowed",
+          "message": ""
+        },
+        "features_after": {
+          "presence": "absent"
+        },
+        "cast_calls": []
+      },
+      "generation": {
+        "batches": [
+          {
+            "key": "(0, 0)",
+            "row_count": 1,
+            "schema": {
+              "text": "id: string\nmodels: list<item: string>\n  child 0, item: string\nblock_size: int64\nhash_id_scope: string\nrequests: list<item: struct<type: string, t: int64, model: string, in: int64, out: int64, hash_ids: list<item: (... 9 chars omitted)\n  child 0, item: struct<type: string, t: int64, model: string, in: int64, out: int64, hash_ids: list<item: int64>>\n      child 0, type: string\n      child 1, t: int64\n      child 2, model: string\n      child 3, in: int64\n      child 4, out: int64\n      child 5, hash_ids: list<item: int64>\n          child 0, item: int64",
+              "ordered_fields": [
+                {
+                  "path": [],
+                  "fields": [
+                    "id",
+                    "models",
+                    "block_size",
+                    "hash_id_scope",
+                    "requests"
+                  ]
+                },
+                {
+                  "path": [
+                    "requests",
+                    0
+                  ],
+                  "fields": [
+                    "type",
+                    "t",
+                    "model",
+                    "in",
+                    "out",
+                    "hash_ids"
+                  ]
+                }
+              ]
+            },
+            "raw_scalar_facts": [
+              {
+                "path": [
+                  0,
+                  "id"
+                ],
+                "kind": "str",
+                "value": "a"
+              },
+              {
+                "path": [
+                  0,
+                  "models",
+                  0
+                ],
+                "kind": "str",
+                "value": "m"
+              },
+              {
+                "path": [
+                  0,
+                  "block_size"
+                ],
+                "kind": "int",
+                "value": 64
+              },
+              {
+                "path": [
+                  0,
+                  "hash_id_scope"
+                ],
+                "kind": "str",
+                "value": "local"
+              },
+              {
+                "path": [
+                  0,
+                  "requests",
+                  0,
+                  "type"
+                ],
+                "kind": "str",
+                "value": "n"
+              },
+              {
+                "path": [
+                  0,
+                  "requests",
+                  0,
+                  "t"
+                ],
+                "kind": "int",
+                "value": 0
+              },
+              {
+                "path": [
+                  0,
+                  "requests",
+                  0,
+                  "model"
+                ],
+                "kind": "str",
+                "value": "m"
+              },
+              {
+                "path": [
+                  0,
+                  "requests",
+                  0,
+                  "in"
+                ],
+                "kind": "int",
+                "value": 128
+              },
+              {
+                "path": [
+                  0,
+                  "requests",
+                  0,
+                  "out"
+                ],
+                "kind": "int",
+                "value": 1
+              },
+              {
+                "path": [
+                  0,
+                  "requests",
+                  0,
+                  "hash_ids",
+                  0
+                ],
+                "kind": "int",
+                "value": 6553255926290448385
+              }
+            ],
+            "model_outcomes": [
+              {
+                "row_index": 0,
+                "status": "accepted",
+                "scalar_facts": [
+                  {
+                    "path": [
+                      "id"
+                    ],
+                    "kind": "str",
+                    "value": "a"
+                  },
+                  {
+                    "path": [
+                      "models",
+                      0
+                    ],
+                    "kind": "str",
+                    "value": "m"
+                  },
+                  {
+                    "path": [
+                      "block_size"
+                    ],
+                    "kind": "int",
+                    "value": 64
+                  },
+                  {
+                    "path": [
+                      "hash_id_scope"
+                    ],
+                    "kind": "str",
+                    "value": "local"
+                  },
+                  {
+                    "path": [
+                      "tool_tokens"
+                    ],
+                    "kind": "int",
+                    "value": 0
+                  },
+                  {
+                    "path": [
+                      "system_tokens"
+                    ],
+                    "kind": "int",
+                    "value": 0
+                  },
+                  {
+                    "path": [
+                      "requests",
+                      0,
+                      "t"
+                    ],
+                    "kind": "float",
+                    "bits": "0000000000000000",
+                    "finite": true
+                  },
+                  {
+                    "path": [
+                      "requests",
+                      0,
+                      "type"
+                    ],
+                    "kind": "str",
+                    "value": "n"
+                  },
+                  {
+                    "path": [
+                      "requests",
+                      0,
+                      "model"
+                    ],
+                    "kind": "str",
+                    "value": "m"
+                  },
+                  {
+                    "path": [
+                      "requests",
+                      0,
+                      "in"
+                    ],
+                    "kind": "int",
+                    "value": 128
+                  },
+                  {
+                    "path": [
+                      "requests",
+                      0,
+                      "out"
+                    ],
+                    "kind": "int",
+                    "value": 1
+                  },
+                  {
+                    "path": [
+                      "requests",
+                      0,
+                      "hash_ids",
+                      0
+                    ],
+                    "kind": "int",
+                    "value": 6553255926290448385
+                  },
+                  {
+                    "path": [
+                      "requests",
+                      0,
+                      "stop"
+                    ],
+                    "kind": "str",
+                    "value": ""
+                  },
+                  {
+                    "path": [
+                      "requests",
+                      0,
+                      "api_time"
+                    ],
+                    "kind": "NoneType",
+                    "value": null
+                  },
+                  {
+                    "path": [
+                      "requests",
+                      0,
+                      "think_time"
+                    ],
+                    "kind": "NoneType",
+                    "value": null
+                  },
+                  {
+                    "path": [
+                      "totals"
+                    ],
+                    "kind": "NoneType",
+                    "value": null
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "status": "completed",
+        "cast_calls": [
+          {
+            "encoding_paths": [],
+            "input_schema": {
+              "text": "id: string\nmodels: list<item: string>\n  child 0, item: string\nblock_size: int64\nhash_id_scope: string\nrequests: list<item: struct<type: string, t: int64, model: string, in: int64, out: int64, hash_ids: list<item: (... 9 chars omitted)\n  child 0, item: struct<type: string, t: int64, model: string, in: int64, out: int64, hash_ids: list<item: int64>>\n      child 0, type: string\n      child 1, t: int64\n      child 2, model: string\n      child 3, in: int64\n      child 4, out: int64\n      child 5, hash_ids: list<item: int64>\n          child 0, item: int64",
+              "ordered_fields": [
+                {
+                  "path": [],
+                  "fields": [
+                    "id",
+                    "models",
+                    "block_size",
+                    "hash_id_scope",
+                    "requests"
+                  ]
+                },
+                {
+                  "path": [
+                    "requests",
+                    0
+                  ],
+                  "fields": [
+                    "type",
+                    "t",
+                    "model",
+                    "in",
+                    "out",
+                    "hash_ids"
+                  ]
+                }
+              ]
+            },
+            "status": "completed",
+            "output_schema": {
+              "text": "id: string\nmodels: list<item: string>\n  child 0, item: string\nblock_size: int64\nhash_id_scope: string\nrequests: list<item: struct<type: string, t: int64, model: string, in: int64, out: int64, hash_ids: list<item: (... 9 chars omitted)\n  child 0, item: struct<type: string, t: int64, model: string, in: int64, out: int64, hash_ids: list<item: int64>>\n      child 0, type: string\n      child 1, t: int64\n      child 2, model: string\n      child 3, in: int64\n      child 4, out: int64\n      child 5, hash_ids: list<item: int64>\n          child 0, item: int64",
+              "ordered_fields": [
+                {
+                  "path": [],
+                  "fields": [
+                    "id",
+                    "models",
+                    "block_size",
+                    "hash_id_scope",
+                    "requests"
+                  ]
+                },
+                {
+                  "path": [
+                    "requests",
+                    0
+                  ],
+                  "fields": [
+                    "type",
+                    "t",
+                    "model",
+                    "in",
+                    "out",
+                    "hash_ids"
+                  ]
+                }
+              ]
+            }
+          }
+        ],
+        "builder_features_after": {
+          "presence": "absent"
+        }
+      },
+      "writer": {
+        "calls": [
+          {
+            "method": "write_row",
+            "row_count": 1,
+            "schema": {
+              "text": "id: string\nmodels: list<item: string>\n  child 0, item: string\nblock_size: int64\nhash_id_scope: string\nrequests: list<item: struct<type: string, t: int64, model: string, in: int64, out: int64, hash_ids: list<item: (... 9 chars omitted)\n  child 0, item: struct<type: string, t: int64, model: string, in: int64, out: int64, hash_ids: list<item: int64>>\n      child 0, type: string\n      child 1, t: int64\n      child 2, model: string\n      child 3, in: int64\n      child 4, out: int64\n      child 5, hash_ids: list<item: int64>\n          child 0, item: int64",
+              "ordered_fields": [
+                {
+                  "path": [],
+                  "fields": [
+                    "id",
+                    "models",
+                    "block_size",
+                    "hash_id_scope",
+                    "requests"
+                  ]
+                },
+                {
+                  "path": [
+                    "requests",
+                    0
+                  ],
+                  "fields": [
+                    "type",
+                    "t",
+                    "model",
+                    "in",
+                    "out",
+                    "hash_ids"
+                  ]
+                }
+              ]
+            },
+            "status": "completed"
+          }
+        ],
+        "finalize": {
+          "status": "completed",
+          "num_examples": 1,
+          "num_bytes": 81
+        },
+        "features_after": {
+          "presence": "present",
+          "features": {
+            "id": {
+              "dtype": "string",
+              "_type": "Value"
+            },
+            "models": {
+              "feature": {
+                "dtype": "string",
+                "_type": "Value"
+              },
+              "_type": "List"
+            },
+            "block_size": {
+              "dtype": "int64",
+              "_type": "Value"
+            },
+            "hash_id_scope": {
+              "dtype": "string",
+              "_type": "Value"
+            },
+            "requests": {
+              "feature": {
+                "type": {
+                  "dtype": "string",
+                  "_type": "Value"
+                },
+                "t": {
+                  "dtype": "int64",
+                  "_type": "Value"
+                },
+                "model": {
+                  "dtype": "string",
+                  "_type": "Value"
+                },
+                "in": {
+                  "dtype": "int64",
+                  "_type": "Value"
+                },
+                "out": {
+                  "dtype": "int64",
+                  "_type": "Value"
+                },
+                "hash_ids": {
+                  "feature": {
+                    "dtype": "int64",
+                    "_type": "Value"
+                  },
+                  "_type": "List"
+                }
+              },
+              "_type": "List"
+            }
+          }
+        },
+        "schema_after": {
+          "text": "id: string\nmodels: list<item: string>\n  child 0, item: string\nblock_size: int64\nhash_id_scope: string\nrequests: list<item: struct<type: string, t: int64, model: string, in: int64, out: int64, hash_ids: list<item: (... 9 chars omitted)\n  child 0, item: struct<type: string, t: int64, model: string, in: int64, out: int64, hash_ids: list<item: int64>>\n      child 0, type: string\n      child 1, t: int64\n      child 2, model: string\n      child 3, in: int64\n      child 4, out: int64\n      child 5, hash_ids: list<item: int64>\n          child 0, item: int64\n-- schema metadata --\nhuggingface: '{\"info\": {\"features\": {\"id\": {\"dtype\": \"string\", \"_type\": \"' + 548",
+          "ordered_fields": [
+            {
+              "path": [],
+              "fields": [
+                "id",
+                "models",
+                "block_size",
+                "hash_id_scope",
+                "requests"
+              ]
+            },
+            {
+              "path": [
+                "requests",
+                0
+              ],
+              "fields": [
+                "type",
+                "t",
+                "model",
+                "in",
+                "out",
+                "hash_ids"
+              ]
+            }
+          ]
+        },
+        "full_source_accepted": true
+      }
+    },
+    {
+      "label": "raw_signed_nan_positive_control",
+      "chunk_bytes": 1024,
+      "files": [
+        {
+          "name": "first.jsonl",
+          "shard_index": 0,
+          "source": "{\"id\":\"a\",\"models\":[\"m\"],\"block_size\":64,\"hash_id_scope\":\"local\",\"requests\":[{\"type\":\"n\",\"t\":0,\"model\":\"m\",\"in\":128,\"out\":1,\"api_time\":-NaN}]}\n{\"id\":\"b\",\"models\":[\"m\"],\"block_size\":64,\"hash_id_scope\":\"local\",\"requests\":[{\"type\":\"n\",\"t\":0,\"model\":\"m\",\"in\":128,\"out\":1,\"api_time\":0.1}]}\n",
+          "source_utf8_sha256": "d64e0d5a0bd4ce383a824c2a4d4e8c960b008b667277b8ad6462c9c80501f30b",
+          "source_bytes": 285
+        }
+      ],
+      "inference": {
+        "features_before": {
+          "presence": "absent"
+        },
+        "status": "completed",
+        "first_table_rows": 2,
+        "first_table_schema": {
+          "text": "id: string\nmodels: list<item: string>\n  child 0, item: string\nblock_size: int64\nhash_id_scope: string\nrequests: list<item: struct<type: string, t: int64, model: string, in: int64, out: int64, api_time: double>>\n  child 0, item: struct<type: string, t: int64, model: string, in: int64, out: int64, api_time: double>\n      child 0, type: string\n      child 1, t: int64\n      child 2, model: string\n      child 3, in: int64\n      child 4, out: int64\n      child 5, api_time: double",
+          "ordered_fields": [
+            {
+              "path": [],
+              "fields": [
+                "id",
+                "models",
+                "block_size",
+                "hash_id_scope",
+                "requests"
+              ]
+            },
+            {
+              "path": [
+                "requests",
+                0
+              ],
+              "fields": [
+                "type",
+                "t",
+                "model",
+                "in",
+                "out",
+                "api_time"
+              ]
+            }
+          ]
+        },
+        "features_after": {
+          "presence": "present",
+          "features": {
+            "id": {
+              "dtype": "string",
+              "_type": "Value"
+            },
+            "models": {
+              "feature": {
+                "dtype": "string",
+                "_type": "Value"
+              },
+              "_type": "List"
+            },
+            "block_size": {
+              "dtype": "int64",
+              "_type": "Value"
+            },
+            "hash_id_scope": {
+              "dtype": "string",
+              "_type": "Value"
+            },
+            "requests": {
+              "feature": {
+                "type": {
+                  "dtype": "string",
+                  "_type": "Value"
+                },
+                "t": {
+                  "dtype": "int64",
+                  "_type": "Value"
+                },
+                "model": {
+                  "dtype": "string",
+                  "_type": "Value"
+                },
+                "in": {
+                  "dtype": "int64",
+                  "_type": "Value"
+                },
+                "out": {
+                  "dtype": "int64",
+                  "_type": "Value"
+                },
+                "api_time": {
+                  "dtype": "float64",
+                  "_type": "Value"
+                }
+              },
+              "_type": "List"
+            }
+          }
+        },
+        "cast_calls": [
+          {
+            "encoding_paths": [],
+            "input_schema": {
+              "text": "id: string\nmodels: list<item: string>\n  child 0, item: string\nblock_size: int64\nhash_id_scope: string\nrequests: list<item: struct<type: string, t: int64, model: string, in: int64, out: int64, api_time: double>>\n  child 0, item: struct<type: string, t: int64, model: string, in: int64, out: int64, api_time: double>\n      child 0, type: string\n      child 1, t: int64\n      child 2, model: string\n      child 3, in: int64\n      child 4, out: int64\n      child 5, api_time: double",
+              "ordered_fields": [
+                {
+                  "path": [],
+                  "fields": [
+                    "id",
+                    "models",
+                    "block_size",
+                    "hash_id_scope",
+                    "requests"
+                  ]
+                },
+                {
+                  "path": [
+                    "requests",
+                    0
+                  ],
+                  "fields": [
+                    "type",
+                    "t",
+                    "model",
+                    "in",
+                    "out",
+                    "api_time"
+                  ]
+                }
+              ]
+            },
+            "status": "completed",
+            "output_schema": {
+              "text": "id: string\nmodels: list<item: string>\n  child 0, item: string\nblock_size: int64\nhash_id_scope: string\nrequests: list<item: struct<type: string, t: int64, model: string, in: int64, out: int64, api_time: double>>\n  child 0, item: struct<type: string, t: int64, model: string, in: int64, out: int64, api_time: double>\n      child 0, type: string\n      child 1, t: int64\n      child 2, model: string\n      child 3, in: int64\n      child 4, out: int64\n      child 5, api_time: double",
+              "ordered_fields": [
+                {
+                  "path": [],
+                  "fields": [
+                    "id",
+                    "models",
+                    "block_size",
+                    "hash_id_scope",
+                    "requests"
+                  ]
+                },
+                {
+                  "path": [
+                    "requests",
+                    0
+                  ],
+                  "fields": [
+                    "type",
+                    "t",
+                    "model",
+                    "in",
+                    "out",
+                    "api_time"
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "generation": {
+        "batches": [
+          {
+            "key": "(0, 0)",
+            "row_count": 2,
+            "schema": {
+              "text": "id: string\nmodels: list<item: string>\n  child 0, item: string\nblock_size: int64\nhash_id_scope: string\nrequests: list<item: struct<type: string, t: int64, model: string, in: int64, out: int64, api_time: double>>\n  child 0, item: struct<type: string, t: int64, model: string, in: int64, out: int64, api_time: double>\n      child 0, type: string\n      child 1, t: int64\n      child 2, model: string\n      child 3, in: int64\n      child 4, out: int64\n      child 5, api_time: double\n-- schema metadata --\nhuggingface: '{\"info\": {\"features\": {\"id\": {\"dtype\": \"string\", \"_type\": \"' + 520",
+              "ordered_fields": [
+                {
+                  "path": [],
+                  "fields": [
+                    "id",
+                    "models",
+                    "block_size",
+                    "hash_id_scope",
+                    "requests"
+                  ]
+                },
+                {
+                  "path": [
+                    "requests",
+                    0
+                  ],
+                  "fields": [
+                    "type",
+                    "t",
+                    "model",
+                    "in",
+                    "out",
+                    "api_time"
+                  ]
+                }
+              ]
+            },
+            "raw_scalar_facts": [
+              {
+                "path": [
+                  0,
+                  "id"
+                ],
+                "kind": "str",
+                "value": "a"
+              },
+              {
+                "path": [
+                  0,
+                  "models",
+                  0
+                ],
+                "kind": "str",
+                "value": "m"
+              },
+              {
+                "path": [
+                  0,
+                  "block_size"
+                ],
+                "kind": "int",
+                "value": 64
+              },
+              {
+                "path": [
+                  0,
+                  "hash_id_scope"
+                ],
+                "kind": "str",
+                "value": "local"
+              },
+              {
+                "path": [
+                  0,
+                  "requests",
+                  0,
+                  "type"
+                ],
+                "kind": "str",
+                "value": "n"
+              },
+              {
+                "path": [
+                  0,
+                  "requests",
+                  0,
+                  "t"
+                ],
+                "kind": "int",
+                "value": 0
+              },
+              {
+                "path": [
+                  0,
+                  "requests",
+                  0,
+                  "model"
+                ],
+                "kind": "str",
+                "value": "m"
+              },
+              {
+                "path": [
+                  0,
+                  "requests",
+                  0,
+                  "in"
+                ],
+                "kind": "int",
+                "value": 128
+              },
+              {
+                "path": [
+                  0,
+                  "requests",
+                  0,
+                  "out"
+                ],
+                "kind": "int",
+                "value": 1
+              },
+              {
+                "path": [
+                  0,
+                  "requests",
+                  0,
+                  "api_time"
+                ],
+                "kind": "float",
+                "bits": "fff8000000000000",
+                "finite": false
+              },
+              {
+                "path": [
+                  1,
+                  "id"
+                ],
+                "kind": "str",
+                "value": "b"
+              },
+              {
+                "path": [
+                  1,
+                  "models",
+                  0
+                ],
+                "kind": "str",
+                "value": "m"
+              },
+              {
+                "path": [
+                  1,
+                  "block_size"
+                ],
+                "kind": "int",
+                "value": 64
+              },
+              {
+                "path": [
+                  1,
+                  "hash_id_scope"
+                ],
+                "kind": "str",
+                "value": "local"
+              },
+              {
+                "path": [
+                  1,
+                  "requests",
+                  0,
+                  "type"
+                ],
+                "kind": "str",
+                "value": "n"
+              },
+              {
+                "path": [
+                  1,
+                  "requests",
+                  0,
+                  "t"
+                ],
+                "kind": "int",
+                "value": 0
+              },
+              {
+                "path": [
+                  1,
+                  "requests",
+                  0,
+                  "model"
+                ],
+                "kind": "str",
+                "value": "m"
+              },
+              {
+                "path": [
+                  1,
+                  "requests",
+                  0,
+                  "in"
+                ],
+                "kind": "int",
+                "value": 128
+              },
+              {
+                "path": [
+                  1,
+                  "requests",
+                  0,
+                  "out"
+                ],
+                "kind": "int",
+                "value": 1
+              },
+              {
+                "path": [
+                  1,
+                  "requests",
+                  0,
+                  "api_time"
+                ],
+                "kind": "float",
+                "bits": "3fb999999999999a",
+                "finite": true
+              }
+            ],
+            "model_outcomes": [
+              {
+                "row_index": 0,
+                "status": "accepted",
+                "scalar_facts": [
+                  {
+                    "path": [
+                      "id"
+                    ],
+                    "kind": "str",
+                    "value": "a"
+                  },
+                  {
+                    "path": [
+                      "models",
+                      0
+                    ],
+                    "kind": "str",
+                    "value": "m"
+                  },
+                  {
+                    "path": [
+                      "block_size"
+                    ],
+                    "kind": "int",
+                    "value": 64
+                  },
+                  {
+                    "path": [
+                      "hash_id_scope"
+                    ],
+                    "kind": "str",
+                    "value": "local"
+                  },
+                  {
+                    "path": [
+                      "tool_tokens"
+                    ],
+                    "kind": "int",
+                    "value": 0
+                  },
+                  {
+                    "path": [
+                      "system_tokens"
+                    ],
+                    "kind": "int",
+                    "value": 0
+                  },
+                  {
+                    "path": [
+                      "requests",
+                      0,
+                      "t"
+                    ],
+                    "kind": "float",
+                    "bits": "0000000000000000",
+                    "finite": true
+                  },
+                  {
+                    "path": [
+                      "requests",
+                      0,
+                      "type"
+                    ],
+                    "kind": "str",
+                    "value": "n"
+                  },
+                  {
+                    "path": [
+                      "requests",
+                      0,
+                      "model"
+                    ],
+                    "kind": "str",
+                    "value": "m"
+                  },
+                  {
+                    "path": [
+                      "requests",
+                      0,
+                      "in"
+                    ],
+                    "kind": "int",
+                    "value": 128
+                  },
+                  {
+                    "path": [
+                      "requests",
+                      0,
+                      "out"
+                    ],
+                    "kind": "int",
+                    "value": 1
+                  },
+                  {
+                    "path": [
+                      "requests",
+                      0,
+                      "stop"
+                    ],
+                    "kind": "str",
+                    "value": ""
+                  },
+                  {
+                    "path": [
+                      "requests",
+                      0,
+                      "api_time"
+                    ],
+                    "kind": "float",
+                    "bits": "fff8000000000000",
+                    "finite": false
+                  },
+                  {
+                    "path": [
+                      "requests",
+                      0,
+                      "think_time"
+                    ],
+                    "kind": "NoneType",
+                    "value": null
+                  },
+                  {
+                    "path": [
+                      "totals"
+                    ],
+                    "kind": "NoneType",
+                    "value": null
+                  }
+                ]
+              },
+              {
+                "row_index": 1,
+                "status": "accepted",
+                "scalar_facts": [
+                  {
+                    "path": [
+                      "id"
+                    ],
+                    "kind": "str",
+                    "value": "b"
+                  },
+                  {
+                    "path": [
+                      "models",
+                      0
+                    ],
+                    "kind": "str",
+                    "value": "m"
+                  },
+                  {
+                    "path": [
+                      "block_size"
+                    ],
+                    "kind": "int",
+                    "value": 64
+                  },
+                  {
+                    "path": [
+                      "hash_id_scope"
+                    ],
+                    "kind": "str",
+                    "value": "local"
+                  },
+                  {
+                    "path": [
+                      "tool_tokens"
+                    ],
+                    "kind": "int",
+                    "value": 0
+                  },
+                  {
+                    "path": [
+                      "system_tokens"
+                    ],
+                    "kind": "int",
+                    "value": 0
+                  },
+                  {
+                    "path": [
+                      "requests",
+                      0,
+                      "t"
+                    ],
+                    "kind": "float",
+                    "bits": "0000000000000000",
+                    "finite": true
+                  },
+                  {
+                    "path": [
+                      "requests",
+                      0,
+                      "type"
+                    ],
+                    "kind": "str",
+                    "value": "n"
+                  },
+                  {
+                    "path": [
+                      "requests",
+                      0,
+                      "model"
+                    ],
+                    "kind": "str",
+                    "value": "m"
+                  },
+                  {
+                    "path": [
+                      "requests",
+                      0,
+                      "in"
+                    ],
+                    "kind": "int",
+                    "value": 128
+                  },
+                  {
+                    "path": [
+                      "requests",
+                      0,
+                      "out"
+                    ],
+                    "kind": "int",
+                    "value": 1
+                  },
+                  {
+                    "path": [
+                      "requests",
+                      0,
+                      "stop"
+                    ],
+                    "kind": "str",
+                    "value": ""
+                  },
+                  {
+                    "path": [
+                      "requests",
+                      0,
+                      "api_time"
+                    ],
+                    "kind": "float",
+                    "bits": "3fb999999999999a",
+                    "finite": true
+                  },
+                  {
+                    "path": [
+                      "requests",
+                      0,
+                      "think_time"
+                    ],
+                    "kind": "NoneType",
+                    "value": null
+                  },
+                  {
+                    "path": [
+                      "totals"
+                    ],
+                    "kind": "NoneType",
+                    "value": null
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "status": "completed",
+        "cast_calls": [
+          {
+            "encoding_paths": [],
+            "input_schema": {
+              "text": "id: string\nmodels: list<item: string>\n  child 0, item: string\nblock_size: int64\nhash_id_scope: string\nrequests: list<item: struct<type: string, t: int64, model: string, in: int64, out: int64, api_time: double>>\n  child 0, item: struct<type: string, t: int64, model: string, in: int64, out: int64, api_time: double>\n      child 0, type: string\n      child 1, t: int64\n      child 2, model: string\n      child 3, in: int64\n      child 4, out: int64\n      child 5, api_time: double",
+              "ordered_fields": [
+                {
+                  "path": [],
+                  "fields": [
+                    "id",
+                    "models",
+                    "block_size",
+                    "hash_id_scope",
+                    "requests"
+                  ]
+                },
+                {
+                  "path": [
+                    "requests",
+                    0
+                  ],
+                  "fields": [
+                    "type",
+                    "t",
+                    "model",
+                    "in",
+                    "out",
+                    "api_time"
+                  ]
+                }
+              ]
+            },
+            "status": "completed",
+            "output_schema": {
+              "text": "id: string\nmodels: list<item: string>\n  child 0, item: string\nblock_size: int64\nhash_id_scope: string\nrequests: list<item: struct<type: string, t: int64, model: string, in: int64, out: int64, api_time: double>>\n  child 0, item: struct<type: string, t: int64, model: string, in: int64, out: int64, api_time: double>\n      child 0, type: string\n      child 1, t: int64\n      child 2, model: string\n      child 3, in: int64\n      child 4, out: int64\n      child 5, api_time: double\n-- schema metadata --\nhuggingface: '{\"info\": {\"features\": {\"id\": {\"dtype\": \"string\", \"_type\": \"' + 520",
+              "ordered_fields": [
+                {
+                  "path": [],
+                  "fields": [
+                    "id",
+                    "models",
+                    "block_size",
+                    "hash_id_scope",
+                    "requests"
+                  ]
+                },
+                {
+                  "path": [
+                    "requests",
+                    0
+                  ],
+                  "fields": [
+                    "type",
+                    "t",
+                    "model",
+                    "in",
+                    "out",
+                    "api_time"
+                  ]
+                }
+              ]
+            }
+          }
+        ],
+        "builder_features_after": {
+          "presence": "present",
+          "features": {
+            "id": {
+              "dtype": "string",
+              "_type": "Value"
+            },
+            "models": {
+              "feature": {
+                "dtype": "string",
+                "_type": "Value"
+              },
+              "_type": "List"
+            },
+            "block_size": {
+              "dtype": "int64",
+              "_type": "Value"
+            },
+            "hash_id_scope": {
+              "dtype": "string",
+              "_type": "Value"
+            },
+            "requests": {
+              "feature": {
+                "type": {
+                  "dtype": "string",
+                  "_type": "Value"
+                },
+                "t": {
+                  "dtype": "int64",
+                  "_type": "Value"
+                },
+                "model": {
+                  "dtype": "string",
+                  "_type": "Value"
+                },
+                "in": {
+                  "dtype": "int64",
+                  "_type": "Value"
+                },
+                "out": {
+                  "dtype": "int64",
+                  "_type": "Value"
+                },
+                "api_time": {
+                  "dtype": "float64",
+                  "_type": "Value"
+                }
+              },
+              "_type": "List"
+            }
+          }
+        }
+      },
+      "writer": {
+        "calls": [
+          {
+            "method": "write_table",
+            "row_count": 2,
+            "schema": {
+              "text": "id: string\nmodels: list<item: string>\n  child 0, item: string\nblock_size: int64\nhash_id_scope: string\nrequests: list<item: struct<type: string, t: int64, model: string, in: int64, out: int64, api_time: double>>\n  child 0, item: struct<type: string, t: int64, model: string, in: int64, out: int64, api_time: double>\n      child 0, type: string\n      child 1, t: int64\n      child 2, model: string\n      child 3, in: int64\n      child 4, out: int64\n      child 5, api_time: double\n-- schema metadata --\nhuggingface: '{\"info\": {\"features\": {\"id\": {\"dtype\": \"string\", \"_type\": \"' + 520",
+              "ordered_fields": [
+                {
+                  "path": [],
+                  "fields": [
+                    "id",
+                    "models",
+                    "block_size",
+                    "hash_id_scope",
+                    "requests"
+                  ]
+                },
+                {
+                  "path": [
+                    "requests",
+                    0
+                  ],
+                  "fields": [
+                    "type",
+                    "t",
+                    "model",
+                    "in",
+                    "out",
+                    "api_time"
+                  ]
+                }
+              ]
+            },
+            "status": "completed"
+          }
+        ],
+        "finalize": {
+          "status": "completed",
+          "num_examples": 2,
+          "num_bytes": 154
+        },
+        "features_after": {
+          "presence": "present",
+          "features": {
+            "id": {
+              "dtype": "string",
+              "_type": "Value"
+            },
+            "models": {
+              "feature": {
+                "dtype": "string",
+                "_type": "Value"
+              },
+              "_type": "List"
+            },
+            "block_size": {
+              "dtype": "int64",
+              "_type": "Value"
+            },
+            "hash_id_scope": {
+              "dtype": "string",
+              "_type": "Value"
+            },
+            "requests": {
+              "feature": {
+                "type": {
+                  "dtype": "string",
+                  "_type": "Value"
+                },
+                "t": {
+                  "dtype": "int64",
+                  "_type": "Value"
+                },
+                "model": {
+                  "dtype": "string",
+                  "_type": "Value"
+                },
+                "in": {
+                  "dtype": "int64",
+                  "_type": "Value"
+                },
+                "out": {
+                  "dtype": "int64",
+                  "_type": "Value"
+                },
+                "api_time": {
+                  "dtype": "float64",
+                  "_type": "Value"
+                }
+              },
+              "_type": "List"
+            }
+          }
+        },
+        "schema_after": {
+          "text": "id: string\nmodels: list<item: string>\n  child 0, item: string\nblock_size: int64\nhash_id_scope: string\nrequests: list<item: struct<type: string, t: int64, model: string, in: int64, out: int64, api_time: double>>\n  child 0, item: struct<type: string, t: int64, model: string, in: int64, out: int64, api_time: double>\n      child 0, type: string\n      child 1, t: int64\n      child 2, model: string\n      child 3, in: int64\n      child 4, out: int64\n      child 5, api_time: double\n-- schema metadata --\nhuggingface: '{\"info\": {\"features\": {\"id\": {\"dtype\": \"string\", \"_type\": \"' + 520",
+          "ordered_fields": [
+            {
+              "path": [],
+              "fields": [
+                "id",
+                "models",
+                "block_size",
+                "hash_id_scope",
+                "requests"
+              ]
+            },
+            {
+              "path": [
+                "requests",
+                0
+              ],
+              "fields": [
+                "type",
+                "t",
+                "model",
+                "in",
+                "out",
+                "api_time"
+              ]
+            }
+          ]
+        },
+        "full_source_accepted": true
+      }
+    },
+    {
+      "label": "frozen_string_id_nan",
+      "chunk_bytes": 1024,
+      "files": [
+        {
+          "name": "first.jsonl",
+          "shard_index": 0,
+          "source": "{\"id\":\"a\",\"models\":[\"m\"],\"block_size\":64,\"hash_id_scope\":\"local\",\"requests\":[{\"type\":\"n\",\"t\":0,\"model\":\"m\",\"in\":128,\"out\":1}]}\n",
+          "source_utf8_sha256": "2b94336a56594b8272bff1a8fbfaa088465c2b80ab8e5b6edfeeb7450d7f24d3",
+          "source_bytes": 127
+        },
+        {
+          "name": "second.jsonl",
+          "shard_index": 1,
+          "source": "{\"id\":NaN,\"models\":[\"m\"],\"block_size\":64,\"hash_id_scope\":\"local\",\"requests\":[{\"type\":\"n\",\"t\":0,\"model\":\"m\",\"in\":128,\"out\":1}]}\n",
+          "source_utf8_sha256": "05a956f71247028470629e945f2a277e04a1136629ba902347194f938e91d1e7",
+          "source_bytes": 127
+        }
+      ],
+      "inference": {
+        "features_before": {
+          "presence": "absent"
+        },
+        "status": "completed",
+        "first_table_rows": 1,
+        "first_table_schema": {
+          "text": "id: string\nmodels: list<item: string>\n  child 0, item: string\nblock_size: int64\nhash_id_scope: string\nrequests: list<item: struct<type: string, t: int64, model: string, in: int64, out: int64>>\n  child 0, item: struct<type: string, t: int64, model: string, in: int64, out: int64>\n      child 0, type: string\n      child 1, t: int64\n      child 2, model: string\n      child 3, in: int64\n      child 4, out: int64",
+          "ordered_fields": [
+            {
+              "path": [],
+              "fields": [
+                "id",
+                "models",
+                "block_size",
+                "hash_id_scope",
+                "requests"
+              ]
+            },
+            {
+              "path": [
+                "requests",
+                0
+              ],
+              "fields": [
+                "type",
+                "t",
+                "model",
+                "in",
+                "out"
+              ]
+            }
+          ]
+        },
+        "features_after": {
+          "presence": "present",
+          "features": {
+            "id": {
+              "dtype": "string",
+              "_type": "Value"
+            },
+            "models": {
+              "feature": {
+                "dtype": "string",
+                "_type": "Value"
+              },
+              "_type": "List"
+            },
+            "block_size": {
+              "dtype": "int64",
+              "_type": "Value"
+            },
+            "hash_id_scope": {
+              "dtype": "string",
+              "_type": "Value"
+            },
+            "requests": {
+              "feature": {
+                "type": {
+                  "dtype": "string",
+                  "_type": "Value"
+                },
+                "t": {
+                  "dtype": "int64",
+                  "_type": "Value"
+                },
+                "model": {
+                  "dtype": "string",
+                  "_type": "Value"
+                },
+                "in": {
+                  "dtype": "int64",
+                  "_type": "Value"
+                },
+                "out": {
+                  "dtype": "int64",
+                  "_type": "Value"
+                }
+              },
+              "_type": "List"
+            }
+          }
+        },
+        "cast_calls": [
+          {
+            "encoding_paths": [],
+            "input_schema": {
+              "text": "id: string\nmodels: list<item: string>\n  child 0, item: string\nblock_size: int64\nhash_id_scope: string\nrequests: list<item: struct<type: string, t: int64, model: string, in: int64, out: int64>>\n  child 0, item: struct<type: string, t: int64, model: string, in: int64, out: int64>\n      child 0, type: string\n      child 1, t: int64\n      child 2, model: string\n      child 3, in: int64\n      child 4, out: int64",
+              "ordered_fields": [
+                {
+                  "path": [],
+                  "fields": [
+                    "id",
+                    "models",
+                    "block_size",
+                    "hash_id_scope",
+                    "requests"
+                  ]
+                },
+                {
+                  "path": [
+                    "requests",
+                    0
+                  ],
+                  "fields": [
+                    "type",
+                    "t",
+                    "model",
+                    "in",
+                    "out"
+                  ]
+                }
+              ]
+            },
+            "status": "completed",
+            "output_schema": {
+              "text": "id: string\nmodels: list<item: string>\n  child 0, item: string\nblock_size: int64\nhash_id_scope: string\nrequests: list<item: struct<type: string, t: int64, model: string, in: int64, out: int64>>\n  child 0, item: struct<type: string, t: int64, model: string, in: int64, out: int64>\n      child 0, type: string\n      child 1, t: int64\n      child 2, model: string\n      child 3, in: int64\n      child 4, out: int64",
+              "ordered_fields": [
+                {
+                  "path": [],
+                  "fields": [
+                    "id",
+                    "models",
+                    "block_size",
+                    "hash_id_scope",
+                    "requests"
+                  ]
+                },
+                {
+                  "path": [
+                    "requests",
+                    0
+                  ],
+                  "fields": [
+                    "type",
+                    "t",
+                    "model",
+                    "in",
+                    "out"
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "generation": {
+        "batches": [
+          {
+            "key": "(0, 0)",
+            "row_count": 1,
+            "schema": {
+              "text": "id: string\nmodels: list<item: string>\n  child 0, item: string\nblock_size: int64\nhash_id_scope: string\nrequests: list<item: struct<type: string, t: int64, model: string, in: int64, out: int64>>\n  child 0, item: struct<type: string, t: int64, model: string, in: int64, out: int64>\n      child 0, type: string\n      child 1, t: int64\n      child 2, model: string\n      child 3, in: int64\n      child 4, out: int64\n-- schema metadata --\nhuggingface: '{\"info\": {\"features\": {\"id\": {\"dtype\": \"string\", \"_type\": \"' + 468",
+              "ordered_fields": [
+                {
+                  "path": [],
+                  "fields": [
+                    "id",
+                    "models",
+                    "block_size",
+                    "hash_id_scope",
+                    "requests"
+                  ]
+                },
+                {
+                  "path": [
+                    "requests",
+                    0
+                  ],
+                  "fields": [
+                    "type",
+                    "t",
+                    "model",
+                    "in",
+                    "out"
+                  ]
+                }
+              ]
+            },
+            "raw_scalar_facts": [
+              {
+                "path": [
+                  0,
+                  "id"
+                ],
+                "kind": "str",
+                "value": "a"
+              },
+              {
+                "path": [
+                  0,
+                  "models",
+                  0
+                ],
+                "kind": "str",
+                "value": "m"
+              },
+              {
+                "path": [
+                  0,
+                  "block_size"
+                ],
+                "kind": "int",
+                "value": 64
+              },
+              {
+                "path": [
+                  0,
+                  "hash_id_scope"
+                ],
+                "kind": "str",
+                "value": "local"
+              },
+              {
+                "path": [
+                  0,
+                  "requests",
+                  0,
+                  "type"
+                ],
+                "kind": "str",
+                "value": "n"
+              },
+              {
+                "path": [
+                  0,
+                  "requests",
+                  0,
+                  "t"
+                ],
+                "kind": "int",
+                "value": 0
+              },
+              {
+                "path": [
+                  0,
+                  "requests",
+                  0,
+                  "model"
+                ],
+                "kind": "str",
+                "value": "m"
+              },
+              {
+                "path": [
+                  0,
+                  "requests",
+                  0,
+                  "in"
+                ],
+                "kind": "int",
+                "value": 128
+              },
+              {
+                "path": [
+                  0,
+                  "requests",
+                  0,
+                  "out"
+                ],
+                "kind": "int",
+                "value": 1
+              }
+            ],
+            "model_outcomes": [
+              {
+                "row_index": 0,
+                "status": "accepted",
+                "scalar_facts": [
+                  {
+                    "path": [
+                      "id"
+                    ],
+                    "kind": "str",
+                    "value": "a"
+                  },
+                  {
+                    "path": [
+                      "models",
+                      0
+                    ],
+                    "kind": "str",
+                    "value": "m"
+                  },
+                  {
+                    "path": [
+                      "block_size"
+                    ],
+                    "kind": "int",
+                    "value": 64
+                  },
+                  {
+                    "path": [
+                      "hash_id_scope"
+                    ],
+                    "kind": "str",
+                    "value": "local"
+                  },
+                  {
+                    "path": [
+                      "tool_tokens"
+                    ],
+                    "kind": "int",
+                    "value": 0
+                  },
+                  {
+                    "path": [
+                      "system_tokens"
+                    ],
+                    "kind": "int",
+                    "value": 0
+                  },
+                  {
+                    "path": [
+                      "requests",
+                      0,
+                      "t"
+                    ],
+                    "kind": "float",
+                    "bits": "0000000000000000",
+                    "finite": true
+                  },
+                  {
+                    "path": [
+                      "requests",
+                      0,
+                      "type"
+                    ],
+                    "kind": "str",
+                    "value": "n"
+                  },
+                  {
+                    "path": [
+                      "requests",
+                      0,
+                      "model"
+                    ],
+                    "kind": "str",
+                    "value": "m"
+                  },
+                  {
+                    "path": [
+                      "requests",
+                      0,
+                      "in"
+                    ],
+                    "kind": "int",
+                    "value": 128
+                  },
+                  {
+                    "path": [
+                      "requests",
+                      0,
+                      "out"
+                    ],
+                    "kind": "int",
+                    "value": 1
+                  },
+                  {
+                    "path": [
+                      "requests",
+                      0,
+                      "stop"
+                    ],
+                    "kind": "str",
+                    "value": ""
+                  },
+                  {
+                    "path": [
+                      "requests",
+                      0,
+                      "api_time"
+                    ],
+                    "kind": "NoneType",
+                    "value": null
+                  },
+                  {
+                    "path": [
+                      "requests",
+                      0,
+                      "think_time"
+                    ],
+                    "kind": "NoneType",
+                    "value": null
+                  },
+                  {
+                    "path": [
+                      "totals"
+                    ],
+                    "kind": "NoneType",
+                    "value": null
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "key": "(1, 0)",
+            "row_count": 1,
+            "schema": {
+              "text": "id: string\nmodels: list<item: string>\n  child 0, item: string\nblock_size: int64\nhash_id_scope: string\nrequests: list<item: struct<type: string, t: int64, model: string, in: int64, out: int64>>\n  child 0, item: struct<type: string, t: int64, model: string, in: int64, out: int64>\n      child 0, type: string\n      child 1, t: int64\n      child 2, model: string\n      child 3, in: int64\n      child 4, out: int64\n-- schema metadata --\nhuggingface: '{\"info\": {\"features\": {\"id\": {\"dtype\": \"string\", \"_type\": \"' + 468",
+              "ordered_fields": [
+                {
+                  "path": [],
+                  "fields": [
+                    "id",
+                    "models",
+                    "block_size",
+                    "hash_id_scope",
+                    "requests"
+                  ]
+                },
+                {
+                  "path": [
+                    "requests",
+                    0
+                  ],
+                  "fields": [
+                    "type",
+                    "t",
+                    "model",
+                    "in",
+                    "out"
+                  ]
+                }
+              ]
+            },
+            "raw_scalar_facts": [
+              {
+                "path": [
+                  0,
+                  "id"
+                ],
+                "kind": "str",
+                "value": "nan"
+              },
+              {
+                "path": [
+                  0,
+                  "models",
+                  0
+                ],
+                "kind": "str",
+                "value": "m"
+              },
+              {
+                "path": [
+                  0,
+                  "block_size"
+                ],
+                "kind": "int",
+                "value": 64
+              },
+              {
+                "path": [
+                  0,
+                  "hash_id_scope"
+                ],
+                "kind": "str",
+                "value": "local"
+              },
+              {
+                "path": [
+                  0,
+                  "requests",
+                  0,
+                  "type"
+                ],
+                "kind": "str",
+                "value": "n"
+              },
+              {
+                "path": [
+                  0,
+                  "requests",
+                  0,
+                  "t"
+                ],
+                "kind": "int",
+                "value": 0
+              },
+              {
+                "path": [
+                  0,
+                  "requests",
+                  0,
+                  "model"
+                ],
+                "kind": "str",
+                "value": "m"
+              },
+              {
+                "path": [
+                  0,
+                  "requests",
+                  0,
+                  "in"
+                ],
+                "kind": "int",
+                "value": 128
+              },
+              {
+                "path": [
+                  0,
+                  "requests",
+                  0,
+                  "out"
+                ],
+                "kind": "int",
+                "value": 1
+              }
+            ],
+            "model_outcomes": [
+              {
+                "row_index": 0,
+                "status": "accepted",
+                "scalar_facts": [
+                  {
+                    "path": [
+                      "id"
+                    ],
+                    "kind": "str",
+                    "value": "nan"
+                  },
+                  {
+                    "path": [
+                      "models",
+                      0
+                    ],
+                    "kind": "str",
+                    "value": "m"
+                  },
+                  {
+                    "path": [
+                      "block_size"
+                    ],
+                    "kind": "int",
+                    "value": 64
+                  },
+                  {
+                    "path": [
+                      "hash_id_scope"
+                    ],
+                    "kind": "str",
+                    "value": "local"
+                  },
+                  {
+                    "path": [
+                      "tool_tokens"
+                    ],
+                    "kind": "int",
+                    "value": 0
+                  },
+                  {
+                    "path": [
+                      "system_tokens"
+                    ],
+                    "kind": "int",
+                    "value": 0
+                  },
+                  {
+                    "path": [
+                      "requests",
+                      0,
+                      "t"
+                    ],
+                    "kind": "float",
+                    "bits": "0000000000000000",
+                    "finite": true
+                  },
+                  {
+                    "path": [
+                      "requests",
+                      0,
+                      "type"
+                    ],
+                    "kind": "str",
+                    "value": "n"
+                  },
+                  {
+                    "path": [
+                      "requests",
+                      0,
+                      "model"
+                    ],
+                    "kind": "str",
+                    "value": "m"
+                  },
+                  {
+                    "path": [
+                      "requests",
+                      0,
+                      "in"
+                    ],
+                    "kind": "int",
+                    "value": 128
+                  },
+                  {
+                    "path": [
+                      "requests",
+                      0,
+                      "out"
+                    ],
+                    "kind": "int",
+                    "value": 1
+                  },
+                  {
+                    "path": [
+                      "requests",
+                      0,
+                      "stop"
+                    ],
+                    "kind": "str",
+                    "value": ""
+                  },
+                  {
+                    "path": [
+                      "requests",
+                      0,
+                      "api_time"
+                    ],
+                    "kind": "NoneType",
+                    "value": null
+                  },
+                  {
+                    "path": [
+                      "requests",
+                      0,
+                      "think_time"
+                    ],
+                    "kind": "NoneType",
+                    "value": null
+                  },
+                  {
+                    "path": [
+                      "totals"
+                    ],
+                    "kind": "NoneType",
+                    "value": null
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "status": "completed",
+        "cast_calls": [
+          {
+            "encoding_paths": [],
+            "input_schema": {
+              "text": "id: string\nmodels: list<item: string>\n  child 0, item: string\nblock_size: int64\nhash_id_scope: string\nrequests: list<item: struct<type: string, t: int64, model: string, in: int64, out: int64>>\n  child 0, item: struct<type: string, t: int64, model: string, in: int64, out: int64>\n      child 0, type: string\n      child 1, t: int64\n      child 2, model: string\n      child 3, in: int64\n      child 4, out: int64",
+              "ordered_fields": [
+                {
+                  "path": [],
+                  "fields": [
+                    "id",
+                    "models",
+                    "block_size",
+                    "hash_id_scope",
+                    "requests"
+                  ]
+                },
+                {
+                  "path": [
+                    "requests",
+                    0
+                  ],
+                  "fields": [
+                    "type",
+                    "t",
+                    "model",
+                    "in",
+                    "out"
+                  ]
+                }
+              ]
+            },
+            "status": "completed",
+            "output_schema": {
+              "text": "id: string\nmodels: list<item: string>\n  child 0, item: string\nblock_size: int64\nhash_id_scope: string\nrequests: list<item: struct<type: string, t: int64, model: string, in: int64, out: int64>>\n  child 0, item: struct<type: string, t: int64, model: string, in: int64, out: int64>\n      child 0, type: string\n      child 1, t: int64\n      child 2, model: string\n      child 3, in: int64\n      child 4, out: int64\n-- schema metadata --\nhuggingface: '{\"info\": {\"features\": {\"id\": {\"dtype\": \"string\", \"_type\": \"' + 468",
+              "ordered_fields": [
+                {
+                  "path": [],
+                  "fields": [
+                    "id",
+                    "models",
+                    "block_size",
+                    "hash_id_scope",
+                    "requests"
+                  ]
+                },
+                {
+                  "path": [
+                    "requests",
+                    0
+                  ],
+                  "fields": [
+                    "type",
+                    "t",
+                    "model",
+                    "in",
+                    "out"
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "encoding_paths": [],
+            "input_schema": {
+              "text": "id: double\nmodels: list<item: string>\n  child 0, item: string\nblock_size: int64\nhash_id_scope: string\nrequests: list<item: struct<type: string, t: int64, model: string, in: int64, out: int64>>\n  child 0, item: struct<type: string, t: int64, model: string, in: int64, out: int64>\n      child 0, type: string\n      child 1, t: int64\n      child 2, model: string\n      child 3, in: int64\n      child 4, out: int64",
+              "ordered_fields": [
+                {
+                  "path": [],
+                  "fields": [
+                    "id",
+                    "models",
+                    "block_size",
+                    "hash_id_scope",
+                    "requests"
+                  ]
+                },
+                {
+                  "path": [
+                    "requests",
+                    0
+                  ],
+                  "fields": [
+                    "type",
+                    "t",
+                    "model",
+                    "in",
+                    "out"
+                  ]
+                }
+              ]
+            },
+            "status": "completed",
+            "output_schema": {
+              "text": "id: string\nmodels: list<item: string>\n  child 0, item: string\nblock_size: int64\nhash_id_scope: string\nrequests: list<item: struct<type: string, t: int64, model: string, in: int64, out: int64>>\n  child 0, item: struct<type: string, t: int64, model: string, in: int64, out: int64>\n      child 0, type: string\n      child 1, t: int64\n      child 2, model: string\n      child 3, in: int64\n      child 4, out: int64\n-- schema metadata --\nhuggingface: '{\"info\": {\"features\": {\"id\": {\"dtype\": \"string\", \"_type\": \"' + 468",
+              "ordered_fields": [
+                {
+                  "path": [],
+                  "fields": [
+                    "id",
+                    "models",
+                    "block_size",
+                    "hash_id_scope",
+                    "requests"
+                  ]
+                },
+                {
+                  "path": [
+                    "requests",
+                    0
+                  ],
+                  "fields": [
+                    "type",
+                    "t",
+                    "model",
+                    "in",
+                    "out"
+                  ]
+                }
+              ]
+            }
+          }
+        ],
+        "builder_features_after": {
+          "presence": "present",
+          "features": {
+            "id": {
+              "dtype": "string",
+              "_type": "Value"
+            },
+            "models": {
+              "feature": {
+                "dtype": "string",
+                "_type": "Value"
+              },
+              "_type": "List"
+            },
+            "block_size": {
+              "dtype": "int64",
+              "_type": "Value"
+            },
+            "hash_id_scope": {
+              "dtype": "string",
+              "_type": "Value"
+            },
+            "requests": {
+              "feature": {
+                "type": {
+                  "dtype": "string",
+                  "_type": "Value"
+                },
+                "t": {
+                  "dtype": "int64",
+                  "_type": "Value"
+                },
+                "model": {
+                  "dtype": "string",
+                  "_type": "Value"
+                },
+                "in": {
+                  "dtype": "int64",
+                  "_type": "Value"
+                },
+                "out": {
+                  "dtype": "int64",
+                  "_type": "Value"
+                }
+              },
+              "_type": "List"
+            }
+          }
+        }
+      },
+      "writer": {
+        "calls": [
+          {
+            "method": "write_row",
+            "row_count": 1,
+            "schema": {
+              "text": "id: string\nmodels: list<item: string>\n  child 0, item: string\nblock_size: int64\nhash_id_scope: string\nrequests: list<item: struct<type: string, t: int64, model: string, in: int64, out: int64>>\n  child 0, item: struct<type: string, t: int64, model: string, in: int64, out: int64>\n      child 0, type: string\n      child 1, t: int64\n      child 2, model: string\n      child 3, in: int64\n      child 4, out: int64\n-- schema metadata --\nhuggingface: '{\"info\": {\"features\": {\"id\": {\"dtype\": \"string\", \"_type\": \"' + 468",
+              "ordered_fields": [
+                {
+                  "path": [],
+                  "fields": [
+                    "id",
+                    "models",
+                    "block_size",
+                    "hash_id_scope",
+                    "requests"
+                  ]
+                },
+                {
+                  "path": [
+                    "requests",
+                    0
+                  ],
+                  "fields": [
+                    "type",
+                    "t",
+                    "model",
+                    "in",
+                    "out"
+                  ]
+                }
+              ]
+            },
+            "status": "completed"
+          },
+          {
+            "method": "write_row",
+            "row_count": 1,
+            "schema": {
+              "text": "id: string\nmodels: list<item: string>\n  child 0, item: string\nblock_size: int64\nhash_id_scope: string\nrequests: list<item: struct<type: string, t: int64, model: string, in: int64, out: int64>>\n  child 0, item: struct<type: string, t: int64, model: string, in: int64, out: int64>\n      child 0, type: string\n      child 1, t: int64\n      child 2, model: string\n      child 3, in: int64\n      child 4, out: int64\n-- schema metadata --\nhuggingface: '{\"info\": {\"features\": {\"id\": {\"dtype\": \"string\", \"_type\": \"' + 468",
+              "ordered_fields": [
+                {
+                  "path": [],
+                  "fields": [
+                    "id",
+                    "models",
+                    "block_size",
+                    "hash_id_scope",
+                    "requests"
+                  ]
+                },
+                {
+                  "path": [
+                    "requests",
+                    0
+                  ],
+                  "fields": [
+                    "type",
+                    "t",
+                    "model",
+                    "in",
+                    "out"
+                  ]
+                }
+              ]
+            },
+            "status": "completed"
+          }
+        ],
+        "finalize": {
+          "status": "completed",
+          "num_examples": 2,
+          "num_bytes": 140
+        },
+        "features_after": {
+          "presence": "present",
+          "features": {
+            "id": {
+              "dtype": "string",
+              "_type": "Value"
+            },
+            "models": {
+              "feature": {
+                "dtype": "string",
+                "_type": "Value"
+              },
+              "_type": "List"
+            },
+            "block_size": {
+              "dtype": "int64",
+              "_type": "Value"
+            },
+            "hash_id_scope": {
+              "dtype": "string",
+              "_type": "Value"
+            },
+            "requests": {
+              "feature": {
+                "type": {
+                  "dtype": "string",
+                  "_type": "Value"
+                },
+                "t": {
+                  "dtype": "int64",
+                  "_type": "Value"
+                },
+                "model": {
+                  "dtype": "string",
+                  "_type": "Value"
+                },
+                "in": {
+                  "dtype": "int64",
+                  "_type": "Value"
+                },
+                "out": {
+                  "dtype": "int64",
+                  "_type": "Value"
+                }
+              },
+              "_type": "List"
+            }
+          }
+        },
+        "schema_after": {
+          "text": "id: string\nmodels: list<item: string>\n  child 0, item: string\nblock_size: int64\nhash_id_scope: string\nrequests: list<item: struct<type: string, t: int64, model: string, in: int64, out: int64>>\n  child 0, item: struct<type: string, t: int64, model: string, in: int64, out: int64>\n      child 0, type: string\n      child 1, t: int64\n      child 2, model: string\n      child 3, in: int64\n      child 4, out: int64\n-- schema metadata --\nhuggingface: '{\"info\": {\"features\": {\"id\": {\"dtype\": \"string\", \"_type\": \"' + 468",
+          "ordered_fields": [
+            {
+              "path": [],
+              "fields": [
+                "id",
+                "models",
+                "block_size",
+                "hash_id_scope",
+                "requests"
+              ]
+            },
+            {
+              "path": [
+                "requests",
+                0
+              ],
+              "fields": [
+                "type",
+                "t",
+                "model",
+                "in",
+                "out"
+              ]
+            }
+          ]
+        },
+        "full_source_accepted": true
+      }
+    },
+    {
+      "label": "frozen_string_id_small",
+      "chunk_bytes": 1024,
+      "files": [
+        {
+          "name": "first.jsonl",
+          "shard_index": 0,
+          "source": "{\"id\":\"a\",\"models\":[\"m\"],\"block_size\":64,\"hash_id_scope\":\"local\",\"requests\":[{\"type\":\"n\",\"t\":0,\"model\":\"m\",\"in\":128,\"out\":1}]}\n",
+          "source_utf8_sha256": "2b94336a56594b8272bff1a8fbfaa088465c2b80ab8e5b6edfeeb7450d7f24d3",
+          "source_bytes": 127
+        },
+        {
+          "name": "second.jsonl",
+          "shard_index": 1,
+          "source": "{\"id\":1e-7,\"models\":[\"m\"],\"block_size\":64,\"hash_id_scope\":\"local\",\"requests\":[{\"type\":\"n\",\"t\":0,\"model\":\"m\",\"in\":128,\"out\":1}]}\n",
+          "source_utf8_sha256": "b3b8b831932f62a37dba91e97d4c332d4c3b9918d778ed69f4ebe24f2389fdc1",
+          "source_bytes": 128
+        }
+      ],
+      "inference": {
+        "features_before": {
+          "presence": "absent"
+        },
+        "status": "completed",
+        "first_table_rows": 1,
+        "first_table_schema": {
+          "text": "id: string\nmodels: list<item: string>\n  child 0, item: string\nblock_size: int64\nhash_id_scope: string\nrequests: list<item: struct<type: string, t: int64, model: string, in: int64, out: int64>>\n  child 0, item: struct<type: string, t: int64, model: string, in: int64, out: int64>\n      child 0, type: string\n      child 1, t: int64\n      child 2, model: string\n      child 3, in: int64\n      child 4, out: int64",
+          "ordered_fields": [
+            {
+              "path": [],
+              "fields": [
+                "id",
+                "models",
+                "block_size",
+                "hash_id_scope",
+                "requests"
+              ]
+            },
+            {
+              "path": [
+                "requests",
+                0
+              ],
+              "fields": [
+                "type",
+                "t",
+                "model",
+                "in",
+                "out"
+              ]
+            }
+          ]
+        },
+        "features_after": {
+          "presence": "present",
+          "features": {
+            "id": {
+              "dtype": "string",
+              "_type": "Value"
+            },
+            "models": {
+              "feature": {
+                "dtype": "string",
+                "_type": "Value"
+              },
+              "_type": "List"
+            },
+            "block_size": {
+              "dtype": "int64",
+              "_type": "Value"
+            },
+            "hash_id_scope": {
+              "dtype": "string",
+              "_type": "Value"
+            },
+            "requests": {
+              "feature": {
+                "type": {
+                  "dtype": "string",
+                  "_type": "Value"
+                },
+                "t": {
+                  "dtype": "int64",
+                  "_type": "Value"
+                },
+                "model": {
+                  "dtype": "string",
+                  "_type": "Value"
+                },
+                "in": {
+                  "dtype": "int64",
+                  "_type": "Value"
+                },
+                "out": {
+                  "dtype": "int64",
+                  "_type": "Value"
+                }
+              },
+              "_type": "List"
+            }
+          }
+        },
+        "cast_calls": [
+          {
+            "encoding_paths": [],
+            "input_schema": {
+              "text": "id: string\nmodels: list<item: string>\n  child 0, item: string\nblock_size: int64\nhash_id_scope: string\nrequests: list<item: struct<type: string, t: int64, model: string, in: int64, out: int64>>\n  child 0, item: struct<type: string, t: int64, model: string, in: int64, out: int64>\n      child 0, type: string\n      child 1, t: int64\n      child 2, model: string\n      child 3, in: int64\n      child 4, out: int64",
+              "ordered_fields": [
+                {
+                  "path": [],
+                  "fields": [
+                    "id",
+                    "models",
+                    "block_size",
+                    "hash_id_scope",
+                    "requests"
+                  ]
+                },
+                {
+                  "path": [
+                    "requests",
+                    0
+                  ],
+                  "fields": [
+                    "type",
+                    "t",
+                    "model",
+                    "in",
+                    "out"
+                  ]
+                }
+              ]
+            },
+            "status": "completed",
+            "output_schema": {
+              "text": "id: string\nmodels: list<item: string>\n  child 0, item: string\nblock_size: int64\nhash_id_scope: string\nrequests: list<item: struct<type: string, t: int64, model: string, in: int64, out: int64>>\n  child 0, item: struct<type: string, t: int64, model: string, in: int64, out: int64>\n      child 0, type: string\n      child 1, t: int64\n      child 2, model: string\n      child 3, in: int64\n      child 4, out: int64",
+              "ordered_fields": [
+                {
+                  "path": [],
+                  "fields": [
+                    "id",
+                    "models",
+                    "block_size",
+                    "hash_id_scope",
+                    "requests"
+                  ]
+                },
+                {
+                  "path": [
+                    "requests",
+                    0
+                  ],
+                  "fields": [
+                    "type",
+                    "t",
+                    "model",
+                    "in",
+                    "out"
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "generation": {
+        "batches": [
+          {
+            "key": "(0, 0)",
+            "row_count": 1,
+            "schema": {
+              "text": "id: string\nmodels: list<item: string>\n  child 0, item: string\nblock_size: int64\nhash_id_scope: string\nrequests: list<item: struct<type: string, t: int64, model: string, in: int64, out: int64>>\n  child 0, item: struct<type: string, t: int64, model: string, in: int64, out: int64>\n      child 0, type: string\n      child 1, t: int64\n      child 2, model: string\n      child 3, in: int64\n      child 4, out: int64\n-- schema metadata --\nhuggingface: '{\"info\": {\"features\": {\"id\": {\"dtype\": \"string\", \"_type\": \"' + 468",
+              "ordered_fields": [
+                {
+                  "path": [],
+                  "fields": [
+                    "id",
+                    "models",
+                    "block_size",
+                    "hash_id_scope",
+                    "requests"
+                  ]
+                },
+                {
+                  "path": [
+                    "requests",
+                    0
+                  ],
+                  "fields": [
+                    "type",
+                    "t",
+                    "model",
+                    "in",
+                    "out"
+                  ]
+                }
+              ]
+            },
+            "raw_scalar_facts": [
+              {
+                "path": [
+                  0,
+                  "id"
+                ],
+                "kind": "str",
+                "value": "a"
+              },
+              {
+                "path": [
+                  0,
+                  "models",
+                  0
+                ],
+                "kind": "str",
+                "value": "m"
+              },
+              {
+                "path": [
+                  0,
+                  "block_size"
+                ],
+                "kind": "int",
+                "value": 64
+              },
+              {
+                "path": [
+                  0,
+                  "hash_id_scope"
+                ],
+                "kind": "str",
+                "value": "local"
+              },
+              {
+                "path": [
+                  0,
+                  "requests",
+                  0,
+                  "type"
+                ],
+                "kind": "str",
+                "value": "n"
+              },
+              {
+                "path": [
+                  0,
+                  "requests",
+                  0,
+                  "t"
+                ],
+                "kind": "int",
+                "value": 0
+              },
+              {
+                "path": [
+                  0,
+                  "requests",
+                  0,
+                  "model"
+                ],
+                "kind": "str",
+                "value": "m"
+              },
+              {
+                "path": [
+                  0,
+                  "requests",
+                  0,
+                  "in"
+                ],
+                "kind": "int",
+                "value": 128
+              },
+              {
+                "path": [
+                  0,
+                  "requests",
+                  0,
+                  "out"
+                ],
+                "kind": "int",
+                "value": 1
+              }
+            ],
+            "model_outcomes": [
+              {
+                "row_index": 0,
+                "status": "accepted",
+                "scalar_facts": [
+                  {
+                    "path": [
+                      "id"
+                    ],
+                    "kind": "str",
+                    "value": "a"
+                  },
+                  {
+                    "path": [
+                      "models",
+                      0
+                    ],
+                    "kind": "str",
+                    "value": "m"
+                  },
+                  {
+                    "path": [
+                      "block_size"
+                    ],
+                    "kind": "int",
+                    "value": 64
+                  },
+                  {
+                    "path": [
+                      "hash_id_scope"
+                    ],
+                    "kind": "str",
+                    "value": "local"
+                  },
+                  {
+                    "path": [
+                      "tool_tokens"
+                    ],
+                    "kind": "int",
+                    "value": 0
+                  },
+                  {
+                    "path": [
+                      "system_tokens"
+                    ],
+                    "kind": "int",
+                    "value": 0
+                  },
+                  {
+                    "path": [
+                      "requests",
+                      0,
+                      "t"
+                    ],
+                    "kind": "float",
+                    "bits": "0000000000000000",
+                    "finite": true
+                  },
+                  {
+                    "path": [
+                      "requests",
+                      0,
+                      "type"
+                    ],
+                    "kind": "str",
+                    "value": "n"
+                  },
+                  {
+                    "path": [
+                      "requests",
+                      0,
+                      "model"
+                    ],
+                    "kind": "str",
+                    "value": "m"
+                  },
+                  {
+                    "path": [
+                      "requests",
+                      0,
+                      "in"
+                    ],
+                    "kind": "int",
+                    "value": 128
+                  },
+                  {
+                    "path": [
+                      "requests",
+                      0,
+                      "out"
+                    ],
+                    "kind": "int",
+                    "value": 1
+                  },
+                  {
+                    "path": [
+                      "requests",
+                      0,
+                      "stop"
+                    ],
+                    "kind": "str",
+                    "value": ""
+                  },
+                  {
+                    "path": [
+                      "requests",
+                      0,
+                      "api_time"
+                    ],
+                    "kind": "NoneType",
+                    "value": null
+                  },
+                  {
+                    "path": [
+                      "requests",
+                      0,
+                      "think_time"
+                    ],
+                    "kind": "NoneType",
+                    "value": null
+                  },
+                  {
+                    "path": [
+                      "totals"
+                    ],
+                    "kind": "NoneType",
+                    "value": null
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "key": "(1, 0)",
+            "row_count": 1,
+            "schema": {
+              "text": "id: string\nmodels: list<item: string>\n  child 0, item: string\nblock_size: int64\nhash_id_scope: string\nrequests: list<item: struct<type: string, t: int64, model: string, in: int64, out: int64>>\n  child 0, item: struct<type: string, t: int64, model: string, in: int64, out: int64>\n      child 0, type: string\n      child 1, t: int64\n      child 2, model: string\n      child 3, in: int64\n      child 4, out: int64\n-- schema metadata --\nhuggingface: '{\"info\": {\"features\": {\"id\": {\"dtype\": \"string\", \"_type\": \"' + 468",
+              "ordered_fields": [
+                {
+                  "path": [],
+                  "fields": [
+                    "id",
+                    "models",
+                    "block_size",
+                    "hash_id_scope",
+                    "requests"
+                  ]
+                },
+                {
+                  "path": [
+                    "requests",
+                    0
+                  ],
+                  "fields": [
+                    "type",
+                    "t",
+                    "model",
+                    "in",
+                    "out"
+                  ]
+                }
+              ]
+            },
+            "raw_scalar_facts": [
+              {
+                "path": [
+                  0,
+                  "id"
+                ],
+                "kind": "str",
+                "value": "1e-7"
+              },
+              {
+                "path": [
+                  0,
+                  "models",
+                  0
+                ],
+                "kind": "str",
+                "value": "m"
+              },
+              {
+                "path": [
+                  0,
+                  "block_size"
+                ],
+                "kind": "int",
+                "value": 64
+              },
+              {
+                "path": [
+                  0,
+                  "hash_id_scope"
+                ],
+                "kind": "str",
+                "value": "local"
+              },
+              {
+                "path": [
+                  0,
+                  "requests",
+                  0,
+                  "type"
+                ],
+                "kind": "str",
+                "value": "n"
+              },
+              {
+                "path": [
+                  0,
+                  "requests",
+                  0,
+                  "t"
+                ],
+                "kind": "int",
+                "value": 0
+              },
+              {
+                "path": [
+                  0,
+                  "requests",
+                  0,
+                  "model"
+                ],
+                "kind": "str",
+                "value": "m"
+              },
+              {
+                "path": [
+                  0,
+                  "requests",
+                  0,
+                  "in"
+                ],
+                "kind": "int",
+                "value": 128
+              },
+              {
+                "path": [
+                  0,
+                  "requests",
+                  0,
+                  "out"
+                ],
+                "kind": "int",
+                "value": 1
+              }
+            ],
+            "model_outcomes": [
+              {
+                "row_index": 0,
+                "status": "accepted",
+                "scalar_facts": [
+                  {
+                    "path": [
+                      "id"
+                    ],
+                    "kind": "str",
+                    "value": "1e-7"
+                  },
+                  {
+                    "path": [
+                      "models",
+                      0
+                    ],
+                    "kind": "str",
+                    "value": "m"
+                  },
+                  {
+                    "path": [
+                      "block_size"
+                    ],
+                    "kind": "int",
+                    "value": 64
+                  },
+                  {
+                    "path": [
+                      "hash_id_scope"
+                    ],
+                    "kind": "str",
+                    "value": "local"
+                  },
+                  {
+                    "path": [
+                      "tool_tokens"
+                    ],
+                    "kind": "int",
+                    "value": 0
+                  },
+                  {
+                    "path": [
+                      "system_tokens"
+                    ],
+                    "kind": "int",
+                    "value": 0
+                  },
+                  {
+                    "path": [
+                      "requests",
+                      0,
+                      "t"
+                    ],
+                    "kind": "float",
+                    "bits": "0000000000000000",
+                    "finite": true
+                  },
+                  {
+                    "path": [
+                      "requests",
+                      0,
+                      "type"
+                    ],
+                    "kind": "str",
+                    "value": "n"
+                  },
+                  {
+                    "path": [
+                      "requests",
+                      0,
+                      "model"
+                    ],
+                    "kind": "str",
+                    "value": "m"
+                  },
+                  {
+                    "path": [
+                      "requests",
+                      0,
+                      "in"
+                    ],
+                    "kind": "int",
+                    "value": 128
+                  },
+                  {
+                    "path": [
+                      "requests",
+                      0,
+                      "out"
+                    ],
+                    "kind": "int",
+                    "value": 1
+                  },
+                  {
+                    "path": [
+                      "requests",
+                      0,
+                      "stop"
+                    ],
+                    "kind": "str",
+                    "value": ""
+                  },
+                  {
+                    "path": [
+                      "requests",
+                      0,
+                      "api_time"
+                    ],
+                    "kind": "NoneType",
+                    "value": null
+                  },
+                  {
+                    "path": [
+                      "requests",
+                      0,
+                      "think_time"
+                    ],
+                    "kind": "NoneType",
+                    "value": null
+                  },
+                  {
+                    "path": [
+                      "totals"
+                    ],
+                    "kind": "NoneType",
+                    "value": null
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "status": "completed",
+        "cast_calls": [
+          {
+            "encoding_paths": [],
+            "input_schema": {
+              "text": "id: string\nmodels: list<item: string>\n  child 0, item: string\nblock_size: int64\nhash_id_scope: string\nrequests: list<item: struct<type: string, t: int64, model: string, in: int64, out: int64>>\n  child 0, item: struct<type: string, t: int64, model: string, in: int64, out: int64>\n      child 0, type: string\n      child 1, t: int64\n      child 2, model: string\n      child 3, in: int64\n      child 4, out: int64",
+              "ordered_fields": [
+                {
+                  "path": [],
+                  "fields": [
+                    "id",
+                    "models",
+                    "block_size",
+                    "hash_id_scope",
+                    "requests"
+                  ]
+                },
+                {
+                  "path": [
+                    "requests",
+                    0
+                  ],
+                  "fields": [
+                    "type",
+                    "t",
+                    "model",
+                    "in",
+                    "out"
+                  ]
+                }
+              ]
+            },
+            "status": "completed",
+            "output_schema": {
+              "text": "id: string\nmodels: list<item: string>\n  child 0, item: string\nblock_size: int64\nhash_id_scope: string\nrequests: list<item: struct<type: string, t: int64, model: string, in: int64, out: int64>>\n  child 0, item: struct<type: string, t: int64, model: string, in: int64, out: int64>\n      child 0, type: string\n      child 1, t: int64\n      child 2, model: string\n      child 3, in: int64\n      child 4, out: int64\n-- schema metadata --\nhuggingface: '{\"info\": {\"features\": {\"id\": {\"dtype\": \"string\", \"_type\": \"' + 468",
+              "ordered_fields": [
+                {
+                  "path": [],
+                  "fields": [
+                    "id",
+                    "models",
+                    "block_size",
+                    "hash_id_scope",
+                    "requests"
+                  ]
+                },
+                {
+                  "path": [
+                    "requests",
+                    0
+                  ],
+                  "fields": [
+                    "type",
+                    "t",
+                    "model",
+                    "in",
+                    "out"
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "encoding_paths": [],
+            "input_schema": {
+              "text": "id: double\nmodels: list<item: string>\n  child 0, item: string\nblock_size: int64\nhash_id_scope: string\nrequests: list<item: struct<type: string, t: int64, model: string, in: int64, out: int64>>\n  child 0, item: struct<type: string, t: int64, model: string, in: int64, out: int64>\n      child 0, type: string\n      child 1, t: int64\n      child 2, model: string\n      child 3, in: int64\n      child 4, out: int64",
+              "ordered_fields": [
+                {
+                  "path": [],
+                  "fields": [
+                    "id",
+                    "models",
+                    "block_size",
+                    "hash_id_scope",
+                    "requests"
+                  ]
+                },
+                {
+                  "path": [
+                    "requests",
+                    0
+                  ],
+                  "fields": [
+                    "type",
+                    "t",
+                    "model",
+                    "in",
+                    "out"
+                  ]
+                }
+              ]
+            },
+            "status": "completed",
+            "output_schema": {
+              "text": "id: string\nmodels: list<item: string>\n  child 0, item: string\nblock_size: int64\nhash_id_scope: string\nrequests: list<item: struct<type: string, t: int64, model: string, in: int64, out: int64>>\n  child 0, item: struct<type: string, t: int64, model: string, in: int64, out: int64>\n      child 0, type: string\n      child 1, t: int64\n      child 2, model: string\n      child 3, in: int64\n      child 4, out: int64\n-- schema metadata --\nhuggingface: '{\"info\": {\"features\": {\"id\": {\"dtype\": \"string\", \"_type\": \"' + 468",
+              "ordered_fields": [
+                {
+                  "path": [],
+                  "fields": [
+                    "id",
+                    "models",
+                    "block_size",
+                    "hash_id_scope",
+                    "requests"
+                  ]
+                },
+                {
+                  "path": [
+                    "requests",
+                    0
+                  ],
+                  "fields": [
+                    "type",
+                    "t",
+                    "model",
+                    "in",
+                    "out"
+                  ]
+                }
+              ]
+            }
+          }
+        ],
+        "builder_features_after": {
+          "presence": "present",
+          "features": {
+            "id": {
+              "dtype": "string",
+              "_type": "Value"
+            },
+            "models": {
+              "feature": {
+                "dtype": "string",
+                "_type": "Value"
+              },
+              "_type": "List"
+            },
+            "block_size": {
+              "dtype": "int64",
+              "_type": "Value"
+            },
+            "hash_id_scope": {
+              "dtype": "string",
+              "_type": "Value"
+            },
+            "requests": {
+              "feature": {
+                "type": {
+                  "dtype": "string",
+                  "_type": "Value"
+                },
+                "t": {
+                  "dtype": "int64",
+                  "_type": "Value"
+                },
+                "model": {
+                  "dtype": "string",
+                  "_type": "Value"
+                },
+                "in": {
+                  "dtype": "int64",
+                  "_type": "Value"
+                },
+                "out": {
+                  "dtype": "int64",
+                  "_type": "Value"
+                }
+              },
+              "_type": "List"
+            }
+          }
+        }
+      },
+      "writer": {
+        "calls": [
+          {
+            "method": "write_row",
+            "row_count": 1,
+            "schema": {
+              "text": "id: string\nmodels: list<item: string>\n  child 0, item: string\nblock_size: int64\nhash_id_scope: string\nrequests: list<item: struct<type: string, t: int64, model: string, in: int64, out: int64>>\n  child 0, item: struct<type: string, t: int64, model: string, in: int64, out: int64>\n      child 0, type: string\n      child 1, t: int64\n      child 2, model: string\n      child 3, in: int64\n      child 4, out: int64\n-- schema metadata --\nhuggingface: '{\"info\": {\"features\": {\"id\": {\"dtype\": \"string\", \"_type\": \"' + 468",
+              "ordered_fields": [
+                {
+                  "path": [],
+                  "fields": [
+                    "id",
+                    "models",
+                    "block_size",
+                    "hash_id_scope",
+                    "requests"
+                  ]
+                },
+                {
+                  "path": [
+                    "requests",
+                    0
+                  ],
+                  "fields": [
+                    "type",
+                    "t",
+                    "model",
+                    "in",
+                    "out"
+                  ]
+                }
+              ]
+            },
+            "status": "completed"
+          },
+          {
+            "method": "write_row",
+            "row_count": 1,
+            "schema": {
+              "text": "id: string\nmodels: list<item: string>\n  child 0, item: string\nblock_size: int64\nhash_id_scope: string\nrequests: list<item: struct<type: string, t: int64, model: string, in: int64, out: int64>>\n  child 0, item: struct<type: string, t: int64, model: string, in: int64, out: int64>\n      child 0, type: string\n      child 1, t: int64\n      child 2, model: string\n      child 3, in: int64\n      child 4, out: int64\n-- schema metadata --\nhuggingface: '{\"info\": {\"features\": {\"id\": {\"dtype\": \"string\", \"_type\": \"' + 468",
+              "ordered_fields": [
+                {
+                  "path": [],
+                  "fields": [
+                    "id",
+                    "models",
+                    "block_size",
+                    "hash_id_scope",
+                    "requests"
+                  ]
+                },
+                {
+                  "path": [
+                    "requests",
+                    0
+                  ],
+                  "fields": [
+                    "type",
+                    "t",
+                    "model",
+                    "in",
+                    "out"
+                  ]
+                }
+              ]
+            },
+            "status": "completed"
+          }
+        ],
+        "finalize": {
+          "status": "completed",
+          "num_examples": 2,
+          "num_bytes": 141
+        },
+        "features_after": {
+          "presence": "present",
+          "features": {
+            "id": {
+              "dtype": "string",
+              "_type": "Value"
+            },
+            "models": {
+              "feature": {
+                "dtype": "string",
+                "_type": "Value"
+              },
+              "_type": "List"
+            },
+            "block_size": {
+              "dtype": "int64",
+              "_type": "Value"
+            },
+            "hash_id_scope": {
+              "dtype": "string",
+              "_type": "Value"
+            },
+            "requests": {
+              "feature": {
+                "type": {
+                  "dtype": "string",
+                  "_type": "Value"
+                },
+                "t": {
+                  "dtype": "int64",
+                  "_type": "Value"
+                },
+                "model": {
+                  "dtype": "string",
+                  "_type": "Value"
+                },
+                "in": {
+                  "dtype": "int64",
+                  "_type": "Value"
+                },
+                "out": {
+                  "dtype": "int64",
+                  "_type": "Value"
+                }
+              },
+              "_type": "List"
+            }
+          }
+        },
+        "schema_after": {
+          "text": "id: string\nmodels: list<item: string>\n  child 0, item: string\nblock_size: int64\nhash_id_scope: string\nrequests: list<item: struct<type: string, t: int64, model: string, in: int64, out: int64>>\n  child 0, item: struct<type: string, t: int64, model: string, in: int64, out: int64>\n      child 0, type: string\n      child 1, t: int64\n      child 2, model: string\n      child 3, in: int64\n      child 4, out: int64\n-- schema metadata --\nhuggingface: '{\"info\": {\"features\": {\"id\": {\"dtype\": \"string\", \"_type\": \"' + 468",
+          "ordered_fields": [
+            {
+              "path": [],
+              "fields": [
+                "id",
+                "models",
+                "block_size",
+                "hash_id_scope",
+                "requests"
+              ]
+            },
+            {
+              "path": [
+                "requests",
+                0
+              ],
+              "fields": [
+                "type",
+                "t",
+                "model",
+                "in",
+                "out"
+              ]
+            }
+          ]
+        },
+        "full_source_accepted": true
+      }
+    },
+    {
+      "label": "frozen_string_id_large",
+      "chunk_bytes": 1024,
+      "files": [
+        {
+          "name": "first.jsonl",
+          "shard_index": 0,
+          "source": "{\"id\":\"a\",\"models\":[\"m\"],\"block_size\":64,\"hash_id_scope\":\"local\",\"requests\":[{\"type\":\"n\",\"t\":0,\"model\":\"m\",\"in\":128,\"out\":1}]}\n",
+          "source_utf8_sha256": "2b94336a56594b8272bff1a8fbfaa088465c2b80ab8e5b6edfeeb7450d7f24d3",
+          "source_bytes": 127
+        },
+        {
+          "name": "second.jsonl",
+          "shard_index": 1,
+          "source": "{\"id\":1.1e20,\"models\":[\"m\"],\"block_size\":64,\"hash_id_scope\":\"local\",\"requests\":[{\"type\":\"n\",\"t\":0,\"model\":\"m\",\"in\":128,\"out\":1}]}\n",
+          "source_utf8_sha256": "f8739e9c4b652dbd7a128bb3191074d4ad1d916e44a9adf2b9e28023594ae184",
+          "source_bytes": 130
+        }
+      ],
+      "inference": {
+        "features_before": {
+          "presence": "absent"
+        },
+        "status": "completed",
+        "first_table_rows": 1,
+        "first_table_schema": {
+          "text": "id: string\nmodels: list<item: string>\n  child 0, item: string\nblock_size: int64\nhash_id_scope: string\nrequests: list<item: struct<type: string, t: int64, model: string, in: int64, out: int64>>\n  child 0, item: struct<type: string, t: int64, model: string, in: int64, out: int64>\n      child 0, type: string\n      child 1, t: int64\n      child 2, model: string\n      child 3, in: int64\n      child 4, out: int64",
+          "ordered_fields": [
+            {
+              "path": [],
+              "fields": [
+                "id",
+                "models",
+                "block_size",
+                "hash_id_scope",
+                "requests"
+              ]
+            },
+            {
+              "path": [
+                "requests",
+                0
+              ],
+              "fields": [
+                "type",
+                "t",
+                "model",
+                "in",
+                "out"
+              ]
+            }
+          ]
+        },
+        "features_after": {
+          "presence": "present",
+          "features": {
+            "id": {
+              "dtype": "string",
+              "_type": "Value"
+            },
+            "models": {
+              "feature": {
+                "dtype": "string",
+                "_type": "Value"
+              },
+              "_type": "List"
+            },
+            "block_size": {
+              "dtype": "int64",
+              "_type": "Value"
+            },
+            "hash_id_scope": {
+              "dtype": "string",
+              "_type": "Value"
+            },
+            "requests": {
+              "feature": {
+                "type": {
+                  "dtype": "string",
+                  "_type": "Value"
+                },
+                "t": {
+                  "dtype": "int64",
+                  "_type": "Value"
+                },
+                "model": {
+                  "dtype": "string",
+                  "_type": "Value"
+                },
+                "in": {
+                  "dtype": "int64",
+                  "_type": "Value"
+                },
+                "out": {
+                  "dtype": "int64",
+                  "_type": "Value"
+                }
+              },
+              "_type": "List"
+            }
+          }
+        },
+        "cast_calls": [
+          {
+            "encoding_paths": [],
+            "input_schema": {
+              "text": "id: string\nmodels: list<item: string>\n  child 0, item: string\nblock_size: int64\nhash_id_scope: string\nrequests: list<item: struct<type: string, t: int64, model: string, in: int64, out: int64>>\n  child 0, item: struct<type: string, t: int64, model: string, in: int64, out: int64>\n      child 0, type: string\n      child 1, t: int64\n      child 2, model: string\n      child 3, in: int64\n      child 4, out: int64",
+              "ordered_fields": [
+                {
+                  "path": [],
+                  "fields": [
+                    "id",
+                    "models",
+                    "block_size",
+                    "hash_id_scope",
+                    "requests"
+                  ]
+                },
+                {
+                  "path": [
+                    "requests",
+                    0
+                  ],
+                  "fields": [
+                    "type",
+                    "t",
+                    "model",
+                    "in",
+                    "out"
+                  ]
+                }
+              ]
+            },
+            "status": "completed",
+            "output_schema": {
+              "text": "id: string\nmodels: list<item: string>\n  child 0, item: string\nblock_size: int64\nhash_id_scope: string\nrequests: list<item: struct<type: string, t: int64, model: string, in: int64, out: int64>>\n  child 0, item: struct<type: string, t: int64, model: string, in: int64, out: int64>\n      child 0, type: string\n      child 1, t: int64\n      child 2, model: string\n      child 3, in: int64\n      child 4, out: int64",
+              "ordered_fields": [
+                {
+                  "path": [],
+                  "fields": [
+                    "id",
+                    "models",
+                    "block_size",
+                    "hash_id_scope",
+                    "requests"
+                  ]
+                },
+                {
+                  "path": [
+                    "requests",
+                    0
+                  ],
+                  "fields": [
+                    "type",
+                    "t",
+                    "model",
+                    "in",
+                    "out"
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "generation": {
+        "batches": [
+          {
+            "key": "(0, 0)",
+            "row_count": 1,
+            "schema": {
+              "text": "id: string\nmodels: list<item: string>\n  child 0, item: string\nblock_size: int64\nhash_id_scope: string\nrequests: list<item: struct<type: string, t: int64, model: string, in: int64, out: int64>>\n  child 0, item: struct<type: string, t: int64, model: string, in: int64, out: int64>\n      child 0, type: string\n      child 1, t: int64\n      child 2, model: string\n      child 3, in: int64\n      child 4, out: int64\n-- schema metadata --\nhuggingface: '{\"info\": {\"features\": {\"id\": {\"dtype\": \"string\", \"_type\": \"' + 468",
+              "ordered_fields": [
+                {
+                  "path": [],
+                  "fields": [
+                    "id",
+                    "models",
+                    "block_size",
+                    "hash_id_scope",
+                    "requests"
+                  ]
+                },
+                {
+                  "path": [
+                    "requests",
+                    0
+                  ],
+                  "fields": [
+                    "type",
+                    "t",
+                    "model",
+                    "in",
+                    "out"
+                  ]
+                }
+              ]
+            },
+            "raw_scalar_facts": [
+              {
+                "path": [
+                  0,
+                  "id"
+                ],
+                "kind": "str",
+                "value": "a"
+              },
+              {
+                "path": [
+                  0,
+                  "models",
+                  0
+                ],
+                "kind": "str",
+                "value": "m"
+              },
+              {
+                "path": [
+                  0,
+                  "block_size"
+                ],
+                "kind": "int",
+                "value": 64
+              },
+              {
+                "path": [
+                  0,
+                  "hash_id_scope"
+                ],
+                "kind": "str",
+                "value": "local"
+              },
+              {
+                "path": [
+                  0,
+                  "requests",
+                  0,
+                  "type"
+                ],
+                "kind": "str",
+                "value": "n"
+              },
+              {
+                "path": [
+                  0,
+                  "requests",
+                  0,
+                  "t"
+                ],
+                "kind": "int",
+                "value": 0
+              },
+              {
+                "path": [
+                  0,
+                  "requests",
+                  0,
+                  "model"
+                ],
+                "kind": "str",
+                "value": "m"
+              },
+              {
+                "path": [
+                  0,
+                  "requests",
+                  0,
+                  "in"
+                ],
+                "kind": "int",
+                "value": 128
+              },
+              {
+                "path": [
+                  0,
+                  "requests",
+                  0,
+                  "out"
+                ],
+                "kind": "int",
+                "value": 1
+              }
+            ],
+            "model_outcomes": [
+              {
+                "row_index": 0,
+                "status": "accepted",
+                "scalar_facts": [
+                  {
+                    "path": [
+                      "id"
+                    ],
+                    "kind": "str",
+                    "value": "a"
+                  },
+                  {
+                    "path": [
+                      "models",
+                      0
+                    ],
+                    "kind": "str",
+                    "value": "m"
+                  },
+                  {
+                    "path": [
+                      "block_size"
+                    ],
+                    "kind": "int",
+                    "value": 64
+                  },
+                  {
+                    "path": [
+                      "hash_id_scope"
+                    ],
+                    "kind": "str",
+                    "value": "local"
+                  },
+                  {
+                    "path": [
+                      "tool_tokens"
+                    ],
+                    "kind": "int",
+                    "value": 0
+                  },
+                  {
+                    "path": [
+                      "system_tokens"
+                    ],
+                    "kind": "int",
+                    "value": 0
+                  },
+                  {
+                    "path": [
+                      "requests",
+                      0,
+                      "t"
+                    ],
+                    "kind": "float",
+                    "bits": "0000000000000000",
+                    "finite": true
+                  },
+                  {
+                    "path": [
+                      "requests",
+                      0,
+                      "type"
+                    ],
+                    "kind": "str",
+                    "value": "n"
+                  },
+                  {
+                    "path": [
+                      "requests",
+                      0,
+                      "model"
+                    ],
+                    "kind": "str",
+                    "value": "m"
+                  },
+                  {
+                    "path": [
+                      "requests",
+                      0,
+                      "in"
+                    ],
+                    "kind": "int",
+                    "value": 128
+                  },
+                  {
+                    "path": [
+                      "requests",
+                      0,
+                      "out"
+                    ],
+                    "kind": "int",
+                    "value": 1
+                  },
+                  {
+                    "path": [
+                      "requests",
+                      0,
+                      "stop"
+                    ],
+                    "kind": "str",
+                    "value": ""
+                  },
+                  {
+                    "path": [
+                      "requests",
+                      0,
+                      "api_time"
+                    ],
+                    "kind": "NoneType",
+                    "value": null
+                  },
+                  {
+                    "path": [
+                      "requests",
+                      0,
+                      "think_time"
+                    ],
+                    "kind": "NoneType",
+                    "value": null
+                  },
+                  {
+                    "path": [
+                      "totals"
+                    ],
+                    "kind": "NoneType",
+                    "value": null
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "key": "(1, 0)",
+            "row_count": 1,
+            "schema": {
+              "text": "id: string\nmodels: list<item: string>\n  child 0, item: string\nblock_size: int64\nhash_id_scope: string\nrequests: list<item: struct<type: string, t: int64, model: string, in: int64, out: int64>>\n  child 0, item: struct<type: string, t: int64, model: string, in: int64, out: int64>\n      child 0, type: string\n      child 1, t: int64\n      child 2, model: string\n      child 3, in: int64\n      child 4, out: int64\n-- schema metadata --\nhuggingface: '{\"info\": {\"features\": {\"id\": {\"dtype\": \"string\", \"_type\": \"' + 468",
+              "ordered_fields": [
+                {
+                  "path": [],
+                  "fields": [
+                    "id",
+                    "models",
+                    "block_size",
+                    "hash_id_scope",
+                    "requests"
+                  ]
+                },
+                {
+                  "path": [
+                    "requests",
+                    0
+                  ],
+                  "fields": [
+                    "type",
+                    "t",
+                    "model",
+                    "in",
+                    "out"
+                  ]
+                }
+              ]
+            },
+            "raw_scalar_facts": [
+              {
+                "path": [
+                  0,
+                  "id"
+                ],
+                "kind": "str",
+                "value": "1.1e+20"
+              },
+              {
+                "path": [
+                  0,
+                  "models",
+                  0
+                ],
+                "kind": "str",
+                "value": "m"
+              },
+              {
+                "path": [
+                  0,
+                  "block_size"
+                ],
+                "kind": "int",
+                "value": 64
+              },
+              {
+                "path": [
+                  0,
+                  "hash_id_scope"
+                ],
+                "kind": "str",
+                "value": "local"
+              },
+              {
+                "path": [
+                  0,
+                  "requests",
+                  0,
+                  "type"
+                ],
+                "kind": "str",
+                "value": "n"
+              },
+              {
+                "path": [
+                  0,
+                  "requests",
+                  0,
+                  "t"
+                ],
+                "kind": "int",
+                "value": 0
+              },
+              {
+                "path": [
+                  0,
+                  "requests",
+                  0,
+                  "model"
+                ],
+                "kind": "str",
+                "value": "m"
+              },
+              {
+                "path": [
+                  0,
+                  "requests",
+                  0,
+                  "in"
+                ],
+                "kind": "int",
+                "value": 128
+              },
+              {
+                "path": [
+                  0,
+                  "requests",
+                  0,
+                  "out"
+                ],
+                "kind": "int",
+                "value": 1
+              }
+            ],
+            "model_outcomes": [
+              {
+                "row_index": 0,
+                "status": "accepted",
+                "scalar_facts": [
+                  {
+                    "path": [
+                      "id"
+                    ],
+                    "kind": "str",
+                    "value": "1.1e+20"
+                  },
+                  {
+                    "path": [
+                      "models",
+                      0
+                    ],
+                    "kind": "str",
+                    "value": "m"
+                  },
+                  {
+                    "path": [
+                      "block_size"
+                    ],
+                    "kind": "int",
+                    "value": 64
+                  },
+                  {
+                    "path": [
+                      "hash_id_scope"
+                    ],
+                    "kind": "str",
+                    "value": "local"
+                  },
+                  {
+                    "path": [
+                      "tool_tokens"
+                    ],
+                    "kind": "int",
+                    "value": 0
+                  },
+                  {
+                    "path": [
+                      "system_tokens"
+                    ],
+                    "kind": "int",
+                    "value": 0
+                  },
+                  {
+                    "path": [
+                      "requests",
+                      0,
+                      "t"
+                    ],
+                    "kind": "float",
+                    "bits": "0000000000000000",
+                    "finite": true
+                  },
+                  {
+                    "path": [
+                      "requests",
+                      0,
+                      "type"
+                    ],
+                    "kind": "str",
+                    "value": "n"
+                  },
+                  {
+                    "path": [
+                      "requests",
+                      0,
+                      "model"
+                    ],
+                    "kind": "str",
+                    "value": "m"
+                  },
+                  {
+                    "path": [
+                      "requests",
+                      0,
+                      "in"
+                    ],
+                    "kind": "int",
+                    "value": 128
+                  },
+                  {
+                    "path": [
+                      "requests",
+                      0,
+                      "out"
+                    ],
+                    "kind": "int",
+                    "value": 1
+                  },
+                  {
+                    "path": [
+                      "requests",
+                      0,
+                      "stop"
+                    ],
+                    "kind": "str",
+                    "value": ""
+                  },
+                  {
+                    "path": [
+                      "requests",
+                      0,
+                      "api_time"
+                    ],
+                    "kind": "NoneType",
+                    "value": null
+                  },
+                  {
+                    "path": [
+                      "requests",
+                      0,
+                      "think_time"
+                    ],
+                    "kind": "NoneType",
+                    "value": null
+                  },
+                  {
+                    "path": [
+                      "totals"
+                    ],
+                    "kind": "NoneType",
+                    "value": null
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "status": "completed",
+        "cast_calls": [
+          {
+            "encoding_paths": [],
+            "input_schema": {
+              "text": "id: string\nmodels: list<item: string>\n  child 0, item: string\nblock_size: int64\nhash_id_scope: string\nrequests: list<item: struct<type: string, t: int64, model: string, in: int64, out: int64>>\n  child 0, item: struct<type: string, t: int64, model: string, in: int64, out: int64>\n      child 0, type: string\n      child 1, t: int64\n      child 2, model: string\n      child 3, in: int64\n      child 4, out: int64",
+              "ordered_fields": [
+                {
+                  "path": [],
+                  "fields": [
+                    "id",
+                    "models",
+                    "block_size",
+                    "hash_id_scope",
+                    "requests"
+                  ]
+                },
+                {
+                  "path": [
+                    "requests",
+                    0
+                  ],
+                  "fields": [
+                    "type",
+                    "t",
+                    "model",
+                    "in",
+                    "out"
+                  ]
+                }
+              ]
+            },
+            "status": "completed",
+            "output_schema": {
+              "text": "id: string\nmodels: list<item: string>\n  child 0, item: string\nblock_size: int64\nhash_id_scope: string\nrequests: list<item: struct<type: string, t: int64, model: string, in: int64, out: int64>>\n  child 0, item: struct<type: string, t: int64, model: string, in: int64, out: int64>\n      child 0, type: string\n      child 1, t: int64\n      child 2, model: string\n      child 3, in: int64\n      child 4, out: int64\n-- schema metadata --\nhuggingface: '{\"info\": {\"features\": {\"id\": {\"dtype\": \"string\", \"_type\": \"' + 468",
+              "ordered_fields": [
+                {
+                  "path": [],
+                  "fields": [
+                    "id",
+                    "models",
+                    "block_size",
+                    "hash_id_scope",
+                    "requests"
+                  ]
+                },
+                {
+                  "path": [
+                    "requests",
+                    0
+                  ],
+                  "fields": [
+                    "type",
+                    "t",
+                    "model",
+                    "in",
+                    "out"
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "encoding_paths": [],
+            "input_schema": {
+              "text": "id: double\nmodels: list<item: string>\n  child 0, item: string\nblock_size: int64\nhash_id_scope: string\nrequests: list<item: struct<type: string, t: int64, model: string, in: int64, out: int64>>\n  child 0, item: struct<type: string, t: int64, model: string, in: int64, out: int64>\n      child 0, type: string\n      child 1, t: int64\n      child 2, model: string\n      child 3, in: int64\n      child 4, out: int64",
+              "ordered_fields": [
+                {
+                  "path": [],
+                  "fields": [
+                    "id",
+                    "models",
+                    "block_size",
+                    "hash_id_scope",
+                    "requests"
+                  ]
+                },
+                {
+                  "path": [
+                    "requests",
+                    0
+                  ],
+                  "fields": [
+                    "type",
+                    "t",
+                    "model",
+                    "in",
+                    "out"
+                  ]
+                }
+              ]
+            },
+            "status": "completed",
+            "output_schema": {
+              "text": "id: string\nmodels: list<item: string>\n  child 0, item: string\nblock_size: int64\nhash_id_scope: string\nrequests: list<item: struct<type: string, t: int64, model: string, in: int64, out: int64>>\n  child 0, item: struct<type: string, t: int64, model: string, in: int64, out: int64>\n      child 0, type: string\n      child 1, t: int64\n      child 2, model: string\n      child 3, in: int64\n      child 4, out: int64\n-- schema metadata --\nhuggingface: '{\"info\": {\"features\": {\"id\": {\"dtype\": \"string\", \"_type\": \"' + 468",
+              "ordered_fields": [
+                {
+                  "path": [],
+                  "fields": [
+                    "id",
+                    "models",
+                    "block_size",
+                    "hash_id_scope",
+                    "requests"
+                  ]
+                },
+                {
+                  "path": [
+                    "requests",
+                    0
+                  ],
+                  "fields": [
+                    "type",
+                    "t",
+                    "model",
+                    "in",
+                    "out"
+                  ]
+                }
+              ]
+            }
+          }
+        ],
+        "builder_features_after": {
+          "presence": "present",
+          "features": {
+            "id": {
+              "dtype": "string",
+              "_type": "Value"
+            },
+            "models": {
+              "feature": {
+                "dtype": "string",
+                "_type": "Value"
+              },
+              "_type": "List"
+            },
+            "block_size": {
+              "dtype": "int64",
+              "_type": "Value"
+            },
+            "hash_id_scope": {
+              "dtype": "string",
+              "_type": "Value"
+            },
+            "requests": {
+              "feature": {
+                "type": {
+                  "dtype": "string",
+                  "_type": "Value"
+                },
+                "t": {
+                  "dtype": "int64",
+                  "_type": "Value"
+                },
+                "model": {
+                  "dtype": "string",
+                  "_type": "Value"
+                },
+                "in": {
+                  "dtype": "int64",
+                  "_type": "Value"
+                },
+                "out": {
+                  "dtype": "int64",
+                  "_type": "Value"
+                }
+              },
+              "_type": "List"
+            }
+          }
+        }
+      },
+      "writer": {
+        "calls": [
+          {
+            "method": "write_row",
+            "row_count": 1,
+            "schema": {
+              "text": "id: string\nmodels: list<item: string>\n  child 0, item: string\nblock_size: int64\nhash_id_scope: string\nrequests: list<item: struct<type: string, t: int64, model: string, in: int64, out: int64>>\n  child 0, item: struct<type: string, t: int64, model: string, in: int64, out: int64>\n      child 0, type: string\n      child 1, t: int64\n      child 2, model: string\n      child 3, in: int64\n      child 4, out: int64\n-- schema metadata --\nhuggingface: '{\"info\": {\"features\": {\"id\": {\"dtype\": \"string\", \"_type\": \"' + 468",
+              "ordered_fields": [
+                {
+                  "path": [],
+                  "fields": [
+                    "id",
+                    "models",
+                    "block_size",
+                    "hash_id_scope",
+                    "requests"
+                  ]
+                },
+                {
+                  "path": [
+                    "requests",
+                    0
+                  ],
+                  "fields": [
+                    "type",
+                    "t",
+                    "model",
+                    "in",
+                    "out"
+                  ]
+                }
+              ]
+            },
+            "status": "completed"
+          },
+          {
+            "method": "write_row",
+            "row_count": 1,
+            "schema": {
+              "text": "id: string\nmodels: list<item: string>\n  child 0, item: string\nblock_size: int64\nhash_id_scope: string\nrequests: list<item: struct<type: string, t: int64, model: string, in: int64, out: int64>>\n  child 0, item: struct<type: string, t: int64, model: string, in: int64, out: int64>\n      child 0, type: string\n      child 1, t: int64\n      child 2, model: string\n      child 3, in: int64\n      child 4, out: int64\n-- schema metadata --\nhuggingface: '{\"info\": {\"features\": {\"id\": {\"dtype\": \"string\", \"_type\": \"' + 468",
+              "ordered_fields": [
+                {
+                  "path": [],
+                  "fields": [
+                    "id",
+                    "models",
+                    "block_size",
+                    "hash_id_scope",
+                    "requests"
+                  ]
+                },
+                {
+                  "path": [
+                    "requests",
+                    0
+                  ],
+                  "fields": [
+                    "type",
+                    "t",
+                    "model",
+                    "in",
+                    "out"
+                  ]
+                }
+              ]
+            },
+            "status": "completed"
+          }
+        ],
+        "finalize": {
+          "status": "completed",
+          "num_examples": 2,
+          "num_bytes": 144
+        },
+        "features_after": {
+          "presence": "present",
+          "features": {
+            "id": {
+              "dtype": "string",
+              "_type": "Value"
+            },
+            "models": {
+              "feature": {
+                "dtype": "string",
+                "_type": "Value"
+              },
+              "_type": "List"
+            },
+            "block_size": {
+              "dtype": "int64",
+              "_type": "Value"
+            },
+            "hash_id_scope": {
+              "dtype": "string",
+              "_type": "Value"
+            },
+            "requests": {
+              "feature": {
+                "type": {
+                  "dtype": "string",
+                  "_type": "Value"
+                },
+                "t": {
+                  "dtype": "int64",
+                  "_type": "Value"
+                },
+                "model": {
+                  "dtype": "string",
+                  "_type": "Value"
+                },
+                "in": {
+                  "dtype": "int64",
+                  "_type": "Value"
+                },
+                "out": {
+                  "dtype": "int64",
+                  "_type": "Value"
+                }
+              },
+              "_type": "List"
+            }
+          }
+        },
+        "schema_after": {
+          "text": "id: string\nmodels: list<item: string>\n  child 0, item: string\nblock_size: int64\nhash_id_scope: string\nrequests: list<item: struct<type: string, t: int64, model: string, in: int64, out: int64>>\n  child 0, item: struct<type: string, t: int64, model: string, in: int64, out: int64>\n      child 0, type: string\n      child 1, t: int64\n      child 2, model: string\n      child 3, in: int64\n      child 4, out: int64\n-- schema metadata --\nhuggingface: '{\"info\": {\"features\": {\"id\": {\"dtype\": \"string\", \"_type\": \"' + 468",
+          "ordered_fields": [
+            {
+              "path": [],
+              "fields": [
+                "id",
+                "models",
+                "block_size",
+                "hash_id_scope",
+                "requests"
+              ]
+            },
+            {
+              "path": [
+                "requests",
+                0
+              ],
+              "fields": [
+                "type",
+                "t",
+                "model",
+                "in",
+                "out"
+              ]
+            }
+          ]
+        },
+        "full_source_accepted": true
+      }
+    }
+  ]
+}

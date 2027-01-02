@@ -1,0 +1,6 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+
+# These fixtures are hand-authored source payloads for offline frontend
+# development and drift-guard tests — not run output. Un-ignore them here.
+!*.jsonl

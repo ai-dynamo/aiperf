@@ -1,0 +1,1 @@
+{"$ref":"#/$defs/ServerMetricsConfig","description":"Server metrics configuration for Prometheus scraping. Collects operational metrics (queue depth, KV cache, batch sizes) from inference server Prometheus endpoints. Enabled by default. Set enabled: false to disable."}

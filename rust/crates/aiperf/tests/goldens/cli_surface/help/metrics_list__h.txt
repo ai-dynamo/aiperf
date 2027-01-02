@@ -1,0 +1,11 @@
+$ aiperf metrics list -h
+exit: Some(0)
+--- stdout
+List every registered metric definition
+
+Usage: aiperf metrics list [OPTIONS]
+
+Options:
+      --markdown  Emit a docs-ready Markdown table
+  -h, --help      Print help
+--- stderr

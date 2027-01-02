@@ -1,0 +1,2 @@
+{"request_id":"parent","session_id":"parent-session","input_length":4,"output_length":1,"hash_ids":[42],"timestamp":0}
+{"request_id":"child","session_id":"child-session","input_length":4,"output_length":1,"hash_ids":[17],"timestamp":0,"wait_for":["parent"],"tool_wait_ms":3}

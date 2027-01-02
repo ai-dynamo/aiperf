@@ -1,0 +1,42 @@
+{
+  "scope": "actual-pinned-component-summary-witness-not-CLI-proof",
+  "oracle_pin": "e4bb2f835ffedbbe6b76252ea5c93caec68c5faf",
+  "source_seal": {
+    "files": {
+      "crates/engine/runtime/src/transport/http/sink/endpoint_dispatch.rs": "7deb5100f6f6b15829368ae33a7b7220a5af4c36e84b42d26459c3bca1e958b1",
+      "crates/engine/runtime/tests/fixtures/agentx_error_components.json": "3ec1fe257f39484101a5608c7ca761953ccdd8a941ad688e88f09349c6ba4817",
+      "tools/parity/generate_agentx_error_components.py": "34469a53af3d189eeeaaf0e035789cd65536fd565be47dbce8a55a4778f3ef10",
+      "tools/parity/generate_agentx_profile_artifacts.py": "dc96b7d88536da83e6bf44b1f240bd8c781f47efc99375f038a0c28b465187af",
+      "tools/parity/oracle_provenance.py": "8e93fccf2e61184aab4d1f3465f8f1843e043eb910e6bf9e5594e313d373d5ff"
+    },
+    "revision": "7f5dde455b675f1b48e97343505d8d661e87099f",
+    "seal_sha256": "0c5966ec3b4c3a4a587a748387d515d57785f269b89f0ea9e7839c9fcf2f35a0"
+  },
+  "retained_witness": {
+    "files": 139,
+    "manifest_sha256": "8d555d390fb067fb29ab882d2e45ce7516465eb614c834ecd7eb9811eaeefe37",
+    "receipt_sha256": "bd092a1fdf96d950561c8388a0441260164f1cc20ee2485d9531c1c9e6d5005d"
+  },
+  "files": {
+    "profiling.summary.json": {
+      "retained_path": "observed/parser-inclusive-integer-errors/profiling-root/artifacts/profile_export_aiperf.json",
+      "bytes": 9679,
+      "sha256": "364163f22b52800b155725f31ceeb56549293a374b4c07791f9fa1fbaf2b721b"
+    },
+    "profiling.observation.json": {
+      "retained_path": "observed/parser-inclusive-integer-errors/profiling-root/export-observation.json",
+      "bytes": 1366,
+      "sha256": "495cfb7aaf0215669e45941b20e74a4c922dc279441b2a9b3d7dbc8a6e6ca90c"
+    },
+    "warmup.summary.json": {
+      "retained_path": "observed/parser-inclusive-integer-errors/warmup-root/artifacts/profile_export_aiperf.json",
+      "bytes": 9690,
+      "sha256": "37eaac9d1cf5f59d70fad7cf86a4dc37054370d0db7fef2e8bf1a6c1aa1150ca"
+    },
+    "warmup.observation.json": {
+      "retained_path": "observed/parser-inclusive-integer-errors/warmup-root/export-observation.json",
+      "bytes": 1397,
+      "sha256": "2343dbeff10324dfcccfab22451cceae349934631150c6ba60acbf3ada2b9c1a"
+    }
+  }
+}

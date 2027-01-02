@@ -1,0 +1,5 @@
+error: canonical option `timeout_seconds` declares no source surfaces; add `cli(...)` and/or `yaml(...)`
+  --> tests/authoring/ui/fail/no_source_surfaces.rs:23:5
+   |
+23 |     timeout_seconds: f64;
+   |     ^^^^^^^^^^^^^^^

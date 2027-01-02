@@ -1,0 +1,260 @@
+{
+  "oracle_revision": "62510dc2b2d86a2d7a07be1a4eacdefb03369f89",
+  "cases": [
+    {
+      "id": "gpqa-tr-dotless",
+      "grader": "gpqa",
+      "response": "The fınal answer, after carefully weighing each of the four listed options above, is C",
+      "ground_truth": "C",
+      "math_mode": "full",
+      "result": {
+        "correct": true,
+        "unparsed": false,
+        "confidence": 1.0,
+        "extracted": "The fınal answer, after carefully weighing each of the four listed options above, is C",
+        "ground_truth": "C",
+        "reasoning": "lighteval LightevalGPQAGrader: score=1.0 (threshold 0.5)"
+      }
+    },
+    {
+      "id": "gpqa-tr-dotted",
+      "grader": "gpqa",
+      "response": "FİNAL ANSWER, after carefully weighing each of the four listed options above, is C",
+      "ground_truth": "C",
+      "math_mode": "full",
+      "result": {
+        "correct": true,
+        "unparsed": false,
+        "confidence": 1.0,
+        "extracted": "FİNAL ANSWER, after carefully weighing each of the four listed options above, is C",
+        "ground_truth": "C",
+        "reasoning": "lighteval LightevalGPQAGrader: score=1.0 (threshold 0.5)"
+      }
+    },
+    {
+      "id": "gpqa-ascii-control",
+      "grader": "gpqa",
+      "response": "The final answer, after carefully weighing each of the four listed options above, is C",
+      "ground_truth": "C",
+      "math_mode": "full",
+      "result": {
+        "correct": true,
+        "unparsed": false,
+        "confidence": 1.0,
+        "extracted": "The final answer, after carefully weighing each of the four listed options above, is C",
+        "ground_truth": "C",
+        "reasoning": "lighteval LightevalGPQAGrader: score=1.0 (threshold 0.5)"
+      }
+    },
+    {
+      "id": "math-tr-dotless",
+      "grader": "math",
+      "response": "The answer ıs 7\nWe checked 3 cases",
+      "ground_truth": "7",
+      "math_mode": "stdlib",
+      "result": {
+        "correct": true,
+        "unparsed": true,
+        "confidence": 1.0,
+        "extracted": "7",
+        "ground_truth": "7",
+        "reasoning": "extracted '7' (stripped '7'); ground_truth '7' (stripped '7'); compared via stdlib-fallback; match=True (regex fallback)"
+      }
+    },
+    {
+      "id": "math-tr-dotted",
+      "grader": "math",
+      "response": "THE ANSWER İS 7\nWe checked 3 cases",
+      "ground_truth": "7",
+      "math_mode": "stdlib",
+      "result": {
+        "correct": true,
+        "unparsed": true,
+        "confidence": 1.0,
+        "extracted": "7",
+        "ground_truth": "7",
+        "reasoning": "extracted '7' (stripped '7'); ground_truth '7' (stripped '7'); compared via stdlib-fallback; match=True (regex fallback)"
+      }
+    },
+    {
+      "id": "math-ascii-control",
+      "grader": "math",
+      "response": "The answer is 7\nWe checked 3 cases",
+      "ground_truth": "7",
+      "math_mode": "stdlib",
+      "result": {
+        "correct": true,
+        "unparsed": true,
+        "confidence": 1.0,
+        "extracted": "7",
+        "ground_truth": "7",
+        "reasoning": "extracted '7' (stripped '7'); ground_truth '7' (stripped '7'); compared via stdlib-fallback; match=True (regex fallback)"
+      }
+    },
+    {
+      "id": "month-tr-dotless",
+      "grader": "math",
+      "response": "\\boxed{7 Aprıl}",
+      "ground_truth": "7",
+      "math_mode": "stdlib",
+      "result": {
+        "correct": true,
+        "unparsed": false,
+        "confidence": 1.0,
+        "extracted": "7 Aprıl",
+        "ground_truth": "7",
+        "reasoning": "extracted '7 Aprıl' (stripped '7'); ground_truth '7' (stripped '7'); compared via stdlib-fallback; match=True"
+      }
+    },
+    {
+      "id": "month-tr-dotted",
+      "grader": "math",
+      "response": "\\boxed{7 APRİL}",
+      "ground_truth": "7",
+      "math_mode": "stdlib",
+      "result": {
+        "correct": true,
+        "unparsed": false,
+        "confidence": 1.0,
+        "extracted": "7 APRİL",
+        "ground_truth": "7",
+        "reasoning": "extracted '7 APRİL' (stripped '7'); ground_truth '7' (stripped '7'); compared via stdlib-fallback; match=True"
+      }
+    },
+    {
+      "id": "month-ascii-control",
+      "grader": "math",
+      "response": "\\boxed{7 April}",
+      "ground_truth": "7",
+      "math_mode": "stdlib",
+      "result": {
+        "correct": true,
+        "unparsed": false,
+        "confidence": 1.0,
+        "extracted": "7 April",
+        "ground_truth": "7",
+        "reasoning": "extracted '7 April' (stripped '7'); ground_truth '7' (stripped '7'); compared via stdlib-fallback; match=True"
+      }
+    },
+    {
+      "id": "math-tail-leading-dot",
+      "grader": "math",
+      "response": "The answer is about .5 hours, so 30 minutes",
+      "ground_truth": "30",
+      "math_mode": "stdlib",
+      "result": {
+        "correct": true,
+        "unparsed": true,
+        "confidence": 1.0,
+        "extracted": "30",
+        "ground_truth": "30",
+        "reasoning": "extracted '30' (stripped '30'); ground_truth '30' (stripped '30'); compared via stdlib-fallback; match=True (regex fallback)"
+      }
+    },
+    {
+      "id": "math-tail-option-dot",
+      "grader": "math",
+      "response": "The answer is option no.3, which equals 12",
+      "ground_truth": "12",
+      "math_mode": "stdlib",
+      "result": {
+        "correct": true,
+        "unparsed": true,
+        "confidence": 1.0,
+        "extracted": "12",
+        "ground_truth": "12",
+        "reasoning": "extracted '12' (stripped '12'); ground_truth '12' (stripped '12'); compared via stdlib-fallback; match=True (regex fallback)"
+      }
+    },
+    {
+      "id": "math-tail-decimal-control",
+      "grader": "math",
+      "response": "The answer is 0.5",
+      "ground_truth": "0.5",
+      "math_mode": "stdlib",
+      "result": {
+        "correct": true,
+        "unparsed": true,
+        "confidence": 1.0,
+        "extracted": "0.5",
+        "ground_truth": "0.5",
+        "reasoning": "extracted '0.5' (stripped '0.5'); ground_truth '0.5' (stripped '0.5'); compared via stdlib-fallback; match=True (regex fallback)"
+      }
+    },
+    {
+      "id": "gpqa-p0-dotted",
+      "grader": "gpqa",
+      "response": "The FİNAL ANSWER İS C. I hope it is right, though the answer B seems close",
+      "ground_truth": "C",
+      "math_mode": "full",
+      "result": {
+        "correct": true,
+        "unparsed": false,
+        "confidence": 1.0,
+        "extracted": "The FİNAL ANSWER İS C. I hope it is right, though the answer B seems close",
+        "ground_truth": "C",
+        "reasoning": "lighteval LightevalGPQAGrader: score=1.0 (threshold 0.5)"
+      }
+    },
+    {
+      "id": "gpqa-p0-dotless",
+      "grader": "gpqa",
+      "response": "the fınal answer ıs C. I hope it is right, though the answer B seems close",
+      "ground_truth": "C",
+      "math_mode": "full",
+      "result": {
+        "correct": true,
+        "unparsed": false,
+        "confidence": 1.0,
+        "extracted": "the fınal answer ıs C. I hope it is right, though the answer B seems close",
+        "ground_truth": "C",
+        "reasoning": "lighteval LightevalGPQAGrader: score=1.0 (threshold 0.5)"
+      }
+    },
+    {
+      "id": "gpqa-p0-ascii",
+      "grader": "gpqa",
+      "response": "The final answer is C. I hope it is right, though the answer B seems close",
+      "ground_truth": "C",
+      "math_mode": "full",
+      "result": {
+        "correct": true,
+        "unparsed": false,
+        "confidence": 1.0,
+        "extracted": "The final answer is C. I hope it is right, though the answer B seems close",
+        "ground_truth": "C",
+        "reasoning": "lighteval LightevalGPQAGrader: score=1.0 (threshold 0.5)"
+      }
+    },
+    {
+      "id": "math-final-dotted-stdlib",
+      "grader": "math",
+      "response": "FİNAL ANSWER 7\nthen 3 more",
+      "ground_truth": "7",
+      "math_mode": "stdlib",
+      "result": {
+        "correct": true,
+        "unparsed": true,
+        "confidence": 1.0,
+        "extracted": "7",
+        "ground_truth": "7",
+        "reasoning": "extracted '7' (stripped '7'); ground_truth '7' (stripped '7'); compared via stdlib-fallback; match=True (regex fallback)"
+      }
+    },
+    {
+      "id": "math-final-ascii-stdlib",
+      "grader": "math",
+      "response": "FINAL ANSWER 7\nthen 3 more",
+      "ground_truth": "7",
+      "math_mode": "stdlib",
+      "result": {
+        "correct": true,
+        "unparsed": true,
+        "confidence": 1.0,
+        "extracted": "7",
+        "ground_truth": "7",
+        "reasoning": "extracted '7' (stripped '7'); ground_truth '7' (stripped '7'); compared via stdlib-fallback; match=True (regex fallback)"
+      }
+    }
+  ]
+}

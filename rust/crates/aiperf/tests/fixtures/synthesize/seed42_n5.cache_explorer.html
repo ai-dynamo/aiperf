@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Cache Explorer</title>
+<script src="https://d3js.org/d3.v7.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+     background:#1a1a2e;color:#e0e0e0;padding:20px}
+h1{text-align:center;margin-bottom:8px;color:#76b900;font-size:1.4em}
+h2{font-size:1.1em;margin:12px 0 6px;color:#ccc}
+.legend{display:flex;gap:16px;justify-content:center;margin:8px 0 16px;flex-wrap:wrap}
+.legend-item{display:flex;align-items:center;gap:4px;font-size:12px}
+.legend-swatch{width:14px;height:14px;border-radius:2px}
+.stats{text-align:center;font-size:12px;color:#999;margin-bottom:12px}
+#overview,#detail{background:#16213e;border-radius:8px;padding:12px;margin-bottom:16px}
+.session-row{cursor:pointer;opacity:0.85}
+.session-row:hover,.session-row.selected{opacity:1}
+.tooltip{position:absolute;background:#0f3460;color:#e0e0e0;padding:6px 10px;
+         border-radius:4px;font-size:11px;pointer-events:none;white-space:pre;
+         box-shadow:0 2px 8px rgba(0,0,0,.4);z-index:100}
+svg text{fill:#ccc;font-size:11px}
+</style>
+</head>
+<body>
+<h1>Cache Explorer</h1>
+<div class="legend">
+  <div class="legend-item"><div class="legend-swatch" style="background:#76b900"></div>L1 (global)</div>
+  <div class="legend-item"><div class="legend-swatch" style="background:#00bcd4"></div>L1.5 (group)</div>
+  <div class="legend-item"><div class="legend-swatch" style="background:#4a90d9"></div>L2 cached</div>
+  <div class="legend-item"><div class="legend-swatch" style="background:#4a90d9;border:2px dashed #fff"></div>L2 new</div>
+  <div class="legend-item"><div class="legend-swatch" style="background:#f97316"></div>L3 new</div>
+  <div class="legend-item"><div class="legend-swatch" style="background:#9ca3af"></div>Output</div>
+</div>
+<div id="stats" class="stats"></div>
+<h2>Session Overview</h2>
+<div id="overview"></div>
+<h2>Turn Detail <span id="selected-session" style="color:#76b900"></span></h2>
+<div id="detail"></div>
+<script>
+const COLORS={
+  'L1-cached':'#76b900','L1.5-cached':'#00bcd4',
+  'L2-cached':'#4a90d9','L2-new':'#4a90d9',
+  'L3-new':'#f97316','output':'#9ca3af'
+};
+function segColor(s){return COLORS[s.layer+'-'+s.status]||'#555'}
+function segDash(s){return s.layer==='L2'&&s.status==='new'}
+
+let DATA;
+const tooltip=d3.select('body').append('div').attr('class','tooltip').style('display','none');
+
+DATA={"block_size":512,"l1_blocks":63,"l15_blocks":40,"sessions":[{"session_id":"sess-c1ff91a76156","turns":[{"turn_index":0,"input_length":53238,"output_length":80,"num_blocks":104,"segments":[{"start":0,"count":63,"layer":"L1","status":"cached"},{"start":63,"count":40,"layer":"L1.5","status":"cached"},{"start":103,"count":1,"layer":"L2","status":"new"}]},{"turn_index":1,"input_length":673,"output_length":658,"num_blocks":106,"segments":[{"start":0,"count":63,"layer":"L1","status":"cached"},{"start":63,"count":40,"layer":"L1.5","status":"cached"},{"start":103,"count":1,"layer":"L2","status":"cached"},{"start":104,"count":2,"layer":"L3","status":"new"}]},{"turn_index":2,"input_length":668,"output_length":113,"num_blocks":109,"segments":[{"start":0,"count":63,"layer":"L1","status":"cached"},{"start":63,"count":40,"layer":"L1.5","status":"cached"},{"start":103,"count":3,"layer":"L2","status":"cached"},{"start":106,"count":3,"layer":"L3","status":"new"}]},{"turn_index":3,"input_length":820,"output_length":256,"num_blocks":110,"segments":[{"start":0,"count":63,"layer":"L1","status":"cached"},{"start":63,"count":40,"layer":"L1.5","status":"cached"},{"start":103,"count":6,"layer":"L2","status":"cached"},{"start":109,"count":1,"layer":"L3","status":"new"}]},{"turn_index":4,"input_length":2743,"output_length":463,"num_blocks":116,"segments":[{"start":0,"count":63,"layer":"L1","status":"cached"},{"start":63,"count":40,"layer":"L1.5","status":"cached"},{"start":103,"count":7,"layer":"L2","status":"cached"},{"start":110,"count":6,"layer":"L3","status":"new"}]},{"turn_index":5,"input_length":704,"output_length":939,"num_blocks":118,"segments":[{"start":0,"count":63,"layer":"L1","status":"cached"},{"start":63,"count":40,"layer":"L1.5","status":"cached"},{"start":103,"count":13,"layer":"L2","status":"cached"},{"start":116,"count":2,"layer":"L3","status":"new"}]},{"turn_index":6,"input_length":3811,"output_length":519,"num_blocks":128,"segments":[{"start":0,"count":63,"layer":"L1","status":"cached"},{"start":63,"count":40,"layer":"L1.5","status":"cached"},{"start":103,"count":15,"layer":"L2","status":"cached"},{"start":118,"count":10,"layer":"L3","status":"new"}]},{"turn_index":7,"input_length":2316,"output_length":376,"num_blocks":133,"segments":[{"start":0,"count":63,"layer":"L1","status":"cached"},{"start":63,"count":40,"layer":"L1.5","status":"cached"},{"start":103,"count":25,"layer":"L2","status":"cached"},{"start":128,"count":5,"layer":"L3","status":"new"}]},{"turn_index":8,"input_length":3727,"output_length":217,"num_blocks":141,"segments":[{"start":0,"count":63,"layer":"L1","status":"cached"},{"start":63,"count":40,"layer":"L1.5","status":"cached"},{"start":103,"count":30,"layer":"L2","status":"cached"},{"start":133,"count":8,"layer":"L3","status":"new"}]},{"turn_index":9,"input_length":10092,"output_length":798,"num_blocks":161,"segments":[{"start":0,"count":63,"layer":"L1","status":"cached"},{"start":63,"count":40,"layer":"L1.5","status":"cached"},{"start":103,"count":38,"layer":"L2","status":"cached"},{"start":141,"count":20,"layer":"L3","status":"new"}]},{"turn_index":10,"input_length":3538,"output_length":668,"num_blocks":170,"segments":[{"start":0,"count":63,"layer":"L1","status":"cached"},{"start":63,"count":40,"layer":"L1.5","status":"cached"},{"start":103,"count":58,"layer":"L2","status":"cached"},{"start":161,"count":9,"layer":"L3","status":"new"}]},{"turn_index":11,"input_length":1443,"output_length":95,"num_blocks":174,"segments":[{"start":0,"count":63,"layer":"L1","status":"cached"},{"start":63,"count":40,"layer":"L1.5","status":"cached"},{"start":103,"count":67,"layer":"L2","status":"cached"},{"start":170,"count":4,"layer":"L3","status":"new"}]},{"turn_index":12,"input_length":3991,"output_length":352,"num_blocks":182,"segments":[{"start":0,"count":63,"layer":"L1","status":"cached"},{"start":63,"count":40,"layer":"L1.5","status":"cached"},{"start":103,"count":71,"layer":"L2","status":"cached"},{"start":174,"count":8,"layer":"L3","status":"new"}]}]},{"session_id":"sess-807584c5da8a","turns":[{"turn_index":0,"input_length":57810,"output_length":487,"num_blocks":113,"segments":[{"start":0,"count":63,"layer":"L1","status":"cached"},{"start":63,"count":40,"layer":"L1.5","status":"cached"},{"start":103,"count":10,"layer":"L2","status":"new"}]},{"turn_index":1,"input_length":1104,"output_length":54,"num_blocks":117,"segments":[{"start":0,"count":63,"layer":"L1","status":"cached"},{"start":63,"count":40,"layer":"L1.5","status":"cached"},{"start":103,"count":10,"layer":"L2","status":"cached"},{"start":113,"count":4,"layer":"L3","status":"new"}]},{"turn_index":2,"input_length":2854,"output_length":204,"num_blocks":122,"segments":[{"start":0,"count":63,"layer":"L1","status":"cached"},{"start":63,"count":40,"layer":"L1.5","status":"cached"},{"start":103,"count":14,"layer":"L2","status":"cached"},{"start":117,"count":5,"layer":"L3","status":"new"}]},{"turn_index":3,"input_length":613,"output_length":114,"num_blocks":124,"segments":[{"start":0,"count":63,"layer":"L1","status":"cached"},{"start":63,"count":40,"layer":"L1.5","status":"cached"},{"start":103,"count":19,"layer":"L2","status":"cached"},{"start":122,"count":2,"layer":"L3","status":"new"}]},{"turn_index":4,"input_length":2970,"output_length":164,"num_blocks":130,"segments":[{"start":0,"count":63,"layer":"L1","status":"cached"},{"start":63,"count":40,"layer":"L1.5","status":"cached"},{"start":103,"count":21,"layer":"L2","status":"cached"},{"start":124,"count":6,"layer":"L3","status":"new"}]},{"turn_index":5,"input_length":2354,"output_length":1514,"num_blocks":135,"segments":[{"start":0,"count":63,"layer":"L1","status":"cached"},{"start":63,"count":40,"layer":"L1.5","status":"cached"},{"start":103,"count":27,"layer":"L2","status":"cached"},{"start":130,"count":5,"layer":"L3","status":"new"}]},{"turn_index":6,"input_length":2319,"output_length":697,"num_blocks":142,"segments":[{"start":0,"count":63,"layer":"L1","status":"cached"},{"start":63,"count":40,"layer":"L1.5","status":"cached"},{"start":103,"count":32,"layer":"L2","status":"cached"},{"start":135,"count":7,"layer":"L3","status":"new"}]},{"turn_index":7,"input_length":860,"output_length":202,"num_blocks":145,"segments":[{"start":0,"count":63,"layer":"L1","status":"cached"},{"start":63,"count":40,"layer":"L1.5","status":"cached"},{"start":103,"count":39,"layer":"L2","status":"cached"},{"start":142,"count":3,"layer":"L3","status":"new"}]},{"turn_index":8,"input_length":330,"output_length":411,"num_blocks":146,"segments":[{"start":0,"count":63,"layer":"L1","status":"cached"},{"start":63,"count":40,"layer":"L1.5","status":"cached"},{"start":103,"count":42,"layer":"L2","status":"cached"},{"start":145,"count":1,"layer":"L3","status":"new"}]},{"turn_index":9,"input_length":2902,"output_length":34,"num_blocks":153,"segments":[{"start":0,"count":63,"layer":"L1","status":"cached"},{"start":63,"count":40,"layer":"L1.5","status":"cached"},{"start":103,"count":43,"layer":"L2","status":"cached"},{"start":146,"count":7,"layer":"L3","status":"new"}]}]},{"session_id":"sess-2bde8902d7ca","turns":[{"turn_index":0,"input_length":53432,"output_length":183,"num_blocks":105,"segments":[{"start":0,"count":63,"layer":"L1","status":"cached"},{"start":63,"count":40,"layer":"L1.5","status":"cached"},{"start":103,"count":2,"layer":"L2","status":"new"}]},{"turn_index":1,"input_length":2091,"output_length":181,"num_blocks":109,"segments":[{"start":0,"count":63,"layer":"L1","status":"cached"},{"start":63,"count":40,"layer":"L1.5","status":"cached"},{"start":103,"count":2,"layer":"L2","status":"cached"},{"start":105,"count":4,"layer":"L3","status":"new"}]},{"turn_index":2,"input_length":20955,"output_length":700,"num_blocks":151,"segments":[{"start":0,"count":63,"layer":"L1","status":"cached"},{"start":63,"count":40,"layer":"L1.5","status":"cached"},{"start":103,"count":6,"layer":"L2","status":"cached"},{"start":109,"count":42,"layer":"L3","status":"new"}]},{"turn_index":3,"input_length":1502,"output_length":154,"num_blocks":155,"segments":[{"start":0,"count":63,"layer":"L1","status":"cached"},{"start":63,"count":40,"layer":"L1.5","status":"cached"},{"start":103,"count":48,"layer":"L2","status":"cached"},{"start":151,"count":4,"layer":"L3","status":"new"}]},{"turn_index":4,"input_length":412,"output_length":1480,"num_blocks":156,"segments":[{"start":0,"count":63,"layer":"L1","status":"cached"},{"start":63,"count":40,"layer":"L1.5","status":"cached"},{"start":103,"count":52,"layer":"L2","status":"cached"},{"start":155,"count":1,"layer":"L3","status":"new"}]},{"turn_index":5,"input_length":8116,"output_length":198,"num_blocks":175,"segments":[{"start":0,"count":63,"layer":"L1","status":"cached"},{"start":63,"count":40,"layer":"L1.5","status":"cached"},{"start":103,"count":53,"layer":"L2","status":"cached"},{"start":156,"count":19,"layer":"L3","status":"new"}]},{"turn_index":6,"input_length":2223,"output_length":75,"num_blocks":179,"segments":[{"start":0,"count":63,"layer":"L1","status":"cached"},{"start":63,"count":40,"layer":"L1.5","status":"cached"},{"start":103,"count":72,"layer":"L2","status":"cached"},{"start":175,"count":4,"layer":"L3","status":"new"}]},{"turn_index":7,"input_length":1157,"output_length":97,"num_blocks":182,"segments":[{"start":0,"count":63,"layer":"L1","status":"cached"},{"start":63,"count":40,"layer":"L1.5","status":"cached"},{"start":103,"count":76,"layer":"L2","status":"cached"},{"start":179,"count":3,"layer":"L3","status":"new"}]},{"turn_index":8,"input_length":1789,"output_length":421,"num_blocks":186,"segments":[{"start":0,"count":63,"layer":"L1","status":"cached"},{"start":63,"count":40,"layer":"L1.5","status":"cached"},{"start":103,"count":79,"layer":"L2","status":"cached"},{"start":182,"count":4,"layer":"L3","status":"new"}]},{"turn_index":9,"input_length":169,"output_length":127,"num_blocks":187,"segments":[{"start":0,"count":63,"layer":"L1","status":"cached"},{"start":63,"count":40,"layer":"L1.5","status":"cached"},{"start":103,"count":83,"layer":"L2","status":"cached"},{"start":186,"count":1,"layer":"L3","status":"new"}]},{"turn_index":10,"input_length":5176,"output_length":309,"num_blocks":197,"segments":[{"start":0,"count":63,"layer":"L1","status":"cached"},{"start":63,"count":40,"layer":"L1.5","status":"cached"},{"start":103,"count":84,"layer":"L2","status":"cached"},{"start":187,"count":10,"layer":"L3","status":"new"}]},{"turn_index":11,"input_length":1233,"output_length":516,"num_blocks":200,"segments":[{"start":0,"count":63,"layer":"L1","status":"cached"},{"start":63,"count":40,"layer":"L1.5","status":"cached"},{"start":103,"count":94,"layer":"L2","status":"cached"},{"start":197,"count":3,"layer":"L3","status":"new"}]},{"turn_index":12,"input_length":1390,"output_length":358,"num_blocks":204,"segments":[{"start":0,"count":63,"layer":"L1","status":"cached"},{"start":63,"count":40,"layer":"L1.5","status":"cached"},{"start":103,"count":97,"layer":"L2","status":"cached"},{"start":200,"count":4,"layer":"L3","status":"new"}]},{"turn_index":13,"input_length":32819,"output_length":126,"num_blocks":269,"segments":[{"start":0,"count":63,"layer":"L1","status":"cached"},{"start":63,"count":40,"layer":"L1.5","status":"cached"},{"start":103,"count":101,"layer":"L2","status":"cached"},{"start":204,"count":65,"layer":"L3","status":"new"}]},{"turn_index":14,"input_length":2590,"output_length":143,"num_blocks":274,"segments":[{"start":0,"count":63,"layer":"L1","status":"cached"},{"start":63,"count":40,"layer":"L1.5","status":"cached"},{"start":103,"count":166,"layer":"L2","status":"cached"},{"start":269,"count":5,"layer":"L3","status":"new"}]},{"turn_index":15,"input_length":528,"output_length":2803,"num_blocks":275,"segments":[{"start":0,"count":63,"layer":"L1","status":"cached"},{"start":63,"count":40,"layer":"L1.5","status":"cached"},{"start":103,"count":171,"layer":"L2","status":"cached"},{"start":274,"count":1,"layer":"L3","status":"new"}]},{"turn_index":16,"input_length":237,"output_length":2581,"num_blocks":281,"segments":[{"start":0,"count":63,"layer":"L1","status":"cached"},{"start":63,"count":40,"layer":"L1.5","status":"cached"},{"start":103,"count":172,"layer":"L2","status":"cached"},{"start":275,"count":6,"layer":"L3","status":"new"}]},{"turn_index":17,"input_length":51316,"output_length":206,"num_blocks":386,"segments":[{"start":0,"count":63,"layer":"L1","status":"cached"},{"start":63,"count":40,"layer":"L1.5","status":"cached"},{"start":103,"count":178,"layer":"L2","status":"cached"},{"start":281,"count":105,"layer":"L3","status":"new"}]},{"turn_index":18,"input_length":1356,"output_length":465,"num_blocks":389,"segments":[{"start":0,"count":63,"layer":"L1","status":"cached"},{"start":63,"count":40,"layer":"L1.5","status":"cached"},{"start":103,"count":283,"layer":"L2","status":"cached"},{"start":386,"count":3,"layer":"L3","status":"new"}]}]},{"session_id":"sess-0dd8df31ae4d","turns":[{"turn_index":0,"input_length":69210,"output_length":351,"num_blocks":136,"segments":[{"start":0,"count":63,"layer":"L1","status":"cached"},{"start":63,"count":40,"layer":"L1.5","status":"cached"},{"start":103,"count":33,"layer":"L2","status":"new"}]},{"turn_index":1,"input_length":783,"output_length":271,"num_blocks":138,"segments":[{"start":0,"count":63,"layer":"L1","status":"cached"},{"start":63,"count":40,"layer":"L1.5","status":"cached"},{"start":103,"count":33,"layer":"L2","status":"cached"},{"start":136,"count":2,"layer":"L3","status":"new"}]},{"turn_index":2,"input_length":746,"output_length":390,"num_blocks":140,"segments":[{"start":0,"count":63,"layer":"L1","status":"cached"},{"start":63,"count":40,"layer":"L1.5","status":"cached"},{"start":103,"count":35,"layer":"L2","status":"cached"},{"start":138,"count":2,"layer":"L3","status":"new"}]},{"turn_index":3,"input_length":3131,"output_length":766,"num_blocks":147,"segments":[{"start":0,"count":63,"layer":"L1","status":"cached"},{"start":63,"count":40,"layer":"L1.5","status":"cached"},{"start":103,"count":37,"layer":"L2","status":"cached"},{"start":140,"count":7,"layer":"L3","status":"new"}]},{"turn_index":4,"input_length":2439,"output_length":223,"num_blocks":153,"segments":[{"start":0,"count":63,"layer":"L1","status":"cached"},{"start":63,"count":40,"layer":"L1.5","status":"cached"},{"start":103,"count":44,"layer":"L2","status":"cached"},{"start":147,"count":6,"layer":"L3","status":"new"}]},{"turn_index":5,"input_length":9823,"output_length":236,"num_blocks":173,"segments":[{"start":0,"count":63,"layer":"L1","status":"cached"},{"start":63,"count":40,"layer":"L1.5","status":"cached"},{"start":103,"count":50,"layer":"L2","status":"cached"},{"start":153,"count":20,"layer":"L3","status":"new"}]},{"turn_index":6,"input_length":237,"output_length":1719,"num_blocks":174,"segments":[{"start":0,"count":63,"layer":"L1","status":"cached"},{"start":63,"count":40,"layer":"L1.5","status":"cached"},{"start":103,"count":70,"layer":"L2","status":"cached"},{"start":173,"count":1,"layer":"L3","status":"new"}]},{"turn_index":7,"input_length":1677,"output_length":213,"num_blocks":180,"segments":[{"start":0,"count":63,"layer":"L1","status":"cached"},{"start":63,"count":40,"layer":"L1.5","status":"cached"},{"start":103,"count":71,"layer":"L2","status":"cached"},{"start":174,"count":6,"layer":"L3","status":"new"}]},{"turn_index":8,"input_length":6997,"output_length":1748,"num_blocks":194,"segments":[{"start":0,"count":63,"layer":"L1","status":"cached"},{"start":63,"count":40,"layer":"L1.5","status":"cached"},{"start":103,"count":77,"layer":"L2","status":"cached"},{"start":180,"count":14,"layer":"L3","status":"new"}]},{"turn_index":9,"input_length":1943,"output_length":815,"num_blocks":201,"segments":[{"start":0,"count":63,"layer":"L1","status":"cached"},{"start":63,"count":40,"layer":"L1.5","status":"cached"},{"start":103,"count":91,"layer":"L2","status":"cached"},{"start":194,"count":7,"layer":"L3","status":"new"}]},{"turn_index":10,"input_length":6948,"output_length":1889,"num_blocks":217,"segments":[{"start":0,"count":63,"layer":"L1","status":"cached"},{"start":63,"count":40,"layer":"L1.5","status":"cached"},{"start":103,"count":98,"layer":"L2","status":"cached"},{"start":201,"count":16,"layer":"L3","status":"new"}]},{"turn_index":11,"input_length":465,"output_length":1381,"num_blocks":221,"segments":[{"start":0,"count":63,"layer":"L1","status":"cached"},{"start":63,"count":40,"layer":"L1.5","status":"cached"},{"start":103,"count":114,"layer":"L2","status":"cached"},{"start":217,"count":4,"layer":"L3","status":"new"}]},{"turn_index":12,"input_length":1869,"output_length":152,"num_blocks":228,"segments":[{"start":0,"count":63,"layer":"L1","status":"cached"},{"start":63,"count":40,"layer":"L1.5","status":"cached"},{"start":103,"count":118,"layer":"L2","status":"cached"},{"start":221,"count":7,"layer":"L3","status":"new"}]},{"turn_index":13,"input_length":3632,"output_length":408,"num_blocks":235,"segments":[{"start":0,"count":63,"layer":"L1","status":"cached"},{"start":63,"count":40,"layer":"L1.5","status":"cached"},{"start":103,"count":125,"layer":"L2","status":"cached"},{"start":228,"count":7,"layer":"L3","status":"new"}]},{"turn_index":14,"input_length":166,"output_length":545,"num_blocks":236,"segments":[{"start":0,"count":63,"layer":"L1","status":"cached"},{"start":63,"count":40,"layer":"L1.5","status":"cached"},{"start":103,"count":132,"layer":"L2","status":"cached"},{"start":235,"count":1,"layer":"L3","status":"new"}]},{"turn_index":15,"input_length":4778,"output_length":682,"num_blocks":246,"segments":[{"start":0,"count":63,"layer":"L1","status":"cached"},{"start":63,"count":40,"layer":"L1.5","status":"cached"},{"start":103,"count":133,"layer":"L2","status":"cached"},{"start":236,"count":10,"layer":"L3","status":"new"}]},{"turn_index":16,"input_length":2458,"output_length":258,"num_blocks":253,"segments":[{"start":0,"count":63,"layer":"L1","status":"cached"},{"start":63,"count":40,"layer":"L1.5","status":"cached"},{"start":103,"count":143,"layer":"L2","status":"cached"},{"start":246,"count":7,"layer":"L3","status":"new"}]},{"turn_index":17,"input_length":531,"output_length":1341,"num_blocks":254,"segments":[{"start":0,"count":63,"layer":"L1","status":"cached"},{"start":63,"count":40,"layer":"L1.5","status":"cached"},{"start":103,"count":150,"layer":"L2","status":"cached"},{"start":253,"count":1,"layer":"L3","status":"new"}]},{"turn_index":18,"input_length":4766,"output_length":1149,"num_blocks":266,"segments":[{"start":0,"count":63,"layer":"L1","status":"cached"},{"start":63,"count":40,"layer":"L1.5","status":"cached"},{"start":103,"count":151,"layer":"L2","status":"cached"},{"start":254,"count":12,"layer":"L3","status":"new"}]},{"turn_index":19,"input_length":26367,"output_length":39,"num_blocks":320,"segments":[{"start":0,"count":63,"layer":"L1","status":"cached"},{"start":63,"count":40,"layer":"L1.5","status":"cached"},{"start":103,"count":163,"layer":"L2","status":"cached"},{"start":266,"count":54,"layer":"L3","status":"new"}]},{"turn_index":20,"input_length":8149,"output_length":84,"num_blocks":336,"segments":[{"start":0,"count":63,"layer":"L1","status":"cached"},{"start":63,"count":40,"layer":"L1.5","status":"cached"},{"start":103,"count":217,"layer":"L2","status":"cached"},{"start":320,"count":16,"layer":"L3","status":"new"}]},{"turn_index":21,"input_length":3294,"output_length":71,"num_blocks":342,"segments":[{"start":0,"count":63,"layer":"L1","status":"cached"},{"start":63,"count":40,"layer":"L1.5","status":"cached"},{"start":103,"count":233,"layer":"L2","status":"cached"},{"start":336,"count":6,"layer":"L3","status":"new"}]},{"turn_index":22,"input_length":3057,"output_length":344,"num_blocks":349,"segments":[{"start":0,"count":63,"layer":"L1","status":"cached"},{"start":63,"count":40,"layer":"L1.5","status":"cached"},{"start":103,"count":239,"layer":"L2","status":"cached"},{"start":342,"count":7,"layer":"L3","status":"new"}]},{"turn_index":23,"input_length":798,"output_length":366,"num_blocks":351,"segments":[{"start":0,"count":63,"layer":"L1","status":"cached"},{"start":63,"count":40,"layer":"L1.5","status":"cached"},{"start":103,"count":246,"layer":"L2","status":"cached"},{"start":349,"count":2,"layer":"L3","status":"new"}]}]},{"session_id":"sess-dd43ead195e9","turns":[{"turn_index":0,"input_length":53056,"output_length":151,"num_blocks":104,"segments":[{"start":0,"count":63,"layer":"L1","status":"cached"},{"start":63,"count":40,"layer":"L1.5","status":"cached"},{"start":103,"count":1,"layer":"L2","status":"new"}]},{"turn_index":1,"input_length":6321,"output_length":279,"num_blocks":117,"segments":[{"start":0,"count":63,"layer":"L1","status":"cached"},{"start":63,"count":40,"layer":"L1.5","status":"cached"},{"start":103,"count":1,"layer":"L2","status":"cached"},{"start":104,"count":13,"layer":"L3","status":"new"}]},{"turn_index":2,"input_length":2001,"output_length":164,"num_blocks":121,"segments":[{"start":0,"count":63,"layer":"L1","status":"cached"},{"start":63,"count":40,"layer":"L1.5","status":"cached"},{"start":103,"count":14,"layer":"L2","status":"cached"},{"start":117,"count":4,"layer":"L3","status":"new"}]},{"turn_index":3,"input_length":4547,"output_length":74,"num_blocks":130,"segments":[{"start":0,"count":63,"layer":"L1","status":"cached"},{"start":63,"count":40,"layer":"L1.5","status":"cached"},{"start":103,"count":18,"layer":"L2","status":"cached"},{"start":121,"count":9,"layer":"L3","status":"new"}]},{"turn_index":4,"input_length":1547,"output_length":766,"num_blocks":134,"segments":[{"start":0,"count":63,"layer":"L1","status":"cached"},{"start":63,"count":40,"layer":"L1.5","status":"cached"},{"start":103,"count":27,"layer":"L2","status":"cached"},{"start":130,"count":4,"layer":"L3","status":"new"}]},{"turn_index":5,"input_length":846,"output_length":247,"num_blocks":137,"segments":[{"start":0,"count":63,"layer":"L1","status":"cached"},{"start":63,"count":40,"layer":"L1.5","status":"cached"},{"start":103,"count":31,"layer":"L2","status":"cached"},{"start":134,"count":3,"layer":"L3","status":"new"}]},{"turn_index":6,"input_length":1212,"output_length":882,"num_blocks":140,"segments":[{"start":0,"count":63,"layer":"L1","status":"cached"},{"start":63,"count":40,"layer":"L1.5","status":"cached"},{"start":103,"count":34,"layer":"L2","status":"cached"},{"start":137,"count":3,"layer":"L3","status":"new"}]},{"turn_index":7,"input_length":1547,"output_length":2155,"num_blocks":144,"segments":[{"start":0,"count":63,"layer":"L1","status":"cached"},{"start":63,"count":40,"layer":"L1.5","status":"cached"},{"start":103,"count":37,"layer":"L2","status":"cached"},{"start":140,"count":4,"layer":"L3","status":"new"}]},{"turn_index":8,"input_length":6227,"output_length":420,"num_blocks":161,"segments":[{"start":0,"count":63,"layer":"L1","status":"cached"},{"start":63,"count":40,"layer":"L1.5","status":"cached"},{"start":103,"count":41,"layer":"L2","status":"cached"},{"start":144,"count":17,"layer":"L3","status":"new"}]},{"turn_index":9,"input_length":287,"output_length":96,"num_blocks":162,"segments":[{"start":0,"count":63,"layer":"L1","status":"cached"},{"start":63,"count":40,"layer":"L1.5","status":"cached"},{"start":103,"count":58,"layer":"L2","status":"cached"},{"start":161,"count":1,"layer":"L3","status":"new"}]},{"turn_index":10,"input_length":6444,"output_length":426,"num_blocks":175,"segments":[{"start":0,"count":63,"layer":"L1","status":"cached"},{"start":63,"count":40,"layer":"L1.5","status":"cached"},{"start":103,"count":59,"layer":"L2","status":"cached"},{"start":162,"count":13,"layer":"L3","status":"new"}]},{"turn_index":11,"input_length":3676,"output_length":879,"num_blocks":183,"segments":[{"start":0,"count":63,"layer":"L1","status":"cached"},{"start":63,"count":40,"layer":"L1.5","status":"cached"},{"start":103,"count":72,"layer":"L2","status":"cached"},{"start":175,"count":8,"layer":"L3","status":"new"}]},{"turn_index":12,"input_length":2328,"output_length":329,"num_blocks":189,"segments":[{"start":0,"count":63,"layer":"L1","status":"cached"},{"start":63,"count":40,"layer":"L1.5","status":"cached"},{"start":103,"count":80,"layer":"L2","status":"cached"},{"start":183,"count":6,"layer":"L3","status":"new"}]},{"turn_index":13,"input_length":732,"output_length":126,"num_blocks":191,"segments":[{"start":0,"count":63,"layer":"L1","status":"cached"},{"start":63,"count":40,"layer":"L1.5","status":"cached"},{"start":103,"count":86,"layer":"L2","status":"cached"},{"start":189,"count":2,"layer":"L3","status":"new"}]},{"turn_index":14,"input_length":6292,"output_length":224,"num_blocks":204,"segments":[{"start":0,"count":63,"layer":"L1","status":"cached"},{"start":63,"count":40,"layer":"L1.5","status":"cached"},{"start":103,"count":88,"layer":"L2","status":"cached"},{"start":191,"count":13,"layer":"L3","status":"new"}]}]}]};
+renderOverview(DATA);
+if(DATA.sessions.length>0)selectSession(0);
+
+function renderOverview(data){
+  const margin={top:10,right:20,bottom:30,left:80};
+  const W=Math.min(document.getElementById('overview').clientWidth-24,1200);
+  const rowH=18,gap=2;
+  const bs=data.block_size;
+  const sessions=data.sessions;
+  const H=sessions.length*(rowH+gap)+margin.top+margin.bottom;
+  const maxTok=d3.max(sessions,s=>{
+    const last=s.turns[s.turns.length-1];
+    return last?last.num_blocks*bs:0;
+  })||1;
+  const x=d3.scaleLinear().domain([0,maxTok]).range([margin.left,W-margin.right]);
+  const svg=d3.select('#overview').append('svg').attr('width',W).attr('height',H);
+  sessions.forEach((sess,i)=>{
+    const y=margin.top+i*(rowH+gap);
+    const last=sess.turns[sess.turns.length-1];
+    if(!last)return;
+    const g=svg.append('g').attr('class','session-row').attr('data-idx',i)
+      .on('click',()=>selectSession(i));
+    last.segments.forEach(seg=>{
+      const rect=g.append('rect')
+        .attr('x',x(seg.start*bs)).attr('y',y)
+        .attr('width',Math.max(1,x((seg.start+seg.count)*bs)-x(seg.start*bs)))
+        .attr('height',rowH).attr('fill',segColor(seg)).attr('rx',1);
+      if(segDash(seg))rect.attr('stroke','#fff').attr('stroke-dasharray','3,2').attr('fill-opacity',0.6);
+    });
+    svg.append('text').attr('x',margin.left-4).attr('y',y+rowH/2+4)
+      .attr('text-anchor','end').attr('font-size','10px').text(sess.session_id.slice(0,8));
+  });
+  svg.append('g').attr('transform',`translate(0,${H-margin.bottom})`)
+    .call(d3.axisBottom(x).ticks(8).tickFormat(d=>d>=1000?(d/1000).toFixed(0)+'K':d))
+    .selectAll('text').style('fill','#ccc');
+  svg.append('text').attr('x',W/2).attr('y',H-2).attr('text-anchor','middle')
+    .attr('font-size','11px').text('Tokens');
+}
+
+function selectSession(idx){
+  d3.selectAll('.session-row').classed('selected',false).attr('opacity',0.85);
+  d3.selectAll(`.session-row[data-idx="${idx}"]`).classed('selected',true).attr('opacity',1);
+  const sess=DATA.sessions[idx];
+  d3.select('#selected-session').text(sess.session_id.slice(0,12));
+  renderDetail(sess);
+  renderStats(sess);
+}
+
+function renderStats(sess){
+  const bs=DATA.block_size;
+  const t0=sess.turns[0];
+  if(!t0){d3.select('#stats').text('');return;}
+  const l1Tok=DATA.l1_blocks*bs;
+  const l15Tok=(DATA.l15_blocks||0)*bs;
+  const l2Tok=Math.max(0,(t0.num_blocks-DATA.l1_blocks-(DATA.l15_blocks||0))*bs);
+  const lines=[`Turn 0: L1=${l1Tok.toLocaleString()} tok, L1.5=${l15Tok.toLocaleString()} tok, L2=${l2Tok.toLocaleString()} tok`];
+  sess.turns.forEach((t,i)=>{
+    if(i===0)return;
+    const cached=t.segments.filter(s=>s.status==='cached').reduce((a,s)=>a+s.count,0);
+    const rate=t.num_blocks>0?(cached/t.num_blocks*100).toFixed(1):'0.0';
+    const l3New=t.segments.filter(s=>s.layer==='L3').reduce((a,s)=>a+s.count,0);
+    lines.push(`Turn ${i}: cache hit ${rate}%, L3 new=${(l3New*bs).toLocaleString()} tok`);
+  });
+  d3.select('#stats').html(lines.join(' &middot; '));
+}
+
+function renderDetail(sess){
+  const container=d3.select('#detail');
+  container.selectAll('*').remove();
+  const margin={top:10,right:20,bottom:30,left:60};
+  const W=Math.min(container.node().clientWidth-24,1200);
+  const bs=DATA.block_size;
+  const rowH=22,gap=4;
+  const turns=sess.turns;
+  const H=turns.length*(rowH+gap)+margin.top+margin.bottom;
+  const maxTok=(d3.max(turns,t=>t.num_blocks)||1)*bs;
+  const x=d3.scaleLinear().domain([0,maxTok+d3.max(turns,t=>t.output_length)])
+    .range([margin.left,W-margin.right]);
+  const svg=container.append('svg').attr('width',W).attr('height',H);
+
+  turns.forEach((t,i)=>{
+    const y=margin.top+i*(rowH+gap);
+    const g=svg.append('g');
+    t.segments.forEach(seg=>{
+      const rect=g.append('rect')
+        .attr('x',x(seg.start*bs)).attr('y',y)
+        .attr('width',Math.max(1,x((seg.start+seg.count)*bs)-x(seg.start*bs)))
+        .attr('height',rowH).attr('fill',segColor(seg)).attr('rx',1);
+      if(segDash(seg))rect.attr('stroke','#fff').attr('stroke-dasharray','3,2').attr('fill-opacity',0.6);
+      rect.on('mouseover',(ev)=>{
+        const tokStart=seg.start*bs;
+        const tokEnd=(seg.start+seg.count)*bs;
+        tooltip.style('display','block')
+          .html(`Turn ${t.turn_index} | ${tokStart.toLocaleString()}-${tokEnd.toLocaleString()} tokens\n`+
+                `Layer: ${seg.layer} | Status: ${seg.status}\n`+
+                `${seg.count} blocks (${(seg.count*bs).toLocaleString()} tokens)`);
+      }).on('mousemove',(ev)=>{
+        tooltip.style('left',(ev.pageX+12)+'px').style('top',(ev.pageY-28)+'px');
+      }).on('mouseout',()=>tooltip.style('display','none'));
+    });
+    // Output indicator
+    g.append('rect').attr('x',x(t.num_blocks*bs)).attr('y',y+4)
+      .attr('width',Math.max(1,x(t.num_blocks*bs+t.output_length)-x(t.num_blocks*bs)))
+      .attr('height',rowH-8).attr('fill','#9ca3af').attr('rx',1).attr('opacity',0.5);
+    svg.append('text').attr('x',margin.left-4).attr('y',y+rowH/2+4)
+      .attr('text-anchor','end').attr('font-size','10px').text(`T${t.turn_index}`);
+  });
+
+  svg.append('g').attr('transform',`translate(0,${H-margin.bottom})`)
+    .call(d3.axisBottom(x).ticks(8).tickFormat(d=>d>=1000?(d/1000).toFixed(0)+'K':d))
+    .selectAll('text').style('fill','#ccc');
+  svg.append('text').attr('x',W/2).attr('y',H-2).attr('text-anchor','middle')
+    .attr('font-size','11px').text('Token Position');
+}
+</script>
+</body>
+</html>

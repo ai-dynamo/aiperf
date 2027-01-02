@@ -1,0 +1,58 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+# Minimal pynvml GPU-telemetry smoke test (Rust runner path).
+#
+# Purpose: prove the native path works on real hardware —
+#   aiperf -> native NVML source (`aiperf-results`, feature `nvml`)
+#   -> runtime-loaded libnvidia-ml on its vendor worker
+#   -> Rust clock-driven scrape/accumulate -> *_gpu_telemetry.jsonl
+#
+# Prereqs on the GPU box:
+#   - NVIDIA driver with runtime-loadable NVML (`libnvidia-ml.so`)
+#   - a running OpenAI-compatible inference server (edit url/model below)
+#
+# Fail-fast: `aiperf config validate tools/pynvml_smoke.yaml` validates the
+# strict URL-less native collector selection. Library/device availability is
+# checked when the profile starts.
+#
+# Run (from the repository root):
+#   aiperf config validate tools/pynvml_smoke.yaml
+#   aiperf profile --config tools/pynvml_smoke.yaml
+# Then check:
+#   ls artifacts/pynvml_smoke/*_gpu_telemetry.jsonl
+#   grep -o 'pynvml://localhost' artifacts/pynvml_smoke/*_gpu_telemetry.jsonl | head
+
+schemaVersion: "2.0"
+
+randomSeed: 42
+
+benchmark:
+  model: Qwen/Qwen3-0.6B                          # served by the in-repo mock server
+  endpoint:
+    url: http://127.0.0.1:8000/v1/chat/completions # in-repo aiperf-mock-server (IPv4, not localhost)
+    type: chat
+    streaming: true
+    timeout: 600.0
+
+  dataset:
+    type: synthetic
+    entries: 50
+    isl: {mean: 128, stddev: 0}
+    osl: {mean: 128, stddev: 0}
+
+  profiling:
+    type: concurrency
+    concurrency: 4
+    requests: 50
+
+  gpuTelemetry:
+    enabled: true
+    collector: pynvml     # local NVML — reads the driver directly, no DCGM container
+    mode: summary
+    # NOTE: `urls` MUST be omitted/empty for pynvml — a local collector paired
+    # with DCGM URLs is rejected at config-validation time.
+
+  artifacts:
+    dir: ./artifacts/pynvml_smoke
+    summary: [json]
+    records: [jsonl]

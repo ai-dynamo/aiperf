@@ -1,0 +1,7 @@
+$ aiperf kube attach --trial x
+exit: Some(2)
+--- stdout
+--- stderr
+aiperf: error: invalid value 'x' for '--trial <TRIAL>': invalid digit found in string
+
+For more information, try '--help'.

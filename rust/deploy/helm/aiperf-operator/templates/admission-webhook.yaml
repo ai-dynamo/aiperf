@@ -1,0 +1,130 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+{{- if .Values.admissionWebhook.enabled }}
+{{- if .Values.admissionWebhook.certManager.enabled }}
+{{- $issuer := .Values.admissionWebhook.certManager.issuerRef | default dict }}
+{{- range $field := list "name" "kind" "group" }}
+{{- if not (index $issuer $field | default "" | trim) }}
+{{- fail (printf "admissionWebhook.certManager.issuerRef.%s is required when admissionWebhook.certManager.enabled=true: set issuerRef.name, issuerRef.kind and issuerRef.group (normally cert-manager.io) to an installed issuer; an incomplete reference leaves admission without a serving certificate" $field) }}
+{{- end }}
+{{- end }}
+{{- end }}
+{{- $fullname := include "aiperf-operator.fullname" . }}
+{{- $namespace := .Release.Namespace }}
+{{- $secretName := printf "%s-admission-webhook-tls" $fullname }}
+{{- $svcDnsNames := list
+      $fullname
+      (printf "%s.%s" $fullname $namespace)
+      (printf "%s.%s.svc" $fullname $namespace)
+      (printf "%s.%s.svc.cluster.local" $fullname $namespace)
+}}
+{{- include "aiperf-operator.admissionWebhookCert" . }}
+{{- $certInfo := .Values._admissionWebhookCert }}
+{{- $caBundle := "" }}
+{{- if not .Values.admissionWebhook.certManager.enabled }}
+{{/*
+Self-signed default: resolved once by aiperf-operator.admissionWebhookCert in _helpers.tpl,
+which reuses an existing "<fullname>-admission-webhook-tls" Secret when one
+is already live (via `lookup`) rather than minting a fresh CA/cert on every
+`helm upgrade` -- an ordinary, TLS-unrelated upgrade must never silently
+rotate the trust chain the ValidatingWebhookConfiguration's caBundle
+requires out from under already-running operator pods, since a mismatch
+would (with failurePolicy: Ignore) fail every admission open and silent.
+templates/deployment.yaml carries a checksum annotation over this same
+cached value so a *real* rotation still rolls the pod immediately, instead
+of relying on kubelet's Secret-volume sync + the operator's 60s cert-file poll to
+eventually converge. Known residual limitation shared with every chart using
+this pattern (e.g. ingress-nginx): first install always mints a fresh
+self-signed CA; production users should prefer
+admissionWebhook.certManager.enabled=true, which cert-manager rotates
+out-of-band.
+*/}}
+{{- $caBundle = $certInfo.ca | b64enc }}
+apiVersion: v1
+kind: Secret
+metadata:
+  name: {{ $secretName }}
+  namespace: {{ $namespace }}
+  labels:
+    {{- include "aiperf-operator.labels" . | nindent 4 }}
+type: kubernetes.io/tls
+data:
+  tls.crt: {{ $certInfo.cert | b64enc }}
+  tls.key: {{ $certInfo.key | b64enc }}
+  ca.crt: {{ $certInfo.ca | b64enc }}
+{{- else }}
+{{/*
+cert-manager mode: the chart only requests the Certificate; cert-manager's
+own CA-injector webhook (not this chart) populates the
+ValidatingWebhookConfiguration's caBundle via the annotation below, and
+writes tls.crt/tls.key/ca.crt into $secretName itself. cert-manager owns
+rotation for this secretName end to end, so the reuse-via-lookup concern
+above does not apply to this branch.
+*/}}
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: {{ $fullname }}-admission-webhook
+  namespace: {{ $namespace }}
+  labels:
+    {{- include "aiperf-operator.labels" . | nindent 4 }}
+spec:
+  secretName: {{ $secretName }}
+  dnsNames:
+    {{- toYaml $svcDnsNames | nindent 4 }}
+  issuerRef:
+    {{- toYaml .Values.admissionWebhook.certManager.issuerRef | nindent 4 }}
+{{- end }}
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingWebhookConfiguration
+metadata:
+  name: {{ $fullname }}-admission-webhook
+  labels:
+    {{- include "aiperf-operator.labels" . | nindent 4 }}
+  {{- if .Values.admissionWebhook.certManager.enabled }}
+  annotations:
+    cert-manager.io/inject-ca-from: {{ $namespace }}/{{ $fullname }}-admission-webhook
+  {{- end }}
+webhooks:
+- name: aiperfjob.admission.aiperf.nvidia.com
+  admissionReviewVersions: ["v1"]
+  sideEffects: None
+  matchPolicy: Equivalent
+  failurePolicy: {{ .Values.admissionWebhook.failurePolicy }}
+  timeoutSeconds: {{ .Values.admissionWebhook.timeoutSeconds }}
+  rules:
+  - apiGroups: ["aiperf.nvidia.com"]
+    apiVersions: ["v1alpha1"]
+    resources: ["aiperfjobs"]
+    operations: ["CREATE", "UPDATE"]
+  clientConfig:
+    service:
+      name: {{ $fullname }}
+      namespace: {{ $namespace }}
+      path: /aiperfjob
+      port: {{ .Values.admissionWebhook.port }}
+    {{- if not .Values.admissionWebhook.certManager.enabled }}
+    caBundle: {{ $caBundle }}
+    {{- end }}
+- name: aiperfsweep.admission.aiperf.nvidia.com
+  admissionReviewVersions: ["v1"]
+  sideEffects: None
+  matchPolicy: Equivalent
+  failurePolicy: {{ .Values.admissionWebhook.failurePolicy }}
+  timeoutSeconds: {{ .Values.admissionWebhook.timeoutSeconds }}
+  rules:
+  - apiGroups: ["aiperf.nvidia.com"]
+    apiVersions: ["v1alpha1"]
+    resources: ["aiperfsweeps"]
+    operations: ["CREATE", "UPDATE"]
+  clientConfig:
+    service:
+      name: {{ $fullname }}
+      namespace: {{ $namespace }}
+      path: /aiperfsweep
+      port: {{ .Values.admissionWebhook.port }}
+    {{- if not .Values.admissionWebhook.certManager.enabled }}
+    caBundle: {{ $caBundle }}
+    {{- end }}
+{{- end }}

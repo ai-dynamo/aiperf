@@ -1,0 +1,5 @@
+error: canonical option `limiter` declares `transform` on a `switch` CLI surface, which authors no value to transform
+  --> tests/authoring/ui/fail/transform_on_switch.rs:22:21
+   |
+22 |         transform = transform_trim,
+   |                     ^^^^^^^^^^^^^^

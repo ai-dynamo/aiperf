@@ -1,0 +1,49 @@
+| EXPERIMENTAL             NVIDIA AIPerf · swebench-ve|
+|╭───────────────────────────────── Evaluation ─────────────────────────────────╮|
+|│      Status: ⠋ Running · 32 active of 32                                     │|
+|│       Steps: ✓ resolve ✓ sources ✓ preflight ✓ images ⠋ trials ○ report      │|
+|│      Images: ━━━━━━━━━━━━━━━━━━━━━━━╸  99%  124 of 125 images · 62 reused ·  │|
+|│              1 failed                                                        │|
+|│ Repetitions: ━━━━━━━━━━━━━━╺━━━━━━━━━  60%  300 of 500 · 168 pending         │|
+|│    Outcomes: 147 passed · 129 failed · 12 excluded · 12 unscored             │|
+|│   Pass rate: 51.0% · 147 of 288 graded so far · mean reward 0.533            │|
+|│    Profiles: baseline 43.8% (63/144) · candidate 58.3% (84/144)              │|
+|│      Active: 32 of 32 · peak 32 · 4 provision · 16 agent · 4 freeze · 8      │|
+|│              verify                                                          │|
+|│       Model: 7,455 calls (15 failed) · 99.51M in / 3.04M out tokens · recent │|
+|╰──────────────────────────────────────────────────────────────────────────────╯|
+|╭────────────────────────── Active Trials (32 of 32) ──────────────────────────╮|
+|│ Task                              Profile    Rep  Try  Stage        In Stag  │|
+|│ sympy__sympy-14034                candidate    2    1  ⠋ verify      19m 56  │|
+|│                                       ▏                                      │|
+|╰──────────────────────────────────────────────────────────────────────────────╯|
+|╭─────────────────────────── Finished Trials (312) ────────────────────────────╮|
+|│   #  Task                              Profile    Rep  Try  Outcome          │|
+|│                                   ▏                                          │|
+|╰──────────────────────────────────────────────────────────────────────────────╯|
+| 1 Overview  2 Active  3 Repetitions  4 History  5 Outcomes  6 Timeline  7 Logs|
+--- styles ---
+0: 0+1 -/252525/NONE | 1+12 fea500/252525/BOLD | 13+40 75b900/252525/BOLD | 53+27 -/252525/NONE
+1: 0+34 75b900/1a1a1a/NONE | 34+12 75b900/1a1a1a/BOLD | 46+34 75b900/1a1a1a/NONE
+2: 0+1 75b900/1a1a1a/NONE | 1+1 -/1a1a1a/NONE | 2+13 58d1eb/1a1a1a/BOLD | 15+63 98e024/1a1a1a/BOLD | 78+1 -/1a1a1a/NONE | 79+1 75b900/1a1a1a/NONE
+3: 0+1 75b900/1a1a1a/NONE | 1+1 -/1a1a1a/NONE | 2+13 58d1eb/1a1a1a/BOLD | 15+1 98e024/1a1a1a/BOLD | 16+8 a3a3a3/1a1a1a/BOLD | 24+1 c4c5b5/1a1a1a/BOLD | 25+1 98e024/1a1a1a/BOLD | 26+8 a3a3a3/1a1a1a/BOLD | 34+1 c4c5b5/1a1a1a/BOLD | 35+1 98e024/1a1a1a/BOLD | 36+10 a3a3a3/1a1a1a/BOLD | 46+1 c4c5b5/1a1a1a/BOLD | 47+1 98e024/1a1a1a/BOLD | 48+7 a3a3a3/1a1a1a/BOLD | 55+1 c4c5b5/1a1a1a/BOLD | 56+8 58d1eb/1a1a1a/BOLD | 64+1 c4c5b5/1a1a1a/BOLD | 65+8 a3a3a3/1a1a1a/BOLD | 73+5 c4c5b5/1a1a1a/BOLD | 78+1 -/1a1a1a/NONE | 79+1 75b900/1a1a1a/NONE
+4: 0+1 75b900/1a1a1a/NONE | 1+1 -/1a1a1a/NONE | 2+13 58d1eb/1a1a1a/BOLD | 15+62 f92672/1a1a1a/BOLD | 77+1 c4c5b5/1a1a1a/BOLD | 78+1 -/1a1a1a/NONE | 79+1 75b900/1a1a1a/NONE
+5: 0+1 75b900/1a1a1a/NONE | 1+1 -/1a1a1a/NONE | 2+13 58d1eb/1a1a1a/BOLD | 15+8 f92672/1a1a1a/BOLD | 23+55 c4c5b5/1a1a1a/BOLD | 78+1 -/1a1a1a/NONE | 79+1 75b900/1a1a1a/NONE
+6: 0+1 75b900/1a1a1a/NONE | 1+1 -/1a1a1a/NONE | 2+13 58d1eb/1a1a1a/BOLD | 15+14 f92672/1a1a1a/BOLD | 29+10 3a3a3a/1a1a1a/BOLD | 39+5 f4005f/1a1a1a/BOLD | 44+34 c4c5b5/1a1a1a/BOLD | 78+1 -/1a1a1a/NONE | 79+1 75b900/1a1a1a/NONE
+7: 0+1 75b900/1a1a1a/NONE | 1+1 -/1a1a1a/NONE | 2+13 58d1eb/1a1a1a/BOLD | 15+10 98e024/1a1a1a/BOLD | 25+3 a3a3a3/1a1a1a/BOLD | 28+10 f4005f/1a1a1a/BOLD | 38+17 a3a3a3/1a1a1a/BOLD | 55+11 fd971f/1a1a1a/BOLD | 66+12 c4c5b5/1a1a1a/BOLD | 78+1 -/1a1a1a/NONE | 79+1 75b900/1a1a1a/NONE
+8: 0+1 75b900/1a1a1a/NONE | 1+1 -/1a1a1a/NONE | 2+13 58d1eb/1a1a1a/BOLD | 15+32 98e024/1a1a1a/BOLD | 47+31 c4c5b5/1a1a1a/BOLD | 78+1 -/1a1a1a/NONE | 79+1 75b900/1a1a1a/NONE
+9: 0+1 75b900/1a1a1a/NONE | 1+1 -/1a1a1a/NONE | 2+21 58d1eb/1a1a1a/BOLD | 23+15 c4c5b5/1a1a1a/BOLD | 38+3 a3a3a3/1a1a1a/BOLD | 41+9 58d1eb/1a1a1a/BOLD | 50+28 c4c5b5/1a1a1a/BOLD | 78+1 -/1a1a1a/NONE | 79+1 75b900/1a1a1a/NONE
+10: 0+1 75b900/1a1a1a/NONE | 1+1 -/1a1a1a/NONE | 2+13 58d1eb/1a1a1a/BOLD | 15+63 c4c5b5/1a1a1a/BOLD | 78+1 -/1a1a1a/NONE | 79+1 75b900/1a1a1a/NONE
+11: 0+1 75b900/1a1a1a/NONE | 1+1 -/1a1a1a/NONE | 2+13 58d1eb/1a1a1a/BOLD | 15+63 c4c5b5/1a1a1a/BOLD | 78+1 -/1a1a1a/NONE | 79+1 75b900/1a1a1a/NONE
+12: 0+1 75b900/1a1a1a/NONE | 1+1 -/1a1a1a/NONE | 2+13 58d1eb/1a1a1a/BOLD | 15+63 c4c5b5/1a1a1a/BOLD | 78+1 -/1a1a1a/NONE | 79+1 75b900/1a1a1a/NONE
+13: 0+80 75b900/1a1a1a/NONE
+14: 0+27 75b900/1a1a1a/NONE | 27+26 75b900/1a1a1a/BOLD | 53+27 75b900/1a1a1a/NONE
+15: 0+1 75b900/1a1a1a/NONE | 1+76 e8e8e8/252525/BOLD | 77+2 324d03/1a1a1a/REVERSED | 79+1 75b900/1a1a1a/NONE
+16: 0+1 75b900/1a1a1a/NONE | 1+1 e8e8e8/121212/NONE | 2+32 c4c5b5/121212/NONE | 34+2 e8e8e8/121212/NONE | 36+9 58d1eb/121212/NONE | 45+12 e8e8e8/121212/NONE | 57+11 98e024/121212/NONE | 68+9 e8e8e8/121212/NONE | 77+2 e8e8e8/060606/NONE | 79+1 75b900/1a1a1a/NONE
+17: 0+1 75b900/1a1a1a/NONE | 1+39 324d03/1a1a1a/REVERSED | 40+1 324d03/060606/NONE | 41+36 e8e8e8/060606/NONE | 77+2 -/060606/NONE | 79+1 75b900/1a1a1a/NONE
+18: 0+80 75b900/1a1a1a/NONE
+19: 0+28 75b900/1a1a1a/NONE | 28+23 75b900/1a1a1a/BOLD | 51+29 75b900/1a1a1a/NONE
+20: 0+1 75b900/1a1a1a/NONE | 1+76 e8e8e8/252525/BOLD | 77+2 324d03/1a1a1a/REVERSED | 79+1 75b900/1a1a1a/NONE
+21: 0+1 75b900/1a1a1a/NONE | 1+35 324d03/1a1a1a/REVERSED | 36+1 324d03/060606/NONE | 37+40 e8e8e8/060606/NONE | 77+2 -/060606/NONE | 79+1 75b900/1a1a1a/NONE
+22: 0+80 75b900/1a1a1a/NONE
+23: 0+3 76b900/252525/BOLD | 3+9 e8e8e8/252525/NONE | 12+3 76b900/252525/BOLD | 15+7 e8e8e8/252525/NONE | 22+3 76b900/252525/BOLD | 25+12 e8e8e8/252525/NONE | 37+3 76b900/252525/BOLD | 40+8 e8e8e8/252525/NONE | 48+3 76b900/252525/BOLD | 51+9 e8e8e8/252525/NONE | 60+3 76b900/252525/BOLD | 63+9 e8e8e8/252525/NONE | 72+3 76b900/252525/BOLD | 75+5 e8e8e8/252525/NONE

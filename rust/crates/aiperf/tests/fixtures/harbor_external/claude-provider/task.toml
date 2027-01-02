@@ -1,0 +1,20 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+
+schema_version = "1.0"
+artifacts = ["/testbed/claude-answer.txt"]
+
+[task]
+name = "example/claude-provider"
+
+[environment]
+workdir = "/testbed"
+network = "public"
+
+[agent]
+network = "public"
+timeout_sec = 90.0
+
+[verifier]
+environment_mode = "separate"
+timeout_sec = 30.0

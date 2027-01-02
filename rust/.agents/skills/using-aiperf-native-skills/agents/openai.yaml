@@ -1,0 +1,7 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+
+interface:
+  display_name: "Native AIPerf Skills"
+  short_description: "Find the skill for native AIPerf work"
+  default_prompt: "Use $using-aiperf-native-skills to pick the skill for this native AIPerf task."

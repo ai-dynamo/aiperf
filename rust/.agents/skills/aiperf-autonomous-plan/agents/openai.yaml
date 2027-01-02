@@ -1,0 +1,7 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+
+interface:
+  display_name: "AIPerf Autonomous Plan"
+  short_description: "Repository-grounded adaptive AIPerf planning"
+  default_prompt: "Use $aiperf-autonomous-plan to research this AIPerf request and produce a concise, implementation-ready plan grounded in the current repository."

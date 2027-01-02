@@ -1,0 +1,513 @@
+{
+  "schema_version": "1.4",
+  "aiperf_version": "1.0.12",
+  "benchmark_id": "00000000-0000-4000-8000-000000000001",
+  "request_throughput": {
+    "unit": "requests/sec",
+    "avg": 9.090909090909092
+  },
+  "request_latency": {
+    "unit": "ms",
+    "avg": 10.000003,
+    "p1": 10.000003,
+    "p5": 10.000003,
+    "p10": 10.000003,
+    "p25": 10.000003,
+    "p50": 10.000003,
+    "p75": 10.000003,
+    "p90": 10.000003,
+    "p95": 10.000003,
+    "p99": 10.000003,
+    "min": 10.000003,
+    "max": 10.000003,
+    "std": 0.0,
+    "count": 1,
+    "sum": 10.000003
+  },
+  "request_count": {
+    "unit": "requests",
+    "avg": 1.0
+  },
+  "output_token_throughput": {
+    "unit": "tokens/sec",
+    "avg": 63.63636363636363
+  },
+  "output_sequence_length": {
+    "unit": "tokens",
+    "avg": 7.0,
+    "p1": 7.0,
+    "p5": 7.0,
+    "p10": 7.0,
+    "p25": 7.0,
+    "p50": 7.0,
+    "p75": 7.0,
+    "p90": 7.0,
+    "p95": 7.0,
+    "p99": 7.0,
+    "min": 7.0,
+    "max": 7.0,
+    "std": 0.0,
+    "count": 1,
+    "sum": 7.0
+  },
+  "input_sequence_length": {
+    "unit": "tokens",
+    "avg": 5.0,
+    "p1": 5.0,
+    "p5": 5.0,
+    "p10": 5.0,
+    "p25": 5.0,
+    "p50": 5.0,
+    "p75": 5.0,
+    "p90": 5.0,
+    "p95": 5.0,
+    "p99": 5.0,
+    "min": 5.0,
+    "max": 5.0,
+    "std": 0.0,
+    "count": 1,
+    "sum": 5.0
+  },
+  "output_token_count": {
+    "unit": "tokens",
+    "avg": 7.0,
+    "p1": 7.0,
+    "p5": 7.0,
+    "p10": 7.0,
+    "p25": 7.0,
+    "p50": 7.0,
+    "p75": 7.0,
+    "p90": 7.0,
+    "p95": 7.0,
+    "p99": 7.0,
+    "min": 7.0,
+    "max": 7.0,
+    "std": 0.0,
+    "count": 1,
+    "sum": 7.0
+  },
+  "total_output_tokens": {
+    "unit": "tokens",
+    "avg": 7.0
+  },
+  "benchmark_duration": {
+    "unit": "sec",
+    "avg": 0.010000128
+  },
+  "total_isl": {
+    "unit": "tokens",
+    "avg": 5.0
+  },
+  "total_osl": {
+    "unit": "tokens",
+    "avg": 7.0
+  },
+  "error_request_count": {
+    "unit": "requests",
+    "avg": 3.0
+  },
+  "error_isl": {
+    "unit": "tokens",
+    "avg": 0.0,
+    "p1": 0.0,
+    "p5": 0.0,
+    "p10": 0.0,
+    "p25": 0.0,
+    "p50": 0.0,
+    "p75": 0.0,
+    "p90": 0.0,
+    "p95": 0.0,
+    "p99": 0.0,
+    "min": 0.0,
+    "max": 0.0,
+    "std": 0.0,
+    "count": 1,
+    "sum": 0.0
+  },
+  "total_error_isl": {
+    "unit": "tokens",
+    "avg": 0.0
+  },
+  "input_config": {
+    "models": {
+      "items": [
+        {
+          "name": "fixture-model"
+        }
+      ]
+    },
+    "endpoint": {
+      "urls": [
+        "http://127.0.0.1:1"
+      ],
+      "type": "chat",
+      "streaming": true,
+      "use_server_token_count": true
+    },
+    "datasets": [
+      {
+        "name": "fixture",
+        "type": "synthetic",
+        "entries": 1
+      }
+    ],
+    "phases": [
+      {
+        "name": "profiling",
+        "kind": "profiling",
+        "type": "concurrency",
+        "requests": 1,
+        "concurrency": 1
+      }
+    ],
+    "artifacts": {
+      "dir": "<oracle-root>/artifacts",
+      "summary": [
+        "json"
+      ],
+      "raw": true
+    },
+    "tokenizer": {}
+  },
+  "run_info": {
+    "benchmark_id": "00000000-0000-4000-8000-000000000001",
+    "random_seed": 0,
+    "trial": 0
+  },
+  "was_cancelled": false,
+  "error_summary": [
+    {
+      "error_details": {
+        "type": "AttributeError",
+        "message": "AttributeError(\"'int' object has no attribute 'get'\")",
+        "cause_chain": [
+          "AttributeError"
+        ]
+      },
+      "count": 2
+    },
+    {
+      "error_details": {
+        "type": "InvalidInferenceResultError",
+        "message": "InvalidInferenceResultError('Invalid inference result: No responses with actual content were received from the server (only usage/metadata, null/empty data, or [DONE] markers)')",
+        "cause_chain": [
+          "InvalidInferenceResultError"
+        ]
+      },
+      "count": 1
+    }
+  ],
+  "start_time": "2023-11-14T22:13:20.990000",
+  "end_time": "2023-11-14T22:13:21.100000",
+  "context_overflow_count": {
+    "unit": "requests",
+    "avg": 0.0
+  },
+  "usage_total_tokens": {
+    "unit": "tokens",
+    "avg": 12.0,
+    "p1": 12.0,
+    "p5": 12.0,
+    "p10": 12.0,
+    "p25": 12.0,
+    "p50": 12.0,
+    "p75": 12.0,
+    "p90": 12.0,
+    "p95": 12.0,
+    "p99": 12.0,
+    "min": 12.0,
+    "max": 12.0,
+    "std": 0.0,
+    "count": 1,
+    "sum": 12.0
+  },
+  "usage_prompt_tokens": {
+    "unit": "tokens",
+    "avg": 5.0,
+    "p1": 5.0,
+    "p5": 5.0,
+    "p10": 5.0,
+    "p25": 5.0,
+    "p50": 5.0,
+    "p75": 5.0,
+    "p90": 5.0,
+    "p95": 5.0,
+    "p99": 5.0,
+    "min": 5.0,
+    "max": 5.0,
+    "std": 0.0,
+    "count": 1,
+    "sum": 5.0
+  },
+  "usage_completion_tokens": {
+    "unit": "tokens",
+    "avg": 7.0,
+    "p1": 7.0,
+    "p5": 7.0,
+    "p10": 7.0,
+    "p25": 7.0,
+    "p50": 7.0,
+    "p75": 7.0,
+    "p90": 7.0,
+    "p95": 7.0,
+    "p99": 7.0,
+    "min": 7.0,
+    "max": 7.0,
+    "std": 0.0,
+    "count": 1,
+    "sum": 7.0
+  },
+  "e2e_output_token_throughput": {
+    "unit": "tokens/sec/user",
+    "avg": 699.999790000063,
+    "p1": 699.999790000063,
+    "p5": 699.999790000063,
+    "p10": 699.999790000063,
+    "p25": 699.999790000063,
+    "p50": 699.999790000063,
+    "p75": 699.999790000063,
+    "p90": 699.999790000063,
+    "p95": 699.999790000063,
+    "p99": 699.999790000063,
+    "min": 699.999790000063,
+    "max": 699.999790000063,
+    "std": 0.0,
+    "count": 1,
+    "sum": 699.999790000063
+  },
+  "completed_request_count": {
+    "unit": "requests",
+    "avg": 4.0
+  },
+  "request_error_rate": {
+    "unit": "%",
+    "avg": 75.0
+  },
+  "total_usage_prompt_tokens": {
+    "unit": "tokens",
+    "avg": 5.0
+  },
+  "total_usage_total_tokens": {
+    "unit": "tokens",
+    "avg": 12.0
+  },
+  "total_usage_completion_tokens": {
+    "unit": "tokens",
+    "avg": 7.0
+  },
+  "total_token_throughput": {
+    "unit": "tokens/sec",
+    "avg": 109.0909090909091
+  },
+  "input_token_throughput": {
+    "unit": "tokens/sec",
+    "avg": 45.45454545454545
+  },
+  "adj_request_latency": {
+    "unit": "ms",
+    "avg": null,
+    "p1": 10.000003,
+    "p5": 10.000003,
+    "p10": 10.000003,
+    "p25": null,
+    "p50": null,
+    "p75": null,
+    "p90": null,
+    "p95": null,
+    "p99": null,
+    "min": 10.000003,
+    "max": null,
+    "count": 4,
+    "sum": null
+  },
+  "effective_concurrency": {
+    "unit": "requests",
+    "avg": 0.45454947438484294,
+    "p50": 0.0,
+    "p90": 1.0,
+    "p95": 4.0,
+    "p99": 4.0,
+    "min": 0.0,
+    "max": 4.0,
+    "std": 1.157090564176363
+  },
+  "effective_decode_throughput": {
+    "unit": "tokens/sec",
+    "avg": 0.0,
+    "p50": 0.0,
+    "p90": 0.0,
+    "p95": 0.0,
+    "p99": 0.0,
+    "min": 0.0,
+    "max": 0.0,
+    "std": 0.0
+  },
+  "effective_prefill_throughput": {
+    "unit": "tokens/sec",
+    "avg": 0.0,
+    "p50": 0.0,
+    "p90": 0.0,
+    "p95": 0.0,
+    "p99": 0.0,
+    "min": 0.0,
+    "max": 0.0,
+    "std": 0.0
+  },
+  "effective_decode_concurrency": {
+    "unit": "requests",
+    "avg": 0.0,
+    "p50": 0.0,
+    "p90": 0.0,
+    "p95": 0.0,
+    "p99": 0.0,
+    "min": 0.0,
+    "max": 0.0,
+    "std": 0.0
+  },
+  "effective_prefill_concurrency": {
+    "unit": "requests",
+    "avg": 0.0,
+    "p50": 0.0,
+    "p90": 0.0,
+    "p95": 0.0,
+    "p99": 0.0,
+    "min": 0.0,
+    "max": 0.0,
+    "std": 0.0
+  },
+  "effective_total_throughput": {
+    "unit": "tokens/sec",
+    "avg": 0.0,
+    "p50": 0.0,
+    "p90": 0.0,
+    "p95": 0.0,
+    "p99": 0.0,
+    "min": 0.0,
+    "max": 0.0,
+    "std": 0.0
+  },
+  "effective_decode_throughput_per_user": {
+    "unit": "tokens/sec/user",
+    "avg": 0.0,
+    "p50": 0.0,
+    "p90": 0.0,
+    "p95": 0.0,
+    "p99": 0.0,
+    "min": 0.0,
+    "max": 0.0,
+    "std": 0.0
+  },
+  "effective_prefill_throughput_per_user": {
+    "unit": "tokens/sec/user",
+    "avg": 0.0,
+    "p50": 0.0,
+    "p90": 0.0,
+    "p95": 0.0,
+    "p99": 0.0,
+    "min": 0.0,
+    "max": 0.0,
+    "std": 0.0
+  },
+  "tokens_in_flight": {
+    "unit": "tokens",
+    "avg": 0.0,
+    "p50": 0.0,
+    "p90": 0.0,
+    "p95": 0.0,
+    "p99": 0.0,
+    "min": 0.0,
+    "max": 0.0,
+    "std": 0.0
+  },
+  "active_decode_throughput": {
+    "unit": "tokens/sec",
+    "avg": 0.0,
+    "p50": 0.0,
+    "p90": 0.0,
+    "p95": 0.0,
+    "p99": 0.0,
+    "min": 0.0,
+    "max": 0.0,
+    "std": 0.0
+  },
+  "active_prefill_throughput": {
+    "unit": "tokens/sec",
+    "avg": 0.0,
+    "p50": 0.0,
+    "p90": 0.0,
+    "p95": 0.0,
+    "p99": 0.0,
+    "min": 0.0,
+    "max": 0.0,
+    "std": 0.0
+  },
+  "active_decode_throughput_per_user": {
+    "unit": "tokens/sec/user",
+    "avg": 0.0,
+    "p50": 0.0,
+    "p90": 0.0,
+    "p95": 0.0,
+    "p99": 0.0,
+    "min": 0.0,
+    "max": 0.0,
+    "std": 0.0
+  },
+  "active_prefill_throughput_per_user": {
+    "unit": "tokens/sec/user",
+    "avg": 0.0,
+    "p50": 0.0,
+    "p90": 0.0,
+    "p95": 0.0,
+    "p99": 0.0,
+    "min": 0.0,
+    "max": 0.0,
+    "std": 0.0
+  },
+  "active_total_throughput": {
+    "unit": "tokens/sec",
+    "avg": 0.0,
+    "p50": 0.0,
+    "p90": 0.0,
+    "p95": 0.0,
+    "p99": 0.0,
+    "min": 0.0,
+    "max": 0.0,
+    "std": 0.0
+  },
+  "credit_to_start_latency": {
+    "unit": "ms",
+    "avg": 4.999936,
+    "p1": 4.999936,
+    "p5": 4.999936,
+    "p10": 4.999936,
+    "p25": 4.999936,
+    "p50": 4.999936,
+    "p75": 4.999936,
+    "p90": 4.999936,
+    "p95": 4.999936,
+    "p99": 4.999936,
+    "min": 4.999936,
+    "max": 4.999936,
+    "std": 0.0,
+    "count": 4,
+    "sum": 19.999744
+  },
+  "effective_latency": {
+    "unit": "ms",
+    "avg": 17.500032,
+    "p1": 15.000064,
+    "p5": 15.000064,
+    "p10": 15.000064,
+    "p25": 15.000064,
+    "p50": 15.000064,
+    "p75": 17.500032,
+    "p90": 21.999974400000003,
+    "p95": 23.4999552,
+    "p99": 24.69993984,
+    "min": 15.000064,
+    "max": 24.999936,
+    "std": 4.330071593296352,
+    "count": 4,
+    "sum": 70.000128
+  }
+}

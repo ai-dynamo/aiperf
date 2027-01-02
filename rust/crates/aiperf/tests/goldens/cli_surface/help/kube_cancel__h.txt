@@ -1,0 +1,18 @@
+$ aiperf kube cancel -h
+exit: Some(0)
+--- stdout
+Usage: aiperf kube cancel [OPTIONS] [JOB_ID]
+
+Arguments:
+  [JOB_ID]  Benchmark job ID or sweep name
+
+Options:
+      --job-id <JOB_ID>              Benchmark job ID (defaults to the last Kubernetes benchmark) [alias: --name]
+      --kind <KIND>                  Resource kind: job or sweep
+  -n, --namespace <NAMESPACE>        Kubernetes namespace of the job
+      --kubeconfig <KUBECONFIG>      Path to the kubeconfig file
+      --kube-context <KUBE_CONTEXT>  Kubeconfig context to use
+  -v, --variation <VARIATION>        Sweep child variation index (0..199)
+  -t, --trial <TRIAL>                Sweep child trial index (0..9); requires --variation
+  -h, --help                         Print help
+--- stderr

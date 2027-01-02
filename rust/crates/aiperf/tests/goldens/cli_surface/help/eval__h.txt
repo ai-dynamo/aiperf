@@ -1,0 +1,28 @@
+$ aiperf eval -h
+exit: Some(0)
+--- stdout
+Run evaluations, prepare datasets, and inspect evaluation results
+
+Usage: aiperf eval <COMMAND>
+
+Commands:
+  run             Run an evaluation from a configuration document or shortcut flags
+  resume          Resume an interrupted eval run from its journal
+  regrade         Regrade retained inputs without rerunning agents
+  cleanup         Reconcile retained native Kubernetes task custody after a direct-run crash
+  dataset         Discover, download, lock or inspect Harbor datasets (never runs a task)
+  images          Prepare Docker images: build as published and record every selected task image into sandbox.image_ledger (resumable)
+  eligibility     Run each selected task's reference solution in Docker through the trial lifecycle and write eligibility.json
+  status          Read a live or interrupted eval run journal without modifying it
+  view            Serve a retained evaluation run in the local web viewer
+  report          Read an eval run directory and write its shareable report.json and report.md
+  inspect         Validate and render one trial's trajectory (text summary + timeline, canonical JSON, or a self-contained HTML page) from an eval run directory or a bare trial directory
+  export          Export an eval run directory: `--format atif` writes the labelled ATIF trajectory projection (Sensitive); `--format harbor` writes the public Harbor-format report projection
+  upload          Upload one Harbor job directory to the Harbor Hub (the idempotent sweep: reserves trial rows, streams archives, publishes paths last, resumes any interruption). Progress prints to stderr; the result document prints to stdout.
+  compare         Compare two endpoint-profile arms of one or two eval run directories (verdict within/outside/inconclusive against the tolerance)
+  replay          Replay a recorded agent run against an endpoint with its tool environment restored
+  replay-compare  Compare two replay runs per metric family under the topology decision matrix
+
+Options:
+  -h, --help  Print help
+--- stderr

@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "plugins.schema.json",
+  "$defs": {
+    "PluginSpec": {
+      "description": "One lazily imported plot handler in an external manifest.",
+      "properties": {
+        "class": {
+          "description": "Python handler class in module.path:ClassName form.",
+          "title": "Class",
+          "type": "string"
+        },
+        "description": {
+          "default": "",
+          "title": "Description",
+          "type": "string"
+        },
+        "priority": {
+          "default": 0,
+          "title": "Priority",
+          "type": "integer"
+        },
+        "metadata": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Metadata"
+        }
+      },
+      "required": [
+        "class"
+      ],
+      "title": "PluginSpec",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Only presentation handlers may be registered by Python distributions.",
+  "properties": {
+    "schema_version": {
+      "default": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "plugin": {
+      "anyOf": [
+        {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Plugin"
+    },
+    "plot": {
+      "additionalProperties": {
+        "$ref": "#/$defs/PluginSpec"
+      },
+      "title": "Plot",
+      "type": "object"
+    }
+  },
+  "title": "PluginsManifest",
+  "type": "object"
+}

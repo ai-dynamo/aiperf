@@ -1,0 +1,1 @@
+{"$ref":"#/$defs/ContentServerConfig","description":"Content-server delivery configuration. Publishes generated images and videos as files served over HTTP instead of embedding them in requests. An absent section leaves the server disabled."}

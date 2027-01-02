@@ -1,0 +1,5 @@
+error: cli `shape` must be value, optional_value, or switch
+  --> tests/authoring/ui/fail/unknown_cli_shape.rs:16:13
+   |
+16 |             shape = "bogus",
+   |             ^^^^^

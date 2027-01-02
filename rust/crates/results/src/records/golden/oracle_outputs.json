@@ -1,0 +1,92 @@
+{
+  "schema_version": "1.1",
+  "data": [
+    {
+      "session_num": 1,
+      "conversation_id": "session-1",
+      "turn_index": 0,
+      "x_request_id": "00000000-0000-0000-0000-000000000001",
+      "benchmark_phase": "profiling",
+      "request_start_ns": 1700000000001100000,
+      "request_end_ns": 1700000000005100000,
+      "metrics": {
+        "input_sequence_length": 8.0,
+        "output_token_count": 4.0,
+        "output_sequence_length": 4.0,
+        "request_latency": 4.0
+      },
+      "response_text": "first answer"
+    },
+    {
+      "session_num": 2,
+      "conversation_id": "session-2",
+      "turn_index": 0,
+      "x_request_id": "00000000-0000-0000-0000-000000000012",
+      "benchmark_phase": "profiling",
+      "request_start_ns": 1700000000002600000,
+      "request_end_ns": 1700000000008600000,
+      "metrics": {
+        "output_token_count": 5.0,
+        "output_sequence_length": 5.0,
+        "request_latency": 6.0
+      },
+      "response_text": "second answer turn zero"
+    },
+    {
+      "session_num": 2,
+      "conversation_id": "session-2",
+      "turn_index": 1,
+      "x_request_id": "00000000-0000-0000-0000-000000000002",
+      "benchmark_phase": "profiling",
+      "request_start_ns": 1700000000002100000,
+      "request_end_ns": 1700000000012100000,
+      "metrics": {
+        "output_token_count": 3.0,
+        "output_sequence_length": 3.0,
+        "request_latency": 10.0
+      },
+      "response_text": "second answer"
+    },
+    {
+      "session_num": 3,
+      "conversation_id": "",
+      "turn_index": 0,
+      "x_request_id": "00000000-0000-0000-0000-000000000003",
+      "benchmark_phase": "profiling",
+      "request_start_ns": 1700000000003100000,
+      "request_end_ns": 1700000000004100000,
+      "metrics": {
+        "request_latency": 1.0
+      },
+      "response_text": "third answer"
+    }
+  ],
+  "warmup": [
+    {
+      "session_num": 7,
+      "conversation_id": "session-7",
+      "turn_index": 0,
+      "x_request_id": "00000000-0000-0000-0000-000000000007",
+      "benchmark_phase": "warmup",
+      "request_start_ns": 1700000000000200000,
+      "request_end_ns": 1700000000000500000,
+      "metrics": {
+        "request_latency": 0.3
+      },
+      "response_text": "earlier warmup reply"
+    },
+    {
+      "session_num": 9,
+      "conversation_id": "session-9",
+      "turn_index": 0,
+      "x_request_id": "00000000-0000-0000-0000-000000000009",
+      "benchmark_phase": "warmup",
+      "request_start_ns": 1700000000000350000,
+      "request_end_ns": 1700000000000600000,
+      "metrics": {
+        "request_latency": 0.25
+      },
+      "response_text": "warmup reply"
+    }
+  ]
+}

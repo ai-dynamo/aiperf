@@ -1,0 +1,5 @@
+error: canonical YAML section key `steadyState` shadows a flat canonical key or alias in the same owner block
+  --> tests/authoring/ui/fail/section_shadows_flat.rs:26:26
+   |
+26 |         yaml(canonical = "steadyState.enabled"),
+   |                          ^^^^^^^^^^^^^^^^^^^^^

@@ -1,0 +1,2809 @@
+{
+  "cases": [
+    {
+      "config": {
+        "audio": null,
+        "entries": 3,
+        "images": null,
+        "prefix": null,
+        "prompts": {
+          "isl": {
+            "kind": "normal",
+            "mean": 16.0,
+            "stddev": 4.0
+          },
+          "osl": {
+            "kind": "normal",
+            "mean": 8.0,
+            "stddev": 2.0
+          }
+        },
+        "rankings": null,
+        "turn_delay": null,
+        "turns": {
+          "kind": "fixed",
+          "mean": 2.0,
+          "stddev": 0.0
+        },
+        "video": null
+      },
+      "expect": {
+        "conversations": [
+          {
+            "session_id": "session_000000",
+            "turns": [
+              {
+                "audio_duration_seconds": null,
+                "audios": [],
+                "delay_ms": null,
+                "images": [],
+                "max_tokens": 11,
+                "model": "test-model",
+                "role": null,
+                "texts": [
+                  {
+                    "contents": [
+                      " flatterers CASSIUS Flatterers Now Brutus thank yourself This tongue had not offended so"
+                    ],
+                    "name": "text"
+                  }
+                ],
+                "timestamp_ms": null,
+                "videos": []
+              },
+              {
+                "audio_duration_seconds": null,
+                "audios": [],
+                "delay_ms": null,
+                "images": [],
+                "max_tokens": 5,
+                "model": "test-model",
+                "role": null,
+                "texts": [
+                  {
+                    "contents": [
+                      " me one that haunts me one that will have me ANTIPHOLUS OF SY"
+                    ],
+                    "name": "text"
+                  }
+                ],
+                "timestamp_ms": null,
+                "videos": []
+              }
+            ]
+          },
+          {
+            "session_id": "session_000001",
+            "turns": [
+              {
+                "audio_duration_seconds": null,
+                "audios": [],
+                "delay_ms": null,
+                "images": [],
+                "max_tokens": 8,
+                "model": "test-model",
+                "role": null,
+                "texts": [
+                  {
+                    "contents": [
+                      " whom The ancient Roman honour more appears Than any that draws breath in Italy PORTIA"
+                    ],
+                    "name": "text"
+                  }
+                ],
+                "timestamp_ms": null,
+                "videos": []
+              },
+              {
+                "audio_duration_seconds": null,
+                "audios": [],
+                "delay_ms": null,
+                "images": [],
+                "max_tokens": 11,
+                "model": "test-model",
+                "role": null,
+                "texts": [
+                  {
+                    "contents": [
+                      " loud note to Troy Thou dreadful Ajax that the appalled air May pierce the head of the great combatant And"
+                    ],
+                    "name": "text"
+                  }
+                ],
+                "timestamp_ms": null,
+                "videos": []
+              }
+            ]
+          },
+          {
+            "session_id": "session_000002",
+            "turns": [
+              {
+                "audio_duration_seconds": null,
+                "audios": [],
+                "delay_ms": null,
+                "images": [],
+                "max_tokens": 11,
+                "model": "test-model",
+                "role": null,
+                "texts": [
+                  {
+                    "contents": [
+                      " at home and give the distaff Into"
+                    ],
+                    "name": "text"
+                  }
+                ],
+                "timestamp_ms": null,
+                "videos": []
+              },
+              {
+                "audio_duration_seconds": null,
+                "audios": [],
+                "delay_ms": null,
+                "images": [],
+                "max_tokens": 10,
+                "model": "test-model",
+                "role": null,
+                "texts": [
+                  {
+                    "contents": [
+                      "ing guest by thhand And with his arms outstretchd"
+                    ],
+                    "name": "text"
+                  }
+                ],
+                "timestamp_ms": null,
+                "videos": []
+              }
+            ]
+          }
+        ]
+      },
+      "name": "text_fixed_turns",
+      "oracle_resolved": {
+        "entries": 3,
+        "name": "main",
+        "prompts": {
+          "batch_size": 1,
+          "cache_bust": {
+            "target": "none"
+          },
+          "isl": {
+            "mean": 16.0,
+            "stddev": 4.0
+          },
+          "osl": {
+            "mean": 8.0,
+            "stddev": 2.0
+          },
+          "random_corpus_style": "vllm"
+        },
+        "random_seed": 42,
+        "sampling": "sequential",
+        "turn_delay_ratio": 1.0,
+        "turns": {
+          "mean": 2.0,
+          "stddev": 0.0
+        },
+        "type": "synthetic"
+      },
+      "seed": 42
+    },
+    {
+      "config": {
+        "audio": null,
+        "entries": 4,
+        "images": null,
+        "prefix": null,
+        "prompts": {
+          "isl": {
+            "kind": "normal",
+            "mean": 16.0,
+            "stddev": 4.0
+          },
+          "osl": {
+            "kind": "fixed",
+            "mean": 8.0,
+            "stddev": 0.0
+          }
+        },
+        "rankings": null,
+        "turn_delay": {
+          "dist": {
+            "kind": "normal",
+            "mean": 50.0,
+            "stddev": 10.0
+          },
+          "ratio": 1.0
+        },
+        "turns": {
+          "kind": "normal",
+          "mean": 3.0,
+          "stddev": 1.0
+        },
+        "video": null
+      },
+      "expect": {
+        "conversations": [
+          {
+            "session_id": "session_000000",
+            "turns": [
+              {
+                "audio_duration_seconds": null,
+                "audios": [],
+                "delay_ms": null,
+                "images": [],
+                "max_tokens": 8,
+                "model": "test-model",
+                "role": null,
+                "texts": [
+                  {
+                    "contents": [
+                      " Enter Costard the Clown Dull the Constable and Jaquenetta a Wench"
+                    ],
+                    "name": "text"
+                  }
+                ],
+                "timestamp_ms": null,
+                "videos": []
+              },
+              {
+                "audio_duration_seconds": null,
+                "audios": [],
+                "delay_ms": 31.0,
+                "images": [],
+                "max_tokens": 8,
+                "model": "test-model",
+                "role": null,
+                "texts": [
+                  {
+                    "contents": [
+                      " and his wife hear nothing from him Enter three or four Citizens ALL CITIZENS The gods preserve you both"
+                    ],
+                    "name": "text"
+                  }
+                ],
+                "timestamp_ms": null,
+                "videos": []
+              },
+              {
+                "audio_duration_seconds": null,
+                "audios": [],
+                "delay_ms": 53.0,
+                "images": [],
+                "max_tokens": 8,
+                "model": "test-model",
+                "role": null,
+                "texts": [
+                  {
+                    "contents": [
+                      "OUNTESS What angel shall Bless this unworthy husband He cannot"
+                    ],
+                    "name": "text"
+                  }
+                ],
+                "timestamp_ms": null,
+                "videos": []
+              },
+              {
+                "audio_duration_seconds": null,
+                "audios": [],
+                "delay_ms": 43.0,
+                "images": [],
+                "max_tokens": 8,
+                "model": "test-model",
+                "role": null,
+                "texts": [
+                  {
+                    "contents": [
+                      " PRINCESS Gall Bitter BEROWNE Therefore meet They converse apart DUMAINE Will you vouch"
+                    ],
+                    "name": "text"
+                  }
+                ],
+                "timestamp_ms": null,
+                "videos": []
+              }
+            ]
+          },
+          {
+            "session_id": "session_000001",
+            "turns": [
+              {
+                "audio_duration_seconds": null,
+                "audios": [],
+                "delay_ms": null,
+                "images": [],
+                "max_tokens": 8,
+                "model": "test-model",
+                "role": null,
+                "texts": [
+                  {
+                    "contents": [
+                      " no quarrel nor no brawl to come Taint the condition of this present hour"
+                    ],
+                    "name": "text"
+                  }
+                ],
+                "timestamp_ms": null,
+                "videos": []
+              },
+              {
+                "audio_duration_seconds": null,
+                "audios": [],
+                "delay_ms": 48.0,
+                "images": [],
+                "max_tokens": 8,
+                "model": "test-model",
+                "role": null,
+                "texts": [
+                  {
+                    "contents": [
+                      " Here in this country where we now remain KING HENRY I was anointed king at nine months"
+                    ],
+                    "name": "text"
+                  }
+                ],
+                "timestamp_ms": null,
+                "videos": []
+              },
+              {
+                "audio_duration_seconds": null,
+                "audios": [],
+                "delay_ms": 59.0,
+                "images": [],
+                "max_tokens": 8,
+                "model": "test-model",
+                "role": null,
+                "texts": [
+                  {
+                    "contents": [
+                      " legs How now Wholesome iniquity have you that a man"
+                    ],
+                    "name": "text"
+                  }
+                ],
+                "timestamp_ms": null,
+                "videos": []
+              }
+            ]
+          },
+          {
+            "session_id": "session_000002",
+            "turns": [
+              {
+                "audio_duration_seconds": null,
+                "audios": [],
+                "delay_ms": null,
+                "images": [],
+                "max_tokens": 8,
+                "model": "test-model",
+                "role": null,
+                "texts": [
+                  {
+                    "contents": [
+                      "eds and sedges As patiently I was attending"
+                    ],
+                    "name": "text"
+                  }
+                ],
+                "timestamp_ms": null,
+                "videos": []
+              },
+              {
+                "audio_duration_seconds": null,
+                "audios": [],
+                "delay_ms": 58.0,
+                "images": [],
+                "max_tokens": 8,
+                "model": "test-model",
+                "role": null,
+                "texts": [
+                  {
+                    "contents": [
+                      " And for nighttapers crop their waxen thighs And light them at the fiery glow"
+                    ],
+                    "name": "text"
+                  }
+                ],
+                "timestamp_ms": null,
+                "videos": []
+              },
+              {
+                "audio_duration_seconds": null,
+                "audios": [],
+                "delay_ms": 61.0,
+                "images": [],
+                "max_tokens": 8,
+                "model": "test-model",
+                "role": null,
+                "texts": [
+                  {
+                    "contents": [
+                      " to pray MALVOLIO My prayers minx MARIA No I warrant you he will not hear of godliness MALVOLIO Go hang yourselves all You are idle shallow"
+                    ],
+                    "name": "text"
+                  }
+                ],
+                "timestamp_ms": null,
+                "videos": []
+              },
+              {
+                "audio_duration_seconds": null,
+                "audios": [],
+                "delay_ms": 45.0,
+                "images": [],
+                "max_tokens": 8,
+                "model": "test-model",
+                "role": null,
+                "texts": [
+                  {
+                    "contents": [
+                      "EN MARGARET Aside Plantagenet doth quit Plantagenet Edward for Edward pays a dying debt"
+                    ],
+                    "name": "text"
+                  }
+                ],
+                "timestamp_ms": null,
+                "videos": []
+              },
+              {
+                "audio_duration_seconds": null,
+                "audios": [],
+                "delay_ms": 47.0,
+                "images": [],
+                "max_tokens": 8,
+                "model": "test-model",
+                "role": null,
+                "texts": [
+                  {
+                    "contents": [
+                      " Remember sir my liege The kings your ancestors together with The natural bravery of your isle which"
+                    ],
+                    "name": "text"
+                  }
+                ],
+                "timestamp_ms": null,
+                "videos": []
+              }
+            ]
+          },
+          {
+            "session_id": "session_000003",
+            "turns": [
+              {
+                "audio_duration_seconds": null,
+                "audios": [],
+                "delay_ms": null,
+                "images": [],
+                "max_tokens": 8,
+                "model": "test-model",
+                "role": null,
+                "texts": [
+                  {
+                    "contents": [
+                      "th shield thee GONERIL Marry your manhood mew Enter"
+                    ],
+                    "name": "text"
+                  }
+                ],
+                "timestamp_ms": null,
+                "videos": []
+              },
+              {
+                "audio_duration_seconds": null,
+                "audios": [],
+                "delay_ms": 47.0,
+                "images": [],
+                "max_tokens": 8,
+                "model": "test-model",
+                "role": null,
+                "texts": [
+                  {
+                    "contents": [
+                      " Camillo I conjure thee by all the parts of man Which honour does acknowledge where"
+                    ],
+                    "name": "text"
+                  }
+                ],
+                "timestamp_ms": null,
+                "videos": []
+              },
+              {
+                "audio_duration_seconds": null,
+                "audios": [],
+                "delay_ms": 62.0,
+                "images": [],
+                "max_tokens": 8,
+                "model": "test-model",
+                "role": null,
+                "texts": [
+                  {
+                    "contents": [
+                      " You may behold confusion of your foes Exit Enter Vernon and Basset VERNON"
+                    ],
+                    "name": "text"
+                  }
+                ],
+                "timestamp_ms": null,
+                "videos": []
+              },
+              {
+                "audio_duration_seconds": null,
+                "audios": [],
+                "delay_ms": 46.0,
+                "images": [],
+                "max_tokens": 8,
+                "model": "test-model",
+                "role": null,
+                "texts": [
+                  {
+                    "contents": [
+                      " you come not home You come not home because you have no stomach You have"
+                    ],
+                    "name": "text"
+                  }
+                ],
+                "timestamp_ms": null,
+                "videos": []
+              }
+            ]
+          }
+        ]
+      },
+      "name": "text_normal_turns_delays",
+      "oracle_resolved": {
+        "entries": 4,
+        "name": "main",
+        "prompts": {
+          "batch_size": 1,
+          "cache_bust": {
+            "target": "none"
+          },
+          "isl": {
+            "mean": 16.0,
+            "stddev": 4.0
+          },
+          "osl": {
+            "mean": 8.0,
+            "stddev": 0.0
+          },
+          "random_corpus_style": "vllm"
+        },
+        "random_seed": 7,
+        "sampling": "sequential",
+        "turn_delay": {
+          "mean": 50.0,
+          "stddev": 10.0
+        },
+        "turn_delay_ratio": 1.0,
+        "turns": {
+          "mean": 3.0,
+          "stddev": 1.0
+        },
+        "type": "synthetic"
+      },
+      "seed": 7
+    },
+    {
+      "config": {
+        "audio": null,
+        "entries": 4,
+        "images": null,
+        "prefix": {
+          "length": 8,
+          "pool_size": 2
+        },
+        "prompts": {
+          "isl": {
+            "kind": "normal",
+            "mean": 16.0,
+            "stddev": 4.0
+          },
+          "osl": {
+            "kind": "fixed",
+            "mean": 8.0,
+            "stddev": 0.0
+          }
+        },
+        "rankings": null,
+        "turn_delay": null,
+        "turns": {
+          "kind": "fixed",
+          "mean": 2.0,
+          "stddev": 0.0
+        },
+        "video": null
+      },
+      "expect": {
+        "conversations": [
+          {
+            "session_id": "session_000000",
+            "turns": [
+              {
+                "audio_duration_seconds": null,
+                "audios": [],
+                "delay_ms": null,
+                "images": [],
+                "max_tokens": 8,
+                "model": "test-model",
+                "role": null,
+                "texts": [
+                  {
+                    "contents": [
+                      " me one that haunts me one that whom The ancient Roman honour more appears Than any that draws breath in Italy PORTIA What sum owes he the"
+                    ],
+                    "name": "text"
+                  }
+                ],
+                "timestamp_ms": null,
+                "videos": []
+              },
+              {
+                "audio_duration_seconds": null,
+                "audios": [],
+                "delay_ms": null,
+                "images": [],
+                "max_tokens": 8,
+                "model": "test-model",
+                "role": null,
+                "texts": [
+                  {
+                    "contents": [
+                      " loud note to Troy Thou dreadful Ajax that the appalled air May pierce the head"
+                    ],
+                    "name": "text"
+                  }
+                ],
+                "timestamp_ms": null,
+                "videos": []
+              }
+            ]
+          },
+          {
+            "session_id": "session_000001",
+            "turns": [
+              {
+                "audio_duration_seconds": null,
+                "audios": [],
+                "delay_ms": null,
+                "images": [],
+                "max_tokens": 8,
+                "model": "test-model",
+                "role": null,
+                "texts": [
+                  {
+                    "contents": [
+                      " me one that haunts me one that at home and give the distaff Into my husbands hands This trusty servant Shall"
+                    ],
+                    "name": "text"
+                  }
+                ],
+                "timestamp_ms": null,
+                "videos": []
+              },
+              {
+                "audio_duration_seconds": null,
+                "audios": [],
+                "delay_ms": null,
+                "images": [],
+                "max_tokens": 8,
+                "model": "test-model",
+                "role": null,
+                "texts": [
+                  {
+                    "contents": [
+                      "ing guest by thhand And with his arms outstretchd as he would fly Grasps in the comer The"
+                    ],
+                    "name": "text"
+                  }
+                ],
+                "timestamp_ms": null,
+                "videos": []
+              }
+            ]
+          },
+          {
+            "session_id": "session_000002",
+            "turns": [
+              {
+                "audio_duration_seconds": null,
+                "audios": [],
+                "delay_ms": null,
+                "images": [],
+                "max_tokens": 8,
+                "model": "test-model",
+                "role": null,
+                "texts": [
+                  {
+                    "contents": [
+                      " flatterers CASSIUS Fl yet upon their chins The beards"
+                    ],
+                    "name": "text"
+                  }
+                ],
+                "timestamp_ms": null,
+                "videos": []
+              },
+              {
+                "audio_duration_seconds": null,
+                "audios": [],
+                "delay_ms": null,
+                "images": [],
+                "max_tokens": 8,
+                "model": "test-model",
+                "role": null,
+                "texts": [
+                  {
+                    "contents": [
+                      " the intelligence in his power against you and that with the divine"
+                    ],
+                    "name": "text"
+                  }
+                ],
+                "timestamp_ms": null,
+                "videos": []
+              }
+            ]
+          },
+          {
+            "session_id": "session_000003",
+            "turns": [
+              {
+                "audio_duration_seconds": null,
+                "audios": [],
+                "delay_ms": null,
+                "images": [],
+                "max_tokens": 8,
+                "model": "test-model",
+                "role": null,
+                "texts": [
+                  {
+                    "contents": [
+                      " me one that haunts me one that While we bethink a means to break it off QUEEN M"
+                    ],
+                    "name": "text"
+                  }
+                ],
+                "timestamp_ms": null,
+                "videos": []
+              },
+              {
+                "audio_duration_seconds": null,
+                "audios": [],
+                "delay_ms": null,
+                "images": [],
+                "max_tokens": 8,
+                "model": "test-model",
+                "role": null,
+                "texts": [
+                  {
+                    "contents": [
+                      " my aching bones Henceforward do your messages yourself JULIET Heres such a coil Come what"
+                    ],
+                    "name": "text"
+                  }
+                ],
+                "timestamp_ms": null,
+                "videos": []
+              }
+            ]
+          }
+        ]
+      },
+      "name": "prefix_pool",
+      "oracle_resolved": {
+        "entries": 4,
+        "name": "main",
+        "prefix_prompts": {
+          "length": 8,
+          "pool_size": 2
+        },
+        "prompts": {
+          "batch_size": 1,
+          "cache_bust": {
+            "target": "none"
+          },
+          "isl": {
+            "mean": 16.0,
+            "stddev": 4.0
+          },
+          "osl": {
+            "mean": 8.0,
+            "stddev": 0.0
+          },
+          "random_corpus_style": "vllm"
+        },
+        "random_seed": 42,
+        "sampling": "sequential",
+        "turn_delay_ratio": 1.0,
+        "turns": {
+          "mean": 2.0,
+          "stddev": 0.0
+        },
+        "type": "synthetic"
+      },
+      "seed": 42
+    },
+    {
+      "config": {
+        "audio": null,
+        "entries": 3,
+        "images": {
+          "batch_size": 1,
+          "format": "png",
+          "height": {
+            "kind": "normal",
+            "mean": 16.0,
+            "stddev": 2.0
+          },
+          "source": "noise",
+          "width": {
+            "kind": "normal",
+            "mean": 24.0,
+            "stddev": 4.0
+          }
+        },
+        "prefix": null,
+        "prompts": {
+          "isl": {
+            "kind": "fixed",
+            "mean": 16.0,
+            "stddev": 0.0
+          },
+          "osl": {
+            "kind": "fixed",
+            "mean": 8.0,
+            "stddev": 0.0
+          }
+        },
+        "rankings": null,
+        "turn_delay": null,
+        "turns": {
+          "kind": "fixed",
+          "mean": 1.0,
+          "stddev": 0.0
+        },
+        "video": null
+      },
+      "expect": {
+        "conversations": [
+          {
+            "session_id": "session_000000",
+            "turns": [
+              {
+                "audio_duration_seconds": null,
+                "audios": [],
+                "delay_ms": null,
+                "images": [
+                  {
+                    "items": [
+                      {
+                        "height": 17,
+                        "pixels_sha256": "5c7f6de40b88a8080afd81184c9bf404e76445e1b4a069a2ce4f019b4ecb7ac0",
+                        "width": 27,
+                        "wire_prefix": "data:image/png;base64,"
+                      }
+                    ],
+                    "name": "image_url"
+                  }
+                ],
+                "max_tokens": 8,
+                "model": "test-model",
+                "role": null,
+                "texts": [
+                  {
+                    "contents": [
+                      " flatterers CASSIUS Flatterers Now Brutus thank yourself This"
+                    ],
+                    "name": "text"
+                  }
+                ],
+                "timestamp_ms": null,
+                "videos": []
+              }
+            ]
+          },
+          {
+            "session_id": "session_000001",
+            "turns": [
+              {
+                "audio_duration_seconds": null,
+                "audios": [],
+                "delay_ms": null,
+                "images": [
+                  {
+                    "items": [
+                      {
+                        "height": 18,
+                        "pixels_sha256": "b9ef1b7ee2706043befcc1bc08c09c8133a0ac5709bc528039ddd8461958fb26",
+                        "width": 24,
+                        "wire_prefix": "data:image/png;base64,"
+                      }
+                    ],
+                    "name": "image_url"
+                  }
+                ],
+                "max_tokens": 8,
+                "model": "test-model",
+                "role": null,
+                "texts": [
+                  {
+                    "contents": [
+                      " me one that haunts me one that will have me ANTIPHOLUS OF"
+                    ],
+                    "name": "text"
+                  }
+                ],
+                "timestamp_ms": null,
+                "videos": []
+              }
+            ]
+          },
+          {
+            "session_id": "session_000002",
+            "turns": [
+              {
+                "audio_duration_seconds": null,
+                "audios": [],
+                "delay_ms": null,
+                "images": [
+                  {
+                    "items": [
+                      {
+                        "height": 21,
+                        "pixels_sha256": "baea7d65c33371077fb0dc7bfaf800815f930294d0cf6575e74a18929ce6ffde",
+                        "width": 25,
+                        "wire_prefix": "data:image/png;base64,"
+                      }
+                    ],
+                    "name": "image_url"
+                  }
+                ],
+                "max_tokens": 8,
+                "model": "test-model",
+                "role": null,
+                "texts": [
+                  {
+                    "contents": [
+                      " whom The ancient Roman honour more appears Than any that draws breath in Italy PORTIA"
+                    ],
+                    "name": "text"
+                  }
+                ],
+                "timestamp_ms": null,
+                "videos": []
+              }
+            ]
+          }
+        ]
+      },
+      "name": "images_png_noise",
+      "oracle_resolved": {
+        "entries": 3,
+        "images": {
+          "batch_size": 1,
+          "format": "png",
+          "height": {
+            "mean": 16.0,
+            "stddev": 2.0
+          },
+          "source": "noise",
+          "source_sampling": "random-with-replacement",
+          "width": {
+            "mean": 24.0,
+            "stddev": 4.0
+          }
+        },
+        "name": "main",
+        "prompts": {
+          "batch_size": 1,
+          "cache_bust": {
+            "target": "none"
+          },
+          "isl": {
+            "mean": 16.0,
+            "stddev": 0.0
+          },
+          "osl": {
+            "mean": 8.0,
+            "stddev": 0.0
+          },
+          "random_corpus_style": "vllm"
+        },
+        "random_seed": 42,
+        "sampling": "sequential",
+        "turn_delay_ratio": 1.0,
+        "turns": {
+          "mean": 1.0,
+          "stddev": 0.0
+        },
+        "type": "synthetic"
+      },
+      "seed": 42
+    },
+    {
+      "config": {
+        "audio": {
+          "batch_size": 1,
+          "channels": 1,
+          "depths": [
+            16
+          ],
+          "format": "wav",
+          "length": {
+            "kind": "normal",
+            "mean": 0.02,
+            "stddev": 0.05
+          },
+          "sample_rates_hz": [
+            16000
+          ]
+        },
+        "entries": 3,
+        "images": null,
+        "prefix": null,
+        "prompts": {
+          "isl": {
+            "kind": "fixed",
+            "mean": 16.0,
+            "stddev": 0.0
+          },
+          "osl": {
+            "kind": "fixed",
+            "mean": 8.0,
+            "stddev": 0.0
+          }
+        },
+        "rankings": null,
+        "turn_delay": null,
+        "turns": {
+          "kind": "fixed",
+          "mean": 1.0,
+          "stddev": 0.0
+        },
+        "video": null
+      },
+      "expect": {
+        "conversations": [
+          {
+            "session_id": "session_000000",
+            "turns": [
+              {
+                "audio_duration_seconds": 0.010781568030403688,
+                "audios": [
+                  {
+                    "items": [
+                      {
+                        "wire": "wav,UklGRnwBAABXQVZFZm10IBAAAAABAAEAgD4AAAB9AAACABAAZGF0YVgBAAC2OD49HBpm2akTExcnJ2jGDylRwPQAvwNfBo/YfNcDFibSSxpvmloVcjQi+yr6rh6l9/wOi/7/2DTpltxLDjzWOST5G6nWmCQP0mzv0f3PBcTvIgYk1CkdH9Na5rRgy/gFTdsYWt5eMF7eS9NjLAsGx9uq63EM89ZoJmk3G/WUIGv8ZuZV0p8OOvgV8pu/neJAyYgRhftE9grm9CPKKX/VBmXU8yJNls1/uUA8VRStI/L+FR+qJJQO+g78EBdQkv1LFQ/vBMWcH1T97R8VLxsh19S75WPxQ/Gm1Pc8ar+22msUsbbnGS01kfLR9ewuzAIs+arycOr9AZTBWBQ1/D/+JwCa0YPXLQMb6DEBWhZqJIbVNRogCy8N3f/WCrsCdua9P/0lwOsl8HVVIgnFLowbO8K45WQigfh2GJagXCG+wXIExief2JH2ns2EM+fTB+sbKugmBe3VrQ=="
+                      }
+                    ],
+                    "name": "input_audio"
+                  }
+                ],
+                "delay_ms": null,
+                "images": [],
+                "max_tokens": 8,
+                "model": "test-model",
+                "role": null,
+                "texts": [
+                  {
+                    "contents": [
+                      " Enter Costard the Clown Dull the Constable and Jaquenetta a"
+                    ],
+                    "name": "text"
+                  }
+                ],
+                "timestamp_ms": null,
+                "videos": []
+              }
+            ]
+          },
+          {
+            "session_id": "session_000001",
+            "turns": [
+              {
+                "audio_duration_seconds": 0.07803290915161373,
+                "audios": [
+                  {
+                    "items": [
+                      {
+                        "wire": "wav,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"
+                      }
+                    ],
+                    "name": "input_audio"
+                  }
+                ],
+                "delay_ms": null,
+                "images": [],
+                "max_tokens": 8,
+                "model": "test-model",
+                "role": null,
+                "texts": [
+                  {
+                    "contents": [
+                      " and his wife hear nothing from him Enter three or four Citizens ALL CITIZENS"
+                    ],
+                    "name": "text"
+                  }
+                ],
+                "timestamp_ms": null,
+                "videos": []
+              }
+            ]
+          },
+          {
+            "session_id": "session_000002",
+            "turns": [
+              {
+                "audio_duration_seconds": 0.10926065667061682,
+                "audios": [
+                  {
+                    "items": [
+                      {
+                        "wire": "wav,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"
+                      }
+                    ],
+                    "name": "input_audio"
+                  }
+                ],
+                "delay_ms": null,
+                "images": [],
+                "max_tokens": 8,
+                "model": "test-model",
+                "role": null,
+                "texts": [
+                  {
+                    "contents": [
+                      "OUNTESS What angel shall Bless this unworthy husband He cannot thrive Unless her"
+                    ],
+                    "name": "text"
+                  }
+                ],
+                "timestamp_ms": null,
+                "videos": []
+              }
+            ]
+          }
+        ]
+      },
+      "name": "audio_wav16_rejection",
+      "oracle_resolved": {
+        "audio": {
+          "batch_size": 1,
+          "channels": 1,
+          "depths": [
+            16
+          ],
+          "format": "wav",
+          "length": {
+            "mean": 0.02,
+            "stddev": 0.05
+          },
+          "sample_rates": [
+            16.0
+          ]
+        },
+        "entries": 3,
+        "name": "main",
+        "prompts": {
+          "batch_size": 1,
+          "cache_bust": {
+            "target": "none"
+          },
+          "isl": {
+            "mean": 16.0,
+            "stddev": 0.0
+          },
+          "osl": {
+            "mean": 8.0,
+            "stddev": 0.0
+          },
+          "random_corpus_style": "vllm"
+        },
+        "random_seed": 7,
+        "sampling": "sequential",
+        "turn_delay_ratio": 1.0,
+        "turns": {
+          "mean": 1.0,
+          "stddev": 0.0
+        },
+        "type": "synthetic"
+      },
+      "seed": 7
+    },
+    {
+      "config": {
+        "audio": {
+          "batch_size": 1,
+          "channels": 1,
+          "depths": [
+            32
+          ],
+          "format": "wav",
+          "length": {
+            "kind": "fixed",
+            "mean": 0.02,
+            "stddev": 0.0
+          },
+          "sample_rates_hz": [
+            48000
+          ]
+        },
+        "entries": 3,
+        "images": null,
+        "prefix": null,
+        "prompts": {
+          "isl": {
+            "kind": "fixed",
+            "mean": 16.0,
+            "stddev": 0.0
+          },
+          "osl": {
+            "kind": "fixed",
+            "mean": 8.0,
+            "stddev": 0.0
+          }
+        },
+        "rankings": null,
+        "turn_delay": null,
+        "turns": {
+          "kind": "fixed",
+          "mean": 1.0,
+          "stddev": 0.0
+        },
+        "video": null
+      },
+      "expect": {
+        "conversations": [
+          {
+            "session_id": "session_000000",
+            "turns": [
+              {
+                "audio_duration_seconds": 0.02,
+                "audios": [
+                  {
+                    "items": [
+                      {
+                        "wire": "wav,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"
+                      }
+                    ],
+                    "name": "input_audio"
+                  }
+                ],
+                "delay_ms": null,
+                "images": [],
+                "max_tokens": 8,
+                "model": "test-model",
+                "role": null,
+                "texts": [
+                  {
+                    "contents": [
+                      " flatterers CASSIUS Flatterers Now Brutus thank yourself This"
+                    ],
+                    "name": "text"
+                  }
+                ],
+                "timestamp_ms": null,
+                "videos": []
+              }
+            ]
+          },
+          {
+            "session_id": "session_000001",
+            "turns": [
+              {
+                "audio_duration_seconds": 0.02,
+                "audios": [
+                  {
+                    "items": [
+                      {
+                        "wire": "wav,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"
+                      }
+                    ],
+                    "name": "input_audio"
+                  }
+                ],
+                "delay_ms": null,
+                "images": [],
+                "max_tokens": 8,
+                "model": "test-model",
+                "role": null,
+                "texts": [
+                  {
+                    "contents": [
+                      " me one that haunts me one that will have me ANTIPHOLUS OF"
+                    ],
+                    "name": "text"
+                  }
+                ],
+                "timestamp_ms": null,
+                "videos": []
+              }
+            ]
+          },
+          {
+            "session_id": "session_000002",
+            "turns": [
+              {
+                "audio_duration_seconds": 0.02,
+                "audios": [
+                  {
+                    "items": [
+                      {
+                        "wire": "wav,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"
+                      }
+                    ],
+                    "name": "input_audio"
+                  }
+                ],
+                "delay_ms": null,
+                "images": [],
+                "max_tokens": 8,
+                "model": "test-model",
+                "role": null,
+                "texts": [
+                  {
+                    "contents": [
+                      " whom The ancient Roman honour more appears Than any that draws breath in Italy PORTIA"
+                    ],
+                    "name": "text"
+                  }
+                ],
+                "timestamp_ms": null,
+                "videos": []
+              }
+            ]
+          }
+        ]
+      },
+      "name": "audio_wav32_fixed",
+      "oracle_resolved": {
+        "audio": {
+          "batch_size": 1,
+          "channels": 1,
+          "depths": [
+            32
+          ],
+          "format": "wav",
+          "length": {
+            "mean": 0.02,
+            "stddev": 0.0
+          },
+          "sample_rates": [
+            48.0
+          ]
+        },
+        "entries": 3,
+        "name": "main",
+        "prompts": {
+          "batch_size": 1,
+          "cache_bust": {
+            "target": "none"
+          },
+          "isl": {
+            "mean": 16.0,
+            "stddev": 0.0
+          },
+          "osl": {
+            "mean": 8.0,
+            "stddev": 0.0
+          },
+          "random_corpus_style": "vllm"
+        },
+        "random_seed": 42,
+        "sampling": "sequential",
+        "turn_delay_ratio": 1.0,
+        "turns": {
+          "mean": 1.0,
+          "stddev": 0.0
+        },
+        "type": "synthetic"
+      },
+      "seed": 42
+    },
+    {
+      "config": {
+        "audio": {
+          "batch_size": 1,
+          "channels": 1,
+          "depths": [
+            24
+          ],
+          "format": "wav",
+          "length": {
+            "kind": "fixed",
+            "mean": 0.02,
+            "stddev": 0.0
+          },
+          "sample_rates_hz": [
+            48000
+          ]
+        },
+        "entries": 3,
+        "images": null,
+        "prefix": null,
+        "prompts": {
+          "isl": {
+            "kind": "fixed",
+            "mean": 16.0,
+            "stddev": 0.0
+          },
+          "osl": {
+            "kind": "fixed",
+            "mean": 8.0,
+            "stddev": 0.0
+          }
+        },
+        "rankings": null,
+        "turn_delay": null,
+        "turns": {
+          "kind": "fixed",
+          "mean": 1.0,
+          "stddev": 0.0
+        },
+        "video": null
+      },
+      "expect": {
+        "conversations": [
+          {
+            "session_id": "session_000000",
+            "turns": [
+              {
+                "audio_duration_seconds": 0.02,
+                "audios": [
+                  {
+                    "items": [
+                      {
+                        "wire": "wav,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"
+                      }
+                    ],
+                    "name": "input_audio"
+                  }
+                ],
+                "delay_ms": null,
+                "images": [],
+                "max_tokens": 8,
+                "model": "test-model",
+                "role": null,
+                "texts": [
+                  {
+                    "contents": [
+                      " flatterers CASSIUS Flatterers Now Brutus thank yourself This"
+                    ],
+                    "name": "text"
+                  }
+                ],
+                "timestamp_ms": null,
+                "videos": []
+              }
+            ]
+          },
+          {
+            "session_id": "session_000001",
+            "turns": [
+              {
+                "audio_duration_seconds": 0.02,
+                "audios": [
+                  {
+                    "items": [
+                      {
+                        "wire": "wav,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"
+                      }
+                    ],
+                    "name": "input_audio"
+                  }
+                ],
+                "delay_ms": null,
+                "images": [],
+                "max_tokens": 8,
+                "model": "test-model",
+                "role": null,
+                "texts": [
+                  {
+                    "contents": [
+                      " me one that haunts me one that will have me ANTIPHOLUS OF"
+                    ],
+                    "name": "text"
+                  }
+                ],
+                "timestamp_ms": null,
+                "videos": []
+              }
+            ]
+          },
+          {
+            "session_id": "session_000002",
+            "turns": [
+              {
+                "audio_duration_seconds": 0.02,
+                "audios": [
+                  {
+                    "items": [
+                      {
+                        "wire": "wav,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"
+                      }
+                    ],
+                    "name": "input_audio"
+                  }
+                ],
+                "delay_ms": null,
+                "images": [],
+                "max_tokens": 8,
+                "model": "test-model",
+                "role": null,
+                "texts": [
+                  {
+                    "contents": [
+                      " whom The ancient Roman honour more appears Than any that draws breath in Italy PORTIA"
+                    ],
+                    "name": "text"
+                  }
+                ],
+                "timestamp_ms": null,
+                "videos": []
+              }
+            ]
+          }
+        ]
+      },
+      "name": "audio_wav24_fixed",
+      "oracle_resolved": {
+        "audio": {
+          "batch_size": 1,
+          "channels": 1,
+          "depths": [
+            24
+          ],
+          "format": "wav",
+          "length": {
+            "mean": 0.02,
+            "stddev": 0.0
+          },
+          "sample_rates": [
+            48.0
+          ]
+        },
+        "entries": 3,
+        "name": "main",
+        "prompts": {
+          "batch_size": 1,
+          "cache_bust": {
+            "target": "none"
+          },
+          "isl": {
+            "mean": 16.0,
+            "stddev": 0.0
+          },
+          "osl": {
+            "mean": 8.0,
+            "stddev": 0.0
+          },
+          "random_corpus_style": "vllm"
+        },
+        "random_seed": 42,
+        "sampling": "sequential",
+        "turn_delay_ratio": 1.0,
+        "turns": {
+          "mean": 1.0,
+          "stddev": 0.0
+        },
+        "type": "synthetic"
+      },
+      "seed": 42
+    },
+    {
+      "config": {
+        "audio": {
+          "batch_size": 1,
+          "channels": 2,
+          "depths": [
+            24
+          ],
+          "format": "wav",
+          "length": {
+            "kind": "fixed",
+            "mean": 0.02,
+            "stddev": 0.0
+          },
+          "sample_rates_hz": [
+            48000
+          ]
+        },
+        "entries": 3,
+        "images": null,
+        "prefix": null,
+        "prompts": {
+          "isl": {
+            "kind": "fixed",
+            "mean": 16.0,
+            "stddev": 0.0
+          },
+          "osl": {
+            "kind": "fixed",
+            "mean": 8.0,
+            "stddev": 0.0
+          }
+        },
+        "rankings": null,
+        "turn_delay": null,
+        "turns": {
+          "kind": "fixed",
+          "mean": 1.0,
+          "stddev": 0.0
+        },
+        "video": null
+      },
+      "expect": {
+        "conversations": [
+          {
+            "session_id": "session_000000",
+            "turns": [
+              {
+                "audio_duration_seconds": 0.02,
+                "audios": [
+                  {
+                    "items": [
+                      {
+                        "wire": "wav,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"
+                      }
+                    ],
+                    "name": "input_audio"
+                  }
+                ],
+                "delay_ms": null,
+                "images": [],
+                "max_tokens": 8,
+                "model": "test-model",
+                "role": null,
+                "texts": [
+                  {
+                    "contents": [
+                      " flatterers CASSIUS Flatterers Now Brutus thank yourself This"
+                    ],
+                    "name": "text"
+                  }
+                ],
+                "timestamp_ms": null,
+                "videos": []
+              }
+            ]
+          },
+          {
+            "session_id": "session_000001",
+            "turns": [
+              {
+                "audio_duration_seconds": 0.02,
+                "audios": [
+                  {
+                    "items": [
+                      {
+                        "wire": "wav,UklGRqQWAABXQVZFZm10IBAAAAABAAIAgLsAAABlBAAGABgAZGF0YYAWAAD7U9DeSxWI8+Woe913tmS2EN6JYQGMlP2zVf5D/0qQ7RQPEf2CZjvL+e5TXzEktipyrTDFhidov+Yk1xYBu/CfHNR7vgGYOAPv1dHZk8RXdw4Ire0P+wXy6ivgIjLlg9YQyOQtViyOlwXIavWN3c5BC8zLmAqKAxNgRuQ05AisLxl1Qf2bVzzVoQUo4c7diQe2Uv28aA7sC9vhb8L8pTaPW7PNoiqFH8aUAN0FLDhmO/YQKA1xVhFGgiUUV7ORZB1JGFSxVQHeJPLzmebEjy1nhRcO8wsVUxa/CBqa1fHp3BQcvw9opBeuxRrB4zT1zzeNtPLqTMu1lTMhMBas6S3g7cF/g0L74jDwQex/o+NB8xkB/t71y64H1RM0qgUi3ui3RdRZ4gCJZArXh2ppTOB1ZC15njddswEHIMMTRQjjB9EKiwL96P1nKQNdwDCZZfv+SD5Lz9ZzxBwlWxBtrugkCRUjjB3d3OoTLkuiPiiySPylWlglFNqggBs9s/kcHlUCyMLwJPajKvmGqNhrTPdw1TShaO7nCL3ScDlAKLgEkfVtgnxCAikAUsmbgu68yQNE7PjEwhtSEyGFCiJsovg3m+dKevDGQAxE3T7Ytgam3SQ5Ce+mhPgOuD5KMscOuwTrIPwJkxBYixVpQtlsCyPnVRWDdPTkairMTsrAOj3b3wW8i92s3xDweANQIBOsM94J6ufJJizSaS8xb7MgrNs00ExpEfZ1kj7k5TWHadhpE+rpIg+OnQGJtzNjS9oNFgywFuX/UqAZhDYkUSJ0evo9wjbqZx/2XuKpTaR0UyYetW2ZWDqgZvr2bxGksgz4ePrQWxbFL/yqTQsjbTaBpOQDVsoS7e7BSANRP/4Q49mYbgU5F/1gZRzaq+i3dtQDKQX6hS/afyIQvwBnnPMc1NVlby2qcfnzzcv3eCt0Lge0iRlvyT/q9dfWSDs1QivXk1U6tvL2SPrJt+ju8hJGtuyavAhJOAR7rOcm+A9jXb/GT7kMSvTsfDFgidLxyNm/2e2lHueAkxUExk2J8NB31ujeqjgr6fJrndyhKu0nVOPEm+u0Gg92odMRei6gfBQS+bQuB8mgLfvcNvvO3hMIYA9r/iVIJ/g7S/QPyxQ9UggDbBNBAw09oqFZJ+/A+/+XsMIAEPFNp+c9cDGNWBYl/gm2dx924A4gdhhwEQOPkQfmQjJdTAN3Bvz3nNMiWudN8slaRNKg2iXZ37Pd/PLdwPuYdPyRnBvvANtDPxIN79I+9o1R+D8P2PxZiKISQjY8PP4s/foQLgDgeBWXgMH3WyCTku28+OgoeiLjlwziJRBxCOeo182tINSHkrwceNMd8wyTXgzo5gm/Au1GqPpuLfbVcUK0Bd11cjVAwEqGvd0uowMNu88pQPEgl9ScuL2gttMI3wWtqexkAR2YXRtBefAzr/Jc6t33NiBOjRIcjvFYBA8i9Aen7BgWzgPB8/v59AEcHtFodP6ThQIzwv/JdxkHUgu4h/z+Qfw139XIPeDIt7dgnhE6CxmOgd3H6dlk9flMrwovWAdTbdLd4doUh9Dh+dFR/hgKNCj36+MwVc6kOu+4hw/VdgEk+ddZqdzbBguPYuaY3NXccAtj0vMc9uWGjveW0kSWRhXfsRo+DEK2+vjo5RBpmwrfIUP8P9TqrhpF1QAeehCj2hAS6R5OyAi2Xy3rUOe2GMggDib6beKIQsfv3/FN3fWe6SH73yD6mUMg8D9wstEmDNPDq+eeB+KlSRhXy9sDbt2eQdFk8+wKzPFQM9I3frWqZOMFWa9MshC9n/EbuuerhDqBudPJGFJy0c7GR8Mw788NqhHaaf8xJ/ABkLMuOCDQKMKYFfRWhNWkL/FKw+O15xqsmfye8PNQItkhLeUvrNBWyyuGgfsYkv8k2ACpcCZikDktcugCrir+vOKY0++gyAOK1yzOZN7CMtSB4dw4qxtHCvBtYiGRGR6BYNznS9xUzuX/KwvbSibtXu1wETPmHeSnXxK0LfmWHQmVFNOtONjhSUckGD7isedd2u1k3BEJNQshUvDjugH9ISJkof5fSgtyQvh2ffCY8SWKx+udoQystvDojOWyMQ8reQRp8uQOZRUDEDLnBBwODOLEsvtLm+2LJTxw/CJSBUjWrPq9Zf9RmCvSx+3ewfBHYL+FKPjPnfSGOgVZTd6q+T5TBvBE2BM9t9z8S9556gqKpC1CMQAJgvOtsfigaPCNoWRRCylIr/DFw+R37VKqgQHHa+orDi2UOcAY/xXljxNtIRPsVQJows2a2fGWYB0tUe6dX5Ge/KRQXQhxZ9cpyGnahCOCECjiGjavhvPzJOjlzvFBgeJPnzJqCA9xJfQuByxpnPneCsjMUCVWFeKpaBeBjg2OnhCHowTeJBePT9muUcpecv20EgNb/DAxqiY4Wtz26R9fGNs/jRARLVvfMASWbc6FVu8DFxHkXSXzQB4H2NtLUv27PtdjY9ejccXZZwgnvclQkOn2HNy1MuVB2BON1PdxT/zKQfkdmjbKUfSqs9hPAesHsPe1yfzs4g7bA+HuhggAgBsPB9yIFz9s/gaBtQ5S99KlztGRmfRM5tC12+P+PfNN8tGecRN9w+sT1O44PgQTg87jSSeThdy0kUjB4qTgHABwy8+LRBjTuQOVSSTZcyHiPTPAfQGWtij0JBCz1vfSV7UJQ/NL7d62HRQdfMcddPWmoam0VCYdhjVqJ/BO8ez60iFwJ/5VjwMLHeAG1Wfx6xWf5uLwGgFxP9yl+B2WKbdhshVAtgQMV88U1BddMSl8lTJoPhwPzgkogJWT3v/RakTXDht3c7kVyATsBf/zbvKWzhX91NxjW+Mh8QdBfTDglA2rbSwK+p2q1Pip0zZfCvQxKMcjS/nxqTmz5SpI+PsxNT6uJRAVBegVMxQHcwzdGPuxayCMDzC4I+RG9vcRLxign/2o0xpggAlTWVfIZu2gYPxAfA60yQ9yHe/K6g1FPIYMZ+hHD9xAYzu7ug35zAsq3eQkUN5nx7mAwA4xVu7+8emw5iRhtwbxquNHAt0ACyD7OiYtl1jdKtEWOv5A0wA51AC+H8SJGBlF/ho5b9u6WTv1G/ygwy9VId6PKfoIaR0jte2dZEa24OcMtFpOUQYcQfHnwBKyUA3ymRR1+rj5Va+tXeLuR+R8xAZ8nCFNtvVv2fBEpP52v+2Owh0ST/mrT9TaivhHNeB51ijSpx3eaOH1e/9cRTpyyhTvNurN3fnvRsyNnDHKCeCtvQ0CB9qePSr7XROBp9MHk9pI6QUQvjvmKCmMYADIeQBfwfFX8uD63Dp/YgFL0AW9SzILs0e5/s5ccL7yOBvXZP7zNvY3Tv+uOwlUwzb1YAzjH+rIUth9iuIbuCZJ9OfAQ/CHbjNpAc4sMBKtEwbuKRf1ElGSmB2DnfnMZPX/PhDgl9lJQe7U5C2JGOb0zPlkgxOGcFgWzvxoaAg6wS2UJ8WsrAXc2OpFwRoN6Rge6ew6xkCN4vIRVjpmFscQfhbjQvTzXuMVBhDPkufzENbrEwrh3cLYMejNRpto4wbSKUirhfHSejcenkwr/gn7nOhjDfkEKh6+XRLwhf+obhgh4/mjDf3KqBslRSjYSSXlDAQBzAMLdgzLssa8SPe3IxrTFU5vuHFyrA9lrVS4mc6V0uXH5iBYDftGrloWv+a04CtSOd+RWtqPMtqHSA5CJB/0Q0pf1RdedtlBZPhgm+Igytu489x3GuxBIi+EV/zAWsTkzf24efYyySyJ3BtcB8kJ7yLPvxFBxi3h9Aa5/iF9KQTqRAL3DyOfxA1W5+3UTgNbOPlsXVCphRvJme9H0xFJVxC5cegpaPDHiOjh28Q8iDL/JBN5GdwspMlUDAYG8RpEB/h3lv82/wCgIt3XSfs6dTf48QsHRfZfZvBP3Mwf3hWdgAFsESg1yN7/6e5dw/9tbgPDNT9LIh1dfOyWfhI2qQFnlvNzHUmMKmzATwJ7/gGOVPK0dD2ClA7RdN4nsvdOozXrBvv3UMyTzuoFXqZ16/k3wOUw+k+qDf8xQ+KoAHP/swYOfvYXlttgK9utPq9HBM0cIsJcpPeYXji1+J52RAdCbjb58gK6uiXtdQwg2AWcoO7h8yhYieMPvQox+/zpWGGU/f6DeQhpLD9VVO3mBOcaKBzjSDGzWu93v+kxGe7RybPHDeA46//rEPQCLAJKCPtu/Upe37aSJhck43AcavLJMMFLe/Vb9MTNcDwbieq3UxxZEb5NzBthyBTxej4aYQBw+hSqwAUOShdGxTCrVuVkJiQRhRXpQgfRYBTaZgRZiex1LPtkie85E+C4FeyUfdZhr0ZkEebUmgoIB8u1w+AK1hCRJ/izaOt7b/S55gWS2EdpOTZWR9j2uPWvWie69MGdhd76bU/SsfYWVP6k+xkUd/FNgv17OAN/1Aq8+AU5oNgDxd/aAB5SGO2aQS48oyeyQA4mBlem5MIn4xzsRdUpJ/wB6OYLLbhpB/ukTPQPjB7pNALCWf+9OSY+/DBmOCxPM8/0k/o6tQk1piJuKxE36u2I6j0/ePCwlNgjr+eUhQyP1e9DLun4kg5iKfMnR+LjoRLEsRuTBveRqwj6dBhr9kfU7PwD4B5bG67tWfoSVjpMDQOcBQf7HfbN4/B2kbsq7z1V1Bk+TiMbheKsDSNS5Q52Dv6/zSrf7heKIdg5Cwe8AEi3ngU0zCZqFA8q5wrnXiCxIvoOISbfzRpxQw6HoPvabiSQjgh5ay0zXdJViul8S7bDdAGBx/uXWPCoL/G0oAYjHS/jEgnOxvNaqAHSMb0prAPRZO7EKw1xwvriuOC+XRD5QSLp0hK0PvhvS+vbDONZdPi8MeDmNihHqPEt2u9nvTFPLjFEwrr+2h72Ess+JePvggpkafqtCWatBb9QC/2pNgOMIPLjk/6RvtNSMwjmmftU7xV9MQzs4hjq196zrPfoRDWXu/rLTv8kzAuLrwW4PARR0xrkWg/rBN3mNuo/qXBCZ/P9Bw8EPAA2h/tOEwnnziEyHPftl+paQe+38UCqugz8GN441yYRWgbjYfW0pRVg2Q/+PhSEgheelTTDPP7yxRPEyfyXdyJxWtY6O+zUn8hhiggw68l3G1lrbhlj+xbreAIWfNFfDTGrixOqcw1PTuzMmPX9ykVQKgrnWviA8CZRYhcEPBcKxP2MyfJbVQgh7DKthxD8PJKRHxsToCEY4vpKf/HwBhnKCE+afzuH+xjcoK1eO/MaahFnnvqbGhW6gBdFA9DCVtZ2hcCQYwO6Qhp5auX52eokFBwRqzecK8outSsZAggVJgObzwVA2TKfR+iBw+2fslthuwHDPPMd2+tEBz+K2+meZtbEfB9d/8ZhPASr3N/axTuYWc7I1t/ZH+gxDLShK+FO/TDyW+TsayAJGAJGtRbhf+3K1ywZlhS/iPRJOCv1bjMpBhVYRBRQUP88+giTVQEtwNhpZBg3/NvlkPMMnxIoHvdz1b1RqRatzPQsivSZ0wGcJNVJPACYWeUnCPKAmfNbCuQ2+9Ce3BpeesgMVzMV2esASzQ41+zRnBOzJgAulx0T6BzievJVBRnBvAwglPqYd/arN/L2ZdRIQSZN6/DZIP2tdudApIFjV8bLxdo7D97uMe1D09/9Iueg3ee1CBogNuYRVOGQCSicTAAZvxcWD/c3hdcfmwAiIROnM9JjjfIWztSvETZYsiFozO+ihMNcuOL9HtnMPsdFYuo1OwzLVQ9Ye+9FwSs+o/RvMtiV2BLa8BXr6bbxWtaIVRAqBB0hVCQfKsQyc/h6JwYojyNJsPq/v/KD2LvJKgGqKPx4cMIVbxiAUfp14edpyQcybSV8kOR00skYqhqKDNxIiLX5IQwjDRgIWej4hs3ftg64Q9Hr1MNz39FJzRGUHi8u4QgyEiMSPtPzkBxJML/UMPDqURSUeujPuDM8yfAWowGb9ubK2bZIbRD2Gt3QMB1GMGTD9eDRHUbW3e1gGbRkpRAUW/9LweF1vOfl0eU/NKgdmvjnmxpmxRSNSObyfsSqmObG0OqLS2Ad8S6hUjacsSExIPkZc7Yom8ag2jyk5+2aA+jF3rEhH/p+JAdIkENtghTGBRQwVBtUIgYoOQ3//3/N4+4DhuH0ZfHGC/84kA7um/btvCaLCAOIXh1DjvPrOPcsicA6p/Us1eppPP3Bg7VI/B8CCzL/7/ZPgwGJs950lPkU2/fu5vGOcd6d3SwjzBN+GuLRz0onVsAlZhfluMWM8h+5cOisCiwqmyklESktsQFUM+wRkP++wezazunvDe0g7SvrqO04xhBvisUWiNb4r9iQtA0W7u7XeQQZad9Y5mC7ixtsBQTuM0IcPhlcOt1P7cvHoSTWzs7wh0Zb3Mw93DpZ7fNrdyvzMO4r07zcyNUOXwzyI/8ZeWcIMOmVYRglv+2gzDVO5OclfQbxlgjw5AbpMyIOu+sBoB+SNfZ67NwkEccJgkxeAblhAwOOEA+QEtcl7+nHJvq+6cpdC/y5LixHDgJN+OkH4Q6vMDHD3gT1akZLlP3m4wG55TmoB/e+1/TORuAac+vgzgCPRANdTNeD+xH4bhY3UALZpetYSiPZ4fO+lguHHc6JfTk3Qzrl3Q2YucZf3urWufOBAu5iOyWoY9PojU+VCC86KwTnVBwS1wRjHfp8qSJyvRRAtgmPIOLgggKrS+dkP+U9/dtUTOs8w/tQe8exl99z7h39IUMHo93nAhzU8RXm0RnLoySdGeVH7is9auvrthF1vCqlf0hLWEEvhdsASRNoezFU9OakhRoPTA9c8wYAbd1hXNLKnxPggfMMDRn+pdX13iXb/P9LldAnRgE0jOSibfSk/P7+ljvLcgSqsw+yPtmdB/YMavtE3Qlp3/m35kEbou9P2OO2RTT0Occ7oyfXchxlvpZkYPW8jyCSzlTH8RCBQRP+or0M7PQ5Z/VnXQE/y/mH1CGJqtoVWcUrDvAjJhjcKNPLHe6pxtpCowb0Pg47dRMR3j6O8PVA9/p2HyEwMuo5GwiVRv1Ly9zi6bCmSNyVq0nuBfWWSi9ltyPrXTxb5TAGRie3Ys8oVwyh0gCEYkivYQSy0yRMKu3Urutp9DGA9y6aEwyCM9NHfAO2Rx6aV00YVA0VDf4NAgH67bcwQRgcEuqSFUn4yUUbAFw+PgCD7BiastRqe9I3E/w5NQN5FgHKQBMOzMi4wENjz/n7VytWAM9Jwwgd9cY0T/LmuQoRlS6O+BI1nBTCRMW9cJnJnCQcXyeRdfP9///0nAREF/WrHACoddt5PukvaPtTMQGrvvC7HNm9lP2xqOUgnQUmBN6nKBsN7Qau0dp2Qd53qhcQizDpEZx+afwVbAtGdvdhCAWY7foTk+TgaP5tc//yTf8/Pe8qRCTuThFWM/818/pQheh629aHxCY2YCzd/fJCR9QzdvF/HNAbG71F1fk75+iKYxSCp9CReK0fdtm60vRzsffvJNY+oCMoOevhfUDwffp1H7yHmfYnFCR1Z+8iCKe3r+piZtOMohwNHEt/m/3GbefwcM7hBxDajxmwihNm1l7vPAP+0ABeqgWdhwL3uh84OOnhSbm02SsfetF70Qit5fccNe9GPwo2HOAavR+T7gn3BBI6Lh95IgSpjROKHuo6TSR7oDIHdhyonOSnQhcKLzF2DMJgMfmOkNsBtwdtRSErTqmFe/W9TyI="
+                      }
+                    ],
+                    "name": "input_audio"
+                  }
+                ],
+                "delay_ms": null,
+                "images": [],
+                "max_tokens": 8,
+                "model": "test-model",
+                "role": null,
+                "texts": [
+                  {
+                    "contents": [
+                      " me one that haunts me one that will have me ANTIPHOLUS OF"
+                    ],
+                    "name": "text"
+                  }
+                ],
+                "timestamp_ms": null,
+                "videos": []
+              }
+            ]
+          },
+          {
+            "session_id": "session_000002",
+            "turns": [
+              {
+                "audio_duration_seconds": 0.02,
+                "audios": [
+                  {
+                    "items": [
+                      {
+                        "wire": "wav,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"
+                      }
+                    ],
+                    "name": "input_audio"
+                  }
+                ],
+                "delay_ms": null,
+                "images": [],
+                "max_tokens": 8,
+                "model": "test-model",
+                "role": null,
+                "texts": [
+                  {
+                    "contents": [
+                      " whom The ancient Roman honour more appears Than any that draws breath in Italy PORTIA"
+                    ],
+                    "name": "text"
+                  }
+                ],
+                "timestamp_ms": null,
+                "videos": []
+              }
+            ]
+          }
+        ]
+      },
+      "name": "audio_wav24_fixed_stereo",
+      "oracle_resolved": {
+        "audio": {
+          "batch_size": 1,
+          "channels": 2,
+          "depths": [
+            24
+          ],
+          "format": "wav",
+          "length": {
+            "mean": 0.02,
+            "stddev": 0.0
+          },
+          "sample_rates": [
+            48.0
+          ]
+        },
+        "entries": 3,
+        "name": "main",
+        "prompts": {
+          "batch_size": 1,
+          "cache_bust": {
+            "target": "none"
+          },
+          "isl": {
+            "mean": 16.0,
+            "stddev": 0.0
+          },
+          "osl": {
+            "mean": 8.0,
+            "stddev": 0.0
+          },
+          "random_corpus_style": "vllm"
+        },
+        "random_seed": 42,
+        "sampling": "sequential",
+        "turn_delay_ratio": 1.0,
+        "turns": {
+          "mean": 1.0,
+          "stddev": 0.0
+        },
+        "type": "synthetic"
+      },
+      "seed": 42
+    },
+    {
+      "config": {
+        "audio": {
+          "batch_size": 1,
+          "channels": 1,
+          "depths": [
+            24
+          ],
+          "format": "wav",
+          "length": {
+            "kind": "fixed",
+            "mean": 0.01003125,
+            "stddev": 0.0
+          },
+          "sample_rates_hz": [
+            48000
+          ]
+        },
+        "entries": 3,
+        "images": null,
+        "prefix": null,
+        "prompts": {
+          "isl": {
+            "kind": "fixed",
+            "mean": 16.0,
+            "stddev": 0.0
+          },
+          "osl": {
+            "kind": "fixed",
+            "mean": 8.0,
+            "stddev": 0.0
+          }
+        },
+        "rankings": null,
+        "turn_delay": null,
+        "turns": {
+          "kind": "fixed",
+          "mean": 1.0,
+          "stddev": 0.0
+        },
+        "video": null
+      },
+      "expect": {
+        "conversations": [
+          {
+            "session_id": "session_000000",
+            "turns": [
+              {
+                "audio_duration_seconds": 0.01003125,
+                "audios": [
+                  {
+                    "items": [
+                      {
+                        "wire": "wav,UklGRsgFAABXQVZFZm10IBAAAAABAAEAgLsAAIAyAgADABgAZGF0YaMFAABt7gYja63LfUo7J8WsUfLpMw0KAhYvMBcgSRjSACUGyrOSLT227rajn/edOhaDx+AzjeuX2v07Pt1aueDDqwNKNxXpVdm8QxSpIB6J/flUy/GXnwrziAcGRAEdKhTdECTwyzCCQukMYTPUGPUrp+jeek07mVHpMiA0RwYasQGzDC0sFUuye8eJIj3pseD1XBYyrBhArdMyNwoBEwPc6seWkvurgTRedQdmVx1uhyCZLCmS1wx7hzUpxv0k1QfFWgBvDDkEKO5WMTsvePFfQeQr6A0I8xc+L1Dt69ZmARVmHOnTr+P2yPqL/crzw/PZyhCRKQZ9XNJhphFO3fx7zvOsiA9ezBr6k9j1DiP6OQoFbUuUwP3COeQ69gWYZ+xKYUK/Hv9JRSJScPyEexzG0tJAHg95dhj7LczWvguImvMo6faRiRnWZN72AS1Jq8IzSPXoSw96iD2offQyvmm1hfiFaBQyH/HgShJiDDgpK/hUG/ysq+erS7o99+9y59d1/iTvLwIJVQUUyux2nLVCWu23ci/oRSK17ear9e6evwQmhBZQwhpipPbWTMpq9fAjgSXSrf8wKBvOxQfufvsnHgAstgvJe/W9BShj4CmnK+tz1gXgbOpCCQlNhfhBvkFer+XWk+Lw6O7hMEbn+fVR3turougJZsKLK/8u6lzaeN3Bit+A2gaHo7wHBu8jKSunKxKa/lEbPBq6Cumy8BRy1ybCHCsSjeBQySF6iENQRBJsqd8yBAje4fsKnyRSuAy92t8VCqyHUgH7WfTgkBJm4+hymr1aTj7effQH6dY6aQ8FUk2gM96IkA7xNvRfPxLJXeshgi2C+LnorALeLPmK0tGoVBF6uZ1ZceosdvW3/6M0ABP5YMiqGDrpmgBeydq1Dw2m2R7NPPFhAe3GDVlSSfW87Q+flbyl4/o7H9b2U90S9QmtzzX2sOBcT/j8Ofy8Vg20CTd34ORHnfzZaxDFfOU+sAR67bj/vr7f4Na67C70ORjw1xmuyB0WMSJGejXQSw5fuC1ugz0NkBAPXx7S0kZ/gkEpOwatBwsJAM1gtQD+QAhEoyISXiwiyxVAYtTYscE9eq8YnwOU+QzLCUYZQN2GtfQ7Nxg0JxvDEUrQsvdmnzcOgd/1fDno7SWYjhxcywXeceex8A2l9AyiJ88oxO6KZvRY6fqKYPe9iOmU5qwi9uSPMtThw0DGU8V5a+zemBZUaOxLSsuuTMNSAfLgede9kDcahBx1TNtA4dgXXSHUizOHbDxCwt6s4Sq3qTQ30wTV8NqymRnIjd9iSNwZk/sI/hjKAPaM6fIeckxWufMdVytr0NwdWgOXzIvtQQXWo7hKABrf9grwbyvEAwglw0tosPYX/8QzqxtkAxjErEUejRFMZfMfLjiiGxbeBx0sYxBr4v/Q8tjDLgbY2SYVe6x3qhRGTPuvh0UpDsUJZyNX5twdXzsbsymFwOzGk/BDMBV9ctrTryU9TfYjq+TFW+MHpeABmpWd+S4GOyCjHxwKw637ivzh4eb2VAifShVM+gbqats57Q4RByLuNyo/sPTO2i3dlz7DoeoNlM9+Gd5sNwDTuku1HQUW1A6kRdlCOhCJTypBxBWqsT3ThRWYaCwNHgKDb9gkqOQg3RMVPhz2rfmJYuGkOCn8EsQGNfmU2jTj/g+kh91mfOXvSgj6yTQst/qZKipydTRXkStl/Q22mBHpaAHopQAKffmwKgXV6zAN2OmGM+xQkkJQP8tceuyJDOlJRdTayirGdAmIsP7BbTQ/o+x4PAKUq/uyhDk9C6s6W8pbYBa0H8c9MwF4hAjmbd0EPiJ9ygQO2BhlvwXUpvVwixSQddkoYx5XMUITF+pw9hrf9/zOzQeWAchOpcl/hNU12BetIB5d7OCmz+xvzHGMjtJW/N64ed3++DCFPcZJGuMA"
+                      }
+                    ],
+                    "name": "input_audio"
+                  }
+                ],
+                "delay_ms": null,
+                "images": [],
+                "max_tokens": 8,
+                "model": "test-model",
+                "role": null,
+                "texts": [
+                  {
+                    "contents": [
+                      " flatterers CASSIUS Flatterers Now Brutus thank yourself This"
+                    ],
+                    "name": "text"
+                  }
+                ],
+                "timestamp_ms": null,
+                "videos": []
+              }
+            ]
+          },
+          {
+            "session_id": "session_000001",
+            "turns": [
+              {
+                "audio_duration_seconds": 0.01003125,
+                "audios": [
+                  {
+                    "items": [
+                      {
+                        "wire": "wav,UklGRsgFAABXQVZFZm10IBAAAAABAAEAgLsAAIAyAgADABgAZGF0YaMFAAB60fnTW9kniu0J2hQlvNTqSO2l+wAaifYNFtJJUzGA0+ecFPvn0R2LT/jXcikNkeTKjvolKkEnZtQPCRQlihw6yCFXEgvAKO51qRKlXxVzXdgJQhs4zhK04vFhnOTkoy0lYil3W/ELb9eyJOKiH/68ufzItTd0ofqYeejMDDHr6tWonOse8dpygMtVGhSjtxq5PQ3m7uVoqzxuG//rD+CjhwFB99/XzyuO2BwYpkiADoh0lOl2eNUtUOWAQDNkE7UoeVs+PurPtQhYXZlYTeCB0/h/cuBbxu+x0UiDtw4r6TuwfC50EtNqZ+F7rR3FQSoW6wpgcPz6VPlYHB6N0vOnyvF6gwkfm9B/78NwHhVpdCUAAIC5Ty6NAANW6CtqXzFDO/GqCwgr4wu5DvcpKfhlsClaqh63KMVjmLlO9QcPkBn7FQ5ri/dUxft+Zgkp3/BBWOwlZuRHXfdFLuX/XQrEggoXQEp5favlRb/sSCWz4ywaTMSQyNuoKhEWUM9TzO7fZBdzWtMU9RxoxOW1ri/jMOGGcvbYcwAB2QI/JP4DNdS0BTAuxDgz0up71BEg+ArRR8C10eDWFRVhgP8yLONSb9cfsx6CTjistxF/ptRQ6ELWoONg/B3OStfv1SH1NA6mAg6oYg9s4B5cE9tf8Q3TKPBC1ARwLsqH0AFZmDbhIAlR/fjsFxXAMempFiWgei8HKP3f1wtlCggpDsqG8POYwO9y7PWpw98MhTc5AhPTlKZpXwjsOBI6SgiGduSGGdAuKvjOIPQaDT/ODhAgTBxoognAQtJY6ShBjQk1LhM9OBkeNss76FBPkwHZpgNguviElxZneBRtJcQI/OCcFR/Uqif2YiFAFOjtmCBKWggTmBeZKhrJ4+TQ8di7OSqZBQznDcL+DNfZ2+aESuCCNuwSgjPesAQGjuZGBgsRnv/ugenh3QvpjQLZT+xTCiTZRNwmqBoklOS9efJfmVBoYvxXT9V7Ob/sZFZzAtHVaW44quAoAgXBLem/KMa/5ETgvoh7LeVtn+XCQ9DCLsx2B+z9uOSi0vD9ACIKL/P5/i1PdOfsJhYOZ/YdniwhewxCfhr//RivNkfKzNvSqzWgoOasxd7QFyH8DwJMdDRJnAv6NSD1wuydnbGBdiQ8hC7CKckYL+NqUSCmssnp2yV/2xZZXPd6byd5NS6ooRnjHBWsKzVmqjIOkdPBOjEhRkAHmTYqY+2YxsztewVuUvseOf0lsjFw5vX/yvn6/wbV/gruthY/gfhGlfEpywBTzkjTkf2hRAPTkL7S7QHUiQZn9/QaFBzQiSxF4fcyhBiGwx9FRxTzuuCWdNzKUwpdjS222SWddBBRbA8jf/WoUCf0iRd7MS0v0yucf+STSO1q+QqaSdprHe8rsPDhKy980lsnERh2dv3lrOkgQA96v1k/OwNVB+J/NEXyW/1VkMuvmSEEfgxdwREHHTMP3+xDeSYb5N1UQPViiAHV2QrH90QXZfFoT+DuFifwGyBMRybA4fg19dmOER3TSuiy0SzgotCelyLdkLdKt6/+0yTwVf0xxwX86tgwmRHj69A1LhBiKQl3qgHEsBlslTLG/6mIuQhD2xMj2eNB2fGrvu7K+jSZrul+7hToaggo4eO0xQcAiQ6VZdgxsxBIuu7KWU9s1QJD5OFt7SZTBQC19OTSnyEUfshFKgntkCWbzr6c7d169vgfiQlpOr5KfNoL2+VxI+1UQTmgnO9iAy7I2fiK7D5nYQPO2Tfa7P1taNB7ZSIiuwCYXgRgERfZ2fgZZgpfZBItswsK+eBIgB/QqkjSaBQDChSiePxYKfyGsfCLjf5g2SMJJuSP5Qee5fUb8hHkkOdh+gLUdunaxcEP9sIt7BJOdCTmAyUFotPB6x/nmxmTPOoOguM/RftQWzHeBcvk1/Ipw+wMRAAA"
+                      }
+                    ],
+                    "name": "input_audio"
+                  }
+                ],
+                "delay_ms": null,
+                "images": [],
+                "max_tokens": 8,
+                "model": "test-model",
+                "role": null,
+                "texts": [
+                  {
+                    "contents": [
+                      " me one that haunts me one that will have me ANTIPHOLUS OF"
+                    ],
+                    "name": "text"
+                  }
+                ],
+                "timestamp_ms": null,
+                "videos": []
+              }
+            ]
+          },
+          {
+            "session_id": "session_000002",
+            "turns": [
+              {
+                "audio_duration_seconds": 0.01003125,
+                "audios": [
+                  {
+                    "items": [
+                      {
+                        "wire": "wav,UklGRsgFAABXQVZFZm10IBAAAAABAAEAgLsAAIAyAgADABgAZGF0YaMFAAApiw+E+dQNKDx6d7ktvwz1tMOOLhjBYztH4OqyWcx48fIobQl4P9xpkR9vfET38RvRjwC09f4iY+E4zsyt7tI/0/ONW9cdljQP0SKATgiKVBdcXLHupMprdAHQKQPpbQj+1cuZcR34MB1KjPbUWDzOHFyqFviyifsAnOL3vBE/KGNewfPVh+0xF/ETEQsyWfkZkl83TP/9PjOqn7psZSZldQk65ktEhhc8/P3NQhAuZOV34kI/Zh5bXRuMXf6cBtZo+8u5HTIpHegAihBfd9oHquijCgn/MQswGgpcuA1C7eGNEyhVOQI86dXSbxpHFhw7GCF15gCKiCq49Pe+6N7RM+kRbb07K+M84OlXAfTUdf8h3B3yHgmBDiOjW9DG9w57fvnopwGYhNxM4kjKjhFZ5iHGl+b/LOM0+uG6fQKofiE22tmHVKVj1BaSNCpXFlyxTr4eSxFbA9TqK/4nhEGuGgULKdL5Kshv+O76kvayPg0EmSkIkO2ZVa9LTBLZmwlUAu4bWw53mrZ9IxXmYg9GIU9ElhaI1ffZCRidUvxcjPHAx0TpXSGNeNF7CSrW2+nn9ftOq9JLIL9d4PN+pNvf0QPvsgzhMsNMLvjokOwoOuGIRvNlvyOxsSbFA7b/Xt3jswRyQgAKmBIwkPlhzSM2yfpX5/7bqQfH0f3/5foxDM6xe+78JzAntCG0ThcAzQF382ACUQls40uzhPiY9SQD7rZsWPNfBjaYH9vK2xNllBb+I++PXfpwe/sddtjiUwwgVhDi+PfrcvSQTTSo4BBia0FYtQoOt9J+8e0Hr7oYnvZ4iS7Wkyzpgg9Dse+DNEZkdgJUybJ1v9upkSQvWc+Fb/xO2yYB0iRmbOgxZxVgK/T5uOlz5y37AMTzmAxNbcjzOw20LxAZLQxkaAEvOxIPfO6Vpvc4YNUsuOdDbxGzmfF1jcwFbCZwsTCq5hyZtSam4gRF/gmQ3SP9r/zjeRwhvgfmLDEiBB9LWR7yRvlHoTFQaiG0lxX2fed+JOfUoxCvodbJIsunTsfz3OulISG1K/E7keYuqxjsg9++sPYNBt9n++W+xAEZYfAd0zBC+sr+3OvwyQqOQz3XTvaJi/6Qn+qItCGhgTZE2k6i1RZT7CRTijW8NvdblBiJxcpAiwDXNftDH+3YFskYUd6jLvll3eAyOwJM0AzKdj2+kQj45t6EjRUxINWPejOyUQ8k6vBfDz93Yd/7lP1hhst19hvljNh47LKiDSRP69eB2Mp29Ao71ejuduyst8wnHRh8aBLPKgPGLcn8bvAnshiqhxJfT979KhliBR+6ZQb+ualQqu0oyFPkFkXRnQUwB1GBifp/w/5ZRA3YZwHlAvkf6gRQYOUHEAUYYPV7Der/CO+QfiaqjS/JJjyRGdcD6CrTKQLpcVSF6y0mDg8+RvfFicwh6K0/Q/EeJRg2ExZcygRtnAfoo/0NqzmXMv3jBeTilLV01i+tzPPMDpIiGd6QBRp0HPwDWOEnfcHauxZesgb/zi1H1yRXd/mnYfjlAOxV5QVCA/FAlLxr/iPve9cIIBENl9b8LbgtVOinKfgfRRi51gBTYAZ+kQEF5uQ+iAT7wiMRkyiC1/dXVxTtU/dkuBID2TIs0/uvG+mDRhyl9Bu9ruSS8rETSRQxUdFzQDm6s0zidmQyK+wqPfTn8fDiw72Jdyg9xygfSyKHIBhg/d76j0ZPbtizieOtWd5eP+b3Wv32I/xYtuRTHj28zwFa+gRHWxMtq8w7HtdZ+/o19gtagyDYVx3t/xhQahRuyPtforgNLNcZ3Anc9ip/tRFf9EoViMxN20+F8Oq44+xgON7hL/b6AAKc6CV4vPJwNfCKfwnWIxCE1PikNuRRgEG439xfxunxIgkNRPZHxyG/Ye+dbghV7/R8+Ph95zedXeBPSg88IL8A"
+                      }
+                    ],
+                    "name": "input_audio"
+                  }
+                ],
+                "delay_ms": null,
+                "images": [],
+                "max_tokens": 8,
+                "model": "test-model",
+                "role": null,
+                "texts": [
+                  {
+                    "contents": [
+                      " whom The ancient Roman honour more appears Than any that draws breath in Italy PORTIA"
+                    ],
+                    "name": "text"
+                  }
+                ],
+                "timestamp_ms": null,
+                "videos": []
+              }
+            ]
+          }
+        ]
+      },
+      "name": "audio_wav24_odd_frames",
+      "oracle_resolved": {
+        "audio": {
+          "batch_size": 1,
+          "channels": 1,
+          "depths": [
+            24
+          ],
+          "format": "wav",
+          "length": {
+            "mean": 0.01003125,
+            "stddev": 0.0
+          },
+          "sample_rates": [
+            48.0
+          ]
+        },
+        "entries": 3,
+        "name": "main",
+        "prompts": {
+          "batch_size": 1,
+          "cache_bust": {
+            "target": "none"
+          },
+          "isl": {
+            "mean": 16.0,
+            "stddev": 0.0
+          },
+          "osl": {
+            "mean": 8.0,
+            "stddev": 0.0
+          },
+          "random_corpus_style": "vllm"
+        },
+        "random_seed": 42,
+        "sampling": "sequential",
+        "turn_delay_ratio": 1.0,
+        "turns": {
+          "mean": 1.0,
+          "stddev": 0.0
+        },
+        "type": "synthetic"
+      },
+      "seed": 42
+    },
+    {
+      "config": {
+        "audio": null,
+        "entries": 2,
+        "images": null,
+        "prefix": null,
+        "prompts": {
+          "isl": {
+            "kind": "fixed",
+            "mean": 16.0,
+            "stddev": 0.0
+          },
+          "osl": {
+            "kind": "fixed",
+            "mean": 8.0,
+            "stddev": 0.0
+          }
+        },
+        "rankings": null,
+        "turn_delay": null,
+        "turns": {
+          "kind": "fixed",
+          "mean": 1.0,
+          "stddev": 0.0
+        },
+        "video": {
+          "batch_size": 1,
+          "codec": "libvpx-vp9",
+          "duration": 0.5,
+          "format": "webm",
+          "fps": 4,
+          "height": 48,
+          "synth_type": "moving_shapes",
+          "width": 64
+        }
+      },
+      "expect": {
+        "conversations": [
+          {
+            "session_id": "session_000000",
+            "turns": [
+              {
+                "audio_duration_seconds": null,
+                "audios": [],
+                "delay_ms": null,
+                "images": [],
+                "max_tokens": 8,
+                "model": "test-model",
+                "role": null,
+                "texts": [
+                  {
+                    "contents": [
+                      " flatterers CASSIUS Flatterers Now Brutus thank yourself This"
+                    ],
+                    "name": "text"
+                  }
+                ],
+                "timestamp_ms": null,
+                "videos": [
+                  {
+                    "items": [
+                      {
+                        "wire_prefix": "data:video/webm;base64,"
+                      }
+                    ],
+                    "name": "video_url"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "session_id": "session_000001",
+            "turns": [
+              {
+                "audio_duration_seconds": null,
+                "audios": [],
+                "delay_ms": null,
+                "images": [],
+                "max_tokens": 8,
+                "model": "test-model",
+                "role": null,
+                "texts": [
+                  {
+                    "contents": [
+                      " me one that haunts me one that will have me ANTIPHOLUS OF"
+                    ],
+                    "name": "text"
+                  }
+                ],
+                "timestamp_ms": null,
+                "videos": [
+                  {
+                    "items": [
+                      {
+                        "wire_prefix": "data:video/webm;base64,"
+                      }
+                    ],
+                    "name": "video_url"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "name": "video_structural",
+      "oracle_resolved": {
+        "entries": 2,
+        "name": "main",
+        "prompts": {
+          "batch_size": 1,
+          "cache_bust": {
+            "target": "none"
+          },
+          "isl": {
+            "mean": 16.0,
+            "stddev": 0.0
+          },
+          "osl": {
+            "mean": 8.0,
+            "stddev": 0.0
+          },
+          "random_corpus_style": "vllm"
+        },
+        "random_seed": 42,
+        "sampling": "sequential",
+        "turn_delay_ratio": 1.0,
+        "turns": {
+          "mean": 1.0,
+          "stddev": 0.0
+        },
+        "type": "synthetic",
+        "video": {
+          "audio": {
+            "channels": 0,
+            "depth": 16,
+            "sample_rate": 44.1
+          },
+          "batch_size": 1,
+          "codec": "libvpx-vp9",
+          "duration": 0.5,
+          "format": "webm",
+          "fps": 4,
+          "height": 48,
+          "synth_type": "moving_shapes",
+          "width": 64
+        }
+      },
+      "seed": 42
+    },
+    {
+      "config": {
+        "audio": {
+          "batch_size": 1,
+          "channels": 1,
+          "depths": [
+            16
+          ],
+          "format": "wav",
+          "length": {
+            "kind": "normal",
+            "mean": 0.05,
+            "stddev": 0.01
+          },
+          "sample_rates_hz": [
+            16000
+          ]
+        },
+        "entries": 3,
+        "images": {
+          "batch_size": 1,
+          "format": "png",
+          "height": {
+            "kind": "normal",
+            "mean": 16.0,
+            "stddev": 2.0
+          },
+          "source": "noise",
+          "width": {
+            "kind": "normal",
+            "mean": 24.0,
+            "stddev": 4.0
+          }
+        },
+        "prefix": null,
+        "prompts": {
+          "isl": {
+            "kind": "normal",
+            "mean": 16.0,
+            "stddev": 4.0
+          },
+          "osl": {
+            "kind": "normal",
+            "mean": 8.0,
+            "stddev": 2.0
+          }
+        },
+        "rankings": null,
+        "turn_delay": {
+          "dist": {
+            "kind": "normal",
+            "mean": 25.0,
+            "stddev": 5.0
+          },
+          "ratio": 1.0
+        },
+        "turns": {
+          "kind": "normal",
+          "mean": 2.0,
+          "stddev": 1.0
+        },
+        "video": null
+      },
+      "expect": {
+        "conversations": [
+          {
+            "session_id": "session_000000",
+            "turns": [
+              {
+                "audio_duration_seconds": 0.04815631360608074,
+                "audios": [
+                  {
+                    "items": [
+                      {
+                        "wire": "wav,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"
+                      }
+                    ],
+                    "name": "input_audio"
+                  }
+                ],
+                "delay_ms": null,
+                "images": [
+                  {
+                    "items": [
+                      {
+                        "height": 17,
+                        "pixels_sha256": "b5a91d98a900bbaf1cca3d76963376bc91b246b9a2940b42d8eff86fa460e9b3",
+                        "width": 20,
+                        "wire_prefix": "data:image/png;base64,"
+                      }
+                    ],
+                    "name": "image_url"
+                  }
+                ],
+                "max_tokens": 10,
+                "model": "test-model",
+                "role": null,
+                "texts": [
+                  {
+                    "contents": [
+                      " Enter Costard the Clown Dull the Constable and Jaquenetta a Wench"
+                    ],
+                    "name": "text"
+                  }
+                ],
+                "timestamp_ms": null,
+                "videos": []
+              },
+              {
+                "audio_duration_seconds": 0.04576246744718428,
+                "audios": [
+                  {
+                    "items": [
+                      {
+                        "wire": "wav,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"
+                      }
+                    ],
+                    "name": "input_audio"
+                  }
+                ],
+                "delay_ms": 16.0,
+                "images": [
+                  {
+                    "items": [
+                      {
+                        "height": 13,
+                        "pixels_sha256": "a0f22f7bcf197d85c7bbeb126890b89a579805d1dca25e6d1772a0a6189fd1b9",
+                        "width": 25,
+                        "wire_prefix": "data:image/png;base64,"
+                      }
+                    ],
+                    "name": "image_url"
+                  }
+                ],
+                "max_tokens": 10,
+                "model": "test-model",
+                "role": null,
+                "texts": [
+                  {
+                    "contents": [
+                      " and his wife hear nothing from him Enter three or four Citizens ALL CITIZENS The gods preserve you both"
+                    ],
+                    "name": "text"
+                  }
+                ],
+                "timestamp_ms": null,
+                "videos": []
+              },
+              {
+                "audio_duration_seconds": 0.06160658183032275,
+                "audios": [
+                  {
+                    "items": [
+                      {
+                        "wire": "wav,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"
+                      }
+                    ],
+                    "name": "input_audio"
+                  }
+                ],
+                "delay_ms": 27.0,
+                "images": [
+                  {
+                    "items": [
+                      {
+                        "height": 16,
+                        "pixels_sha256": "92023358cc9b41e7fe04c719c41892b4f259f4be6017caec9501b7d52771886d",
+                        "width": 30,
+                        "wire_prefix": "data:image/png;base64,"
+                      }
+                    ],
+                    "name": "image_url"
+                  }
+                ],
+                "max_tokens": 13,
+                "model": "test-model",
+                "role": null,
+                "texts": [
+                  {
+                    "contents": [
+                      "OUNTESS What angel shall Bless this unworthy husband He cannot"
+                    ],
+                    "name": "text"
+                  }
+                ],
+                "timestamp_ms": null,
+                "videos": []
+              }
+            ]
+          },
+          {
+            "session_id": "session_000001",
+            "turns": [
+              {
+                "audio_duration_seconds": 0.06785213133412336,
+                "audios": [
+                  {
+                    "items": [
+                      {
+                        "wire": "wav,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"
+                      }
+                    ],
+                    "name": "input_audio"
+                  }
+                ],
+                "delay_ms": null,
+                "images": [
+                  {
+                    "items": [
+                      {
+                        "height": 20,
+                        "pixels_sha256": "9924a1e856dde43ec48c83e93c2885fbbb81c4654279b74498c3d583f66567e0",
+                        "width": 15,
+                        "wire_prefix": "data:image/png;base64,"
+                      }
+                    ],
+                    "name": "image_url"
+                  }
+                ],
+                "max_tokens": 7,
+                "model": "test-model",
+                "role": null,
+                "texts": [
+                  {
+                    "contents": [
+                      " PRINCESS Gall Bitter BEROWNE Therefore meet They converse apart DUMAINE Will you vouch"
+                    ],
+                    "name": "text"
+                  }
+                ],
+                "timestamp_ms": null,
+                "videos": []
+              },
+              {
+                "audio_duration_seconds": 0.04762520063476933,
+                "audios": [
+                  {
+                    "items": [
+                      {
+                        "wire": "wav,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"
+                      }
+                    ],
+                    "name": "input_audio"
+                  }
+                ],
+                "delay_ms": 22.0,
+                "images": [
+                  {
+                    "items": [
+                      {
+                        "height": 18,
+                        "pixels_sha256": "7b547561ad9198b74cd2c01ff294c9d5051c54301ebd9a84f745118e1e275f5e",
+                        "width": 29,
+                        "wire_prefix": "data:image/png;base64,"
+                      }
+                    ],
+                    "name": "image_url"
+                  }
+                ],
+                "max_tokens": 7,
+                "model": "test-model",
+                "role": null,
+                "texts": [
+                  {
+                    "contents": [
+                      " no quarrel nor no brawl to come Taint the condition of this present hour"
+                    ],
+                    "name": "text"
+                  }
+                ],
+                "timestamp_ms": null,
+                "videos": []
+              }
+            ]
+          },
+          {
+            "session_id": "session_000002",
+            "turns": [
+              {
+                "audio_duration_seconds": 0.07963449578827156,
+                "audios": [
+                  {
+                    "items": [
+                      {
+                        "wire": "wav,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"
+                      }
+                    ],
+                    "name": "input_audio"
+                  }
+                ],
+                "delay_ms": null,
+                "images": [
+                  {
+                    "items": [
+                      {
+                        "height": 22,
+                        "pixels_sha256": "28d6229ca9f01a52fb1b7187f5d2b521525eb30e3610fec67a09674404d2469c",
+                        "width": 22,
+                        "wire_prefix": "data:image/png;base64,"
+                      }
+                    ],
+                    "name": "image_url"
+                  }
+                ],
+                "max_tokens": 8,
+                "model": "test-model",
+                "role": null,
+                "texts": [
+                  {
+                    "contents": [
+                      " Here in this country where we now remain KING HENRY I was anointed king at nine months"
+                    ],
+                    "name": "text"
+                  }
+                ],
+                "timestamp_ms": null,
+                "videos": []
+              },
+              {
+                "audio_duration_seconds": 0.04288008174799179,
+                "audios": [
+                  {
+                    "items": [
+                      {
+                        "wire": "wav,UklGRoAFAABXQVZFZm10IBAAAAABAAEAgD4AAAB9AAACABAAZGF0YVwFAABUzUMGyhlI/yDj07v3Za8Zdftb5lwFwBgjOp0K1h1b9MfdSygERo7wrRdPSuwLRwhNAW4Cp/muwznxwy/x4Yltph8+/cKz6g0WH5j7F/N8EeMZrxJ92i8nNsjNEO0ADvhQBzE7weYgBN7vmOacJgUeyTFsJrIFb+A1xeYBmfRy1uijXy7cvkX9nuUU6kDwthZzM4vquQa6//3zpvn0JtMGZ/QWFNr55hbA0jTyIiZY0ez1cCiFBKozThWMGAWmufy7JhP46+cI+bv0GUt/LkrlzQXo7rHh+fQXLQXRAtXJDicGdB0rwNY1AQpR5xIN6yXaOo3geLwUPqAMWxACt275IOkbEU0OewNHEYbwn+j/DYIH3tArKqKzpgfm/SEaaNiC8wPuSM+wBFz3fv491DMmJxAJ+M0Tojle8vL7Rh98KhUhig2OHBQ+RgqCFgHq5LOfAA/rMei2Pb4ffPKP/2MIyh0X6uD8Ux+aFSwISPMvMVL0OOJBK3cQVUWxFrnvhEA2x5fR+zAQJOVIOfYTTAYS8v2fFwblXuQXBNLrLRJPQSDmOAhC/5vOBOylETryhtZN1p7oq75nHI46vi2XuqQSOwSyJJHr+SS7D3z27uVaIfT19Vba5qnjGNCW950J2uZZHOPcIBKx1sYDkd9O+kfQRO28ySa88zCP5Pj2oOUYKMQWnCoF+6j3Ccw0CscjsOzkJnoKxus+1HtwyTF6Fzn6eKao9gUIJMJEDlbUpv1F6oz4nBTlRuHBYjOQICRAlMRw7qYWlxAHRPv1ofd4/30NPbkQLeAZnCRSuyrFuuew86gVSfvx+zAtVQg2DLnWKAl179UiMj9AKXq8G/XX94/4+RTbFV792vrhM3kIEyYnwRoI9OXaCpLi9DHm2wbqzzWCG7nr6tdX7+ADUCBk7Cr5DySg9OT0YA4qyLXj2NC7NN7vxb/oz3cwOruA/c0K+tyuMHMJJfOl5fUxr9OJLuYWWM4RAoMITT9r5wD7re7BzVlGVPst7/PGwFJ1AA4a10+NBwXROR4Z1MYtyCANIQfbdEU5OrEKWRFc6anWfVbMC4fBjAHHQngsBNNn3NzMtzzy5wsfJdclCRDPUhSJ9Db6KN1/ApnWTfHYwXbW0PkM+bkJ3flgLoTHcREt1jbNUe3ov60VhP0141IRNtEczwGyx0+eCzbUyycQ/i7Fiup1L/HG2gyHRD8dcgykOOr9kegW2wLxFR2uE1kJhCXZzOPW2ejDzKA9QSTDS3nPEw+o3Cb+mvUhK9TahiKd82rnaPAw5hnWLgNMJrxZNBBSHukF+hGDMYfvJQcps4Xc/T+Z7THqJw4LBoANkTktBiTMzREEx9u5D+m4+nYROhOf3agTURS15DoMthsSKPcPGBZy/eAOpe6SB00PzuW8ESC0eD3p8mwePu1p9zP0mxmuGUbNZ6d6+h43SRAp0G8Y9QCL5ifFn9RjPYUYmerT8TDycAN9K1ryvv1H+RY+oM/gKRf3DgVQA4voF9Iq5AHkyz9GCTcpJgE+F0znIfGZMwGAYvyHJGc1XeUeJqYW1uHiD0fsoeEFMWEdsO3QKwXMTuo25HoIikG18JDz7uYdCskUnwOzHnPowA1lFhIbM/Kx562s1iFTKfAZpM3U1evkV/3JIEsFKj+mFIyXYB2ZNImzVSMV+7so2uSz7kETsugw52AM4fEgIuLmYeasHmHFkvQm4wknDelNDsTNRuYpEtXlrsxYGIXIazjwNqb1jyE9wtkr8OF6HYvSLSfVKcvz1O/wHg7c5ud+/LioiDBnFjr0hSEkD/jbKRCU89ABldgeDlT+CPJoDLvpozI47632"
+                      }
+                    ],
+                    "name": "input_audio"
+                  }
+                ],
+                "delay_ms": 24.0,
+                "images": [
+                  {
+                    "items": [
+                      {
+                        "height": 16,
+                        "pixels_sha256": "4aa6fa5404ba2c5e2b37ffe9ed10cc4409954548327a73c44d93c22914f7c11f",
+                        "width": 26,
+                        "wire_prefix": "data:image/png;base64,"
+                      }
+                    ],
+                    "name": "image_url"
+                  }
+                ],
+                "max_tokens": 7,
+                "model": "test-model",
+                "role": null,
+                "texts": [
+                  {
+                    "contents": [
+                      " legs How now Wholesome iniquity have you that a man"
+                    ],
+                    "name": "text"
+                  }
+                ],
+                "timestamp_ms": null,
+                "videos": []
+              },
+              {
+                "audio_duration_seconds": 0.04976360425618867,
+                "audios": [
+                  {
+                    "items": [
+                      {
+                        "wire": "wav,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"
+                      }
+                    ],
+                    "name": "input_audio"
+                  }
+                ],
+                "delay_ms": 30.0,
+                "images": [
+                  {
+                    "items": [
+                      {
+                        "height": 22,
+                        "pixels_sha256": "4d64e1d6bb06307f9d26d4821ed68c9b5a0b629f228916bdfe894fbaa6551742",
+                        "width": 32,
+                        "wire_prefix": "data:image/png;base64,"
+                      }
+                    ],
+                    "name": "image_url"
+                  }
+                ],
+                "max_tokens": 9,
+                "model": "test-model",
+                "role": null,
+                "texts": [
+                  {
+                    "contents": [
+                      "eds and sedges As patiently I was attending"
+                    ],
+                    "name": "text"
+                  }
+                ],
+                "timestamp_ms": null,
+                "videos": []
+              },
+              {
+                "audio_duration_seconds": 0.04691649918311752,
+                "audios": [
+                  {
+                    "items": [
+                      {
+                        "wire": "wav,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"
+                      }
+                    ],
+                    "name": "input_audio"
+                  }
+                ],
+                "delay_ms": 29.0,
+                "images": [
+                  {
+                    "items": [
+                      {
+                        "height": 18,
+                        "pixels_sha256": "26873bc1a8a0e847377e89cb02042701502c2c2440757f7ac10f109a5292081e",
+                        "width": 32,
+                        "wire_prefix": "data:image/png;base64,"
+                      }
+                    ],
+                    "name": "image_url"
+                  }
+                ],
+                "max_tokens": 7,
+                "model": "test-model",
+                "role": null,
+                "texts": [
+                  {
+                    "contents": [
+                      " And for nighttapers crop their waxen thighs And light them at the fiery glow"
+                    ],
+                    "name": "text"
+                  }
+                ],
+                "timestamp_ms": null,
+                "videos": []
+              }
+            ]
+          }
+        ]
+      },
+      "name": "combined_multimodal",
+      "oracle_resolved": {
+        "audio": {
+          "batch_size": 1,
+          "channels": 1,
+          "depths": [
+            16
+          ],
+          "format": "wav",
+          "length": {
+            "mean": 0.05,
+            "stddev": 0.01
+          },
+          "sample_rates": [
+            16.0
+          ]
+        },
+        "entries": 3,
+        "images": {
+          "batch_size": 1,
+          "format": "png",
+          "height": {
+            "mean": 16.0,
+            "stddev": 2.0
+          },
+          "source": "noise",
+          "source_sampling": "random-with-replacement",
+          "width": {
+            "mean": 24.0,
+            "stddev": 4.0
+          }
+        },
+        "name": "main",
+        "prompts": {
+          "batch_size": 1,
+          "cache_bust": {
+            "target": "none"
+          },
+          "isl": {
+            "mean": 16.0,
+            "stddev": 4.0
+          },
+          "osl": {
+            "mean": 8.0,
+            "stddev": 2.0
+          },
+          "random_corpus_style": "vllm"
+        },
+        "random_seed": 7,
+        "sampling": "sequential",
+        "turn_delay": {
+          "mean": 25.0,
+          "stddev": 5.0
+        },
+        "turn_delay_ratio": 1.0,
+        "turns": {
+          "mean": 2.0,
+          "stddev": 1.0
+        },
+        "type": "synthetic"
+      },
+      "seed": 7
+    },
+    {
+      "config": {
+        "audio": null,
+        "entries": 3,
+        "images": null,
+        "prefix": null,
+        "prompts": null,
+        "rankings": {
+          "passage_tokens": {
+            "kind": "normal",
+            "mean": 24.0,
+            "stddev": 4.0
+          },
+          "passages": {
+            "kind": "fixed",
+            "mean": 4.0,
+            "stddev": 0.0
+          },
+          "query_tokens": {
+            "kind": "normal",
+            "mean": 12.0,
+            "stddev": 2.0
+          }
+        },
+        "turn_delay": null,
+        "turns": null,
+        "video": null
+      },
+      "expect": {
+        "conversations": [
+          {
+            "session_id": "session_000000",
+            "turns": [
+              {
+                "audio_duration_seconds": null,
+                "audios": [],
+                "delay_ms": null,
+                "images": [],
+                "max_tokens": null,
+                "model": "test-model",
+                "role": null,
+                "texts": [
+                  {
+                    "contents": [
+                      " flatterers CASSIUS Flatterers Now Brutus thank yourself"
+                    ],
+                    "name": "query"
+                  },
+                  {
+                    "contents": [
+                      " me one that haunts me one that will have me ANTIPHOLUS OF SYRACUSE What claim lays she to",
+                      " whom The ancient Roman honour more appears Than any that draws breath in Italy PORTIA What sum owes he the Jew BASS",
+                      " loud note to Troy Thou dreadful Ajax that the appalled air May pierce the head of the great combatant And hale him hither AJAX Thou trumpet",
+                      " at home and give the distaff Into my husbands hands This trusty servant Shall"
+                    ],
+                    "name": "passages"
+                  }
+                ],
+                "timestamp_ms": null,
+                "videos": []
+              }
+            ]
+          },
+          {
+            "session_id": "session_000001",
+            "turns": [
+              {
+                "audio_duration_seconds": null,
+                "audios": [],
+                "delay_ms": null,
+                "images": [],
+                "max_tokens": null,
+                "model": "test-model",
+                "role": null,
+                "texts": [
+                  {
+                    "contents": [
+                      "ing guest by thhand And with his arms out"
+                    ],
+                    "name": "query"
+                  },
+                  {
+                    "contents": [
+                      " yet upon their chins The beards of Hercules and frowning Mars Who inward searchd have livers white",
+                      " the intelligence in his power against you and that with the divine forfeit of his soul upon oath never trust my judgment in anything SECOND LORD O",
+                      " While we bethink a means to break it off QUEEN MARGARET The more we stay the stronger grows our foe KING",
+                      " my aching bones Henceforward do your messages yourself JULIET Heres such a coil Come what says Romeo NURSE Have"
+                    ],
+                    "name": "passages"
+                  }
+                ],
+                "timestamp_ms": null,
+                "videos": []
+              }
+            ]
+          },
+          {
+            "session_id": "session_000002",
+            "turns": [
+              {
+                "audio_duration_seconds": null,
+                "audios": [],
+                "delay_ms": null,
+                "images": [],
+                "max_tokens": null,
+                "model": "test-model",
+                "role": null,
+                "texts": [
+                  {
+                    "contents": [
+                      " Discolour and so Montjoy fare you well The sum of"
+                    ],
+                    "name": "query"
+                  },
+                  {
+                    "contents": [
+                      " will accept whom he admits TITUS Tribunes I thank you and this suit I make That",
+                      " recorders For if the king like not the comedy Why then belike he likes it not perdie Come some music",
+                      " But yond man is ever angry Go let him have a table by himself For he does neither affect company Nor is he fit for",
+                      " and those senators That always favoured him SICINIUS Have you a catalogue Of all the voices that we have proc"
+                    ],
+                    "name": "passages"
+                  }
+                ],
+                "timestamp_ms": null,
+                "videos": []
+              }
+            ]
+          }
+        ]
+      },
+      "name": "rankings",
+      "oracle_resolved": {
+        "entries": 3,
+        "name": "main",
+        "prompts": {
+          "batch_size": 1,
+          "cache_bust": {
+            "target": "none"
+          },
+          "isl": {
+            "mean": 550.0,
+            "stddev": 0.0
+          },
+          "random_corpus_style": "vllm"
+        },
+        "random_seed": 42,
+        "rankings": {
+          "passage_tokens": {
+            "mean": 24.0,
+            "stddev": 4.0
+          },
+          "passages": {
+            "mean": 4.0,
+            "stddev": 0.0
+          },
+          "query_tokens": {
+            "mean": 12.0,
+            "stddev": 2.0
+          }
+        },
+        "sampling": "sequential",
+        "turn_delay_ratio": 1.0,
+        "type": "synthetic"
+      },
+      "seed": 42
+    }
+  ],
+  "models": [
+    "test-model"
+  ],
+  "oracle": {
+    "repo": "ai-dynamo/aiperf",
+    "revision": "f35146396f34d10789e74948a3b6759fec98025f"
+  },
+  "tokenizer": "cl100k_base",
+  "version": 1
+}

@@ -11,3 +11,18 @@ updates:
     schedule:
       interval: "weekly"
     open-pull-requests-limit: 10
+  # The native project's copy of the same bookkeeping manifest
+  # (rust/package.json). Apply a bump to the matching MANIFEST entry in
+  # rust/tools/vendor_ui_deps.py and run
+  # `rust/tools/vendor_ui_deps.py --update <name>` before merging.
+  - package-ecosystem: "npm"
+    directory: "/rust"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 10
+  # Native Rust workspace (rust/Cargo.toml, rust/Cargo.lock).
+  - package-ecosystem: "cargo"
+    directory: "/rust"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 10

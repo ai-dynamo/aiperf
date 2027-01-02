@@ -1,0 +1,17 @@
+$ aiperf kube debug -h
+exit: Some(0)
+--- stdout
+Usage: aiperf kube debug [OPTIONS]
+
+Options:
+  -n, --namespace <NAMESPACE>        Kubernetes namespace to inspect
+  -A, --all-namespaces               Inspect every namespace
+  -j, --job-id <JOB_ID>              Restrict to one benchmark job
+  -o, --output <OUTPUT>              Output format (json)
+  -v, --verbose                      Include status and conditions
+      --kubeconfig <KUBECONFIG>      Path to the kubeconfig file
+      --kube-context <KUBE_CONTEXT>  Kubeconfig context to use
+      --variation <VARIATION>        Sweep child variation index (0..199); requires --job-id
+  -t, --trial <TRIAL>                Sweep child trial index (0..9); requires --variation
+  -h, --help                         Print help
+--- stderr

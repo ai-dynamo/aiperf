@@ -1,0 +1,50 @@
+{
+  "protocol_version": 2,
+  "event": "adaptive_window",
+  "sequence": 41,
+  "benchmark_id": "bm-fixture-1",
+  "phase_index": 1,
+  "phase_name": "profiling",
+  "iteration": 6,
+  "controller_phase": "discover",
+  "window_start_ns": 12000000000,
+  "window_end_ns": 14000000000,
+  "elapsed_s": 14.0,
+  "control_variable": "concurrency",
+  "control_value": 19.0,
+  "next_control_value": 22.0,
+  "verdict": "pass",
+  "rejection_reason": null,
+  "slas": [
+    {
+      "key": "request_latency:p95:le",
+      "metric": "request_latency",
+      "stat": "p95",
+      "op": "le",
+      "threshold": 100.0,
+      "observed": 81.5
+    },
+    {
+      "key": "goodput:avg:ge",
+      "metric": "goodput",
+      "stat": "avg",
+      "op": "ge",
+      "threshold": 0.1,
+      "observed": null
+    }
+  ],
+  "binding_sla": "request_latency:p95:le",
+  "completed": 212,
+  "errors": 0,
+  "cancelled": 0,
+  "throughput_rps": 106.0,
+  "latency_p50_ms": 70.25,
+  "latency_p95_ms": 81.5,
+  "latency_p99_ms": 88.0,
+  "ttft_p95_ms": 30.5,
+  "itl_p95_ms": null,
+  "last_passing_value": 19.0,
+  "first_failing_value": null,
+  "outcome": null,
+  "outcome_reason": null
+}

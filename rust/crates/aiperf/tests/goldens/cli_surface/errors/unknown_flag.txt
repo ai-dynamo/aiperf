@@ -1,0 +1,11 @@
+$ aiperf profile --log-levl info
+exit: Some(2)
+--- stdout
+--- stderr
+error: unexpected argument '--log-levl' found
+
+  tip: a similar argument exists: '--log-level'
+
+Usage: aiperf profile --log-level <LOG_LEVEL>
+
+For more information, try '--help'.

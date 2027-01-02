@@ -1,0 +1,7 @@
+$ aiperf profile --audio-num-channels abc
+exit: Some(2)
+--- stdout
+--- stderr
+error: invalid value 'abc' for '--audio-num-channels <AUDIO_NUM_CHANNELS>': invalid digit found in string
+
+For more information, try '--help'.

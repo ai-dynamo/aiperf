@@ -1,0 +1,199 @@
+{
+  "artifact_names": [
+    "link.json",
+    "out.csv",
+    "run_timeslices.csv",
+    "data.jsonl",
+    "m.parquet",
+    "plots/latency.html"
+  ],
+  "columns": [
+    "Metric",
+    "avg",
+    "min",
+    "max",
+    "p99",
+    "p90",
+    "p50",
+    "std"
+  ],
+  "config_payload": {
+    "artifacts": {
+      "dir": "<FIXTURE_ARTIFACTS_DIR>",
+      "export_outputs_json": false,
+      "plot_required": false,
+      "raw": false,
+      "records": [
+        "jsonl"
+      ],
+      "show_trace_timing": false,
+      "summary": [
+        "json"
+      ],
+      "trace": false,
+      "user_files": []
+    },
+    "datasets": [
+      {
+        "entries": 100,
+        "name": "default",
+        "sampling": "sequential",
+        "turn_delay_ratio": 1.0,
+        "type": "synthetic"
+      }
+    ],
+    "endpoint": {
+      "connection_reuse": "pooled",
+      "download_video_content": false,
+      "extra": {},
+      "headers": {},
+      "per_chunk_usage": false,
+      "streaming": false,
+      "timeout": 21600.0,
+      "type": "chat",
+      "url_strategy": "round_robin",
+      "urls": [
+        "http://localhost:8000"
+      ],
+      "use_legacy_max_tokens": false,
+      "use_server_token_count": false,
+      "uuid_and_strip": false,
+      "wait_for_model_interval": 5.0,
+      "wait_for_model_mode": "inference",
+      "wait_for_model_timeout": 0.0
+    },
+    "gpu_telemetry": {
+      "collector": "dcgm",
+      "enabled": true,
+      "mode": "summary",
+      "urls": []
+    },
+    "logging": {
+      "level": "INFO"
+    },
+    "metrics": {},
+    "mlflow": {
+      "experiment": "aiperf"
+    },
+    "models": {
+      "items": [
+        {
+          "name": "test-model"
+        }
+      ],
+      "strategy": "round_robin"
+    },
+    "network_latency": {
+      "enabled": false,
+      "ping_interval": 1.0
+    },
+    "otel": {
+      "custom_resource_attributes": {},
+      "stream_metrics_enabled": true,
+      "stream_timing_enabled": true
+    },
+    "phases": [
+      {
+        "adaptive_control_min": 1.0,
+        "adaptive_control_variable": "concurrency",
+        "adaptive_min_completed_requests": 1,
+        "adaptive_scale": false,
+        "adaptive_scale_base_step": 10,
+        "adaptive_scale_max_step_multiplier": 4,
+        "adaptive_scale_step_percent": 25.0,
+        "adaptive_scale_step_policy": "sla_margin",
+        "adaptive_scale_strategy_type": "ramp_until_fail",
+        "burst_phase_starts": false,
+        "concurrency": 1,
+        "exclude_from_results": false,
+        "kind": "profiling",
+        "name": "profiling",
+        "requests": 1,
+        "seamless": false,
+        "sla": [],
+        "trajectory_start_max_ratio": 0.75,
+        "trajectory_start_min_ratio": 0.25,
+        "type": "concurrency"
+      }
+    ],
+    "runtime": {
+      "service_run_type": "multiprocessing",
+      "ui": "dashboard"
+    },
+    "server_metrics": {
+      "discovery": {
+        "mode": "auto",
+        "timeout_seconds": 30.0
+      },
+      "enabled": true,
+      "formats": [
+        "json",
+        "csv"
+      ],
+      "urls": []
+    },
+    "tokenizer": {
+      "apply_chat_template": false,
+      "revision": "main",
+      "trust_remote_code": false
+    },
+    "unsafe_override": false,
+    "wandb": {
+      "entity": "nv-team",
+      "project": "aiperf-dev",
+      "tags": [
+        "fixture-tag"
+      ]
+    }
+  },
+  "oracle": "62510dc2b2d86a2d7a07be1a4eacdefb03369f89",
+  "rows": [
+    [
+      "TTFT (ms)",
+      "0.12",
+      "0.1",
+      "9.9",
+      "8.8",
+      "7.7",
+      "0.5",
+      "1.1"
+    ],
+    [
+      "Req Latency (ms)",
+      null,
+      "1.0",
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "Req/sec",
+      "42.5",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "Completed",
+      "970.0",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  ],
+  "run_name_with_id": "aiperf-abcd1234",
+  "schema": "aiperf.wandb-oracle/1",
+  "tags": [
+    "aiperf-0.13.0",
+    "benchmark-abcd1234",
+    "fixture-tag"
+  ]
+}

@@ -1,0 +1,30 @@
+$ aiperf kube list --help
+exit: Some(0)
+--- stdout
+Usage: aiperf kube list [OPTIONS] [JOB_ID]
+
+Arguments:
+  [JOB_ID]  Benchmark job ID
+
+Options:
+      --job-id <JOB_ID>              Show only this benchmark job
+  -n, --namespace <NAMESPACE>        Kubernetes namespace to list
+  -A, --all-namespaces               List every namespace (default)
+      --no-all-namespaces            Disable `--all-namespaces`
+      --running                      Show only running workloads
+      --no-running                   Disable `--running`
+      --completed                    Show only completed workloads
+      --no-completed                 Disable `--completed`
+      --failed                       Show only failed workloads
+      --no-failed                    Disable `--failed`
+  -w, --wide                         Show additional columns
+      --no-wide                      Disable `--wide`
+      --watch                        Stream changes after listing the existing inventory
+      --no-watch                     Disable `--watch`
+      --interval <INTERVAL>          Watch polling interval in seconds (default 5)
+      --json                         Emit JSON
+  -o, --output <OUTPUT>              Output format (json)
+      --kubeconfig <KUBECONFIG>      Path to the kubeconfig file
+      --kube-context <KUBE_CONTEXT>  Kubeconfig context to use
+  -h, --help                         Print help
+--- stderr

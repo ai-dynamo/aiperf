@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "golden_sha256": "b8cea4d4e7fd9a944412aa3a61e2fd262b39e4ea046428c25cd69b8d7e1614b2",
+  "oracle": {
+    "package": "crick",
+    "version": "0.0.8",
+    "implementation": "Dunning reference C implementation",
+    "platform": "Linux-6.17.0-1019-aws-x86_64-with-glibc2.36",
+    "python": "3.13.18"
+  },
+  "original_recipe_source": {
+    "suite": "crates/core/tests/model/report/integration/crick_exact_parity.rs"
+  },
+  "recipe": {
+    "compression": 500,
+    "query_schedule": "one quantile batch after full ingestion",
+    "empty": "no values",
+    "singleton": "[7]",
+    "constant_500": "500 copies of 3",
+    "buffer_minus_1": "float((i * 7919) % 141), i in [0,141)",
+    "buffer_exact": "float((i * 7919) % 142), i in [0,142)",
+    "buffer_plus_1": "float((i * 7919) % 143), i in [0,143)",
+    "permuted_linear_100k": "float((i * 7919) % 100000), i in [0,100000)",
+    "permuted_square_100k": "square(float((i * 7919) % 100000)), i in [0,100000)"
+  },
+  "direct_recapture": {
+    "result": "all 8 cases matched count, min, max, and every quantile bit-for-bit"
+  }
+}

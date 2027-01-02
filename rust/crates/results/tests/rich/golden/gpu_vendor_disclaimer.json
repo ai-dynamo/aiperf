@@ -1,0 +1,234 @@
+{
+ "schema": "aiperf.console-golden/1",
+ "oracle": "62510dc2b2d86a2d7a07be1a4eacdefb03369f89",
+ "rich": "14.1.0",
+ "scenario": "gpu_vendor_disclaimer",
+ "description": "ConsoleGpuVendorDisclaimerExporter.export (aiperf/exporters/console_gpu_vendor_disclaimer_exporter.py): 'GPU Telemetry Platform' panel with a yellow Text body listing sorted platforms (amd, nvidia).",
+ "document": {
+  "schema": "aiperf.console-document/1",
+  "prints": [
+   {
+    "objects": [
+     {
+      "type": "str",
+      "markup": "\n"
+     }
+    ],
+    "sep": " ",
+    "end": "\n",
+    "style": null,
+    "justify": null,
+    "overflow": null,
+    "no_wrap": null,
+    "emoji": null,
+    "markup": null,
+    "highlight": null,
+    "width": null,
+    "height": null,
+    "crop": true,
+    "soft_wrap": null,
+    "new_line_start": false
+   },
+   {
+    "objects": [
+     {
+      "type": "panel",
+      "renderable": {
+       "type": "text",
+       "plain": "Platform: amd, nvidia\nMetric semantics are platform-specific; cross-platform comparisons require workload and collector validation.",
+       "style": "yellow",
+       "spans": [],
+       "justify": null,
+       "overflow": null,
+       "no_wrap": null,
+       "end": "\n",
+       "tab_size": null
+      },
+      "box": "ROUNDED",
+      "title": {
+       "type": "str",
+       "markup": "GPU Telemetry Platform"
+      },
+      "title_align": "center",
+      "subtitle": null,
+      "subtitle_align": "center",
+      "safe_box": null,
+      "expand": false,
+      "style": "none",
+      "border_style": "bold yellow",
+      "width": null,
+      "height": null,
+      "padding": [
+       0,
+       2,
+       0,
+       2
+      ],
+      "highlight": false
+     }
+    ],
+    "sep": " ",
+    "end": "\n",
+    "style": null,
+    "justify": null,
+    "overflow": null,
+    "no_wrap": null,
+    "emoji": null,
+    "markup": null,
+    "highlight": null,
+    "width": null,
+    "height": null,
+    "crop": true,
+    "soft_wrap": null,
+    "new_line_start": false
+   }
+  ]
+ },
+ "renders": [
+  {
+   "width": 100,
+   "mode": "ansi",
+   "console": {
+    "force_terminal": true,
+    "width": 100,
+    "_environ": {
+     "TERM": "xterm",
+     "COLUMNS": "100"
+    }
+   },
+   "color_system": "standard",
+   "output": "\n\n\u001b[1;33m╭─\u001b[0m\u001b[1;33m────────────────────────────────────\u001b[0m\u001b[1;33m GPU Telemetry Platform \u001b[0m\u001b[1;33m────────────────────────────────────\u001b[0m\u001b[1;33m─╮\u001b[0m\n\u001b[1;33m│\u001b[0m  \u001b[33mPlatform: amd, nvidia\u001b[0m                                                                           \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m  \u001b[33mMetric semantics are platform-specific; cross-platform comparisons require workload and \u001b[0m        \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m  \u001b[33mcollector validation.\u001b[0m                                                                           \u001b[1;33m│\u001b[0m\n\u001b[1;33m╰──────────────────────────────────────────────────────────────────────────────────────────────────╯\u001b[0m\n"
+  },
+  {
+   "width": 120,
+   "mode": "ansi",
+   "console": {
+    "force_terminal": true,
+    "width": 120,
+    "_environ": {
+     "TERM": "xterm",
+     "COLUMNS": "120"
+    }
+   },
+   "color_system": "standard",
+   "output": "\n\n\u001b[1;33m╭─\u001b[0m\u001b[1;33m───────────────────────────────────────────\u001b[0m\u001b[1;33m GPU Telemetry Platform \u001b[0m\u001b[1;33m────────────────────────────────────────────\u001b[0m\u001b[1;33m─╮\u001b[0m\n\u001b[1;33m│\u001b[0m  \u001b[33mPlatform: amd, nvidia\u001b[0m                                                                                          \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m  \u001b[33mMetric semantics are platform-specific; cross-platform comparisons require workload and collector validation.\u001b[0m  \u001b[1;33m│\u001b[0m\n\u001b[1;33m╰─────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯\u001b[0m\n"
+  },
+  {
+   "width": 160,
+   "mode": "ansi",
+   "console": {
+    "force_terminal": true,
+    "width": 160,
+    "_environ": {
+     "TERM": "xterm",
+     "COLUMNS": "160"
+    }
+   },
+   "color_system": "standard",
+   "output": "\n\n\u001b[1;33m╭─\u001b[0m\u001b[1;33m───────────────────────────────────────────\u001b[0m\u001b[1;33m GPU Telemetry Platform \u001b[0m\u001b[1;33m────────────────────────────────────────────\u001b[0m\u001b[1;33m─╮\u001b[0m\n\u001b[1;33m│\u001b[0m  \u001b[33mPlatform: amd, nvidia\u001b[0m                                                                                          \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m  \u001b[33mMetric semantics are platform-specific; cross-platform comparisons require workload and collector validation.\u001b[0m  \u001b[1;33m│\u001b[0m\n\u001b[1;33m╰─────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯\u001b[0m\n"
+  },
+  {
+   "width": 200,
+   "mode": "ansi",
+   "console": {
+    "force_terminal": true,
+    "width": 200,
+    "_environ": {
+     "TERM": "xterm",
+     "COLUMNS": "200"
+    }
+   },
+   "color_system": "standard",
+   "output": "\n\n\u001b[1;33m╭─\u001b[0m\u001b[1;33m───────────────────────────────────────────\u001b[0m\u001b[1;33m GPU Telemetry Platform \u001b[0m\u001b[1;33m────────────────────────────────────────────\u001b[0m\u001b[1;33m─╮\u001b[0m\n\u001b[1;33m│\u001b[0m  \u001b[33mPlatform: amd, nvidia\u001b[0m                                                                                          \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m  \u001b[33mMetric semantics are platform-specific; cross-platform comparisons require workload and collector validation.\u001b[0m  \u001b[1;33m│\u001b[0m\n\u001b[1;33m╰─────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯\u001b[0m\n"
+  },
+  {
+   "width": 240,
+   "mode": "ansi",
+   "console": {
+    "force_terminal": true,
+    "width": 240,
+    "_environ": {
+     "TERM": "xterm",
+     "COLUMNS": "240"
+    }
+   },
+   "color_system": "standard",
+   "output": "\n\n\u001b[1;33m╭─\u001b[0m\u001b[1;33m───────────────────────────────────────────\u001b[0m\u001b[1;33m GPU Telemetry Platform \u001b[0m\u001b[1;33m────────────────────────────────────────────\u001b[0m\u001b[1;33m─╮\u001b[0m\n\u001b[1;33m│\u001b[0m  \u001b[33mPlatform: amd, nvidia\u001b[0m                                                                                          \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m  \u001b[33mMetric semantics are platform-specific; cross-platform comparisons require workload and collector validation.\u001b[0m  \u001b[1;33m│\u001b[0m\n\u001b[1;33m╰─────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯\u001b[0m\n"
+  },
+  {
+   "width": 100,
+   "mode": "plain",
+   "console": {
+    "record": true,
+    "force_terminal": true,
+    "width": 100,
+    "_environ": {
+     "TERM": "xterm",
+     "COLUMNS": "100"
+    }
+   },
+   "color_system": "standard",
+   "output": "\n\n╭───────────────────────────────────── GPU Telemetry Platform ─────────────────────────────────────╮\n│  Platform: amd, nvidia                                                                           │\n│  Metric semantics are platform-specific; cross-platform comparisons require workload and         │\n│  collector validation.                                                                           │\n╰──────────────────────────────────────────────────────────────────────────────────────────────────╯\n"
+  },
+  {
+   "width": 120,
+   "mode": "plain",
+   "console": {
+    "record": true,
+    "force_terminal": true,
+    "width": 120,
+    "_environ": {
+     "TERM": "xterm",
+     "COLUMNS": "120"
+    }
+   },
+   "color_system": "standard",
+   "output": "\n\n╭──────────────────────────────────────────── GPU Telemetry Platform ─────────────────────────────────────────────╮\n│  Platform: amd, nvidia                                                                                          │\n│  Metric semantics are platform-specific; cross-platform comparisons require workload and collector validation.  │\n╰─────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯\n"
+  },
+  {
+   "width": 160,
+   "mode": "plain",
+   "console": {
+    "record": true,
+    "force_terminal": true,
+    "width": 160,
+    "_environ": {
+     "TERM": "xterm",
+     "COLUMNS": "160"
+    }
+   },
+   "color_system": "standard",
+   "output": "\n\n╭──────────────────────────────────────────── GPU Telemetry Platform ─────────────────────────────────────────────╮\n│  Platform: amd, nvidia                                                                                          │\n│  Metric semantics are platform-specific; cross-platform comparisons require workload and collector validation.  │\n╰─────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯\n"
+  },
+  {
+   "width": 200,
+   "mode": "plain",
+   "console": {
+    "record": true,
+    "force_terminal": true,
+    "width": 200,
+    "_environ": {
+     "TERM": "xterm",
+     "COLUMNS": "200"
+    }
+   },
+   "color_system": "standard",
+   "output": "\n\n╭──────────────────────────────────────────── GPU Telemetry Platform ─────────────────────────────────────────────╮\n│  Platform: amd, nvidia                                                                                          │\n│  Metric semantics are platform-specific; cross-platform comparisons require workload and collector validation.  │\n╰─────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯\n"
+  },
+  {
+   "width": 240,
+   "mode": "plain",
+   "console": {
+    "record": true,
+    "force_terminal": true,
+    "width": 240,
+    "_environ": {
+     "TERM": "xterm",
+     "COLUMNS": "240"
+    }
+   },
+   "color_system": "standard",
+   "output": "\n\n╭──────────────────────────────────────────── GPU Telemetry Platform ─────────────────────────────────────────────╮\n│  Platform: amd, nvidia                                                                                          │\n│  Metric semantics are platform-specific; cross-platform comparisons require workload and collector validation.  │\n╰─────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯\n"
+  }
+ ]
+}

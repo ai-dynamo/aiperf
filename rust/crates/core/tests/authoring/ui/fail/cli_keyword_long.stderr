@@ -1,0 +1,5 @@
+error: cli `long` spelling derives `type`, a Rust keyword that cannot name the generated Clap field
+  --> tests/authoring/ui/fail/cli_keyword_long.rs:14:20
+   |
+14 |         cli(long = "type", help = "derives the `type` keyword as a field name"),
+   |                    ^^^^^^

@@ -1,0 +1,18 @@
+$ aiperf chat -h
+exit: Some(0)
+--- stdout
+Chat with an OpenAI-compatible endpoint
+
+Usage: aiperf chat [OPTIONS]
+
+Options:
+  -m, --model <MODEL>           Model name to request (required)
+  -u, --url <URL>               Endpoint base URL [default: http://localhost:8000]
+  -q, --quick <MESSAGE>         Send one message and exit (default: interactive)
+      --system-prompt <PROMPT>  System prompt prepended to the conversation
+      --history                 Keep conversation history across turns (default)
+      --no-history              Send every turn without conversation history
+      --api-key <KEY>           Bearer token (default: OPENAI_API_KEY, if set)
+      --tokenizer <TOKENIZER>   Tokenizer for token counting (default: the model name)
+  -h, --help                    Print help
+--- stderr

@@ -1,0 +1,5 @@
+error: canonical option `limiter` declares cli shape `switch`, which is restricted to `bool` or `Option<bool>` options
+  --> tests/authoring/ui/fail/switch_on_non_bool.rs:15:20
+   |
+15 |             long = "limiter",
+   |                    ^^^^^^^^^

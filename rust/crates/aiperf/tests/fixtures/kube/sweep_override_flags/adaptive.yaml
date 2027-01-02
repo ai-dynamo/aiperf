@@ -1,0 +1,25 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+#
+# The `adaptive` fixture: an adaptive search chooses its own trial
+# order, and the Kubernetes adaptive consumer reads only
+# multiRun.cooldownSeconds. The parameter-sweep ordering and sweep-level
+# cooldown flags are therefore refused (the `--cooldown` remedy writes
+# multiRun.cooldownSeconds). This fixture also authors a sweep-level
+# cooldownSeconds so the adaptive-specific ignored-key warning is exercised
+# while the preview preserves the search for the in-cluster planner.
+schemaVersion: "2.0"
+benchmark:
+  model: m
+  endpoint: {url: http://127.0.0.1:9, type: chat, streaming: true}
+  dataset: {prompts: {isl: 8, osl: 4}}
+  phases: {type: concurrency, concurrency: 1, requests: 1}
+sweep:
+  type: adaptive_search
+  planner: bayesian
+  search_space:
+    - {path: concurrency, lo: 1, hi: 16, kind: int}
+  objectives:
+    - {metric: output_token_throughput, stat: avg, direction: maximize}
+  max_iterations: 20
+  cooldownSeconds: 5

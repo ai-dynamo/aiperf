@@ -1,0 +1,22 @@
+$ aiperf plugins --help
+exit: Some(0)
+--- stdout
+List registered plugins
+
+Usage: aiperf plugins [CATEGORY [NAME]] [OPTIONS]
+       aiperf plugins list [CATEGORY] [--markdown]
+
+With no arguments, prints the installed package table.
+
+Arguments:
+  [CATEGORY]  Restrict the listing to one category (singular or plural; case- and
+              dash/underscore-insensitive)
+  [NAME]      Show one plugin's details within the category (case- and
+              dash/underscore-insensitive)
+
+Options:
+  -a, --all       List every category and plugin
+  -v, --validate  Validate the compiled plugin registry
+  --markdown      Emit a docs-ready Markdown table (listings only)
+  -h, --help      Print help
+--- stderr

@@ -1,0 +1,7 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+
+interface:
+  display_name: "AIPerf Model Routing"
+  short_description: "Route AIPerf work to the user's configured model roles"
+  default_prompt: "Use $aiperf-model-routing for these task assignments."

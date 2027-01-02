@@ -1,0 +1,12 @@
+{
+  "tasks": [
+    {
+      "task_id": "task_k8s_debugging",
+      "path": "tasks/task_k8s_debugging.md"
+    },
+    {
+      "task_id": "task_skill_search",
+      "path": "tasks/task_skill_search.md"
+    }
+  ]
+}

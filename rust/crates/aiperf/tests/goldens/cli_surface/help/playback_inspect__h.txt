@@ -1,0 +1,12 @@
+$ aiperf playback inspect -h
+exit: Some(0)
+--- stdout
+Write a canonical JSON document (default) or a human text summary to stdout
+
+Usage: aiperf playback inspect [OPTIONS] --input <DIR>
+
+Options:
+      --input <DIR>                    Local bundle directory
+      --output-format <OUTPUT_FORMAT>  Select human text or a JSON document [default: json] [possible values: json, text]
+  -h, --help                           Print help (see more with '--help')
+--- stderr

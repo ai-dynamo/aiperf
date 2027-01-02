@@ -1,0 +1,922 @@
+{
+ "oracle_revision": "62510dc2b2d86a2d7a07be1a4eacdefb03369f89",
+ "cases": [
+  {
+   "id": "math-pow-2^3-vs-8",
+   "grader": "math",
+   "response": "\\boxed{2^3}",
+   "ground_truth": "8",
+   "correct": false
+  },
+  {
+   "id": "math-pow-2^3-vs-1",
+   "grader": "math",
+   "response": "\\boxed{2^3}",
+   "ground_truth": "1",
+   "correct": true
+  },
+  {
+   "id": "math-pow-braced-2^{3}-vs-8",
+   "grader": "math",
+   "response": "\\boxed{2^{3}}",
+   "ground_truth": "8",
+   "correct": true
+  },
+  {
+   "id": "math-pow-gold-2^5-vs-32",
+   "grader": "math",
+   "response": "\\boxed{32}",
+   "ground_truth": "2^5",
+   "correct": false
+  },
+  {
+   "id": "math-pow-10^6",
+   "grader": "math",
+   "response": "\\boxed{10^6}",
+   "ground_truth": "1000000",
+   "correct": false
+  },
+  {
+   "id": "math-pow-3^4",
+   "grader": "math",
+   "response": "\\boxed{3^4}",
+   "ground_truth": "81",
+   "correct": false
+  },
+  {
+   "id": "math-pow-2^3^2",
+   "grader": "math",
+   "response": "\\boxed{2^3^2}",
+   "ground_truth": "512",
+   "correct": false
+  },
+  {
+   "id": "math-pow-neg",
+   "grader": "math",
+   "response": "\\boxed{-2^2}",
+   "ground_truth": "-4",
+   "correct": true
+  },
+  {
+   "id": "math-pow-0^0",
+   "grader": "math",
+   "response": "\\boxed{0^0}",
+   "ground_truth": "1",
+   "correct": false
+  },
+  {
+   "id": "math-pow-paren-base",
+   "grader": "math",
+   "response": "\\boxed{(2)^3}",
+   "ground_truth": "8",
+   "correct": false
+  },
+  {
+   "id": "math-pow-paren-exp",
+   "grader": "math",
+   "response": "\\boxed{2^(3)}",
+   "ground_truth": "8",
+   "correct": false
+  },
+  {
+   "id": "math-pow-in-frac",
+   "grader": "math",
+   "response": "\\boxed{\\frac{2^3}{4}}",
+   "ground_truth": "2",
+   "correct": true
+  },
+  {
+   "id": "math-pow-decimal-base",
+   "grader": "math",
+   "response": "\\boxed{1.5^2}",
+   "ground_truth": "2.25",
+   "correct": true
+  },
+  {
+   "id": "math-pow-times",
+   "grader": "math",
+   "response": "\\boxed{2^5\\cdot 3}",
+   "ground_truth": "96",
+   "correct": true
+  },
+  {
+   "id": "math-pow-assign",
+   "grader": "math",
+   "response": "\\boxed{x=2^3}",
+   "ground_truth": "8",
+   "correct": false
+  },
+  {
+   "id": "math-pow-equation-both",
+   "grader": "math",
+   "response": "\\boxed{2^3=8}",
+   "ground_truth": "1=1",
+   "correct": false
+  },
+  {
+   "id": "math-fact-3!!-720",
+   "grader": "math",
+   "response": "\\boxed{3!!}",
+   "ground_truth": "720",
+   "correct": false
+  },
+  {
+   "id": "math-fact-3!!-3",
+   "grader": "math",
+   "response": "\\boxed{3!!}",
+   "ground_truth": "3",
+   "correct": true
+  },
+  {
+   "id": "math-fact-4!!-8",
+   "grader": "math",
+   "response": "\\boxed{4!!}",
+   "ground_truth": "8",
+   "correct": true
+  },
+  {
+   "id": "math-fact-5!",
+   "grader": "math",
+   "response": "\\boxed{5!}",
+   "ground_truth": "120",
+   "correct": true
+  },
+  {
+   "id": "math-fact-nested",
+   "grader": "math",
+   "response": "\\boxed{(3!)!}",
+   "ground_truth": "720",
+   "correct": true
+  },
+  {
+   "id": "math-implicit-2(3)-6",
+   "grader": "math",
+   "response": "\\boxed{2(3)}",
+   "ground_truth": "6",
+   "correct": false
+  },
+  {
+   "id": "math-implicit-2(3)-5",
+   "grader": "math",
+   "response": "\\boxed{2(3)}",
+   "ground_truth": "5",
+   "correct": true
+  },
+  {
+   "id": "math-unicode-arith-add",
+   "grader": "math",
+   "response": "\\boxed{٢+٣}",
+   "ground_truth": "5",
+   "correct": false
+  },
+  {
+   "id": "math-unicode-arith-mixed",
+   "grader": "math",
+   "response": "\\boxed{١٠+2}",
+   "ground_truth": "12",
+   "correct": false
+  },
+  {
+   "id": "math-unicode-frac",
+   "grader": "math",
+   "response": "\\boxed{\\frac{١}{٢}}",
+   "ground_truth": "0.5",
+   "correct": false
+  },
+  {
+   "id": "math-unicode-sqrt",
+   "grader": "math",
+   "response": "\\boxed{\\sqrt{٤}}",
+   "ground_truth": "2",
+   "correct": false
+  },
+  {
+   "id": "math-fullwidth-arith",
+   "grader": "math",
+   "response": "\\boxed{２+３}",
+   "ground_truth": "5",
+   "correct": false
+  },
+  {
+   "id": "math-root-collision-3-8",
+   "grader": "math",
+   "response": "\\boxed{root(3,8)}",
+   "ground_truth": "2",
+   "correct": false
+  },
+  {
+   "id": "math-root-collision-8-3",
+   "grader": "math",
+   "response": "\\boxed{root(8,3)}",
+   "ground_truth": "2",
+   "correct": true
+  },
+  {
+   "id": "math-sqrt-plain",
+   "grader": "math",
+   "response": "\\boxed{sqrt(4)}",
+   "ground_truth": "2",
+   "correct": true
+  },
+  {
+   "id": "math-sigma-final",
+   "grader": "math",
+   "response": "\\boxed{ΑΣ}",
+   "ground_truth": "ασ",
+   "correct": false
+  },
+  {
+   "id": "math-sigma-final-control",
+   "grader": "math",
+   "response": "\\boxed{ΑΣ}",
+   "ground_truth": "ας",
+   "correct": true
+  },
+  {
+   "id": "math-sigma-final-braced",
+   "grader": "math",
+   "response": "\\boxed{{ΑΣ}}",
+   "ground_truth": "ασ",
+   "correct": false
+  },
+  {
+   "id": "math-unicode16-case-1c89",
+   "grader": "math",
+   "response": "\\boxed{Ᲊ}",
+   "ground_truth": "ᲊ",
+   "correct": false
+  },
+  {
+   "id": "math-unicode16-case-a7cb",
+   "grader": "math",
+   "response": "\\boxed{Ɤ}",
+   "ground_truth": "ɤ",
+   "correct": false
+  },
+  {
+   "id": "math-unicode16-case-a7dc",
+   "grader": "math",
+   "response": "\\boxed{Ƛ}",
+   "ground_truth": "ƛ",
+   "correct": false
+  },
+  {
+   "id": "math-ypogegrammeni-b",
+   "grader": "math",
+   "response": "\\boxed{bͅ}",
+   "ground_truth": "B",
+   "correct": false
+  },
+  {
+   "id": "math-ypogegrammeni-e",
+   "grader": "math",
+   "response": "\\boxed{eͅ}",
+   "ground_truth": "E",
+   "correct": false
+  },
+  {
+   "id": "math-ypogegrammeni-pre",
+   "grader": "math",
+   "response": "\\boxed{ͅb}",
+   "ground_truth": "B",
+   "correct": false
+  },
+  {
+   "id": "math-choice-control",
+   "grader": "math",
+   "response": "\\boxed{b}",
+   "ground_truth": "B",
+   "correct": true
+  },
+  {
+   "id": "math-decimal-sum",
+   "grader": "math",
+   "response": "\\boxed{0.1+0.2}",
+   "ground_truth": "0.3",
+   "correct": true
+  },
+  {
+   "id": "math-third-vs-decimal",
+   "grader": "math",
+   "response": "\\boxed{\\frac{1}{3}}",
+   "ground_truth": "0.3333",
+   "correct": true
+  },
+  {
+   "id": "math-big-near-equal",
+   "grader": "math",
+   "response": "\\boxed{10^{30}+1}",
+   "ground_truth": "10^{30}",
+   "correct": true
+  },
+  {
+   "id": "math-big-pow-200",
+   "grader": "math",
+   "response": "\\boxed{2^{200}}",
+   "ground_truth": "1606938044258990275541962092341162602522202993782792835301376",
+   "correct": true
+  },
+  {
+   "id": "math-percent-latex",
+   "grader": "math",
+   "response": "\\boxed{50\\%}",
+   "ground_truth": "0.5",
+   "correct": true
+  },
+  {
+   "id": "math-float-int",
+   "grader": "math",
+   "response": "\\boxed{3.0}",
+   "ground_truth": "3",
+   "correct": true
+  },
+  {
+   "id": "math-equation-closed",
+   "grader": "math",
+   "response": "\\boxed{1+1=2}",
+   "ground_truth": "3=3",
+   "correct": false
+  },
+  {
+   "id": "math-sqrt-mul",
+   "grader": "math",
+   "response": "\\boxed{2\\sqrt{4}}",
+   "ground_truth": "4",
+   "correct": true
+  },
+  {
+   "id": "math-frac-nested",
+   "grader": "math",
+   "response": "\\boxed{\\frac{\\frac{1}{2}}{2}}",
+   "ground_truth": "0.25",
+   "correct": true
+  },
+  {
+   "id": "math-dfrac",
+   "grader": "math",
+   "response": "\\boxed{\\dfrac{3}{4}}",
+   "ground_truth": "0.75",
+   "correct": true
+  },
+  {
+   "id": "math-neg-frac",
+   "grader": "math",
+   "response": "\\boxed{-\\frac{1}{2}}",
+   "ground_truth": "-0.5",
+   "correct": true
+  },
+  {
+   "id": "math-cdot",
+   "grader": "math",
+   "response": "\\boxed{3\\cdot 4}",
+   "ground_truth": "12",
+   "correct": true
+  },
+  {
+   "id": "math-times",
+   "grader": "math",
+   "response": "\\boxed{3\\times 4}",
+   "ground_truth": "12",
+   "correct": true
+  },
+  {
+   "id": "math-pi-rational",
+   "grader": "math",
+   "response": "\\boxed{\\pi}",
+   "ground_truth": "3.14159",
+   "correct": true
+  },
+  {
+   "id": "math-sci-e",
+   "grader": "math",
+   "response": "\\boxed{1e3}",
+   "ground_truth": "1000",
+   "correct": true
+  },
+  {
+   "id": "math-sci-E-arith",
+   "grader": "math",
+   "response": "\\boxed{2E3+1}",
+   "ground_truth": "2001",
+   "correct": true
+  },
+  {
+   "id": "math-underscore-arith",
+   "grader": "math",
+   "response": "\\boxed{1_000+1}",
+   "ground_truth": "1001",
+   "correct": true
+  },
+  {
+   "id": "math-leading-plus",
+   "grader": "math",
+   "response": "\\boxed{+5}",
+   "ground_truth": "5",
+   "correct": true
+  },
+  {
+   "id": "math-mixed-number",
+   "grader": "math",
+   "response": "\\boxed{2\\frac{1}{2}}",
+   "ground_truth": "2.5",
+   "correct": true
+  },
+  {
+   "id": "math-abs-bars",
+   "grader": "math",
+   "response": "\\boxed{|-3|}",
+   "ground_truth": "3",
+   "correct": true
+  },
+  {
+   "id": "math-text-num",
+   "grader": "math",
+   "response": "\\boxed{\\text{5}}",
+   "ground_truth": "5",
+   "correct": true
+  },
+  {
+   "id": "math-degree",
+   "grader": "math",
+   "response": "\\boxed{90^\\circ}",
+   "ground_truth": "90",
+   "correct": true
+  },
+  {
+   "id": "math-comma-thousands",
+   "grader": "math",
+   "response": "\\boxed{1,000}",
+   "ground_truth": "1000",
+   "correct": true
+  },
+  {
+   "id": "math-comma-list",
+   "grader": "math",
+   "response": "\\boxed{1,2}",
+   "ground_truth": "2,1",
+   "correct": true
+  },
+  {
+   "id": "math-set-braces",
+   "grader": "math",
+   "response": "\\boxed{\\{1,2\\}}",
+   "ground_truth": "\\{2,1\\}",
+   "correct": true
+  },
+  {
+   "id": "math-interval-open",
+   "grader": "math",
+   "response": "\\boxed{(1,2)}",
+   "ground_truth": "(1, 2)",
+   "correct": true
+  },
+  {
+   "id": "math-exp-power-of-ten",
+   "grader": "math",
+   "response": "\\boxed{10^{-3}}",
+   "ground_truth": "0.001",
+   "correct": true
+  },
+  {
+   "id": "math-sqrt-index-nested",
+   "grader": "math",
+   "response": "\\boxed{\\sqrt[3]{\\sqrt{64}}}",
+   "ground_truth": "2",
+   "correct": true
+  },
+  {
+   "id": "math-frac-pow",
+   "grader": "math",
+   "response": "\\boxed{\\left(\\frac{1}{2}\\right)^2}",
+   "ground_truth": "0.25",
+   "correct": true
+  },
+  {
+   "id": "math-pow-unbraced-gold",
+   "grader": "math",
+   "response": "\\boxed{8}",
+   "ground_truth": "2^3",
+   "correct": false
+  },
+  {
+   "id": "math-pow-unbraced-both",
+   "grader": "math",
+   "response": "\\boxed{2^3}",
+   "ground_truth": "3^2",
+   "correct": true
+  },
+  {
+   "id": "math-phrase-pow",
+   "grader": "math",
+   "response": "The answer is 2^3.",
+   "ground_truth": "8",
+   "correct": false
+  },
+  {
+   "id": "math-phrase-latex",
+   "grader": "math",
+   "response": "So the answer is $2^3$.",
+   "ground_truth": "8",
+   "correct": false
+  },
+  {
+   "id": "expr-latex-env-before-anchor",
+   "grader": "expression",
+   "response": "We have $x=3$. Therefore the answer is 204.",
+   "ground_truth": "204",
+   "correct": true
+  },
+  {
+   "id": "expr-latex-env-decoy-true",
+   "grader": "expression",
+   "response": "We know $204$ is wrong. Answer: 210",
+   "ground_truth": "204",
+   "correct": false
+  },
+  {
+   "id": "expr-latex-env-decoy-anchor",
+   "grader": "expression",
+   "response": "We know $204$ is wrong. Answer: 210",
+   "ground_truth": "210",
+   "correct": true
+  },
+  {
+   "id": "expr-boxed-vs-final-hope",
+   "grader": "expression",
+   "response": "\\boxed{3} The final answer is 5. I hope it is correct.",
+   "ground_truth": "3",
+   "correct": false
+  },
+  {
+   "id": "expr-boxed-vs-final-hope-5",
+   "grader": "expression",
+   "response": "\\boxed{3} The final answer is 5. I hope it is correct.",
+   "ground_truth": "5",
+   "correct": true
+  },
+  {
+   "id": "expr-final-hope-then-boxed",
+   "grader": "expression",
+   "response": "The final answer is 5. I hope it is correct. \\boxed{3}",
+   "ground_truth": "3",
+   "correct": true
+  },
+  {
+   "id": "expr-plain-pow",
+   "grader": "expression",
+   "response": "The answer is 2^3",
+   "ground_truth": "8",
+   "correct": true
+  },
+  {
+   "id": "expr-boxed-pow",
+   "grader": "expression",
+   "response": "\\boxed{2^3}",
+   "ground_truth": "8",
+   "correct": true
+  },
+  {
+   "id": "expr-unicode-arith",
+   "grader": "expression",
+   "response": "The answer is ٢+٣",
+   "ground_truth": "5",
+   "correct": false
+  },
+  {
+   "id": "expr-unicode-number",
+   "grader": "expression",
+   "response": "The answer is ٤٢",
+   "ground_truth": "42",
+   "correct": false
+  },
+  {
+   "id": "expr-implicit-mult",
+   "grader": "expression",
+   "response": "The answer is 2(3)",
+   "ground_truth": "6",
+   "correct": false
+  },
+  {
+   "id": "expr-implicit-mult-2",
+   "grader": "expression",
+   "response": "The answer is 2(3)",
+   "ground_truth": "2",
+   "correct": true
+  },
+  {
+   "id": "expr-boxed-implicit-mult",
+   "grader": "expression",
+   "response": "\\boxed{2(3)}",
+   "ground_truth": "6",
+   "correct": false
+  },
+  {
+   "id": "expr-boxed-factorial",
+   "grader": "expression",
+   "response": "\\boxed{3!!}",
+   "ground_truth": "720",
+   "correct": true
+  },
+  {
+   "id": "expr-boxed-factorial-3",
+   "grader": "expression",
+   "response": "\\boxed{3!!}",
+   "ground_truth": "3",
+   "correct": false
+  },
+  {
+   "id": "expr-precision-third",
+   "grader": "expression",
+   "response": "The answer is 0.333333",
+   "ground_truth": "0.33333",
+   "correct": true
+  },
+  {
+   "id": "expr-precision-int",
+   "grader": "expression",
+   "response": "The answer is 1.000004",
+   "ground_truth": "1",
+   "correct": false
+  },
+  {
+   "id": "expr-dollar-sum",
+   "grader": "expression",
+   "response": "$2+3$",
+   "ground_truth": "5",
+   "correct": true
+  },
+  {
+   "id": "expr-dollar-frac",
+   "grader": "expression",
+   "response": "Thus $\\frac{1}{2}$",
+   "ground_truth": "0.5",
+   "correct": true
+  },
+  {
+   "id": "expr-frac-env-decoy",
+   "grader": "expression",
+   "response": "First \\frac{1}{2} then the answer is 7",
+   "ground_truth": "0.5",
+   "correct": false
+  },
+  {
+   "id": "expr-frac-env-decoy-7",
+   "grader": "expression",
+   "response": "First \\frac{1}{2} then the answer is 7",
+   "ground_truth": "7",
+   "correct": true
+  },
+  {
+   "id": "expr-inline-dollar-money",
+   "grader": "expression",
+   "response": "It costs 5$ and then 3$ total",
+   "ground_truth": "3",
+   "correct": true
+  },
+  {
+   "id": "expr-gold-unextractable",
+   "grader": "expression",
+   "response": "$x+y$",
+   "ground_truth": "x+y",
+   "correct": true
+  },
+  {
+   "id": "expr-gold-unextractable-raw",
+   "grader": "expression",
+   "response": "The result: x+y",
+   "ground_truth": "x+y",
+   "correct": false
+  },
+  {
+   "id": "expr-comma-number",
+   "grader": "expression",
+   "response": "The answer is 1,000",
+   "ground_truth": "1000",
+   "correct": true
+  },
+  {
+   "id": "expr-comma-decimal",
+   "grader": "expression",
+   "response": "The answer is 3,5",
+   "ground_truth": "3.5",
+   "correct": true
+  },
+  {
+   "id": "expr-space-thousands",
+   "grader": "expression",
+   "response": "The answer is 1 000",
+   "ground_truth": "1000",
+   "correct": true
+  },
+  {
+   "id": "expr-percent-word",
+   "grader": "expression",
+   "response": "The answer is 50 percent",
+   "ground_truth": "0.5",
+   "correct": true
+  },
+  {
+   "id": "expr-currency",
+   "grader": "expression",
+   "response": "The answer is $100",
+   "ground_truth": "100",
+   "correct": true
+  },
+  {
+   "id": "expr-leading-zero",
+   "grader": "expression",
+   "response": "The answer is 007",
+   "ground_truth": "7",
+   "correct": true
+  },
+  {
+   "id": "expr-negative",
+   "grader": "expression",
+   "response": "The answer is -5",
+   "ground_truth": "-5",
+   "correct": true
+  },
+  {
+   "id": "expr-root-collision",
+   "grader": "expression",
+   "response": "The answer is root(3,8)",
+   "ground_truth": "2",
+   "correct": false
+  },
+  {
+   "id": "expr-arith-div",
+   "grader": "expression",
+   "response": "The answer is 10/4",
+   "ground_truth": "2.5",
+   "correct": true
+  },
+  {
+   "id": "expr-arith-div-int",
+   "grader": "expression",
+   "response": "The answer is 10/4",
+   "ground_truth": "2",
+   "correct": false
+  },
+  {
+   "id": "expr-mul-x",
+   "grader": "expression",
+   "response": "The answer is 3×4",
+   "ground_truth": "12",
+   "correct": false
+  },
+  {
+   "id": "expr-div-sign",
+   "grader": "expression",
+   "response": "The answer is 12÷4",
+   "ground_truth": "3",
+   "correct": false
+  },
+  {
+   "id": "expr-big-int",
+   "grader": "expression",
+   "response": "The answer is 123456789012345678901234567890123456789012",
+   "ground_truth": "123456789012345678901234567890123456789012",
+   "correct": true
+  },
+  {
+   "id": "expr-big-int-near",
+   "grader": "expression",
+   "response": "The answer is 123456789012345678901234567890123456789012",
+   "ground_truth": "123456789012345678901234567890123456789013",
+   "correct": false
+  },
+  {
+   "id": "latex-pow-unbraced",
+   "grader": "latex",
+   "response": "\\boxed{2^3}",
+   "ground_truth": "$8$",
+   "correct": true
+  },
+  {
+   "id": "latex-factorial",
+   "grader": "latex",
+   "response": "\\boxed{3!!}",
+   "ground_truth": "$720$",
+   "correct": true
+  },
+  {
+   "id": "latex-factorial-3",
+   "grader": "latex",
+   "response": "\\boxed{3!!}",
+   "ground_truth": "$3$",
+   "correct": false
+  },
+  {
+   "id": "latex-implicit-mult",
+   "grader": "latex",
+   "response": "\\boxed{2(3)}",
+   "ground_truth": "$6$",
+   "correct": false
+  },
+  {
+   "id": "latex-implicit-mult-5",
+   "grader": "latex",
+   "response": "\\boxed{2(3)}",
+   "ground_truth": "$5$",
+   "correct": true
+  },
+  {
+   "id": "latex-unicode-arith",
+   "grader": "latex",
+   "response": "\\boxed{٢+٣}",
+   "ground_truth": "$5$",
+   "correct": false
+  },
+  {
+   "id": "latex-root-collision",
+   "grader": "latex",
+   "response": "\\boxed{root(3,8)}",
+   "ground_truth": "$2$",
+   "correct": false
+  },
+  {
+   "id": "latex-dfrac-gold",
+   "grader": "latex",
+   "response": "\\boxed{0.5}",
+   "ground_truth": "\\boxed{\\dfrac{1}{2}}",
+   "correct": true
+  },
+  {
+   "id": "latex-text-gold",
+   "grader": "latex",
+   "response": "\\boxed{\\text{(B)}}",
+   "ground_truth": "$\\text{(B)}$",
+   "correct": true
+  },
+  {
+   "id": "latex-gold-plain",
+   "grader": "latex",
+   "response": "\\boxed{5}",
+   "ground_truth": "5",
+   "correct": true
+  },
+  {
+   "id": "latex-latex-anchor-decoy",
+   "grader": "latex",
+   "response": "We have $7$. Final answer: $5$",
+   "ground_truth": "$7$",
+   "correct": false
+  },
+  {
+   "id": "latex-pi",
+   "grader": "latex",
+   "response": "\\boxed{\\pi}",
+   "ground_truth": "$\\pi$",
+   "correct": true
+  },
+  {
+   "id": "latex-pi-decimal",
+   "grader": "latex",
+   "response": "\\boxed{3.14159}",
+   "ground_truth": "$\\pi$",
+   "correct": false
+  },
+  {
+   "id": "latex-sqrt2",
+   "grader": "latex",
+   "response": "\\boxed{\\sqrt{2}}",
+   "ground_truth": "$\\sqrt{2}$",
+   "correct": true
+  },
+  {
+   "id": "latex-degree",
+   "grader": "latex",
+   "response": "\\boxed{90^\\circ}",
+   "ground_truth": "$90$",
+   "correct": true
+  },
+  {
+   "id": "latex-percent",
+   "grader": "latex",
+   "response": "\\boxed{50\\%}",
+   "ground_truth": "$0.5$",
+   "correct": true
+  },
+  {
+   "id": "latex-tuple",
+   "grader": "latex",
+   "response": "\\boxed{(1,2)}",
+   "ground_truth": "$(1,2)$",
+   "correct": true
+  },
+  {
+   "id": "latex-tuple-space",
+   "grader": "latex",
+   "response": "\\boxed{(1, 2)}",
+   "ground_truth": "$(1,2)$",
+   "correct": true
+  },
+  {
+   "id": "latex-case-text",
+   "grader": "latex",
+   "response": "\\boxed{\\text{Yes}}",
+   "ground_truth": "$\\text{yes}$",
+   "correct": false
+  }
+ ]
+}

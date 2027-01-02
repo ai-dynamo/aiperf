@@ -1,0 +1,5 @@
+error: canonical option `timeout_seconds` is missing required policy `auto` (`forbidden`, `detect(detector_id)`, or `literal`)
+  --> tests/authoring/ui/fail/missing_auto_policy.rs:26:5
+   |
+26 |     timeout_seconds: f64;
+   |     ^^^^^^^^^^^^^^^

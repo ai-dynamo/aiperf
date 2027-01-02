@@ -1,0 +1,417 @@
+{
+  "version": 1,
+  "oracle_revision": "62510dc2b2d86a2d7a07be1a4eacdefb03369f89",
+  "boundary": "actual detector and BurstGPTTraceDatasetLoader.load_dataset; no profile execution or prompt synthesis",
+  "cases": [
+    {
+      "name": "valid_full",
+      "filename": "burst.csv",
+      "bytes_base64": "VGltZXN0YW1wLE1vZGVsLFJlcXVlc3QgdG9rZW5zLFJlc3BvbnNlIHRva2VucyxUb3RhbCB0b2tlbnMsTG9nIFR5cGUKMC4wLENoYXRHUFQsNDcyLDE4LDQ5MCxDb252ZXJzYXRpb24gbG9nCjAuMSxDaGF0R1BULDEwODcsMjMwLDEzMTcsQ29udmVyc2F0aW9uIGxvZwowLjIsR1BULTQsNDE3LDI3Niw2OTMsQ29udmVyc2F0aW9uIGxvZwo=",
+      "knobs": {},
+      "detected": "burst_gpt_trace",
+      "accepted": true,
+      "rows": [
+        {
+          "timestamp_ms": 0.0,
+          "input_length": 472,
+          "output_length": 18
+        },
+        {
+          "timestamp_ms": 100.0,
+          "input_length": 1087,
+          "output_length": 230
+        },
+        {
+          "timestamp_ms": 200.0,
+          "input_length": 417,
+          "output_length": 276
+        }
+      ],
+      "session_count": 3,
+      "skipped_traces": 0,
+      "skipped_max_isl": 0,
+      "capped_max_osl": 0
+    },
+    {
+      "name": "valid_minimal_columns",
+      "filename": "minimal.csv",
+      "bytes_base64": "VGltZXN0YW1wLFJlcXVlc3QgdG9rZW5zLFJlc3BvbnNlIHRva2VucwowLjAsOCwxCjEsOCwxCg==",
+      "knobs": {},
+      "detected": "burst_gpt_trace",
+      "accepted": true,
+      "rows": [
+        {
+          "timestamp_ms": 0.0,
+          "input_length": 8,
+          "output_length": 1
+        },
+        {
+          "timestamp_ms": 1000.0,
+          "input_length": 8,
+          "output_length": 1
+        }
+      ],
+      "session_count": 2,
+      "skipped_traces": 0,
+      "skipped_max_isl": 0,
+      "capped_max_osl": 0
+    },
+    {
+      "name": "extra_leading_column_ignored",
+      "filename": "extra.csv",
+      "bytes_base64": "SWdub3JlZCxUaW1lc3RhbXAsUmVxdWVzdCB0b2tlbnMsUmVzcG9uc2UgdG9rZW5zCngsMCw4LDEK",
+      "knobs": {},
+      "detected": "burst_gpt_trace",
+      "accepted": true,
+      "rows": [
+        {
+          "timestamp_ms": 0.0,
+          "input_length": 8,
+          "output_length": 1
+        }
+      ],
+      "session_count": 1,
+      "skipped_traces": 0,
+      "skipped_max_isl": 0,
+      "capped_max_osl": 0
+    },
+    {
+      "name": "missing_required_column",
+      "filename": "missing.csv",
+      "bytes_base64": "VGltZXN0YW1wLFJlcXVlc3QgdG9rZW5zCjAsOAo=",
+      "knobs": {},
+      "detected": null,
+      "accepted": false,
+      "error_type": "DatasetLoaderError"
+    },
+    {
+      "name": "bad_row_skipped",
+      "filename": "bad_row.csv",
+      "bytes_base64": "VGltZXN0YW1wLFJlcXVlc3QgdG9rZW5zLFJlc3BvbnNlIHRva2VucwowLjAsOCwxCm5vdGFudW1iZXIsOCwxCjAuMiw4LDEK",
+      "knobs": {},
+      "detected": "burst_gpt_trace",
+      "accepted": true,
+      "rows": [
+        {
+          "timestamp_ms": 0.0,
+          "input_length": 8,
+          "output_length": 1
+        },
+        {
+          "timestamp_ms": 200.0,
+          "input_length": 8,
+          "output_length": 1
+        }
+      ],
+      "session_count": 2,
+      "skipped_traces": 0,
+      "skipped_max_isl": 0,
+      "capped_max_osl": 0
+    },
+    {
+      "name": "float_string_tokens_skipped",
+      "filename": "float_tokens.csv",
+      "bytes_base64": "VGltZXN0YW1wLFJlcXVlc3QgdG9rZW5zLFJlc3BvbnNlIHRva2VucwowLjAsNDcyLjAsMTgKMC4xLDgsMQo=",
+      "knobs": {},
+      "detected": "burst_gpt_trace",
+      "accepted": true,
+      "rows": [
+        {
+          "timestamp_ms": 100.0,
+          "input_length": 8,
+          "output_length": 1
+        }
+      ],
+      "session_count": 1,
+      "skipped_traces": 0,
+      "skipped_max_isl": 0,
+      "capped_max_osl": 0
+    },
+    {
+      "name": "whitespace_padded_numbers",
+      "filename": "padded.csv",
+      "bytes_base64": "VGltZXN0YW1wLFJlcXVlc3QgdG9rZW5zLFJlc3BvbnNlIHRva2VucwogMC4wICwgNDcyICwgMTggCg==",
+      "knobs": {},
+      "detected": "burst_gpt_trace",
+      "accepted": true,
+      "rows": [
+        {
+          "timestamp_ms": 0.0,
+          "input_length": 472,
+          "output_length": 18
+        }
+      ],
+      "session_count": 1,
+      "skipped_traces": 0,
+      "skipped_max_isl": 0,
+      "capped_max_osl": 0
+    },
+    {
+      "name": "zero_lengths_kept",
+      "filename": "zeros.csv",
+      "bytes_base64": "VGltZXN0YW1wLFJlcXVlc3QgdG9rZW5zLFJlc3BvbnNlIHRva2VucwowLjAsMCwwCjAuMSw4LDEK",
+      "knobs": {},
+      "detected": "burst_gpt_trace",
+      "accepted": true,
+      "rows": [
+        {
+          "timestamp_ms": 0.0,
+          "input_length": 0,
+          "output_length": 0
+        },
+        {
+          "timestamp_ms": 100.0,
+          "input_length": 8,
+          "output_length": 1
+        }
+      ],
+      "session_count": 2,
+      "skipped_traces": 0,
+      "skipped_max_isl": 0,
+      "capped_max_osl": 0
+    },
+    {
+      "name": "nan_timestamp_kept",
+      "filename": "nan.csv",
+      "bytes_base64": "VGltZXN0YW1wLFJlcXVlc3QgdG9rZW5zLFJlc3BvbnNlIHRva2VucwpuYW4sOCwxCjAuMSw4LDEK",
+      "knobs": {},
+      "detected": "burst_gpt_trace",
+      "accepted": true,
+      "rows": [
+        {
+          "timestamp_ms": "NaN",
+          "input_length": 8,
+          "output_length": 1
+        },
+        {
+          "timestamp_ms": 100.0,
+          "input_length": 8,
+          "output_length": 1
+        }
+      ],
+      "session_count": 2,
+      "skipped_traces": 0,
+      "skipped_max_isl": 0,
+      "capped_max_osl": 0
+    },
+    {
+      "name": "negative_timestamp_kept",
+      "filename": "negative.csv",
+      "bytes_base64": "VGltZXN0YW1wLFJlcXVlc3QgdG9rZW5zLFJlc3BvbnNlIHRva2VucwotNSw4LDEKMC4xLDgsMQo=",
+      "knobs": {},
+      "detected": "burst_gpt_trace",
+      "accepted": true,
+      "rows": [
+        {
+          "timestamp_ms": -5000.0,
+          "input_length": 8,
+          "output_length": 1
+        },
+        {
+          "timestamp_ms": 100.0,
+          "input_length": 8,
+          "output_length": 1
+        }
+      ],
+      "session_count": 2,
+      "skipped_traces": 0,
+      "skipped_max_isl": 0,
+      "capped_max_osl": 0
+    },
+    {
+      "name": "window_filtered",
+      "filename": "window.csv",
+      "bytes_base64": "VGltZXN0YW1wLFJlcXVlc3QgdG9rZW5zLFJlc3BvbnNlIHRva2VucwowLjAsOCwxCjAuMiw4LDEKMC41LDgsMQo=",
+      "knobs": {
+        "start_offset_ms": 150.0,
+        "end_offset_ms": 350.0
+      },
+      "detected": "burst_gpt_trace",
+      "accepted": true,
+      "rows": [
+        {
+          "timestamp_ms": 200.0,
+          "input_length": 8,
+          "output_length": 1
+        }
+      ],
+      "session_count": 1,
+      "skipped_traces": 2,
+      "skipped_max_isl": 0,
+      "capped_max_osl": 0
+    },
+    {
+      "name": "max_isl_skips",
+      "filename": "max_isl.csv",
+      "bytes_base64": "VGltZXN0YW1wLFJlcXVlc3QgdG9rZW5zLFJlc3BvbnNlIHRva2VucwowLjAsOCwxCjAuMSw1MDAwLDEK",
+      "knobs": {
+        "max_isl": 1000
+      },
+      "detected": "burst_gpt_trace",
+      "accepted": true,
+      "rows": [
+        {
+          "timestamp_ms": 0.0,
+          "input_length": 8,
+          "output_length": 1
+        }
+      ],
+      "session_count": 1,
+      "skipped_traces": 0,
+      "skipped_max_isl": 1,
+      "capped_max_osl": 0
+    },
+    {
+      "name": "max_osl_caps",
+      "filename": "max_osl.csv",
+      "bytes_base64": "VGltZXN0YW1wLFJlcXVlc3QgdG9rZW5zLFJlc3BvbnNlIHRva2VucwowLjAsOCw1CjAuMSw4LDkwMAo=",
+      "knobs": {
+        "max_osl": 100
+      },
+      "detected": "burst_gpt_trace",
+      "accepted": true,
+      "rows": [
+        {
+          "timestamp_ms": 0.0,
+          "input_length": 8,
+          "output_length": 5
+        },
+        {
+          "timestamp_ms": 100.0,
+          "input_length": 8,
+          "output_length": 100
+        }
+      ],
+      "session_count": 2,
+      "skipped_traces": 0,
+      "skipped_max_isl": 0,
+      "capped_max_osl": 1
+    },
+    {
+      "name": "headers_only_no_raise",
+      "filename": "empty.csv",
+      "bytes_base64": "VGltZXN0YW1wLFJlcXVlc3QgdG9rZW5zLFJlc3BvbnNlIHRva2Vucwo=",
+      "knobs": {},
+      "detected": "burst_gpt_trace",
+      "accepted": true,
+      "rows": [],
+      "session_count": 0,
+      "skipped_traces": 0,
+      "skipped_max_isl": 0,
+      "capped_max_osl": 0
+    },
+    {
+      "name": "empty_first_header_record",
+      "filename": "blank_first.csv",
+      "bytes_base64": "ClRpbWVzdGFtcCxSZXF1ZXN0IHRva2VucyxSZXNwb25zZSB0b2tlbnMKMCw4LDEK",
+      "knobs": {},
+      "detected": null,
+      "accepted": false,
+      "error_type": "DatasetLoaderError"
+    },
+    {
+      "name": "bom_required_column",
+      "filename": "bom_required.csv",
+      "bytes_base64": "77u/VGltZXN0YW1wLFJlcXVlc3QgdG9rZW5zLFJlc3BvbnNlIHRva2VucwowLDgsMQo=",
+      "knobs": {},
+      "detected": null,
+      "accepted": false,
+      "error_type": "DatasetLoaderError"
+    },
+    {
+      "name": "bom_irrelevant_column",
+      "filename": "bom_irrelevant.csv",
+      "bytes_base64": "77u/SWdub3JlZCxUaW1lc3RhbXAsUmVxdWVzdCB0b2tlbnMsUmVzcG9uc2UgdG9rZW5zCngsMCw4LDEK",
+      "knobs": {},
+      "detected": "burst_gpt_trace",
+      "accepted": true,
+      "rows": [
+        {
+          "timestamp_ms": 0.0,
+          "input_length": 8,
+          "output_length": 1
+        }
+      ],
+      "session_count": 1,
+      "skipped_traces": 0,
+      "skipped_max_isl": 0,
+      "capped_max_osl": 0
+    },
+    {
+      "name": "duplicate_required_last_wins",
+      "filename": "duplicate.csv",
+      "bytes_base64": "VGltZXN0YW1wLFRpbWVzdGFtcCxSZXF1ZXN0IHRva2VucyxSZXNwb25zZSB0b2tlbnMKOS45LDAuMCw4LDEK",
+      "knobs": {},
+      "detected": "burst_gpt_trace",
+      "accepted": true,
+      "rows": [
+        {
+          "timestamp_ms": 0.0,
+          "input_length": 8,
+          "output_length": 1
+        }
+      ],
+      "session_count": 1,
+      "skipped_traces": 0,
+      "skipped_max_isl": 0,
+      "capped_max_osl": 0
+    },
+    {
+      "name": "txt_suffix_detected",
+      "filename": "burst.txt",
+      "bytes_base64": "VGltZXN0YW1wLFJlcXVlc3QgdG9rZW5zLFJlc3BvbnNlIHRva2VucwowLDgsMQo=",
+      "knobs": {},
+      "detected": "burst_gpt_trace",
+      "accepted": true,
+      "rows": [
+        {
+          "timestamp_ms": 0.0,
+          "input_length": 8,
+          "output_length": 1
+        }
+      ],
+      "session_count": 1,
+      "skipped_traces": 0,
+      "skipped_max_isl": 0,
+      "capped_max_osl": 0
+    },
+    {
+      "name": "uppercase_suffix_detected",
+      "filename": "burst.CSV",
+      "bytes_base64": "VGltZXN0YW1wLFJlcXVlc3QgdG9rZW5zLFJlc3BvbnNlIHRva2VucwowLDgsMQo=",
+      "knobs": {},
+      "detected": "burst_gpt_trace",
+      "accepted": true,
+      "rows": [
+        {
+          "timestamp_ms": 0.0,
+          "input_length": 8,
+          "output_length": 1
+        }
+      ],
+      "session_count": 1,
+      "skipped_traces": 0,
+      "skipped_max_isl": 0,
+      "capped_max_osl": 0
+    },
+    {
+      "name": "fractional_timestamp_ms",
+      "filename": "fractional.csv",
+      "bytes_base64": "VGltZXN0YW1wLFJlcXVlc3QgdG9rZW5zLFJlc3BvbnNlIHRva2VucwowLjE1LDgsMQo=",
+      "knobs": {},
+      "detected": "burst_gpt_trace",
+      "accepted": true,
+      "rows": [
+        {
+          "timestamp_ms": 150.0,
+          "input_length": 8,
+          "output_length": 1
+        }
+      ],
+      "session_count": 1,
+      "skipped_traces": 0,
+      "skipped_max_isl": 0,
+      "capped_max_osl": 0
+    }
+  ]
+}

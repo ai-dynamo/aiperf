@@ -1,0 +1,5 @@
+error: canonical option `unsafe_mode` declares cli `authored = false`, but the `benchmark` owner's CLI overlay construction carries no authored-value wrap (the opt-out exists only on an authored-overlay owner)
+  --> tests/authoring/ui/fail/authored_false_without_wrap.rs:15:79
+   |
+15 |         cli(long = "unsafe-mode", help = "Enable the unsafe mode", authored = false),
+   |                                                                               ^^^^^

@@ -1,0 +1,15 @@
+$ aiperf kube validate --help
+exit: Some(0)
+--- stdout
+Usage: aiperf kube validate [OPTIONS] [FILE]...
+
+Arguments:
+  [FILE]...  AIPerfJob or AIPerfSweep YAML files to validate
+
+Options:
+      --files <FILE>...  AIPerfJob YAML files to validate
+  -s, --strict           Fail on warnings as well as errors
+      --no-strict        Disable `--strict`
+  -o, --output <OUTPUT>  Output format: text or json
+  -h, --help             Print help
+--- stderr

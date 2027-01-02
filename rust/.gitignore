@@ -1,0 +1,112 @@
+# SPDX-FileCopyrightText: Copyright (c) 2025 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+
+.idea
+*.pyc
+# local operator runbooks
+.workflows/
+.coverage
+__pycache__/
+.venv/
+htmlcov/
+.pytest_cache/
+.ruff_cache/
+.pre-commit-cache/
+.mypy_cache/
+.hypothesis/
+.kiro/
+.env
+.env.*
+*.log
+artifacts/
+jobs/
+!crates/kube/src/jobs/
+!crates/kube/src/jobs/**
+test-results/
+dist/
+.DS_Store
+profile.json
+profile.html
+.vscode
+*.jsonl
+# Bundled template data (sample mooncake-trace files) is intentionally tracked.
+!crates/aiperf/templates/data/*.jsonl
+!tests/fixtures/**/*.jsonl
+# Dry-run-test streaming fixtures include JSONL partitions for format coverage.
+!crates/dry-run-tests/fixtures/**/*.jsonl
+# The CLI crate's committed fixtures include the single_turn JSONL input the
+# canonical-option test harness authors for the gated --uuid-and-strip leaf.
+!crates/aiperf/fixtures/**/*.jsonl
+# Golden-parity fixture inputs under the CLI test fixtures tree. Their goldens
+# are tracked, so the inputs must be too or the parity tests cannot run from a
+# clean clone.
+!crates/aiperf/tests/fixtures/**/*.jsonl
+# The speed-bench integration fixture run dirs live under an `artifacts/` path,
+# which the blanket `artifacts/` rule above would otherwise swallow.
+!crates/aiperf/tests/fixtures/speed_bench/artifacts/
+!crates/aiperf/tests/fixtures/speed_bench/artifacts/**
+# Engine input test fixtures include recorded-agent session imports (rollouts
+# and native trajectory logs) and graph-inspection traces; ignored-but-tracked
+# files are silently skipped by directory adds and by gitignore-aware sync.
+!crates/workloads/tests/input/fixtures/**/*.jsonl
+!tests/unit/plot/fixtures/**/*.jsonl
+coverage.xml
+*.egg-info/
+coverage.json
+.cache/
+
+# Generated at wheel-build time by the nightly CI pipeline; never committed.
+src/aiperf/_build_info.py
+
+# Agent Skills (open standard, agentskills.io)
+.agents/*
+!.agents/skills/
+
+# AI coding-assistant settings - ignore user settings, keep agents and the skills symlink
+.claude/*
+!.claude/agents/
+!.claude/skills
+
+# Assistant user settings
+.codex/*
+
+# Cursor - ignore user settings
+.cursor/*
+!.cursor/rules/
+.worktrees/
+
+# Chaos/adversarial test run artifacts
+tests/scripts/.chaos_runs/
+
+# Nightly cli-suites result scratch: the batch resume reads only
+# this run's results; the dirs hold generated snapshot/results files that
+# must never become source inputs to the build-input freshness gate.
+/cli-suites-nightly-results/
+/cli-suites-nightly-results-fixture/
+
+# Rust build artifacts
+target/
+/target-*/
+# A root `target` that is a symlink (e.g. build output relocated to
+# another disk) is not a directory, so `target/` does not match it.
+/target
+
+
+# Node.js dependencies
+node_modules/
+
+.venv*/
+
+# cargo build output for ad-hoc deploy targets
+.deploy-target*/
+
+# Local planning notes; never committed.
+plans/
+
+test-results/
+
+**/.vite/
+
+# Kubernetes audit suite output (operator vs bare-pod artifact trees)
+tests/_artifacts/
+dev/ui-verify/node_modules

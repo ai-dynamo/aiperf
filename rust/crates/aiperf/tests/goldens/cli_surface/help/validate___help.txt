@@ -1,0 +1,18 @@
+$ aiperf validate --help
+exit: Some(0)
+--- stdout
+Validate a trace input file
+
+Usage: aiperf validate [OPTIONS] [TARGET] [PATH]
+
+Arguments:
+  [TARGET]  Validation target (mooncake-trace)
+  [PATH]    Trace file to validate (same as --input)
+
+Options:
+      --input <PATH>  Trace file to validate
+  -h, --help          Print help
+
+Targets:
+  mooncake-trace  Check that a JSONL trace is Mooncake-compatible
+--- stderr

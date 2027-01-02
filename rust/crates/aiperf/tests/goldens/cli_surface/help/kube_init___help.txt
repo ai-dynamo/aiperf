@@ -1,0 +1,19 @@
+$ aiperf kube init --help
+exit: Some(0)
+--- stdout
+Generate an offline AIPerfJob starter configuration.
+
+Usage: aiperf kube init [OPTIONS]
+
+Options:
+  -t, --template <TEMPLATE>  Bundled template name (default: minimal; see --list)
+      --job-name <JOB_NAME>  AIPerfJob name (DNS label, default my-benchmark)
+      --model <MODEL>        Model name for the starter configuration
+      --url <URL>            Endpoint URL for the starter configuration
+  -l, --list                 List all templates grouped by category
+  -s, --search <SEARCH>      Search template names, descriptions, tags and features
+  -c, --category <CATEGORY>  Filter templates by category substring
+  -v, --verbose              Show tags, features and difficulty
+  -o, --output <OUTPUT>      Output file path (default: stdout)
+  -h, --help                 Print help
+--- stderr

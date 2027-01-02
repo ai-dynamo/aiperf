@@ -1,0 +1,50 @@
+{
+  "apiVersion": "aiperf.nvidia.com/v1alpha1",
+  "kind": "AIPerfEval",
+  "metadata": {"name": "fixture-eval", "namespace": "fixture-submission"},
+  "spec": {
+    "input": {
+      "repository": "registry.example/eval/fixture-input",
+      "manifestDigest": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "inputManifestSha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+      "maxCompressedBytes": 1073741824,
+      "maxExpandedBytes": 4294967296,
+      "maxEntries": 100000
+    },
+    "runtime": {
+      "slot": {
+        "namespace": "fixture-control",
+        "object": {"name": "fixture-slot", "uid": "fixture-slot-uid"},
+        "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+      },
+      "preparedImagesSha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "dindImage": {
+        "schema": "aiperf.eval.registry-image/1",
+        "repository": "registry.example/eval/fixture-dind",
+        "manifest_digest": "sha256:7777777777777777777777777777777777777777777777777777777777777777",
+        "config_digest": "sha256:8888888888888888888888888888888888888888888888888888888888888888",
+        "platform": {"os": "linux", "architecture": "amd64"}
+      },
+      "helper": {
+        "image": {
+          "schema": "aiperf.eval.registry-image/1",
+          "repository": "registry.example/eval/fixture-helper",
+          "manifest_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "config_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "platform": {"os": "linux", "architecture": "amd64"}
+        },
+        "binary_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+      }
+    },
+    "storage": {"pvc": {"name": "fixture-state", "uid": "fixture-pvc-uid"}},
+    "execution": {
+      "topology": "controller_only",
+      "controllerResources": {"cpuMillis": 2000, "memoryBytes": 4294967296},
+      "taskCapacity": {"pods": 4, "cpuMillis": 16000, "memoryBytes": 34359738368, "storageBytes": 1099511627776},
+      "policySha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "credentials": [{"environment": "MODEL_KEY", "secretName": "fixture-model-key", "secretKey": "key", "origins": ["http://model.eval.svc:8000", "https://model.example"]}],
+    "cancel": false,
+    "resumeEpoch": 0
+  }
+}

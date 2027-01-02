@@ -1,0 +1,412 @@
+{
+  "python": "3.13.12",
+  "tarfile_sha256": "e741d0f405b82bdb99f3c9f3604add700d47a1a5ec819b237c1f488259e1f005",
+  "cpython_source_revision": "1cbe481834751b0125e006042ffbd8cd5eaec8a8",
+  "oracle": "actual tarfile PAX rounded-block parsing; in-memory archive reads only, no filesystem extraction",
+  "chunk_bytes": 65536,
+  "cases": [
+    {
+      "name": "local_record_in_padding",
+      "global": false,
+      "fields": [
+        {
+          "key": "path",
+          "value": "declared"
+        },
+        {
+          "key": "path",
+          "value": "padding"
+        }
+      ],
+      "declared_length": 17,
+      "tail_hex": "",
+      "members": [
+        {
+          "name_hex": "70616464696e67",
+          "body_hex": "41",
+          "mtime_float_bits": "0000000000000000",
+          "original_pax_mtime_hex": null
+        },
+        {
+          "name_hex": "6166746572",
+          "body_hex": "5a",
+          "mtime_float_bits": "0000000000000000",
+          "original_pax_mtime_hex": null
+        }
+      ]
+    },
+    {
+      "name": "global_record_in_padding",
+      "global": true,
+      "fields": [
+        {
+          "key": "path",
+          "value": "declared"
+        },
+        {
+          "key": "path",
+          "value": "padding"
+        }
+      ],
+      "declared_length": 17,
+      "tail_hex": "",
+      "members": [
+        {
+          "name_hex": "70616464696e67",
+          "body_hex": "41",
+          "mtime_float_bits": "0000000000000000",
+          "original_pax_mtime_hex": null
+        },
+        {
+          "name_hex": "70616464696e67",
+          "body_hex": "5a",
+          "mtime_float_bits": "0000000000000000",
+          "original_pax_mtime_hex": null
+        }
+      ]
+    },
+    {
+      "name": "record_prefix_split_into_padding",
+      "global": false,
+      "fields": [
+        {
+          "key": "path",
+          "value": "split"
+        }
+      ],
+      "declared_length": 1,
+      "tail_hex": "",
+      "members": [
+        {
+          "name_hex": "73706c6974",
+          "body_hex": "41",
+          "mtime_float_bits": "0000000000000000",
+          "original_pax_mtime_hex": null
+        },
+        {
+          "name_hex": "6166746572",
+          "body_hex": "5a",
+          "mtime_float_bits": "0000000000000000",
+          "original_pax_mtime_hex": null
+        }
+      ]
+    },
+    {
+      "name": "record_key_split_into_padding",
+      "global": false,
+      "fields": [
+        {
+          "key": "path",
+          "value": "split"
+        }
+      ],
+      "declared_length": 7,
+      "tail_hex": "",
+      "members": [
+        {
+          "name_hex": "73706c6974",
+          "body_hex": "41",
+          "mtime_float_bits": "0000000000000000",
+          "original_pax_mtime_hex": null
+        },
+        {
+          "name_hex": "6166746572",
+          "body_hex": "5a",
+          "mtime_float_bits": "0000000000000000",
+          "original_pax_mtime_hex": null
+        }
+      ]
+    },
+    {
+      "name": "record_value_split_into_padding",
+      "global": false,
+      "fields": [
+        {
+          "key": "path",
+          "value": "split"
+        }
+      ],
+      "declared_length": 12,
+      "tail_hex": "",
+      "members": [
+        {
+          "name_hex": "73706c6974",
+          "body_hex": "41",
+          "mtime_float_bits": "0000000000000000",
+          "original_pax_mtime_hex": null
+        },
+        {
+          "name_hex": "6166746572",
+          "body_hex": "5a",
+          "mtime_float_bits": "0000000000000000",
+          "original_pax_mtime_hex": null
+        }
+      ]
+    },
+    {
+      "name": "record_fills_rounded_block_without_nul",
+      "global": false,
+      "fields": [
+        {
+          "key": "path",
+          "repeat_byte": 113,
+          "repeat_count": 502
+        }
+      ],
+      "declared_length": 3,
+      "tail_hex": "",
+      "members": [
+        {
+          "name_hex": "71717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171717171",
+          "body_hex": "41",
+          "mtime_float_bits": "0000000000000000",
+          "original_pax_mtime_hex": null
+        },
+        {
+          "name_hex": "6166746572",
+          "body_hex": "5a",
+          "mtime_float_bits": "0000000000000000",
+          "original_pax_mtime_hex": null
+        }
+      ]
+    },
+    {
+      "name": "record_exceeds_rounded_block",
+      "global": false,
+      "fields": [
+        {
+          "key": "path",
+          "repeat_byte": 120,
+          "repeat_count": 600
+        }
+      ],
+      "declared_length": 1,
+      "tail_hex": "",
+      "error": "ReadError"
+    },
+    {
+      "name": "nonrecord_garbage_in_padding",
+      "global": false,
+      "fields": [
+        {
+          "key": "path",
+          "value": "declared"
+        }
+      ],
+      "declared_length": 17,
+      "tail_hex": "67617262616765",
+      "error": "ReadError"
+    },
+    {
+      "name": "missing_newline_in_padding",
+      "global": false,
+      "fields": [
+        {
+          "key": "path",
+          "value": "declared"
+        }
+      ],
+      "declared_length": 17,
+      "tail_hex": "313620706174683d70616464696e6721",
+      "error": "ReadError"
+    },
+    {
+      "name": "padding_record_after_nul_ignored",
+      "global": false,
+      "fields": [
+        {
+          "key": "path",
+          "value": "declared"
+        }
+      ],
+      "declared_length": 18,
+      "tail_hex": "00313620706174683d70616464696e670a",
+      "members": [
+        {
+          "name_hex": "6465636c61726564",
+          "body_hex": "41",
+          "mtime_float_bits": "0000000000000000",
+          "original_pax_mtime_hex": null
+        },
+        {
+          "name_hex": "6166746572",
+          "body_hex": "5a",
+          "mtime_float_bits": "0000000000000000",
+          "original_pax_mtime_hex": null
+        }
+      ]
+    },
+    {
+      "name": "mtime_record_in_padding",
+      "global": false,
+      "fields": [
+        {
+          "key": "mtime",
+          "value": "1"
+        },
+        {
+          "key": "mtime",
+          "value": "1700000000.123456789"
+        }
+      ],
+      "declared_length": 11,
+      "tail_hex": "",
+      "members": [
+        {
+          "name_hex": "62617365",
+          "body_hex": "41",
+          "mtime_float_bits": "41d954fc4007e6b7",
+          "original_pax_mtime_hex": "313730303030303030302e313233343536373839"
+        },
+        {
+          "name_hex": "6166746572",
+          "body_hex": "5a",
+          "mtime_float_bits": "0000000000000000",
+          "original_pax_mtime_hex": null
+        }
+      ]
+    },
+    {
+      "name": "padding_duplicate_keeps_first_key_position",
+      "global": false,
+      "fields": [
+        {
+          "key": "GNU.sparse.name",
+          "value": "sparse"
+        },
+        {
+          "key": "path",
+          "value": "declared"
+        },
+        {
+          "key": "GNU.sparse.name",
+          "value": "updated"
+        }
+      ],
+      "declared_length": 43,
+      "tail_hex": "",
+      "members": [
+        {
+          "name_hex": "6465636c61726564",
+          "body_hex": "41",
+          "mtime_float_bits": "0000000000000000",
+          "original_pax_mtime_hex": null
+        },
+        {
+          "name_hex": "6166746572",
+          "body_hex": "5a",
+          "mtime_float_bits": "0000000000000000",
+          "original_pax_mtime_hex": null
+        }
+      ]
+    },
+    {
+      "name": "padding_inserts_later_name_alias",
+      "global": false,
+      "fields": [
+        {
+          "key": "path",
+          "value": "declared"
+        },
+        {
+          "key": "GNU.sparse.name",
+          "value": "sparse"
+        }
+      ],
+      "declared_length": 17,
+      "tail_hex": "",
+      "members": [
+        {
+          "name_hex": "737061727365",
+          "body_hex": "41",
+          "mtime_float_bits": "0000000000000000",
+          "original_pax_mtime_hex": null
+        },
+        {
+          "name_hex": "6166746572",
+          "body_hex": "5a",
+          "mtime_float_bits": "0000000000000000",
+          "original_pax_mtime_hex": null
+        }
+      ]
+    },
+    {
+      "name": "ordinary_zero_padding",
+      "global": false,
+      "fields": [
+        {
+          "key": "path",
+          "value": "declared"
+        }
+      ],
+      "declared_length": 17,
+      "tail_hex": "",
+      "members": [
+        {
+          "name_hex": "6465636c61726564",
+          "body_hex": "41",
+          "mtime_float_bits": "0000000000000000",
+          "original_pax_mtime_hex": null
+        },
+        {
+          "name_hex": "6166746572",
+          "body_hex": "5a",
+          "mtime_float_bits": "0000000000000000",
+          "original_pax_mtime_hex": null
+        }
+      ]
+    },
+    {
+      "name": "zero_length_pax_body",
+      "global": false,
+      "fields": [],
+      "declared_length": 0,
+      "tail_hex": "",
+      "members": [
+        {
+          "name_hex": "62617365",
+          "body_hex": "41",
+          "mtime_float_bits": "0000000000000000",
+          "original_pax_mtime_hex": null
+        },
+        {
+          "name_hex": "6166746572",
+          "body_hex": "5a",
+          "mtime_float_bits": "0000000000000000",
+          "original_pax_mtime_hex": null
+        }
+      ]
+    },
+    {
+      "name": "chunk_boundary_and_record_continuation",
+      "global": false,
+      "fields": [
+        {
+          "key": "ignored",
+          "repeat_byte": 120,
+          "repeat_count": 65518
+        },
+        {
+          "key": "path",
+          "value": "crossed-padding"
+        }
+      ],
+      "declared_length": 65538,
+      "tail_hex": "",
+      "members": [
+        {
+          "name_hex": "63726f737365642d70616464696e67",
+          "body_hex": "41",
+          "mtime_float_bits": "0000000000000000",
+          "original_pax_mtime_hex": null
+        },
+        {
+          "name_hex": "6166746572",
+          "body_hex": "5a",
+          "mtime_float_bits": "0000000000000000",
+          "original_pax_mtime_hex": null
+        }
+      ]
+    }
+  ]
+}

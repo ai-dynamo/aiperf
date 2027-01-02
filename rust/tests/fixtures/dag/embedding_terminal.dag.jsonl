@@ -1,0 +1,2 @@
+{"session_id":"emb-term-1","turns":[{"model":"test-model","messages":[{"role":"user","content":"terminal marker one"}],"streaming":false,"max_tokens":4}]}
+{"session_id":"emb-term-2","turns":[{"model":"test-model","messages":[{"role":"user","content":"terminal marker two"}],"streaming":false,"max_tokens":4}]}

@@ -1,0 +1,5 @@
+error: duplicate `#[option(...)]`
+  --> tests/authoring/ui/fail/list_duplicate_option.rs:10:5
+   |
+10 |     #[option(cli(long = "other", help = "Other"))]
+   |     ^

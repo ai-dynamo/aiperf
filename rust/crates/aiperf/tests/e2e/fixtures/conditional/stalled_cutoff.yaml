@@ -1,0 +1,42 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+# A barrier cycle beside pending independent work, for the stalled-at-cutoff e2e.
+# `a` is runnable and completes at once. `c` is dispatch-triggered by `a` and
+# completion-triggered by `b`, and `b` requires `c`'s output: `b` and `c` park on
+# each other for good. `slow` is a root whose start is 60 s away, so it is pending
+# work (it keeps the trace from being declared stalled) until a sending cutoff
+# truncates the trace, which abandons it. The cutoff must still end the run as a
+# success, and name `b` and `c` (not `slow`) as already deadlocked.
+graph:
+  state:
+    a_out: {type: text}
+    b_out: {type: text}
+    c_out: {type: text}
+    slow_out: {type: text}
+  nodes:
+    a:
+      node_type: llm
+      prompt: ["a"]
+      output: a_out
+    b:
+      node_type: llm
+      prompt: ["b"]
+      inputs: [{channel: c_out, count: 1}]
+      output: b_out
+    c:
+      node_type: llm
+      prompt: ["c"]
+      output: c_out
+    slow:
+      node_type: llm
+      prompt: ["slow"]
+      output: slow_out
+  edges:
+    - {source: START, target: a}
+    - {source: START, target: b}
+    - {source: START, target: slow, min_start_delay_us: 60000000}
+    - {source: a, target: c, delay_after_predecessor_start_us: 5}
+    - {source: b, target: c}
+    - {source: c, target: END}
+traces:
+  - id: t-stalled-cutoff

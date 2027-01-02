@@ -1,0 +1,1 @@
+{"anyOf":[{"$ref":"#/$defs/DatasetStreamsConfig"},{"type":"null"}],"default":null,"description":"Native streaming dataset resources preserved for Rust-owned source acquisition and component resolution."}

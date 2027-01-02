@@ -1,0 +1,123 @@
+{
+  "id": "72cfa893-a1cb-4d14-8906-f37688d28add",
+  "task_name": "faults/http500",
+  "trial_name": "http500__ZNMNJbQ",
+  "trial_uri": "file://<RUN>/scratch/jobs/harbor-fault-http500/http500__ZNMNJbQ",
+  "task_id": {
+    "path": "<RUN>/scratch/tasks/http500"
+  },
+  "source": null,
+  "task_checksum": "24cefb4e11e7ab1079c968d5fc8eb292f4df91cd067b5ecd18e95e9396f3cd66",
+  "config": {
+    "task": {
+      "path": "<RUN>/scratch/tasks/http500",
+      "git_url": null,
+      "git_commit_id": null,
+      "name": null,
+      "ref": null,
+      "overwrite": false,
+      "download_dir": null,
+      "source": null
+    },
+    "trial_name": "http500__ZNMNJbQ",
+    "trials_dir": "<RUN>/scratch/jobs/harbor-fault-http500",
+    "install_only": false,
+    "timeout_multiplier": 1.0,
+    "agent_timeout_multiplier": null,
+    "verifier_timeout_multiplier": null,
+    "agent_setup_timeout_multiplier": null,
+    "environment_build_timeout_multiplier": null,
+    "agent": {
+      "name": "terminus-2",
+      "import_path": null,
+      "model_name": "openai/fault-model",
+      "n_concurrent": null,
+      "concurrency_group": null,
+      "skills": [],
+      "override_timeout_sec": null,
+      "override_setup_timeout_sec": null,
+      "max_timeout_sec": null,
+      "resume_trajectory": false,
+      "load_trajectory": null,
+      "extra_allowed_hosts": [],
+      "kwargs": {
+        "api_base": "http://127.0.0.1:<redacted-port>/v1",
+        "max_turns": 1
+      },
+      "mcp_servers": []
+    },
+    "user_agent": null,
+    "environment": {
+      "type": "docker",
+      "import_path": null,
+      "force_build": false,
+      "delete": true,
+      "cpu_enforcement_policy": "auto",
+      "memory_enforcement_policy": "auto",
+      "override_cpus": null,
+      "override_memory_mb": null,
+      "override_storage_mb": null,
+      "override_gpus": null,
+      "override_tpu": null,
+      "mounts": null,
+      "extra_docker_compose": [],
+      "kwargs": {},
+      "extra_allowed_hosts": []
+    },
+    "verifier": {
+      "override_timeout_sec": null,
+      "max_timeout_sec": null,
+      "disable": false
+    },
+    "artifacts": [],
+    "extra_instruction_paths": [],
+    "extra_instructions": [],
+    "job_id": "3e33c2da-264b-4df5-8f69-ab902e25a9c6",
+    "source_trial": null
+  },
+  "agent_info": {
+    "name": "terminus-2",
+    "version": "2.0.0",
+    "model_info": {
+      "name": "fault-model",
+      "provider": "openai"
+    }
+  },
+  "agent_result": {
+    "n_input_tokens": 0,
+    "n_cache_tokens": 0,
+    "n_output_tokens": 0,
+    "cost_usd": null,
+    "model_usage": null,
+    "rollout_details": [],
+    "metadata": {
+      "n_episodes": 1,
+      "api_request_times_msec": [],
+      "summarization_count": 0
+    }
+  },
+  "verifier_result": null,
+  "verifier_environment_mode": "shared",
+  "exception_info": {
+    "exception_type": "InternalServerError",
+    "exception_message": "<redacted: untrusted Harbor diagnostic>",
+    "exception_traceback": "<redacted: untrusted Harbor diagnostic>",
+    "occurred_at": "2026-09-29T11:42:25.575985Z"
+  },
+  "started_at": "2026-09-29T11:41:25.427796Z",
+  "finished_at": "2026-09-29T11:42:36.776769Z",
+  "environment_setup": {
+    "started_at": "2026-09-29T11:41:25.441542Z",
+    "finished_at": "2026-09-29T11:41:29.042019Z"
+  },
+  "agent_setup": {
+    "started_at": "2026-09-29T11:41:29.042087Z",
+    "finished_at": "2026-09-29T11:41:48.462732Z"
+  },
+  "agent_execution": {
+    "started_at": "2026-09-29T11:41:48.462886Z",
+    "finished_at": "2026-09-29T11:42:25.330176Z"
+  },
+  "verifier": null,
+  "step_results": null
+}

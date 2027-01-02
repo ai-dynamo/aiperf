@@ -1,0 +1,1847 @@
+[
+  {
+    "containerFields": [
+      "name",
+      "image",
+      "imagePullPolicy",
+      "resources",
+      "restartPolicy",
+      "env",
+      "envFrom"
+    ],
+    "expectedJobs": [
+      {
+        "name": "controller",
+        "replicas": 1,
+        "spec": {
+          "containers": [
+            {
+              "env": [],
+              "image": "img:1",
+              "name": "controller",
+              "resources": {
+                "requests": {
+                  "cpu": "75m",
+                  "memory": "192Mi"
+                }
+              }
+            },
+            {
+              "env": [],
+              "image": "img:1",
+              "name": "results-sidecar",
+              "resources": {
+                "requests": {
+                  "cpu": "25m",
+                  "memory": "192Mi"
+                }
+              }
+            }
+          ],
+          "initContainers": [
+            {
+              "env": [],
+              "image": "img:1",
+              "name": "bootstrap-controller-copy"
+            }
+          ],
+          "restartPolicy": "Never",
+          "volumes": [
+            {
+              "configMap": {
+                "name": "aiperf-aiperf-preflight-config"
+              },
+              "name": "config"
+            },
+            {
+              "emptyDir": {},
+              "name": "results"
+            },
+            {
+              "emptyDir": {},
+              "name": "tmp"
+            },
+            {
+              "name": "bootstrap-controller",
+              "secret": {
+                "defaultMode": 292,
+                "items": [
+                  {
+                    "key": "controller",
+                    "path": "bootstrap"
+                  }
+                ],
+                "secretName": "aiperf-aiperf-preflight-bootstrap"
+              }
+            },
+            {
+              "emptyDir": {},
+              "name": "bootstrap-controller-private"
+            }
+          ]
+        }
+      },
+      {
+        "name": "workers",
+        "replicas": 3,
+        "spec": {
+          "containers": [
+            {
+              "env": [],
+              "image": "img:1",
+              "name": "worker-group",
+              "resources": {
+                "requests": {
+                  "cpu": "3350m",
+                  "memory": "6Gi"
+                }
+              }
+            }
+          ],
+          "initContainers": [
+            {
+              "env": [],
+              "image": "img:1",
+              "name": "bootstrap-worker-group-copy"
+            }
+          ],
+          "restartPolicy": "OnFailure",
+          "volumes": [
+            {
+              "emptyDir": {},
+              "name": "results"
+            },
+            {
+              "emptyDir": {},
+              "name": "tmp"
+            },
+            {
+              "name": "bootstrap-worker-group",
+              "secret": {
+                "defaultMode": 292,
+                "items": [
+                  {
+                    "key": "worker",
+                    "path": "bootstrap"
+                  }
+                ],
+                "secretName": "aiperf-aiperf-preflight-bootstrap"
+              }
+            },
+            {
+              "emptyDir": {},
+              "name": "bootstrap-worker-group-private"
+            }
+          ]
+        }
+      }
+    ],
+    "input": {
+      "image": "img:1",
+      "namespace": "bench",
+      "spec": {
+        "imagePullPolicy": null,
+        "podTemplate": {},
+        "resourceMode": "burstable"
+      },
+      "workerReplicas": 3
+    },
+    "name": "burstable",
+    "podFields": [
+      "containers",
+      "initContainers",
+      "volumes",
+      "restartPolicy",
+      "nodeSelector",
+      "tolerations",
+      "affinity",
+      "serviceAccountName",
+      "priorityClassName",
+      "runtimeClassName",
+      "schedulerName",
+      "topologySpreadConstraints",
+      "hostAliases",
+      "dnsPolicy",
+      "dnsConfig",
+      "imagePullSecrets",
+      "overhead",
+      "resources"
+    ],
+    "probe": {
+      "available": true,
+      "resources": {
+        "controller": {
+          "cpu": "75m",
+          "memory": "192Mi"
+        },
+        "resultsSidecar": {
+          "cpu": "25m",
+          "memory": "192Mi"
+        },
+        "workerGroup": {
+          "cpu": "3350m",
+          "memory": "6Gi"
+        }
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "containerFields": [
+      "name",
+      "image",
+      "imagePullPolicy",
+      "resources",
+      "restartPolicy",
+      "env",
+      "envFrom"
+    ],
+    "expectedJobs": [
+      {
+        "name": "controller",
+        "replicas": 1,
+        "spec": {
+          "containers": [
+            {
+              "env": [],
+              "image": "img:1",
+              "name": "controller",
+              "resources": {
+                "limits": {
+                  "cpu": "250m",
+                  "memory": "192Mi"
+                },
+                "requests": {
+                  "cpu": "250m",
+                  "memory": "192Mi"
+                }
+              }
+            },
+            {
+              "env": [],
+              "image": "img:1",
+              "name": "results-sidecar",
+              "resources": {
+                "limits": {
+                  "cpu": "25m",
+                  "memory": "192Mi"
+                },
+                "requests": {
+                  "cpu": "25m",
+                  "memory": "192Mi"
+                }
+              }
+            }
+          ],
+          "initContainers": [
+            {
+              "env": [],
+              "image": "img:1",
+              "name": "bootstrap-controller-copy"
+            }
+          ],
+          "restartPolicy": "Never",
+          "volumes": [
+            {
+              "configMap": {
+                "name": "aiperf-aiperf-preflight-config"
+              },
+              "name": "config"
+            },
+            {
+              "emptyDir": {},
+              "name": "results"
+            },
+            {
+              "emptyDir": {},
+              "name": "tmp"
+            },
+            {
+              "name": "bootstrap-controller",
+              "secret": {
+                "defaultMode": 292,
+                "items": [
+                  {
+                    "key": "controller",
+                    "path": "bootstrap"
+                  }
+                ],
+                "secretName": "aiperf-aiperf-preflight-bootstrap"
+              }
+            },
+            {
+              "emptyDir": {},
+              "name": "bootstrap-controller-private"
+            }
+          ]
+        }
+      },
+      {
+        "name": "workers",
+        "replicas": 3,
+        "spec": {
+          "containers": [
+            {
+              "env": [],
+              "image": "img:1",
+              "name": "worker-group",
+              "resources": {
+                "limits": {
+                  "cpu": "3350m",
+                  "memory": "8Gi"
+                },
+                "requests": {
+                  "cpu": "3350m",
+                  "memory": "8Gi"
+                }
+              }
+            }
+          ],
+          "initContainers": [
+            {
+              "env": [],
+              "image": "img:1",
+              "name": "bootstrap-worker-group-copy"
+            }
+          ],
+          "restartPolicy": "OnFailure",
+          "volumes": [
+            {
+              "emptyDir": {},
+              "name": "results"
+            },
+            {
+              "emptyDir": {},
+              "name": "tmp"
+            },
+            {
+              "name": "bootstrap-worker-group",
+              "secret": {
+                "defaultMode": 292,
+                "items": [
+                  {
+                    "key": "worker",
+                    "path": "bootstrap"
+                  }
+                ],
+                "secretName": "aiperf-aiperf-preflight-bootstrap"
+              }
+            },
+            {
+              "emptyDir": {},
+              "name": "bootstrap-worker-group-private"
+            }
+          ]
+        }
+      }
+    ],
+    "input": {
+      "image": "img:1",
+      "namespace": "bench",
+      "spec": {
+        "imagePullPolicy": null,
+        "podTemplate": {},
+        "resourceMode": "guaranteed"
+      },
+      "workerReplicas": 3
+    },
+    "name": "guaranteed-overrides",
+    "podFields": [
+      "containers",
+      "initContainers",
+      "volumes",
+      "restartPolicy",
+      "nodeSelector",
+      "tolerations",
+      "affinity",
+      "serviceAccountName",
+      "priorityClassName",
+      "runtimeClassName",
+      "schedulerName",
+      "topologySpreadConstraints",
+      "hostAliases",
+      "dnsPolicy",
+      "dnsConfig",
+      "imagePullSecrets",
+      "overhead",
+      "resources"
+    ],
+    "probe": {
+      "available": true,
+      "resources": {
+        "controller": {
+          "cpu": "250m",
+          "memory": "192Mi"
+        },
+        "resultsSidecar": {
+          "cpu": "25m",
+          "memory": "192Mi"
+        },
+        "workerGroup": {
+          "cpu": "3350m",
+          "memory": "8Gi"
+        }
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "containerFields": [
+      "name",
+      "image",
+      "imagePullPolicy",
+      "resources",
+      "restartPolicy",
+      "env",
+      "envFrom"
+    ],
+    "expectedJobs": [
+      {
+        "name": "controller",
+        "replicas": 1,
+        "spec": {
+          "containers": [
+            {
+              "env": [],
+              "image": "img:1",
+              "name": "controller"
+            },
+            {
+              "env": [],
+              "image": "img:1",
+              "name": "results-sidecar"
+            }
+          ],
+          "initContainers": [
+            {
+              "env": [],
+              "image": "img:1",
+              "name": "bootstrap-controller-copy"
+            },
+            {
+              "env": [],
+              "image": "init:1",
+              "name": "prepare",
+              "resources": {
+                "requests": {
+                  "cpu": "1",
+                  "memory": "128Mi"
+                }
+              }
+            }
+          ],
+          "restartPolicy": "Never",
+          "volumes": [
+            {
+              "configMap": {
+                "name": "aiperf-aiperf-preflight-config"
+              },
+              "name": "config"
+            },
+            {
+              "emptyDir": {},
+              "name": "results"
+            },
+            {
+              "emptyDir": {},
+              "name": "tmp"
+            },
+            {
+              "name": "bootstrap-controller",
+              "secret": {
+                "defaultMode": 292,
+                "items": [
+                  {
+                    "key": "controller",
+                    "path": "bootstrap"
+                  }
+                ],
+                "secretName": "aiperf-aiperf-preflight-bootstrap"
+              }
+            },
+            {
+              "emptyDir": {},
+              "name": "bootstrap-controller-private"
+            }
+          ]
+        }
+      },
+      {
+        "name": "workers",
+        "replicas": 3,
+        "spec": {
+          "containers": [
+            {
+              "env": [],
+              "image": "img:1",
+              "name": "worker-group"
+            }
+          ],
+          "initContainers": [
+            {
+              "env": [],
+              "image": "img:1",
+              "name": "bootstrap-worker-group-copy"
+            },
+            {
+              "env": [],
+              "image": "init:1",
+              "name": "prepare",
+              "resources": {
+                "requests": {
+                  "cpu": "1",
+                  "memory": "128Mi"
+                }
+              }
+            }
+          ],
+          "restartPolicy": "OnFailure",
+          "volumes": [
+            {
+              "emptyDir": {},
+              "name": "results"
+            },
+            {
+              "emptyDir": {},
+              "name": "tmp"
+            },
+            {
+              "name": "bootstrap-worker-group",
+              "secret": {
+                "defaultMode": 292,
+                "items": [
+                  {
+                    "key": "worker",
+                    "path": "bootstrap"
+                  }
+                ],
+                "secretName": "aiperf-aiperf-preflight-bootstrap"
+              }
+            },
+            {
+              "emptyDir": {},
+              "name": "bootstrap-worker-group-private"
+            }
+          ]
+        }
+      }
+    ],
+    "input": {
+      "image": "img:1",
+      "namespace": "bench",
+      "spec": {
+        "imagePullPolicy": null,
+        "podTemplate": {
+          "initContainers": [
+            {
+              "image": "init:1",
+              "name": "prepare",
+              "resources": {
+                "requests": {
+                  "cpu": "1",
+                  "memory": "128Mi"
+                }
+              }
+            }
+          ]
+        },
+        "resourceMode": "none"
+      },
+      "workerReplicas": 3
+    },
+    "name": "none-with-user-init",
+    "podFields": [
+      "containers",
+      "initContainers",
+      "volumes",
+      "restartPolicy",
+      "nodeSelector",
+      "tolerations",
+      "affinity",
+      "serviceAccountName",
+      "priorityClassName",
+      "runtimeClassName",
+      "schedulerName",
+      "topologySpreadConstraints",
+      "hostAliases",
+      "dnsPolicy",
+      "dnsConfig",
+      "imagePullSecrets",
+      "overhead",
+      "resources"
+    ],
+    "probe": {
+      "available": true,
+      "resources": {
+        "controller": {
+          "cpu": "75m",
+          "memory": "192Mi"
+        },
+        "resultsSidecar": {
+          "cpu": "25m",
+          "memory": "192Mi"
+        },
+        "workerGroup": {
+          "cpu": "3350m",
+          "memory": "6Gi"
+        }
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "containerFields": [
+      "name",
+      "image",
+      "imagePullPolicy",
+      "resources",
+      "restartPolicy",
+      "env",
+      "envFrom"
+    ],
+    "expectedJobs": [
+      {
+        "name": "controller",
+        "replicas": 1,
+        "spec": {
+          "containers": [
+            {
+              "env": [
+                {
+                  "name": "USER",
+                  "value": "first"
+                },
+                {
+                  "name": "USER",
+                  "valueFrom": {
+                    "secretKeyRef": {
+                      "key": "token",
+                      "name": "user-secret",
+                      "optional": true
+                    }
+                  }
+                }
+              ],
+              "image": "img:1",
+              "imagePullPolicy": "IfNotPresent",
+              "name": "controller",
+              "resources": {
+                "requests": {
+                  "cpu": "75m",
+                  "memory": "192Mi"
+                }
+              }
+            },
+            {
+              "env": [],
+              "image": "img:1",
+              "imagePullPolicy": "IfNotPresent",
+              "name": "results-sidecar",
+              "resources": {
+                "requests": {
+                  "cpu": "25m",
+                  "memory": "192Mi"
+                }
+              }
+            }
+          ],
+          "imagePullSecrets": [
+            {
+              "name": "pull"
+            }
+          ],
+          "initContainers": [
+            {
+              "env": [],
+              "image": "img:1",
+              "imagePullPolicy": "IfNotPresent",
+              "name": "bootstrap-controller-copy"
+            },
+            {
+              "env": [],
+              "envFrom": [
+                {
+                  "secretRef": {
+                    "name": "init-secret"
+                  }
+                }
+              ],
+              "image": "init:1",
+              "name": "prepare",
+              "resources": {
+                "requests": {
+                  "cpu": "500m"
+                }
+              }
+            }
+          ],
+          "nodeSelector": {
+            "pool": "benchmark"
+          },
+          "restartPolicy": "Never",
+          "serviceAccountName": "benchmark",
+          "tolerations": [
+            {
+              "effect": "NoSchedule",
+              "key": "benchmark",
+              "operator": "Exists"
+            }
+          ],
+          "volumes": [
+            {
+              "configMap": {
+                "name": "aiperf-aiperf-preflight-config"
+              },
+              "name": "config"
+            },
+            {
+              "emptyDir": {},
+              "name": "results"
+            },
+            {
+              "emptyDir": {},
+              "name": "tmp"
+            },
+            {
+              "name": "user",
+              "secret": {
+                "optional": true,
+                "secretName": "user-secret"
+              }
+            },
+            {
+              "name": "projected",
+              "projected": {
+                "sources": [
+                  {
+                    "secret": {
+                      "items": [
+                        {
+                          "key": "token",
+                          "path": "token"
+                        }
+                      ],
+                      "name": "projected-secret"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "name": "bootstrap-controller",
+              "secret": {
+                "defaultMode": 292,
+                "items": [
+                  {
+                    "key": "controller",
+                    "path": "bootstrap"
+                  }
+                ],
+                "secretName": "aiperf-aiperf-preflight-bootstrap"
+              }
+            },
+            {
+              "emptyDir": {},
+              "name": "bootstrap-controller-private"
+            }
+          ]
+        }
+      },
+      {
+        "name": "workers",
+        "replicas": 3,
+        "spec": {
+          "containers": [
+            {
+              "env": [
+                {
+                  "name": "USER",
+                  "value": "first"
+                },
+                {
+                  "name": "USER",
+                  "valueFrom": {
+                    "secretKeyRef": {
+                      "key": "token",
+                      "name": "user-secret",
+                      "optional": true
+                    }
+                  }
+                }
+              ],
+              "image": "img:1",
+              "imagePullPolicy": "IfNotPresent",
+              "name": "worker-group",
+              "resources": {
+                "requests": {
+                  "cpu": "3350m",
+                  "memory": "6Gi"
+                }
+              }
+            }
+          ],
+          "imagePullSecrets": [
+            {
+              "name": "pull"
+            }
+          ],
+          "initContainers": [
+            {
+              "env": [],
+              "image": "img:1",
+              "imagePullPolicy": "IfNotPresent",
+              "name": "bootstrap-worker-group-copy"
+            },
+            {
+              "env": [],
+              "envFrom": [
+                {
+                  "secretRef": {
+                    "name": "init-secret"
+                  }
+                }
+              ],
+              "image": "init:1",
+              "name": "prepare",
+              "resources": {
+                "requests": {
+                  "cpu": "500m"
+                }
+              }
+            }
+          ],
+          "nodeSelector": {
+            "pool": "benchmark"
+          },
+          "restartPolicy": "OnFailure",
+          "serviceAccountName": "benchmark",
+          "tolerations": [
+            {
+              "effect": "NoSchedule",
+              "key": "benchmark",
+              "operator": "Exists"
+            }
+          ],
+          "volumes": [
+            {
+              "emptyDir": {},
+              "name": "results"
+            },
+            {
+              "emptyDir": {},
+              "name": "tmp"
+            },
+            {
+              "name": "user",
+              "secret": {
+                "optional": true,
+                "secretName": "user-secret"
+              }
+            },
+            {
+              "name": "projected",
+              "projected": {
+                "sources": [
+                  {
+                    "secret": {
+                      "items": [
+                        {
+                          "key": "token",
+                          "path": "token"
+                        }
+                      ],
+                      "name": "projected-secret"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "name": "bootstrap-worker-group",
+              "secret": {
+                "defaultMode": 292,
+                "items": [
+                  {
+                    "key": "worker",
+                    "path": "bootstrap"
+                  }
+                ],
+                "secretName": "aiperf-aiperf-preflight-bootstrap"
+              }
+            },
+            {
+              "emptyDir": {},
+              "name": "bootstrap-worker-group-private"
+            }
+          ]
+        }
+      }
+    ],
+    "input": {
+      "image": "img:1",
+      "namespace": "bench",
+      "spec": {
+        "imagePullPolicy": "IfNotPresent",
+        "podTemplate": {
+          "env": [
+            {
+              "name": "HF_HOME",
+              "valueFrom": {
+                "secretKeyRef": {
+                  "key": "unused",
+                  "name": "ignored"
+                }
+              }
+            },
+            {
+              "name": "USER",
+              "value": "first"
+            },
+            {
+              "name": "USER",
+              "valueFrom": {
+                "secretKeyRef": {
+                  "key": "token",
+                  "name": "user-secret",
+                  "optional": true
+                }
+              }
+            }
+          ],
+          "imagePullSecrets": [
+            {
+              "name": "pull"
+            }
+          ],
+          "initContainers": [
+            {
+              "envFrom": [
+                {
+                  "secretRef": {
+                    "name": "init-secret"
+                  }
+                }
+              ],
+              "image": "init:1",
+              "name": "prepare",
+              "resources": {
+                "requests": {
+                  "cpu": "500m"
+                }
+              }
+            }
+          ],
+          "nodeSelector": {
+            "pool": "benchmark"
+          },
+          "serviceAccountName": "benchmark",
+          "tolerations": [
+            {
+              "effect": "NoSchedule",
+              "key": "benchmark",
+              "operator": "Exists"
+            }
+          ],
+          "volumes": [
+            {
+              "name": "user",
+              "secret": {
+                "optional": true,
+                "secretName": "user-secret"
+              }
+            },
+            {
+              "name": "projected",
+              "projected": {
+                "sources": [
+                  {
+                    "secret": {
+                      "items": [
+                        {
+                          "key": "token",
+                          "path": "token"
+                        }
+                      ],
+                      "name": "projected-secret"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "resourceMode": "burstable"
+      },
+      "workerReplicas": 3
+    },
+    "name": "placement-and-references",
+    "podFields": [
+      "containers",
+      "initContainers",
+      "volumes",
+      "restartPolicy",
+      "nodeSelector",
+      "tolerations",
+      "affinity",
+      "serviceAccountName",
+      "priorityClassName",
+      "runtimeClassName",
+      "schedulerName",
+      "topologySpreadConstraints",
+      "hostAliases",
+      "dnsPolicy",
+      "dnsConfig",
+      "imagePullSecrets",
+      "overhead",
+      "resources"
+    ],
+    "probe": {
+      "available": true,
+      "resources": {
+        "controller": {
+          "cpu": "75m",
+          "memory": "192Mi"
+        },
+        "resultsSidecar": {
+          "cpu": "25m",
+          "memory": "192Mi"
+        },
+        "workerGroup": {
+          "cpu": "3350m",
+          "memory": "6Gi"
+        }
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "containerFields": [
+      "name",
+      "image",
+      "imagePullPolicy",
+      "resources",
+      "restartPolicy",
+      "env",
+      "envFrom"
+    ],
+    "expectedJobs": [
+      {
+        "name": "controller",
+        "replicas": 1,
+        "spec": {
+          "containers": [
+            {
+              "env": [],
+              "image": "img:1",
+              "name": "controller",
+              "resources": {
+                "requests": {
+                  "cpu": "75m",
+                  "memory": "192Mi"
+                }
+              }
+            },
+            {
+              "env": [],
+              "image": "img:1",
+              "name": "results-sidecar",
+              "resources": {
+                "requests": {
+                  "cpu": "25m",
+                  "memory": "192Mi"
+                }
+              }
+            }
+          ],
+          "imagePullSecrets": [
+            {
+              "name": "actual-pull"
+            }
+          ],
+          "initContainers": [
+            {
+              "env": [],
+              "image": "init:2",
+              "name": "replacement",
+              "resources": {
+                "requests": {
+                  "cpu": "2"
+                }
+              }
+            }
+          ],
+          "nodeSelector": {
+            "pool": "actual"
+          },
+          "restartPolicy": "Never",
+          "serviceAccountName": "actual",
+          "volumes": [
+            {
+              "name": "replacement",
+              "secret": {
+                "secretName": "replacement-secret"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "name": "workers",
+        "replicas": 3,
+        "spec": {
+          "containers": [
+            {
+              "env": [],
+              "image": "img:1",
+              "name": "worker-group",
+              "resources": {
+                "requests": {
+                  "cpu": "3350m",
+                  "memory": "6Gi"
+                }
+              }
+            }
+          ],
+          "imagePullSecrets": [
+            {
+              "name": "actual-pull"
+            }
+          ],
+          "initContainers": [
+            {
+              "env": [],
+              "image": "init:2",
+              "name": "replacement",
+              "resources": {
+                "requests": {
+                  "cpu": "2"
+                }
+              }
+            }
+          ],
+          "nodeSelector": {
+            "pool": "actual"
+          },
+          "restartPolicy": "OnFailure",
+          "serviceAccountName": "actual",
+          "volumes": [
+            {
+              "name": "replacement",
+              "secret": {
+                "secretName": "replacement-secret"
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "input": {
+      "image": "img:1",
+      "namespace": "bench",
+      "spec": {
+        "imagePullPolicy": null,
+        "podTemplate": {
+          "extraPodSpec": {
+            "imagePullSecrets": [
+              {
+                "name": "actual-pull"
+              }
+            ],
+            "initContainers": [
+              {
+                "image": "init:2",
+                "name": "replacement",
+                "resources": {
+                  "requests": {
+                    "cpu": "2"
+                  }
+                }
+              }
+            ],
+            "nodeSelector": {
+              "pool": "actual"
+            },
+            "serviceAccountName": "actual",
+            "volumes": [
+              {
+                "name": "replacement",
+                "secret": {
+                  "secretName": "replacement-secret"
+                }
+              }
+            ]
+          },
+          "initContainers": [
+            {
+              "image": "removed:1",
+              "name": "removed"
+            }
+          ],
+          "nodeSelector": {
+            "pool": "typed"
+          },
+          "serviceAccountName": "typed"
+        },
+        "resourceMode": "burstable"
+      },
+      "workerReplicas": 3
+    },
+    "name": "extra-replacements",
+    "podFields": [
+      "containers",
+      "initContainers",
+      "volumes",
+      "restartPolicy",
+      "nodeSelector",
+      "tolerations",
+      "affinity",
+      "serviceAccountName",
+      "priorityClassName",
+      "runtimeClassName",
+      "schedulerName",
+      "topologySpreadConstraints",
+      "hostAliases",
+      "dnsPolicy",
+      "dnsConfig",
+      "imagePullSecrets",
+      "overhead",
+      "resources"
+    ],
+    "probe": {
+      "available": true,
+      "resources": {
+        "controller": {
+          "cpu": "75m",
+          "memory": "192Mi"
+        },
+        "resultsSidecar": {
+          "cpu": "25m",
+          "memory": "192Mi"
+        },
+        "workerGroup": {
+          "cpu": "3350m",
+          "memory": "6Gi"
+        }
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "containerFields": [
+      "name",
+      "image",
+      "imagePullPolicy",
+      "resources",
+      "restartPolicy",
+      "env",
+      "envFrom"
+    ],
+    "expectedJobs": [
+      {
+        "name": "controller",
+        "replicas": 1,
+        "spec": {
+          "containers": [
+            {
+              "env": [],
+              "image": "img:1",
+              "name": "controller",
+              "resources": {
+                "requests": {
+                  "cpu": "75m",
+                  "memory": "192Mi"
+                }
+              }
+            },
+            {
+              "env": [],
+              "image": "img:1",
+              "name": "results-sidecar",
+              "resources": {
+                "requests": {
+                  "cpu": "25m",
+                  "memory": "192Mi"
+                }
+              }
+            }
+          ],
+          "initContainers": [
+            {
+              "env": [],
+              "image": "img:1",
+              "name": "bootstrap-controller-copy"
+            },
+            {
+              "env": [],
+              "image": "init:1",
+              "name": "sidecar",
+              "resources": {
+                "requests": {
+                  "cpu": "100m",
+                  "memory": "64Mi"
+                }
+              },
+              "restartPolicy": "Always"
+            }
+          ],
+          "overhead": {
+            "cpu": "25m",
+            "memory": "32Mi"
+          },
+          "restartPolicy": "Never",
+          "volumes": [
+            {
+              "configMap": {
+                "name": "aiperf-aiperf-preflight-config"
+              },
+              "name": "config"
+            },
+            {
+              "emptyDir": {},
+              "name": "results"
+            },
+            {
+              "emptyDir": {},
+              "name": "tmp"
+            },
+            {
+              "name": "bootstrap-controller",
+              "secret": {
+                "defaultMode": 292,
+                "items": [
+                  {
+                    "key": "controller",
+                    "path": "bootstrap"
+                  }
+                ],
+                "secretName": "aiperf-aiperf-preflight-bootstrap"
+              }
+            },
+            {
+              "emptyDir": {},
+              "name": "bootstrap-controller-private"
+            }
+          ]
+        }
+      },
+      {
+        "name": "workers",
+        "replicas": 3,
+        "spec": {
+          "containers": [
+            {
+              "env": [],
+              "image": "img:1",
+              "name": "worker-group",
+              "resources": {
+                "requests": {
+                  "cpu": "3350m",
+                  "memory": "6Gi"
+                }
+              }
+            }
+          ],
+          "initContainers": [
+            {
+              "env": [],
+              "image": "img:1",
+              "name": "bootstrap-worker-group-copy"
+            },
+            {
+              "env": [],
+              "image": "init:1",
+              "name": "sidecar",
+              "resources": {
+                "requests": {
+                  "cpu": "100m",
+                  "memory": "64Mi"
+                }
+              },
+              "restartPolicy": "Always"
+            }
+          ],
+          "overhead": {
+            "cpu": "25m",
+            "memory": "32Mi"
+          },
+          "restartPolicy": "OnFailure",
+          "volumes": [
+            {
+              "emptyDir": {},
+              "name": "results"
+            },
+            {
+              "emptyDir": {},
+              "name": "tmp"
+            },
+            {
+              "name": "bootstrap-worker-group",
+              "secret": {
+                "defaultMode": 292,
+                "items": [
+                  {
+                    "key": "worker",
+                    "path": "bootstrap"
+                  }
+                ],
+                "secretName": "aiperf-aiperf-preflight-bootstrap"
+              }
+            },
+            {
+              "emptyDir": {},
+              "name": "bootstrap-worker-group-private"
+            }
+          ]
+        }
+      }
+    ],
+    "input": {
+      "image": "img:1",
+      "namespace": "bench",
+      "spec": {
+        "imagePullPolicy": null,
+        "podTemplate": {
+          "extraPodSpec": {
+            "overhead": {
+              "cpu": "25m",
+              "memory": "32Mi"
+            }
+          },
+          "initContainers": [
+            {
+              "image": "init:1",
+              "name": "sidecar",
+              "resources": {
+                "requests": {
+                  "cpu": "100m",
+                  "memory": "64Mi"
+                }
+              },
+              "restartPolicy": "Always"
+            }
+          ]
+        },
+        "resourceMode": "burstable"
+      },
+      "workerReplicas": 3
+    },
+    "name": "restartable-init-overhead",
+    "podFields": [
+      "containers",
+      "initContainers",
+      "volumes",
+      "restartPolicy",
+      "nodeSelector",
+      "tolerations",
+      "affinity",
+      "serviceAccountName",
+      "priorityClassName",
+      "runtimeClassName",
+      "schedulerName",
+      "topologySpreadConstraints",
+      "hostAliases",
+      "dnsPolicy",
+      "dnsConfig",
+      "imagePullSecrets",
+      "overhead",
+      "resources"
+    ],
+    "probe": {
+      "available": true,
+      "resources": {
+        "controller": {
+          "cpu": "75m",
+          "memory": "192Mi"
+        },
+        "resultsSidecar": {
+          "cpu": "25m",
+          "memory": "192Mi"
+        },
+        "workerGroup": {
+          "cpu": "3350m",
+          "memory": "6Gi"
+        }
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "containerFields": [
+      "name",
+      "image",
+      "imagePullPolicy",
+      "resources",
+      "restartPolicy",
+      "env",
+      "envFrom"
+    ],
+    "expectedJobs": [
+      {
+        "name": "controller",
+        "replicas": 1,
+        "spec": {
+          "containers": [
+            {
+              "env": [],
+              "image": "img:1",
+              "imagePullPolicy": "Never",
+              "name": "controller",
+              "resources": {
+                "requests": {
+                  "cpu": "75m",
+                  "memory": "192Mi"
+                }
+              }
+            },
+            {
+              "env": [],
+              "image": "img:1",
+              "imagePullPolicy": "Never",
+              "name": "results-sidecar",
+              "resources": {
+                "requests": {
+                  "cpu": "25m",
+                  "memory": "192Mi"
+                }
+              }
+            }
+          ],
+          "initContainers": [
+            {
+              "env": [],
+              "image": "img:1",
+              "imagePullPolicy": "Never",
+              "name": "bootstrap-controller-copy"
+            }
+          ],
+          "restartPolicy": "Never",
+          "volumes": [
+            {
+              "configMap": {
+                "name": "aiperf-aiperf-preflight-config"
+              },
+              "name": "config"
+            },
+            {
+              "emptyDir": {},
+              "name": "results"
+            },
+            {
+              "emptyDir": {},
+              "name": "tmp"
+            },
+            {
+              "name": "bootstrap-controller",
+              "secret": {
+                "defaultMode": 292,
+                "items": [
+                  {
+                    "key": "controller",
+                    "path": "bootstrap"
+                  }
+                ],
+                "secretName": "aiperf-aiperf-preflight-bootstrap"
+              }
+            },
+            {
+              "emptyDir": {},
+              "name": "bootstrap-controller-private"
+            }
+          ]
+        }
+      },
+      {
+        "name": "workers",
+        "replicas": 3,
+        "spec": {
+          "containers": [
+            {
+              "env": [],
+              "image": "img:1",
+              "imagePullPolicy": "Never",
+              "name": "worker-group",
+              "resources": {
+                "requests": {
+                  "cpu": "3350m",
+                  "memory": "6Gi"
+                }
+              }
+            }
+          ],
+          "initContainers": [
+            {
+              "env": [],
+              "image": "img:1",
+              "imagePullPolicy": "Never",
+              "name": "bootstrap-worker-group-copy"
+            }
+          ],
+          "restartPolicy": "OnFailure",
+          "volumes": [
+            {
+              "emptyDir": {},
+              "name": "results"
+            },
+            {
+              "emptyDir": {},
+              "name": "tmp"
+            },
+            {
+              "name": "bootstrap-worker-group",
+              "secret": {
+                "defaultMode": 292,
+                "items": [
+                  {
+                    "key": "worker",
+                    "path": "bootstrap"
+                  }
+                ],
+                "secretName": "aiperf-aiperf-preflight-bootstrap"
+              }
+            },
+            {
+              "emptyDir": {},
+              "name": "bootstrap-worker-group-private"
+            }
+          ]
+        }
+      }
+    ],
+    "input": {
+      "image": "img:1",
+      "namespace": "bench",
+      "spec": {
+        "imagePullPolicy": "Never",
+        "podTemplate": {},
+        "resourceMode": "burstable"
+      },
+      "workerReplicas": 3
+    },
+    "name": "never-pull",
+    "podFields": [
+      "containers",
+      "initContainers",
+      "volumes",
+      "restartPolicy",
+      "nodeSelector",
+      "tolerations",
+      "affinity",
+      "serviceAccountName",
+      "priorityClassName",
+      "runtimeClassName",
+      "schedulerName",
+      "topologySpreadConstraints",
+      "hostAliases",
+      "dnsPolicy",
+      "dnsConfig",
+      "imagePullSecrets",
+      "overhead",
+      "resources"
+    ],
+    "probe": {
+      "available": true,
+      "resources": {
+        "controller": {
+          "cpu": "75m",
+          "memory": "192Mi"
+        },
+        "resultsSidecar": {
+          "cpu": "25m",
+          "memory": "192Mi"
+        },
+        "workerGroup": {
+          "cpu": "3350m",
+          "memory": "6Gi"
+        }
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "containerFields": [
+      "name",
+      "image",
+      "imagePullPolicy",
+      "resources",
+      "restartPolicy",
+      "env",
+      "envFrom"
+    ],
+    "expectedJobs": [
+      {
+        "name": "controller",
+        "replicas": 1,
+        "spec": {
+          "containers": [
+            {
+              "env": [],
+              "image": "nvcr.io/nvidia/aiperf:latest",
+              "name": "controller",
+              "resources": {
+                "requests": {
+                  "cpu": "75m",
+                  "memory": "192Mi"
+                }
+              }
+            },
+            {
+              "env": [],
+              "image": "nvcr.io/nvidia/aiperf:latest",
+              "name": "results-sidecar",
+              "resources": {
+                "requests": {
+                  "cpu": "25m",
+                  "memory": "192Mi"
+                }
+              }
+            }
+          ],
+          "initContainers": [
+            {
+              "env": [],
+              "image": "nvcr.io/nvidia/aiperf:latest",
+              "name": "bootstrap-controller-copy"
+            }
+          ],
+          "restartPolicy": "Never",
+          "volumes": [
+            {
+              "configMap": {
+                "name": "aiperf-aiperf-preflight-config"
+              },
+              "name": "config"
+            },
+            {
+              "emptyDir": {},
+              "name": "results"
+            },
+            {
+              "emptyDir": {},
+              "name": "tmp"
+            },
+            {
+              "name": "bootstrap-controller",
+              "secret": {
+                "defaultMode": 292,
+                "items": [
+                  {
+                    "key": "controller",
+                    "path": "bootstrap"
+                  }
+                ],
+                "secretName": "aiperf-aiperf-preflight-bootstrap"
+              }
+            },
+            {
+              "emptyDir": {},
+              "name": "bootstrap-controller-private"
+            }
+          ]
+        }
+      },
+      {
+        "name": "workers",
+        "replicas": 3,
+        "spec": {
+          "containers": [
+            {
+              "env": [],
+              "image": "nvcr.io/nvidia/aiperf:latest",
+              "name": "worker-group",
+              "resources": {
+                "requests": {
+                  "cpu": "3350m",
+                  "memory": "6Gi"
+                }
+              }
+            }
+          ],
+          "initContainers": [
+            {
+              "env": [],
+              "image": "nvcr.io/nvidia/aiperf:latest",
+              "name": "bootstrap-worker-group-copy"
+            }
+          ],
+          "restartPolicy": "OnFailure",
+          "volumes": [
+            {
+              "emptyDir": {},
+              "name": "results"
+            },
+            {
+              "emptyDir": {},
+              "name": "tmp"
+            },
+            {
+              "name": "bootstrap-worker-group",
+              "secret": {
+                "defaultMode": 292,
+                "items": [
+                  {
+                    "key": "worker",
+                    "path": "bootstrap"
+                  }
+                ],
+                "secretName": "aiperf-aiperf-preflight-bootstrap"
+              }
+            },
+            {
+              "emptyDir": {},
+              "name": "bootstrap-worker-group-private"
+            }
+          ]
+        }
+      }
+    ],
+    "input": {
+      "image": "nvcr.io/nvidia/aiperf:latest",
+      "namespace": "bench",
+      "spec": {
+        "imagePullPolicy": null,
+        "podTemplate": {},
+        "resourceMode": "burstable"
+      },
+      "workerReplicas": 3
+    },
+    "name": "default-image",
+    "podFields": [
+      "containers",
+      "initContainers",
+      "volumes",
+      "restartPolicy",
+      "nodeSelector",
+      "tolerations",
+      "affinity",
+      "serviceAccountName",
+      "priorityClassName",
+      "runtimeClassName",
+      "schedulerName",
+      "topologySpreadConstraints",
+      "hostAliases",
+      "dnsPolicy",
+      "dnsConfig",
+      "imagePullSecrets",
+      "overhead",
+      "resources"
+    ],
+    "probe": {
+      "available": true,
+      "resources": {
+        "controller": {
+          "cpu": "75m",
+          "memory": "192Mi"
+        },
+        "resultsSidecar": {
+          "cpu": "25m",
+          "memory": "192Mi"
+        },
+        "workerGroup": {
+          "cpu": "3350m",
+          "memory": "6Gi"
+        }
+      },
+      "schemaVersion": 1
+    }
+  }
+]

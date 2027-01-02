@@ -1,0 +1,11 @@
+$ aiperf validate --bogus
+exit: Some(2)
+--- stdout
+--- stderr
+aiperf: error: unexpected argument '--bogus' found
+
+  tip: to pass '--bogus' as a value, use '-- --bogus'
+
+Usage: aiperf validate [OPTIONS] [TARGET] [PATH]
+
+For more information, try '--help'.

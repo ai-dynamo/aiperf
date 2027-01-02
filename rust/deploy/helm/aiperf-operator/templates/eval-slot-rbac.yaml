@@ -1,0 +1,225 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+{{- if .Values.rbac.create }}
+{{- $root := . }}
+{{- $controlNamespaces := dict }}
+{{- $workloadNamespaces := dict }}
+{{- range $slot := .Values.eval.slots }}
+{{- $control := $slot.controlNamespace }}
+{{- $workload := $slot.workloadNamespace }}
+{{- if or (eq $control $workload) (hasKey $controlNamespaces $control) (hasKey $workloadNamespaces $workload) (hasKey $controlNamespaces $workload) (hasKey $workloadNamespaces $control) }}
+{{- fail "each eval slot requires distinct exclusive control and workload namespaces" }}
+{{- end }}
+{{- if or (eq $control "default") (eq $control "dynamo-system") (hasPrefix "kube-" $control) (eq $workload "default") (eq $workload "dynamo-system") (hasPrefix "kube-" $workload) }}
+{{- fail "eval slot namespaces must be non-protected user namespaces" }}
+{{- end }}
+{{- $_ := set $controlNamespaces $control true }}
+{{- $_ := set $workloadNamespaces $workload true }}
+{{- $prefix := printf "ae-%s" (printf "%s/%s/%s" $root.Release.Namespace $root.Release.Name $slot.name | sha256sum | trunc 16) }}
+{{- $account := $slot.controllerServiceAccount }}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ $account }}
+  namespace: {{ $control }}
+  labels:
+    {{- include "aiperf-operator.labels" $root | nindent 4 }}
+automountServiceAccountToken: false
+---
+# The operator's role-Pod custody is slot-scoped. Cluster-wide benchmark Pod
+# observation permissions remain read-only.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: {{ $prefix }}-operator
+  namespace: {{ $control }}
+rules:
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["create", "get", "list", "watch", "patch", "delete"]
+  - apiGroups: [""]
+    resources: ["configmaps"]
+    verbs: ["create", "get", "list", "watch", "update", "patch", "delete"]
+  - apiGroups: [""]
+    resources: ["persistentvolumeclaims"]
+    resourceNames: [{{ $slot.pvcName | quote }}]
+    verbs: ["get"]
+  - apiGroups: ["coordination.k8s.io"]
+    resources: ["leases"]
+    verbs: ["create"]
+  - apiGroups: ["coordination.k8s.io"]
+    resources: ["leases"]
+    resourceNames: [{{ $slot.leaseName | quote }}]
+    verbs: ["get", "update", "patch", "delete"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{ $prefix }}-operator
+  namespace: {{ $control }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: {{ $prefix }}-operator
+subjects:
+  - kind: ServiceAccount
+    name: {{ include "aiperf-operator.serviceAccountName" $root }}
+    namespace: {{ $root.Release.Namespace }}
+---
+# The native controller may create immutable receipts, but never update/delete
+# them. Only the fixed progress object and Lease are mutable by the controller.
+# Pod get verifies the role's exact downward-API identity before Lease renewal.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: {{ $prefix }}-writer
+  namespace: {{ $control }}
+rules:
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get"]
+  - apiGroups: [""]
+    resources: ["configmaps"]
+    verbs: ["create", "get"]
+  - apiGroups: [""]
+    resources: ["configmaps"]
+    resourceNames: [{{ $slot.progressName | quote }}]
+    verbs: ["update", "patch"]
+  - apiGroups: ["coordination.k8s.io"]
+    resources: ["leases"]
+    resourceNames: [{{ $slot.leaseName | quote }}]
+    verbs: ["get", "update", "patch"]
+  - apiGroups: [""]
+    resources: ["persistentvolumeclaims"]
+    resourceNames: [{{ $slot.pvcName | quote }}]
+    verbs: ["get"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{ $prefix }}-{{ $account | sha256sum | trunc 12 }}
+  namespace: {{ $control }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: {{ $prefix }}-writer
+subjects:
+  - kind: ServiceAccount
+    name: {{ $account }}
+    namespace: {{ $control }}
+---
+# Native tasks have no control credentials or run-root mount. The controller
+# owns task effects and exact resource cleanup.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: {{ $prefix }}-controller
+  namespace: {{ $workload }}
+rules:
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["create", "get", "list", "watch", "patch", "delete"]
+  - apiGroups: [""]
+    resources: ["pods/exec"]
+    verbs: ["create", "get"]
+  - apiGroups: [""]
+    resources: ["resourcequotas"]
+    verbs: ["get", "list"]
+  - apiGroups: [""]
+    resources: ["configmaps"]
+    verbs: ["get"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{ $prefix }}-controller
+  namespace: {{ $workload }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: {{ $prefix }}-controller
+subjects:
+  - kind: ServiceAccount
+    name: {{ $account }}
+    namespace: {{ $control }}
+---
+# The eval reconciler manages the workload anchor, not task execution.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: {{ $prefix }}-anchor
+  namespace: {{ $workload }}
+rules:
+  - apiGroups: [""]
+    resources: ["configmaps"]
+    verbs: ["create", "get", "patch", "delete"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{ $prefix }}-anchor
+  namespace: {{ $workload }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: {{ $prefix }}-anchor
+subjects:
+  - kind: ServiceAccount
+    name: {{ include "aiperf-operator.serviceAccountName" $root }}
+    namespace: {{ $root.Release.Namespace }}
+---
+# Namespace UID verification is the only cluster-scoped native-role permission.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: {{ $prefix }}-namespace-identities
+rules:
+  - apiGroups: [""]
+    resources: ["namespaces"]
+    resourceNames: [{{ $control | quote }}, {{ $workload | quote }}]
+    verbs: ["get"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: {{ $prefix }}-namespace-identities
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: {{ $prefix }}-namespace-identities
+subjects:
+  - kind: ServiceAccount
+    name: {{ $slot.controllerServiceAccount }}
+    namespace: {{ $control }}
+{{- range $namespace := $slot.submissionNamespaces }}
+{{- if or (eq $namespace "default") (eq $namespace "dynamo-system") (hasPrefix "kube-" $namespace) }}
+{{- fail "eval submission namespaces must be non-protected user namespaces" }}
+{{- end }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: {{ $prefix }}-observe
+  namespace: {{ $namespace }}
+rules:
+  - apiGroups: ["aiperf.nvidia.com"]
+    resources: ["aiperfevals"]
+    verbs: ["get"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{ $prefix }}-observe
+  namespace: {{ $namespace }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: {{ $prefix }}-observe
+subjects:
+  - kind: ServiceAccount
+    name: {{ $slot.controllerServiceAccount }}
+    namespace: {{ $control }}
+{{- end }}
+{{- end }}
+{{- end }}

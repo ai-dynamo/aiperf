@@ -1,0 +1,11 @@
+$ aiperf cache inspect --help
+exit: Some(0)
+--- stdout
+Verify an archive and print its manifest without loading a dataset source
+
+Usage: aiperf cache inspect --archive <ARCHIVE>
+
+Options:
+  -a, --archive <ARCHIVE>  Existing portable `tar+zstd` prepared-input archive
+  -h, --help               Print help
+--- stderr

@@ -1,0 +1,5 @@
+error: canonical option `show_trace_timing` folds into unknown primary `trace` (no such field in this owner block)
+  --> tests/authoring/ui/fail/fold_into_unknown_primary.rs:18:22
+   |
+18 |         fold_into = (trace, fold_trace_flags),
+   |                      ^^^^^

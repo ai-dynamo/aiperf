@@ -1,0 +1,16 @@
+$ aiperf kube eval --help
+exit: Some(0)
+--- stdout
+Usage: aiperf kube eval <COMMAND>
+
+Commands:
+  inputs   Explicit immutable input artifact publication; submission never uploads implicitly
+  submit   Create a detached evaluation from an immutable deployment document
+  status   Print one identity-bound observation; no phase implies resource release
+  observe  Observe the same CR until results seal, resources release, intervention is needed, or timeout
+  cancel   Request sticky cancellation without deleting control or task resources
+  results  Download and verify the receipt-bound immutable public report generation
+
+Options:
+  -h, --help  Print help
+--- stderr

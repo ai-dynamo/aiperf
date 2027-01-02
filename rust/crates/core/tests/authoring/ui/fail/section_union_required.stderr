@@ -1,0 +1,5 @@
+error: canonical option `alpha_name` declares `absence = required` inside a union section; a union section's members are unanimously `absence = grouped(<fn>)`
+  --> tests/authoring/ui/fail/section_union_required.rs:27:5
+   |
+27 |     alpha_name: String;
+   |     ^^^^^^^^^^

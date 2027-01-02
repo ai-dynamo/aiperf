@@ -1,0 +1,21 @@
+{
+  "schema": "harbor-dataset-metadata-lock-v1",
+  "registry_git_url": "https://example.invalid/s5c-registry.git",
+  "registry_git_commit": "682b1346a8ebbb15de6059117c13a854337e8185",
+  "registry_sha256": "6190c16fb62969138ce64db268fd760980b243fd8db2410f428fb7b4980e06cc",
+  "name": "s5c",
+  "version": "1.0",
+  "members": [
+    {
+      "ordinal": 0,
+      "name": "swe-fixture",
+      "git_url": "https://example.invalid/s5c-tasks.git",
+      "git_commit_id": "3df094fe881ad4f1e673306d2adfd8d08fa19d15",
+      "path": "tasks/swe-fixture",
+      "harbor_publisher_sha256": "not_acquired",
+      "source_digest": "not_acquired",
+      "normalized_package_digest": "not_acquired"
+    }
+  ],
+  "digest_sha256": "a171568c4baf44618e12d59487b30c863a10d86d30d4a55dd36be4c8584b0d29"
+}

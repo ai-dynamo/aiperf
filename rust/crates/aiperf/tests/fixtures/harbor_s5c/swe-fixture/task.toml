@@ -1,0 +1,13 @@
+schema_version = "1.0"
+[task]
+name = "aiperf/s5c-swe-fixture"
+description = "Synthetic SWE-shaped fixture for the S5c native attempt proofs, not benchmark corpus content"
+[metadata]
+fixture = true
+[environment]
+workdir = "/testbed"
+network = "no-network"
+[agent]
+timeout_sec = 300.0
+[verifier]
+timeout_sec = 120.0

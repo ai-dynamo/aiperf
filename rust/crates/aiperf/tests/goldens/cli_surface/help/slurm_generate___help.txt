@@ -1,0 +1,37 @@
+$ aiperf slurm generate --help
+exit: Some(0)
+--- stdout
+Generate an sbatch job script for a native distributed AIPerf benchmark
+
+Usage: aiperf slurm generate [OPTIONS] --config <CONFIG> --worker-groups <WORKER_GROUPS>
+
+Options:
+      --config <CONFIG>
+          Path to the AIPerf Config v2 YAML file
+      --worker-groups <WORKER_GROUPS>
+          Number of load-generating worker groups (controller is an extra task)
+      --job-name <JOB_NAME>
+          SLURM job name [default: aiperf]
+      --partition <PARTITION>
+          SLURM partition
+      --account <ACCOUNT>
+          SLURM account
+      --time <TIME>
+          Job time limit: MM, MM:SS, HH:MM:SS, D-HH, D-HH:MM, D-HH:MM:SS, or INFINITE/UNLIMITED/-1 (0 means unlimited) [default: 01:00:00]
+      --nodes <NODES>
+          Node count (default: worker groups + 1)
+      --ntasks-per-node <NTASKS_PER_NODE>
+          Tasks per node [default: 1]
+      --gpus-per-node <GPUS_PER_NODE>
+          GPUs per node (optional)
+      --controller-port <CONTROLLER_PORT>
+          Velo bootstrap port for the controller (AIPERF_CONTROLLER_PORT)
+      --output <OUTPUT>
+          Write the script to this file instead of stdout
+      --run-dir <RUN_DIR>
+          Run directory holding this run's private bootstrap material (default: `<job-name>-slurm-run` beside the resolved config). Ancestor symlinks are resolved so a shared filesystem such as `/scratch` works; a symlink run root itself is still refused
+      --executable <EXECUTABLE>
+          Compute-node `aiperf` executable the script invokes (default: `aiperf` from the compute node's PATH)
+  -h, --help
+          Print help
+--- stderr

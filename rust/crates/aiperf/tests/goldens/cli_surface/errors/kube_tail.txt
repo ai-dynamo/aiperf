@@ -1,0 +1,7 @@
+$ aiperf kube logs --tail abc
+exit: Some(2)
+--- stdout
+--- stderr
+aiperf: error: invalid value 'abc' for '--tail <TAIL>': --tail must be an integer
+
+For more information, try '--help'.

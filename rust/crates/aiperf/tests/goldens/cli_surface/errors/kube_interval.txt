@@ -1,0 +1,7 @@
+$ aiperf kube list --interval x
+exit: Some(2)
+--- stdout
+--- stderr
+aiperf: error: invalid value 'x' for '--interval <INTERVAL>': --interval must be a positive integer
+
+For more information, try '--help'.

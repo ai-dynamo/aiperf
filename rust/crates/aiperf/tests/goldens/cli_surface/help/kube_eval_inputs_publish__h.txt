@@ -1,0 +1,27 @@
+$ aiperf kube eval inputs publish -h
+exit: Some(0)
+--- stdout
+Explicitly authorize complete input corpus/config publication to one OCI repository
+
+Usage: aiperf kube eval inputs publish [OPTIONS] --config <CONFIG> --lock <LOCK> --prepared-images <PREPARED_IMAGES> --repository <REPOSITORY>
+
+Options:
+      --config <CONFIG>
+          Exact eval authoring document; credential values are never resolved or captured
+      --lock <LOCK>
+          Original executable Harbor lock: full V1 release or immutable V2 acquired selection
+      --prepared-images <PREPARED_IMAGES>
+          Strict verified registry-backed task image metadata
+      --repository <REPOSITORY>
+          Registry host/repository without tag, digest, userinfo, or scheme
+      --registry-credentials <REGISTRY_CREDENTIALS>
+          Explicit Docker auths/imagePullSecret JSON file; no ambient credential discovery
+      --token-origin <TOKEN_ORIGIN>
+          Explicit credential-bearing token-service origin (repeatable)
+      --registry-ca <REGISTRY_CA>
+          Explicit additional PEM CA roots; TLS verification is never disabled
+      --dry-run
+          Show selected scope and immutable identities without uploading or reading credentials
+  -h, --help
+          Print help
+--- stderr

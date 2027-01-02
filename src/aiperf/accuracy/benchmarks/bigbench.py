@@ -97,7 +97,7 @@ def _resolve_tasks(tasks: list[str] | None) -> list[Any]:
     Mixing ``"all"`` with other task names is rejected so typos like
     ``["all", "NOT_A_TASK"]`` don't silently bypass validation — that
     used to slip through and return every task while swallowing the
-    invalid entry (the parallel HellaSwag bug fixed in AIP-877).
+    invalid entry (the parallel HellaSwag bug, since fixed).
 
     Unknown names raise ``ValueError`` with the full valid list so
     typos fail loudly.

@@ -1,0 +1,22 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES.
+# SPDX-License-Identifier: Apache-2.0
+# Synthetic BFCL-shaped fixture; adapted field layout from Harbor's Apache-2.0
+# adapters/bfcl/src/bfcl_adapter/task-template/task.toml @ 58789aad5.
+schema_version = "1.0"
+
+[task]
+name = "bfcl/synthetic-call"
+description = "Synthetic function-calling task."
+authors = [{ name = "Fixture Author" }]
+keywords = ["function-calling", "bfcl"]
+
+[metadata]
+source = "bfcl"
+source_id = "synthetic-call"
+category = "bfcl"
+
+[agent]
+timeout_sec = 300.0
+
+[verifier]
+timeout_sec = 300.0

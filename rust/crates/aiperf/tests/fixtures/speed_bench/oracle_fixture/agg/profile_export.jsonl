@@ -1,0 +1,8 @@
+{"spec_decode_acceptance": {"num_accepted_draft_tokens": 2, "num_draft_tokens": 4, "num_spec_steps": 2}, "metadata": {"source_kind": "coding"}}
+{"spec_decode_acceptance": {"num_accepted_draft_tokens": 2, "num_draft_tokens": 2, "num_spec_steps": 1}, "metadata": {"source_kind": "coding"}}
+{"spec_decode_acceptance": {"num_accepted_draft_tokens": 1, "num_draft_tokens": 6, "num_spec_steps": 3}, "metadata": {"source_kind": "math"}}
+{"spec_decode_acceptance": {"num_accepted_draft_tokens": 9, "num_draft_tokens": 9, "num_spec_steps": 9}, "metadata": {"source_kind": "coding", "benchmark_phase": "warmup"}}
+{"spec_decode_acceptance": {"num_accepted_draft_tokens": 9, "num_draft_tokens": 9, "num_spec_steps": 9}, "metadata": {"source_kind": "math"}, "error": {"code": 500}}
+{"spec_decode_acceptance": {"num_accepted_draft_tokens": 1.5, "num_draft_tokens": 2, "num_spec_steps": 1}, "metadata": {"source_kind": "math"}}
+{"broken": true
+{"spec_decode_acceptance": {"num_accepted_draft_tokens": 0, "num_draft_tokens": 2, "num_spec_steps": 1}, "metadata": {}}

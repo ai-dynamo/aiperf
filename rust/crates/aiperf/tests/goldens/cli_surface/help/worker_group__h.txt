@@ -1,0 +1,12 @@
+$ aiperf worker-group -h
+exit: Some(0)
+--- stdout
+Run one distributed worker group role (internal)
+
+Usage: aiperf worker-group
+
+This role is launched by the Kubernetes operator or `aiperf slurm run` and is configured through the AIPERF_WORKER_GROUP_* environment.
+
+Options:
+  -h, --help  Print help
+--- stderr

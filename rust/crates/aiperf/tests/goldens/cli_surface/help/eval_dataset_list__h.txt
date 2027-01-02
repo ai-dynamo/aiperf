@@ -1,0 +1,10 @@
+$ aiperf eval dataset list -h
+exit: Some(0)
+--- stdout
+Discover visible Harbor Hub datasets without downloading task content
+
+Usage: aiperf eval dataset list
+
+Options:
+  -h, --help  Print help
+--- stderr

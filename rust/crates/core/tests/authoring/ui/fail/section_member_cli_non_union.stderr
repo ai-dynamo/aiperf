@@ -1,0 +1,5 @@
+error: canonical option `alpha_name` declares a CLI surface as a member of a non-union section; member CLI surfaces are supported only in `union = bool_or` sections
+  --> tests/authoring/ui/fail/section_member_cli_non_union.rs:30:5
+   |
+30 |     alpha_name: String;
+   |     ^^^^^^^^^^

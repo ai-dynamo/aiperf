@@ -1,0 +1,8 @@
+$ aiperf profile --weka-nested-timestamp-basis bogus
+exit: Some(2)
+--- stdout
+--- stderr
+error: invalid value 'bogus' for '--weka-nested-timestamp-basis <WEKA_NESTED_TIMESTAMP_BASIS>'
+  [possible values: auto, absolute, relative]
+
+For more information, try '--help'.

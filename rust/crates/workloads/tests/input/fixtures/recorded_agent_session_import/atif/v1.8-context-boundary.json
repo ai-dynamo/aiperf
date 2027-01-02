@@ -1,0 +1,22 @@
+{
+  "schema_version": "ATIF-v1.8",
+  "session_id": "atif-context-boundary",
+  "agent": {
+    "name": "fixture-agent",
+    "version": "1"
+  },
+  "steps": [
+    {"step_id": 1, "source": "system", "message": "You are a helpful agent."},
+    {"step_id": 2, "source": "user", "message": "Work through the task."},
+    {"step_id": 3, "source": "agent", "message": "First answer.", "llm_call_count": 1},
+    {"step_id": 4, "source": "user", "message": "Tool output the model saw."},
+    {"step_id": 5, "source": "system", "message": "Context compaction performed.",
+     "observation": {"results": [
+       {"content": "Summary: prior conversation covered topic X.",
+        "subagent_trajectory_ref": [{"trajectory_id": "compact-001", "trajectory_path": null}]}
+     ]},
+     "extra": {"context_management": {"type": "compaction", "boundary": "replace"}}},
+    {"step_id": 6, "source": "user", "message": "Continue from the summary."},
+    {"step_id": 7, "source": "agent", "message": "Post-boundary answer.", "llm_call_count": 1}
+  ]
+}

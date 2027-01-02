@@ -1,0 +1,25 @@
+{
+ "_note": "Oracle (Python aiperf.dataset.composer.synthetic) inter-turn delay stream under root seed 42: rng.derive('composer.conversation.turn_delay') feeding sample_positive_normal_integer(1500, 500) per non-first turn, matching kv_cache_test.yaml's authored turnDelay. The native mirror is PythonRandomGenerator::from_child_seed(derive_child_seed(42, namespace::COMPOSER_CONVERSATION_TURN_DELAY)).",
+ "identifier": "composer.conversation.turn_delay",
+ "child_seed": 9082898767158909887,
+ "mean": 1500.0,
+ "stddev": 500.0,
+ "delay_1500_500_16x": [
+  951,
+  1287,
+  2188,
+  1990,
+  732,
+  606,
+  1825,
+  1687,
+  2361,
+  2451,
+  1126,
+  2469,
+  1496,
+  2344,
+  1261,
+  1237
+ ]
+}

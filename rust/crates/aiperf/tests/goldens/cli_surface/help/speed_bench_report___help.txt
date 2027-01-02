@@ -1,0 +1,17 @@
+$ aiperf speed-bench-report --help
+exit: Some(0)
+--- stdout
+Build a SPEED-Bench report from aiperf run directories
+
+Usage: aiperf speed-bench-report [OPTIONS] [PATHS]...
+
+Arguments:
+  [PATHS]...  Run directories (or parent directories) to scan; also bindable by name: --paths PATH (one value per occurrence, repeatable, = form accepted, a JSON list of strings contributes every element) or --empty-paths (explicit empty list, =true/=false accepted); named and positional forms do not mix
+
+Options:
+      --output <PATH>    CSV output path [default: speed_bench_report.csv]
+      --format <FORMAT>  Output format: csv, table, or both [default: both]
+      --metric <METRIC>  Metric to report: accept_length, accept_rate, or throughput [default: accept_length]
+      --source <SOURCE>  Acceptance evidence source: auto, records, summary, or server [default: auto]
+  -h, --help             Print help
+--- stderr

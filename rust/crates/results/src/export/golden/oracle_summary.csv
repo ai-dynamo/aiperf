@@ -1,0 +1,9 @@
+Metric,avg,min,max,sum,p1,p5,p10,p25,p50,p75,p90,p95,p99,std
+Inter Token Latency (ms),nan,100.00,nan,nan,,,,,150.00,,,,nan,nan
+Request Latency (ms),200.00,100.00,300.00,600.00,101.00,105.00,110.00,125.00,150.00,175.00,190.00,195.00,199.00,50.25
+Time to First Token (ms),10.00,5.00,15.00,30.00,5.50,6.00,6.50,7.50,10.00,12.50,14.00,14.50,14.90,2.50
+
+Metric,Value
+Goodput (requests/sec),2.00
+Request Count,3.00
+Request Throughput (requests/sec),4.00

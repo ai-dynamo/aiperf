@@ -1,0 +1,33 @@
+{
+  "golden": "s6a-flat-dataset-execution/1",
+  "captured_from": "the dataset execution path through `aiperf eval run`",
+  "test": "e2e::test_harbor_dataset_live::two_task_dataset_single_cli_run_has_independent_attempts_and_raw_score_lineage",
+  "call_site": "crates/aiperf/tests/e2e/test_harbor_dataset_live.rs:159",
+  "capture": {
+    "base_head": "20b2bd62b76f488341c45f41c184a49829afd676",
+    "environment": "dev host local Docker (operator-sanctioned), not the <capture-host> pod bench",
+    "header": [
+      "HOST: hostname=00f4755be8a3 kernel=7.2.6-arch2-1 arch=x86_64 nproc=32 mem_total=131565764 kB",
+      "DOCKER: server=29.8.1 storage=overlay2 root=<oracle-root>/docker cgroup=systemd/v2",
+      "LOCATION: dev host local Docker (NOT the pinned <capture-host> pod bench)",
+      "HEAD: 20b2bd62b76f488341c45f41c184a49829afd676 dirty=no"
+    ],
+    "raw_stdout_sha256": "021601d765625d5b9c0a6f5da212f2ad7c541cecfd862c43651c7d7c0cd71559"
+  },
+  "selection_ordinals": [
+    0,
+    1
+  ],
+  "members": [
+    {
+      "ordinal": 0,
+      "name": "zeta",
+      "reward": 1.0
+    },
+    {
+      "ordinal": 1,
+      "name": "alpha",
+      "reward": 0.0
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "description": "Default-configuration oracle parity: AIPERF_RNG_BACKEND is removed from the environment and no sampling flag or key is authored. Placeholders: {tokenizer}, {trace}, {url}, {artifact_dir}. CLI scenarios get --url and --artifact-dir appended by the runner; YAML scenarios carry them in the document.",
+  "scenarios": [
+    {
+      "name": "cli_synthetic",
+      "cli": ["--model", "Qwen/Qwen3-0.6B", "--tokenizer", "{tokenizer}", "--endpoint-type", "chat", "--streaming", "--random-seed", "42", "--isl", "128", "--osl", "32", "--concurrency", "4", "--request-count", "24", "--ui", "none"]
+    },
+    {
+      "name": "cli_synthetic_warmup",
+      "cli": ["--model", "Qwen/Qwen3-0.6B", "--tokenizer", "{tokenizer}", "--endpoint-type", "chat", "--streaming", "--random-seed", "42", "--isl", "128", "--osl", "32", "--concurrency", "4", "--request-count", "18", "--warmup-request-count", "6", "--ui", "none"]
+    },
+    {
+      "name": "cli_mooncake_fixed",
+      "cli": ["--model", "Qwen/Qwen3-0.6B", "--tokenizer", "{tokenizer}", "--endpoint-type", "chat", "--streaming", "--random-seed", "42", "--input-file", "{trace}", "--custom-dataset-type", "mooncake_trace", "--fixed-schedule", "--ui", "none"]
+    },
+    {
+      "name": "cli_mooncake_concurrency_warmup",
+      "cli": ["--model", "Qwen/Qwen3-0.6B", "--tokenizer", "{tokenizer}", "--endpoint-type", "chat", "--streaming", "--random-seed", "42", "--input-file", "{trace}", "--custom-dataset-type", "mooncake_trace", "--no-fixed-schedule", "--concurrency", "4", "--request-count", "24", "--warmup-request-count", "4", "--ui", "none"]
+    },
+    {
+      "name": "cli_mooncake_window",
+      "cli": ["--model", "Qwen/Qwen3-0.6B", "--tokenizer", "{tokenizer}", "--endpoint-type", "chat", "--streaming", "--random-seed", "42", "--input-file", "{trace}", "--custom-dataset-type", "mooncake_trace", "--fixed-schedule", "--fixed-schedule-start-offset", "1100", "--fixed-schedule-end-offset", "1800", "--ui", "none"]
+    },
+    {
+      "name": "cli_mooncake_auto_offset",
+      "cli": ["--model", "Qwen/Qwen3-0.6B", "--tokenizer", "{tokenizer}", "--endpoint-type", "chat", "--streaming", "--random-seed", "42", "--input-file", "{trace}", "--custom-dataset-type", "mooncake_trace", "--fixed-schedule", "--fixed-schedule-auto-offset", "--ui", "none"]
+    },
+    {
+      "name": "yaml_synthetic",
+      "cli": ["--ui", "none"],
+      "yaml": "schemaVersion: \"2.0\"\nrandomSeed: 42\nbenchmark:\n  model: Qwen/Qwen3-0.6B\n  tokenizer:\n    name: {tokenizer}\n  endpoint:\n    url: {url}/v1/chat/completions\n    type: chat\n    streaming: true\n  dataset:\n    type: synthetic\n    prompts:\n      isl: {mean: 128, stddev: 0}\n      osl: {mean: 32, stddev: 0}\n  warmup:\n    type: concurrency\n    requests: 4\n    concurrency: 2\n  profiling:\n    type: concurrency\n    requests: 20\n    concurrency: 4\n  artifacts:\n    dir: {artifact_dir}\n"
+    },
+    {
+      "name": "yaml_mooncake",
+      "cli": ["--ui", "none"],
+      "yaml": "schemaVersion: \"2.0\"\nrandomSeed: 42\nbenchmark:\n  model: Qwen/Qwen3-0.6B\n  tokenizer:\n    name: {tokenizer}\n  endpoint:\n    url: {url}/v1/chat/completions\n    type: chat\n    streaming: true\n  dataset:\n    type: file\n    path: {trace}\n    format: mooncake_trace\n  phases:\n    type: fixed_schedule\n  artifacts:\n    dir: {artifact_dir}\n"
+    }
+  ]
+}

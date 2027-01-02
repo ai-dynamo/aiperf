@@ -1,0 +1,7 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+
+interface:
+  display_name: "AIPerf Commit Hygiene"
+  short_description: "Create clean, reviewable AIPerf commits"
+  default_prompt: "Use $aiperf-commit-hygiene for the current owned AIPerf changes."

@@ -1,0 +1,412 @@
+{
+  "provenance": {
+    "model": "aiperf.dataset.loader.weka_trace_models.WekaNormalRequest",
+    "model_sha256": "e64c1474f9148c8a53a1a54ab5f99af5b9718908ab975ebda887d19f672d19d0",
+    "agentx_harness": "1.0.12",
+    "pydantic": "2.14.1",
+    "orjson": "3.11.9",
+    "entry": "strict authored JSON orjson.loads followed by designated model_validate",
+    "generator_sha256": "11be4f56fafc7d43fd616be02775506e22d8e0de8965105ecf735b72bdafdcc8"
+  },
+  "rows": [
+    {
+      "field": "t",
+      "token": "\"3.139\"",
+      "ok": true,
+      "bits": "40091cac083126e9"
+    },
+    {
+      "field": "t",
+      "token": "\"1_0\"",
+      "ok": true,
+      "bits": "4024000000000000"
+    },
+    {
+      "field": "t",
+      "token": "\"_1\"",
+      "ok": false
+    },
+    {
+      "field": "t",
+      "token": "\"1_\"",
+      "ok": false
+    },
+    {
+      "field": "t",
+      "token": "\"1__0\"",
+      "ok": false
+    },
+    {
+      "field": "t",
+      "token": "\"1_0.5\"",
+      "ok": true,
+      "bits": "4025000000000000"
+    },
+    {
+      "field": "t",
+      "token": "\"1e_3\"",
+      "ok": true,
+      "bits": "408f400000000000"
+    },
+    {
+      "field": "t",
+      "token": "\"1_e3\"",
+      "ok": true,
+      "bits": "408f400000000000"
+    },
+    {
+      "field": "t",
+      "token": "\"1e3_0\"",
+      "ok": true,
+      "bits": "46293e5939a08cea"
+    },
+    {
+      "field": "t",
+      "token": "\" 1.5\"",
+      "ok": true,
+      "bits": "3ff8000000000000"
+    },
+    {
+      "field": "t",
+      "token": "\"1.5 \"",
+      "ok": true,
+      "bits": "3ff8000000000000"
+    },
+    {
+      "field": "t",
+      "token": "\"\\t1.5\\n\"",
+      "ok": true,
+      "bits": "3ff8000000000000"
+    },
+    {
+      "field": "t",
+      "token": "\"\\u00a01.5\"",
+      "ok": true,
+      "bits": "3ff8000000000000"
+    },
+    {
+      "field": "t",
+      "token": "\"1.5\\u00a0\"",
+      "ok": true,
+      "bits": "3ff8000000000000"
+    },
+    {
+      "field": "t",
+      "token": "\".5\"",
+      "ok": true,
+      "bits": "3fe0000000000000"
+    },
+    {
+      "field": "t",
+      "token": "\"1.\"",
+      "ok": true,
+      "bits": "3ff0000000000000"
+    },
+    {
+      "field": "t",
+      "token": "\"+1.5\"",
+      "ok": true,
+      "bits": "3ff8000000000000"
+    },
+    {
+      "field": "t",
+      "token": "\"-0.0\"",
+      "ok": true,
+      "bits": "8000000000000000"
+    },
+    {
+      "field": "t",
+      "token": "\"-0\"",
+      "ok": true,
+      "bits": "8000000000000000"
+    },
+    {
+      "field": "t",
+      "token": "\"NaN\"",
+      "ok": true,
+      "bits": "7ff8000000000000"
+    },
+    {
+      "field": "t",
+      "token": "\"nan\"",
+      "ok": true,
+      "bits": "7ff8000000000000"
+    },
+    {
+      "field": "t",
+      "token": "\"Infinity\"",
+      "ok": true,
+      "bits": "7ff0000000000000"
+    },
+    {
+      "field": "t",
+      "token": "\"-Infinity\"",
+      "ok": true,
+      "bits": "fff0000000000000"
+    },
+    {
+      "field": "t",
+      "token": "\"inf\"",
+      "ok": true,
+      "bits": "7ff0000000000000"
+    },
+    {
+      "field": "t",
+      "token": "\"-inf\"",
+      "ok": true,
+      "bits": "fff0000000000000"
+    },
+    {
+      "field": "t",
+      "token": "\"\\u0661\\u0662\\u0663\"",
+      "ok": false
+    },
+    {
+      "field": "t",
+      "token": "\"\\uff11\\uff12\\uff13\"",
+      "ok": false
+    },
+    {
+      "field": "t",
+      "token": "\"0x10\"",
+      "ok": false
+    },
+    {
+      "field": "t",
+      "token": "\"0b101\"",
+      "ok": false
+    },
+    {
+      "field": "t",
+      "token": "\"1,5\"",
+      "ok": false
+    },
+    {
+      "field": "t",
+      "token": "3.139",
+      "ok": true,
+      "bits": "40091cac083126e9"
+    },
+    {
+      "field": "t",
+      "token": "2",
+      "ok": true,
+      "bits": "4000000000000000"
+    },
+    {
+      "field": "t",
+      "token": "true",
+      "ok": true,
+      "bits": "3ff0000000000000"
+    },
+    {
+      "field": "t",
+      "token": "false",
+      "ok": true,
+      "bits": "0000000000000000"
+    },
+    {
+      "field": "t",
+      "token": "null",
+      "ok": false
+    },
+    {
+      "field": "t",
+      "token": "0.0",
+      "ok": true,
+      "bits": "0000000000000000"
+    },
+    {
+      "field": "t",
+      "token": "-0.0",
+      "ok": true,
+      "bits": "8000000000000000"
+    },
+    {
+      "field": "api_time",
+      "token": "\"3.139\"",
+      "ok": true,
+      "bits": "40091cac083126e9"
+    },
+    {
+      "field": "api_time",
+      "token": "null",
+      "ok": true,
+      "bits": null
+    },
+    {
+      "field": "api_time",
+      "token": "true",
+      "ok": true,
+      "bits": "3ff0000000000000"
+    },
+    {
+      "field": "api_time",
+      "token": "\"NaN\"",
+      "ok": true,
+      "bits": "7ff8000000000000"
+    },
+    {
+      "field": "t",
+      "token": "\"+_1\"",
+      "ok": true,
+      "bits": "3ff0000000000000"
+    },
+    {
+      "field": "t",
+      "token": "\"-_1\"",
+      "ok": true,
+      "bits": "bff0000000000000"
+    },
+    {
+      "field": "t",
+      "token": "\"1_.5\"",
+      "ok": true,
+      "bits": "3ff8000000000000"
+    },
+    {
+      "field": "t",
+      "token": "\"1._5\"",
+      "ok": true,
+      "bits": "3ff8000000000000"
+    },
+    {
+      "field": "t",
+      "token": "\"1e+_3\"",
+      "ok": true,
+      "bits": "408f400000000000"
+    },
+    {
+      "field": "t",
+      "token": "\"1e_+3\"",
+      "ok": true,
+      "bits": "408f400000000000"
+    },
+    {
+      "field": "t",
+      "token": "\"1_e_3\"",
+      "ok": true,
+      "bits": "408f400000000000"
+    },
+    {
+      "field": "t",
+      "token": "\"n_an\"",
+      "ok": true,
+      "bits": "7ff8000000000000"
+    },
+    {
+      "field": "t",
+      "token": "\"i_nf\"",
+      "ok": true,
+      "bits": "7ff0000000000000"
+    },
+    {
+      "field": "t",
+      "token": "\"In_fin_ity\"",
+      "ok": true,
+      "bits": "7ff0000000000000"
+    },
+    {
+      "field": "t",
+      "token": "\"+_NaN\"",
+      "ok": true,
+      "bits": "7ff8000000000000"
+    },
+    {
+      "field": "t",
+      "token": "\"1_\"",
+      "ok": false
+    },
+    {
+      "field": "t",
+      "token": "\"_1\"",
+      "ok": false
+    },
+    {
+      "field": "t",
+      "token": "\"1__2\"",
+      "ok": false
+    },
+    {
+      "field": "t",
+      "token": "\"\\u001c1.5\"",
+      "ok": false
+    },
+    {
+      "field": "t",
+      "token": "\"\\u20031.5\"",
+      "ok": true,
+      "bits": "3ff8000000000000"
+    },
+    {
+      "field": "t",
+      "token": "\"\\ufeff1.5\"",
+      "ok": false
+    },
+    {
+      "field": "t",
+      "token": "0.000999999996565748",
+      "ok": true,
+      "bits": "3f50624dd2000000"
+    },
+    {
+      "field": "t",
+      "token": "1.0699999999999985",
+      "ok": true,
+      "bits": "3ff11eb851eb8518"
+    },
+    {
+      "field": "t",
+      "token": "3.139",
+      "ok": true,
+      "bits": "40091cac083126e9"
+    },
+    {
+      "field": "t",
+      "token": "1.922",
+      "ok": true,
+      "bits": "3ffec083126e978d"
+    },
+    {
+      "field": "t",
+      "token": "1.981",
+      "ok": true,
+      "bits": "3fffb22d0e560419"
+    },
+    {
+      "field": "t",
+      "token": "0.071",
+      "ok": true,
+      "bits": "3fb22d0e56041893"
+    },
+    {
+      "field": "t",
+      "token": "9007199254740993",
+      "ok": true,
+      "bits": "4340000000000000"
+    },
+    {
+      "field": "t",
+      "token": "18446744073709551617",
+      "ok": true,
+      "bits": "43f0000000000000"
+    },
+    {
+      "field": "t",
+      "token": "1e309",
+      "ok": false
+    },
+    {
+      "field": "t",
+      "token": "-0",
+      "ok": true,
+      "bits": "0000000000000000"
+    },
+    {
+      "field": "t",
+      "token": "-0.0",
+      "ok": true,
+      "bits": "8000000000000000"
+    }
+  ]
+}

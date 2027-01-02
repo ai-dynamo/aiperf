@@ -1,0 +1,7 @@
+$ aiperf config expand --format bogus
+exit: Some(2)
+--- stdout
+--- stderr
+aiperf: error: invalid value 'bogus' for '--format <FORMAT>': --format must be one of text, yaml, or json (got "bogus")
+
+For more information, try '--help'.

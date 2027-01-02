@@ -1,0 +1,11 @@
+{
+  "oracle_revision": "e978c608e045325465f2abd9a4f6e22f2d4a8335",
+  "catalog_pin": "30e1005d693c45a35c1987f4c06639f3876c97bd",
+  "oracle_source": "src/aiperf/plugin/plugins.yaml:2039-2059; src/aiperf/dataset/loader/hf_instruction_response.py:84-85",
+  "row": {
+    "code": "fn main() { return 0; }",
+    "change_request": "Print hello instead of returning."
+  },
+  "prompt_template": "Given a code file, please apply the change requests and generate the new file.\n\nOriginal file:\n```python\n{code}\n```\n\nChange request:\n{change_request}\n\nPlease generate the new code file in the \"New file\" section below.",
+  "expected_prompt": "Given a code file, please apply the change requests and generate the new file.\n\nOriginal file:\n```python\nfn main() { return 0; }\n```\n\nChange request:\nPrint hello instead of returning.\n\nPlease generate the new code file in the \"New file\" section below."
+}

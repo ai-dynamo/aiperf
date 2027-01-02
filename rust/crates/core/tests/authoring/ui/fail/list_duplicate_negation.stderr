@@ -1,0 +1,5 @@
+error: duplicate cli long `no-cache`
+  --> tests/authoring/ui/fail/list_duplicate_negation.rs:11:25
+   |
+11 |     #[option(cli(long = "no-cache", shape = switch, help = "Other"))]
+   |                         ^^^^^^^^^^

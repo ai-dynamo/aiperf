@@ -1,0 +1,523 @@
+{
+ "schema": "aiperf.eval.observe/1",
+ "run": {
+  "run_id": "fixture-swe-nightly"
+ },
+ "capabilities": {
+  "committed_lifecycle": {
+   "status": "available"
+  },
+  "settled_model_calls": {
+   "status": "available"
+  },
+  "live_model_tool_spans": {
+   "status": "available"
+  },
+  "token_deltas": {
+   "status": "unsupported",
+   "reason": {
+    "code": "not_configured"
+   }
+  },
+  "final_report": {
+   "status": "pending",
+   "reason": {
+    "code": "other",
+    "detail": "run in progress"
+   }
+  },
+  "final_trajectory": {
+   "status": "pending",
+   "reason": {
+    "code": "permission_required"
+   }
+  },
+  "resource_release": {
+   "status": "pending",
+   "reason": {
+    "code": "producer_not_attached"
+   }
+  }
+ },
+ "observation_epoch": 0,
+ "snapshot_revision": 41,
+ "stream_boundary": 41,
+ "journal": {
+  "generation": 0,
+  "seq": 38
+ },
+ "final_report": {
+  "status": "pending"
+ },
+ "execution": {
+  "status": "running"
+ },
+ "admission": {
+  "status": "open"
+ },
+ "cancellation": "not_requested",
+ "seal": "not_sealed",
+ "release": "unknown",
+ "aggregates": {
+  "requested_repetitions": 24,
+  "finished_repetitions": 11,
+  "active_trials": 5,
+  "pending_repetitions": 7,
+  "retry_trials": 3,
+  "scored": 10,
+  "excluded": 0,
+  "infrastructure_failed": 1,
+  "unscored": 0,
+  "harness_fault": 0,
+  "not_admitted_repetitions": 1,
+  "scoring_coverage": {
+   "known": 10,
+   "unknown": 14
+  },
+  "tasks_with_scored_coverage": 8,
+  "pass_at_1": 0.7,
+  "token_usage": {
+   "prompt_tokens": 412880,
+   "cached_prompt_tokens": 301440,
+   "completion_tokens": 21084,
+   "calls_known": 173,
+   "calls_unknown": 5
+  }
+ },
+ "repetitions": [
+  {
+   "repetition": {
+    "endpoint_profile_id": "profile-a",
+    "task_id": "astropy__astropy-1",
+    "repetition_index": 0
+   },
+   "state": {
+    "state": "active",
+    "trial_index": 0,
+    "stage": "agent"
+   },
+   "last_activity_at_ns": 1761254400000000000,
+   "settled_calls": 12
+  },
+  {
+   "repetition": {
+    "endpoint_profile_id": "profile-a",
+    "task_id": "requests__requests-2",
+    "repetition_index": 0
+   },
+   "state": {
+    "state": "active",
+    "trial_index": 0,
+    "stage": "verify"
+   },
+   "last_activity_at_ns": 1761254395000000000,
+   "settled_calls": 8
+  },
+  {
+   "repetition": {
+    "endpoint_profile_id": "profile-a",
+    "task_id": "django__django-4",
+    "repetition_index": 0
+   },
+   "state": {
+    "state": "pending"
+   },
+   "last_activity_at_ns": null,
+   "settled_calls": 0
+  },
+  {
+   "repetition": {
+    "endpoint_profile_id": "profile-a",
+    "task_id": "flask__flask-5",
+    "repetition_index": 0
+   },
+   "state": {
+    "state": "finished",
+    "trial_index": 0,
+    "classification": {
+     "kind": "scored",
+     "passed": true,
+     "authority": "aiperf_verified"
+    },
+    "authority": "committed_lifecycle"
+   },
+   "last_activity_at_ns": 1761254375000000000,
+   "settled_calls": 15
+  },
+  {
+   "repetition": {
+    "endpoint_profile_id": "profile-a",
+    "task_id": "numpy__numpy-6",
+    "repetition_index": 0
+   },
+   "state": {
+    "state": "finished",
+    "trial_index": 0,
+    "classification": {
+     "kind": "scored",
+     "passed": false,
+     "authority": "aiperf_verified"
+    },
+    "authority": "committed_lifecycle"
+   },
+   "last_activity_at_ns": 1761254360000000000,
+   "settled_calls": 22
+  },
+  {
+   "repetition": {
+    "endpoint_profile_id": "profile-a",
+    "task_id": "pandas__pandas-7",
+    "repetition_index": 0
+   },
+   "state": {
+    "state": "finished",
+    "trial_index": 1,
+    "classification": {
+     "kind": "scored",
+     "passed": true,
+     "authority": "aiperf_verified"
+    },
+    "authority": "committed_lifecycle"
+   },
+   "last_activity_at_ns": 1761254345000000000,
+   "settled_calls": 17
+  },
+  {
+   "repetition": {
+    "endpoint_profile_id": "profile-a",
+    "task_id": "scipy__scipy-8",
+    "repetition_index": 0
+   },
+   "state": {
+    "state": "active",
+    "trial_index": 0,
+    "stage": "provision"
+   },
+   "last_activity_at_ns": 1761254399000000000,
+   "settled_calls": 1
+  },
+  {
+   "repetition": {
+    "endpoint_profile_id": "profile-a",
+    "task_id": "matplotlib__matplotlib-9",
+    "repetition_index": 0
+   },
+   "state": {
+    "state": "finished",
+    "trial_index": 0,
+    "classification": {
+     "kind": "infrastructure_failed",
+     "cause": "container_lost",
+     "trials": 1
+    },
+    "authority": "committed_lifecycle"
+   },
+   "last_activity_at_ns": 1761254330000000000,
+   "settled_calls": 6
+  },
+  {
+   "repetition": {
+    "endpoint_profile_id": "profile-a",
+    "task_id": "tornado__tornado-10",
+    "repetition_index": 0
+   },
+   "state": {
+    "state": "pending"
+   },
+   "last_activity_at_ns": null,
+   "settled_calls": 0
+  },
+  {
+   "repetition": {
+    "endpoint_profile_id": "profile-a",
+    "task_id": "sqlalchemy__sqlalchemy-11",
+    "repetition_index": 0
+   },
+   "state": {
+    "state": "finished",
+    "trial_index": 0,
+    "classification": {
+     "kind": "scored",
+     "passed": true,
+     "authority": "aiperf_verified"
+    },
+    "authority": "committed_lifecycle"
+   },
+   "last_activity_at_ns": 1761254310000000000,
+   "settled_calls": 13
+  },
+  {
+   "repetition": {
+    "endpoint_profile_id": "profile-b",
+    "task_id": "astropy__astropy-1",
+    "repetition_index": 0
+   },
+   "state": {
+    "state": "finished",
+    "trial_index": 0,
+    "classification": {
+     "kind": "scored",
+     "passed": false,
+     "authority": "aiperf_verified"
+    },
+    "authority": "committed_lifecycle"
+   },
+   "last_activity_at_ns": 1761254380000000000,
+   "settled_calls": 19
+  },
+  {
+   "repetition": {
+    "endpoint_profile_id": "profile-b",
+    "task_id": "sympy__sympy-3",
+    "repetition_index": 0
+   },
+   "state": {
+    "state": "finished",
+    "trial_index": 1,
+    "classification": {
+     "kind": "scored",
+     "passed": true,
+     "authority": "aiperf_verified"
+    },
+    "authority": "committed_lifecycle"
+   },
+   "last_activity_at_ns": 1761254370000000000,
+   "settled_calls": 11
+  },
+  {
+   "repetition": {
+    "endpoint_profile_id": "profile-b",
+    "task_id": "django__django-4",
+    "repetition_index": 0
+   },
+   "state": {
+    "state": "not_admitted",
+    "class": "auth"
+   },
+   "last_activity_at_ns": null,
+   "settled_calls": 0
+  },
+  {
+   "repetition": {
+    "endpoint_profile_id": "profile-b",
+    "task_id": "requests__requests-2",
+    "repetition_index": 0
+   },
+   "state": {
+    "state": "finished",
+    "trial_index": 0,
+    "classification": {
+     "kind": "scored",
+     "passed": true,
+     "authority": "aiperf_verified"
+    },
+    "authority": "committed_lifecycle"
+   },
+   "last_activity_at_ns": 1761254355000000000,
+   "settled_calls": 9
+  },
+  {
+   "repetition": {
+    "endpoint_profile_id": "profile-b",
+    "task_id": "flask__flask-5",
+    "repetition_index": 0
+   },
+   "state": {
+    "state": "active",
+    "trial_index": 0,
+    "stage": "agent"
+   },
+   "last_activity_at_ns": 1761254397000000000,
+   "settled_calls": 7
+  },
+  {
+   "repetition": {
+    "endpoint_profile_id": "profile-b",
+    "task_id": "numpy__numpy-6",
+    "repetition_index": 0
+   },
+   "state": {
+    "state": "finished",
+    "trial_index": 0,
+    "classification": {
+     "kind": "scored",
+     "passed": false,
+     "authority": "aiperf_verified"
+    },
+    "authority": "committed_lifecycle"
+   },
+   "last_activity_at_ns": 1761254340000000000,
+   "settled_calls": 25
+  },
+  {
+   "repetition": {
+    "endpoint_profile_id": "profile-b",
+    "task_id": "pandas__pandas-7",
+    "repetition_index": 0
+   },
+   "state": {
+    "state": "finished",
+    "trial_index": 0,
+    "classification": {
+     "kind": "scored",
+     "passed": true,
+     "authority": "aiperf_verified"
+    },
+    "authority": "committed_lifecycle"
+   },
+   "last_activity_at_ns": 1761254320000000000,
+   "settled_calls": 14
+  },
+  {
+   "repetition": {
+    "endpoint_profile_id": "profile-b",
+    "task_id": "scipy__scipy-8",
+    "repetition_index": 0
+   },
+   "state": {
+    "state": "pending"
+   },
+   "last_activity_at_ns": null,
+   "settled_calls": 0
+  },
+  {
+   "repetition": {
+    "endpoint_profile_id": "profile-b",
+    "task_id": "matplotlib__matplotlib-9",
+    "repetition_index": 0
+   },
+   "state": {
+    "state": "finished",
+    "trial_index": 0,
+    "classification": {
+     "kind": "scored",
+     "passed": true,
+     "authority": "aiperf_verified"
+    },
+    "authority": "committed_lifecycle"
+   },
+   "last_activity_at_ns": 1761254300000000000,
+   "settled_calls": 18
+  },
+  {
+   "repetition": {
+    "endpoint_profile_id": "profile-b",
+    "task_id": "tornado__tornado-10",
+    "repetition_index": 0
+   },
+   "state": {
+    "state": "active",
+    "trial_index": 1,
+    "stage": "agent"
+   },
+   "last_activity_at_ns": 1761254396000000000,
+   "settled_calls": 5
+  }
+ ],
+ "live_trials": [
+  {
+   "trial": {
+    "repetition": {
+     "endpoint_profile_id": "profile-a",
+     "task_id": "astropy__astropy-1",
+     "repetition_index": 0
+    },
+    "trial_index": 0
+   },
+   "stage": "agent",
+   "started_at_ns": 1761254100000000000,
+   "last_activity_at_ns": 1761254400000000000,
+   "settled_calls": 12
+  },
+  {
+   "trial": {
+    "repetition": {
+     "endpoint_profile_id": "profile-a",
+     "task_id": "requests__requests-2",
+     "repetition_index": 0
+    },
+    "trial_index": 0
+   },
+   "stage": "verify",
+   "started_at_ns": 1761254200000000000,
+   "last_activity_at_ns": 1761254395000000000,
+   "settled_calls": 8
+  },
+  {
+   "trial": {
+    "repetition": {
+     "endpoint_profile_id": "profile-a",
+     "task_id": "scipy__scipy-8",
+     "repetition_index": 0
+    },
+    "trial_index": 0
+   },
+   "stage": "provision",
+   "started_at_ns": 1761254370000000000,
+   "last_activity_at_ns": 1761254399000000000,
+   "settled_calls": 1
+  },
+  {
+   "trial": {
+    "repetition": {
+     "endpoint_profile_id": "profile-b",
+     "task_id": "flask__flask-5",
+     "repetition_index": 0
+    },
+    "trial_index": 0
+   },
+   "stage": "agent",
+   "started_at_ns": 1761254280000000000,
+   "last_activity_at_ns": 1761254397000000000,
+   "settled_calls": 7
+  },
+  {
+   "trial": {
+    "repetition": {
+     "endpoint_profile_id": "profile-b",
+     "task_id": "tornado__tornado-10",
+     "repetition_index": 0
+    },
+    "trial_index": 1
+   },
+   "stage": "agent",
+   "started_at_ns": 1761254310000000000,
+   "last_activity_at_ns": 1761254396000000000,
+   "settled_calls": 5
+  }
+ ],
+ "live_trials_coverage": {
+  "known": 5,
+  "unknown": 0
+ },
+ "freshness": {
+  "last_producer_observation_at_ns": 1761254400000000000,
+  "last_transport_heartbeat_at_ns": 1761254401000000000
+ },
+ "event_window": {
+  "earliest": 0,
+  "latest": 41
+ },
+ "gaps": [
+  {
+   "kind": "coverage_degraded",
+   "entity": null,
+   "reason": {
+    "code": "not_configured",
+    "detail": "token-delta capture not configured for this run"
+   }
+  }
+ ],
+ "unprojected_lifecycle_records": [
+  {
+   "record_kind": "step_sealed",
+   "journal": {
+    "generation": 0,
+    "seq": 37
+   }
+  }
+ ],
+ "admission_concurrency": 4,
+ "next_cursor": null,
+ "generated_at_ns": 1761254401500000000
+}

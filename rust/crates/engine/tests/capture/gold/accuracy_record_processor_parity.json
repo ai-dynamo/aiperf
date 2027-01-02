@@ -1,0 +1,398 @@
+{
+  "oracle_revision": "62510dc2b2d86a2d7a07be1a4eacdefb03369f89",
+  "python_executable": "<oracle-root>/python",
+  "python_version": "3.12.14 (main, Aug 25 2026, 03:41:50) [GCC 12.2.0]",
+  "worker_id": "worker_a1b2c3d4",
+  "record_processor_id": "record-processor-0",
+  "t0_ns": 1700000000000000000,
+  "conversations": [
+    {
+      "conversation_id": "session_000000",
+      "ground_truth": "A",
+      "task": "math"
+    },
+    {
+      "conversation_id": "distraction",
+      "ground_truth": null,
+      "task": "zzz"
+    },
+    {
+      "conversation_id": "session_000001",
+      "ground_truth": "B",
+      "task": null
+    },
+    {
+      "conversation_id": "session_000002",
+      "ground_truth": "C",
+      "task": "science"
+    }
+  ],
+  "requests": [
+    {
+      "id": "s0-content-only",
+      "session_num": 0,
+      "conversation_id": "session_000000",
+      "x_request_id": "00000000-0000-0000-0000-0000000000a0",
+      "parts": [
+        {
+          "kind": "reasoning",
+          "content": "A"
+        },
+        {
+          "kind": "none"
+        }
+      ]
+    },
+    {
+      "id": "s1-reasoning-and-content",
+      "session_num": 1,
+      "conversation_id": "session_000001",
+      "x_request_id": "00000000-0000-0000-0000-0000000000a1",
+      "parts": [
+        {
+          "kind": "reasoning",
+          "reasoning": "let me think",
+          "content": "B"
+        }
+      ]
+    },
+    {
+      "id": "s2-reasoning-only",
+      "session_num": 2,
+      "conversation_id": "session_000002",
+      "x_request_id": "00000000-0000-0000-0000-0000000000a2",
+      "parts": [
+        {
+          "kind": "reasoning",
+          "reasoning": "C"
+        }
+      ]
+    },
+    {
+      "id": "s3-wrapped-wrong-answer",
+      "session_num": 3,
+      "conversation_id": "session_000000",
+      "x_request_id": "00000000-0000-0000-0000-0000000000a3",
+      "parts": [
+        {
+          "kind": "reasoning",
+          "content": "X"
+        }
+      ]
+    },
+    {
+      "id": "s4-empty-content-with-reasoning",
+      "session_num": 4,
+      "conversation_id": "session_000001",
+      "x_request_id": "00000000-0000-0000-0000-0000000000a4",
+      "parts": [
+        {
+          "kind": "reasoning",
+          "content": "",
+          "reasoning": "B"
+        }
+      ]
+    },
+    {
+      "id": "s5-text-response",
+      "session_num": 5,
+      "conversation_id": "session_000002",
+      "x_request_id": "00000000-0000-0000-0000-0000000000a5",
+      "parts": [
+        {
+          "kind": "text",
+          "text": "C"
+        }
+      ]
+    },
+    {
+      "id": "s6-tool-call",
+      "session_num": 6,
+      "conversation_id": "session_000000",
+      "x_request_id": "00000000-0000-0000-0000-0000000000a6",
+      "parts": [
+        {
+          "kind": "tool",
+          "content": "C",
+          "tool_call_text": "f(x=1)"
+        }
+      ],
+      "oracle_only": true
+    },
+    {
+      "id": "s7-multi-chunk",
+      "session_num": 7,
+      "conversation_id": "session_000001",
+      "x_request_id": "00000000-0000-0000-0000-0000000000a7",
+      "parts": [
+        {
+          "kind": "reasoning",
+          "reasoning": "step ",
+          "content": "B"
+        },
+        {
+          "kind": "reasoning",
+          "reasoning": "done",
+          "content": ""
+        }
+      ]
+    },
+    {
+      "id": "s8-warmup-phase",
+      "session_num": 8,
+      "conversation_id": "session_000002",
+      "x_request_id": "00000000-0000-0000-0000-0000000000a8",
+      "parts": [
+        {
+          "kind": "reasoning",
+          "content": "C"
+        }
+      ],
+      "phase": "warmup",
+      "oracle_only": true
+    }
+  ],
+  "grader_name": "exact_match",
+  "ground_truths": [
+    "A",
+    "B",
+    "C"
+  ],
+  "tasks": [
+    "math",
+    null,
+    "science"
+  ],
+  "rows": [
+    {
+      "id": "s0-content-only",
+      "oracle_only": false,
+      "row": {
+        "record_type": "accuracy",
+        "session_num": 0,
+        "conversation_id": "session_000000",
+        "x_request_id": "00000000-0000-0000-0000-0000000000a0",
+        "worker_id": "worker_a1b2c3d4",
+        "benchmark_phase": "profiling",
+        "timestamp_ns": 1700000000000010000,
+        "task": "math",
+        "grader_name": "exact_match",
+        "passed": true,
+        "unparsed": false,
+        "confidence": 1.0,
+        "expected": "A",
+        "actual": "A",
+        "explanation": "strict equality: stripped pred 'A' vs gold 'A'; match=True",
+        "model_output": "A",
+        "model_thinking": null
+      }
+    },
+    {
+      "id": "s1-reasoning-and-content",
+      "oracle_only": false,
+      "row": {
+        "record_type": "accuracy",
+        "session_num": 1,
+        "conversation_id": "session_000001",
+        "x_request_id": "00000000-0000-0000-0000-0000000000a1",
+        "worker_id": "worker_a1b2c3d4",
+        "benchmark_phase": "profiling",
+        "timestamp_ns": 1700000000000020000,
+        "task": null,
+        "grader_name": "exact_match",
+        "passed": true,
+        "unparsed": false,
+        "confidence": 1.0,
+        "expected": "B",
+        "actual": "B",
+        "explanation": "strict equality: stripped pred 'B' vs gold 'B'; match=True",
+        "model_output": "B",
+        "model_thinking": "let me think"
+      }
+    },
+    {
+      "id": "s2-reasoning-only",
+      "oracle_only": false,
+      "row": {
+        "record_type": "accuracy",
+        "session_num": 2,
+        "conversation_id": "session_000002",
+        "x_request_id": "00000000-0000-0000-0000-0000000000a2",
+        "worker_id": "worker_a1b2c3d4",
+        "benchmark_phase": "profiling",
+        "timestamp_ns": 1700000000000030000,
+        "task": "science",
+        "grader_name": "exact_match",
+        "passed": true,
+        "unparsed": false,
+        "confidence": 1.0,
+        "expected": "C",
+        "actual": "C",
+        "explanation": "strict equality: stripped pred 'C' vs gold 'C'; match=True",
+        "model_output": "C",
+        "model_thinking": "C"
+      }
+    },
+    {
+      "id": "s3-wrapped-wrong-answer",
+      "oracle_only": false,
+      "row": {
+        "record_type": "accuracy",
+        "session_num": 3,
+        "conversation_id": "session_000000",
+        "x_request_id": "00000000-0000-0000-0000-0000000000a3",
+        "worker_id": "worker_a1b2c3d4",
+        "benchmark_phase": "profiling",
+        "timestamp_ns": 1700000000000040000,
+        "task": "math",
+        "grader_name": "exact_match",
+        "passed": false,
+        "unparsed": false,
+        "confidence": 0.0,
+        "expected": "A",
+        "actual": "X",
+        "explanation": "strict equality: stripped pred 'X' vs gold 'A'; match=False",
+        "model_output": "X",
+        "model_thinking": null
+      }
+    },
+    {
+      "id": "s4-empty-content-with-reasoning",
+      "oracle_only": false,
+      "row": {
+        "record_type": "accuracy",
+        "session_num": 4,
+        "conversation_id": "session_000001",
+        "x_request_id": "00000000-0000-0000-0000-0000000000a4",
+        "worker_id": "worker_a1b2c3d4",
+        "benchmark_phase": "profiling",
+        "timestamp_ns": 1700000000000050000,
+        "task": null,
+        "grader_name": "exact_match",
+        "passed": true,
+        "unparsed": false,
+        "confidence": 1.0,
+        "expected": "B",
+        "actual": "B",
+        "explanation": "strict equality: stripped pred 'B' vs gold 'B'; match=True",
+        "model_output": "B",
+        "model_thinking": "B"
+      }
+    },
+    {
+      "id": "s5-text-response",
+      "oracle_only": false,
+      "row": {
+        "record_type": "accuracy",
+        "session_num": 5,
+        "conversation_id": "session_000002",
+        "x_request_id": "00000000-0000-0000-0000-0000000000a5",
+        "worker_id": "worker_a1b2c3d4",
+        "benchmark_phase": "profiling",
+        "timestamp_ns": 1700000000000060000,
+        "task": "science",
+        "grader_name": "exact_match",
+        "passed": true,
+        "unparsed": false,
+        "confidence": 1.0,
+        "expected": "C",
+        "actual": "C",
+        "explanation": "strict equality: stripped pred 'C' vs gold 'C'; match=True",
+        "model_output": "C",
+        "model_thinking": null
+      }
+    },
+    {
+      "id": "s6-tool-call",
+      "oracle_only": true,
+      "row": {
+        "record_type": "accuracy",
+        "session_num": 6,
+        "conversation_id": "session_000000",
+        "x_request_id": "00000000-0000-0000-0000-0000000000a6",
+        "worker_id": "worker_a1b2c3d4",
+        "benchmark_phase": "profiling",
+        "timestamp_ns": 1700000000000070000,
+        "task": "math",
+        "grader_name": "exact_match",
+        "passed": false,
+        "unparsed": false,
+        "confidence": 0.0,
+        "expected": "A",
+        "actual": "Cf(x=1)",
+        "explanation": "strict equality: stripped pred 'Cf(x=1)' vs gold 'A'; match=False",
+        "model_output": "Cf(x=1)",
+        "model_thinking": null
+      }
+    },
+    {
+      "id": "s7-multi-chunk",
+      "oracle_only": false,
+      "row": {
+        "record_type": "accuracy",
+        "session_num": 7,
+        "conversation_id": "session_000001",
+        "x_request_id": "00000000-0000-0000-0000-0000000000a7",
+        "worker_id": "worker_a1b2c3d4",
+        "benchmark_phase": "profiling",
+        "timestamp_ns": 1700000000000080000,
+        "task": null,
+        "grader_name": "exact_match",
+        "passed": true,
+        "unparsed": false,
+        "confidence": 1.0,
+        "expected": "B",
+        "actual": "B",
+        "explanation": "strict equality: stripped pred 'B' vs gold 'B'; match=True",
+        "model_output": "B",
+        "model_thinking": "step done"
+      }
+    },
+    {
+      "id": "s8-warmup-phase",
+      "oracle_only": true,
+      "row": {
+        "record_type": "accuracy",
+        "session_num": 8,
+        "conversation_id": "session_000002",
+        "x_request_id": "00000000-0000-0000-0000-0000000000a8",
+        "worker_id": "worker_a1b2c3d4",
+        "benchmark_phase": "warmup",
+        "timestamp_ns": 1700000000000090000,
+        "task": "science",
+        "grader_name": "exact_match",
+        "passed": true,
+        "unparsed": false,
+        "confidence": 1.0,
+        "expected": "C",
+        "actual": "C",
+        "explanation": "strict equality: stripped pred 'C' vs gold 'C'; match=True",
+        "model_output": "C",
+        "model_thinking": null
+      }
+    }
+  ],
+  "verbose_log": [
+    "[accuracy] session=0 correct=True unparsed=False reason=\"strict equality: stripped pred 'A' vs gold 'A'; match=True\" extracted='A' response_len=1 response_preview='A'"
+  ],
+  "errors": {
+    "disabled_none": {
+      "type": "PostProcessorDisabled",
+      "message": "Accuracy record processor is disabled: accuracy mode is not enabled",
+      "input_shape": "accuracy_none"
+    },
+    "disabled_flag": {
+      "type": "PostProcessorDisabled",
+      "message": "Accuracy record processor is disabled: accuracy mode is not enabled",
+      "input_shape": "accuracy_present_enabled_false"
+    },
+    "unconfigured": {
+      "type": "RuntimeError",
+      "message": "AccuracyRecordProcessor: dataset not configured; on_dataset_configured must be called before process_record"
+    },
+    "grader_raised": {
+      "type": "ValueError",
+      "message": "fixture grader explosion"
+    }
+  }
+}

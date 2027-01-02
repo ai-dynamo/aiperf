@@ -1,0 +1,5 @@
+error: auto policy `detect("endpoint_timeout")` names no detection target; the supported identities are: endpoint_urls, tokenizer_name, transport, gpu_telemetry_enabled, server_metrics_enabled, phase_kind
+  --> tests/authoring/ui/fail/detect_unknown_identity.rs:19:23
+   |
+19 |         auto = detect("endpoint_timeout"),
+   |                       ^^^^^^^^^^^^^^^^^^

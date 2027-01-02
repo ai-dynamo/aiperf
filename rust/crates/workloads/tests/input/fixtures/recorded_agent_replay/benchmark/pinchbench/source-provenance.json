@@ -1,0 +1,17 @@
+{
+  "source_repository": "https://github.com/NVIDIA/open-lab-benchmark",
+  "open_lab_revision": "b8897f5de1664ad6de9cd669a96c3ba5d379e81e",
+  "pinchbench_repository": "https://github.com/pinchbench/skill",
+  "pinchbench_revision": "819384ae830492365b8363fc26bc2602e73f216d",
+  "license": "MIT",
+  "selected_tasks": [
+    "task_k8s_debugging",
+    "task_skill_search"
+  ],
+  "sha256": {
+    "ATTRIBUTION.md": "886ebe2ef55d93b272ff3dce5cdb738f28763921757c2e8492d9e08255a24dd5",
+    "assets/broken_k8s_deployment.yml": "1d84cbe9b593764bd2c3d016dd3e36f3bf8104c176d6d3e0057df63e9b2542b1",
+    "tasks/task_k8s_debugging.md": "6aa528e074a7d86cfda93d5239284f14733cc98cd1c116d17bf828d98a5aff4e",
+    "tasks/task_skill_search.md": "a153ecb0a2414174c83965d59df360b18dfd9a3c7539fa8fa2c66b25ff577b4b"
+  }
+}

@@ -1,0 +1,5 @@
+error: a `positional` surface has no `short` spelling
+  --> tests/authoring/ui/fail/list_positional_short.rs:11:25
+   |
+11 |     #[option(cli(long = "files", positional = true, short = 'f', help = "Summaries"))]
+   |                         ^^^^^^^

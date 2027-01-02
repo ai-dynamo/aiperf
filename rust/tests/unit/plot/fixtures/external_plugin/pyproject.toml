@@ -1,0 +1,10 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+[project]
+name = "demo-plot-extension"
+version = "1.2.3"
+description = "Installed external plot discovery fixture"
+authors = [{name = "Fixture Author", email = "fixture@example.invalid"}]
+
+[project.entry-points."aiperf.plugins"]
+demo-plots = "demo_plots:plugins.yaml"

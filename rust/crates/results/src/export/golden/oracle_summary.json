@@ -1,0 +1,127 @@
+{
+  "schema_version": "1.4",
+  "aiperf_version": "0.0.0+oracle62510dc2b",
+  "request_throughput": {
+    "unit": "requests/sec",
+    "avg": 4.0
+  },
+  "request_latency": {
+    "unit": "ms",
+    "avg": 200.0,
+    "p1": 101.0,
+    "p5": 105.0,
+    "p10": 110.0,
+    "p25": 125.0,
+    "p50": 150.0,
+    "p75": 175.0,
+    "p90": 190.0,
+    "p95": 195.0,
+    "p99": 199.0,
+    "min": 100.0,
+    "max": 300.0,
+    "std": 50.25,
+    "count": 3,
+    "sum": 600.0
+  },
+  "request_count": {
+    "unit": "requests",
+    "avg": 3.0
+  },
+  "time_to_first_token": {
+    "unit": "ms",
+    "avg": 10.0,
+    "p1": 5.5,
+    "p5": 6.0,
+    "p10": 6.5,
+    "p25": 7.5,
+    "p50": 10.0,
+    "p75": 12.5,
+    "p90": 14.0,
+    "p95": 14.5,
+    "p99": 14.9,
+    "min": 5.0,
+    "max": 15.0,
+    "std": 2.5,
+    "count": 3,
+    "sum": 30.0
+  },
+  "inter_token_latency": {
+    "unit": "ms",
+    "avg": null,
+    "p50": 150.0,
+    "p99": null,
+    "min": 100.0,
+    "max": null,
+    "std": null,
+    "count": 2,
+    "sum": null
+  },
+  "goodput": {
+    "unit": "requests/sec",
+    "avg": 2.0
+  },
+  "input_config": {
+    "models": {
+      "items": [
+        {
+          "name": "test-model"
+        }
+      ]
+    },
+    "endpoint": {
+      "urls": [
+        "http://localhost:8000"
+      ],
+      "type": "chat",
+      "path": "/custom_endpoint"
+    },
+    "datasets": [
+      {
+        "name": "main",
+        "type": "synthetic",
+        "prompts": {
+          "isl": {
+            "mean": 550.0
+          }
+        }
+      }
+    ],
+    "phases": [
+      {
+        "name": "profiling",
+        "kind": "profiling",
+        "type": "concurrency",
+        "requests": 10
+      }
+    ],
+    "artifacts": {
+      "dir": "capture/json",
+      "auto_plot": false,
+      "plot_required": false
+    },
+    "tokenizer": {},
+    "gpu_telemetry": {
+      "enabled": true
+    },
+    "server_metrics": {
+      "enabled": true,
+      "urls": [],
+      "formats": [
+        "json",
+        "csv"
+      ]
+    },
+    "network_latency": {
+      "enabled": false
+    },
+    "otel": {},
+    "mlflow": {},
+    "wandb": {},
+    "runtime": {
+      "ui": "none"
+    }
+  },
+  "was_cancelled": false,
+  "is_complete": true,
+  "error_summary": []
+}

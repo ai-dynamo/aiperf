@@ -1,0 +1,801 @@
+{
+  "cases": [
+    {
+      "name": "single_session_two_rounds",
+      "outcome": {
+        "kind": "traces",
+        "traces": {
+          "s1": [
+            {
+              "block_size": 64,
+              "hash_id_scope": "local",
+              "id": "s1",
+              "models": [
+                "m"
+              ],
+              "requests": [
+                {
+                  "api_time": 0.01,
+                  "hash_ids": [
+                    1
+                  ],
+                  "in": 64,
+                  "input_types": [
+                    "text"
+                  ],
+                  "model": "m",
+                  "out": 4,
+                  "output_types": [
+                    "text"
+                  ],
+                  "stop": "end_turn",
+                  "t": 0.0,
+                  "think_time": null,
+                  "type": "n"
+                },
+                {
+                  "api_time": 0.01,
+                  "hash_ids": [
+                    1,
+                    2
+                  ],
+                  "in": 128,
+                  "input_types": [
+                    "text"
+                  ],
+                  "model": "m",
+                  "out": 5,
+                  "output_types": [
+                    "text"
+                  ],
+                  "stop": "end_turn",
+                  "t": 1.0,
+                  "think_time": 0.99,
+                  "type": "n"
+                }
+              ],
+              "system_tokens": 0,
+              "tool_tokens": 0,
+              "totals": {
+                "input_tokens": 192,
+                "output_tokens": 9,
+                "rounds": 2,
+                "source": "tracelab",
+                "subagents": 0
+              }
+            }
+          ]
+        }
+      },
+      "rows": [
+        {
+          "first_input_event_type": "user_message",
+          "input_tokens_total": 64,
+          "model": "m",
+          "newly_append_tokens": 64,
+          "output_tokens": 4,
+          "prefix_tokens": 0,
+          "project": "p",
+          "provider": "claude",
+          "round_index": 0,
+          "session_id": "s1",
+          "timing_events": [
+            {
+              "event_type": "user_message",
+              "timestamp": "2026-08-25T00:00:00Z"
+            },
+            {
+              "event_type": "text",
+              "timestamp": "2026-08-25T00:00:00.010Z"
+            }
+          ],
+          "tools": [],
+          "user": "u"
+        },
+        {
+          "first_input_event_type": "user_message",
+          "input_tokens_total": 128,
+          "model": "m",
+          "newly_append_tokens": 64,
+          "output_tokens": 5,
+          "prefix_tokens": 64,
+          "project": "p",
+          "provider": "claude",
+          "round_index": 1,
+          "session_id": "s1",
+          "timing_events": [
+            {
+              "event_type": "user_message",
+              "timestamp": "2026-08-25T00:00:01Z"
+            },
+            {
+              "event_type": "text",
+              "timestamp": "2026-08-25T00:00:01.010Z"
+            }
+          ],
+          "tools": [],
+          "user": "u"
+        }
+      ]
+    },
+    {
+      "name": "two_sessions_interleaved",
+      "outcome": {
+        "kind": "traces",
+        "traces": {
+          "s1": [
+            {
+              "block_size": 64,
+              "hash_id_scope": "local",
+              "id": "s1",
+              "models": [
+                "m"
+              ],
+              "requests": [
+                {
+                  "api_time": 0.01,
+                  "hash_ids": [
+                    1,
+                    2
+                  ],
+                  "in": 128,
+                  "input_types": [
+                    "text"
+                  ],
+                  "model": "m",
+                  "out": 4,
+                  "output_types": [
+                    "text"
+                  ],
+                  "stop": "end_turn",
+                  "t": 0.0,
+                  "think_time": null,
+                  "type": "n"
+                },
+                {
+                  "api_time": 0.01,
+                  "hash_ids": [
+                    3,
+                    4
+                  ],
+                  "in": 128,
+                  "input_types": [
+                    "text"
+                  ],
+                  "model": "m",
+                  "out": 4,
+                  "output_types": [
+                    "text"
+                  ],
+                  "stop": "end_turn",
+                  "t": 2.0,
+                  "think_time": 1.99,
+                  "type": "n"
+                }
+              ],
+              "system_tokens": 0,
+              "tool_tokens": 0,
+              "totals": {
+                "input_tokens": 256,
+                "output_tokens": 8,
+                "rounds": 2,
+                "source": "tracelab",
+                "subagents": 0
+              }
+            }
+          ],
+          "s2": [
+            {
+              "block_size": 64,
+              "hash_id_scope": "local",
+              "id": "s2",
+              "models": [
+                "m"
+              ],
+              "requests": [
+                {
+                  "api_time": 0.01,
+                  "hash_ids": [],
+                  "in": 32,
+                  "input_types": [
+                    "text"
+                  ],
+                  "model": "m",
+                  "out": 4,
+                  "output_types": [
+                    "text"
+                  ],
+                  "stop": "end_turn",
+                  "t": 0.0,
+                  "think_time": null,
+                  "type": "n"
+                },
+                {
+                  "api_time": 0.01,
+                  "hash_ids": [],
+                  "in": 48,
+                  "input_types": [
+                    "text"
+                  ],
+                  "model": "m",
+                  "out": 4,
+                  "output_types": [
+                    "text"
+                  ],
+                  "stop": "end_turn",
+                  "t": 3.0,
+                  "think_time": 2.99,
+                  "type": "n"
+                }
+              ],
+              "system_tokens": 0,
+              "tool_tokens": 0,
+              "totals": {
+                "input_tokens": 80,
+                "output_tokens": 8,
+                "rounds": 2,
+                "source": "tracelab",
+                "subagents": 0
+              }
+            }
+          ]
+        }
+      },
+      "rows": [
+        {
+          "first_input_event_type": "user_message",
+          "input_tokens_total": 128,
+          "model": "m",
+          "newly_append_tokens": 128,
+          "output_tokens": 4,
+          "prefix_tokens": 0,
+          "project": "p",
+          "provider": "claude",
+          "round_index": 0,
+          "session_id": "s1",
+          "timing_events": [
+            {
+              "event_type": "user_message",
+              "timestamp": "2026-08-25T00:00:00Z"
+            },
+            {
+              "event_type": "text",
+              "timestamp": "2026-08-25T00:00:00.010Z"
+            }
+          ],
+          "tools": [],
+          "user": "u"
+        },
+        {
+          "first_input_event_type": "user_message",
+          "input_tokens_total": 32,
+          "model": "m",
+          "newly_append_tokens": 32,
+          "output_tokens": 4,
+          "prefix_tokens": 0,
+          "project": "p",
+          "provider": "claude",
+          "round_index": 0,
+          "session_id": "s2",
+          "timing_events": [
+            {
+              "event_type": "user_message",
+              "timestamp": "2026-08-25T00:00:00Z"
+            },
+            {
+              "event_type": "text",
+              "timestamp": "2026-08-25T00:00:00.010Z"
+            }
+          ],
+          "tools": [],
+          "user": "u"
+        },
+        {
+          "first_input_event_type": "user_message",
+          "input_tokens_total": 128,
+          "model": "m",
+          "newly_append_tokens": 96,
+          "output_tokens": 4,
+          "prefix_tokens": 32,
+          "project": "p",
+          "provider": "claude",
+          "round_index": 1,
+          "session_id": "s1",
+          "timing_events": [
+            {
+              "event_type": "user_message",
+              "timestamp": "2026-08-25T00:00:02Z"
+            },
+            {
+              "event_type": "text",
+              "timestamp": "2026-08-25T00:00:02.010Z"
+            }
+          ],
+          "tools": [],
+          "user": "u"
+        },
+        {
+          "first_input_event_type": "user_message",
+          "input_tokens_total": 48,
+          "model": "m",
+          "newly_append_tokens": 32,
+          "output_tokens": 4,
+          "prefix_tokens": 16,
+          "project": "p",
+          "provider": "claude",
+          "round_index": 1,
+          "session_id": "s2",
+          "timing_events": [
+            {
+              "event_type": "user_message",
+              "timestamp": "2026-08-25T00:00:03Z"
+            },
+            {
+              "event_type": "text",
+              "timestamp": "2026-08-25T00:00:03.010Z"
+            }
+          ],
+          "tools": [],
+          "user": "u"
+        }
+      ]
+    },
+    {
+      "name": "round_out_of_order",
+      "outcome": {
+        "kind": "traces",
+        "traces": {
+          "s1": [
+            {
+              "block_size": 64,
+              "hash_id_scope": "local",
+              "id": "s1",
+              "models": [
+                "m"
+              ],
+              "requests": [
+                {
+                  "api_time": 0.01,
+                  "hash_ids": [
+                    1,
+                    2
+                  ],
+                  "in": 128,
+                  "input_types": [
+                    "text"
+                  ],
+                  "model": "m",
+                  "out": 4,
+                  "output_types": [
+                    "text"
+                  ],
+                  "stop": "end_turn",
+                  "t": 0.0,
+                  "think_time": null,
+                  "type": "n"
+                },
+                {
+                  "api_time": 0.01,
+                  "hash_ids": [
+                    3,
+                    4
+                  ],
+                  "in": 128,
+                  "input_types": [
+                    "text"
+                  ],
+                  "model": "m",
+                  "out": 4,
+                  "output_types": [
+                    "text"
+                  ],
+                  "stop": "end_turn",
+                  "t": 1.0,
+                  "think_time": 0.99,
+                  "type": "n"
+                }
+              ],
+              "system_tokens": 0,
+              "tool_tokens": 0,
+              "totals": {
+                "input_tokens": 256,
+                "output_tokens": 8,
+                "rounds": 2,
+                "source": "tracelab",
+                "subagents": 0
+              }
+            }
+          ]
+        }
+      },
+      "rows": [
+        {
+          "first_input_event_type": "user_message",
+          "input_tokens_total": 128,
+          "model": "m",
+          "newly_append_tokens": 128,
+          "output_tokens": 4,
+          "prefix_tokens": 0,
+          "project": "p",
+          "provider": "claude",
+          "round_index": 1,
+          "session_id": "s1",
+          "timing_events": [
+            {
+              "event_type": "user_message",
+              "timestamp": "2026-08-25T00:00:01Z"
+            },
+            {
+              "event_type": "text",
+              "timestamp": "2026-08-25T00:00:01.010Z"
+            }
+          ],
+          "tools": [],
+          "user": "u"
+        },
+        {
+          "first_input_event_type": "user_message",
+          "input_tokens_total": 128,
+          "model": "m",
+          "newly_append_tokens": 128,
+          "output_tokens": 4,
+          "prefix_tokens": 0,
+          "project": "p",
+          "provider": "claude",
+          "round_index": 0,
+          "session_id": "s1",
+          "timing_events": [
+            {
+              "event_type": "user_message",
+              "timestamp": "2026-08-25T00:00:00Z"
+            },
+            {
+              "event_type": "text",
+              "timestamp": "2026-08-25T00:00:00.010Z"
+            }
+          ],
+          "tools": [],
+          "user": "u"
+        }
+      ]
+    },
+    {
+      "name": "undated_round",
+      "outcome": {
+        "kind": "traces",
+        "traces": {}
+      },
+      "rows": [
+        {
+          "first_input_event_type": "user_message",
+          "input_tokens_total": 128,
+          "model": "m",
+          "newly_append_tokens": 128,
+          "output_tokens": 4,
+          "prefix_tokens": 0,
+          "project": "p",
+          "provider": "claude",
+          "round_index": 0,
+          "session_id": "s1",
+          "timing_events": [],
+          "tools": [],
+          "user": "u"
+        }
+      ]
+    },
+    {
+      "name": "subagent_join_claude",
+      "outcome": {
+        "kind": "traces",
+        "traces": {
+          "p1": [
+            {
+              "block_size": 64,
+              "hash_id_scope": "local",
+              "id": "p1",
+              "models": [
+                "m"
+              ],
+              "requests": [
+                {
+                  "api_time": 0.01,
+                  "hash_ids": [
+                    1
+                  ],
+                  "in": 64,
+                  "input_types": [
+                    "text"
+                  ],
+                  "model": "m",
+                  "out": 4,
+                  "output_types": [
+                    "text"
+                  ],
+                  "stop": "end_turn",
+                  "t": 0.0,
+                  "think_time": null,
+                  "type": "n"
+                },
+                {
+                  "api_time": 32.01,
+                  "hash_ids": [
+                    1,
+                    2
+                  ],
+                  "in": 128,
+                  "input_types": [
+                    "text"
+                  ],
+                  "model": "m",
+                  "out": 5,
+                  "output_types": [
+                    "text"
+                  ],
+                  "stop": "end_turn",
+                  "t": 10.0,
+                  "think_time": 9.99,
+                  "type": "n"
+                },
+                {
+                  "agent_id": "c1",
+                  "duration_ms": 30000,
+                  "models": [
+                    "m"
+                  ],
+                  "requests": [
+                    {
+                      "api_time": 0.01,
+                      "hash_ids": [],
+                      "in": 32,
+                      "input_types": [
+                        "text"
+                      ],
+                      "model": "m",
+                      "out": 3,
+                      "output_types": [
+                        "text"
+                      ],
+                      "stop": "end_turn",
+                      "t": 20.0,
+                      "think_time": null,
+                      "type": "n"
+                    },
+                    {
+                      "api_time": 0.01,
+                      "hash_ids": [],
+                      "in": 48,
+                      "input_types": [
+                        "text"
+                      ],
+                      "model": "m",
+                      "out": 4,
+                      "output_types": [
+                        "text"
+                      ],
+                      "stop": "end_turn",
+                      "t": 25.0,
+                      "think_time": 4.99,
+                      "type": "n"
+                    }
+                  ],
+                  "status": "completed",
+                  "subagent_type": "m",
+                  "system_tokens": 0,
+                  "t": 11.0,
+                  "tool_tokens": 0,
+                  "tool_use_count": 0,
+                  "total_tokens": 87,
+                  "type": "subagent"
+                }
+              ],
+              "system_tokens": 0,
+              "tool_tokens": 0,
+              "totals": {
+                "input_tokens": 192,
+                "output_tokens": 9,
+                "rounds": 2,
+                "source": "tracelab",
+                "subagents": 1
+              }
+            }
+          ],
+          "x1": [
+            {
+              "block_size": 64,
+              "hash_id_scope": "local",
+              "id": "x1",
+              "models": [
+                "m"
+              ],
+              "requests": [
+                {
+                  "api_time": 0.01,
+                  "hash_ids": [],
+                  "in": 16,
+                  "input_types": [
+                    "text"
+                  ],
+                  "model": "m",
+                  "out": 2,
+                  "output_types": [
+                    "text"
+                  ],
+                  "stop": "end_turn",
+                  "t": 0.0,
+                  "think_time": null,
+                  "type": "n"
+                }
+              ],
+              "system_tokens": 0,
+              "tool_tokens": 0,
+              "totals": {
+                "input_tokens": 16,
+                "output_tokens": 2,
+                "rounds": 1,
+                "source": "tracelab",
+                "subagents": 0
+              }
+            }
+          ]
+        }
+      },
+      "rows": [
+        {
+          "first_input_event_type": "user_message",
+          "input_tokens_total": 64,
+          "model": "m",
+          "newly_append_tokens": 64,
+          "output_tokens": 4,
+          "prefix_tokens": 0,
+          "project": "p",
+          "provider": "claude",
+          "round_index": 0,
+          "session_id": "p1",
+          "timing_events": [
+            {
+              "event_type": "user_message",
+              "timestamp": "2026-08-25T00:00:00Z"
+            },
+            {
+              "event_type": "text",
+              "timestamp": "2026-08-25T00:00:00.010Z"
+            }
+          ],
+          "tools": [],
+          "user": "u"
+        },
+        {
+          "first_input_event_type": "user_message",
+          "input_tokens_total": 128,
+          "model": "m",
+          "newly_append_tokens": 64,
+          "output_tokens": 5,
+          "prefix_tokens": 64,
+          "project": "p",
+          "provider": "claude",
+          "round_index": 1,
+          "session_id": "p1",
+          "timing_events": [
+            {
+              "event_type": "user_message",
+              "timestamp": "2026-08-25T00:00:10Z"
+            },
+            {
+              "event_type": "text",
+              "timestamp": "2026-08-25T00:00:42.010Z"
+            }
+          ],
+          "tools": [
+            {
+              "emitted_at": "2026-08-25T00:00:11Z",
+              "result_at": "2026-08-25T00:00:41Z",
+              "tool_name": "Agent",
+              "tool_wall_latency_ms": 30000
+            }
+          ],
+          "user": "u"
+        },
+        {
+          "first_input_event_type": "user_message",
+          "input_tokens_total": 32,
+          "model": "m",
+          "newly_append_tokens": 32,
+          "output_tokens": 3,
+          "prefix_tokens": 0,
+          "project": "p",
+          "provider": "claude",
+          "round_index": 0,
+          "session_id": "c1",
+          "timing_events": [
+            {
+              "event_type": "user_message",
+              "timestamp": "2026-08-25T00:00:20Z"
+            },
+            {
+              "event_type": "text",
+              "timestamp": "2026-08-25T00:00:20.010Z"
+            }
+          ],
+          "tools": [],
+          "user": "u"
+        },
+        {
+          "first_input_event_type": "user_message",
+          "input_tokens_total": 48,
+          "model": "m",
+          "newly_append_tokens": 32,
+          "output_tokens": 4,
+          "prefix_tokens": 16,
+          "project": "p",
+          "provider": "claude",
+          "round_index": 1,
+          "session_id": "c1",
+          "timing_events": [
+            {
+              "event_type": "user_message",
+              "timestamp": "2026-08-25T00:00:25Z"
+            },
+            {
+              "event_type": "text",
+              "timestamp": "2026-08-25T00:00:25.010Z"
+            }
+          ],
+          "tools": [],
+          "user": "u"
+        },
+        {
+          "first_input_event_type": "user_message",
+          "input_tokens_total": 16,
+          "model": "m",
+          "newly_append_tokens": 16,
+          "output_tokens": 2,
+          "prefix_tokens": 0,
+          "project": "p",
+          "provider": "claude",
+          "round_index": 0,
+          "session_id": "x1",
+          "timing_events": [
+            {
+              "event_type": "user_message",
+              "timestamp": "2026-08-25T00:00:50Z"
+            },
+            {
+              "event_type": "text",
+              "timestamp": "2026-08-25T00:00:50.010Z"
+            }
+          ],
+          "tools": [],
+          "user": "u"
+        }
+      ]
+    },
+    {
+      "body": "{\"session_id\": \"s1\", \"round_index\": 0}\nnot-json\n",
+      "name": "error_invalid_json",
+      "outcome": {
+        "kind": "error",
+        "message": "Invalid JSON in TraceLab file <TRACE_FILE> at line 2: invalid literal: line 1 column 1 (char 0)",
+        "type": "DatasetLoaderError"
+      },
+      "rows": []
+    },
+    {
+      "body": "{\"provider\": \"claude\", \"round_index\": 0}\n",
+      "name": "error_no_session_ids",
+      "outcome": {
+        "kind": "error",
+        "message": "No TraceLab sessions found in '<TRACE_FILE>'. Every row must carry a 'session_id'.",
+        "type": "DatasetLoaderError"
+      },
+      "rows": []
+    }
+  ],
+  "oracle": {
+    "repository": "ai-dynamo/aiperf",
+    "revision": "62510dc2b2d86a2d7a07be1a4eacdefb03369f89",
+    "runner": "Real TraceLabTraceDatasetLoader.load_dataset over literal gzipped corpora; production resolver run with a fixed seed"
+  },
+  "run_seed": 42,
+  "scope": "TraceLab corpus \u2192 weka-trace conversion: session grouping, round ordering, timing derivation, hash-id synthesis, subagent joins, and loader error paths; not a transport or engine run",
+  "version": 1
+}

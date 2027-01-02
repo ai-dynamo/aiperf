@@ -1,0 +1,91 @@
+| EXPERIMENTAL                                                            NVIDIA AIPerf|
+|╭───────────── Adaptive Scale ──────────────╮╭───────────────────────────────────────────── Measurement Intervals ─────────────────────────────────────────────╮|
+|│       Phase: profiling                    ││ concurrency                                                         ■ pass  ■ fail  ■ inconclusive  ━ threshold │|
+|│  Controller: Complete                     ││  50┤                                                                                                            │|
+|│     Outcome: Failed · no sustainable      ││    │                                                                                                            │|
+|│              concurrency found            ││    │⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣶  │|
+|│     Control: concurrency 30               ││    │                                                                                                            │|
+|│    Boundary: last pass — · first fail 30  ││    │                                                                                                            │|
+|│ Binding SLA: request_latency p95 ≤ 100    ││    │                                                                                                            │|
+|│              observed 155.00  margin      ││   0┤                                                                                                            │|
+|│              -55.0%                       ││    └┬─────────────────────────┬──────────────────────────┬─────────────────────────┬─────────────────────────┬  │|
+|│     Windows: 1  · 0 pass · 1 fail · 0     ││    0.0                       0.5                        1.0                       1.5                       2.0 │|
+|╰───────────────────────────────────────────╯│                                                   Elapsed (s)                                                   │|
+|╭───────────── Control Values ──────────────╮│ request_latency p95 ≤ 100                                                                                       │|
+|│ concurrency  P  F  I  req/s  Latency p95  ││  200┤                                                                                                           │|
+|│          30  ·  1  ·  205.7       155.00  ││     │                                                                                                        ⢶  │|
+|│                                           ││     │                                                                                                           │|
+|│                                           ││     │⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀  │|
+|│                                           ││     │                                                                                                           │|
+|│                                           ││     │                                                                                                           │|
+|│                                           ││     │                                                                                                           │|
+|│                                           ││    0┤                                                                                                           │|
+|│                                           ││     └┬─────────────────────────┬─────────────────────────┬─────────────────────────┬─────────────────────────┬  │|
+|│                                           ││     0.0                       0.5                       1.0                       1.5                       2.0 │|
+|│                                           ││                                                   Elapsed (s)                                                   │|
+|╰───────────────────────────────────────────╯╰─────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯|
+|╭──────────────────────────────────────────────────────────────────── Measurement Windows ─────────────────────────────────────────────────────────────────────╮|
+|│ #  Time  Stage     concurrency  Verdict  Next   OK  Err  req/s  Latency p95 (ms)  TTFT p95 (ms)  ITL p95 (ms)  request_latency p95 ≤ 100  Reason             │|
+|│ 1    2s  complete           30  fail           720    0  205.7            155.00          51.67          6.50                     155.00  no_sustainable_conc│|
+|│                                                                                                                                                              │|
+|│                                                                                                                                                              │|
+|│                                                                                                                                                              │|
+|│                                                                                                                                                              │|
+|│                                                                                                                                                              │|
+|│                                                                                                                                                              │|
+|│                                                                                                                                                              │|
+|│                                                                                                                                                              │|
+|│                                                                                                                                                              │|
+|│                                                                                                                                                              │|
+|│                                                                                                                                                              │|
+|│                                                                                                                                                              │|
+|│                                                                                                                                                              │|
+|│                                                                                                                                                 ▎            │|
+|╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯|
+| tab Run Details  s Next SLA  ^s Save Screenshot  ^c Quit|
+--- styles ---
+0: 0+1 -/252525/NONE | 1+12 fea500/252525/BOLD | 13+93 75b900/252525/BOLD | 106+54 -/252525/NONE
+1: 0+14 75b900/1a1a1a/NONE | 14+16 75b900/1a1a1a/BOLD | 30+61 75b900/1a1a1a/NONE | 91+23 75b900/1a1a1a/BOLD | 114+46 75b900/1a1a1a/NONE
+2: 0+1 75b900/1a1a1a/NONE | 1+1 -/1a1a1a/NONE | 2+13 58d1eb/1a1a1a/BOLD | 15+28 c4c5b5/1a1a1a/BOLD | 43+1 -/1a1a1a/NONE | 44+2 75b900/1a1a1a/NONE | 46+1 -/1a1a1a/NONE | 47+11 a3a3a3/1a1a1a/BOLD | 58+57 -/1a1a1a/NONE | 115+1 98e024/1a1a1a/NONE | 116+7 a3a3a3/1a1a1a/NONE | 123+1 f4005f/1a1a1a/NONE | 124+7 a3a3a3/1a1a1a/NONE | 131+1 fd971f/1a1a1a/NONE | 132+15 a3a3a3/1a1a1a/NONE | 147+1 fea500/1a1a1a/NONE | 148+10 a3a3a3/1a1a1a/NONE | 158+1 -/1a1a1a/NONE | 159+1 75b900/1a1a1a/NONE
+3: 0+1 75b900/1a1a1a/NONE | 1+1 -/1a1a1a/NONE | 2+13 58d1eb/1a1a1a/BOLD | 15+28 98e024/1a1a1a/BOLD | 43+1 -/1a1a1a/NONE | 44+2 75b900/1a1a1a/NONE | 46+1 -/1a1a1a/NONE | 47+4 a3a3a3/1a1a1a/NONE | 51+108 -/1a1a1a/NONE | 159+1 75b900/1a1a1a/NONE
+4: 0+1 75b900/1a1a1a/NONE | 1+1 -/1a1a1a/NONE | 2+13 58d1eb/1a1a1a/BOLD | 15+23 f4005f/1a1a1a/BOLD | 38+5 c4c5b5/1a1a1a/BOLD | 43+1 -/1a1a1a/NONE | 44+2 75b900/1a1a1a/NONE | 46+1 -/1a1a1a/NONE | 47+4 a3a3a3/1a1a1a/NONE | 51+108 -/1a1a1a/NONE | 159+1 75b900/1a1a1a/NONE
+5: 0+1 75b900/1a1a1a/NONE | 1+1 -/1a1a1a/NONE | 2+13 58d1eb/1a1a1a/BOLD | 15+17 f4005f/1a1a1a/BOLD | 32+11 c4c5b5/1a1a1a/BOLD | 43+1 -/1a1a1a/NONE | 44+2 75b900/1a1a1a/NONE | 46+1 -/1a1a1a/NONE | 47+109 a3a3a3/1a1a1a/NONE | 156+1 f4005f/1a1a1a/NONE | 157+2 -/1a1a1a/NONE | 159+1 75b900/1a1a1a/NONE
+6: 0+1 75b900/1a1a1a/NONE | 1+1 -/1a1a1a/NONE | 2+13 58d1eb/1a1a1a/BOLD | 15+28 c4c5b5/1a1a1a/BOLD | 43+1 -/1a1a1a/NONE | 44+2 75b900/1a1a1a/NONE | 46+1 -/1a1a1a/NONE | 47+4 a3a3a3/1a1a1a/NONE | 51+108 -/1a1a1a/NONE | 159+1 75b900/1a1a1a/NONE
+7: 0+1 75b900/1a1a1a/NONE | 1+1 -/1a1a1a/NONE | 2+13 58d1eb/1a1a1a/BOLD | 15+25 a3a3a3/1a1a1a/BOLD | 40+2 f4005f/1a1a1a/BOLD | 42+1 c4c5b5/1a1a1a/BOLD | 43+1 -/1a1a1a/NONE | 44+2 75b900/1a1a1a/NONE | 46+1 -/1a1a1a/NONE | 47+4 a3a3a3/1a1a1a/NONE | 51+108 -/1a1a1a/NONE | 159+1 75b900/1a1a1a/NONE
+8: 0+1 75b900/1a1a1a/NONE | 1+1 -/1a1a1a/NONE | 2+38 58d1eb/1a1a1a/BOLD | 40+3 c4c5b5/1a1a1a/BOLD | 43+1 -/1a1a1a/NONE | 44+2 75b900/1a1a1a/NONE | 46+1 -/1a1a1a/NONE | 47+4 a3a3a3/1a1a1a/NONE | 51+108 -/1a1a1a/NONE | 159+1 75b900/1a1a1a/NONE
+9: 0+1 75b900/1a1a1a/NONE | 1+1 -/1a1a1a/NONE | 2+36 58d1eb/1a1a1a/BOLD | 38+5 c4c5b5/1a1a1a/BOLD | 43+1 -/1a1a1a/NONE | 44+2 75b900/1a1a1a/NONE | 46+1 -/1a1a1a/NONE | 47+4 a3a3a3/1a1a1a/NONE | 51+108 -/1a1a1a/NONE | 159+1 75b900/1a1a1a/NONE
+10: 0+1 75b900/1a1a1a/NONE | 1+1 -/1a1a1a/NONE | 2+19 58d1eb/1a1a1a/BOLD | 21+22 c4c5b5/1a1a1a/BOLD | 43+1 -/1a1a1a/NONE | 44+2 75b900/1a1a1a/NONE | 46+4 -/1a1a1a/NONE | 50+107 a3a3a3/1a1a1a/NONE | 157+2 -/1a1a1a/NONE | 159+1 75b900/1a1a1a/NONE
+11: 0+1 75b900/1a1a1a/NONE | 1+1 -/1a1a1a/NONE | 2+13 58d1eb/1a1a1a/BOLD | 15+28 c4c5b5/1a1a1a/BOLD | 43+1 -/1a1a1a/NONE | 44+2 75b900/1a1a1a/NONE | 46+4 -/1a1a1a/NONE | 50+3 a3a3a3/1a1a1a/NONE | 53+23 -/1a1a1a/NONE | 76+3 a3a3a3/1a1a1a/NONE | 79+24 -/1a1a1a/NONE | 103+3 a3a3a3/1a1a1a/NONE | 106+23 -/1a1a1a/NONE | 129+3 a3a3a3/1a1a1a/NONE | 132+23 -/1a1a1a/NONE | 155+3 a3a3a3/1a1a1a/NONE | 158+1 -/1a1a1a/NONE | 159+1 75b900/1a1a1a/NONE
+12: 0+46 75b900/1a1a1a/NONE | 46+51 -/1a1a1a/NONE | 97+11 a3a3a3/1a1a1a/BOLD | 108+51 -/1a1a1a/NONE | 159+1 75b900/1a1a1a/NONE
+13: 0+14 75b900/1a1a1a/NONE | 14+16 75b900/1a1a1a/BOLD | 30+16 75b900/1a1a1a/NONE | 46+1 -/1a1a1a/NONE | 47+25 a3a3a3/1a1a1a/BOLD | 72+87 -/1a1a1a/NONE | 159+1 75b900/1a1a1a/NONE
+14: 0+1 75b900/1a1a1a/NONE | 1+42 e8e8e8/252525/BOLD | 43+1 e8e8e8/222222/NONE | 44+2 75b900/1a1a1a/NONE | 46+1 -/1a1a1a/NONE | 47+5 a3a3a3/1a1a1a/NONE | 52+107 -/1a1a1a/NONE | 159+1 75b900/1a1a1a/NONE
+15: 0+1 75b900/1a1a1a/NONE | 1+1 e8e8e8/121212/NONE | 2+11 58d1eb/121212/BOLD | 13+2 e8e8e8/121212/NONE | 15+1 a3a3a3/121212/NONE | 16+2 e8e8e8/121212/NONE | 18+1 f4005f/121212/NONE | 19+2 e8e8e8/121212/NONE | 21+1 a3a3a3/121212/NONE | 22+21 e8e8e8/121212/NONE | 43+1 e8e8e8/141414/NONE | 44+2 75b900/1a1a1a/NONE | 46+1 -/1a1a1a/NONE | 47+5 a3a3a3/1a1a1a/NONE | 52+104 -/1a1a1a/NONE | 156+1 f4005f/1a1a1a/NONE | 157+2 -/1a1a1a/NONE | 159+1 75b900/1a1a1a/NONE
+16: 0+1 75b900/1a1a1a/NONE | 1+43 e8e8e8/1a1a1a/NONE | 44+2 75b900/1a1a1a/NONE | 46+1 -/1a1a1a/NONE | 47+5 a3a3a3/1a1a1a/NONE | 52+107 -/1a1a1a/NONE | 159+1 75b900/1a1a1a/NONE
+17: 0+1 75b900/1a1a1a/NONE | 1+43 e8e8e8/1a1a1a/NONE | 44+2 75b900/1a1a1a/NONE | 46+1 -/1a1a1a/NONE | 47+5 a3a3a3/1a1a1a/NONE | 52+105 fea500/1a1a1a/NONE | 157+2 -/1a1a1a/NONE | 159+1 75b900/1a1a1a/NONE
+18: 0+1 75b900/1a1a1a/NONE | 1+43 e8e8e8/1a1a1a/NONE | 44+2 75b900/1a1a1a/NONE | 46+1 -/1a1a1a/NONE | 47+5 a3a3a3/1a1a1a/NONE | 52+107 -/1a1a1a/NONE | 159+1 75b900/1a1a1a/NONE
+19: 0+1 75b900/1a1a1a/NONE | 1+43 e8e8e8/1a1a1a/NONE | 44+2 75b900/1a1a1a/NONE | 46+1 -/1a1a1a/NONE | 47+5 a3a3a3/1a1a1a/NONE | 52+107 -/1a1a1a/NONE | 159+1 75b900/1a1a1a/NONE
+20: 0+1 75b900/1a1a1a/NONE | 1+43 e8e8e8/1a1a1a/NONE | 44+2 75b900/1a1a1a/NONE | 46+1 -/1a1a1a/NONE | 47+5 a3a3a3/1a1a1a/NONE | 52+107 -/1a1a1a/NONE | 159+1 75b900/1a1a1a/NONE
+21: 0+1 75b900/1a1a1a/NONE | 1+43 e8e8e8/1a1a1a/NONE | 44+2 75b900/1a1a1a/NONE | 46+1 -/1a1a1a/NONE | 47+5 a3a3a3/1a1a1a/NONE | 52+107 -/1a1a1a/NONE | 159+1 75b900/1a1a1a/NONE
+22: 0+1 75b900/1a1a1a/NONE | 1+43 e8e8e8/1a1a1a/NONE | 44+2 75b900/1a1a1a/NONE | 46+5 -/1a1a1a/NONE | 51+106 a3a3a3/1a1a1a/NONE | 157+2 -/1a1a1a/NONE | 159+1 75b900/1a1a1a/NONE
+23: 0+1 75b900/1a1a1a/NONE | 1+43 e8e8e8/1a1a1a/NONE | 44+2 75b900/1a1a1a/NONE | 46+5 -/1a1a1a/NONE | 51+3 a3a3a3/1a1a1a/NONE | 54+23 -/1a1a1a/NONE | 77+3 a3a3a3/1a1a1a/NONE | 80+23 -/1a1a1a/NONE | 103+3 a3a3a3/1a1a1a/NONE | 106+23 -/1a1a1a/NONE | 129+3 a3a3a3/1a1a1a/NONE | 132+23 -/1a1a1a/NONE | 155+3 a3a3a3/1a1a1a/NONE | 158+1 -/1a1a1a/NONE | 159+1 75b900/1a1a1a/NONE
+24: 0+1 75b900/1a1a1a/NONE | 1+43 e8e8e8/1a1a1a/NONE | 44+2 75b900/1a1a1a/NONE | 46+51 -/1a1a1a/NONE | 97+11 a3a3a3/1a1a1a/BOLD | 108+51 -/1a1a1a/NONE | 159+1 75b900/1a1a1a/NONE
+25: 0+160 75b900/1a1a1a/NONE
+26: 0+69 75b900/1a1a1a/NONE | 69+21 75b900/1a1a1a/BOLD | 90+70 75b900/1a1a1a/NONE
+27: 0+1 75b900/1a1a1a/NONE | 1+158 e8e8e8/252525/BOLD | 159+1 75b900/1a1a1a/NONE
+28: 0+1 75b900/1a1a1a/NONE | 1+1 e8e8e8/121212/NONE | 2+1 a3a3a3/121212/NONE | 3+8 e8e8e8/121212/NONE | 11+8 98e024/121212/NONE | 19+2 e8e8e8/121212/NONE | 21+11 c4c5b5/121212/BOLD | 32+2 e8e8e8/121212/NONE | 34+7 f4005f/121212/NONE | 41+13 e8e8e8/121212/NONE | 54+3 a3a3a3/121212/NONE | 57+56 e8e8e8/121212/NONE | 113+25 f4005f/121212/NONE | 138+2 e8e8e8/121212/NONE | 140+19 a3a3a3/121212/NONE | 159+1 75b900/1a1a1a/NONE
+29: 0+1 75b900/1a1a1a/NONE | 1+158 e8e8e8/1a1a1a/NONE | 159+1 75b900/1a1a1a/NONE
+30: 0+1 75b900/1a1a1a/NONE | 1+158 e8e8e8/1a1a1a/NONE | 159+1 75b900/1a1a1a/NONE
+31: 0+1 75b900/1a1a1a/NONE | 1+158 e8e8e8/1a1a1a/NONE | 159+1 75b900/1a1a1a/NONE
+32: 0+1 75b900/1a1a1a/NONE | 1+158 e8e8e8/1a1a1a/NONE | 159+1 75b900/1a1a1a/NONE
+33: 0+1 75b900/1a1a1a/NONE | 1+158 e8e8e8/1a1a1a/NONE | 159+1 75b900/1a1a1a/NONE
+34: 0+1 75b900/1a1a1a/NONE | 1+158 e8e8e8/1a1a1a/NONE | 159+1 75b900/1a1a1a/NONE
+35: 0+1 75b900/1a1a1a/NONE | 1+158 e8e8e8/1a1a1a/NONE | 159+1 75b900/1a1a1a/NONE
+36: 0+1 75b900/1a1a1a/NONE | 1+158 e8e8e8/1a1a1a/NONE | 159+1 75b900/1a1a1a/NONE
+37: 0+1 75b900/1a1a1a/NONE | 1+158 e8e8e8/1a1a1a/NONE | 159+1 75b900/1a1a1a/NONE
+38: 0+1 75b900/1a1a1a/NONE | 1+158 e8e8e8/1a1a1a/NONE | 159+1 75b900/1a1a1a/NONE
+39: 0+1 75b900/1a1a1a/NONE | 1+158 e8e8e8/1a1a1a/NONE | 159+1 75b900/1a1a1a/NONE
+40: 0+1 75b900/1a1a1a/NONE | 1+158 e8e8e8/1a1a1a/NONE | 159+1 75b900/1a1a1a/NONE
+41: 0+1 75b900/1a1a1a/NONE | 1+158 e8e8e8/1a1a1a/NONE | 159+1 75b900/1a1a1a/NONE
+42: 0+1 75b900/1a1a1a/NONE | 1+145 324d03/1a1a1a/REVERSED | 146+1 324d03/060606/NONE | 147+12 e8e8e8/060606/NONE | 159+1 75b900/1a1a1a/NONE
+43: 0+160 75b900/1a1a1a/NONE
+44: 0+5 76b900/252525/BOLD | 5+12 e8e8e8/252525/NONE | 17+3 76b900/252525/BOLD | 20+9 e8e8e8/252525/NONE | 29+4 76b900/252525/BOLD | 33+16 e8e8e8/252525/NONE | 49+4 76b900/252525/BOLD | 53+5 e8e8e8/252525/NONE | 58+102 -/252525/NONE

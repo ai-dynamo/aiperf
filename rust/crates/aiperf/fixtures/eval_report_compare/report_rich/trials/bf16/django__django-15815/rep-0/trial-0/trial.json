@@ -1,0 +1,16 @@
+{
+  "task_id": "django__django-15815",
+  "repetition_index": 0,
+  "trial_index": 0,
+  "stop": "submitted",
+  "counters": {
+    "model_calls": 7,
+    "tool_calls": 6,
+    "uncached_input_tokens": 700,
+    "cached_input_tokens": 0,
+    "output_tokens": 140,
+    "format_errors": 0
+  },
+  "ledger": null,
+  "trajectory": null
+}

@@ -1,0 +1,222 @@
+{
+  "schema": "aiperf.eval.report/2",
+  "aiperf": "0.16.0-dev.0",
+  "caveats": [
+    "contamination: training-data contamination of the model under test is not ruled out by this tool; treat absolute scores with care",
+    "relative evidence: scores are relative A/B evidence under the recorded task and agent policy, not leaderboard-comparable results",
+    "fidelity: verification is fresh_verify (a new container plus git apply --index, stronger isolation than Harbor's default SHARED verifier topology); whole-run/leaderboard comparability is not claimed",
+    "usage: records preserve absent usage as unknown; trajectory usage counters are known-only/incomplete",
+    "billing: crash billing is incomplete; unjournaled or unpublished calls may be missing; no dollar cost",
+    "timing: client plane at run concurrency; co-tenancy unmeasured; no runner-overhead claim",
+    "environment: phase networks and unenforced requests unrecorded; absence does not establish enforcement",
+    "verifier Compose cache: observation not recorded; absence does not establish cache eligibility or Harbor equivalence",
+    "runtime: backend, budget policy and startup profile/identity unrecorded; absence is unknown"
+  ],
+  "profiles": {
+    "bf16": {
+      "eligible": 6,
+      "eligibility_source": "eligibility.json",
+      "passed": 2,
+      "excluded": 1,
+      "unscored": 1,
+      "infrastructure_failed": 1,
+      "harness_faults": 0,
+      "complete": false,
+      "completion": "incomplete",
+      "pass_at_1": {
+        "estimate": 0.5,
+        "standard_error": 0.2886751345948129,
+        "tasks": 3
+      },
+      "pass_at_k": {
+        "k": 2,
+        "estimate": 0.6666666666666666,
+        "tasks": 3
+      },
+      "pass_pow_k": {
+        "k": 2,
+        "estimate": 0.4166666666666667,
+        "tasks": 3
+      },
+      "excluded_tasks": [
+        {
+          "task": "pallets__flask-3001",
+          "reason": "cancelled"
+        }
+      ],
+      "unscored_tasks": [
+        {
+          "task": "scikit-learn__scikit-learn-14710",
+          "reason": "verifier_not_applicable"
+        }
+      ],
+      "infrastructure_failed_tasks": [
+        {
+          "task": "astropy__astropy-8872",
+          "reason": "container_lost"
+        }
+      ],
+      "harness_fault_tasks": [],
+      "ineligible_tasks": [
+        {
+          "task": "astropy__astropy-7606",
+          "reason": "oracle_failed"
+        }
+      ],
+      "by_repo": {
+        "django__django": {
+          "tasks": 2,
+          "passed": 2,
+          "pass_at_1": 0.75
+        },
+        "sympy__sympy": {
+          "tasks": 1,
+          "passed": 0,
+          "pass_at_1": 0.0
+        }
+      },
+      "stop_reason_histogram": {
+        "cancelled": 1,
+        "limit": 1,
+        "sandbox_lost": 1,
+        "submitted": 6
+      },
+      "turns_to_submit_histogram": {
+        "3": 1,
+        "5": 2,
+        "7": 1,
+        "9": 2
+      },
+      "format_error_rate": {
+        "numerator": 2,
+        "denominator": 45,
+        "rate": 0.044444444444444446
+      },
+      "limit_hit_rate": {
+        "numerator": 1,
+        "denominator": 9,
+        "rate": 0.1111111111111111,
+        "by_limit": {
+          "model_calls": 1
+        }
+      },
+      "tasks": [
+        {
+          "task": "astropy__astropy-7606",
+          "repo": "astropy__astropy",
+          "eligible": false,
+          "ineligible_reason": "oracle_failed",
+          "repetitions": []
+        },
+        {
+          "task": "astropy__astropy-8872",
+          "repo": "astropy__astropy",
+          "eligible": true,
+          "repetitions": [
+            {
+              "classification": "infrastructure_failed",
+              "reason": "container_lost",
+              "stop": "sandbox_lost"
+            }
+          ]
+        },
+        {
+          "task": "django__django-15815",
+          "repo": "django__django",
+          "eligible": true,
+          "repetitions": [
+            {
+              "classification": "scored",
+              "passed": false,
+              "reward": 0.0,
+              "stop": "submitted",
+              "model_calls": 7,
+              "format_errors": 0
+            },
+            {
+              "classification": "scored",
+              "passed": true,
+              "reward": 1.0,
+              "stop": "limit",
+              "limit": "model_calls",
+              "model_calls": 7,
+              "format_errors": 0
+            }
+          ]
+        },
+        {
+          "task": "django__django-16379",
+          "repo": "django__django",
+          "eligible": true,
+          "repetitions": [
+            {
+              "classification": "scored",
+              "passed": true,
+              "reward": 1.0,
+              "stop": "submitted",
+              "model_calls": 5,
+              "format_errors": 0
+            },
+            {
+              "classification": "scored",
+              "passed": true,
+              "reward": 1.0,
+              "stop": "submitted",
+              "model_calls": 5,
+              "format_errors": 0
+            }
+          ]
+        },
+        {
+          "task": "pallets__flask-3001",
+          "repo": "pallets__flask",
+          "eligible": true,
+          "repetitions": [
+            {
+              "classification": "excluded",
+              "reason": "cancelled",
+              "stop": "cancelled"
+            }
+          ]
+        },
+        {
+          "task": "scikit-learn__scikit-learn-14710",
+          "repo": "scikit-learn__scikit-learn",
+          "eligible": true,
+          "repetitions": [
+            {
+              "classification": "unscored",
+              "reason": "verifier_not_applicable",
+              "stop": "submitted",
+              "model_calls": 3,
+              "format_errors": 0
+            }
+          ]
+        },
+        {
+          "task": "sympy__sympy-20590",
+          "repo": "sympy__sympy",
+          "eligible": true,
+          "repetitions": [
+            {
+              "classification": "scored",
+              "passed": false,
+              "reward": 0.0,
+              "stop": "submitted",
+              "model_calls": 9,
+              "format_errors": 1
+            },
+            {
+              "classification": "scored",
+              "passed": false,
+              "reward": 0.0,
+              "stop": "submitted",
+              "model_calls": 9,
+              "format_errors": 1
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

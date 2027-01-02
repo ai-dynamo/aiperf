@@ -1,0 +1,5 @@
+error: cli `help` must not be empty; every visible flag needs user-facing help text
+  --> tests/authoring/ui/fail/cli_empty_help.rs:13:41
+   |
+13 |         cli(long = "empty-help", help = ""),
+   |                                         ^^

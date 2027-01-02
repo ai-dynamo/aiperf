@@ -1,0 +1,5 @@
+error: YAML keys must be nonempty and contain no whitespace
+ --> tests/authoring/ui/fail/list_empty_yaml.rs:9:31
+  |
+9 |     #[option(yaml(canonical = ""), validate = accept, absence = derived(lower), auto = forbidden)]
+  |                               ^^

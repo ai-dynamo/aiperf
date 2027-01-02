@@ -1,0 +1,15 @@
+$ aiperf eval dataset info --help
+exit: Some(0)
+--- stdout
+Resolve Hub metadata and immutable source identities without task execution
+
+Usage: aiperf eval dataset info [OPTIONS] <DATASET>
+
+Arguments:
+  <DATASET>  Harbor NAME[@VERSION] or org/name[@TAG|REVISION|sha256:DIGEST]
+
+Options:
+      --cache-dir <CACHE_DIR>  Eval cache root; defaults to the user eval cache
+      --offline                Reuse only this exact selector's validated snapshot without network access
+  -h, --help                   Print help
+--- stderr

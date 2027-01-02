@@ -1,0 +1,214 @@
+{
+  "apiVersion": "jobset.x-k8s.io/v1alpha2",
+  "kind": "JobSet",
+  "metadata": {
+    "name": "aiperf-sweep1",
+    "namespace": "ns",
+    "ownerReferences": [
+      {
+        "apiVersion": "aiperf.nvidia.com/v1alpha1",
+        "kind": "AIPerfSweep",
+        "name": "sweep1",
+        "uid": "suid",
+        "controller": true,
+        "blockOwnerDeletion": true
+      }
+    ]
+  },
+  "spec": {
+    "network": {
+      "enableDNSHostnames": true
+    },
+    "replicatedJobs": [
+      {
+        "name": "controller",
+        "replicas": 1,
+        "template": {
+          "spec": {
+            "completions": 1,
+            "parallelism": 1,
+            "template": {
+              "spec": {
+                "restartPolicy": "OnFailure",
+                "serviceAccountName": "aiperf-sweep-controller-sweep1",
+                "containers": [
+                  {
+                    "name": "sweep-controller",
+                    "image": "img:s",
+                    "command": [
+                      "aiperf",
+                      "--kube-sweep-controller"
+                    ],
+                    "env": [
+                      {
+                        "name": "AIPERF_SWEEP_NAME",
+                        "value": "sweep1"
+                      },
+                      {
+                        "name": "AIPERF_SWEEP_NAMESPACE",
+                        "value": "ns"
+                      },
+                      {
+                        "name": "AIPERF_SWEEP_UID",
+                        "value": "suid"
+                      },
+                      {
+                        "name": "AIPERF_SWEEP_GENERATION",
+                        "value": "4"
+                      },
+                      {
+                        "name": "AIPERF_SWEEP_EPOCH",
+                        "value": "1700000000"
+                      },
+                      {
+                        "name": "AIPERF_RESULTS_DIR",
+                        "value": "/results"
+                      },
+                      {
+                        "name": "AIPERF_OPERATOR_BASE_URL",
+                        "value": "http://aiperf-operator.aiperf-system:8081"
+                      },
+                      {
+                        "name": "X",
+                        "value": "1"
+                      }
+                    ],
+                    "volumeMounts": [
+                      {
+                        "name": "results",
+                        "mountPath": "/results"
+                      },
+                      {
+                        "name": "tmp",
+                        "mountPath": "/tmp"
+                      }
+                    ],
+                    "securityContext": {
+                      "runAsNonRoot": true,
+                      "runAsUser": 1000,
+                      "runAsGroup": 1000,
+                      "allowPrivilegeEscalation": false,
+                      "readOnlyRootFilesystem": true,
+                      "capabilities": {
+                        "drop": [
+                          "ALL"
+                        ],
+                        "add": [
+                          "SYS_ADMIN"
+                        ]
+                      },
+                      "seccompProfile": {
+                        "type": "RuntimeDefault"
+                      }
+                    },
+                    "resources": {
+                      "requests": {
+                        "cpu": "75m",
+                        "memory": "512Mi"
+                      },
+                      "limits": {
+                        "cpu": "75m",
+                        "memory": "512Mi"
+                      }
+                    },
+                    "imagePullPolicy": "Always"
+                  },
+                  {
+                    "name": "results-sidecar",
+                    "image": "img:s",
+                    "command": [
+                      "aiperf",
+                      "--kube-results-sidecar"
+                    ],
+                    "env": [
+                      {
+                        "name": "AIPERF_RESULTS_DIR",
+                        "value": "/results"
+                      },
+                      {
+                        "name": "AIPERF_RESULTS_SIDECAR_PORT",
+                        "value": "9091"
+                      },
+                      {
+                        "name": "AIPERF_RESULTS_SIDECAR_LOG_LEVEL",
+                        "value": "info"
+                      }
+                    ],
+                    "volumeMounts": [
+                      {
+                        "name": "results",
+                        "mountPath": "/results",
+                        "readOnly": true
+                      },
+                      {
+                        "name": "tmp",
+                        "mountPath": "/tmp"
+                      }
+                    ],
+                    "ports": [
+                      {
+                        "containerPort": 9091,
+                        "name": "results"
+                      }
+                    ],
+                    "securityContext": {
+                      "runAsNonRoot": true,
+                      "runAsUser": 1000,
+                      "runAsGroup": 1000,
+                      "allowPrivilegeEscalation": false,
+                      "readOnlyRootFilesystem": true,
+                      "capabilities": {
+                        "drop": [
+                          "ALL"
+                        ],
+                        "add": [
+                          "SYS_ADMIN"
+                        ]
+                      },
+                      "seccompProfile": {
+                        "type": "RuntimeDefault"
+                      }
+                    },
+                    "resources": {
+                      "requests": {
+                        "cpu": "25m",
+                        "memory": "192Mi"
+                      },
+                      "limits": {
+                        "cpu": "25m",
+                        "memory": "192Mi"
+                      }
+                    },
+                    "imagePullPolicy": "Always"
+                  }
+                ],
+                "volumes": [
+                  {
+                    "name": "results",
+                    "emptyDir": {}
+                  },
+                  {
+                    "name": "tmp",
+                    "emptyDir": {}
+                  }
+                ],
+                "securityContext": {
+                  "runAsNonRoot": true,
+                  "runAsUser": 1000,
+                  "runAsGroup": 1000,
+                  "fsGroup": 7,
+                  "seccompProfile": {
+                    "type": "RuntimeDefault"
+                  }
+                },
+                "nodeSelector": {
+                  "a": "b"
+                }
+              }
+            }
+          }
+        }
+      }
+    ]
+  }
+}

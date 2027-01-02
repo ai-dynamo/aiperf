@@ -1,0 +1,64 @@
+# SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+# Standalone native mock. No Python project or inference runtime is installed.
+FROM rust:1.100.0-slim-bookworm AS builder
+
+ARG TARGETARCH
+ARG CARGO_BUILD_JOBS=8
+WORKDIR /workspace
+# `.cargo/config.toml` pins both Linux targets to `linker = "clang"`:
+# x86_64-unknown-linux-gnu links with `-fuse-ld=mold` and
+# aarch64-unknown-linux-gnu with `-fuse-ld=lld`. apt must provide all three or
+# the leg fails at link time ("invalid linker name in argument '-fuse-ld=...'").
+# `lld` is installed on both architectures for one package list; on amd64 it is
+# simply unused, matching the main Dockerfile.
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential ca-certificates clang lld mold pkg-config \
+    && rm -rf /var/lib/apt/lists/*
+
+# Cargo resolves every workspace member's path manifests even for this focused
+# package build. Preserve those inputs, but compile only the native mock owner.
+COPY Cargo.toml Cargo.lock ./
+COPY .cargo ./.cargo
+COPY crates ./crates
+COPY contracts ./contracts
+COPY tests/fixtures/declaration-extension ./tests/fixtures/declaration-extension
+RUN --mount=type=cache,id=aiperf-cargo-registry-${TARGETARCH},target=/usr/local/cargo/registry,sharing=locked \
+    --mount=type=cache,id=aiperf-cargo-git-${TARGETARCH},target=/usr/local/cargo/git,sharing=locked \
+    --mount=type=cache,id=aiperf-native-mock-target-${TARGETARCH},target=/workspace/target,sharing=locked \
+    find . -path ./target -prune -o -type f -exec touch {} + \
+    && cargo build --locked --release -p aiperf-mock-server --bin aiperf-mock-server \
+    && install -D target/release/aiperf-mock-server /mock-bin/aiperf-mock-server
+
+# Keep notice tooling after the reusable native build layer. Python is a build
+# tool only; neither it nor the main AIPerf Python project enters the runtime.
+COPY LICENSE ATTRIBUTIONS.md ./
+RUN apt-get update && apt-get install -y --no-install-recommends python3 \
+    && rm -rf /var/lib/apt/lists/*
+COPY tools/generate_cargo_notices.py ./tools/generate_cargo_notices.py
+COPY tools/cargo_notices ./tools/cargo_notices
+RUN --mount=type=cache,id=aiperf-cargo-registry-${TARGETARCH},target=/usr/local/cargo/registry,sharing=locked \
+    --mount=type=cache,id=aiperf-cargo-git-${TARGETARCH},target=/usr/local/cargo/git,sharing=locked \
+    --mount=type=cache,id=aiperf-native-mock-target-${TARGETARCH},target=/workspace/target,sharing=locked \
+    cargo build --locked --offline --release -p aiperf-mock-server --bin aiperf-mock-server \
+        --message-format=json > /mock-build.jsonl \
+    && python3 -I tools/generate_cargo_notices.py --workspace /workspace \
+        --build-report /mock-build.jsonl --output /mock-notices \
+        --supplements tools/cargo_notices
+
+FROM debian:bookworm-slim AS runtime
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates libgcc-s1 \
+    && rm -rf /var/lib/apt/lists/*
+COPY --from=builder /mock-bin/aiperf-mock-server /usr/local/bin/aiperf-mock-server
+COPY crates/workloads/assets/dataset_synthesis/shakespeare.txt /app/shakespeare.txt
+COPY LICENSE ATTRIBUTIONS.md /legal/
+COPY --from=builder /mock-notices/ /legal/cargo/
+ENV AIPERF_MOCK_CORPUS_PATH=/app/shakespeare.txt \
+    MOCK_SERVER_HOST=0.0.0.0 \
+    MOCK_SERVER_FAST=true \
+    MOCK_SERVER_NO_TOKENIZER=true
+# Defaults are process environment, not CLI overrides: deployments may opt into
+# native latency/corpus settings using MOCK_SERVER_* or explicit native flags.
+USER 1000:1000
+EXPOSE 8000
+ENTRYPOINT ["/usr/local/bin/aiperf-mock-server"]

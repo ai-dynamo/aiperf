@@ -1,0 +1,5 @@
+error: canonical option `alpha_enabled` declares `absence = default(...)` inside a union section; a union section's members are unanimously `absence = grouped(<fn>)` (the union materializes the section default as a whole)
+  --> tests/authoring/ui/fail/section_union_default.rs:26:5
+   |
+26 |     alpha_enabled: bool;
+   |     ^^^^^^^^^^^^^

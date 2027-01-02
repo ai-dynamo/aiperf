@@ -1,0 +1,20 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+#
+# Lax-spelling variant of `convergence.yaml`: the Config-v2 decode accepts the
+# oracle's case/separator-insensitive spelling, so this file authors `P50` and
+# `CI-WIDTH` and the emitted sweep CR must carry the canonical lowercase CRD
+# members.
+schemaVersion: "2.0"
+benchmark:
+  model: m
+  endpoint: {url: http://127.0.0.1:9, type: chat, streaming: true}
+  dataset: {prompts: {isl: 8, osl: 4}}
+  phases: {type: concurrency, concurrency: 1, requests: 1}
+sweep:
+  type: grid
+  parameters:
+    phases.profiling.concurrency: [1, 2]
+multiRun:
+  numRuns: 3
+  convergence: {metric: time_to_first_token, stat: P50, minRuns: 2, threshold: 0.05, mode: CI-WIDTH}

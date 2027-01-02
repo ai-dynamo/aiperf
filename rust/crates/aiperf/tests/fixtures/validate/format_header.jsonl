@@ -1,0 +1,3 @@
+{"_format": {"id": "mooncake_trace", "format_version": 1}}
+{"timestamp": 0, "input_length": 128, "output_length": 32}
+{"timestamp": 2000, "text_input": "hi", "output_length": 16}

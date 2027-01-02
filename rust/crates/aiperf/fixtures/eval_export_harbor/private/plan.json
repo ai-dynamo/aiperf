@@ -1,0 +1,69 @@
+{
+  "schema": "aiperf.eval/1",
+  "kind": "scheduled",
+  "config": {
+    "schema": "aiperf.eval/1",
+    "dataset": {
+      "kind": "harbor",
+      "lock": "fixtures.lock.json",
+      "visibility": "public",
+      "private_tasks": [
+        "acme__secretproj-4242"
+      ]
+    },
+    "endpoint_profiles": {
+      "bf16": {
+        "type": "openai",
+        "urls": [
+          "http://canary-x7k9.internal.example:9317/v1"
+        ],
+        "model": "canary-model-zx88-ultra",
+        "streaming": true,
+        "api_key_env": "CANARY_EXPORT_KEY_ZX88"
+      }
+    },
+    "agent": {
+      "kind": "native",
+      "preset": "aiperf-shell-v1",
+      "limits": {
+        "model_calls": 250,
+        "command_timeout_seconds": 60
+      },
+      "sampling": {
+        "temperature": 0.7,
+        "max_output_tokens": 4096
+      }
+    },
+    "sandbox": {
+      "verify": "fresh",
+      "verifier_egress": "authored"
+    },
+    "run": {
+      "repetitions": 1,
+      "order": "interleaved",
+      "seed": 20261002
+    }
+  },
+  "lock_sha256": "abababababababababababababababababababababababababababababababab",
+  "selection_sha256": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+  "tasks": [
+    {
+      "name": "django__django-16379",
+      "ordinal": 0,
+      "harbor_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "source_digest": "0000000000000000000000000000000000000000000000000000000000000001",
+      "normalized_package_digest": "0000000000000000000000000000000000000000000000000000000000000002"
+    },
+    {
+      "name": "acme__secretproj-4242",
+      "ordinal": 1,
+      "harbor_sha256": "0000000000000000000000000000000000000000000000000000000000000003",
+      "source_digest": "0000000000000000000000000000000000000000000000000000000000000004",
+      "normalized_package_digest": "0000000000000000000000000000000000000000000000000000000000000005"
+    }
+  ],
+  "agent_definition_digest": "efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef",
+  "aiperf": "0.13.0",
+  "comparability_key": "0cd57cbf564cc6befa132befe4906e356a4652dabb5e66e4391cd0470b67ad1c",
+  "report_hash_key": "4242424242424242424242424242424242424242424242424242424242424242"
+}

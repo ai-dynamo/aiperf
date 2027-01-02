@@ -1,0 +1,13 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+schemaVersion: "2.0"
+variables:
+  final: "{{ base * 2 }}"
+  base: "{{ phases.profiling.rate }}"
+  isl: 8
+benchmark:
+  model: "mock-{{ final }}"
+  endpoint: {url: "http://127.0.0.1:8000"}
+  dataset: {prompts: {isl: "{{ isl }}", osl: 4}}
+  phases:
+    - {name: profiling, type: poisson, rate: 5, requests: 1}

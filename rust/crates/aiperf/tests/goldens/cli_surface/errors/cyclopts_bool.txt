@@ -1,0 +1,7 @@
+$ aiperf profile --network-latency-automatic=maybe
+exit: Some(2)
+--- stdout
+--- stderr
+error: invalid value 'maybe' for '--network-latency-automatic [<NETWORK_LATENCY_AUTOMATIC>]': unable to convert "maybe" into bool
+
+For more information, try '--help'.

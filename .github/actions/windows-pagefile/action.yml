@@ -1,0 +1,209 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+name: Enlarge the Windows pagefile
+description: >-
+  Raise the Windows commit limit on a hosted runner by creating a larger paging
+  file in place (no reboot), and log the memory figures before and after.
+# Windows refuses an allocation once the system commit charge reaches the
+# commit limit (physical RAM + paging files), whether or not RAM is actually
+# full. The default pagefile of the 16 GB hosted Windows runners leaves too
+# little commit headroom for this workspace's largest rustc invocations
+# (test-profile aiperf-engine/aiperf targets compiled concurrently) and for
+# the Windows unit-test tier's parallel native children. A larger pagefile
+# lets the commit charge exceed RAM instead of failing the allocation.
+#
+# This is a local action on purpose: third-party actions outside the org's
+# selected-actions allowlist fail the whole workflow at startup. The paging
+# file is created with ntdll!NtCreatePagingFile, which applies immediately
+# (the registry route only applies after a reboot), the same mechanism
+# al-cheb/configure-pagefile-action uses.
+#
+# Best effort by design: every failure (no free disk space, no privilege, a
+# CIM or compile error) is a warning and leaves the default pagefile, never a
+# failed step, because the pagefile is a mitigation, not part of what the job
+# proves.
+inputs:
+  size-gb:
+    description: >-
+      Paging file size in GiB (minimum, and maximum unless the drive's existing
+      pagefile is configured with a larger one). Shrunk to fit when the chosen
+      drive cannot hold it plus reserve-gb, down to min-size-gb.
+    default: '16'
+  min-size-gb:
+    description: Smallest paging file worth creating, in GiB.
+    default: '4'
+  reserve-gb:
+    description: Free space in GiB to leave on the chosen drive for the build.
+    default: '25'
+runs:
+  using: composite
+  steps:
+    - name: Enlarge the Windows pagefile
+      if: runner.os == 'Windows'
+      shell: pwsh
+      env:
+        PAGEFILE_SIZE_GB: ${{ inputs.size-gb }}
+        PAGEFILE_MIN_SIZE_GB: ${{ inputs.min-size-gb }}
+        PAGEFILE_RESERVE_GB: ${{ inputs.reserve-gb }}
+      run: |
+        $ErrorActionPreference = 'Stop'
+        function Show-Memory([string] $label) {
+          $os = Get-CimInstance Win32_OperatingSystem
+          # Win32_OperatingSystem reports KiB.
+          '{0}: RAM {1:N1} GiB (free {2:N1}), commit limit {3:N1} GiB (free {4:N1})' -f $label,
+            ($os.TotalVisibleMemorySize / 1MB), ($os.FreePhysicalMemory / 1MB),
+            ($os.TotalVirtualMemorySize / 1MB), ($os.FreeVirtualMemory / 1MB) | Write-Host
+          Get-CimInstance Win32_PageFileUsage | ForEach-Object {
+            '  pagefile {0}: allocated {1} MiB, peak {2} MiB' -f $_.Name, $_.AllocatedBaseSize, $_.PeakUsage | Write-Host
+          }
+          return [double] $os.TotalVirtualMemorySize
+        }
+        # One try covers every call, so any failure is the warning below.
+        # Its body is not indented: the here-string terminator '@ must start
+        # its line.
+        try {
+        $before = Show-Memory 'before'
+
+        $size = [int64] $env:PAGEFILE_SIZE_GB * 1GB
+        $minimum = [int64] $env:PAGEFILE_MIN_SIZE_GB * 1GB
+        $reserve = [int64] $env:PAGEFILE_RESERVE_GB * 1GB
+        # The drive with the most free space. That is often the workspace
+        # drive itself (GITHUB_WORKSPACE is on D: whenever D: exists), which
+        # is why reserve-gb keeps room for the build beside the pagefile.
+        $drive = Get-PSDrive -PSProvider FileSystem |
+          Where-Object { $_.Name -in @('C', 'D') -and $_.Free -ne $null } |
+          Sort-Object Free -Descending | Select-Object -First 1
+        $free = if ($drive) { [int64] $drive.Free } else { [int64] 0 }
+        # A pagefile already on that drive is replaced in place, so its space
+        # counts as available, and the new file must be larger than it:
+        # NtCreatePagingFile on an existing pagefile resets its size, and a
+        # smaller one would lower the commit limit this action exists to raise.
+        $existing = [int64] 0
+        if ($drive) {
+          $current = Get-CimInstance Win32_PageFileUsage |
+            Where-Object { $_.Name -like "$($drive.Name):\*" } | Select-Object -First 1
+          if ($current) { $existing = [int64] $current.AllocatedBaseSize * 1MB }
+        }
+        $free += $existing
+        # The configured maximum of that pagefile, so the request never lowers
+        # it: NtCreatePagingFile rejects a maximum below the existing one.
+        # MaximumSize is in MiB; 0 means system-managed, whose bound is not
+        # reported, so the current allocation stands in for it.
+        $existingMaximum = $existing
+        if ($drive) {
+          $setting = Get-CimInstance Win32_PageFileSetting |
+            Where-Object { $_.Name -like "$($drive.Name):\*" } | Select-Object -First 1
+          if ($setting -and [int64] $setting.MaximumSize -gt 0) {
+            $existingMaximum = [Math]::Max($existingMaximum, [int64] $setting.MaximumSize * 1MB)
+          }
+        }
+        '{0}: {1:N1} GiB free including {2:N1} GiB of existing pagefile' -f $(if ($drive) { "$($drive.Name):" } else { 'no C:/D: drive' }), ($free / 1GB), ($existing / 1GB) | Write-Host
+        # Shrink to what fits beside the reserve, in whole GiB, rather than
+        # skipping the mitigation on a smaller disk.
+        $fits = [Math]::Floor(($free - $reserve) / 1GB) * 1GB
+        if ($fits -lt $size) {
+          $size = [int64] $fits
+          if ($size -lt $minimum) {
+            Write-Host ("::warning title=pagefile::not enlarged: {0:N1} GiB free leaves under {1} GiB beside the {2} GiB reserve" -f ($free / 1GB), $env:PAGEFILE_MIN_SIZE_GB, $env:PAGEFILE_RESERVE_GB)
+            exit 0
+          }
+          Write-Host ("::warning title=pagefile::reduced to {0} GiB to keep {1} GiB free for the build" -f ($size / 1GB), $env:PAGEFILE_RESERVE_GB)
+        }
+        if ($size -le $existing) {
+          Write-Host ("::warning title=pagefile::not enlarged: the existing {0:N1} GiB pagefile on {1}: is already at least the {2:N1} GiB that fits" -f ($existing / 1GB), $drive.Name, ($size / 1GB))
+          exit 0
+        }
+        $maximum = [Math]::Max($size, $existingMaximum)
+        if ($maximum -gt $size) {
+          '  keeping the existing {0:N1} GiB maximum above the {1:N1} GiB minimum' -f ($maximum / 1GB), ($size / 1GB) | Write-Host
+        }
+
+        Add-Type -TypeDefinition @'
+        using System;
+        using System.Runtime.InteropServices;
+        using System.Text;
+
+        public static class AiperfPagefile
+        {
+            [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+            struct UnicodeString { public ushort Length; public ushort MaximumLength; public string Buffer; }
+
+            [StructLayout(LayoutKind.Sequential)]
+            struct Luid { public uint Low; public int High; }
+
+            [StructLayout(LayoutKind.Sequential)]
+            struct TokenPrivileges { public uint Count; public Luid Luid; public uint Attributes; }
+
+            [DllImport("ntdll.dll", CharSet = CharSet.Unicode)]
+            static extern int NtCreatePagingFile(ref UnicodeString name, ref long minimum, ref long maximum, uint priority);
+
+            [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+            static extern uint QueryDosDeviceW(string device, StringBuilder target, int capacity);
+
+            [DllImport("kernel32.dll")]
+            static extern IntPtr GetCurrentProcess();
+
+            [DllImport("advapi32.dll", SetLastError = true)]
+            static extern bool OpenProcessToken(IntPtr process, uint access, out IntPtr token);
+
+            [DllImport("advapi32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+            static extern bool LookupPrivilegeValueW(string system, string name, out Luid luid);
+
+            [DllImport("advapi32.dll", SetLastError = true)]
+            static extern bool AdjustTokenPrivileges(IntPtr token, bool disableAll, ref TokenPrivileges state, uint length, IntPtr previous, IntPtr returned);
+
+            // Only the Win32 error code, so the message needs no assembly beyond
+            // the defaults of either PowerShell edition.
+            static InvalidOperationException Failure(string what)
+            {
+                return new InvalidOperationException(what + " failed with Win32 error " + Marshal.GetLastWin32Error());
+            }
+
+            // Returns the NTSTATUS of NtCreatePagingFile (0 on success).
+            public static int Create(string drive, long minimum, long maximum)
+            {
+                IntPtr token;
+                Luid luid;
+                // TOKEN_ADJUST_PRIVILEGES | TOKEN_QUERY
+                if (!OpenProcessToken(GetCurrentProcess(), 0x20 | 0x08, out token)
+                    || !LookupPrivilegeValueW(null, "SeCreatePagefilePrivilege", out luid))
+                {
+                    throw Failure("opening the process token");
+                }
+                TokenPrivileges privileges = new TokenPrivileges { Count = 1, Luid = luid, Attributes = 2 };
+                AdjustTokenPrivileges(token, false, ref privileges, 0, IntPtr.Zero, IntPtr.Zero);
+                // ERROR_NOT_ALL_ASSIGNED: the token does not hold the privilege.
+                if (Marshal.GetLastWin32Error() != 0)
+                {
+                    throw Failure("enabling SeCreatePagefilePrivilege");
+                }
+                StringBuilder device = new StringBuilder(260);
+                if (QueryDosDeviceW(drive, device, device.Capacity) == 0)
+                {
+                    throw Failure("resolving " + drive);
+                }
+                string path = device.ToString() + "\\pagefile.sys";
+                UnicodeString name = new UnicodeString
+                {
+                    Length = (ushort)(path.Length * 2),
+                    MaximumLength = (ushort)((path.Length + 1) * 2),
+                    Buffer = path,
+                };
+                return NtCreatePagingFile(ref name, ref minimum, ref maximum, 0);
+            }
+        }
+        '@
+
+        $status = [AiperfPagefile]::Create("$($drive.Name):", $size, $maximum)
+        if ($status -ne 0) {
+          Write-Host ("::warning title=pagefile::NtCreatePagingFile on {0}: returned NTSTATUS 0x{1:X8}" -f $drive.Name, $status)
+          exit 0
+        }
+        $after = Show-Memory 'after'
+        if ($after -le $before) {
+          Write-Host "::warning title=pagefile::commit limit did not grow after creating the paging file on $($drive.Name):"
+        }
+        } catch {
+          Write-Host "::warning title=pagefile::not enlarged: $($_.Exception.Message)"
+          exit 0
+        }

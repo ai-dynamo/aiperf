@@ -1,0 +1,703 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aiperf.nvidia.com/contracts/trajectory/v1/record.schema.json",
+  "title": "aiperf.trajectory/1 record",
+  "description": "One record of an aiperf.trajectory/1 log. The record shape is strict: every object denies unknown fields, `event` is an explicit externally tagged field, and a flattened document (event fields inlined at record level) is invalid. The Rust owner of this contract is `aiperf-core` (`crates/core/src/model/agent/trajectory.rs`); the schema is validated against serialized records by the aiperf-engine test suite. Records are at most 16 KiB inline; larger payloads live in blobs and are referenced by `blob`.",
+  "type": "object",
+  "required": ["seq", "path", "at_ns", "event"],
+  "additionalProperties": false,
+  "properties": {
+    "seq": {
+      "description": "Dense per-attempt sequence number, assigned by the attempt's one trajectory sink at submission. Delegated child sessions share the sink, so their records interleave into the same sequence; one session's own records are strictly increasing, not dense.",
+      "$ref": "#/$defs/u64"
+    },
+    "path": { "$ref": "#/$defs/agentPath" },
+    "at_ns": {
+      "description": "Event timestamp in nanoseconds from the run's injected clock.",
+      "type": "integer",
+      "minimum": -9223372036854775808,
+      "maximum": 9223372036854775807
+    },
+    "event": { "$ref": "#/$defs/trajectoryEvent" },
+    "persistence": {
+      "description": "Present only when environment-sourced secret values matched and were replaced. Persisted content is non-byte-exact and cannot reconstruct the original conversation.",
+      "enum": ["env_sourced_redacted"]
+    }
+  },
+  "$defs": {
+    "u32": { "type": "integer", "minimum": 0, "maximum": 4294967295 },
+    "u64": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 18446744073709551615
+    },
+    "nonZeroU8": { "type": "integer", "minimum": 1, "maximum": 255 },
+    "nonZeroU32": { "type": "integer", "minimum": 1, "maximum": 4294967295 },
+    "nonZeroU64": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 18446744073709551615
+    },
+    "agentPath": {
+      "description": "A session's delegation path: the root session is the empty array, and a child's path extends its parent's by one segment.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/u32" }
+    },
+    "modelCallIndex": {
+      "description": "The dense index of one model call within a session.",
+      "$ref": "#/$defs/u32"
+    },
+    "toolCallId": {
+      "description": "A validated tool-call identifier. The authoritative bound is 1..=256 UTF-8 bytes, enforced by the Rust type; JSON Schema lengths count Unicode code points, so this schema approximates the upper bound for multibyte input.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "definitionDigest": {
+      "description": "The resolved agent definition digest: exactly 64 lowercase hex characters (a SHA-256).",
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "recordUuid": {
+      "description": "The UUID of the call's standard request record (canonical lowercase hyphenated form, as serialization produces).",
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "blob": {
+      "description": "A payload reference. The two-arm shape is fixed: `stored` (a dense per-attempt blob_seq plus byte length) or `elided` (redacted replay exports; no producer writes it yet). The payload bytes never appear inline.",
+      "type": "object",
+      "oneOf": [
+        {
+          "required": ["stored"],
+          "additionalProperties": false,
+          "properties": {
+            "stored": {
+              "type": "object",
+              "required": ["blob_seq", "len"],
+              "additionalProperties": false,
+              "properties": {
+                "blob_seq": { "$ref": "#/$defs/u32" },
+                "len": { "$ref": "#/$defs/u64" }
+              }
+            }
+          }
+        },
+        {
+          "required": ["elided"],
+          "additionalProperties": false,
+          "properties": {
+            "elided": {
+              "type": "object",
+              "required": ["len"],
+              "additionalProperties": false,
+              "properties": {
+                "len": { "$ref": "#/$defs/u64" }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "finishReason": {
+      "description": "Why the provider stopped generating (the core-owned vocabulary parsed once from the streamed chunk).",
+      "type": "string",
+      "enum": ["stop", "length", "tool_calls", "content_filter", "other"]
+    },
+    "usage": {
+      "description": "Server-reported token usage of one completed model call (the trajectory's artifact snapshot).",
+      "type": "object",
+      "required": ["prompt_tokens", "cached_prompt_tokens", "completion_tokens"],
+      "additionalProperties": false,
+      "properties": {
+        "prompt_tokens": { "$ref": "#/$defs/u32" },
+        "cached_prompt_tokens": { "$ref": "#/$defs/u32" },
+        "completion_tokens": { "$ref": "#/$defs/u32" }
+      }
+    },
+    "tokenLimits": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "uncached_input": { "$ref": "#/$defs/u64" },
+        "cached_input": { "$ref": "#/$defs/u64" },
+        "output": { "$ref": "#/$defs/u64" },
+        "total": { "$ref": "#/$defs/u64" }
+      }
+    },
+    "childLimits": {
+      "type": "object",
+      "required": ["max_live", "max_total", "max_depth"],
+      "additionalProperties": false,
+      "properties": {
+        "max_live": { "$ref": "#/$defs/u32" },
+        "max_total": { "$ref": "#/$defs/u32" },
+        "max_depth": { "$ref": "#/$defs/u32" }
+      }
+    },
+    "agentLimits": {
+      "type": "object",
+      "required": [
+        "model_calls",
+        "command_timeout_ns",
+        "tokens",
+        "max_response_bytes",
+        "children"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "model_calls": { "$ref": "#/$defs/nonZeroU32" },
+        "tool_calls": { "$ref": "#/$defs/nonZeroU32" },
+        "max_tool_calls_per_turn": { "$ref": "#/$defs/nonZeroU32" },
+        "max_parallel_tool_calls": {
+          "$ref": "#/$defs/nonZeroU8",
+          "description": "How many Shared tool calls one turn may run concurrently. Absent means the serial default of one, which reproduces the reference harness's strictly-sequential command semantics; a value above one is a deliberate capability the reference does not have and is therefore a distinct comparability input."
+        },
+        "command_timeout_ns": { "$ref": "#/$defs/nonZeroU64" },
+        "tokens": { "$ref": "#/$defs/tokenLimits" },
+        "context_tokens": { "$ref": "#/$defs/nonZeroU32" },
+        "enable_summarize": {
+          "type": "boolean",
+          "description": "Harbor terminus_2 enable_summarize: compact the history by summarization and continue on context overflow instead of stopping."
+        },
+        "proactive_summarization_threshold": {
+          "$ref": "#/$defs/nonZeroU32",
+          "description": "Harbor terminus_2 proactive_summarization_threshold: with context_tokens set, compact proactively when estimated free tokens drop below this."
+        },
+        "wall_time_ns": { "$ref": "#/$defs/nonZeroU64" },
+        "working_time_ns": { "$ref": "#/$defs/nonZeroU64" },
+        "history_bytes": { "$ref": "#/$defs/nonZeroU32" },
+        "max_response_bytes": { "$ref": "#/$defs/nonZeroU32" },
+        "consecutive_format_errors": { "$ref": "#/$defs/nonZeroU8" },
+        "children": { "$ref": "#/$defs/childLimits" }
+      }
+    },
+    "agentLimitKind": {
+      "type": "string",
+      "enum": [
+        "model_calls",
+        "tool_calls",
+        "uncached_input_tokens",
+        "cached_input_tokens",
+        "output_tokens",
+        "total_tokens",
+        "history_bytes",
+        "wall_time",
+        "working_time"
+      ]
+    },
+    "cancelSource": {
+      "type": "string",
+      "enum": ["operator", "parent", "phase_end", "stop_condition", "wall_time"]
+    },
+    "providerFailureClass": {
+      "type": "string",
+      "enum": [
+        "unavailable",
+        "rate_limit_exhausted",
+        "malformed",
+        "refused",
+        "auth",
+        "model_not_found",
+        "request_rejected"
+      ]
+    },
+    "harnessFaultCode": {
+      "type": "string",
+      "enum": [
+        "settlement_lost",
+        "retire_accounting",
+        "unexpected_refusal",
+        "trajectory_write",
+        "unsupported_tool"
+      ]
+    },
+    "agentStopReason": {
+      "description": "Why an agent session stopped. Unit variants are plain strings; data variants are single-key objects (serde's externally tagged default).",
+      "oneOf": [
+        { "const": "submitted" },
+        {
+          "type": "object",
+          "required": ["limit"],
+          "additionalProperties": false,
+          "properties": {
+            "limit": {
+              "type": "object",
+              "required": ["limit"],
+              "additionalProperties": false,
+              "properties": {
+                "limit": { "$ref": "#/$defs/agentLimitKind" }
+              }
+            }
+          }
+        },
+        { "const": "context_overflow" },
+        {
+          "type": "object",
+          "required": ["format_errors"],
+          "additionalProperties": false,
+          "properties": {
+            "format_errors": {
+              "type": "object",
+              "required": ["consecutive"],
+              "additionalProperties": false,
+              "properties": {
+                "consecutive": { "type": "integer", "minimum": 0, "maximum": 255 }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["provider_failed"],
+          "additionalProperties": false,
+          "properties": {
+            "provider_failed": {
+              "type": "object",
+              "required": ["class"],
+              "additionalProperties": false,
+              "properties": {
+                "class": { "$ref": "#/$defs/providerFailureClass" }
+              }
+            }
+          }
+        },
+        { "const": "sandbox_lost" },
+        {
+          "type": "object",
+          "required": ["cancelled"],
+          "additionalProperties": false,
+          "properties": {
+            "cancelled": {
+              "type": "object",
+              "required": ["source"],
+              "additionalProperties": false,
+              "properties": {
+                "source": { "$ref": "#/$defs/cancelSource" }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["harness_fault"],
+          "additionalProperties": false,
+          "properties": {
+            "harness_fault": {
+              "type": "object",
+              "required": ["code"],
+              "additionalProperties": false,
+              "properties": {
+                "code": { "$ref": "#/$defs/harnessFaultCode" }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "compactionTrigger": {
+      "type": "string",
+      "enum": ["provider_overflow", "projected_overflow", "proactive_threshold"]
+    },
+    "compactionTier": {
+      "type": "string",
+      "enum": ["summarized", "short_summary", "screen_only"]
+    },
+    "formatErrorKind": {
+      "type": "string",
+      "enum": ["length", "no_tool_call", "too_many_tool_calls", "duplicate_tool_call_id"]
+    },
+    "waitKind": {
+      "type": "string",
+      "enum": ["queue", "backoff", "provision", "sink"]
+    },
+    "denyReason": {
+      "type": "string",
+      "enum": ["after_submit", "command_active", "child_depth", "child_total", "child_live", "child_budget"]
+    },
+    "toolTermination": {
+      "description": "How one tool call terminated. The `confirmation_answered` unit variant is the shell presets' unconfirmed double-confirm `submit`: the harness answered the call with the confirmation observation and the episode continued, so no exit is claimed; only a settling `submit` records `exited` with code 0, and replay/import completes a trace on that form alone.",
+      "oneOf": [
+        {
+          "type": "object",
+          "required": ["exited"],
+          "additionalProperties": false,
+          "properties": {
+            "exited": {
+              "type": "object",
+              "required": ["code"],
+              "additionalProperties": false,
+              "properties": {
+                "code": {
+                  "type": "integer",
+                  "minimum": -2147483648,
+                  "maximum": 2147483647
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["timed_out"],
+          "additionalProperties": false,
+          "properties": {
+            "timed_out": {
+              "type": "object",
+              "required": ["after_ns"],
+              "additionalProperties": false,
+              "properties": {
+                "after_ns": { "$ref": "#/$defs/u64" }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["running"],
+          "additionalProperties": false,
+          "properties": {
+            "running": {
+              "type": "object",
+              "required": ["after_ns"],
+              "additionalProperties": false,
+              "properties": {
+                "after_ns": { "$ref": "#/$defs/u64" }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["denied"],
+          "additionalProperties": false,
+          "properties": {
+            "denied": {
+              "type": "object",
+              "required": ["reason"],
+              "additionalProperties": false,
+              "properties": {
+                "reason": { "$ref": "#/$defs/denyReason" }
+              }
+            }
+          }
+        },
+        { "const": "confirmation_answered" },
+        { "const": "interrupted" },
+        { "const": "sandbox_lost" }
+      ]
+    },
+    "toolCallHeader": {
+      "type": "object",
+      "required": ["call_id", "name", "args"],
+      "additionalProperties": false,
+      "properties": {
+        "call_id": { "$ref": "#/$defs/toolCallId" },
+        "name": { "type": "string" },
+        "args": { "$ref": "#/$defs/blob" }
+      }
+    },
+    "agentTimeLedger": {
+      "description": "The folded time ledger; working time is derived (wall minus the wait buckets), never stored.",
+      "type": "object",
+      "required": ["wall_time_ns", "queue_ns", "provision_ns", "backoff_ns", "sink_ns"],
+      "additionalProperties": false,
+      "properties": {
+        "wall_time_ns": { "$ref": "#/$defs/u64" },
+        "queue_ns": { "$ref": "#/$defs/u64" },
+        "provision_ns": { "$ref": "#/$defs/u64" },
+        "backoff_ns": { "$ref": "#/$defs/u64" },
+        "sink_ns": { "$ref": "#/$defs/u64" }
+      }
+    },
+    "agentCounters": {
+      "type": "object",
+      "required": [
+        "model_calls",
+        "tool_calls",
+        "uncached_input_tokens",
+        "cached_input_tokens",
+        "output_tokens",
+        "format_errors"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "model_calls": { "$ref": "#/$defs/u32" },
+        "tool_calls": { "$ref": "#/$defs/u32" },
+        "uncached_input_tokens": { "$ref": "#/$defs/u64" },
+        "cached_input_tokens": { "$ref": "#/$defs/u64" },
+        "output_tokens": { "$ref": "#/$defs/u64" },
+        "format_errors": { "$ref": "#/$defs/u32" }
+      }
+    },
+    "startedEvent": {
+      "type": "object",
+      "required": ["program", "limits", "session_id"],
+      "additionalProperties": false,
+      "properties": {
+        "program": { "$ref": "#/$defs/definitionDigest" },
+        "limits": { "$ref": "#/$defs/agentLimits" },
+        "parent_call": { "$ref": "#/$defs/toolCallId" },
+        "session_id": { "type": "string" }
+      }
+    },
+    "modelCallPlannedEvent": {
+      "description": "Write-ahead intent. There is deliberately no request digest: the measurement thread never hashes, and every request is reconstructible from the blobs.",
+      "type": "object",
+      "required": ["call", "appended", "sampling", "max_output_tokens"],
+      "additionalProperties": false,
+      "properties": {
+        "call": { "$ref": "#/$defs/modelCallIndex" },
+        "appended": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/blob" }
+        },
+        "policy_records": {
+          "description": "Complete current host-owned compaction sidecars on the session's first planned call; omitted when empty and on later calls.",
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/blob" }
+        },
+        "tools": { "$ref": "#/$defs/blob" },
+        "sampling": { "$ref": "#/$defs/blob" },
+        "max_output_tokens": { "anyOf": [{ "$ref": "#/$defs/u32" }, { "type": "null" }], "description": "Authored cap, or null for the server default." }
+      }
+    },
+    "modelCallFirstTokenEvent": {
+      "type": "object",
+      "required": ["call"],
+      "additionalProperties": false,
+      "properties": {
+        "call": { "$ref": "#/$defs/modelCallIndex" }
+      }
+    },
+    "modelCallCompletedEvent": {
+      "type": "object",
+      "required": ["call", "message", "finish", "usage", "record_uuid"],
+      "additionalProperties": false,
+      "properties": {
+        "call": { "$ref": "#/$defs/modelCallIndex" },
+        "message": { "$ref": "#/$defs/blob" },
+        "tool_calls": {
+          "description": "The tool invocations the message declared; absent when empty (serialization omits an empty list).",
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/toolCallHeader" }
+        },
+        "finish": { "$ref": "#/$defs/finishReason" },
+        "usage": { "$ref": "#/$defs/usage" },
+        "record_uuid": { "$ref": "#/$defs/recordUuid" }
+      }
+    },
+    "modelCallFailedEvent": {
+      "type": "object",
+      "required": ["call", "class"],
+      "additionalProperties": false,
+      "properties": {
+        "call": { "$ref": "#/$defs/modelCallIndex" },
+        "class": { "$ref": "#/$defs/providerFailureClass" }
+      }
+    },
+    "formatErrorEvent": {
+      "description": "A model-output format error observation. When the rejected call settled with an assembled reply, the record retains it: `message` is the rejected assembled assistant message payload and `tool_calls` its declared invocations with raw argument payloads — honestly labeled partial/malformed by the event and its `kind`, never a valid completion — and carries `finish` and `record_uuid` (the join key to the request plane's raw capture) exactly as a completion does. `message`, `tool_calls` and `finish` are absent (never null) for a plan-level rejection, where the endpoint refused the stream before an assembly existed; `record_uuid` is present there too — the request was issued — and is optional. Presence invariants: `tool_calls` requires `message` (the runner writes the declared calls only with the assembly that declared them; a rejected reply that declared no calls carries the message alone), and `message` and `finish` require each other (both derive from the same settled reply).",
+      "type": "object",
+      "required": ["call", "kind", "usage"],
+      "additionalProperties": false,
+      "dependentRequired": {
+        "tool_calls": ["message"],
+        "message": ["finish"],
+        "finish": ["message"]
+      },
+      "properties": {
+        "call": { "$ref": "#/$defs/modelCallIndex" },
+        "kind": { "$ref": "#/$defs/formatErrorKind" },
+        "usage": { "$ref": "#/$defs/usage" },
+        "message": { "$ref": "#/$defs/blob" },
+        "tool_calls": {
+          "description": "The tool invocations the rejected message declared; absent when empty (serialization omits an empty list).",
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/toolCallHeader" }
+        },
+        "finish": { "$ref": "#/$defs/finishReason" },
+        "record_uuid": { "$ref": "#/$defs/recordUuid" }
+      }
+    },
+    "budgetRefusedEvent": {
+      "description": "A model call was refused at issuance because its budget reservation failed. This observation carries the refusal cause, unit, requested and committed amounts, and the cap and remaining headroom when known; it issues no request, charges no usage, and does not change session accounting.",
+      "type": "object",
+      "required": ["cause", "unit", "requested", "committed"],
+      "additionalProperties": false,
+      "properties": {
+        "cause": { "type": "string" },
+        "unit": { "type": "string" },
+        "requested": { "$ref": "#/$defs/u64" },
+        "committed": { "$ref": "#/$defs/u64" },
+        "limit": { "$ref": "#/$defs/u64" },
+        "remaining": { "$ref": "#/$defs/u64" }
+      }
+    },
+    "contextCompactionEvent": {
+      "description": "The conversation history was compacted and the session continued (Harbor terminus_2 summarize-and-continue parity; Python AIPerf's `context_management: {type: compaction, boundary: replace}` marker). `history` is the COMPLETE post-compaction request history — the `retained` messages kept from the pre-compaction history, in their original order, followed by the recovery's new messages — so replay reconstructs later request windows from this record alone. `retained` is a COUNT, not a prefix length: a host-supplied compaction policy may keep an interior selection, so the retained messages are an ordered subset of the pre-compaction history rather than its leading messages. When `call` is present the provider rejected that issued call for context length and this record settles it; absent for the projected/proactive triggers, which fire before the next call is planned. `usage` is the summarization sub-calls' combined server-reported usage, charged to the session's counters (Harbor folds subagent tokens into the reported totals); the sub-calls are not session model calls. `policy_records` carries opaque host-policy sidecars describing what an interior selection elided; it is absent for summarization, which has no such records.",
+      "type": "object",
+      "required": ["trigger", "tier", "retained", "dropped", "history", "usage"],
+      "additionalProperties": false,
+      "properties": {
+        "call": { "$ref": "#/$defs/modelCallIndex" },
+        "trigger": { "$ref": "#/$defs/compactionTrigger" },
+        "tier": { "$ref": "#/$defs/compactionTier" },
+        "retained": { "$ref": "#/$defs/u32" },
+        "dropped": { "$ref": "#/$defs/u32" },
+        "history": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/blob" }
+        },
+        "policy_records": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/blob" }
+        },
+        "usage": { "$ref": "#/$defs/usage" }
+      }
+    },
+    "toolCallPlannedEvent": {
+      "type": "object",
+      "required": ["call_id", "tool", "args"],
+      "additionalProperties": false,
+      "properties": {
+        "call_id": { "$ref": "#/$defs/toolCallId" },
+        "tool": { "type": "string" },
+        "args": { "$ref": "#/$defs/blob" }
+      }
+    },
+    "toolCallCompletedEvent": {
+      "type": "object",
+      "required": ["call_id", "termination", "output", "raw_output_bytes", "duration_ns"],
+      "additionalProperties": false,
+      "properties": {
+        "call_id": { "$ref": "#/$defs/toolCallId" },
+        "termination": { "$ref": "#/$defs/toolTermination" },
+        "output": { "$ref": "#/$defs/blob" },
+        "raw_output_bytes": { "$ref": "#/$defs/u64" },
+        "duration_ns": { "$ref": "#/$defs/u64" }
+      }
+    },
+    "waitedEvent": {
+      "type": "object",
+      "required": ["kind", "ns"],
+      "additionalProperties": false,
+      "properties": {
+        "kind": { "$ref": "#/$defs/waitKind" },
+        "ns": { "$ref": "#/$defs/u64" }
+      }
+    },
+    "childStartedEvent": {
+      "type": "object",
+      "required": ["child", "program", "limits"],
+      "additionalProperties": false,
+      "properties": {
+        "child": { "$ref": "#/$defs/agentPath" },
+        "program": { "$ref": "#/$defs/definitionDigest" },
+        "limits": { "$ref": "#/$defs/agentLimits" }
+      }
+    },
+    "childStoppedEvent": {
+      "type": "object",
+      "required": ["child", "stop", "counters"],
+      "additionalProperties": false,
+      "properties": {
+        "child": { "$ref": "#/$defs/agentPath" },
+        "stop": { "$ref": "#/$defs/agentStopReason" },
+        "counters": {
+          "description": "The child's terminal counters (its subtree's charges); the parent folds them into its own counters.",
+          "$ref": "#/$defs/agentCounters"
+        }
+      }
+    },
+    "stoppedEvent": {
+      "type": "object",
+      "required": ["stop", "ledger", "counters"],
+      "additionalProperties": false,
+      "properties": {
+        "stop": { "$ref": "#/$defs/agentStopReason" },
+        "ledger": { "$ref": "#/$defs/agentTimeLedger" },
+        "counters": { "$ref": "#/$defs/agentCounters" }
+      }
+    },
+    "trajectoryEvent": {
+      "description": "One event, externally tagged (serde's default representation); exactly one key.",
+      "type": "object",
+      "oneOf": [
+        {
+          "required": ["started"],
+          "additionalProperties": false,
+          "properties": { "started": { "$ref": "#/$defs/startedEvent" } }
+        },
+        {
+          "required": ["model_call_planned"],
+          "additionalProperties": false,
+          "properties": { "model_call_planned": { "$ref": "#/$defs/modelCallPlannedEvent" } }
+        },
+        {
+          "required": ["model_call_first_token"],
+          "additionalProperties": false,
+          "properties": { "model_call_first_token": { "$ref": "#/$defs/modelCallFirstTokenEvent" } }
+        },
+        {
+          "required": ["model_call_completed"],
+          "additionalProperties": false,
+          "properties": { "model_call_completed": { "$ref": "#/$defs/modelCallCompletedEvent" } }
+        },
+        {
+          "required": ["model_call_failed"],
+          "additionalProperties": false,
+          "properties": { "model_call_failed": { "$ref": "#/$defs/modelCallFailedEvent" } }
+        },
+        {
+          "required": ["format_error"],
+          "additionalProperties": false,
+          "properties": { "format_error": { "$ref": "#/$defs/formatErrorEvent" } }
+        },
+        {
+          "required": ["budget_refused"],
+          "additionalProperties": false,
+          "properties": { "budget_refused": { "$ref": "#/$defs/budgetRefusedEvent" } }
+        },
+        {
+          "required": ["context_compaction"],
+          "additionalProperties": false,
+          "properties": { "context_compaction": { "$ref": "#/$defs/contextCompactionEvent" } }
+        },
+        {
+          "required": ["tool_call_planned"],
+          "additionalProperties": false,
+          "properties": { "tool_call_planned": { "$ref": "#/$defs/toolCallPlannedEvent" } }
+        },
+        {
+          "required": ["tool_call_completed"],
+          "additionalProperties": false,
+          "properties": { "tool_call_completed": { "$ref": "#/$defs/toolCallCompletedEvent" } }
+        },
+        {
+          "required": ["waited"],
+          "additionalProperties": false,
+          "properties": { "waited": { "$ref": "#/$defs/waitedEvent" } }
+        },
+        {
+          "required": ["child_started"],
+          "additionalProperties": false,
+          "properties": { "child_started": { "$ref": "#/$defs/childStartedEvent" } }
+        },
+        {
+          "required": ["child_stopped"],
+          "additionalProperties": false,
+          "properties": { "child_stopped": { "$ref": "#/$defs/childStoppedEvent" } }
+        },
+        {
+          "required": ["stopped"],
+          "additionalProperties": false,
+          "properties": { "stopped": { "$ref": "#/$defs/stoppedEvent" } }
+        }
+      ]
+    }
+  }
+}

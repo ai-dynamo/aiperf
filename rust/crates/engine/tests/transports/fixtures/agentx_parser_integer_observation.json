@@ -1,0 +1,43 @@
+{
+  "case": "parser-exception",
+  "phase": "profiling",
+  "parser_disable_tokenization": true,
+  "parser_tokenizers": [],
+  "valid": false,
+  "was_cancelled": false,
+  "tokens": {
+    "input": null,
+    "output": null,
+    "reasoning": null
+  },
+  "raw_metric_values": {
+    "error_request_count": 1,
+    "context_overflow_count": 0
+  },
+  "exported_record": {
+    "metadata": {
+      "session_num": 0,
+      "x_request_id": "parser-exception",
+      "conversation_id": "parser-exception",
+      "turn_index": 0,
+      "credit_issued_ns": 1700000000995000001,
+      "request_start_ns": 1700000001000000000,
+      "request_end_ns": 1700000001010000003,
+      "worker_id": "fixture",
+      "record_processor_id": "fixture",
+      "benchmark_phase": "profiling",
+      "was_cancelled": false,
+      "context_overflow_skip": false,
+      "agent_depth": 0
+    },
+    "metrics": {},
+    "error": {
+      "type": "AttributeError",
+      "message": "AttributeError(\"'int' object has no attribute 'get'\")",
+      "cause_chain": [
+        "AttributeError"
+      ]
+    }
+  },
+  "scope": "actual parser/processor/writer, constructed transport terminal"
+}

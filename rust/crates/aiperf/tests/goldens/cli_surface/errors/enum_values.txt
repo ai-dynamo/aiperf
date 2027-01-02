@@ -1,0 +1,7 @@
+$ aiperf profile --url-strategy bogus
+exit: Some(2)
+--- stdout
+--- stderr
+error: invalid value 'bogus' for '--url-strategy <URL_STRATEGY>': --url-strategy must be round_robin
+
+For more information, try '--help'.

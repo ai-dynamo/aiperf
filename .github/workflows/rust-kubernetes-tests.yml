@@ -1,0 +1,555 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+
+# Native Kubernetes suite (rust/tests/kubernetes) on a Kind cluster built from the
+# native operator and mock-server images.
+# It runs on pushes to main and release/* that change rust/, and on manual
+# dispatch (dispatch it on a branch that changes the operator or its tests).
+
+name: Rust Kubernetes Tests
+
+on:
+  push:
+    branches:
+      - main
+      - 'release/*'
+    paths:
+      - 'rust/**'
+      - '.github/workflows/rust-*.yml'
+      - '.pre-commit-config.yaml'
+      - '.github/actions/setup-aiperf-tools/**'
+  workflow_dispatch:
+    inputs:
+      pytest_args:
+        description: "Extra pytest filters, such as -k test_remote_datasets; use -k for exact selection within the default suite path"
+        type: string
+        default: ""
+      acceptance_suite:
+        description: "Optional acceptance profile; remote_datasets requires the journeys in tests/kubernetes/acceptance_remote_datasets.txt"
+        type: string
+        default: ""
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref == 'refs/heads/main' && github.run_id || github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+permissions:
+  contents: read
+
+jobs:
+  operator-ui-e2e:
+    name: Rust Operator UI E2E
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+
+    defaults:
+      run:
+        working-directory: rust
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Set up uv with cache
+        uses: ./.github/actions/setup-aiperf-tools
+
+      - uses: swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+        with:
+          workspaces: rust -> target
+          shared-key: py-wheel-${{ runner.os }}-${{ runner.arch }}
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+
+      - name: Install dependencies
+        run: make ci-install PYTHON_VERSION=3.12
+
+      - name: Install Chromium for browser E2E
+        run: |
+          uv pip install playwright pytest-playwright
+          uv run --no-sync playwright install --with-deps chromium
+          uv run --no-sync python -c "from playwright.sync_api import sync_playwright; p = sync_playwright().start(); browser = p.chromium.launch(headless=True); browser.close(); p.stop()"
+
+      - name: Run operator UI browser E2E
+        run: uv run --no-sync pytest -m ui_e2e tests/ui_e2e/operator/ -n 0 -v --tb=long
+        timeout-minutes: 15
+
+  kubernetes-tests:
+    name: Rust Kubernetes Tests
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 420
+    env:
+      K8S_TEST_CLUSTER: aiperf-ci-${{ github.run_id }}-${{ github.run_attempt }}
+      KUBECONFIG: /tmp/aiperf-kubeconfig-${{ github.run_id }}-${{ github.run_attempt }}
+      K8S_TEST_NODE_IMAGE: kindest/node:v1.35.0
+      K8S_TEST_DIAGNOSTICS_DIR: artifacts/k8s-raw-diagnostics
+      K8S_TEST_KEEP_CLUSTER_ON_FAILURE: "true"
+
+    defaults:
+      run:
+        working-directory: rust
+    steps:
+      - name: Free disk space
+        working-directory: .
+        shell: bash
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL 2>/dev/null || true
+          sudo apt-get -y clean
+          docker system prune -af || true
+          df -h
+
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Create isolated kubeconfig
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$(dirname "${KUBECONFIG}")"
+          touch "${KUBECONFIG}"
+          chmod 600 "${KUBECONFIG}"
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Set up uv with cache
+        uses: ./.github/actions/setup-aiperf-tools
+        with:
+          native-build: 'false'
+
+      - name: Install kubectl
+        uses: azure/setup-kubectl@v4
+
+      - name: Install Helm
+        uses: azure/setup-helm@v4
+
+      - name: Install Kind
+        uses: helm/kind-action@v1
+        with:
+          install_only: true
+          ignore_failed_clean: true
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build AIPerf wheel artifact
+        uses: docker/build-push-action@v6
+        with:
+          context: rust
+          file: rust/Dockerfile
+          target: wheel-artifact
+          platforms: linux/amd64
+          outputs: type=local,dest=./rust/wheel-raw
+          cache-from: type=gha,scope=aiperf-kubernetes
+          cache-to: type=gha,scope=aiperf-kubernetes,mode=max,ignore-error=true
+        timeout-minutes: 120
+
+      - name: Install dependencies
+        id: install
+        run: make ci-install-wheel PYTHON_VERSION=3.12
+        timeout-minutes: 75
+
+      - name: Report pre-test disk and tool versions
+        shell: bash
+        run: |
+          df -h
+          docker version
+          kind version
+          kubectl version --client
+          helm version
+
+      - name: Build AIPerf image
+        uses: docker/build-push-action@v6
+        with:
+          context: rust
+          file: rust/Dockerfile
+          target: runtime
+          build-args: ENABLE_FFMPEG=0
+          platforms: linux/amd64
+          load: true
+          tags: aiperf:local
+          cache-from: type=gha,scope=aiperf-kubernetes
+          cache-to: type=gha,scope=aiperf-kubernetes,mode=max,ignore-error=true
+        timeout-minutes: 120
+
+      - name: Build mock server image
+        uses: docker/build-push-action@v6
+        with:
+          context: rust
+          file: rust/dev/deploy/Dockerfile.mock-server
+          target: runtime
+          platforms: linux/amd64
+          load: true
+          tags: aiperf-mock-server:latest
+          cache-from: type=gha,scope=aiperf-mock-server-kubernetes
+          cache-to: type=gha,scope=aiperf-mock-server-kubernetes,mode=max,ignore-error=true
+        timeout-minutes: 40
+
+      - name: Build origin fixture image
+        uses: docker/build-push-action@v6
+        with:
+          context: rust
+          file: rust/tests/kubernetes/fixtures/origin/Dockerfile
+          platforms: linux/amd64
+          load: true
+          tags: aiperf-k8s-origin:latest
+          cache-from: type=gha,scope=aiperf-k8s-origin
+          cache-to: type=gha,scope=aiperf-k8s-origin,mode=max,ignore-error=true
+        timeout-minutes: 20
+
+      - name: Run Kubernetes tests
+        id: pytest
+        shell: bash
+        env:
+          PYTEST_ARGS: ${{ inputs.pytest_args }}
+          ACCEPTANCE_SUITE: ${{ inputs.acceptance_suite }}
+          PYTEST_ADDOPTS: --junitxml=artifacts/k8s-raw-results/junit.xml
+        run: |
+          PYTEST_ARGS="$(python3 -I - "${PYTEST_ARGS}" "${ACCEPTANCE_SUITE}" <<'PY'
+          import shlex
+          import sys
+          from pathlib import Path
+
+          suite = (Path.cwd() / "tests/kubernetes").resolve()
+          try:
+              tokens = shlex.split(sys.argv[1])
+          except ValueError as exc:
+              raise SystemExit(f"Invalid pytest_args quoting: {exc}") from None
+          acceptance_suite = sys.argv[2]
+          if acceptance_suite not in {"", "remote_datasets"}:
+              raise SystemExit(f"Unknown acceptance_suite: {acceptance_suite!r}")
+          if {"--collect-only", "--co", "--collectonly"}.intersection(tokens):
+              raise SystemExit("Collection-only modes are not acceptance runs")
+          options_with_values = {
+              "-k", "-m", "-n", "-o", "-p", "--basetemp", "--capture", "--color",
+              "--confcutdir", "--deselect", "--ignore", "--ignore-glob", "--junitxml",
+              "--log-cli-level", "--log-date-format", "--log-file", "--log-format",
+              "--log-level", "--maxfail", "--rootdir", "--tb",
+          }
+          positional = []
+          keyword_expressions = []
+          index = 0
+          while index < len(tokens):
+              token = tokens[index]
+              if token == "--":
+                  positional.extend(tokens[index + 1 :])
+                  break
+              if token == "-k":
+                  if index + 1 >= len(tokens):
+                      raise SystemExit("pytest -k requires an expression")
+                  keyword_expressions.append(tokens[index + 1])
+                  index += 2
+                  continue
+              if token.startswith("-k") and len(token) > 2:
+                  keyword_expressions.append(token[2:])
+                  index += 1
+                  continue
+              if token in options_with_values:
+                  index += 2
+                  continue
+              if not token.startswith("-"):
+                  positional.append(token)
+              index += 1
+          for token in positional:
+              resolved = Path(token).expanduser().resolve()
+              if resolved == suite or suite in resolved.parents or resolved in suite.parents:
+                  raise SystemExit(
+                      f"Positional suite path {token!r} would expand the default suite; "
+                      "use -k for exact test selection"
+                  )
+          if acceptance_suite == "remote_datasets":
+              required_expression = "test_remote_datasets or immutable"
+              if not keyword_expressions:
+                  tokens.extend(["-k", required_expression])
+              elif keyword_expressions != [required_expression]:
+                  raise SystemExit(
+                      "acceptance_suite=remote_datasets requires exactly "
+                      "-k 'test_remote_datasets or immutable'"
+                  )
+          print(shlex.join(tokens))
+          PY
+          )"
+          echo "EFFECTIVE_PYTEST_ARGS=${PYTEST_ARGS}" >> "${GITHUB_ENV}"
+          mkdir -p artifacts/k8s-raw-results
+          make kubernetes-tests-ci args="--k8s-skip-build ${PYTEST_ARGS}"
+        timeout-minutes: 165
+
+      - name: Record acceptance runtime
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p artifacts/k8s-acceptance
+          {
+            kind version 2>&1 || true
+            if [[ -f artifacts/k8s-raw-diagnostics/node-image.txt ]]; then
+              while IFS= read -r image_ref; do
+                printf 'Node image: %s\n' "${image_ref}"
+              done < artifacts/k8s-raw-diagnostics/node-image.txt
+            fi
+          } > artifacts/k8s-acceptance/runtime.txt
+
+      - name: Write early-failure acceptance receipt
+        if: always() && steps.install.outcome != 'success'
+        shell: bash
+        env:
+          PYTEST_ARGS: ${{ inputs.pytest_args }}
+          JOB_STATUS: ${{ job.status }}
+          INSTALL_OUTCOME: ${{ steps.install.outcome }}
+        run: |
+          python3 -I - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          receipt = {
+              "schema_version": 1,
+              "selection": os.environ["PYTEST_ARGS"],
+              "outcome": os.environ["JOB_STATUS"],
+              "install_outcome": os.environ["INSTALL_OUTCOME"],
+              "selected_count": None,
+              "skipped_count": None,
+              "executed_count": None,
+              "malformed_source_count": 0,
+              "degraded_source_count": 0,
+              "resources": [],
+          }
+          output = Path("artifacts/k8s-acceptance/acceptance-receipt.json")
+          output.parent.mkdir(parents=True, exist_ok=True)
+          output.write_text(json.dumps(receipt, indent=2) + "\n", encoding="utf-8")
+          PY
+
+      - name: Sanitize fixture diagnostics
+        if: always() && steps.install.outcome == 'success'
+        shell: bash
+        env:
+          PYTEST_ARGS: ${{ inputs.pytest_args }}
+          ACCEPTANCE_SUITE: ${{ inputs.acceptance_suite }}
+          PYTEST_OUTCOME: ${{ steps.pytest.outcome }}
+          JOB_STATUS: ${{ job.status }}
+          INSTALL_OUTCOME: ${{ steps.install.outcome }}
+        run: |
+          uv run --no-sync python -I - <<'PY'
+          import json
+          import os
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          import yaml
+
+          selected_count = None
+          skipped_count = None
+          executed_count = None
+          failure_count = None
+          error_count = None
+          case_nodes = []
+          junit = Path("artifacts/k8s-raw-results/junit.xml")
+          if junit.is_file():
+              try:
+                  root = ET.parse(junit).getroot()
+                  suites = [root] if root.tag == "testsuite" else root.findall(".//testsuite")
+                  selected_count = sum(int(suite.attrib["tests"]) for suite in suites)
+                  skipped_count = sum(int(suite.attrib.get("skipped", "0")) for suite in suites)
+                  executed_count = selected_count - skipped_count
+                  failure_count = sum(int(suite.attrib.get("failures", "0")) for suite in suites)
+                  error_count = sum(int(suite.attrib.get("errors", "0")) for suite in suites)
+                  case_nodes = root.findall(".//testcase")
+              except (ET.ParseError, KeyError, ValueError, OSError):
+                  selected_count = None
+                  skipped_count = None
+                  executed_count = None
+                  failure_count = None
+                  error_count = None
+          pytest_outcome = os.environ["PYTEST_OUTCOME"]
+          acceptance_suite = os.environ.get("ACCEPTANCE_SUITE", "")
+          if acceptance_suite not in ["", "remote_datasets"]:
+              raise RuntimeError(f"Unknown acceptance_suite: {acceptance_suite!r}")
+          if pytest_outcome == "success" and (executed_count is None or executed_count <= 0):
+              raise RuntimeError("Successful pytest step requires a positive executed-test count")
+          if pytest_outcome == "success" and acceptance_suite == "remote_datasets":
+              required_cases = {
+                  line.strip()
+                  for line in Path("tests/kubernetes/acceptance_remote_datasets.txt").read_text().splitlines()
+                  if line.strip() and not line.startswith("#")
+              }
+              required_count = len(required_cases)
+              if required_count == 0:
+                  raise RuntimeError("The remote-datasets acceptance manifest is empty")
+              actual_cases = {
+                  f"{case.attrib.get('classname', '')}.{case.attrib.get('name', '')}"
+                  for case in case_nodes
+              }
+              if actual_cases != required_cases:
+                  raise RuntimeError(
+                      "Remote-datasets acceptance requires exactly the test IDs in its checked-in manifest"
+                  )
+              if (
+                  selected_count != required_count
+                  or executed_count != required_count
+                  or skipped_count != 0
+                  or failure_count != 0
+                  or error_count != 0
+                  or any(
+                      case.find("skipped") is not None
+                      or case.find("failure") is not None
+                      or case.find("error") is not None
+                      for case in case_nodes
+                  )
+              ):
+                  raise RuntimeError(
+                      f"Remote-datasets acceptance requires {required_count} selected and executed, "
+                      "zero skipped, and zero failures/errors"
+                  )
+          outcome = (
+              pytest_outcome
+              if pytest_outcome in {"success", "failure"}
+              else os.environ["JOB_STATUS"]
+          )
+
+          records = []
+          malformed_sources = 0
+          degraded_sources = 0
+          raw_root = Path("artifacts/k8s-raw-diagnostics")
+          if raw_root.is_dir():
+              for source in sorted(raw_root.rglob("*.yaml")):
+                  try:
+                      documents = list(yaml.safe_load_all(source.read_text(encoding="utf-8")))
+                  except (UnicodeDecodeError, yaml.YAMLError):
+                      malformed_sources += 1
+                      continue
+                  saw_kubernetes_object = False
+                  for document in documents:
+                      if not isinstance(document, dict):
+                          continue
+                      if document.get("kind"):
+                          saw_kubernetes_object = True
+                      candidates = document.get("items") if document.get("kind") == "List" else [document]
+                      for candidate in candidates or []:
+                          if not isinstance(candidate, dict):
+                              continue
+                          kind = candidate.get("kind")
+                          if not kind:
+                              continue
+                          saw_kubernetes_object = True
+                          if kind not in {"AIPerfJob", "AIPerfSweep", "JobSet", "Pod"}:
+                              continue
+                          metadata = candidate.get("metadata") or {}
+                          record = {
+                              "source": str(source.relative_to(raw_root)),
+                              "kind": kind,
+                              "name": metadata.get("name"),
+                              "namespace": metadata.get("namespace"),
+                              "uid": metadata.get("uid"),
+                              "generation": metadata.get("generation"),
+                          }
+                          if kind == "Pod":
+                              status = candidate.get("status") or {}
+                              record["containers"] = [
+                                  {
+                                      "name": container.get("name"),
+                                      "image": container.get("image"),
+                                      "imageID": container.get("imageID"),
+                                  }
+                                  for group in ("containerStatuses", "initContainerStatuses")
+                                  for container in status.get(group) or []
+                              ]
+                          records.append(record)
+                  if not saw_kubernetes_object:
+                      degraded_sources += 1
+          receipt = {
+              "schema_version": 1,
+              "acceptance_suite": os.environ.get("ACCEPTANCE_SUITE", ""),
+              "selection": os.environ.get("EFFECTIVE_PYTEST_ARGS", os.environ["PYTEST_ARGS"]),
+              "outcome": outcome,
+              "install_outcome": os.environ["INSTALL_OUTCOME"],
+              "selected_count": selected_count,
+              "skipped_count": skipped_count,
+              "executed_count": executed_count,
+              "failure_count": failure_count,
+              "error_count": error_count,
+              "malformed_source_count": malformed_sources,
+              "degraded_source_count": degraded_sources,
+              "resources": records,
+          }
+          output = Path("artifacts/k8s-acceptance/acceptance-receipt.json")
+          output.parent.mkdir(parents=True, exist_ok=True)
+          output.write_text(json.dumps(receipt, indent=2) + "\n", encoding="utf-8")
+          PY
+
+      - name: Upload targeted acceptance evidence
+        if: always() && (inputs.pytest_args != '' || inputs.acceptance_suite != '')
+        uses: actions/upload-artifact@v5
+        with:
+          name: k8s-acceptance-${{ github.run_id }}-${{ github.run_attempt }}
+          path: rust/artifacts/k8s-acceptance/
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Collect sanitized cluster diagnostics on failure
+        if: failure()
+        shell: bash
+        run: |
+          mkdir -p k8s-ci-logs
+          kubectl get all -A > k8s-ci-logs/all-resources.txt 2>&1 || true
+          for resource in aiperfjobs aiperfsweeps jobsets pods; do
+            kubectl get "${resource}" -A \
+              -o jsonpath='{range .items[*]}{.metadata.namespace}{"\t"}{.metadata.name}{"\t"}{.metadata.uid}{"\t"}{.metadata.generation}{"\n"}{end}' \
+              > "k8s-ci-logs/${resource}-identity.txt" 2>&1 || true
+          done
+          kubectl get pods -A \
+            -o jsonpath='{range .items[*]}{.metadata.namespace}{"\t"}{.metadata.name}{"\t"}{range .status.initContainerStatuses[*]}{.name}{"\t"}{.image}{"\t"}{.imageID}{"\t"}{end}{range .status.containerStatuses[*]}{.name}{"\t"}{.image}{"\t"}{.imageID}{"\t"}{end}{"\n"}{end}' \
+            > k8s-ci-logs/container-images.txt 2>&1 || true
+          docker ps -a > k8s-ci-logs/docker-ps.txt 2>&1 || true
+          docker images > k8s-ci-logs/docker-images.txt 2>&1 || true
+          df -h > k8s-ci-logs/disk-usage.txt 2>&1 || true
+          free -h > k8s-ci-logs/memory.txt 2>&1 || true
+
+      - name: Upload cluster diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v5
+        with:
+          name: k8s-ci-logs-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            rust/k8s-ci-logs/
+            rust/artifacts/k8s-acceptance/
+          retention-days: 7
+
+      - name: Write job summary
+        if: always()
+        shell: bash
+        env:
+          PYTEST_ARGS: ${{ inputs.pytest_args }}
+          ACCEPTANCE_SUITE: ${{ inputs.acceptance_suite }}
+        run: |
+          PYTEST_ARGS="${EFFECTIVE_PYTEST_ARGS-${PYTEST_ARGS}}"
+          {
+            echo "## Kubernetes tests"
+            echo ""
+            echo "Result: **${{ steps.pytest.outcome }}**"
+            if [[ "${{ steps.pytest.outcome }}" != "success" ]]; then
+              echo ""
+              echo "Diagnostics artifact: \`k8s-ci-logs-${{ github.run_id }}-${{ github.run_attempt }}\` (7 day retention)"
+            fi
+            if [[ -n "${PYTEST_ARGS}" || -n "${ACCEPTANCE_SUITE}" ]]; then
+              echo ""
+              echo "Targeted acceptance artifact: \`k8s-acceptance-${{ github.run_id }}-${{ github.run_attempt }}\` (7 day retention)"
+            fi
+            echo ""
+            echo "- Runner: \`ubuntu-latest\`"
+            echo "- Python: \`3.12\`"
+            echo "- Cluster: \`${K8S_TEST_CLUSTER}\`"
+            echo "- Node image: \`${K8S_TEST_NODE_IMAGE}\`"
+            echo "- Pytest args: \`${PYTEST_ARGS}\`"
+            echo "- Command: \`make kubernetes-tests-ci args=\"--k8s-skip-build ${PYTEST_ARGS}\"\`"
+          } >> "${GITHUB_STEP_SUMMARY}"
+
+      - name: Teardown Kind cluster
+        if: always()
+        shell: bash
+        run: kind delete cluster --name "${K8S_TEST_CLUSTER}" || true

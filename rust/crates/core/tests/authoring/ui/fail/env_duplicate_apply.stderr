@@ -1,0 +1,5 @@
+error: duplicate env surface key `apply`
+ --> tests/authoring/ui/fail/env_duplicate_apply.rs:8:111
+  |
+8 |     #[option(cli(long = "count", help = "Count"), env(var = "AIPERF_COUNT", type_hint = "int", apply = apply, apply = other), absence...
+  |                                                                                                               ^^^^^

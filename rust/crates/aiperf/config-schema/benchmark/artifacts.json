@@ -1,0 +1,1 @@
+{"$ref":"#/$defs/ArtifactsConfig","description":"Artifacts configuration for benchmark output. Controls output directory and export formats."}

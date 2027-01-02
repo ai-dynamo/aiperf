@@ -1,0 +1,553 @@
+{
+  "oracle_revision": "62510dc2b2d86a2d7a07be1a4eacdefb03369f89",
+  "runner": "CPython oracle environment with metadata overlay; see owning metrics specification",
+  "python_executable": "<oracle-root>/python",
+  "oracle_checkout": "<oracle-root>/oracle-62510dc2b",
+  "python_version": "3.12.14 (main, Aug 25 2026, 03:41:50) [GCC 12.2.0]",
+  "scope": "Usage/token metric family finite golden: Usage wrapper per-field resolution across vendor payload shapes, the streaming walk-back, and every per-record usage metric's field read. Finite captured vectors, not a general equivalence proof.",
+  "usage_rows": [
+    {
+      "id": "openai-flat",
+      "payload": {
+        "prompt_tokens": 10,
+        "completion_tokens": 5,
+        "total_tokens": 15
+      },
+      "is_empty": false,
+      "prompt_tokens": 10,
+      "prompt_uncached_tokens": null,
+      "completion_tokens": 5,
+      "total_tokens": 15,
+      "reasoning_tokens": null,
+      "prompt_cache_read_tokens": null,
+      "prompt_cache_write_tokens": null,
+      "prompt_cache_miss_tokens": null,
+      "prompt_audio_tokens": null,
+      "completion_audio_tokens": null,
+      "accepted_prediction_tokens": null,
+      "rejected_prediction_tokens": null,
+      "tool_use_prompt_tokens": null,
+      "prompt_audio_seconds": null
+    },
+    {
+      "id": "openai-with-details",
+      "payload": {
+        "prompt_tokens": 10,
+        "completion_tokens": 5,
+        "total_tokens": 15,
+        "prompt_tokens_details": {
+          "cached_tokens": 3,
+          "audio_tokens": 1
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 2,
+          "accepted_prediction_tokens": 1,
+          "rejected_prediction_tokens": 1,
+          "audio_tokens": 1
+        }
+      },
+      "is_empty": false,
+      "prompt_tokens": 10,
+      "prompt_uncached_tokens": null,
+      "completion_tokens": 5,
+      "total_tokens": 15,
+      "reasoning_tokens": 2,
+      "prompt_cache_read_tokens": 3,
+      "prompt_cache_write_tokens": null,
+      "prompt_cache_miss_tokens": null,
+      "prompt_audio_tokens": 1,
+      "completion_audio_tokens": 1,
+      "accepted_prediction_tokens": 1,
+      "rejected_prediction_tokens": 1,
+      "tool_use_prompt_tokens": null,
+      "prompt_audio_seconds": null
+    },
+    {
+      "id": "anthropic-cache",
+      "payload": {
+        "input_tokens": 10,
+        "output_tokens": 5,
+        "cache_creation_input_tokens": 2,
+        "cache_read_input_tokens": 4
+      },
+      "is_empty": false,
+      "prompt_tokens": 16,
+      "prompt_uncached_tokens": 10,
+      "completion_tokens": 5,
+      "total_tokens": null,
+      "reasoning_tokens": null,
+      "prompt_cache_read_tokens": 4,
+      "prompt_cache_write_tokens": 2,
+      "prompt_cache_miss_tokens": null,
+      "prompt_audio_tokens": null,
+      "completion_audio_tokens": null,
+      "accepted_prediction_tokens": null,
+      "rejected_prediction_tokens": null,
+      "tool_use_prompt_tokens": null,
+      "prompt_audio_seconds": null
+    },
+    {
+      "id": "gemini-envelope",
+      "payload": {
+        "usageMetadata": {
+          "promptTokenCount": 10,
+          "candidatesTokenCount": 5,
+          "totalTokenCount": 15
+        }
+      },
+      "is_empty": false,
+      "prompt_tokens": 10,
+      "prompt_uncached_tokens": null,
+      "completion_tokens": 5,
+      "total_tokens": 15,
+      "reasoning_tokens": null,
+      "prompt_cache_read_tokens": null,
+      "prompt_cache_write_tokens": null,
+      "prompt_cache_miss_tokens": null,
+      "prompt_audio_tokens": null,
+      "completion_audio_tokens": null,
+      "accepted_prediction_tokens": null,
+      "rejected_prediction_tokens": null,
+      "tool_use_prompt_tokens": null,
+      "prompt_audio_seconds": null
+    },
+    {
+      "id": "bedrock-flat-camel",
+      "payload": {
+        "inputTokens": 10,
+        "outputTokens": 5
+      },
+      "is_empty": false,
+      "prompt_tokens": 10,
+      "prompt_uncached_tokens": null,
+      "completion_tokens": 5,
+      "total_tokens": null,
+      "reasoning_tokens": null,
+      "prompt_cache_read_tokens": null,
+      "prompt_cache_write_tokens": null,
+      "prompt_cache_miss_tokens": null,
+      "prompt_audio_tokens": null,
+      "completion_audio_tokens": null,
+      "accepted_prediction_tokens": null,
+      "rejected_prediction_tokens": null,
+      "tool_use_prompt_tokens": null,
+      "prompt_audio_seconds": null
+    },
+    {
+      "id": "cohere-envelope",
+      "payload": {
+        "meta": {
+          "tokens": {
+            "input_tokens": 10,
+            "output_tokens": 5
+          },
+          "billed_units": {
+            "input_tokens": 10,
+            "output_tokens": 5
+          }
+        }
+      },
+      "is_empty": false,
+      "prompt_tokens": 10,
+      "prompt_uncached_tokens": null,
+      "completion_tokens": 5,
+      "total_tokens": null,
+      "reasoning_tokens": null,
+      "prompt_cache_read_tokens": null,
+      "prompt_cache_write_tokens": null,
+      "prompt_cache_miss_tokens": null,
+      "prompt_audio_tokens": null,
+      "completion_audio_tokens": null,
+      "accepted_prediction_tokens": null,
+      "rejected_prediction_tokens": null,
+      "tool_use_prompt_tokens": null,
+      "prompt_audio_seconds": null
+    },
+    {
+      "id": "deepseek-cache",
+      "payload": {
+        "prompt_tokens": 10,
+        "completion_tokens": 5,
+        "prompt_cache_hit_tokens": 4,
+        "prompt_cache_miss_tokens": 6
+      },
+      "is_empty": false,
+      "prompt_tokens": 10,
+      "prompt_uncached_tokens": null,
+      "completion_tokens": 5,
+      "total_tokens": null,
+      "reasoning_tokens": null,
+      "prompt_cache_read_tokens": 4,
+      "prompt_cache_write_tokens": null,
+      "prompt_cache_miss_tokens": 6,
+      "prompt_audio_tokens": null,
+      "completion_audio_tokens": null,
+      "accepted_prediction_tokens": null,
+      "rejected_prediction_tokens": null,
+      "tool_use_prompt_tokens": null,
+      "prompt_audio_seconds": null
+    },
+    {
+      "id": "mistral-audio",
+      "payload": {
+        "prompt_tokens": 10,
+        "completion_tokens": 5,
+        "prompt_audio_seconds": 1.5
+      },
+      "is_empty": false,
+      "prompt_tokens": 10,
+      "prompt_uncached_tokens": null,
+      "completion_tokens": 5,
+      "total_tokens": null,
+      "reasoning_tokens": null,
+      "prompt_cache_read_tokens": null,
+      "prompt_cache_write_tokens": null,
+      "prompt_cache_miss_tokens": null,
+      "prompt_audio_tokens": null,
+      "completion_audio_tokens": null,
+      "accepted_prediction_tokens": null,
+      "rejected_prediction_tokens": null,
+      "tool_use_prompt_tokens": null,
+      "prompt_audio_seconds": 1.5
+    },
+    {
+      "id": "gemini-tool-use",
+      "payload": {
+        "usageMetadata": {
+          "promptTokenCount": 10,
+          "toolUsePromptTokenCount": 4
+        }
+      },
+      "is_empty": false,
+      "prompt_tokens": 10,
+      "prompt_uncached_tokens": null,
+      "completion_tokens": null,
+      "total_tokens": null,
+      "reasoning_tokens": null,
+      "prompt_cache_read_tokens": null,
+      "prompt_cache_write_tokens": null,
+      "prompt_cache_miss_tokens": null,
+      "prompt_audio_tokens": null,
+      "completion_audio_tokens": null,
+      "accepted_prediction_tokens": null,
+      "rejected_prediction_tokens": null,
+      "tool_use_prompt_tokens": 4,
+      "prompt_audio_seconds": null
+    },
+    {
+      "id": "zero-vs-missing",
+      "payload": {
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0
+      },
+      "is_empty": false,
+      "prompt_tokens": 0,
+      "prompt_uncached_tokens": null,
+      "completion_tokens": 0,
+      "total_tokens": 0,
+      "reasoning_tokens": null,
+      "prompt_cache_read_tokens": null,
+      "prompt_cache_write_tokens": null,
+      "prompt_cache_miss_tokens": null,
+      "prompt_audio_tokens": null,
+      "completion_audio_tokens": null,
+      "accepted_prediction_tokens": null,
+      "rejected_prediction_tokens": null,
+      "tool_use_prompt_tokens": null,
+      "prompt_audio_seconds": null
+    },
+    {
+      "id": "empty-usage",
+      "payload": {},
+      "is_empty": true,
+      "prompt_tokens": null,
+      "prompt_uncached_tokens": null,
+      "completion_tokens": null,
+      "total_tokens": null,
+      "reasoning_tokens": null,
+      "prompt_cache_read_tokens": null,
+      "prompt_cache_write_tokens": null,
+      "prompt_cache_miss_tokens": null,
+      "prompt_audio_tokens": null,
+      "completion_audio_tokens": null,
+      "accepted_prediction_tokens": null,
+      "rejected_prediction_tokens": null,
+      "tool_use_prompt_tokens": null,
+      "prompt_audio_seconds": null
+    }
+  ],
+  "walkback_rows": [
+    {
+      "id": "none-then-final",
+      "chunks": [
+        null,
+        null,
+        {
+          "prompt_tokens": 10,
+          "completion_tokens": 5
+        }
+      ],
+      "found": {
+        "prompt_tokens": 10,
+        "completion_tokens": 5
+      }
+    },
+    {
+      "id": "cumulative-running-total",
+      "chunks": [
+        {
+          "prompt_tokens": 10,
+          "completion_tokens": 2
+        },
+        {
+          "prompt_tokens": 10,
+          "completion_tokens": 5
+        }
+      ],
+      "found": {
+        "prompt_tokens": 10,
+        "completion_tokens": 5
+      }
+    },
+    {
+      "id": "all-none",
+      "chunks": [
+        null,
+        null
+      ],
+      "found": null
+    },
+    {
+      "id": "empty-dict-is-empty",
+      "chunks": [
+        {
+          "prompt_tokens": 0
+        },
+        {}
+      ],
+      "found": {
+        "prompt_tokens": 0
+      }
+    },
+    {
+      "id": "richer-earlier-sparser-later",
+      "chunks": [
+        {
+          "prompt_tokens": 10,
+          "completion_tokens": 5,
+          "total_tokens": 15,
+          "prompt_tokens_details": {
+            "cached_tokens": 3
+          }
+        },
+        {
+          "prompt_tokens": 10
+        }
+      ],
+      "found": {
+        "prompt_tokens": 10
+      }
+    }
+  ],
+  "metric_reads": [
+    {
+      "metric": "UsagePromptTokensMetric",
+      "usage_field": "prompt_tokens",
+      "value": 10
+    },
+    {
+      "metric": "UsageCompletionTokensMetric",
+      "usage_field": "completion_tokens",
+      "value": 5
+    },
+    {
+      "metric": "UsageTotalTokensMetric",
+      "usage_field": "total_tokens",
+      "value": 15
+    },
+    {
+      "metric": "UsageReasoningTokensMetric",
+      "usage_field": "reasoning_tokens",
+      "value": 2
+    },
+    {
+      "metric": "UsagePromptAudioTokensMetric",
+      "usage_field": "prompt_audio_tokens",
+      "value": 1
+    },
+    {
+      "metric": "UsageCompletionAudioTokensMetric",
+      "usage_field": "completion_audio_tokens",
+      "value": 1
+    },
+    {
+      "metric": "UsageAcceptedPredictionTokensMetric",
+      "usage_field": "accepted_prediction_tokens",
+      "value": 1
+    },
+    {
+      "metric": "UsageRejectedPredictionTokensMetric",
+      "usage_field": "rejected_prediction_tokens",
+      "value": 1
+    },
+    {
+      "metric": "UsagePromptCacheReadTokensMetric",
+      "usage_field": "prompt_cache_read_tokens",
+      "value": 3
+    },
+    {
+      "metric": "UsagePromptCacheWriteTokensMetric",
+      "usage_field": "prompt_cache_write_tokens",
+      "error": "NoMetricValue"
+    },
+    {
+      "metric": "UsagePromptCacheMissTokensMetric",
+      "usage_field": "prompt_cache_miss_tokens",
+      "error": "NoMetricValue"
+    },
+    {
+      "metric": "UsageToolUsePromptTokensMetric",
+      "usage_field": "tool_use_prompt_tokens",
+      "error": "NoMetricValue"
+    },
+    {
+      "metric": "UsagePromptAudioSecondsMetric",
+      "usage_field": "prompt_audio_seconds",
+      "error": "NoMetricValue"
+    }
+  ],
+  "count_reads": [
+    {
+      "case": "full-counts",
+      "metric": "InputSequenceLengthMetric",
+      "value": 10
+    },
+    {
+      "case": "full-counts",
+      "metric": "OutputSequenceLengthMetric",
+      "value": 7
+    },
+    {
+      "case": "full-counts",
+      "metric": "OutputTokenCountMetric",
+      "value": 5
+    },
+    {
+      "case": "full-counts",
+      "metric": "ReasoningTokenCountMetric",
+      "value": 2
+    },
+    {
+      "case": "missing-reasoning",
+      "metric": "InputSequenceLengthMetric",
+      "value": 10
+    },
+    {
+      "case": "missing-reasoning",
+      "metric": "OutputSequenceLengthMetric",
+      "value": 5
+    },
+    {
+      "case": "missing-reasoning",
+      "metric": "OutputTokenCountMetric",
+      "value": 5
+    },
+    {
+      "case": "missing-reasoning",
+      "metric": "ReasoningTokenCountMetric",
+      "error": "NoMetricValue"
+    }
+  ],
+  "derived_reads": [
+    {
+      "metric": "OverallUsagePromptCacheReadPercentMetric",
+      "value": 30.0
+    },
+    {
+      "metric": "TotalUsagePromptTokensMetric",
+      "reads_tag": "usage_prompt_tokens",
+      "value": 20
+    },
+    {
+      "metric": "TotalUsageCompletionTokensMetric",
+      "reads_tag": "usage_completion_tokens",
+      "value": 10
+    },
+    {
+      "metric": "TotalUsageTokensMetric",
+      "reads_tag": "usage_total_tokens",
+      "value": 30
+    },
+    {
+      "metric": "TotalUsageReasoningTokensMetric",
+      "reads_tag": "usage_reasoning_tokens",
+      "value": 4
+    },
+    {
+      "metric": "TotalUsagePromptAudioTokensMetric",
+      "reads_tag": "usage_prompt_audio_tokens",
+      "value": 2
+    },
+    {
+      "metric": "TotalUsageCompletionAudioTokensMetric",
+      "reads_tag": "usage_completion_audio_tokens",
+      "value": 2
+    },
+    {
+      "metric": "TotalUsageAcceptedPredictionTokensMetric",
+      "reads_tag": "usage_accepted_prediction_tokens",
+      "value": 2
+    },
+    {
+      "metric": "TotalUsageRejectedPredictionTokensMetric",
+      "reads_tag": "usage_rejected_prediction_tokens",
+      "value": 2
+    },
+    {
+      "metric": "TotalUsagePromptCacheReadTokensMetric",
+      "reads_tag": "usage_prompt_cache_read_tokens",
+      "value": 6
+    },
+    {
+      "metric": "TotalUsagePromptCacheWriteTokensMetric",
+      "reads_tag": "usage_prompt_cache_write_tokens",
+      "value": 2
+    },
+    {
+      "metric": "TotalUsagePromptCacheMissTokensMetric",
+      "reads_tag": "usage_prompt_cache_miss_tokens",
+      "value": 2
+    },
+    {
+      "metric": "TotalUsageToolUsePromptTokensMetric",
+      "reads_tag": "usage_tool_use_prompt_tokens",
+      "value": 8
+    },
+    {
+      "metric": "TotalUsagePromptAudioSecondsMetric",
+      "reads_tag": "usage_prompt_audio_seconds",
+      "value": 3.0
+    },
+    {
+      "metric": "TotalOutputTokensMetric",
+      "reads_tag": "output_token_count",
+      "value": 10
+    },
+    {
+      "metric": "TotalReasoningTokensMetric",
+      "reads_tag": "reasoning_token_count",
+      "value": 4
+    },
+    {
+      "metric": "TotalInputSequenceLengthMetric",
+      "reads_tag": "input_sequence_length",
+      "value": 20
+    },
+    {
+      "metric": "TotalOutputSequenceLengthMetric",
+      "reads_tag": "output_sequence_length",
+      "value": 14
+    }
+  ]
+}

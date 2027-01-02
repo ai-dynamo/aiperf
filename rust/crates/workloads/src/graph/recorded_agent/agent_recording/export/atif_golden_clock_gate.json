@@ -1,0 +1,195 @@
+{
+  "schema_version": "ATIF-v1.8",
+  "session_id": "s",
+  "trajectory_id": "aiperf-0123456789abcdef",
+  "agent": {
+    "name": "aiperf",
+    "version": "1.2.3",
+    "model_name": "m"
+  },
+  "steps": [
+    {
+      "step_id": 1,
+      "source": "user",
+      "message": "u",
+      "timestamp": "2026-10-05T01:02:03.000Z"
+    },
+    {
+      "step_id": 2,
+      "source": "agent",
+      "message": "a",
+      "llm_call_count": 1,
+      "tool_calls": [
+        {
+          "tool_call_id": "call_1",
+          "function_name": "echo",
+          "arguments": {
+            "text": "hello"
+          },
+          "extra": {
+            "aiperf_duration_ms": 7.5
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_1",
+            "content": "o"
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 10,
+        "completion_tokens": 1,
+        "cached_tokens": 0,
+        "extra": {
+          "aiperf_timing": {
+            "source": "records.jsonl",
+            "clock": "real",
+            "time_to_first_token": {
+              "value": 5.0,
+              "unit": "ms"
+            },
+            "request_latency": {
+              "value": 10.0,
+              "unit": "ms"
+            }
+          }
+        }
+      },
+      "timestamp": "2026-10-05T01:02:03.250Z"
+    }
+  ],
+  "extra": {
+    "aiperf_export": {
+      "omitted_timing": [
+        {
+          "fact": "model_call_first_token_anchor",
+          "native_locations": [
+            "trajectory.jsonl: at_ns on event.model_call_first_token; event.model_call_first_token.call and path"
+          ],
+          "interpretation": "Marker recorded at settlement whose at_ns is the client-observed first-token arrival on the run's clock timeline, not a TTFT by itself; records-plane metrics remain authoritative. Absence is not zero TTFT."
+        },
+        {
+          "fact": "model_call_completed_anchor",
+          "native_locations": [
+            "trajectory.jsonl: at_ns on event.model_call_completed; event.model_call_completed.call and path"
+          ],
+          "interpretation": "Injected-clock completion anchor; planned-to-completed is not records-plane request latency."
+        },
+        {
+          "fact": "other_trajectory_event_anchors",
+          "native_locations": [
+            "trajectory.jsonl: at_ns on event.started for non-root sessions, event.model_call_planned for calls that never project, event.model_call_failed, event.format_error, event.child_started, event.child_stopped and event.stopped; seq and path"
+          ],
+          "interpretation": "Includes failed, rejected and delegated-session anchors, even when their calls or sessions are not projected. The root session's started.at_ns and projected calls' planned.at_ns are emitted as step timestamps (see emitted_timing)."
+        },
+        {
+          "fact": "tool_call_anchors_and_parallel_attribution",
+          "native_locations": [
+            "trajectory.jsonl: at_ns on event.tool_call_planned and event.tool_call_completed; their call_id, seq and path",
+            "trajectory.jsonl: event.model_call_completed.tool_calls[].call_id"
+          ],
+          "interpretation": "Per-tool identities correlate plans and completions to model turns; overlapping tool intervals are not sequential wall time."
+        },
+        {
+          "fact": "tool_timeout_duration",
+          "native_locations": [
+            "trajectory.jsonl: event.tool_call_completed.termination.timed_out.after_ns"
+          ],
+          "interpretation": "Timeout detail is lost when termination is flattened to timed_out; it is distinct from measured duration_ns."
+        },
+        {
+          "fact": "waited_events",
+          "native_locations": [
+            "trajectory.jsonl: at_ns, event.waited.kind, event.waited.ns and path"
+          ],
+          "interpretation": "Harness waits retain their kind and duration; these buckets are subtracted from working time."
+        },
+        {
+          "fact": "session_time_ledger",
+          "native_locations": [
+            "trajectory.jsonl: event.stopped.ledger.wall_time_ns, queue_ns, provision_ns, backoff_ns and sink_ns; path"
+          ],
+          "interpretation": "Working time is saturating wall minus the four wait buckets, not a sum of model or tool durations."
+        },
+        {
+          "fact": "authored_timing_limits",
+          "native_locations": [
+            "trajectory.jsonl: event.started.limits and event.child_started.limits command_timeout_ns, wall_time_ns and working_time_ns"
+          ],
+          "interpretation": "Authored limits constrain execution; they are not measured elapsed times."
+        },
+        {
+          "fact": "request_record_anchors_and_linkage",
+          "native_locations": [
+            "records.jsonl: metadata.request_start_monotonic_ns, first_token_monotonic_ns, request_end_monotonic_ns, credit_issued_monotonic_ns and cancellation_time_monotonic_ns",
+            "trajectory.jsonl: event.model_call_completed.record_uuid; records.jsonl: metadata.x_request_id"
+          ],
+          "interpretation": "Transport-plane anchors differ from trajectory intent/settlement; native record_uuid links the completed call to its request row. Listener rows have their own identities."
+        },
+        {
+          "fact": "request_chunk_decode_and_second_token_timing",
+          "native_locations": [
+            "records.jsonl: metrics.inter_chunk_latency, time_to_second_token, decode_duration, full_decode_duration and full_response_inter_token_latency (value and unit)"
+          ],
+          "interpretation": "Chunk spacing, second-token timing and decode durations are distinct measurements; full-response variants retain the endpoint's complete output window. Missing measurements remain absent, including ITL below two output tokens."
+        },
+        {
+          "fact": "request_http_timing_breakdown",
+          "native_locations": [
+            "records.jsonl: metrics.http_req_blocked, http_req_dns_lookup, http_req_connecting, http_req_sending, http_req_waiting, http_req_receiving, http_req_duration, http_req_connection_overhead and http_req_total (value and unit)"
+          ],
+          "interpretation": "Transport stage measurements are not interchangeable with TTFT or total request latency. Replayed observations do not invent unobserved DNS, connect or pool stages."
+        },
+        {
+          "fact": "other_time_unit_metric_observations",
+          "native_locations": [
+            "records.jsonl: metrics.time_to_first_output_token, credit_drop_latency, usage_prompt_audio_seconds, total_usage_prompt_audio_seconds, network_adjusted_request_latency, network_adjusted_time_to_first_token, network_adjusted_time_to_first_output_token, network_rtt, stream_setup_latency, stream_prefill_latency, audio_duration, image_latency, video_inference_time, effective_latency, credit_to_start_latency, time_to_last_round_trip, avg_round_trip_time, replay_send_schedule_offset, replay_sched_lag_p50, replay_sched_lag_p90 and replay_sched_lag_p99 (value and unit)"
+          ],
+          "interpretation": "Endpoint, accounting, scheduling and replay-specific time-unit metrics retain their own units and semantics; this locator inventory never asserts that unsupported or unexercised modalities were measured."
+        }
+      ],
+      "emitted_timing": [
+        {
+          "fact": "step_timestamp",
+          "atif_location": "steps[].timestamp (RFC3339 UTC, millisecond precision)",
+          "native_locations": [
+            "trajectory.jsonl: at_ns on event.model_call_planned for the step's call (model-call steps) and at_ns on the root session's event.started (seed steps)",
+            "trial.json: clock.utc_anchor (utc_ns, monotonic_ns, uncertainty_ns)"
+          ],
+          "conditions": "Every step is stamped exactly when trial.json records clock.domain real with a well-formed UTC anchor; a virtual or unanchored clock means no step carries a timestamp (all-or-nothing per document).",
+          "interpretation": "The step's turn-start instant projected through the run's UTC anchor. Inter-step deltas include tool execution and harness waits; they are not model latency."
+        },
+        {
+          "fact": "tool_call_wall_duration",
+          "atif_location": "steps[].tool_calls[].extra.aiperf_duration_ms",
+          "native_locations": [
+            "trajectory.jsonl: event.tool_call_completed.duration_ns, event.tool_call_completed.call_id and path"
+          ],
+          "conditions": "Emitted under the same run-clock gate as step timestamps; absent when no step is stamped.",
+          "interpretation": "Each tool's measured wall duration in milliseconds, including parallel calls; their sum may exceed elapsed session wall time."
+        },
+        {
+          "fact": "request_ttft_itl_and_latency",
+          "atif_location": "steps[].metrics.extra.aiperf_timing.{time_to_first_token, inter_token_latency, request_latency} as {value, unit} with source and clock members",
+          "native_locations": [
+            "records.jsonl: metrics.time_to_first_token, metrics.inter_token_latency and metrics.request_latency (value and unit), joined to the step's call by trajectory event.model_call_completed.record_uuid matching records.jsonl metadata.x_request_id"
+          ],
+          "conditions": "Emitted under the same run-clock gate as step timestamps, per member, only when the joined records.jsonl row carries the metric; absent measurements stay absent (never zero-filled).",
+          "interpretation": "Per-call timing summaries pass through from the records plane with their values and units unreinterpreted; records.jsonl remains the per-call timing authority."
+        }
+      ],
+      "timing": {
+        "clock_domain": "real",
+        "step_timestamps": "emitted",
+        "anchor_source": "trial.json clock.utc_anchor",
+        "utc_anchor_uncertainty_ns": 500,
+        "step_timestamp_meaning": "model-call turn start (model_call_planned) on the run clock; seed steps anchor the attempt's started record",
+        "inter_step_delta_warning": "inter-step deltas include tool execution and harness waits; they are not model latency",
+        "per_call_timing_authority": "records.jsonl"
+      }
+    }
+  }
+}

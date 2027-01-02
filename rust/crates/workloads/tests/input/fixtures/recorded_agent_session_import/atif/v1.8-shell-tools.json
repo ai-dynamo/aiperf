@@ -1,0 +1,77 @@
+{
+  "schema_version": "ATIF-v1.8",
+  "session_id": "atif-shell-tools-session",
+  "agent": {
+    "name": "fixture-agent",
+    "version": "1",
+    "model_name": "fixture-model",
+    "tool_definitions": [
+      {
+        "type": "function",
+        "function": {
+          "name": "bash",
+          "description": "Run a shell command",
+          "parameters": {
+            "type": "object",
+            "properties": {"command": {"type": "string"}},
+            "required": ["command"]
+          }
+        }
+      },
+      {
+        "type": "function",
+        "function": {
+          "name": "submit",
+          "description": "Submit the task",
+          "parameters": {"type": "object", "properties": {}}
+        }
+      }
+    ]
+  },
+  "steps": [
+    {"step_id": 1, "source": "system", "message": "Follow the task."},
+    {"step_id": 2, "source": "user", "message": "Inspect the workspace and submit."},
+    {
+      "step_id": 3,
+      "source": "agent",
+      "message": "",
+      "llm_call_count": 1,
+      "tool_calls": [
+        {
+          "tool_call_id": "call_bash_1",
+          "function_name": "bash",
+          "arguments": {"command": "printf hello"}
+        }
+      ],
+      "observation": {
+        "results": [
+          {"source_call_id": "call_bash_1", "content": "hello"}
+        ]
+      }
+    },
+    {
+      "step_id": 4,
+      "source": "agent",
+      "message": "done",
+      "llm_call_count": 1
+    },
+    {
+      "step_id": 5,
+      "source": "agent",
+      "message": "",
+      "llm_call_count": 1,
+      "tool_calls": [
+        {
+          "tool_call_id": "call_submit_1",
+          "function_name": "submit",
+          "arguments": {}
+        }
+      ],
+      "observation": {
+        "results": [
+          {"source_call_id": "call_submit_1", "content": "submitted"}
+        ]
+      }
+    }
+  ]
+}

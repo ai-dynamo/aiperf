@@ -1,0 +1,35 @@
+$ aiperf eval inspect --help
+exit: Some(0)
+--- stdout
+Validate and render one trial's trajectory (text summary + timeline, canonical JSON, or a self-contained HTML page) from an eval run directory or a bare trial directory
+
+Usage: aiperf eval inspect [OPTIONS] <DIR>
+
+Arguments:
+  <DIR>
+          An eval run directory (select a trial with --trial) or a bare trial directory holding trajectory.jsonl
+
+Options:
+      --trial <PROFILE/TASK[/ord-N]/rep-N[/trial-M]>
+          Select one trial within a run directory: PROFILE/TASK[/ord-N]/rep-N[/trial-M] (the trial index defaults to trial-0)
+
+      --format <FORMAT>
+          Output format
+
+          Possible values:
+          - text: Summary header plus the full timeline (default)
+          - json: The canonical JSON view document
+          - html: One self-contained HTML page (no external fetches)
+
+          [default: text]
+
+      --redact
+          Render the redacted projection: payloads elided with their lengths, user-derived labels pseudonymized (Protected output)
+
+  -h, --help
+          Print help (see a summary with '-h')
+
+Validation always runs first: a malformed log, a payload digest mismatch, or a broken trial seal exits 2 before anything renders. Without --redact the output is Sensitive (raw prompts and tool output); --redact renders the Protected projection.
+
+Example: aiperf eval inspect jobs/my-run --trial default/TASK/rep-0 --redact
+--- stderr

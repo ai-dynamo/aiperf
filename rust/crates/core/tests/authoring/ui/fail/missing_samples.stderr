@@ -1,0 +1,5 @@
+error: canonical option `timeout_seconds` is missing required `samples(...)` descriptor test data
+  --> tests/authoring/ui/fail/missing_samples.rs:22:5
+   |
+22 |     timeout_seconds: f64;
+   |     ^^^^^^^^^^^^^^^

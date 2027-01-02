@@ -1,0 +1,5 @@
+error: canonical option `endpoint_type` declares `auto = detect("endpoint_urls")` with a YAML surface, so its validator must be `accept_any_authored_value` (the generated apply runs the validator on the raw `auto` token before the hand fold maps it)
+  --> tests/authoring/ui/fail/detect_yaml_strict_validator.rs:18:20
+   |
+18 |         validate = validate_endpoint_type,
+   |                    ^^^^^^^^^^^^^^^^^^^^^^

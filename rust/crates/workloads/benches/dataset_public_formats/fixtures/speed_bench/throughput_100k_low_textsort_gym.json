@@ -1,0 +1,148 @@
+{
+  "oracle": "NeMo-Gym prepare.py at upstream 68c966d0e4559a0187d8074b9770d2527eb51df0",
+  "vendor_sha256": "640de89c585d6e7a7ad8a5e09ef3621c3471e459e992848d1387f43d7e47ec8a",
+  "revision": "fa4e669bee2a4393c56aa8ed05a7c667897f9590",
+  "rows": [
+    {
+      "question_id": "7162fb24f51054c8bf6974e904d15a5e",
+      "sha256": "40fe536e7bd90c2545d2ef690bdcfe2412f1914cfa41baf66add9c299ccd3cad",
+      "token_count": 100000
+    },
+    {
+      "question_id": "6237745d25f25adf9f8c01a62bde7674",
+      "sha256": "2db6d1185ba22610971b024826422c9e7cfc565c36f58a1369aa53ae1672d775",
+      "token_count": 100000
+    },
+    {
+      "question_id": "b387dffc04965433943d5fd9ba09ef8f",
+      "sha256": "10a0bfca453615f0a6478e765ad4dcfde08df4e41ea8d047cae23e98ca6adc4c",
+      "token_count": 100000
+    },
+    {
+      "question_id": "ec0e33e730f65801ba796bac7f441cee",
+      "sha256": "ca890346a1a14ffd1df48faf474cc9e1afe45d0d77babfb81a5df83e9c5e540c",
+      "token_count": 100000
+    },
+    {
+      "question_id": "cc4ac6e593ed573497f6eb8f2a725378",
+      "sha256": "8ba23f64d66ea8a35750e1f85861c9f55e63b59dc71197fb95bf0a5e3aa0feb3",
+      "token_count": 100000
+    },
+    {
+      "question_id": "e4a57bcb4ee959b8ba32abe028b0f1d3",
+      "sha256": "5e9ad73f9b5733870f8474e1a45269af784d1da40ca5488eea09d5fcd4d9c6cd",
+      "token_count": 99999
+    },
+    {
+      "question_id": "21b3e7bad90253a8bad2312479daad74",
+      "sha256": "1c554b6ef63c4445c3429786ceeb7f30cb6ad0609444255f8d5e4868d726e641",
+      "token_count": 100000
+    },
+    {
+      "question_id": "f8c8a80046875aeea7f8b2ce03e74dee",
+      "sha256": "7f60030651c967396b84b37d01544fa27274092663cfa4b159c3bcfa97843605",
+      "token_count": 100000
+    },
+    {
+      "question_id": "9bcebe96266d5ca3b622a886e8610293",
+      "sha256": "92d75fc45a44799bb1adb7153d5003f8a8a11edd0b4e5972215ac35f117c85c9",
+      "token_count": 100000
+    },
+    {
+      "question_id": "9c55528dae6757db886fa609bca6eedc",
+      "sha256": "ab617225e6f0365523c21e5a7a23aa811ad8db532562a631885ee3a14ebdd93e",
+      "token_count": 100000
+    },
+    {
+      "question_id": "29c09805aa8558659c037ffc97f0e5ea",
+      "sha256": "957e0d9989b85ff5ee0342d8765710f24b08ef5d03f8ff2c7a2d7c7cc3cb31b6",
+      "token_count": 100000
+    },
+    {
+      "question_id": "11697c5218ce5304ba56a6dc3d09dfe3",
+      "sha256": "b49e13f310ce705541d31b785ee73157d994385ee504306e17258127eaedd4ac",
+      "token_count": 99999
+    },
+    {
+      "question_id": "f70785766a035445b4ddd3d426e26395",
+      "sha256": "521285ba565fc39682f7869e57442d6f33a6da57707498786a6d324d92177c9a",
+      "token_count": 100000
+    },
+    {
+      "question_id": "5727d023920d57a78080b576401cf7a2",
+      "sha256": "9513bfc7952e9ea9d78e0f05c380324e759f5258f0dda47633cef172f35d598a",
+      "token_count": 100000
+    },
+    {
+      "question_id": "4aa49e96574352989c4758a721acab14",
+      "sha256": "1faf8ce50d12dd978b99527a6dbc21b3bef7dab186b40983cc9502b91b73b2db",
+      "token_count": 100000
+    },
+    {
+      "question_id": "490b5dff93c956228a492a9f83c5b41f",
+      "sha256": "f68924f4b045ca67989b5fe208374a6958fdc75eccd811ff1c2e66df170b9bee",
+      "token_count": 100000
+    },
+    {
+      "question_id": "81c012cad87e5a5c80f2d40351d3faa6",
+      "sha256": "cedf034e3953a0bda1c31e153d16249b4b99b389d9af77a649c292285976d9c1",
+      "token_count": 100000
+    },
+    {
+      "question_id": "8b45b2ca68e85ca9acde66a2f2ecee65",
+      "sha256": "138f5183f8122fa1c5b0304ce8a4722cb178f6d9bdcf4360fb8418a2555b0062",
+      "token_count": 100000
+    },
+    {
+      "question_id": "5226e72c83ed59df80199a03bab4b6f9",
+      "sha256": "1315617cd06588903216b2da0ba904b62133726b2b465c07d0cb304b282400d5",
+      "token_count": 100000
+    },
+    {
+      "question_id": "e9cd127e75525825b4d96e50832864bb",
+      "sha256": "3e59764eccfae840ba135b9545fa01c30bcc716e0bbf28b60e401c2a11de91e3",
+      "token_count": 100000
+    },
+    {
+      "question_id": "93b8a3e8d7255bbfb06576a31558acdd",
+      "sha256": "5f739008e90cb948793475acf346685d8798ab8fa206cc0d2da867af16b672bb",
+      "token_count": 99999
+    },
+    {
+      "question_id": "537c53d5c3135bb78990eb998410f255",
+      "sha256": "0d4559cab200da251507553586276cc6ccd6bb394293059a9aaa06524e686ad6",
+      "token_count": 100000
+    },
+    {
+      "question_id": "7ee1f6bb681d5a60b4b964c54e006916",
+      "sha256": "5003cf92049523035fdf4c1d4834459020de949fa6db4825f29f48f9b4c462d2",
+      "token_count": 100000
+    },
+    {
+      "question_id": "00fc42ed74255fa98f688735b4e57607",
+      "sha256": "1927af0ccbab47521127cc7881ed3ee9510bccc6812711955dc65c19ed348297",
+      "token_count": 100000
+    },
+    {
+      "question_id": "b32b355327125770ad50f414fb4ceac8",
+      "sha256": "05ad7dace394884901f6028103479dda7a74b48d138bfc6dad601ca7dd02833a",
+      "token_count": 100000
+    },
+    {
+      "question_id": "78864750d0fb5c419450ec29d561a4de",
+      "sha256": "1c0e7b9634f64c153e7d5dd5c11ea53596ec7037297e1cca487327b68c1d4034",
+      "token_count": 100000
+    },
+    {
+      "question_id": "f8a1dcd2bafc57dab742fb0ee7081f23",
+      "sha256": "62a56840780172144ef80f08b0b7de55dff3545e305d427cfdeca5dd3c39c75d",
+      "token_count": 100000
+    },
+    {
+      "question_id": "c16dfcbd6870532db3233540f0a06854",
+      "sha256": "db459a9ab958f231352836900b2e078a009c0fe5a9b47b7cc46ffa95bbe83fe7",
+      "token_count": 100000
+    }
+  ],
+  "aggregate_sha256": "5c35c5fcf49302f29ae43eb12bee27772168fd7ba454e4fd81e75f09651f9c40"
+}

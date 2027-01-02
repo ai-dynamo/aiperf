@@ -1,0 +1,17 @@
+{
+  "aiperf-core": {
+    "arithmetic_side_effects": 18,
+    "indexing_slicing": 24
+  },
+  "aiperf-engine": {
+    "indexing_slicing": 4
+  },
+  "aiperf-mock-server": {
+    "arithmetic_side_effects": 13,
+    "indexing_slicing": 5
+  },
+  "aiperf-workloads": {
+    "arithmetic_side_effects": 95,
+    "indexing_slicing": 103
+  }
+}

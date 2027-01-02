@@ -1,0 +1,1 @@
+{"session_id":"emb-chain","turns":[{"model":"test-model","messages":[{"role":"user","content":"authored marker alpha"}],"streaming":false,"max_tokens":4},{"model":"test-model","messages":[{"role":"user","content":"authored marker beta"}],"streaming":false,"max_tokens":4}]}

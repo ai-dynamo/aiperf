@@ -1,0 +1,15 @@
+$ aiperf config --help
+exit: Some(0)
+--- stdout
+Author, validate, and expand Config-v2 files
+
+Usage: aiperf config <COMMAND> [ARGS...]
+
+Commands:
+  init      Generate a Config-v2 file from a template
+  validate  Validate a Config-v2 file
+  expand    Expand a Config-v2 sweep into per-variation run previews
+
+Options:
+  -h, --help  Print help
+--- stderr

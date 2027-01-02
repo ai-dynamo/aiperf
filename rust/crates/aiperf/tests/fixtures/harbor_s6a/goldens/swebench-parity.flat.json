@@ -1,0 +1,37 @@
+{
+  "golden": "s6a-flat-dataset-execution/1",
+  "captured_from": "the dataset execution path through `aiperf eval run`",
+  "capture": {
+    "base_head": "20b2bd62b76f488341c45f41c184a49829afd676",
+    "environment": "dev host local Docker (operator-sanctioned), not the <capture-host> pod bench",
+    "header": [
+      "HOST: hostname=00f4755be8a3 kernel=7.2.6-arch2-1 arch=x86_64 nproc=32 mem_total=131565764 kB",
+      "DOCKER: server=29.8.1 storage=overlay2 root=<oracle-root>/docker cgroup=systemd/v2",
+      "LOCATION: dev host local Docker (NOT the pinned <capture-host> pod bench)",
+      "HEAD: 20b2bd62b76f488341c45f41c184a49829afd676 dirty=no"
+    ],
+    "raw_stdout_sha256": "310107d5064a44e177dc82d7f2474f4f0897cbd007d1ac70d98281a67629826c"
+  },
+  "selection_ordinals": [
+    0,
+    1,
+    2
+  ],
+  "members": [
+    {
+      "ordinal": 0,
+      "name": "known-good",
+      "reward": 1.0
+    },
+    {
+      "ordinal": 1,
+      "name": "bad-patch",
+      "reward": 0.0
+    },
+    {
+      "ordinal": 2,
+      "name": "no-op",
+      "reward": 0.0
+    }
+  ]
+}

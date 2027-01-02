@@ -1,0 +1,5 @@
+error: cli `construct` replaces value construction; drop `pack`
+  --> tests/authoring/ui/fail/construct_with_pack.rs:16:20
+   |
+16 |             long = "dry-run",
+   |                    ^^^^^^^^^

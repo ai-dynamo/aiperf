@@ -1,0 +1,222 @@
+{
+ "schema": "aiperf.console-golden/1",
+ "oracle": "62510dc2b2d86a2d7a07be1a4eacdefb03369f89",
+ "rich": "14.1.0",
+ "scenario": "osl_mismatch_warning_no_avg",
+ "description": "ConsoleOSLMismatchExporter.export without osl_mismatch_diff_pct: 'Average mismatch: N/A'.",
+ "document": {
+  "schema": "aiperf.console-document/1",
+  "prints": [
+   {
+    "objects": [],
+    "sep": " ",
+    "end": "\n",
+    "style": null,
+    "justify": null,
+    "overflow": null,
+    "no_wrap": null,
+    "emoji": null,
+    "markup": null,
+    "highlight": null,
+    "width": null,
+    "height": null,
+    "crop": true,
+    "soft_wrap": null,
+    "new_line_start": false
+   },
+   {
+    "objects": [
+     {
+      "type": "panel",
+      "renderable": {
+       "type": "str",
+       "markup": "[bold]3 of 1,000 requests (0.3%) have output length differing from requested by more than the threshold.[/bold]\n[bold]Threshold (tokens):[/bold] min(requested x 5%, 50)\n[bold]Average mismatch:[/bold] N/A\n\n[bold]Why:[/bold] Server hit EOS token before reaching requested output length.\n\n[bold]Fix Options:[/bold]\n  - [green]--extra-inputs ignore_eos:true[/green] - Generate until max_tokens (vLLM, TensorRT-LLM)\n  - [green]--extra-inputs min_tokens:<N>[/green] - Set minimum output length (vLLM, TensorRT-LLM, SGLang)\n  - [green]--use-server-token-count[/green] - Use server-reported token counts if tokenizer mismatch suspected\n\n[bold]Diagnostics:[/bold]\n  - Review [cyan]profile_export.jsonl[/cyan] -> [cyan]osl_mismatch_diff_pct[/cyan] for per-request values\n  - Adjust: [green]AIPERF_METRICS_OSL_MISMATCH_PCT_THRESHOLD=5[/green]\n  - Adjust: [green]AIPERF_METRICS_OSL_MISMATCH_MAX_TOKEN_THRESHOLD=50[/green]"
+      },
+      "box": "ROUNDED",
+      "title": {
+       "type": "str",
+       "markup": "Output Sequence Length Mismatch Warning"
+      },
+      "title_align": "center",
+      "subtitle": null,
+      "subtitle_align": "center",
+      "safe_box": null,
+      "expand": false,
+      "style": "none",
+      "border_style": "bold yellow",
+      "width": null,
+      "height": null,
+      "padding": [
+       0,
+       2,
+       0,
+       2
+      ],
+      "highlight": false
+     }
+    ],
+    "sep": " ",
+    "end": "\n",
+    "style": null,
+    "justify": null,
+    "overflow": null,
+    "no_wrap": null,
+    "emoji": null,
+    "markup": null,
+    "highlight": null,
+    "width": null,
+    "height": null,
+    "crop": true,
+    "soft_wrap": null,
+    "new_line_start": false
+   }
+  ]
+ },
+ "renders": [
+  {
+   "width": 100,
+   "mode": "ansi",
+   "console": {
+    "force_terminal": true,
+    "width": 100,
+    "_environ": {
+     "TERM": "xterm",
+     "COLUMNS": "100"
+    }
+   },
+   "color_system": "standard",
+   "output": "\n\u001b[1;33m╭─\u001b[0m\u001b[1;33m───────────────────────────\u001b[0m\u001b[1;33m Output Sequence Length Mismatch Warning \u001b[0m\u001b[1;33m────────────────────────────\u001b[0m\u001b[1;33m─╮\u001b[0m\n\u001b[1;33m│\u001b[0m  \u001b[1m3 of 1,000 requests (0.3%) have output length differing from requested by more than the \u001b[0m        \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m  \u001b[1mthreshold.\u001b[0m                                                                                      \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m  \u001b[1mThreshold (tokens):\u001b[0m min(requested x 5%, 50)                                                     \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m  \u001b[1mAverage mismatch:\u001b[0m N/A                                                                           \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m                                                                                                  \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m  \u001b[1mWhy:\u001b[0m Server hit EOS token before reaching requested output length.                              \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m                                                                                                  \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m  \u001b[1mFix Options:\u001b[0m                                                                                    \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m    - \u001b[32m--extra-inputs ignore_eos:true\u001b[0m - Generate until max_tokens (vLLM, TensorRT-LLM)             \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m    - \u001b[32m--extra-inputs min_tokens:<N>\u001b[0m - Set minimum output length (vLLM, TensorRT-LLM, SGLang)      \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m    - \u001b[32m--use-server-token-count\u001b[0m - Use server-reported token counts if tokenizer mismatch           \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m  suspected                                                                                       \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m                                                                                                  \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m  \u001b[1mDiagnostics:\u001b[0m                                                                                    \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m    - Review \u001b[36mprofile_export.jsonl\u001b[0m -> \u001b[36mosl_mismatch_diff_pct\u001b[0m for per-request values                 \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m    - Adjust: \u001b[32mAIPERF_METRICS_OSL_MISMATCH_PCT_THRESHOLD=5\u001b[0m                                         \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m    - Adjust: \u001b[32mAIPERF_METRICS_OSL_MISMATCH_MAX_TOKEN_THRESHOLD=50\u001b[0m                                  \u001b[1;33m│\u001b[0m\n\u001b[1;33m╰──────────────────────────────────────────────────────────────────────────────────────────────────╯\u001b[0m\n"
+  },
+  {
+   "width": 120,
+   "mode": "ansi",
+   "console": {
+    "force_terminal": true,
+    "width": 120,
+    "_environ": {
+     "TERM": "xterm",
+     "COLUMNS": "120"
+    }
+   },
+   "color_system": "standard",
+   "output": "\n\u001b[1;33m╭─\u001b[0m\u001b[1;33m─────────────────────────────\u001b[0m\u001b[1;33m Output Sequence Length Mismatch Warning \u001b[0m\u001b[1;33m──────────────────────────────\u001b[0m\u001b[1;33m─╮\u001b[0m\n\u001b[1;33m│\u001b[0m  \u001b[1m3 of 1,000 requests (0.3%) have output length differing from requested by more than the threshold.\u001b[0m  \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m  \u001b[1mThreshold (tokens):\u001b[0m min(requested x 5%, 50)                                                         \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m  \u001b[1mAverage mismatch:\u001b[0m N/A                                                                               \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m                                                                                                      \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m  \u001b[1mWhy:\u001b[0m Server hit EOS token before reaching requested output length.                                  \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m                                                                                                      \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m  \u001b[1mFix Options:\u001b[0m                                                                                        \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m    - \u001b[32m--extra-inputs ignore_eos:true\u001b[0m - Generate until max_tokens (vLLM, TensorRT-LLM)                 \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m    - \u001b[32m--extra-inputs min_tokens:<N>\u001b[0m - Set minimum output length (vLLM, TensorRT-LLM, SGLang)          \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m    - \u001b[32m--use-server-token-count\u001b[0m - Use server-reported token counts if tokenizer mismatch suspected     \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m                                                                                                      \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m  \u001b[1mDiagnostics:\u001b[0m                                                                                        \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m    - Review \u001b[36mprofile_export.jsonl\u001b[0m -> \u001b[36mosl_mismatch_diff_pct\u001b[0m for per-request values                     \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m    - Adjust: \u001b[32mAIPERF_METRICS_OSL_MISMATCH_PCT_THRESHOLD=5\u001b[0m                                             \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m    - Adjust: \u001b[32mAIPERF_METRICS_OSL_MISMATCH_MAX_TOKEN_THRESHOLD=50\u001b[0m                                      \u001b[1;33m│\u001b[0m\n\u001b[1;33m╰──────────────────────────────────────────────────────────────────────────────────────────────────────╯\u001b[0m\n"
+  },
+  {
+   "width": 160,
+   "mode": "ansi",
+   "console": {
+    "force_terminal": true,
+    "width": 160,
+    "_environ": {
+     "TERM": "xterm",
+     "COLUMNS": "160"
+    }
+   },
+   "color_system": "standard",
+   "output": "\n\u001b[1;33m╭─\u001b[0m\u001b[1;33m─────────────────────────────\u001b[0m\u001b[1;33m Output Sequence Length Mismatch Warning \u001b[0m\u001b[1;33m──────────────────────────────\u001b[0m\u001b[1;33m─╮\u001b[0m\n\u001b[1;33m│\u001b[0m  \u001b[1m3 of 1,000 requests (0.3%) have output length differing from requested by more than the threshold.\u001b[0m  \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m  \u001b[1mThreshold (tokens):\u001b[0m min(requested x 5%, 50)                                                         \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m  \u001b[1mAverage mismatch:\u001b[0m N/A                                                                               \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m                                                                                                      \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m  \u001b[1mWhy:\u001b[0m Server hit EOS token before reaching requested output length.                                  \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m                                                                                                      \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m  \u001b[1mFix Options:\u001b[0m                                                                                        \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m    - \u001b[32m--extra-inputs ignore_eos:true\u001b[0m - Generate until max_tokens (vLLM, TensorRT-LLM)                 \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m    - \u001b[32m--extra-inputs min_tokens:<N>\u001b[0m - Set minimum output length (vLLM, TensorRT-LLM, SGLang)          \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m    - \u001b[32m--use-server-token-count\u001b[0m - Use server-reported token counts if tokenizer mismatch suspected     \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m                                                                                                      \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m  \u001b[1mDiagnostics:\u001b[0m                                                                                        \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m    - Review \u001b[36mprofile_export.jsonl\u001b[0m -> \u001b[36mosl_mismatch_diff_pct\u001b[0m for per-request values                     \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m    - Adjust: \u001b[32mAIPERF_METRICS_OSL_MISMATCH_PCT_THRESHOLD=5\u001b[0m                                             \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m    - Adjust: \u001b[32mAIPERF_METRICS_OSL_MISMATCH_MAX_TOKEN_THRESHOLD=50\u001b[0m                                      \u001b[1;33m│\u001b[0m\n\u001b[1;33m╰──────────────────────────────────────────────────────────────────────────────────────────────────────╯\u001b[0m\n"
+  },
+  {
+   "width": 200,
+   "mode": "ansi",
+   "console": {
+    "force_terminal": true,
+    "width": 200,
+    "_environ": {
+     "TERM": "xterm",
+     "COLUMNS": "200"
+    }
+   },
+   "color_system": "standard",
+   "output": "\n\u001b[1;33m╭─\u001b[0m\u001b[1;33m─────────────────────────────\u001b[0m\u001b[1;33m Output Sequence Length Mismatch Warning \u001b[0m\u001b[1;33m──────────────────────────────\u001b[0m\u001b[1;33m─╮\u001b[0m\n\u001b[1;33m│\u001b[0m  \u001b[1m3 of 1,000 requests (0.3%) have output length differing from requested by more than the threshold.\u001b[0m  \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m  \u001b[1mThreshold (tokens):\u001b[0m min(requested x 5%, 50)                                                         \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m  \u001b[1mAverage mismatch:\u001b[0m N/A                                                                               \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m                                                                                                      \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m  \u001b[1mWhy:\u001b[0m Server hit EOS token before reaching requested output length.                                  \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m                                                                                                      \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m  \u001b[1mFix Options:\u001b[0m                                                                                        \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m    - \u001b[32m--extra-inputs ignore_eos:true\u001b[0m - Generate until max_tokens (vLLM, TensorRT-LLM)                 \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m    - \u001b[32m--extra-inputs min_tokens:<N>\u001b[0m - Set minimum output length (vLLM, TensorRT-LLM, SGLang)          \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m    - \u001b[32m--use-server-token-count\u001b[0m - Use server-reported token counts if tokenizer mismatch suspected     \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m                                                                                                      \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m  \u001b[1mDiagnostics:\u001b[0m                                                                                        \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m    - Review \u001b[36mprofile_export.jsonl\u001b[0m -> \u001b[36mosl_mismatch_diff_pct\u001b[0m for per-request values                     \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m    - Adjust: \u001b[32mAIPERF_METRICS_OSL_MISMATCH_PCT_THRESHOLD=5\u001b[0m                                             \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m    - Adjust: \u001b[32mAIPERF_METRICS_OSL_MISMATCH_MAX_TOKEN_THRESHOLD=50\u001b[0m                                      \u001b[1;33m│\u001b[0m\n\u001b[1;33m╰──────────────────────────────────────────────────────────────────────────────────────────────────────╯\u001b[0m\n"
+  },
+  {
+   "width": 240,
+   "mode": "ansi",
+   "console": {
+    "force_terminal": true,
+    "width": 240,
+    "_environ": {
+     "TERM": "xterm",
+     "COLUMNS": "240"
+    }
+   },
+   "color_system": "standard",
+   "output": "\n\u001b[1;33m╭─\u001b[0m\u001b[1;33m─────────────────────────────\u001b[0m\u001b[1;33m Output Sequence Length Mismatch Warning \u001b[0m\u001b[1;33m──────────────────────────────\u001b[0m\u001b[1;33m─╮\u001b[0m\n\u001b[1;33m│\u001b[0m  \u001b[1m3 of 1,000 requests (0.3%) have output length differing from requested by more than the threshold.\u001b[0m  \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m  \u001b[1mThreshold (tokens):\u001b[0m min(requested x 5%, 50)                                                         \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m  \u001b[1mAverage mismatch:\u001b[0m N/A                                                                               \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m                                                                                                      \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m  \u001b[1mWhy:\u001b[0m Server hit EOS token before reaching requested output length.                                  \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m                                                                                                      \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m  \u001b[1mFix Options:\u001b[0m                                                                                        \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m    - \u001b[32m--extra-inputs ignore_eos:true\u001b[0m - Generate until max_tokens (vLLM, TensorRT-LLM)                 \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m    - \u001b[32m--extra-inputs min_tokens:<N>\u001b[0m - Set minimum output length (vLLM, TensorRT-LLM, SGLang)          \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m    - \u001b[32m--use-server-token-count\u001b[0m - Use server-reported token counts if tokenizer mismatch suspected     \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m                                                                                                      \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m  \u001b[1mDiagnostics:\u001b[0m                                                                                        \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m    - Review \u001b[36mprofile_export.jsonl\u001b[0m -> \u001b[36mosl_mismatch_diff_pct\u001b[0m for per-request values                     \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m    - Adjust: \u001b[32mAIPERF_METRICS_OSL_MISMATCH_PCT_THRESHOLD=5\u001b[0m                                             \u001b[1;33m│\u001b[0m\n\u001b[1;33m│\u001b[0m    - Adjust: \u001b[32mAIPERF_METRICS_OSL_MISMATCH_MAX_TOKEN_THRESHOLD=50\u001b[0m                                      \u001b[1;33m│\u001b[0m\n\u001b[1;33m╰──────────────────────────────────────────────────────────────────────────────────────────────────────╯\u001b[0m\n"
+  },
+  {
+   "width": 100,
+   "mode": "plain",
+   "console": {
+    "record": true,
+    "force_terminal": true,
+    "width": 100,
+    "_environ": {
+     "TERM": "xterm",
+     "COLUMNS": "100"
+    }
+   },
+   "color_system": "standard",
+   "output": "\n╭──────────────────────────── Output Sequence Length Mismatch Warning ─────────────────────────────╮\n│  3 of 1,000 requests (0.3%) have output length differing from requested by more than the         │\n│  threshold.                                                                                      │\n│  Threshold (tokens): min(requested x 5%, 50)                                                     │\n│  Average mismatch: N/A                                                                           │\n│                                                                                                  │\n│  Why: Server hit EOS token before reaching requested output length.                              │\n│                                                                                                  │\n│  Fix Options:                                                                                    │\n│    - --extra-inputs ignore_eos:true - Generate until max_tokens (vLLM, TensorRT-LLM)             │\n│    - --extra-inputs min_tokens:<N> - Set minimum output length (vLLM, TensorRT-LLM, SGLang)      │\n│    - --use-server-token-count - Use server-reported token counts if tokenizer mismatch           │\n│  suspected                                                                                       │\n│                                                                                                  │\n│  Diagnostics:                                                                                    │\n│    - Review profile_export.jsonl -> osl_mismatch_diff_pct for per-request values                 │\n│    - Adjust: AIPERF_METRICS_OSL_MISMATCH_PCT_THRESHOLD=5                                         │\n│    - Adjust: AIPERF_METRICS_OSL_MISMATCH_MAX_TOKEN_THRESHOLD=50                                  │\n╰──────────────────────────────────────────────────────────────────────────────────────────────────╯\n"
+  },
+  {
+   "width": 120,
+   "mode": "plain",
+   "console": {
+    "record": true,
+    "force_terminal": true,
+    "width": 120,
+    "_environ": {
+     "TERM": "xterm",
+     "COLUMNS": "120"
+    }
+   },
+   "color_system": "standard",
+   "output": "\n╭────────────────────────────── Output Sequence Length Mismatch Warning ───────────────────────────────╮\n│  3 of 1,000 requests (0.3%) have output length differing from requested by more than the threshold.  │\n│  Threshold (tokens): min(requested x 5%, 50)                                                         │\n│  Average mismatch: N/A                                                                               │\n│                                                                                                      │\n│  Why: Server hit EOS token before reaching requested output length.                                  │\n│                                                                                                      │\n│  Fix Options:                                                                                        │\n│    - --extra-inputs ignore_eos:true - Generate until max_tokens (vLLM, TensorRT-LLM)                 │\n│    - --extra-inputs min_tokens:<N> - Set minimum output length (vLLM, TensorRT-LLM, SGLang)          │\n│    - --use-server-token-count - Use server-reported token counts if tokenizer mismatch suspected     │\n│                                                                                                      │\n│  Diagnostics:                                                                                        │\n│    - Review profile_export.jsonl -> osl_mismatch_diff_pct for per-request values                     │\n│    - Adjust: AIPERF_METRICS_OSL_MISMATCH_PCT_THRESHOLD=5                                             │\n│    - Adjust: AIPERF_METRICS_OSL_MISMATCH_MAX_TOKEN_THRESHOLD=50                                      │\n╰──────────────────────────────────────────────────────────────────────────────────────────────────────╯\n"
+  },
+  {
+   "width": 160,
+   "mode": "plain",
+   "console": {
+    "record": true,
+    "force_terminal": true,
+    "width": 160,
+    "_environ": {
+     "TERM": "xterm",
+     "COLUMNS": "160"
+    }
+   },
+   "color_system": "standard",
+   "output": "\n╭────────────────────────────── Output Sequence Length Mismatch Warning ───────────────────────────────╮\n│  3 of 1,000 requests (0.3%) have output length differing from requested by more than the threshold.  │\n│  Threshold (tokens): min(requested x 5%, 50)                                                         │\n│  Average mismatch: N/A                                                                               │\n│                                                                                                      │\n│  Why: Server hit EOS token before reaching requested output length.                                  │\n│                                                                                                      │\n│  Fix Options:                                                                                        │\n│    - --extra-inputs ignore_eos:true - Generate until max_tokens (vLLM, TensorRT-LLM)                 │\n│    - --extra-inputs min_tokens:<N> - Set minimum output length (vLLM, TensorRT-LLM, SGLang)          │\n│    - --use-server-token-count - Use server-reported token counts if tokenizer mismatch suspected     │\n│                                                                                                      │\n│  Diagnostics:                                                                                        │\n│    - Review profile_export.jsonl -> osl_mismatch_diff_pct for per-request values                     │\n│    - Adjust: AIPERF_METRICS_OSL_MISMATCH_PCT_THRESHOLD=5                                             │\n│    - Adjust: AIPERF_METRICS_OSL_MISMATCH_MAX_TOKEN_THRESHOLD=50                                      │\n╰──────────────────────────────────────────────────────────────────────────────────────────────────────╯\n"
+  },
+  {
+   "width": 200,
+   "mode": "plain",
+   "console": {
+    "record": true,
+    "force_terminal": true,
+    "width": 200,
+    "_environ": {
+     "TERM": "xterm",
+     "COLUMNS": "200"
+    }
+   },
+   "color_system": "standard",
+   "output": "\n╭────────────────────────────── Output Sequence Length Mismatch Warning ───────────────────────────────╮\n│  3 of 1,000 requests (0.3%) have output length differing from requested by more than the threshold.  │\n│  Threshold (tokens): min(requested x 5%, 50)                                                         │\n│  Average mismatch: N/A                                                                               │\n│                                                                                                      │\n│  Why: Server hit EOS token before reaching requested output length.                                  │\n│                                                                                                      │\n│  Fix Options:                                                                                        │\n│    - --extra-inputs ignore_eos:true - Generate until max_tokens (vLLM, TensorRT-LLM)                 │\n│    - --extra-inputs min_tokens:<N> - Set minimum output length (vLLM, TensorRT-LLM, SGLang)          │\n│    - --use-server-token-count - Use server-reported token counts if tokenizer mismatch suspected     │\n│                                                                                                      │\n│  Diagnostics:                                                                                        │\n│    - Review profile_export.jsonl -> osl_mismatch_diff_pct for per-request values                     │\n│    - Adjust: AIPERF_METRICS_OSL_MISMATCH_PCT_THRESHOLD=5                                             │\n│    - Adjust: AIPERF_METRICS_OSL_MISMATCH_MAX_TOKEN_THRESHOLD=50                                      │\n╰──────────────────────────────────────────────────────────────────────────────────────────────────────╯\n"
+  },
+  {
+   "width": 240,
+   "mode": "plain",
+   "console": {
+    "record": true,
+    "force_terminal": true,
+    "width": 240,
+    "_environ": {
+     "TERM": "xterm",
+     "COLUMNS": "240"
+    }
+   },
+   "color_system": "standard",
+   "output": "\n╭────────────────────────────── Output Sequence Length Mismatch Warning ───────────────────────────────╮\n│  3 of 1,000 requests (0.3%) have output length differing from requested by more than the threshold.  │\n│  Threshold (tokens): min(requested x 5%, 50)                                                         │\n│  Average mismatch: N/A                                                                               │\n│                                                                                                      │\n│  Why: Server hit EOS token before reaching requested output length.                                  │\n│                                                                                                      │\n│  Fix Options:                                                                                        │\n│    - --extra-inputs ignore_eos:true - Generate until max_tokens (vLLM, TensorRT-LLM)                 │\n│    - --extra-inputs min_tokens:<N> - Set minimum output length (vLLM, TensorRT-LLM, SGLang)          │\n│    - --use-server-token-count - Use server-reported token counts if tokenizer mismatch suspected     │\n│                                                                                                      │\n│  Diagnostics:                                                                                        │\n│    - Review profile_export.jsonl -> osl_mismatch_diff_pct for per-request values                     │\n│    - Adjust: AIPERF_METRICS_OSL_MISMATCH_PCT_THRESHOLD=5                                             │\n│    - Adjust: AIPERF_METRICS_OSL_MISMATCH_MAX_TOKEN_THRESHOLD=50                                      │\n╰──────────────────────────────────────────────────────────────────────────────────────────────────────╯\n"
+  }
+ ]
+}

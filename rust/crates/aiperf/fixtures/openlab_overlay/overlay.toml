@@ -1,0 +1,68 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES.
+# SPDX-License-Identifier: Apache-2.0
+
+schema_version = "1"
+id = "native-openlab-docker-e2e-v1"
+
+[source]
+producer = "open_lab"
+producer_revision = "cleared-e2e-v1"
+bundle_digest = "blake3:e0cbd8cd4101e325972ca4cca96d743e541e1020912185993fe78b0d289899a1"
+license_and_redistribution = "cleared-fixture-only"
+
+[measurement]
+cache_isolation = "fixed_shape_first_message"
+first_message_prefix_digits = 32
+streaming_required = true
+maximum_attempts = 1
+
+[comparison]
+allow_exploratory_comparison = false
+
+[[tasks]]
+id = "recorded-replay"
+recording = "recordings/recorded-replay.json"
+source_format = "mini_swe_agent"
+mode = "live_agent_evaluation"
+harbor_package = "tasks/replay"
+live = { max_turns = 100 }
+action_policy = { capabilities = [{ kind = "general_shell_v1", max_command_bytes = 65536, max_timeout_ms = 10000 }] }
+verifier = { id = "tasks/replay/tests/test.sh", path = "tasks/replay/tests/test.sh", digest = "blake3:def63e17a4509910e8fcfbec4b0a7da8ffcb7699d1404738770eaa266f3f419c" }
+
+[tasks.environment]
+class = "guarded_docker"
+workspace = "workspaces/replay"
+image_reference = "docker.io/library/alpine"
+image_digest = "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+requested_platform = "linux/amd64"
+resolved_image_platform = "linux/amd64"
+execution_platform = "linux/amd64"
+network_policy = "none"
+
+[tasks.source_expectations]
+requires_tool_calls = true
+requires_terminal = true
+
+[[tasks]]
+id = "live-agent"
+recording = "recordings/live-agent.json"
+source_format = "mini_swe_agent"
+mode = "live_agent_evaluation"
+harbor_package = "tasks/live-agent"
+live = { max_turns = 100 }
+action_policy = { capabilities = [{ kind = "general_shell_v1", max_command_bytes = 65536, max_timeout_ms = 10000 }] }
+verifier = { id = "tasks/live-agent/tests/test.sh", path = "tasks/live-agent/tests/test.sh", digest = "blake3:6900bf42750c07b7e0c3d5aad0bd662fd330dc820c13eca1dd88d55f1a4c24d9" }
+
+[tasks.environment]
+class = "guarded_docker"
+workspace = "workspaces/live-agent"
+image_reference = "docker.io/library/alpine"
+image_digest = "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+requested_platform = "linux/amd64"
+resolved_image_platform = "linux/amd64"
+execution_platform = "linux/amd64"
+network_policy = "none"
+
+[tasks.source_expectations]
+requires_tool_calls = true
+requires_terminal = true

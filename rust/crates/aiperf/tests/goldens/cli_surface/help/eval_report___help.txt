@@ -1,0 +1,15 @@
+$ aiperf eval report --help
+exit: Some(0)
+--- stdout
+Read an eval run directory and write its shareable report.json and report.md
+
+Usage: aiperf eval report <DIR>
+
+Arguments:
+  <DIR>  The eval run directory written by `aiperf eval run`
+
+Options:
+  -h, --help  Print help
+
+Example: aiperf eval report jobs/my-run
+--- stderr

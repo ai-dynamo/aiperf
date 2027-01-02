@@ -1,0 +1,425 @@
+{
+  "version": 1,
+  "native_expectations_kind": "declared dispositions, not oracle measurements",
+  "oracle": {
+    "repo": "ai-dynamo/aiperf",
+    "revision": "62510dc2b2d86a2d7a07be1a4eacdefb03369f89",
+    "runner": "oracle-python-full",
+    "runtime": {
+      "python": "3.12.14",
+      "implementation": "CPython",
+      "packages": {
+        "aiohttp": "3.14.3",
+        "orjson": "3.11.9",
+        "pydantic": "2.13.4",
+        "rich": "14.1.0",
+        "tokenizers": "0.22.2",
+        "transformers": "5.15.1"
+      }
+    },
+    "source_tree_sha256": "816c6dd9e0328693f0a518edbbeecd478e6d5ae5d49887882aeb3f385612b755",
+    "source_sha256": {
+      "src/aiperf/endpoints/base_endpoint.py": "c6bebfdc6734b318e19a815ed0e9a5bf8aad6166c6fa8685304ab22e89a15663",
+      "src/aiperf/endpoints/openai_audio_transcription.py": "8f2a9e3a9dab9947bf0fcb5a89ea9f159f5db814ceeaab5ec29fc3d1cf7107ef",
+      "src/aiperf/transports/__init__.py": "e87650e2b4b2dc3cc0300c3368aabc50d3bebfe80ba8c766e16eaf1bea8eec65",
+      "src/aiperf/transports/aiohttp_client.py": "0a3e26c6531ca05235643b0879c3c3aae5b63631bb2ffec6f1f458674928c3ea",
+      "src/aiperf/transports/aiohttp_trace.py": "4bacf972b07ef4ee717760abb018fbb6576b358f7c69afea548272022c058e02",
+      "src/aiperf/transports/aiohttp_transport.py": "c24f0288bdfc4739300152aab2f291f3f0325fe2414bb7cec321c0b47504a062",
+      "src/aiperf/transports/base_transports.py": "88a4e24bc35ea845535844fea1243b0d6e3a1308a42c1fdc2984f313f68eb8a7",
+      "src/aiperf/transports/http_defaults.py": "c3475243d304843d8802f7f6c946d148ed333d7f1092087cc130410da5a273ab",
+      "src/aiperf/transports/sse_utils.py": "2456ace78b355513c3fc77a58e3dba11a9b3b58aae29521ca409fc6180c12329"
+    }
+  },
+  "observables": [
+    "final payload dict (multipart field spec)",
+    "failure versus return (not exception class or message)",
+    "parse data/usage outcome"
+  ],
+  "cases": [
+    {
+      "name": "single",
+      "operation": "request",
+      "input": {
+        "turns": [
+          {
+            "audios": [
+              [
+                "wav,UklGRi4uLg"
+              ]
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "status": "ok",
+        "wire": "{\"file\":{\"b64_data\":\"UklGRi4uLg\",\"filename\":\"audio.wav\",\"content_type\":\"audio/wav\"},\"model\":\"fixture-model\"}"
+      }
+    },
+    {
+      "name": "first-of-many",
+      "operation": "request",
+      "input": {
+        "turns": [
+          {
+            "audios": [
+              [
+                "wav,UklGRi4uLg",
+                "mp3,QUJD"
+              ],
+              [
+                "flac,QUJD"
+              ]
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "status": "ok",
+        "wire": "{\"file\":{\"b64_data\":\"UklGRi4uLg\",\"filename\":\"audio.wav\",\"content_type\":\"audio/wav\"},\"model\":\"fixture-model\"}"
+      }
+    },
+    {
+      "name": "no-turns",
+      "operation": "request",
+      "input": {
+        "turns": []
+      },
+      "expect": {
+        "status": "error",
+        "error_type": "ValueError",
+        "message": "Audio transcription endpoint requires at least one turn."
+      }
+    },
+    {
+      "name": "no-audio",
+      "operation": "request",
+      "input": {
+        "turns": [
+          {
+            "texts": [
+              "prompt"
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "status": "error",
+        "error_type": "ValueError",
+        "message": "Audio transcription endpoint requires audio in turn.audios[0]."
+      }
+    },
+    {
+      "name": "empty-content",
+      "operation": "request",
+      "input": {
+        "turns": [
+          {
+            "audios": [
+              [
+                ""
+              ]
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "status": "error",
+        "error_type": "ValueError",
+        "message": "Audio content is empty."
+      }
+    },
+    {
+      "name": "no-comma",
+      "operation": "request",
+      "input": {
+        "turns": [
+          {
+            "audios": [
+              [
+                "wav-no-comma"
+              ]
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "status": "error",
+        "error_type": "ValueError",
+        "message": "audio content must be in the format '<fmt>,<b64>' (got 'wav-no-comma'); expected e.g. 'wav,<base64>'"
+      }
+    },
+    {
+      "name": "empty-b64",
+      "operation": "request",
+      "input": {
+        "turns": [
+          {
+            "audios": [
+              [
+                "wav,"
+              ]
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "status": "ok",
+        "wire": "{\"file\":{\"b64_data\":\"\",\"filename\":\"audio.wav\",\"content_type\":\"audio/wav\"},\"model\":\"fixture-model\"}"
+      }
+    },
+    {
+      "name": "empty-fmt",
+      "operation": "request",
+      "input": {
+        "turns": [
+          {
+            "audios": [
+              [
+                ",UklGRi4uLg"
+              ]
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "status": "ok",
+        "wire": "{\"file\":{\"b64_data\":\"UklGRi4uLg\",\"filename\":\"audio.\",\"content_type\":\"audio/\"},\"model\":\"fixture-model\"}"
+      }
+    },
+    {
+      "name": "fmt-mpga",
+      "operation": "request",
+      "input": {
+        "turns": [
+          {
+            "audios": [
+              [
+                "mpga,UklGRi4uLg"
+              ]
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "status": "ok",
+        "wire": "{\"file\":{\"b64_data\":\"UklGRi4uLg\",\"filename\":\"audio.mpga\",\"content_type\":\"audio/mpeg\"},\"model\":\"fixture-model\"}"
+      }
+    },
+    {
+      "name": "fmt-uppercase",
+      "operation": "request",
+      "input": {
+        "turns": [
+          {
+            "audios": [
+              [
+                "MP3,UklGRi4uLg"
+              ]
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "status": "ok",
+        "wire": "{\"file\":{\"b64_data\":\"UklGRi4uLg\",\"filename\":\"audio.mp3\",\"content_type\":\"audio/mpeg\"},\"model\":\"fixture-model\"}"
+      }
+    },
+    {
+      "name": "fmt-unknown",
+      "operation": "request",
+      "input": {
+        "turns": [
+          {
+            "audios": [
+              [
+                "xyz,UklGRi4uLg"
+              ]
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "status": "ok",
+        "wire": "{\"file\":{\"b64_data\":\"UklGRi4uLg\",\"filename\":\"audio.xyz\",\"content_type\":\"audio/xyz\"},\"model\":\"fixture-model\"}"
+      }
+    },
+    {
+      "name": "model-fallback",
+      "operation": "request",
+      "input": {
+        "turns": [
+          {
+            "audios": [
+              [
+                "wav,UklGRi4uLg"
+              ]
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "status": "ok",
+        "wire": "{\"file\":{\"b64_data\":\"UklGRi4uLg\",\"filename\":\"audio.wav\",\"content_type\":\"audio/wav\"},\"model\":\"fixture-model\"}"
+      }
+    },
+    {
+      "name": "model-explicit",
+      "operation": "request",
+      "input": {
+        "turns": [
+          {
+            "audios": [
+              [
+                "wav,UklGRi4uLg"
+              ]
+            ],
+            "model": "turn-model"
+          }
+        ]
+      },
+      "expect": {
+        "status": "ok",
+        "wire": "{\"file\":{\"b64_data\":\"UklGRi4uLg\",\"filename\":\"audio.wav\",\"content_type\":\"audio/wav\"},\"model\":\"turn-model\"}"
+      }
+    },
+    {
+      "name": "extras-precedence",
+      "operation": "request",
+      "input": {
+        "config": {
+          "extra": {
+            "language": "en",
+            "file": "reserved-endpoint"
+          }
+        },
+        "turns": [
+          {
+            "audios": [
+              [
+                "wav,UklGRi4uLg"
+              ]
+            ],
+            "extra_body": {
+              "language": "fr",
+              "temperature": 0.5,
+              "file": "reserved-turn"
+            }
+          }
+        ]
+      },
+      "expect": {
+        "status": "ok",
+        "wire": "{\"file\":{\"b64_data\":\"UklGRi4uLg\",\"filename\":\"audio.wav\",\"content_type\":\"audio/wav\"},\"model\":\"fixture-model\",\"language\":\"fr\",\"temperature\":0.5}"
+      }
+    },
+    {
+      "name": "json-text",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"text\":\"hello world\"}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": {
+          "perf_ns": 100,
+          "data": {
+            "type": "TextResponseData",
+            "text": "hello world"
+          },
+          "usage": null
+        }
+      }
+    },
+    {
+      "name": "json-text-usage",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"text\":\"hi\",\"usage\":{\"prompt_tokens\":1,\"completion_tokens\":2,\"total_tokens\":3}}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": {
+          "perf_ns": 100,
+          "data": {
+            "type": "TextResponseData",
+            "text": "hi"
+          },
+          "usage": {
+            "prompt_tokens": 1,
+            "completion_tokens": 2,
+            "total_tokens": 3
+          }
+        }
+      }
+    },
+    {
+      "name": "json-empty-text",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"text\":\"\"}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": null
+      }
+    },
+    {
+      "name": "json-missing-text",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"other\":1}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": null
+      }
+    },
+    {
+      "name": "json-null-usage",
+      "operation": "parse",
+      "input": {
+        "wire": "{\"text\":\"x\",\"usage\":null}"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": {
+          "perf_ns": 100,
+          "data": {
+            "type": "TextResponseData",
+            "text": "x"
+          },
+          "usage": null
+        }
+      }
+    },
+    {
+      "name": "text-body",
+      "operation": "parse",
+      "input": {
+        "wire": "raw transcript body"
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": {
+          "perf_ns": 100,
+          "data": {
+            "type": "TextResponseData",
+            "text": "raw transcript body"
+          },
+          "usage": null
+        }
+      }
+    },
+    {
+      "name": "empty-body",
+      "operation": "parse",
+      "input": {
+        "wire": ""
+      },
+      "expect": {
+        "status": "ok",
+        "parsed": null
+      }
+    }
+  ]
+}

@@ -1,0 +1,89 @@
+$ aiperf kube sweep -h
+exit: Some(0)
+--- stdout
+Usage: aiperf kube sweep [OPTIONS]
+
+Options:
+      --manifest-dry-run
+          Print the AIPerfSweep manifest instead of submitting it
+  -f, --config <FILE>
+          Config-v2 sweep file
+      --name <NAME>
+          AIPerfSweep name (DNS label, max 40 chars)
+  -i, --image <IMAGE>
+          AIPerf container image
+  -m, --model <MODEL>
+          Model name override
+  -u, --url <URL>
+          Endpoint URL override
+  -n, --namespace <NAMESPACE>
+          Kubernetes namespace
+      --trials <TRIALS>
+          Runs per sweep cell (overrides YAML)
+      --cooldown <COOLDOWN>
+          Cooldown seconds between trials (overrides YAML)
+      --min-runs <MIN_RUNS>
+          Minimum runs before convergence (default 3)
+      --max-runs <MAX_RUNS>
+          Hard cap on runs with convergence
+  -d, --detach
+          Exit after submitting (currently always enabled)
+      --convergence-metric <CONVERGENCE_METRIC>
+          Metric used to check convergence
+      --convergence-threshold <CONVERGENCE_THRESHOLD>
+          Relative convergence threshold (defaults to the selected mode)
+      --kubeconfig <KUBECONFIG>
+          Path to the kubeconfig file
+      --kube-context <KUBE_CONTEXT>
+          Kubeconfig context to use
+      --image-pull-policy <IMAGE_PULL_POLICY>
+          Image pull policy (Always, IfNotPresent, Never). Use 'Never' for minikube (or local clusters) with locally loaded images
+      --ttl-seconds <TTL_SECONDS>
+          Seconds to keep pods after completion
+      --node-selector <NODE_SELECTOR>...
+          Node selector labels (JSON object or repeated key=value)
+      --tolerations <TOLERATIONS>...
+          Pod tolerations as JSON object/array or repeated JSON values
+      --queue-name <QUEUE_NAME>
+          Kueue LocalQueue name for gang-scheduling
+      --priority-class <PRIORITY_CLASS>
+          Kueue WorkloadPriorityClass name for scheduling priority
+      --annotations <ANNOTATIONS>...
+          Additional pod annotations (KEY=VALUE, JSON object, or --annotations.KEY VALUE)
+      --labels <LABELS>...
+          Additional pod labels (KEY=VALUE, JSON object, or --labels.KEY VALUE)
+      --image-pull-secrets <IMAGE_PULL_SECRETS>
+          Image pull secret names
+      --env-vars <ENV_VARS>...
+          Extra environment variables (NAME=value, JSON object, or --env-vars.NAME value)
+      --env-from-secrets <ENV_FROM_SECRETS>...
+          Environment variables from secrets (ENV_NAME=secret_name/key, JSON object, or --env-from-secrets.ENV_NAME secret_name/key)
+      --secret-mounts <SECRET_MOUNTS>...
+          Secret volume mounts as JSON object/array or repeated JSON values
+      --service-account <SERVICE_ACCOUNT>
+          Service account name for pods
+      --sweep-type <SWEEP_TYPE>
+          Topology used when multiple CLI magic-list flags (--concurrency, --request-rate, --isl, --osl, ...) are passed together in `aiperf profile`: 'grid' (default) takes the Cartesian product of all lists; 'zip' pairs them element-wise (all lists must have equal length, like the YAML `sweep: {type: zip}` block). `aiperf kube sweep` does not support magic-list topology selection and rejects this defining override; declare the sweep and its topology in the config file's `sweep:` block instead
+      --parameter-sweep-mode <PARAMETER_SWEEP_MODE>
+          Execution order for sweep and multi-trial composition: repeated (trials outer, default) or independent
+      --parameter-sweep-same-seed
+          Reuse the same random seed for every sweep variation
+      --no-parameter-sweep-same-seed
+          Disable `--parameter-sweep-same-seed`
+      --parameter-sweep-cooldown-seconds <PARAMETER_SWEEP_COOLDOWN_SECONDS>
+          Cooldown seconds between sweep variations (e.g. between --concurrency 10 and --concurrency 20)
+      --convergence-stat <CONVERGENCE_STAT>
+          Summary statistic the convergence criterion evaluates (avg, p50, p90, p95, p99, min, max)
+      --convergence-mode <CONVERGENCE_MODE>
+          Convergence criterion for adaptive early-stop: ci_width, cv, or distribution
+      --search-recipe <SEARCH_RECIPE>
+          Compose typed static coordinates from a named search recipe
+      --search-space <PATH:LO,HI[:KIND]>
+          Search dimension as PATH:LO,HI[:KIND]; repeatable
+      --variant <[NAME:]KEY=VALUE,...>
+          Sweep variation as [NAME:]KEY=VALUE,...; repeatable
+      --sweep-variant <[NAME:]KEY=VALUE,...>
+          Additional sweep variation as [NAME:]KEY=VALUE,...; repeatable
+  -h, --help
+          Print help
+--- stderr

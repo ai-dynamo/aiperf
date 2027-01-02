@@ -1,0 +1,7 @@
+$ aiperf profile --workers-max -1
+exit: Some(2)
+--- stdout
+--- stderr
+error: invalid value '-1' for '--workers-max <WORKERS_MAX>': -1 is not in 0..=4294967295
+
+For more information, try '--help'.

@@ -1,0 +1,5 @@
+error: the `mutex` member `label` must carry an in-block CLI surface
+  --> tests/authoring/ui/fail/group_mutex_without_cli.rs:16:13
+   |
+16 |             label,
+   |             ^^^^^

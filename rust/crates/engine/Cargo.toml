@@ -1,0 +1,322 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+
+[package]
+name = "aiperf-engine"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+description = "Running a workload live, in one process or across many."
+autobins = false
+autotests = false
+autobenches = false
+
+[features]
+# A library selects no product feature of its own: only composition roots do.
+# The `hub-download` and `live-telemetry` prerequisites below are
+# declared on the dependency edges because the code this crate always compiles
+# needs them, not because the engine offers them as features.
+default = []
+# Dev-only helpers; no cross-package forwards. Each test profile enables the
+# `test-support` surface it needs through its own dev-dependency.
+test-util = []
+# The Tonic gRPC wire transport (`grpc_wire`) over `core`'s message types.
+grpc = [
+    "dep:tonic",
+    "dep:tokio-stream",
+    "aiperf-core/grpc-kserve",
+    "aiperf-core/grpc-riva",
+    "aiperf-core/grpc-sglang",
+    "aiperf-core/grpc-vllm",
+]
+websocket = ["dep:tokio-tungstenite"]
+streaming = ["aiperf-workloads/streaming"]
+streaming-s3 = ["streaming", "aiperf-workloads/streaming-s3"]
+distributed = ["otel"]
+mlflow = ["aiperf-results/mlflow"]
+otel = ["aiperf-results/otel"]
+wandb = ["aiperf-results/wandb"]
+nvml = ["aiperf-results/nvml"]
+amdsmi = ["aiperf-results/amdsmi"]
+# SQLite-backed server-metrics history. Forwarded, never selected here: only the
+# `aiperf` composition root enables it. Without it, a storage-backed history
+# request fails closed with `StorageUnavailable`; capture activation and the
+# distributed controller merge keep an in-memory history and label the
+# degradation instead of stopping collection.
+server-metrics-storage = ["aiperf-results/server-metrics-storage"]
+kubernetes = ["dep:kube", "dep:k8s-openapi"]
+remote-datasets = ["aiperf-workloads/remote-datasets"]
+bench-support = []
+eval = ["otel"]
+
+[dependencies]
+aiperf-core.workspace = true
+# Capture always builds the HTTP metrics fetcher and GPU telemetry collector,
+# which `results` gates behind `live-telemetry`; an unconditional prerequisite,
+# not an engine feature.
+aiperf-results = { workspace = true, features = ["live-telemetry"] }
+# The runtime's workload-factory bindings and the distributed controller
+# construct the live tokenizer resolver unconditionally, so this build needs the
+# Hub download it performs. An unconditional prerequisite forwarded to the owner
+# of the gated API, not an engine feature.
+aiperf-workloads = { workspace = true, features = ["hub-download"] }
+anyhow.workspace = true
+arrow.workspace = true
+async-trait.workspace = true
+# Serves the content server, the distributed hub (`distributed::hub`), and the
+# kernel's test-util mock SSE server (`kernel::test_util::spawn_mock`).
+axum.workspace = true
+base64.workspace = true
+blake3.workspace = true
+bytes.workspace = true
+crossbeam-channel.workspace = true
+flume.workspace = true
+futures.workspace = true
+http.workspace = true
+http-body.workspace = true
+http-body-util.workspace = true
+http-range-header.workspace = true
+httpdate.workspace = true
+hyper = { workspace = true, features = ["client", "http1", "http2"] }
+hyper-util = { workspace = true, features = ["tokio"] }
+indexmap.workspace = true
+jsonschema.workspace = true
+k8s-openapi = { workspace = true, features = ["v1_31"], optional = true }
+kube = { workspace = true, features = ["client", "config", "rustls-tls"], optional = true }
+libc.workspace = true
+libloading.workspace = true
+linkme.workspace = true
+mime_guess.workspace = true
+parking_lot.workspace = true
+parquet.workspace = true
+percent-encoding.workspace = true
+prost.workspace = true
+rand.workspace = true
+rayon.workspace = true
+rmp-serde.workspace = true
+rustls.workspace = true
+serde.workspace = true
+serde_json = { workspace = true, features = ["preserve_order", "raw_value", "float_roundtrip", "unbounded_depth"] }
+serde_yaml.workspace = true
+sha2.workspace = true
+smallvec.workspace = true
+socket2.workspace = true
+tempfile.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+tokio-rustls.workspace = true
+tokio-stream = { workspace = true, optional = true }
+tokio-tungstenite = { workspace = true, optional = true }
+tokio-util = { workspace = true, features = ["io"] }
+tonic = { workspace = true, optional = true }
+tower-service.workspace = true
+tracing.workspace = true
+url.workspace = true
+uuid.workspace = true
+velo.workspace = true
+velo-ext.workspace = true
+zstd.workspace = true
+
+[dev-dependencies]
+# `hub-download` is selected on `core` directly because
+# `examples/runtime/dataset_load_bench.rs` calls
+# `aiperf_core::tokenizers::download_hugging_face_tokenizer`.
+aiperf-core = { workspace = true, features = ["test-util", "grpc-kserve", "grpc-riva", "grpc-sglang", "grpc-vllm", "hub-download"] }
+# The crate's own tests exercise its test-util surface and every product
+# feature the shipped binary enables; a self dev-dependency selects them for the
+# test profile only, so the library itself keeps an empty default.
+aiperf-engine = { workspace = true, features = [
+    "test-util",
+    "websocket",
+    "remote-datasets",
+    "distributed",
+    "grpc",
+    "mlflow",
+    "otel",
+    "wandb",
+    "nvml",
+    "amdsmi",
+] }
+aiperf-mock-server.workspace = true
+# The default test profile stays lean: it must not enable
+# `server-metrics-storage`, or the capture activation's memory fallback could
+# never be exercised. The SQLite-specific tests are gated on the engine's own
+# feature, which CI's `--all-features` lane enables.
+aiperf-results = { workspace = true, features = ["test-util"] }
+aiperf-test-support = { workspace = true, features = ["tracing"] }
+aiperf-workloads = { workspace = true, features = ["test-util", "streaming", "hub-download"] }
+anyhow.workspace = true
+async-trait.workspace = true
+axum.workspace = true
+base64.workspace = true
+blake3.workspace = true
+bytes.workspace = true
+chrono.workspace = true
+criterion.workspace = true
+csv.workspace = true
+futures.workspace = true
+http.workspace = true
+http-body-util.workspace = true
+httpdate.workspace = true
+hyper = { workspace = true, features = ["server", "http2"] }
+hyper-util.workspace = true
+libc.workspace = true
+linkme.workspace = true
+mimalloc.workspace = true
+parking_lot.workspace = true
+parquet.workspace = true
+prometheus = { workspace = true, features = ["default"] }
+prost.workspace = true
+# `transports::transport_http_tls` and `capture::server_metrics_native` mint
+# private TLS certificates.
+rcgen.workspace = true
+rustls.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+smallvec.workspace = true
+tempfile.workspace = true
+thiserror.workspace = true
+tokio = { workspace = true, features = ["test-util"] }
+tokio-rustls.workspace = true
+tokio-stream = { workspace = true, features = ["net"] }
+# WebSocket driver tests stand up a local server, so the test profile adds
+# tungstenite's server-side handshake on top of the client-only dependency.
+tokio-tungstenite = { workspace = true, features = ["handshake"] }
+tokio-util.workspace = true
+tonic = { workspace = true, features = ["server", "router", "codegen"] }
+tracing.workspace = true
+tracing-subscriber.workspace = true
+url.workspace = true
+uuid.workspace = true
+
+[[test]]
+name = "integration"
+path = "tests/integration.rs"
+
+[lints]
+workspace = true
+
+[target.'cfg(unix)'.dependencies]
+libc.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { workspace = true, features = ["Win32_Foundation"] }
+
+[[bench]]
+name = "transports_url_memo_bench"
+path = "benches/transports/url_memo_bench.rs"
+
+[[bench]]
+name = "grpc_wire_grpc_dispatch_bench"
+path = "benches/grpc_wire/grpc_dispatch_bench.rs"
+harness = false
+required-features = ["grpc"]
+
+[[bench]]
+name = "content_server_load_speed"
+path = "benches/content_server/load_speed.rs"
+harness = false
+
+[[bench]]
+name = "kernel_scheduled_run_alloc"
+path = "benches/kernel/scheduled_run_alloc.rs"
+harness = false
+required-features = ["test-util"]
+
+[[bench]]
+name = "kernel_agent_turn_bench"
+path = "benches/kernel/agent_turn_bench.rs"
+harness = false
+
+[[bench]]
+name = "phase_model_call_replay_alloc"
+path = "benches/phase/model_call_replay_alloc.rs"
+harness = false
+
+[[bench]]
+name = "runtime_prompt_gen"
+path = "benches/runtime/prompt_gen.rs"
+harness = false
+
+[[bench]]
+name = "runtime_executor_dispatch_bench"
+path = "benches/runtime/executor_dispatch_bench.rs"
+harness = false
+
+[[bench]]
+name = "runtime_chat_sse_dispatch_bench"
+path = "benches/runtime/chat_sse_dispatch_bench.rs"
+harness = false
+
+[[bench]]
+name = "runtime_agent_turn_dispatch_bench"
+path = "benches/runtime/agent_turn_dispatch_bench.rs"
+harness = false
+
+[[bench]]
+name = "runtime_chat_dispatch_bench"
+path = "benches/runtime/chat_dispatch_bench.rs"
+
+[[example]]
+name = "runtime_inspect_parquet"
+path = "examples/runtime/inspect_parquet.rs"
+
+[[example]]
+name = "runtime_inspect_quarantine"
+path = "examples/runtime/inspect_quarantine.rs"
+
+[[example]]
+name = "runtime_bench_body_build"
+path = "examples/runtime/bench_body_build.rs"
+
+[[example]]
+name = "runtime_dataset_load_bench"
+path = "examples/runtime/dataset_load_bench.rs"
+
+[[example]]
+name = "runtime_k6_trace"
+path = "examples/runtime/k6_trace.rs"
+
+[[example]]
+name = "runtime_live_fallback_alloc_bench"
+path = "examples/runtime/live_fallback_alloc_bench.rs"
+
+[[example]]
+name = "runtime_live_fallback_body_write"
+path = "examples/runtime/live_fallback_body_write.rs"
+
+[[example]]
+name = "runtime_poisson_intervals"
+path = "examples/runtime/poisson_intervals.rs"
+
+[[example]]
+name = "runtime_rps_bench"
+path = "examples/runtime/rps_bench.rs"
+
+[[example]]
+name = "runtime_stream_once"
+path = "examples/runtime/stream_once.rs"
+
+[[example]]
+name = "runtime_weka_bench"
+path = "examples/runtime/weka_bench.rs"
+
+[[example]]
+name = "runtime_weka_linear_bench"
+path = "examples/runtime/weka_linear_bench.rs"
+
+[[bench]]
+name = "distributed_credit_round_trip"
+path = "benches/distributed/credit_round_trip.rs"
+harness = false
+test = false
+required-features = ["test-util", "distributed"]
+
+[[example]]
+name = "distributed_velo_worker_group_spike"
+path = "examples/distributed/velo_worker_group_spike.rs"
+required-features = ["distributed"]

@@ -1,0 +1,6122 @@
+{
+ "annotations": {
+  "benchmark_complete": "aiperf.nvidia.com/benchmark-complete",
+  "completion_claimed": "aiperf.nvidia.com/completion-claimed",
+  "controller_heartbeat": "aiperf.nvidia.com/controller-heartbeat",
+  "endpoint": "aiperf.nvidia.com/endpoint",
+  "model": "aiperf.nvidia.com/model",
+  "startup_failure_claimed": "aiperf.nvidia.com/startup-failure-claimed"
+ },
+ "condition_script": [
+  {
+   "message": "ok",
+   "reason": "Created",
+   "status": "True",
+   "type": "ResourcesCreated"
+  },
+  {
+   "message": "",
+   "reason": "Warnings",
+   "status": "True",
+   "type": "PreflightHasWarnings"
+  },
+  {
+   "message": "waiting",
+   "reason": "Pending",
+   "status": "False",
+   "type": "ResultsAvailable"
+  }
+ ],
+ "condition_types": [
+  {
+   "member": "CONFIG_VALID",
+   "value": "ConfigValid"
+  },
+  {
+   "member": "ENDPOINT_REACHABLE",
+   "value": "EndpointReachable"
+  },
+  {
+   "member": "PREFLIGHT_PASSED",
+   "value": "PreflightPassed"
+  },
+  {
+   "member": "RESOURCES_CREATED",
+   "value": "ResourcesCreated"
+  },
+  {
+   "member": "WORKERS_READY",
+   "value": "WorkersReady"
+  },
+  {
+   "member": "BENCHMARK_RUNNING",
+   "value": "BenchmarkRunning"
+  },
+  {
+   "member": "RESULTS_AVAILABLE",
+   "value": "ResultsAvailable"
+  },
+  {
+   "member": "INDEX_UPDATED",
+   "value": "IndexUpdated"
+  },
+  {
+   "member": "PREFLIGHT_HAS_WARNINGS",
+   "value": "PreflightHasWarnings"
+  },
+  {
+   "member": "COMPLETE",
+   "value": "Complete"
+  },
+  {
+   "member": "FAILED",
+   "value": "Failed"
+  }
+ ],
+ "defaults": {
+  "admission": {
+   "CERT_FILE": null,
+   "ENABLED": false,
+   "KEY_FILE": null,
+   "PORT": 8443,
+   "VALIDATE_TIMEOUT_SECONDS": 5.0
+  },
+  "dashboard": {
+   "PORT": 0,
+   "PROXY_ENABLED": false,
+   "PROXY_MAX_BODY_BYTES": 33554432
+  },
+  "eval": {
+   "SLOT_REGISTRY": []
+  },
+  "monitor": {
+   "INITIAL_DELAY": 5.0,
+   "INTERVAL": 10.0,
+   "MISSING_JOBSET_SETTLE_DELAY_SECONDS": 2.0
+  },
+  "operatorenvironment": {
+   "ADMISSION": {
+    "CERT_FILE": null,
+    "ENABLED": false,
+    "KEY_FILE": null,
+    "PORT": 8443,
+    "VALIDATE_TIMEOUT_SECONDS": 5.0
+   },
+   "CLIENT_CACHE_MAX_ENTRIES": 200,
+   "CLUSTER_NAME": "",
+   "COMPLETION_CLAIM_TRUST_WINDOW_SECONDS": 900.0,
+   "CONFIGMAP_PROPAGATION_DELAY_SECONDS": 10.0,
+   "DASHBOARD": {
+    "PORT": 0,
+    "PROXY_ENABLED": false,
+    "PROXY_MAX_BODY_BYTES": 33554432
+   },
+   "ENDPOINT_CHECK_DNS_RETRIES": 3,
+   "ENDPOINT_CHECK_DNS_RETRY_DELAY": 5.0,
+   "ENDPOINT_CHECK_TIMEOUT": 10.0,
+   "EVAL": {
+    "SLOT_REGISTRY": []
+   },
+   "JOB_TIMEOUT_SECONDS": 0.0,
+   "METRICS_PORT": 9090,
+   "MONITOR": {
+    "INITIAL_DELAY": 5.0,
+    "INTERVAL": 10.0,
+    "MISSING_JOBSET_SETTLE_DELAY_SECONDS": 2.0
+   },
+   "MUTATING_ROUTES_ENABLED": false,
+   "MUTATING_ROUTES_TOKEN": "",
+   "POD_RESTART_THRESHOLD": 3,
+   "PREFLIGHT_TIMEOUT": 30.0,
+   "PROGRESS": {
+    "BACKOFF_MULTIPLIER": 2.0,
+    "INITIAL_BACKOFF_SEC": 0.5,
+    "MAX_RETRIES": 3,
+    "REQUEST_TIMEOUT_SECONDS": 10.0
+   },
+   "RECONCILE": {
+    "CONFLICT_RETRY_DELAY_SECONDS": 1.0,
+    "CREATE_HARVEST_RETRY_DELAY_SECONDS": 30.0,
+    "EVENT_RETRY_DELAY_SECONDS": 5.0,
+    "PERSISTENCE_RETRY_DELAY_SECONDS": 10.0,
+    "STATE_RETRY_DELAY_SECONDS": 15.0,
+    "TTL_DELETE_RETRY_DELAY_SECONDS": 60.0
+   },
+   "RESULTS": {
+    "CLEANUP_IDLE_SECONDS": 3600.0,
+    "CLEANUP_INITIAL_DELAY_SECONDS": 3600.0,
+    "CLEANUP_INTERVAL_SECONDS": 86400.0,
+    "COMPRESS_ON_DISK": true,
+    "DIR": "/data",
+    "DOWNLOAD_MAX_CONCURRENCY": 5,
+    "DOWNLOAD_TIMEOUT_SECONDS": 300.0,
+    "GZIP_MINIMUM_SIZE_BYTES": 500,
+    "K8S_INIT_TIMEOUT_SEC": 10.0,
+    "MAX_RETRIES": 5,
+    "PHASE_SETTLE_ATTEMPTS": 3,
+    "PHASE_SETTLE_DELAY_SEC": 2.0,
+    "RETAIN_DAYS": 0,
+    "RETAIN_RUNS": 10,
+    "RETRY_BACKOFF_MULTIPLIER": 2.0,
+    "RETRY_DELAY": 2.0,
+    "RETRY_MAX_DELAY_SECONDS": 30.0,
+    "SERVER_PORT": 8081,
+    "TRANSIENT_FETCH_RETRY_BUDGET_SEC": 60.0,
+    "TRANSIENT_FETCH_RETRY_DELAY_SEC": 5.0,
+    "TTL_DAYS": 30
+   },
+   "SERVICE": {
+    "BASE_URL": "http://aiperf-operator.aiperf-system:8081"
+   }
+  },
+  "operatorservice": {
+   "BASE_URL": "http://aiperf-operator.aiperf-system:8081"
+  },
+  "progress": {
+   "BACKOFF_MULTIPLIER": 2.0,
+   "INITIAL_BACKOFF_SEC": 0.5,
+   "MAX_RETRIES": 3,
+   "REQUEST_TIMEOUT_SECONDS": 10.0
+  },
+  "reconcile": {
+   "CONFLICT_RETRY_DELAY_SECONDS": 1.0,
+   "CREATE_HARVEST_RETRY_DELAY_SECONDS": 30.0,
+   "EVENT_RETRY_DELAY_SECONDS": 5.0,
+   "PERSISTENCE_RETRY_DELAY_SECONDS": 10.0,
+   "STATE_RETRY_DELAY_SECONDS": 15.0,
+   "TTL_DELETE_RETRY_DELAY_SECONDS": 60.0
+  },
+  "results": {
+   "CLEANUP_IDLE_SECONDS": 3600.0,
+   "CLEANUP_INITIAL_DELAY_SECONDS": 3600.0,
+   "CLEANUP_INTERVAL_SECONDS": 86400.0,
+   "COMPRESS_ON_DISK": true,
+   "DIR": "/data",
+   "DOWNLOAD_MAX_CONCURRENCY": 5,
+   "DOWNLOAD_TIMEOUT_SECONDS": 300.0,
+   "GZIP_MINIMUM_SIZE_BYTES": 500,
+   "K8S_INIT_TIMEOUT_SEC": 10.0,
+   "MAX_RETRIES": 5,
+   "PHASE_SETTLE_ATTEMPTS": 3,
+   "PHASE_SETTLE_DELAY_SEC": 2.0,
+   "RETAIN_DAYS": 0,
+   "RETAIN_RUNS": 10,
+   "RETRY_BACKOFF_MULTIPLIER": 2.0,
+   "RETRY_DELAY": 2.0,
+   "RETRY_MAX_DELAY_SECONDS": 30.0,
+   "SERVER_PORT": 8081,
+   "TRANSIENT_FETCH_RETRY_BUDGET_SEC": 60.0,
+   "TRANSIENT_FETCH_RETRY_DELAY_SEC": 5.0,
+   "TTL_DAYS": 30
+  },
+  "root": {
+   "ADMISSION": {
+    "CERT_FILE": null,
+    "ENABLED": false,
+    "KEY_FILE": null,
+    "PORT": 8443,
+    "VALIDATE_TIMEOUT_SECONDS": 5.0
+   },
+   "CLIENT_CACHE_MAX_ENTRIES": 200,
+   "CLUSTER_NAME": "",
+   "COMPLETION_CLAIM_TRUST_WINDOW_SECONDS": 900.0,
+   "CONFIGMAP_PROPAGATION_DELAY_SECONDS": 10.0,
+   "DASHBOARD": {
+    "PORT": 0,
+    "PROXY_ENABLED": false,
+    "PROXY_MAX_BODY_BYTES": 33554432
+   },
+   "ENDPOINT_CHECK_DNS_RETRIES": 3,
+   "ENDPOINT_CHECK_DNS_RETRY_DELAY": 5.0,
+   "ENDPOINT_CHECK_TIMEOUT": 10.0,
+   "EVAL": {
+    "SLOT_REGISTRY": []
+   },
+   "JOB_TIMEOUT_SECONDS": 0.0,
+   "METRICS_PORT": 9090,
+   "MONITOR": {
+    "INITIAL_DELAY": 5.0,
+    "INTERVAL": 10.0,
+    "MISSING_JOBSET_SETTLE_DELAY_SECONDS": 2.0
+   },
+   "MUTATING_ROUTES_ENABLED": false,
+   "MUTATING_ROUTES_TOKEN": "",
+   "POD_RESTART_THRESHOLD": 3,
+   "PREFLIGHT_TIMEOUT": 30.0,
+   "PROGRESS": {
+    "BACKOFF_MULTIPLIER": 2.0,
+    "INITIAL_BACKOFF_SEC": 0.5,
+    "MAX_RETRIES": 3,
+    "REQUEST_TIMEOUT_SECONDS": 10.0
+   },
+   "RECONCILE": {
+    "CONFLICT_RETRY_DELAY_SECONDS": 1.0,
+    "CREATE_HARVEST_RETRY_DELAY_SECONDS": 30.0,
+    "EVENT_RETRY_DELAY_SECONDS": 5.0,
+    "PERSISTENCE_RETRY_DELAY_SECONDS": 10.0,
+    "STATE_RETRY_DELAY_SECONDS": 15.0,
+    "TTL_DELETE_RETRY_DELAY_SECONDS": 60.0
+   },
+   "RESULTS": {
+    "CLEANUP_IDLE_SECONDS": 3600.0,
+    "CLEANUP_INITIAL_DELAY_SECONDS": 3600.0,
+    "CLEANUP_INTERVAL_SECONDS": 86400.0,
+    "COMPRESS_ON_DISK": true,
+    "DIR": "/data",
+    "DOWNLOAD_MAX_CONCURRENCY": 5,
+    "DOWNLOAD_TIMEOUT_SECONDS": 300.0,
+    "GZIP_MINIMUM_SIZE_BYTES": 500,
+    "K8S_INIT_TIMEOUT_SEC": 10.0,
+    "MAX_RETRIES": 5,
+    "PHASE_SETTLE_ATTEMPTS": 3,
+    "PHASE_SETTLE_DELAY_SEC": 2.0,
+    "RETAIN_DAYS": 0,
+    "RETAIN_RUNS": 10,
+    "RETRY_BACKOFF_MULTIPLIER": 2.0,
+    "RETRY_DELAY": 2.0,
+    "RETRY_MAX_DELAY_SECONDS": 30.0,
+    "SERVER_PORT": 8081,
+    "TRANSIENT_FETCH_RETRY_BUDGET_SEC": 60.0,
+    "TRANSIENT_FETCH_RETRY_DELAY_SEC": 5.0,
+    "TTL_DAYS": 30
+   },
+   "SERVICE": {
+    "BASE_URL": "http://aiperf-operator.aiperf-system:8081"
+   }
+  }
+ },
+ "env": {
+  "fields": [
+   {
+    "class": "_AdmissionSettings",
+    "default_json": false,
+    "env": "AIPERF_ADMISSION_WEBHOOK_ENABLED",
+    "field": "enabled",
+    "group": "admission",
+    "kind": "bool"
+   },
+   {
+    "class": "_AdmissionSettings",
+    "default_json": 8443,
+    "env": "AIPERF_ADMISSION_WEBHOOK_PORT",
+    "field": "port",
+    "group": "admission",
+    "kind": "int"
+   },
+   {
+    "class": "_AdmissionSettings",
+    "default_json": null,
+    "env": "AIPERF_ADMISSION_WEBHOOK_CERT_FILE",
+    "field": "cert_file",
+    "group": "admission",
+    "kind": "str"
+   },
+   {
+    "class": "_AdmissionSettings",
+    "default_json": null,
+    "env": "AIPERF_ADMISSION_WEBHOOK_KEY_FILE",
+    "field": "key_file",
+    "group": "admission",
+    "kind": "str"
+   },
+   {
+    "class": "_AdmissionSettings",
+    "default_json": 5.0,
+    "env": "AIPERF_ADMISSION_WEBHOOK_VALIDATE_TIMEOUT_SECONDS",
+    "field": "validate_timeout_seconds",
+    "group": "admission",
+    "kind": "float"
+   },
+   {
+    "class": "_DashboardSettings",
+    "default_json": 0,
+    "env": "AIPERF_DASHBOARD_PORT",
+    "field": "port",
+    "group": "dashboard",
+    "kind": "int"
+   },
+   {
+    "class": "_DashboardSettings",
+    "default_json": false,
+    "env": "AIPERF_DASHBOARD_PROXY_ENABLED",
+    "field": "proxy_enabled",
+    "group": "dashboard",
+    "kind": "bool"
+   },
+   {
+    "class": "_DashboardSettings",
+    "default_json": 33554432,
+    "env": "AIPERF_DASHBOARD_PROXY_MAX_BODY_BYTES",
+    "field": "proxy_max_body_bytes",
+    "group": "dashboard",
+    "kind": "int"
+   },
+   {
+    "class": "_EvalSettings",
+    "default_json": [],
+    "env": "AIPERF_OPERATOR_EVAL_SLOT_REGISTRY",
+    "field": "slot_registry",
+    "group": "eval",
+    "kind": "list"
+   },
+   {
+    "class": "_MonitorSettings",
+    "default_json": 10.0,
+    "env": "AIPERF_OPERATOR_MONITOR_INTERVAL",
+    "field": "interval",
+    "group": "monitor",
+    "kind": "float"
+   },
+   {
+    "class": "_MonitorSettings",
+    "default_json": 5.0,
+    "env": "AIPERF_OPERATOR_MONITOR_INITIAL_DELAY",
+    "field": "initial_delay",
+    "group": "monitor",
+    "kind": "float"
+   },
+   {
+    "class": "_MonitorSettings",
+    "default_json": 2.0,
+    "env": "AIPERF_OPERATOR_MONITOR_MISSING_JOBSET_SETTLE_DELAY_SECONDS",
+    "field": "missing_jobset_settle_delay_seconds",
+    "group": "monitor",
+    "kind": "float"
+   },
+   {
+    "class": "_OperatorServiceSettings",
+    "default_json": "http://aiperf-operator.aiperf-system:8081",
+    "env": "AIPERF_OPERATOR_BASE_URL",
+    "field": "base_url",
+    "group": "operatorservice",
+    "kind": "str"
+   },
+   {
+    "class": "_ProgressSettings",
+    "default_json": 3,
+    "env": "AIPERF_OPERATOR_PROGRESS_MAX_RETRIES",
+    "field": "max_retries",
+    "group": "progress",
+    "kind": "int"
+   },
+   {
+    "class": "_ProgressSettings",
+    "default_json": 10.0,
+    "env": "AIPERF_OPERATOR_PROGRESS_REQUEST_TIMEOUT_SECONDS",
+    "field": "request_timeout_seconds",
+    "group": "progress",
+    "kind": "float"
+   },
+   {
+    "class": "_ProgressSettings",
+    "default_json": 0.5,
+    "env": "AIPERF_OPERATOR_PROGRESS_INITIAL_BACKOFF_SEC",
+    "field": "initial_backoff_sec",
+    "group": "progress",
+    "kind": "float"
+   },
+   {
+    "class": "_ProgressSettings",
+    "default_json": 2.0,
+    "env": "AIPERF_OPERATOR_PROGRESS_BACKOFF_MULTIPLIER",
+    "field": "backoff_multiplier",
+    "group": "progress",
+    "kind": "float"
+   },
+   {
+    "class": "_ReconcileSettings",
+    "default_json": 1.0,
+    "env": "AIPERF_OPERATOR_RECONCILE_CONFLICT_RETRY_DELAY_SECONDS",
+    "field": "conflict_retry_delay_seconds",
+    "group": "reconcile",
+    "kind": "float"
+   },
+   {
+    "class": "_ReconcileSettings",
+    "default_json": 5.0,
+    "env": "AIPERF_OPERATOR_RECONCILE_EVENT_RETRY_DELAY_SECONDS",
+    "field": "event_retry_delay_seconds",
+    "group": "reconcile",
+    "kind": "float"
+   },
+   {
+    "class": "_ReconcileSettings",
+    "default_json": 10.0,
+    "env": "AIPERF_OPERATOR_RECONCILE_PERSISTENCE_RETRY_DELAY_SECONDS",
+    "field": "persistence_retry_delay_seconds",
+    "group": "reconcile",
+    "kind": "float"
+   },
+   {
+    "class": "_ReconcileSettings",
+    "default_json": 15.0,
+    "env": "AIPERF_OPERATOR_RECONCILE_STATE_RETRY_DELAY_SECONDS",
+    "field": "state_retry_delay_seconds",
+    "group": "reconcile",
+    "kind": "float"
+   },
+   {
+    "class": "_ReconcileSettings",
+    "default_json": 30.0,
+    "env": "AIPERF_OPERATOR_RECONCILE_CREATE_HARVEST_RETRY_DELAY_SECONDS",
+    "field": "create_harvest_retry_delay_seconds",
+    "group": "reconcile",
+    "kind": "float"
+   },
+   {
+    "class": "_ReconcileSettings",
+    "default_json": 60.0,
+    "env": "AIPERF_OPERATOR_RECONCILE_TTL_DELETE_RETRY_DELAY_SECONDS",
+    "field": "ttl_delete_retry_delay_seconds",
+    "group": "reconcile",
+    "kind": "float"
+   },
+   {
+    "class": "_ResultsSettings",
+    "default_json": "/data",
+    "env": "AIPERF_RESULTS_DIR",
+    "field": "dir",
+    "group": "results",
+    "kind": "str"
+   },
+   {
+    "class": "_ResultsSettings",
+    "default_json": 8081,
+    "env": "AIPERF_RESULTS_SERVER_PORT",
+    "field": "server_port",
+    "group": "results",
+    "kind": "int"
+   },
+   {
+    "class": "_ResultsSettings",
+    "default_json": 10.0,
+    "env": "AIPERF_RESULTS_K8S_INIT_TIMEOUT_SEC",
+    "field": "k8s_init_timeout_sec",
+    "group": "results",
+    "kind": "float"
+   },
+   {
+    "class": "_ResultsSettings",
+    "default_json": 5,
+    "env": "AIPERF_RESULTS_MAX_RETRIES",
+    "field": "max_retries",
+    "group": "results",
+    "kind": "int"
+   },
+   {
+    "class": "_ResultsSettings",
+    "default_json": 2.0,
+    "env": "AIPERF_RESULTS_RETRY_DELAY",
+    "field": "retry_delay",
+    "group": "results",
+    "kind": "float"
+   },
+   {
+    "class": "_ResultsSettings",
+    "default_json": 300.0,
+    "env": "AIPERF_RESULTS_DOWNLOAD_TIMEOUT_SECONDS",
+    "field": "download_timeout_seconds",
+    "group": "results",
+    "kind": "float"
+   },
+   {
+    "class": "_ResultsSettings",
+    "default_json": 5,
+    "env": "AIPERF_RESULTS_DOWNLOAD_MAX_CONCURRENCY",
+    "field": "download_max_concurrency",
+    "group": "results",
+    "kind": "int"
+   },
+   {
+    "class": "_ResultsSettings",
+    "default_json": 30.0,
+    "env": "AIPERF_RESULTS_RETRY_MAX_DELAY_SECONDS",
+    "field": "retry_max_delay_seconds",
+    "group": "results",
+    "kind": "float"
+   },
+   {
+    "class": "_ResultsSettings",
+    "default_json": 2.0,
+    "env": "AIPERF_RESULTS_RETRY_BACKOFF_MULTIPLIER",
+    "field": "retry_backoff_multiplier",
+    "group": "results",
+    "kind": "float"
+   },
+   {
+    "class": "_ResultsSettings",
+    "default_json": 86400.0,
+    "env": "AIPERF_RESULTS_CLEANUP_INTERVAL_SECONDS",
+    "field": "cleanup_interval_seconds",
+    "group": "results",
+    "kind": "float"
+   },
+   {
+    "class": "_ResultsSettings",
+    "default_json": 3600.0,
+    "env": "AIPERF_RESULTS_CLEANUP_INITIAL_DELAY_SECONDS",
+    "field": "cleanup_initial_delay_seconds",
+    "group": "results",
+    "kind": "float"
+   },
+   {
+    "class": "_ResultsSettings",
+    "default_json": 3600.0,
+    "env": "AIPERF_RESULTS_CLEANUP_IDLE_SECONDS",
+    "field": "cleanup_idle_seconds",
+    "group": "results",
+    "kind": "float"
+   },
+   {
+    "class": "_ResultsSettings",
+    "default_json": 500,
+    "env": "AIPERF_RESULTS_GZIP_MINIMUM_SIZE_BYTES",
+    "field": "gzip_minimum_size_bytes",
+    "group": "results",
+    "kind": "int"
+   },
+   {
+    "class": "_ResultsSettings",
+    "default_json": 30,
+    "env": "AIPERF_RESULTS_TTL_DAYS",
+    "field": "ttl_days",
+    "group": "results",
+    "kind": "int"
+   },
+   {
+    "class": "_ResultsSettings",
+    "default_json": true,
+    "env": "AIPERF_RESULTS_COMPRESS_ON_DISK",
+    "field": "compress_on_disk",
+    "group": "results",
+    "kind": "bool"
+   },
+   {
+    "class": "_ResultsSettings",
+    "default_json": 10,
+    "env": "AIPERF_RESULTS_RETAIN_RUNS",
+    "field": "retain_runs",
+    "group": "results",
+    "kind": "int"
+   },
+   {
+    "class": "_ResultsSettings",
+    "default_json": 0,
+    "env": "AIPERF_RESULTS_RETAIN_DAYS",
+    "field": "retain_days",
+    "group": "results",
+    "kind": "int"
+   },
+   {
+    "class": "_ResultsSettings",
+    "default_json": 60.0,
+    "env": "AIPERF_RESULTS_TRANSIENT_FETCH_RETRY_BUDGET_SEC",
+    "field": "transient_fetch_retry_budget_sec",
+    "group": "results",
+    "kind": "float"
+   },
+   {
+    "class": "_ResultsSettings",
+    "default_json": 5.0,
+    "env": "AIPERF_RESULTS_TRANSIENT_FETCH_RETRY_DELAY_SEC",
+    "field": "transient_fetch_retry_delay_sec",
+    "group": "results",
+    "kind": "float"
+   },
+   {
+    "class": "_ResultsSettings",
+    "default_json": 3,
+    "env": "AIPERF_RESULTS_PHASE_SETTLE_ATTEMPTS",
+    "field": "phase_settle_attempts",
+    "group": "results",
+    "kind": "int"
+   },
+   {
+    "class": "_ResultsSettings",
+    "default_json": 2.0,
+    "env": "AIPERF_RESULTS_PHASE_SETTLE_DELAY_SEC",
+    "field": "phase_settle_delay_sec",
+    "group": "results",
+    "kind": "float"
+   },
+   {
+    "class": "_OperatorEnvironment",
+    "default_json": 0.0,
+    "env": "AIPERF_JOB_TIMEOUT_SECONDS",
+    "field": "job_timeout_seconds",
+    "group": "operatorenvironment",
+    "kind": "float"
+   },
+   {
+    "class": "_OperatorEnvironment",
+    "default_json": 3,
+    "env": "AIPERF_POD_RESTART_THRESHOLD",
+    "field": "pod_restart_threshold",
+    "group": "operatorenvironment",
+    "kind": "int"
+   },
+   {
+    "class": "_OperatorEnvironment",
+    "default_json": 9090,
+    "env": "AIPERF_METRICS_PORT",
+    "field": "metrics_port",
+    "group": "operatorenvironment",
+    "kind": "int"
+   },
+   {
+    "class": "_OperatorEnvironment",
+    "default_json": 10.0,
+    "env": "AIPERF_ENDPOINT_CHECK_TIMEOUT",
+    "field": "endpoint_check_timeout",
+    "group": "operatorenvironment",
+    "kind": "float"
+   },
+   {
+    "class": "_OperatorEnvironment",
+    "default_json": 3,
+    "env": "AIPERF_ENDPOINT_CHECK_DNS_RETRIES",
+    "field": "endpoint_check_dns_retries",
+    "group": "operatorenvironment",
+    "kind": "int"
+   },
+   {
+    "class": "_OperatorEnvironment",
+    "default_json": 5.0,
+    "env": "AIPERF_ENDPOINT_CHECK_DNS_RETRY_DELAY",
+    "field": "endpoint_check_dns_retry_delay",
+    "group": "operatorenvironment",
+    "kind": "float"
+   },
+   {
+    "class": "_OperatorEnvironment",
+    "default_json": 30.0,
+    "env": "AIPERF_PREFLIGHT_TIMEOUT",
+    "field": "preflight_timeout",
+    "group": "operatorenvironment",
+    "kind": "float"
+   },
+   {
+    "class": "_OperatorEnvironment",
+    "default_json": 200,
+    "env": "AIPERF_CLIENT_CACHE_MAX_ENTRIES",
+    "field": "client_cache_max_entries",
+    "group": "operatorenvironment",
+    "kind": "int"
+   },
+   {
+    "class": "_OperatorEnvironment",
+    "default_json": 900.0,
+    "env": "AIPERF_COMPLETION_CLAIM_TRUST_WINDOW_SECONDS",
+    "field": "completion_claim_trust_window_seconds",
+    "group": "operatorenvironment",
+    "kind": "float"
+   },
+   {
+    "class": "_OperatorEnvironment",
+    "default_json": 10.0,
+    "env": "AIPERF_CONFIGMAP_PROPAGATION_DELAY_SECONDS",
+    "field": "configmap_propagation_delay_seconds",
+    "group": "operatorenvironment",
+    "kind": "float"
+   },
+   {
+    "class": "_OperatorEnvironment",
+    "default_json": false,
+    "env": "AIPERF_MUTATING_ROUTES_ENABLED",
+    "field": "mutating_routes_enabled",
+    "group": "operatorenvironment",
+    "kind": "bool"
+   },
+   {
+    "class": "_OperatorEnvironment",
+    "default_json": "",
+    "env": "AIPERF_MUTATING_ROUTES_TOKEN",
+    "field": "mutating_routes_token",
+    "group": "operatorenvironment",
+    "kind": "str"
+   },
+   {
+    "class": "_OperatorEnvironment",
+    "default_json": "",
+    "env": "AIPERF_CLUSTER_NAME",
+    "field": "cluster_name",
+    "group": "operatorenvironment",
+    "kind": "str"
+   }
+  ],
+  "groups": [
+   {
+    "class": "_AdmissionSettings",
+    "prefix": "AIPERF_ADMISSION_WEBHOOK_"
+   },
+   {
+    "class": "_DashboardSettings",
+    "prefix": "AIPERF_DASHBOARD_"
+   },
+   {
+    "class": "_EvalSettings",
+    "prefix": "AIPERF_OPERATOR_EVAL_"
+   },
+   {
+    "class": "_MonitorSettings",
+    "prefix": "AIPERF_OPERATOR_MONITOR_"
+   },
+   {
+    "class": "_OperatorServiceSettings",
+    "prefix": "AIPERF_OPERATOR_"
+   },
+   {
+    "class": "_ProgressSettings",
+    "prefix": "AIPERF_OPERATOR_PROGRESS_"
+   },
+   {
+    "class": "_ReconcileSettings",
+    "prefix": "AIPERF_OPERATOR_RECONCILE_"
+   },
+   {
+    "class": "_ResultsSettings",
+    "prefix": "AIPERF_RESULTS_"
+   },
+   {
+    "class": "_OperatorEnvironment",
+    "prefix": "AIPERF_"
+   }
+  ],
+  "probes": [
+   {
+    "env": "AIPERF_ADMISSION_WEBHOOK_ENABLED",
+    "error": null,
+    "field": "enabled",
+    "group": "admission",
+    "ok": true,
+    "parsed": true,
+    "value": "true"
+   },
+   {
+    "env": "AIPERF_ADMISSION_WEBHOOK_ENABLED",
+    "error": null,
+    "field": "enabled",
+    "group": "admission",
+    "ok": true,
+    "parsed": true,
+    "value": "TRUE"
+   },
+   {
+    "env": "AIPERF_ADMISSION_WEBHOOK_ENABLED",
+    "error": null,
+    "field": "enabled",
+    "group": "admission",
+    "ok": true,
+    "parsed": true,
+    "value": "t"
+   },
+   {
+    "env": "AIPERF_ADMISSION_WEBHOOK_ENABLED",
+    "error": null,
+    "field": "enabled",
+    "group": "admission",
+    "ok": true,
+    "parsed": true,
+    "value": "yes"
+   },
+   {
+    "env": "AIPERF_ADMISSION_WEBHOOK_ENABLED",
+    "error": null,
+    "field": "enabled",
+    "group": "admission",
+    "ok": true,
+    "parsed": true,
+    "value": "1"
+   },
+   {
+    "env": "AIPERF_ADMISSION_WEBHOOK_ENABLED",
+    "error": null,
+    "field": "enabled",
+    "group": "admission",
+    "ok": true,
+    "parsed": true,
+    "value": "on"
+   },
+   {
+    "env": "AIPERF_ADMISSION_WEBHOOK_ENABLED",
+    "error": null,
+    "field": "enabled",
+    "group": "admission",
+    "ok": true,
+    "parsed": false,
+    "value": "0"
+   },
+   {
+    "env": "AIPERF_ADMISSION_WEBHOOK_ENABLED",
+    "error": null,
+    "field": "enabled",
+    "group": "admission",
+    "ok": true,
+    "parsed": false,
+    "value": "false"
+   },
+   {
+    "env": "AIPERF_ADMISSION_WEBHOOK_ENABLED",
+    "error": null,
+    "field": "enabled",
+    "group": "admission",
+    "ok": true,
+    "parsed": false,
+    "value": "off"
+   },
+   {
+    "env": "AIPERF_ADMISSION_WEBHOOK_ENABLED",
+    "error": "ValidationError",
+    "field": "enabled",
+    "group": "admission",
+    "ok": false,
+    "parsed": null,
+    "value": "maybe"
+   },
+   {
+    "env": "AIPERF_ADMISSION_WEBHOOK_ENABLED",
+    "error": "ValidationError",
+    "field": "enabled",
+    "group": "admission",
+    "ok": false,
+    "parsed": null,
+    "value": ""
+   },
+   {
+    "env": "AIPERF_ADMISSION_WEBHOOK_PORT",
+    "error": "ValidationError",
+    "field": "port",
+    "group": "admission",
+    "ok": false,
+    "parsed": null,
+    "value": "0"
+   },
+   {
+    "env": "AIPERF_ADMISSION_WEBHOOK_PORT",
+    "error": "ValidationError",
+    "field": "port",
+    "group": "admission",
+    "ok": false,
+    "parsed": null,
+    "value": "-1"
+   },
+   {
+    "env": "AIPERF_ADMISSION_WEBHOOK_PORT",
+    "error": null,
+    "field": "port",
+    "group": "admission",
+    "ok": true,
+    "parsed": 7,
+    "value": "7"
+   },
+   {
+    "env": "AIPERF_ADMISSION_WEBHOOK_PORT",
+    "error": null,
+    "field": "port",
+    "group": "admission",
+    "ok": true,
+    "parsed": 3,
+    "value": "3.0"
+   },
+   {
+    "env": "AIPERF_ADMISSION_WEBHOOK_PORT",
+    "error": "ValidationError",
+    "field": "port",
+    "group": "admission",
+    "ok": false,
+    "parsed": null,
+    "value": "3.5"
+   },
+   {
+    "env": "AIPERF_ADMISSION_WEBHOOK_PORT",
+    "error": null,
+    "field": "port",
+    "group": "admission",
+    "ok": true,
+    "parsed": 7,
+    "value": " 7 "
+   },
+   {
+    "env": "AIPERF_ADMISSION_WEBHOOK_PORT",
+    "error": null,
+    "field": "port",
+    "group": "admission",
+    "ok": true,
+    "parsed": 1000,
+    "value": "1_000"
+   },
+   {
+    "env": "AIPERF_ADMISSION_WEBHOOK_PORT",
+    "error": "ValidationError",
+    "field": "port",
+    "group": "admission",
+    "ok": false,
+    "parsed": null,
+    "value": "1e3"
+   },
+   {
+    "env": "AIPERF_ADMISSION_WEBHOOK_PORT",
+    "error": null,
+    "field": "port",
+    "group": "admission",
+    "ok": true,
+    "parsed": 7,
+    "value": "+7"
+   },
+   {
+    "env": "AIPERF_ADMISSION_WEBHOOK_PORT",
+    "error": "ValidationError",
+    "field": "port",
+    "group": "admission",
+    "ok": false,
+    "parsed": null,
+    "value": ""
+   },
+   {
+    "env": "AIPERF_ADMISSION_WEBHOOK_CERT_FILE",
+    "error": null,
+    "field": "cert_file",
+    "group": "admission",
+    "ok": true,
+    "parsed": ".",
+    "value": ""
+   },
+   {
+    "env": "AIPERF_ADMISSION_WEBHOOK_CERT_FILE",
+    "error": null,
+    "field": "cert_file",
+    "group": "admission",
+    "ok": true,
+    "parsed": "x",
+    "value": "x"
+   },
+   {
+    "env": "AIPERF_ADMISSION_WEBHOOK_KEY_FILE",
+    "error": null,
+    "field": "key_file",
+    "group": "admission",
+    "ok": true,
+    "parsed": ".",
+    "value": ""
+   },
+   {
+    "env": "AIPERF_ADMISSION_WEBHOOK_KEY_FILE",
+    "error": null,
+    "field": "key_file",
+    "group": "admission",
+    "ok": true,
+    "parsed": "x",
+    "value": "x"
+   },
+   {
+    "env": "AIPERF_ADMISSION_WEBHOOK_VALIDATE_TIMEOUT_SECONDS",
+    "error": "ValidationError",
+    "field": "validate_timeout_seconds",
+    "group": "admission",
+    "ok": false,
+    "parsed": null,
+    "value": "0"
+   },
+   {
+    "env": "AIPERF_ADMISSION_WEBHOOK_VALIDATE_TIMEOUT_SECONDS",
+    "error": "ValidationError",
+    "field": "validate_timeout_seconds",
+    "group": "admission",
+    "ok": false,
+    "parsed": null,
+    "value": "-1"
+   },
+   {
+    "env": "AIPERF_ADMISSION_WEBHOOK_VALIDATE_TIMEOUT_SECONDS",
+    "error": null,
+    "field": "validate_timeout_seconds",
+    "group": "admission",
+    "ok": true,
+    "parsed": 1.5,
+    "value": "1.5"
+   },
+   {
+    "env": "AIPERF_ADMISSION_WEBHOOK_VALIDATE_TIMEOUT_SECONDS",
+    "error": null,
+    "field": "validate_timeout_seconds",
+    "group": "admission",
+    "ok": true,
+    "parsed": 0.001,
+    "value": "1e-3"
+   },
+   {
+    "env": "AIPERF_ADMISSION_WEBHOOK_VALIDATE_TIMEOUT_SECONDS",
+    "error": "ValidationError",
+    "field": "validate_timeout_seconds",
+    "group": "admission",
+    "ok": false,
+    "parsed": null,
+    "value": "nan"
+   },
+   {
+    "env": "AIPERF_ADMISSION_WEBHOOK_VALIDATE_TIMEOUT_SECONDS",
+    "error": "ValidationError",
+    "field": "validate_timeout_seconds",
+    "group": "admission",
+    "ok": false,
+    "parsed": null,
+    "value": "inf"
+   },
+   {
+    "env": "AIPERF_ADMISSION_WEBHOOK_VALIDATE_TIMEOUT_SECONDS",
+    "error": "ValidationError",
+    "field": "validate_timeout_seconds",
+    "group": "admission",
+    "ok": false,
+    "parsed": null,
+    "value": "-inf"
+   },
+   {
+    "env": "AIPERF_ADMISSION_WEBHOOK_VALIDATE_TIMEOUT_SECONDS",
+    "error": null,
+    "field": "validate_timeout_seconds",
+    "group": "admission",
+    "ok": true,
+    "parsed": 1.5,
+    "value": " 1.5 "
+   },
+   {
+    "env": "AIPERF_ADMISSION_WEBHOOK_VALIDATE_TIMEOUT_SECONDS",
+    "error": null,
+    "field": "validate_timeout_seconds",
+    "group": "admission",
+    "ok": true,
+    "parsed": 10.5,
+    "value": "1_0.5"
+   },
+   {
+    "env": "AIPERF_ADMISSION_WEBHOOK_VALIDATE_TIMEOUT_SECONDS",
+    "error": "ValidationError",
+    "field": "validate_timeout_seconds",
+    "group": "admission",
+    "ok": false,
+    "parsed": null,
+    "value": ""
+   },
+   {
+    "env": "AIPERF_DASHBOARD_PORT",
+    "error": null,
+    "field": "port",
+    "group": "dashboard",
+    "ok": true,
+    "parsed": 0,
+    "value": "0"
+   },
+   {
+    "env": "AIPERF_DASHBOARD_PORT",
+    "error": "ValidationError",
+    "field": "port",
+    "group": "dashboard",
+    "ok": false,
+    "parsed": null,
+    "value": "-1"
+   },
+   {
+    "env": "AIPERF_DASHBOARD_PORT",
+    "error": null,
+    "field": "port",
+    "group": "dashboard",
+    "ok": true,
+    "parsed": 7,
+    "value": "7"
+   },
+   {
+    "env": "AIPERF_DASHBOARD_PORT",
+    "error": null,
+    "field": "port",
+    "group": "dashboard",
+    "ok": true,
+    "parsed": 3,
+    "value": "3.0"
+   },
+   {
+    "env": "AIPERF_DASHBOARD_PORT",
+    "error": "ValidationError",
+    "field": "port",
+    "group": "dashboard",
+    "ok": false,
+    "parsed": null,
+    "value": "3.5"
+   },
+   {
+    "env": "AIPERF_DASHBOARD_PORT",
+    "error": null,
+    "field": "port",
+    "group": "dashboard",
+    "ok": true,
+    "parsed": 7,
+    "value": " 7 "
+   },
+   {
+    "env": "AIPERF_DASHBOARD_PORT",
+    "error": null,
+    "field": "port",
+    "group": "dashboard",
+    "ok": true,
+    "parsed": 1000,
+    "value": "1_000"
+   },
+   {
+    "env": "AIPERF_DASHBOARD_PORT",
+    "error": "ValidationError",
+    "field": "port",
+    "group": "dashboard",
+    "ok": false,
+    "parsed": null,
+    "value": "1e3"
+   },
+   {
+    "env": "AIPERF_DASHBOARD_PORT",
+    "error": null,
+    "field": "port",
+    "group": "dashboard",
+    "ok": true,
+    "parsed": 7,
+    "value": "+7"
+   },
+   {
+    "env": "AIPERF_DASHBOARD_PORT",
+    "error": "ValidationError",
+    "field": "port",
+    "group": "dashboard",
+    "ok": false,
+    "parsed": null,
+    "value": ""
+   },
+   {
+    "env": "AIPERF_DASHBOARD_PROXY_ENABLED",
+    "error": null,
+    "field": "proxy_enabled",
+    "group": "dashboard",
+    "ok": true,
+    "parsed": true,
+    "value": "true"
+   },
+   {
+    "env": "AIPERF_DASHBOARD_PROXY_ENABLED",
+    "error": null,
+    "field": "proxy_enabled",
+    "group": "dashboard",
+    "ok": true,
+    "parsed": true,
+    "value": "TRUE"
+   },
+   {
+    "env": "AIPERF_DASHBOARD_PROXY_ENABLED",
+    "error": null,
+    "field": "proxy_enabled",
+    "group": "dashboard",
+    "ok": true,
+    "parsed": true,
+    "value": "t"
+   },
+   {
+    "env": "AIPERF_DASHBOARD_PROXY_ENABLED",
+    "error": null,
+    "field": "proxy_enabled",
+    "group": "dashboard",
+    "ok": true,
+    "parsed": true,
+    "value": "yes"
+   },
+   {
+    "env": "AIPERF_DASHBOARD_PROXY_ENABLED",
+    "error": null,
+    "field": "proxy_enabled",
+    "group": "dashboard",
+    "ok": true,
+    "parsed": true,
+    "value": "1"
+   },
+   {
+    "env": "AIPERF_DASHBOARD_PROXY_ENABLED",
+    "error": null,
+    "field": "proxy_enabled",
+    "group": "dashboard",
+    "ok": true,
+    "parsed": true,
+    "value": "on"
+   },
+   {
+    "env": "AIPERF_DASHBOARD_PROXY_ENABLED",
+    "error": null,
+    "field": "proxy_enabled",
+    "group": "dashboard",
+    "ok": true,
+    "parsed": false,
+    "value": "0"
+   },
+   {
+    "env": "AIPERF_DASHBOARD_PROXY_ENABLED",
+    "error": null,
+    "field": "proxy_enabled",
+    "group": "dashboard",
+    "ok": true,
+    "parsed": false,
+    "value": "false"
+   },
+   {
+    "env": "AIPERF_DASHBOARD_PROXY_ENABLED",
+    "error": null,
+    "field": "proxy_enabled",
+    "group": "dashboard",
+    "ok": true,
+    "parsed": false,
+    "value": "off"
+   },
+   {
+    "env": "AIPERF_DASHBOARD_PROXY_ENABLED",
+    "error": "ValidationError",
+    "field": "proxy_enabled",
+    "group": "dashboard",
+    "ok": false,
+    "parsed": null,
+    "value": "maybe"
+   },
+   {
+    "env": "AIPERF_DASHBOARD_PROXY_ENABLED",
+    "error": "ValidationError",
+    "field": "proxy_enabled",
+    "group": "dashboard",
+    "ok": false,
+    "parsed": null,
+    "value": ""
+   },
+   {
+    "env": "AIPERF_DASHBOARD_PROXY_MAX_BODY_BYTES",
+    "error": "ValidationError",
+    "field": "proxy_max_body_bytes",
+    "group": "dashboard",
+    "ok": false,
+    "parsed": null,
+    "value": "0"
+   },
+   {
+    "env": "AIPERF_DASHBOARD_PROXY_MAX_BODY_BYTES",
+    "error": "ValidationError",
+    "field": "proxy_max_body_bytes",
+    "group": "dashboard",
+    "ok": false,
+    "parsed": null,
+    "value": "-1"
+   },
+   {
+    "env": "AIPERF_DASHBOARD_PROXY_MAX_BODY_BYTES",
+    "error": "ValidationError",
+    "field": "proxy_max_body_bytes",
+    "group": "dashboard",
+    "ok": false,
+    "parsed": null,
+    "value": "7"
+   },
+   {
+    "env": "AIPERF_DASHBOARD_PROXY_MAX_BODY_BYTES",
+    "error": "ValidationError",
+    "field": "proxy_max_body_bytes",
+    "group": "dashboard",
+    "ok": false,
+    "parsed": null,
+    "value": "3.0"
+   },
+   {
+    "env": "AIPERF_DASHBOARD_PROXY_MAX_BODY_BYTES",
+    "error": "ValidationError",
+    "field": "proxy_max_body_bytes",
+    "group": "dashboard",
+    "ok": false,
+    "parsed": null,
+    "value": "3.5"
+   },
+   {
+    "env": "AIPERF_DASHBOARD_PROXY_MAX_BODY_BYTES",
+    "error": "ValidationError",
+    "field": "proxy_max_body_bytes",
+    "group": "dashboard",
+    "ok": false,
+    "parsed": null,
+    "value": " 7 "
+   },
+   {
+    "env": "AIPERF_DASHBOARD_PROXY_MAX_BODY_BYTES",
+    "error": "ValidationError",
+    "field": "proxy_max_body_bytes",
+    "group": "dashboard",
+    "ok": false,
+    "parsed": null,
+    "value": "1_000"
+   },
+   {
+    "env": "AIPERF_DASHBOARD_PROXY_MAX_BODY_BYTES",
+    "error": "ValidationError",
+    "field": "proxy_max_body_bytes",
+    "group": "dashboard",
+    "ok": false,
+    "parsed": null,
+    "value": "1e3"
+   },
+   {
+    "env": "AIPERF_DASHBOARD_PROXY_MAX_BODY_BYTES",
+    "error": "ValidationError",
+    "field": "proxy_max_body_bytes",
+    "group": "dashboard",
+    "ok": false,
+    "parsed": null,
+    "value": "+7"
+   },
+   {
+    "env": "AIPERF_DASHBOARD_PROXY_MAX_BODY_BYTES",
+    "error": "ValidationError",
+    "field": "proxy_max_body_bytes",
+    "group": "dashboard",
+    "ok": false,
+    "parsed": null,
+    "value": ""
+   },
+   {
+    "env": "AIPERF_OPERATOR_EVAL_SLOT_REGISTRY",
+    "error": null,
+    "field": "slot_registry",
+    "group": "eval",
+    "ok": true,
+    "parsed": [],
+    "value": "[]"
+   },
+   {
+    "env": "AIPERF_OPERATOR_EVAL_SLOT_REGISTRY",
+    "error": "SettingsError",
+    "field": "slot_registry",
+    "group": "eval",
+    "ok": false,
+    "parsed": null,
+    "value": ""
+   },
+   {
+    "env": "AIPERF_OPERATOR_MONITOR_INTERVAL",
+    "error": "ValidationError",
+    "field": "interval",
+    "group": "monitor",
+    "ok": false,
+    "parsed": null,
+    "value": "0"
+   },
+   {
+    "env": "AIPERF_OPERATOR_MONITOR_INTERVAL",
+    "error": "ValidationError",
+    "field": "interval",
+    "group": "monitor",
+    "ok": false,
+    "parsed": null,
+    "value": "-1"
+   },
+   {
+    "env": "AIPERF_OPERATOR_MONITOR_INTERVAL",
+    "error": null,
+    "field": "interval",
+    "group": "monitor",
+    "ok": true,
+    "parsed": 1.5,
+    "value": "1.5"
+   },
+   {
+    "env": "AIPERF_OPERATOR_MONITOR_INTERVAL",
+    "error": null,
+    "field": "interval",
+    "group": "monitor",
+    "ok": true,
+    "parsed": 0.001,
+    "value": "1e-3"
+   },
+   {
+    "env": "AIPERF_OPERATOR_MONITOR_INTERVAL",
+    "error": "ValidationError",
+    "field": "interval",
+    "group": "monitor",
+    "ok": false,
+    "parsed": null,
+    "value": "nan"
+   },
+   {
+    "env": "AIPERF_OPERATOR_MONITOR_INTERVAL",
+    "error": "ValidationError",
+    "field": "interval",
+    "group": "monitor",
+    "ok": false,
+    "parsed": null,
+    "value": "inf"
+   },
+   {
+    "env": "AIPERF_OPERATOR_MONITOR_INTERVAL",
+    "error": "ValidationError",
+    "field": "interval",
+    "group": "monitor",
+    "ok": false,
+    "parsed": null,
+    "value": "-inf"
+   },
+   {
+    "env": "AIPERF_OPERATOR_MONITOR_INTERVAL",
+    "error": null,
+    "field": "interval",
+    "group": "monitor",
+    "ok": true,
+    "parsed": 1.5,
+    "value": " 1.5 "
+   },
+   {
+    "env": "AIPERF_OPERATOR_MONITOR_INTERVAL",
+    "error": null,
+    "field": "interval",
+    "group": "monitor",
+    "ok": true,
+    "parsed": 10.5,
+    "value": "1_0.5"
+   },
+   {
+    "env": "AIPERF_OPERATOR_MONITOR_INTERVAL",
+    "error": "ValidationError",
+    "field": "interval",
+    "group": "monitor",
+    "ok": false,
+    "parsed": null,
+    "value": ""
+   },
+   {
+    "env": "AIPERF_OPERATOR_MONITOR_INITIAL_DELAY",
+    "error": null,
+    "field": "initial_delay",
+    "group": "monitor",
+    "ok": true,
+    "parsed": 0.0,
+    "value": "0"
+   },
+   {
+    "env": "AIPERF_OPERATOR_MONITOR_INITIAL_DELAY",
+    "error": "ValidationError",
+    "field": "initial_delay",
+    "group": "monitor",
+    "ok": false,
+    "parsed": null,
+    "value": "-1"
+   },
+   {
+    "env": "AIPERF_OPERATOR_MONITOR_INITIAL_DELAY",
+    "error": null,
+    "field": "initial_delay",
+    "group": "monitor",
+    "ok": true,
+    "parsed": 1.5,
+    "value": "1.5"
+   },
+   {
+    "env": "AIPERF_OPERATOR_MONITOR_INITIAL_DELAY",
+    "error": null,
+    "field": "initial_delay",
+    "group": "monitor",
+    "ok": true,
+    "parsed": 0.001,
+    "value": "1e-3"
+   },
+   {
+    "env": "AIPERF_OPERATOR_MONITOR_INITIAL_DELAY",
+    "error": "ValidationError",
+    "field": "initial_delay",
+    "group": "monitor",
+    "ok": false,
+    "parsed": null,
+    "value": "nan"
+   },
+   {
+    "env": "AIPERF_OPERATOR_MONITOR_INITIAL_DELAY",
+    "error": "ValidationError",
+    "field": "initial_delay",
+    "group": "monitor",
+    "ok": false,
+    "parsed": null,
+    "value": "inf"
+   },
+   {
+    "env": "AIPERF_OPERATOR_MONITOR_INITIAL_DELAY",
+    "error": "ValidationError",
+    "field": "initial_delay",
+    "group": "monitor",
+    "ok": false,
+    "parsed": null,
+    "value": "-inf"
+   },
+   {
+    "env": "AIPERF_OPERATOR_MONITOR_INITIAL_DELAY",
+    "error": null,
+    "field": "initial_delay",
+    "group": "monitor",
+    "ok": true,
+    "parsed": 1.5,
+    "value": " 1.5 "
+   },
+   {
+    "env": "AIPERF_OPERATOR_MONITOR_INITIAL_DELAY",
+    "error": null,
+    "field": "initial_delay",
+    "group": "monitor",
+    "ok": true,
+    "parsed": 10.5,
+    "value": "1_0.5"
+   },
+   {
+    "env": "AIPERF_OPERATOR_MONITOR_INITIAL_DELAY",
+    "error": "ValidationError",
+    "field": "initial_delay",
+    "group": "monitor",
+    "ok": false,
+    "parsed": null,
+    "value": ""
+   },
+   {
+    "env": "AIPERF_OPERATOR_MONITOR_MISSING_JOBSET_SETTLE_DELAY_SECONDS",
+    "error": null,
+    "field": "missing_jobset_settle_delay_seconds",
+    "group": "monitor",
+    "ok": true,
+    "parsed": 0.0,
+    "value": "0"
+   },
+   {
+    "env": "AIPERF_OPERATOR_MONITOR_MISSING_JOBSET_SETTLE_DELAY_SECONDS",
+    "error": "ValidationError",
+    "field": "missing_jobset_settle_delay_seconds",
+    "group": "monitor",
+    "ok": false,
+    "parsed": null,
+    "value": "-1"
+   },
+   {
+    "env": "AIPERF_OPERATOR_MONITOR_MISSING_JOBSET_SETTLE_DELAY_SECONDS",
+    "error": null,
+    "field": "missing_jobset_settle_delay_seconds",
+    "group": "monitor",
+    "ok": true,
+    "parsed": 1.5,
+    "value": "1.5"
+   },
+   {
+    "env": "AIPERF_OPERATOR_MONITOR_MISSING_JOBSET_SETTLE_DELAY_SECONDS",
+    "error": null,
+    "field": "missing_jobset_settle_delay_seconds",
+    "group": "monitor",
+    "ok": true,
+    "parsed": 0.001,
+    "value": "1e-3"
+   },
+   {
+    "env": "AIPERF_OPERATOR_MONITOR_MISSING_JOBSET_SETTLE_DELAY_SECONDS",
+    "error": "ValidationError",
+    "field": "missing_jobset_settle_delay_seconds",
+    "group": "monitor",
+    "ok": false,
+    "parsed": null,
+    "value": "nan"
+   },
+   {
+    "env": "AIPERF_OPERATOR_MONITOR_MISSING_JOBSET_SETTLE_DELAY_SECONDS",
+    "error": "ValidationError",
+    "field": "missing_jobset_settle_delay_seconds",
+    "group": "monitor",
+    "ok": false,
+    "parsed": null,
+    "value": "inf"
+   },
+   {
+    "env": "AIPERF_OPERATOR_MONITOR_MISSING_JOBSET_SETTLE_DELAY_SECONDS",
+    "error": "ValidationError",
+    "field": "missing_jobset_settle_delay_seconds",
+    "group": "monitor",
+    "ok": false,
+    "parsed": null,
+    "value": "-inf"
+   },
+   {
+    "env": "AIPERF_OPERATOR_MONITOR_MISSING_JOBSET_SETTLE_DELAY_SECONDS",
+    "error": null,
+    "field": "missing_jobset_settle_delay_seconds",
+    "group": "monitor",
+    "ok": true,
+    "parsed": 1.5,
+    "value": " 1.5 "
+   },
+   {
+    "env": "AIPERF_OPERATOR_MONITOR_MISSING_JOBSET_SETTLE_DELAY_SECONDS",
+    "error": null,
+    "field": "missing_jobset_settle_delay_seconds",
+    "group": "monitor",
+    "ok": true,
+    "parsed": 10.5,
+    "value": "1_0.5"
+   },
+   {
+    "env": "AIPERF_OPERATOR_MONITOR_MISSING_JOBSET_SETTLE_DELAY_SECONDS",
+    "error": "ValidationError",
+    "field": "missing_jobset_settle_delay_seconds",
+    "group": "monitor",
+    "ok": false,
+    "parsed": null,
+    "value": ""
+   },
+   {
+    "env": "AIPERF_OPERATOR_BASE_URL",
+    "error": null,
+    "field": "base_url",
+    "group": "operatorservice",
+    "ok": true,
+    "parsed": "",
+    "value": ""
+   },
+   {
+    "env": "AIPERF_OPERATOR_BASE_URL",
+    "error": null,
+    "field": "base_url",
+    "group": "operatorservice",
+    "ok": true,
+    "parsed": "x",
+    "value": "x"
+   },
+   {
+    "env": "AIPERF_OPERATOR_PROGRESS_MAX_RETRIES",
+    "error": null,
+    "field": "max_retries",
+    "group": "progress",
+    "ok": true,
+    "parsed": 0,
+    "value": "0"
+   },
+   {
+    "env": "AIPERF_OPERATOR_PROGRESS_MAX_RETRIES",
+    "error": "ValidationError",
+    "field": "max_retries",
+    "group": "progress",
+    "ok": false,
+    "parsed": null,
+    "value": "-1"
+   },
+   {
+    "env": "AIPERF_OPERATOR_PROGRESS_MAX_RETRIES",
+    "error": null,
+    "field": "max_retries",
+    "group": "progress",
+    "ok": true,
+    "parsed": 7,
+    "value": "7"
+   },
+   {
+    "env": "AIPERF_OPERATOR_PROGRESS_MAX_RETRIES",
+    "error": null,
+    "field": "max_retries",
+    "group": "progress",
+    "ok": true,
+    "parsed": 3,
+    "value": "3.0"
+   },
+   {
+    "env": "AIPERF_OPERATOR_PROGRESS_MAX_RETRIES",
+    "error": "ValidationError",
+    "field": "max_retries",
+    "group": "progress",
+    "ok": false,
+    "parsed": null,
+    "value": "3.5"
+   },
+   {
+    "env": "AIPERF_OPERATOR_PROGRESS_MAX_RETRIES",
+    "error": null,
+    "field": "max_retries",
+    "group": "progress",
+    "ok": true,
+    "parsed": 7,
+    "value": " 7 "
+   },
+   {
+    "env": "AIPERF_OPERATOR_PROGRESS_MAX_RETRIES",
+    "error": "ValidationError",
+    "field": "max_retries",
+    "group": "progress",
+    "ok": false,
+    "parsed": null,
+    "value": "1_000"
+   },
+   {
+    "env": "AIPERF_OPERATOR_PROGRESS_MAX_RETRIES",
+    "error": "ValidationError",
+    "field": "max_retries",
+    "group": "progress",
+    "ok": false,
+    "parsed": null,
+    "value": "1e3"
+   },
+   {
+    "env": "AIPERF_OPERATOR_PROGRESS_MAX_RETRIES",
+    "error": null,
+    "field": "max_retries",
+    "group": "progress",
+    "ok": true,
+    "parsed": 7,
+    "value": "+7"
+   },
+   {
+    "env": "AIPERF_OPERATOR_PROGRESS_MAX_RETRIES",
+    "error": "ValidationError",
+    "field": "max_retries",
+    "group": "progress",
+    "ok": false,
+    "parsed": null,
+    "value": ""
+   },
+   {
+    "env": "AIPERF_OPERATOR_PROGRESS_REQUEST_TIMEOUT_SECONDS",
+    "error": "ValidationError",
+    "field": "request_timeout_seconds",
+    "group": "progress",
+    "ok": false,
+    "parsed": null,
+    "value": "0"
+   },
+   {
+    "env": "AIPERF_OPERATOR_PROGRESS_REQUEST_TIMEOUT_SECONDS",
+    "error": "ValidationError",
+    "field": "request_timeout_seconds",
+    "group": "progress",
+    "ok": false,
+    "parsed": null,
+    "value": "-1"
+   },
+   {
+    "env": "AIPERF_OPERATOR_PROGRESS_REQUEST_TIMEOUT_SECONDS",
+    "error": null,
+    "field": "request_timeout_seconds",
+    "group": "progress",
+    "ok": true,
+    "parsed": 1.5,
+    "value": "1.5"
+   },
+   {
+    "env": "AIPERF_OPERATOR_PROGRESS_REQUEST_TIMEOUT_SECONDS",
+    "error": null,
+    "field": "request_timeout_seconds",
+    "group": "progress",
+    "ok": true,
+    "parsed": 0.001,
+    "value": "1e-3"
+   },
+   {
+    "env": "AIPERF_OPERATOR_PROGRESS_REQUEST_TIMEOUT_SECONDS",
+    "error": "ValidationError",
+    "field": "request_timeout_seconds",
+    "group": "progress",
+    "ok": false,
+    "parsed": null,
+    "value": "nan"
+   },
+   {
+    "env": "AIPERF_OPERATOR_PROGRESS_REQUEST_TIMEOUT_SECONDS",
+    "error": "ValidationError",
+    "field": "request_timeout_seconds",
+    "group": "progress",
+    "ok": false,
+    "parsed": null,
+    "value": "inf"
+   },
+   {
+    "env": "AIPERF_OPERATOR_PROGRESS_REQUEST_TIMEOUT_SECONDS",
+    "error": "ValidationError",
+    "field": "request_timeout_seconds",
+    "group": "progress",
+    "ok": false,
+    "parsed": null,
+    "value": "-inf"
+   },
+   {
+    "env": "AIPERF_OPERATOR_PROGRESS_REQUEST_TIMEOUT_SECONDS",
+    "error": null,
+    "field": "request_timeout_seconds",
+    "group": "progress",
+    "ok": true,
+    "parsed": 1.5,
+    "value": " 1.5 "
+   },
+   {
+    "env": "AIPERF_OPERATOR_PROGRESS_REQUEST_TIMEOUT_SECONDS",
+    "error": null,
+    "field": "request_timeout_seconds",
+    "group": "progress",
+    "ok": true,
+    "parsed": 10.5,
+    "value": "1_0.5"
+   },
+   {
+    "env": "AIPERF_OPERATOR_PROGRESS_REQUEST_TIMEOUT_SECONDS",
+    "error": "ValidationError",
+    "field": "request_timeout_seconds",
+    "group": "progress",
+    "ok": false,
+    "parsed": null,
+    "value": ""
+   },
+   {
+    "env": "AIPERF_OPERATOR_PROGRESS_INITIAL_BACKOFF_SEC",
+    "error": "ValidationError",
+    "field": "initial_backoff_sec",
+    "group": "progress",
+    "ok": false,
+    "parsed": null,
+    "value": "0"
+   },
+   {
+    "env": "AIPERF_OPERATOR_PROGRESS_INITIAL_BACKOFF_SEC",
+    "error": "ValidationError",
+    "field": "initial_backoff_sec",
+    "group": "progress",
+    "ok": false,
+    "parsed": null,
+    "value": "-1"
+   },
+   {
+    "env": "AIPERF_OPERATOR_PROGRESS_INITIAL_BACKOFF_SEC",
+    "error": null,
+    "field": "initial_backoff_sec",
+    "group": "progress",
+    "ok": true,
+    "parsed": 1.5,
+    "value": "1.5"
+   },
+   {
+    "env": "AIPERF_OPERATOR_PROGRESS_INITIAL_BACKOFF_SEC",
+    "error": null,
+    "field": "initial_backoff_sec",
+    "group": "progress",
+    "ok": true,
+    "parsed": 0.001,
+    "value": "1e-3"
+   },
+   {
+    "env": "AIPERF_OPERATOR_PROGRESS_INITIAL_BACKOFF_SEC",
+    "error": "ValidationError",
+    "field": "initial_backoff_sec",
+    "group": "progress",
+    "ok": false,
+    "parsed": null,
+    "value": "nan"
+   },
+   {
+    "env": "AIPERF_OPERATOR_PROGRESS_INITIAL_BACKOFF_SEC",
+    "error": "ValidationError",
+    "field": "initial_backoff_sec",
+    "group": "progress",
+    "ok": false,
+    "parsed": null,
+    "value": "inf"
+   },
+   {
+    "env": "AIPERF_OPERATOR_PROGRESS_INITIAL_BACKOFF_SEC",
+    "error": "ValidationError",
+    "field": "initial_backoff_sec",
+    "group": "progress",
+    "ok": false,
+    "parsed": null,
+    "value": "-inf"
+   },
+   {
+    "env": "AIPERF_OPERATOR_PROGRESS_INITIAL_BACKOFF_SEC",
+    "error": null,
+    "field": "initial_backoff_sec",
+    "group": "progress",
+    "ok": true,
+    "parsed": 1.5,
+    "value": " 1.5 "
+   },
+   {
+    "env": "AIPERF_OPERATOR_PROGRESS_INITIAL_BACKOFF_SEC",
+    "error": null,
+    "field": "initial_backoff_sec",
+    "group": "progress",
+    "ok": true,
+    "parsed": 10.5,
+    "value": "1_0.5"
+   },
+   {
+    "env": "AIPERF_OPERATOR_PROGRESS_INITIAL_BACKOFF_SEC",
+    "error": "ValidationError",
+    "field": "initial_backoff_sec",
+    "group": "progress",
+    "ok": false,
+    "parsed": null,
+    "value": ""
+   },
+   {
+    "env": "AIPERF_OPERATOR_PROGRESS_BACKOFF_MULTIPLIER",
+    "error": "ValidationError",
+    "field": "backoff_multiplier",
+    "group": "progress",
+    "ok": false,
+    "parsed": null,
+    "value": "0"
+   },
+   {
+    "env": "AIPERF_OPERATOR_PROGRESS_BACKOFF_MULTIPLIER",
+    "error": "ValidationError",
+    "field": "backoff_multiplier",
+    "group": "progress",
+    "ok": false,
+    "parsed": null,
+    "value": "-1"
+   },
+   {
+    "env": "AIPERF_OPERATOR_PROGRESS_BACKOFF_MULTIPLIER",
+    "error": null,
+    "field": "backoff_multiplier",
+    "group": "progress",
+    "ok": true,
+    "parsed": 1.5,
+    "value": "1.5"
+   },
+   {
+    "env": "AIPERF_OPERATOR_PROGRESS_BACKOFF_MULTIPLIER",
+    "error": "ValidationError",
+    "field": "backoff_multiplier",
+    "group": "progress",
+    "ok": false,
+    "parsed": null,
+    "value": "1e-3"
+   },
+   {
+    "env": "AIPERF_OPERATOR_PROGRESS_BACKOFF_MULTIPLIER",
+    "error": "ValidationError",
+    "field": "backoff_multiplier",
+    "group": "progress",
+    "ok": false,
+    "parsed": null,
+    "value": "nan"
+   },
+   {
+    "env": "AIPERF_OPERATOR_PROGRESS_BACKOFF_MULTIPLIER",
+    "error": "ValidationError",
+    "field": "backoff_multiplier",
+    "group": "progress",
+    "ok": false,
+    "parsed": null,
+    "value": "inf"
+   },
+   {
+    "env": "AIPERF_OPERATOR_PROGRESS_BACKOFF_MULTIPLIER",
+    "error": "ValidationError",
+    "field": "backoff_multiplier",
+    "group": "progress",
+    "ok": false,
+    "parsed": null,
+    "value": "-inf"
+   },
+   {
+    "env": "AIPERF_OPERATOR_PROGRESS_BACKOFF_MULTIPLIER",
+    "error": null,
+    "field": "backoff_multiplier",
+    "group": "progress",
+    "ok": true,
+    "parsed": 1.5,
+    "value": " 1.5 "
+   },
+   {
+    "env": "AIPERF_OPERATOR_PROGRESS_BACKOFF_MULTIPLIER",
+    "error": "ValidationError",
+    "field": "backoff_multiplier",
+    "group": "progress",
+    "ok": false,
+    "parsed": null,
+    "value": "1_0.5"
+   },
+   {
+    "env": "AIPERF_OPERATOR_PROGRESS_BACKOFF_MULTIPLIER",
+    "error": "ValidationError",
+    "field": "backoff_multiplier",
+    "group": "progress",
+    "ok": false,
+    "parsed": null,
+    "value": ""
+   },
+   {
+    "env": "AIPERF_OPERATOR_RECONCILE_CONFLICT_RETRY_DELAY_SECONDS",
+    "error": null,
+    "field": "conflict_retry_delay_seconds",
+    "group": "reconcile",
+    "ok": true,
+    "parsed": 0.0,
+    "value": "0"
+   },
+   {
+    "env": "AIPERF_OPERATOR_RECONCILE_CONFLICT_RETRY_DELAY_SECONDS",
+    "error": "ValidationError",
+    "field": "conflict_retry_delay_seconds",
+    "group": "reconcile",
+    "ok": false,
+    "parsed": null,
+    "value": "-1"
+   },
+   {
+    "env": "AIPERF_OPERATOR_RECONCILE_CONFLICT_RETRY_DELAY_SECONDS",
+    "error": null,
+    "field": "conflict_retry_delay_seconds",
+    "group": "reconcile",
+    "ok": true,
+    "parsed": 1.5,
+    "value": "1.5"
+   },
+   {
+    "env": "AIPERF_OPERATOR_RECONCILE_CONFLICT_RETRY_DELAY_SECONDS",
+    "error": null,
+    "field": "conflict_retry_delay_seconds",
+    "group": "reconcile",
+    "ok": true,
+    "parsed": 0.001,
+    "value": "1e-3"
+   },
+   {
+    "env": "AIPERF_OPERATOR_RECONCILE_CONFLICT_RETRY_DELAY_SECONDS",
+    "error": "ValidationError",
+    "field": "conflict_retry_delay_seconds",
+    "group": "reconcile",
+    "ok": false,
+    "parsed": null,
+    "value": "nan"
+   },
+   {
+    "env": "AIPERF_OPERATOR_RECONCILE_CONFLICT_RETRY_DELAY_SECONDS",
+    "error": "ValidationError",
+    "field": "conflict_retry_delay_seconds",
+    "group": "reconcile",
+    "ok": false,
+    "parsed": null,
+    "value": "inf"
+   },
+   {
+    "env": "AIPERF_OPERATOR_RECONCILE_CONFLICT_RETRY_DELAY_SECONDS",
+    "error": "ValidationError",
+    "field": "conflict_retry_delay_seconds",
+    "group": "reconcile",
+    "ok": false,
+    "parsed": null,
+    "value": "-inf"
+   },
+   {
+    "env": "AIPERF_OPERATOR_RECONCILE_CONFLICT_RETRY_DELAY_SECONDS",
+    "error": null,
+    "field": "conflict_retry_delay_seconds",
+    "group": "reconcile",
+    "ok": true,
+    "parsed": 1.5,
+    "value": " 1.5 "
+   },
+   {
+    "env": "AIPERF_OPERATOR_RECONCILE_CONFLICT_RETRY_DELAY_SECONDS",
+    "error": null,
+    "field": "conflict_retry_delay_seconds",
+    "group": "reconcile",
+    "ok": true,
+    "parsed": 10.5,
+    "value": "1_0.5"
+   },
+   {
+    "env": "AIPERF_OPERATOR_RECONCILE_CONFLICT_RETRY_DELAY_SECONDS",
+    "error": "ValidationError",
+    "field": "conflict_retry_delay_seconds",
+    "group": "reconcile",
+    "ok": false,
+    "parsed": null,
+    "value": ""
+   },
+   {
+    "env": "AIPERF_OPERATOR_RECONCILE_EVENT_RETRY_DELAY_SECONDS",
+    "error": null,
+    "field": "event_retry_delay_seconds",
+    "group": "reconcile",
+    "ok": true,
+    "parsed": 0.0,
+    "value": "0"
+   },
+   {
+    "env": "AIPERF_OPERATOR_RECONCILE_EVENT_RETRY_DELAY_SECONDS",
+    "error": "ValidationError",
+    "field": "event_retry_delay_seconds",
+    "group": "reconcile",
+    "ok": false,
+    "parsed": null,
+    "value": "-1"
+   },
+   {
+    "env": "AIPERF_OPERATOR_RECONCILE_EVENT_RETRY_DELAY_SECONDS",
+    "error": null,
+    "field": "event_retry_delay_seconds",
+    "group": "reconcile",
+    "ok": true,
+    "parsed": 1.5,
+    "value": "1.5"
+   },
+   {
+    "env": "AIPERF_OPERATOR_RECONCILE_EVENT_RETRY_DELAY_SECONDS",
+    "error": null,
+    "field": "event_retry_delay_seconds",
+    "group": "reconcile",
+    "ok": true,
+    "parsed": 0.001,
+    "value": "1e-3"
+   },
+   {
+    "env": "AIPERF_OPERATOR_RECONCILE_EVENT_RETRY_DELAY_SECONDS",
+    "error": "ValidationError",
+    "field": "event_retry_delay_seconds",
+    "group": "reconcile",
+    "ok": false,
+    "parsed": null,
+    "value": "nan"
+   },
+   {
+    "env": "AIPERF_OPERATOR_RECONCILE_EVENT_RETRY_DELAY_SECONDS",
+    "error": "ValidationError",
+    "field": "event_retry_delay_seconds",
+    "group": "reconcile",
+    "ok": false,
+    "parsed": null,
+    "value": "inf"
+   },
+   {
+    "env": "AIPERF_OPERATOR_RECONCILE_EVENT_RETRY_DELAY_SECONDS",
+    "error": "ValidationError",
+    "field": "event_retry_delay_seconds",
+    "group": "reconcile",
+    "ok": false,
+    "parsed": null,
+    "value": "-inf"
+   },
+   {
+    "env": "AIPERF_OPERATOR_RECONCILE_EVENT_RETRY_DELAY_SECONDS",
+    "error": null,
+    "field": "event_retry_delay_seconds",
+    "group": "reconcile",
+    "ok": true,
+    "parsed": 1.5,
+    "value": " 1.5 "
+   },
+   {
+    "env": "AIPERF_OPERATOR_RECONCILE_EVENT_RETRY_DELAY_SECONDS",
+    "error": null,
+    "field": "event_retry_delay_seconds",
+    "group": "reconcile",
+    "ok": true,
+    "parsed": 10.5,
+    "value": "1_0.5"
+   },
+   {
+    "env": "AIPERF_OPERATOR_RECONCILE_EVENT_RETRY_DELAY_SECONDS",
+    "error": "ValidationError",
+    "field": "event_retry_delay_seconds",
+    "group": "reconcile",
+    "ok": false,
+    "parsed": null,
+    "value": ""
+   },
+   {
+    "env": "AIPERF_OPERATOR_RECONCILE_PERSISTENCE_RETRY_DELAY_SECONDS",
+    "error": null,
+    "field": "persistence_retry_delay_seconds",
+    "group": "reconcile",
+    "ok": true,
+    "parsed": 0.0,
+    "value": "0"
+   },
+   {
+    "env": "AIPERF_OPERATOR_RECONCILE_PERSISTENCE_RETRY_DELAY_SECONDS",
+    "error": "ValidationError",
+    "field": "persistence_retry_delay_seconds",
+    "group": "reconcile",
+    "ok": false,
+    "parsed": null,
+    "value": "-1"
+   },
+   {
+    "env": "AIPERF_OPERATOR_RECONCILE_PERSISTENCE_RETRY_DELAY_SECONDS",
+    "error": null,
+    "field": "persistence_retry_delay_seconds",
+    "group": "reconcile",
+    "ok": true,
+    "parsed": 1.5,
+    "value": "1.5"
+   },
+   {
+    "env": "AIPERF_OPERATOR_RECONCILE_PERSISTENCE_RETRY_DELAY_SECONDS",
+    "error": null,
+    "field": "persistence_retry_delay_seconds",
+    "group": "reconcile",
+    "ok": true,
+    "parsed": 0.001,
+    "value": "1e-3"
+   },
+   {
+    "env": "AIPERF_OPERATOR_RECONCILE_PERSISTENCE_RETRY_DELAY_SECONDS",
+    "error": "ValidationError",
+    "field": "persistence_retry_delay_seconds",
+    "group": "reconcile",
+    "ok": false,
+    "parsed": null,
+    "value": "nan"
+   },
+   {
+    "env": "AIPERF_OPERATOR_RECONCILE_PERSISTENCE_RETRY_DELAY_SECONDS",
+    "error": "ValidationError",
+    "field": "persistence_retry_delay_seconds",
+    "group": "reconcile",
+    "ok": false,
+    "parsed": null,
+    "value": "inf"
+   },
+   {
+    "env": "AIPERF_OPERATOR_RECONCILE_PERSISTENCE_RETRY_DELAY_SECONDS",
+    "error": "ValidationError",
+    "field": "persistence_retry_delay_seconds",
+    "group": "reconcile",
+    "ok": false,
+    "parsed": null,
+    "value": "-inf"
+   },
+   {
+    "env": "AIPERF_OPERATOR_RECONCILE_PERSISTENCE_RETRY_DELAY_SECONDS",
+    "error": null,
+    "field": "persistence_retry_delay_seconds",
+    "group": "reconcile",
+    "ok": true,
+    "parsed": 1.5,
+    "value": " 1.5 "
+   },
+   {
+    "env": "AIPERF_OPERATOR_RECONCILE_PERSISTENCE_RETRY_DELAY_SECONDS",
+    "error": null,
+    "field": "persistence_retry_delay_seconds",
+    "group": "reconcile",
+    "ok": true,
+    "parsed": 10.5,
+    "value": "1_0.5"
+   },
+   {
+    "env": "AIPERF_OPERATOR_RECONCILE_PERSISTENCE_RETRY_DELAY_SECONDS",
+    "error": "ValidationError",
+    "field": "persistence_retry_delay_seconds",
+    "group": "reconcile",
+    "ok": false,
+    "parsed": null,
+    "value": ""
+   },
+   {
+    "env": "AIPERF_OPERATOR_RECONCILE_STATE_RETRY_DELAY_SECONDS",
+    "error": null,
+    "field": "state_retry_delay_seconds",
+    "group": "reconcile",
+    "ok": true,
+    "parsed": 0.0,
+    "value": "0"
+   },
+   {
+    "env": "AIPERF_OPERATOR_RECONCILE_STATE_RETRY_DELAY_SECONDS",
+    "error": "ValidationError",
+    "field": "state_retry_delay_seconds",
+    "group": "reconcile",
+    "ok": false,
+    "parsed": null,
+    "value": "-1"
+   },
+   {
+    "env": "AIPERF_OPERATOR_RECONCILE_STATE_RETRY_DELAY_SECONDS",
+    "error": null,
+    "field": "state_retry_delay_seconds",
+    "group": "reconcile",
+    "ok": true,
+    "parsed": 1.5,
+    "value": "1.5"
+   },
+   {
+    "env": "AIPERF_OPERATOR_RECONCILE_STATE_RETRY_DELAY_SECONDS",
+    "error": null,
+    "field": "state_retry_delay_seconds",
+    "group": "reconcile",
+    "ok": true,
+    "parsed": 0.001,
+    "value": "1e-3"
+   },
+   {
+    "env": "AIPERF_OPERATOR_RECONCILE_STATE_RETRY_DELAY_SECONDS",
+    "error": "ValidationError",
+    "field": "state_retry_delay_seconds",
+    "group": "reconcile",
+    "ok": false,
+    "parsed": null,
+    "value": "nan"
+   },
+   {
+    "env": "AIPERF_OPERATOR_RECONCILE_STATE_RETRY_DELAY_SECONDS",
+    "error": "ValidationError",
+    "field": "state_retry_delay_seconds",
+    "group": "reconcile",
+    "ok": false,
+    "parsed": null,
+    "value": "inf"
+   },
+   {
+    "env": "AIPERF_OPERATOR_RECONCILE_STATE_RETRY_DELAY_SECONDS",
+    "error": "ValidationError",
+    "field": "state_retry_delay_seconds",
+    "group": "reconcile",
+    "ok": false,
+    "parsed": null,
+    "value": "-inf"
+   },
+   {
+    "env": "AIPERF_OPERATOR_RECONCILE_STATE_RETRY_DELAY_SECONDS",
+    "error": null,
+    "field": "state_retry_delay_seconds",
+    "group": "reconcile",
+    "ok": true,
+    "parsed": 1.5,
+    "value": " 1.5 "
+   },
+   {
+    "env": "AIPERF_OPERATOR_RECONCILE_STATE_RETRY_DELAY_SECONDS",
+    "error": null,
+    "field": "state_retry_delay_seconds",
+    "group": "reconcile",
+    "ok": true,
+    "parsed": 10.5,
+    "value": "1_0.5"
+   },
+   {
+    "env": "AIPERF_OPERATOR_RECONCILE_STATE_RETRY_DELAY_SECONDS",
+    "error": "ValidationError",
+    "field": "state_retry_delay_seconds",
+    "group": "reconcile",
+    "ok": false,
+    "parsed": null,
+    "value": ""
+   },
+   {
+    "env": "AIPERF_OPERATOR_RECONCILE_CREATE_HARVEST_RETRY_DELAY_SECONDS",
+    "error": null,
+    "field": "create_harvest_retry_delay_seconds",
+    "group": "reconcile",
+    "ok": true,
+    "parsed": 0.0,
+    "value": "0"
+   },
+   {
+    "env": "AIPERF_OPERATOR_RECONCILE_CREATE_HARVEST_RETRY_DELAY_SECONDS",
+    "error": "ValidationError",
+    "field": "create_harvest_retry_delay_seconds",
+    "group": "reconcile",
+    "ok": false,
+    "parsed": null,
+    "value": "-1"
+   },
+   {
+    "env": "AIPERF_OPERATOR_RECONCILE_CREATE_HARVEST_RETRY_DELAY_SECONDS",
+    "error": null,
+    "field": "create_harvest_retry_delay_seconds",
+    "group": "reconcile",
+    "ok": true,
+    "parsed": 1.5,
+    "value": "1.5"
+   },
+   {
+    "env": "AIPERF_OPERATOR_RECONCILE_CREATE_HARVEST_RETRY_DELAY_SECONDS",
+    "error": null,
+    "field": "create_harvest_retry_delay_seconds",
+    "group": "reconcile",
+    "ok": true,
+    "parsed": 0.001,
+    "value": "1e-3"
+   },
+   {
+    "env": "AIPERF_OPERATOR_RECONCILE_CREATE_HARVEST_RETRY_DELAY_SECONDS",
+    "error": "ValidationError",
+    "field": "create_harvest_retry_delay_seconds",
+    "group": "reconcile",
+    "ok": false,
+    "parsed": null,
+    "value": "nan"
+   },
+   {
+    "env": "AIPERF_OPERATOR_RECONCILE_CREATE_HARVEST_RETRY_DELAY_SECONDS",
+    "error": "ValidationError",
+    "field": "create_harvest_retry_delay_seconds",
+    "group": "reconcile",
+    "ok": false,
+    "parsed": null,
+    "value": "inf"
+   },
+   {
+    "env": "AIPERF_OPERATOR_RECONCILE_CREATE_HARVEST_RETRY_DELAY_SECONDS",
+    "error": "ValidationError",
+    "field": "create_harvest_retry_delay_seconds",
+    "group": "reconcile",
+    "ok": false,
+    "parsed": null,
+    "value": "-inf"
+   },
+   {
+    "env": "AIPERF_OPERATOR_RECONCILE_CREATE_HARVEST_RETRY_DELAY_SECONDS",
+    "error": null,
+    "field": "create_harvest_retry_delay_seconds",
+    "group": "reconcile",
+    "ok": true,
+    "parsed": 1.5,
+    "value": " 1.5 "
+   },
+   {
+    "env": "AIPERF_OPERATOR_RECONCILE_CREATE_HARVEST_RETRY_DELAY_SECONDS",
+    "error": null,
+    "field": "create_harvest_retry_delay_seconds",
+    "group": "reconcile",
+    "ok": true,
+    "parsed": 10.5,
+    "value": "1_0.5"
+   },
+   {
+    "env": "AIPERF_OPERATOR_RECONCILE_CREATE_HARVEST_RETRY_DELAY_SECONDS",
+    "error": "ValidationError",
+    "field": "create_harvest_retry_delay_seconds",
+    "group": "reconcile",
+    "ok": false,
+    "parsed": null,
+    "value": ""
+   },
+   {
+    "env": "AIPERF_OPERATOR_RECONCILE_TTL_DELETE_RETRY_DELAY_SECONDS",
+    "error": null,
+    "field": "ttl_delete_retry_delay_seconds",
+    "group": "reconcile",
+    "ok": true,
+    "parsed": 0.0,
+    "value": "0"
+   },
+   {
+    "env": "AIPERF_OPERATOR_RECONCILE_TTL_DELETE_RETRY_DELAY_SECONDS",
+    "error": "ValidationError",
+    "field": "ttl_delete_retry_delay_seconds",
+    "group": "reconcile",
+    "ok": false,
+    "parsed": null,
+    "value": "-1"
+   },
+   {
+    "env": "AIPERF_OPERATOR_RECONCILE_TTL_DELETE_RETRY_DELAY_SECONDS",
+    "error": null,
+    "field": "ttl_delete_retry_delay_seconds",
+    "group": "reconcile",
+    "ok": true,
+    "parsed": 1.5,
+    "value": "1.5"
+   },
+   {
+    "env": "AIPERF_OPERATOR_RECONCILE_TTL_DELETE_RETRY_DELAY_SECONDS",
+    "error": null,
+    "field": "ttl_delete_retry_delay_seconds",
+    "group": "reconcile",
+    "ok": true,
+    "parsed": 0.001,
+    "value": "1e-3"
+   },
+   {
+    "env": "AIPERF_OPERATOR_RECONCILE_TTL_DELETE_RETRY_DELAY_SECONDS",
+    "error": "ValidationError",
+    "field": "ttl_delete_retry_delay_seconds",
+    "group": "reconcile",
+    "ok": false,
+    "parsed": null,
+    "value": "nan"
+   },
+   {
+    "env": "AIPERF_OPERATOR_RECONCILE_TTL_DELETE_RETRY_DELAY_SECONDS",
+    "error": "ValidationError",
+    "field": "ttl_delete_retry_delay_seconds",
+    "group": "reconcile",
+    "ok": false,
+    "parsed": null,
+    "value": "inf"
+   },
+   {
+    "env": "AIPERF_OPERATOR_RECONCILE_TTL_DELETE_RETRY_DELAY_SECONDS",
+    "error": "ValidationError",
+    "field": "ttl_delete_retry_delay_seconds",
+    "group": "reconcile",
+    "ok": false,
+    "parsed": null,
+    "value": "-inf"
+   },
+   {
+    "env": "AIPERF_OPERATOR_RECONCILE_TTL_DELETE_RETRY_DELAY_SECONDS",
+    "error": null,
+    "field": "ttl_delete_retry_delay_seconds",
+    "group": "reconcile",
+    "ok": true,
+    "parsed": 1.5,
+    "value": " 1.5 "
+   },
+   {
+    "env": "AIPERF_OPERATOR_RECONCILE_TTL_DELETE_RETRY_DELAY_SECONDS",
+    "error": null,
+    "field": "ttl_delete_retry_delay_seconds",
+    "group": "reconcile",
+    "ok": true,
+    "parsed": 10.5,
+    "value": "1_0.5"
+   },
+   {
+    "env": "AIPERF_OPERATOR_RECONCILE_TTL_DELETE_RETRY_DELAY_SECONDS",
+    "error": "ValidationError",
+    "field": "ttl_delete_retry_delay_seconds",
+    "group": "reconcile",
+    "ok": false,
+    "parsed": null,
+    "value": ""
+   },
+   {
+    "env": "AIPERF_RESULTS_DIR",
+    "error": null,
+    "field": "dir",
+    "group": "results",
+    "ok": true,
+    "parsed": ".",
+    "value": ""
+   },
+   {
+    "env": "AIPERF_RESULTS_DIR",
+    "error": null,
+    "field": "dir",
+    "group": "results",
+    "ok": true,
+    "parsed": "x",
+    "value": "x"
+   },
+   {
+    "env": "AIPERF_RESULTS_SERVER_PORT",
+    "error": "ValidationError",
+    "field": "server_port",
+    "group": "results",
+    "ok": false,
+    "parsed": null,
+    "value": "0"
+   },
+   {
+    "env": "AIPERF_RESULTS_SERVER_PORT",
+    "error": "ValidationError",
+    "field": "server_port",
+    "group": "results",
+    "ok": false,
+    "parsed": null,
+    "value": "-1"
+   },
+   {
+    "env": "AIPERF_RESULTS_SERVER_PORT",
+    "error": null,
+    "field": "server_port",
+    "group": "results",
+    "ok": true,
+    "parsed": 7,
+    "value": "7"
+   },
+   {
+    "env": "AIPERF_RESULTS_SERVER_PORT",
+    "error": null,
+    "field": "server_port",
+    "group": "results",
+    "ok": true,
+    "parsed": 3,
+    "value": "3.0"
+   },
+   {
+    "env": "AIPERF_RESULTS_SERVER_PORT",
+    "error": "ValidationError",
+    "field": "server_port",
+    "group": "results",
+    "ok": false,
+    "parsed": null,
+    "value": "3.5"
+   },
+   {
+    "env": "AIPERF_RESULTS_SERVER_PORT",
+    "error": null,
+    "field": "server_port",
+    "group": "results",
+    "ok": true,
+    "parsed": 7,
+    "value": " 7 "
+   },
+   {
+    "env": "AIPERF_RESULTS_SERVER_PORT",
+    "error": null,
+    "field": "server_port",
+    "group": "results",
+    "ok": true,
+    "parsed": 1000,
+    "value": "1_000"
+   },
+   {
+    "env": "AIPERF_RESULTS_SERVER_PORT",
+    "error": "ValidationError",
+    "field": "server_port",
+    "group": "results",
+    "ok": false,
+    "parsed": null,
+    "value": "1e3"
+   },
+   {
+    "env": "AIPERF_RESULTS_SERVER_PORT",
+    "error": null,
+    "field": "server_port",
+    "group": "results",
+    "ok": true,
+    "parsed": 7,
+    "value": "+7"
+   },
+   {
+    "env": "AIPERF_RESULTS_SERVER_PORT",
+    "error": "ValidationError",
+    "field": "server_port",
+    "group": "results",
+    "ok": false,
+    "parsed": null,
+    "value": ""
+   },
+   {
+    "env": "AIPERF_RESULTS_K8S_INIT_TIMEOUT_SEC",
+    "error": "ValidationError",
+    "field": "k8s_init_timeout_sec",
+    "group": "results",
+    "ok": false,
+    "parsed": null,
+    "value": "0"
+   },
+   {
+    "env": "AIPERF_RESULTS_K8S_INIT_TIMEOUT_SEC",
+    "error": "ValidationError",
+    "field": "k8s_init_timeout_sec",
+    "group": "results",
+    "ok": false,
+    "parsed": null,
+    "value": "-1"
+   },
+   {
+    "env": "AIPERF_RESULTS_K8S_INIT_TIMEOUT_SEC",
+    "error": null,
+    "field": "k8s_init_timeout_sec",
+    "group": "results",
+    "ok": true,
+    "parsed": 1.5,
+    "value": "1.5"
+   },
+   {
+    "env": "AIPERF_RESULTS_K8S_INIT_TIMEOUT_SEC",
+    "error": null,
+    "field": "k8s_init_timeout_sec",
+    "group": "results",
+    "ok": true,
+    "parsed": 0.001,
+    "value": "1e-3"
+   },
+   {
+    "env": "AIPERF_RESULTS_K8S_INIT_TIMEOUT_SEC",
+    "error": "ValidationError",
+    "field": "k8s_init_timeout_sec",
+    "group": "results",
+    "ok": false,
+    "parsed": null,
+    "value": "nan"
+   },
+   {
+    "env": "AIPERF_RESULTS_K8S_INIT_TIMEOUT_SEC",
+    "error": "ValidationError",
+    "field": "k8s_init_timeout_sec",
+    "group": "results",
+    "ok": false,
+    "parsed": null,
+    "value": "inf"
+   },
+   {
+    "env": "AIPERF_RESULTS_K8S_INIT_TIMEOUT_SEC",
+    "error": "ValidationError",
+    "field": "k8s_init_timeout_sec",
+    "group": "results",
+    "ok": false,
+    "parsed": null,
+    "value": "-inf"
+   },
+   {
+    "env": "AIPERF_RESULTS_K8S_INIT_TIMEOUT_SEC",
+    "error": null,
+    "field": "k8s_init_timeout_sec",
+    "group": "results",
+    "ok": true,
+    "parsed": 1.5,
+    "value": " 1.5 "
+   },
+   {
+    "env": "AIPERF_RESULTS_K8S_INIT_TIMEOUT_SEC",
+    "error": null,
+    "field": "k8s_init_timeout_sec",
+    "group": "results",
+    "ok": true,
+    "parsed": 10.5,
+    "value": "1_0.5"
+   },
+   {
+    "env": "AIPERF_RESULTS_K8S_INIT_TIMEOUT_SEC",
+    "error": "ValidationError",
+    "field": "k8s_init_timeout_sec",
+    "group": "results",
+    "ok": false,
+    "parsed": null,
+    "value": ""
+   },
+   {
+    "env": "AIPERF_RESULTS_MAX_RETRIES",
+    "error": null,
+    "field": "max_retries",
+    "group": "results",
+    "ok": true,
+    "parsed": 0,
+    "value": "0"
+   },
+   {
+    "env": "AIPERF_RESULTS_MAX_RETRIES",
+    "error": "ValidationError",
+    "field": "max_retries",
+    "group": "results",
+    "ok": false,
+    "parsed": null,
+    "value": "-1"
+   },
+   {
+    "env": "AIPERF_RESULTS_MAX_RETRIES",
+    "error": null,
+    "field": "max_retries",
+    "group": "results",
+    "ok": true,
+    "parsed": 7,
+    "value": "7"
+   },
+   {
+    "env": "AIPERF_RESULTS_MAX_RETRIES",
+    "error": null,
+    "field": "max_retries",
+    "group": "results",
+    "ok": true,
+    "parsed": 3,
+    "value": "3.0"
+   },
+   {
+    "env": "AIPERF_RESULTS_MAX_RETRIES",
+    "error": "ValidationError",
+    "field": "max_retries",
+    "group": "results",
+    "ok": false,
+    "parsed": null,
+    "value": "3.5"
+   },
+   {
+    "env": "AIPERF_RESULTS_MAX_RETRIES",
+    "error": null,
+    "field": "max_retries",
+    "group": "results",
+    "ok": true,
+    "parsed": 7,
+    "value": " 7 "
+   },
+   {
+    "env": "AIPERF_RESULTS_MAX_RETRIES",
+    "error": "ValidationError",
+    "field": "max_retries",
+    "group": "results",
+    "ok": false,
+    "parsed": null,
+    "value": "1_000"
+   },
+   {
+    "env": "AIPERF_RESULTS_MAX_RETRIES",
+    "error": "ValidationError",
+    "field": "max_retries",
+    "group": "results",
+    "ok": false,
+    "parsed": null,
+    "value": "1e3"
+   },
+   {
+    "env": "AIPERF_RESULTS_MAX_RETRIES",
+    "error": null,
+    "field": "max_retries",
+    "group": "results",
+    "ok": true,
+    "parsed": 7,
+    "value": "+7"
+   },
+   {
+    "env": "AIPERF_RESULTS_MAX_RETRIES",
+    "error": "ValidationError",
+    "field": "max_retries",
+    "group": "results",
+    "ok": false,
+    "parsed": null,
+    "value": ""
+   },
+   {
+    "env": "AIPERF_RESULTS_RETRY_DELAY",
+    "error": null,
+    "field": "retry_delay",
+    "group": "results",
+    "ok": true,
+    "parsed": 0.0,
+    "value": "0"
+   },
+   {
+    "env": "AIPERF_RESULTS_RETRY_DELAY",
+    "error": "ValidationError",
+    "field": "retry_delay",
+    "group": "results",
+    "ok": false,
+    "parsed": null,
+    "value": "-1"
+   },
+   {
+    "env": "AIPERF_RESULTS_RETRY_DELAY",
+    "error": null,
+    "field": "retry_delay",
+    "group": "results",
+    "ok": true,
+    "parsed": 1.5,
+    "value": "1.5"
+   },
+   {
+    "env": "AIPERF_RESULTS_RETRY_DELAY",
+    "error": null,
+    "field": "retry_delay",
+    "group": "results",
+    "ok": true,
+    "parsed": 0.001,
+    "value": "1e-3"
+   },
+   {
+    "env": "AIPERF_RESULTS_RETRY_DELAY",
+    "error": "ValidationError",
+    "field": "retry_delay",
+    "group": "results",
+    "ok": false,
+    "parsed": null,
+    "value": "nan"
+   },
+   {
+    "env": "AIPERF_RESULTS_RETRY_DELAY",
+    "error": "ValidationError",
+    "field": "retry_delay",
+    "group": "results",
+    "ok": false,
+    "parsed": null,
+    "value": "inf"
+   },
+   {
+    "env": "AIPERF_RESULTS_RETRY_DELAY",
+    "error": "ValidationError",
+    "field": "retry_delay",
+    "group": "results",
+    "ok": false,
+    "parsed": null,
+    "value": "-inf"
+   },
+   {
+    "env": "AIPERF_RESULTS_RETRY_DELAY",
+    "error": null,
+    "field": "retry_delay",
+    "group": "results",
+    "ok": true,
+    "parsed": 1.5,
+    "value": " 1.5 "
+   },
+   {
+    "env": "AIPERF_RESULTS_RETRY_DELAY",
+    "error": null,
+    "field": "retry_delay",
+    "group": "results",
+    "ok": true,
+    "parsed": 10.5,
+    "value": "1_0.5"
+   },
+   {
+    "env": "AIPERF_RESULTS_RETRY_DELAY",
+    "error": "ValidationError",
+    "field": "retry_delay",
+    "group": "results",
+    "ok": false,
+    "parsed": null,
+    "value": ""
+   },
+   {
+    "env": "AIPERF_RESULTS_DOWNLOAD_TIMEOUT_SECONDS",
+    "error": "ValidationError",
+    "field": "download_timeout_seconds",
+    "group": "results",
+    "ok": false,
+    "parsed": null,
+    "value": "0"
+   },
+   {
+    "env": "AIPERF_RESULTS_DOWNLOAD_TIMEOUT_SECONDS",
+    "error": "ValidationError",
+    "field": "download_timeout_seconds",
+    "group": "results",
+    "ok": false,
+    "parsed": null,
+    "value": "-1"
+   },
+   {
+    "env": "AIPERF_RESULTS_DOWNLOAD_TIMEOUT_SECONDS",
+    "error": null,
+    "field": "download_timeout_seconds",
+    "group": "results",
+    "ok": true,
+    "parsed": 1.5,
+    "value": "1.5"
+   },
+   {
+    "env": "AIPERF_RESULTS_DOWNLOAD_TIMEOUT_SECONDS",
+    "error": null,
+    "field": "download_timeout_seconds",
+    "group": "results",
+    "ok": true,
+    "parsed": 0.001,
+    "value": "1e-3"
+   },
+   {
+    "env": "AIPERF_RESULTS_DOWNLOAD_TIMEOUT_SECONDS",
+    "error": "ValidationError",
+    "field": "download_timeout_seconds",
+    "group": "results",
+    "ok": false,
+    "parsed": null,
+    "value": "nan"
+   },
+   {
+    "env": "AIPERF_RESULTS_DOWNLOAD_TIMEOUT_SECONDS",
+    "error": "ValidationError",
+    "field": "download_timeout_seconds",
+    "group": "results",
+    "ok": false,
+    "parsed": null,
+    "value": "inf"
+   },
+   {
+    "env": "AIPERF_RESULTS_DOWNLOAD_TIMEOUT_SECONDS",
+    "error": "ValidationError",
+    "field": "download_timeout_seconds",
+    "group": "results",
+    "ok": false,
+    "parsed": null,
+    "value": "-inf"
+   },
+   {
+    "env": "AIPERF_RESULTS_DOWNLOAD_TIMEOUT_SECONDS",
+    "error": null,
+    "field": "download_timeout_seconds",
+    "group": "results",
+    "ok": true,
+    "parsed": 1.5,
+    "value": " 1.5 "
+   },
+   {
+    "env": "AIPERF_RESULTS_DOWNLOAD_TIMEOUT_SECONDS",
+    "error": null,
+    "field": "download_timeout_seconds",
+    "group": "results",
+    "ok": true,
+    "parsed": 10.5,
+    "value": "1_0.5"
+   },
+   {
+    "env": "AIPERF_RESULTS_DOWNLOAD_TIMEOUT_SECONDS",
+    "error": "ValidationError",
+    "field": "download_timeout_seconds",
+    "group": "results",
+    "ok": false,
+    "parsed": null,
+    "value": ""
+   },
+   {
+    "env": "AIPERF_RESULTS_DOWNLOAD_MAX_CONCURRENCY",
+    "error": "ValidationError",
+    "field": "download_max_concurrency",
+    "group": "results",
+    "ok": false,
+    "parsed": null,
+    "value": "0"
+   },
+   {
+    "env": "AIPERF_RESULTS_DOWNLOAD_MAX_CONCURRENCY",
+    "error": "ValidationError",
+    "field": "download_max_concurrency",
+    "group": "results",
+    "ok": false,
+    "parsed": null,
+    "value": "-1"
+   },
+   {
+    "env": "AIPERF_RESULTS_DOWNLOAD_MAX_CONCURRENCY",
+    "error": null,
+    "field": "download_max_concurrency",
+    "group": "results",
+    "ok": true,
+    "parsed": 7,
+    "value": "7"
+   },
+   {
+    "env": "AIPERF_RESULTS_DOWNLOAD_MAX_CONCURRENCY",
+    "error": null,
+    "field": "download_max_concurrency",
+    "group": "results",
+    "ok": true,
+    "parsed": 3,
+    "value": "3.0"
+   },
+   {
+    "env": "AIPERF_RESULTS_DOWNLOAD_MAX_CONCURRENCY",
+    "error": "ValidationError",
+    "field": "download_max_concurrency",
+    "group": "results",
+    "ok": false,
+    "parsed": null,
+    "value": "3.5"
+   },
+   {
+    "env": "AIPERF_RESULTS_DOWNLOAD_MAX_CONCURRENCY",
+    "error": null,
+    "field": "download_max_concurrency",
+    "group": "results",
+    "ok": true,
+    "parsed": 7,
+    "value": " 7 "
+   },
+   {
+    "env": "AIPERF_RESULTS_DOWNLOAD_MAX_CONCURRENCY",
+    "error": "ValidationError",
+    "field": "download_max_concurrency",
+    "group": "results",
+    "ok": false,
+    "parsed": null,
+    "value": "1_000"
+   },
+   {
+    "env": "AIPERF_RESULTS_DOWNLOAD_MAX_CONCURRENCY",
+    "error": "ValidationError",
+    "field": "download_max_concurrency",
+    "group": "results",
+    "ok": false,
+    "parsed": null,
+    "value": "1e3"
+   },
+   {
+    "env": "AIPERF_RESULTS_DOWNLOAD_MAX_CONCURRENCY",
+    "error": null,
+    "field": "download_max_concurrency",
+    "group": "results",
+    "ok": true,
+    "parsed": 7,
+    "value": "+7"
+   },
+   {
+    "env": "AIPERF_RESULTS_DOWNLOAD_MAX_CONCURRENCY",
+    "error": "ValidationError",
+    "field": "download_max_concurrency",
+    "group": "results",
+    "ok": false,
+    "parsed": null,
+    "value": ""
+   },
+   {
+    "env": "AIPERF_RESULTS_RETRY_MAX_DELAY_SECONDS",
+    "error": "ValidationError",
+    "field": "retry_max_delay_seconds",
+    "group": "results",
+    "ok": false,
+    "parsed": null,
+    "value": "0"
+   },
+   {
+    "env": "AIPERF_RESULTS_RETRY_MAX_DELAY_SECONDS",
+    "error": "ValidationError",
+    "field": "retry_max_delay_seconds",
+    "group": "results",
+    "ok": false,
+    "parsed": null,
+    "value": "-1"
+   },
+   {
+    "env": "AIPERF_RESULTS_RETRY_MAX_DELAY_SECONDS",
+    "error": "ValidationError",
+    "field": "retry_max_delay_seconds",
+    "group": "results",
+    "ok": false,
+    "parsed": null,
+    "value": "1.5"
+   },
+   {
+    "env": "AIPERF_RESULTS_RETRY_MAX_DELAY_SECONDS",
+    "error": "ValidationError",
+    "field": "retry_max_delay_seconds",
+    "group": "results",
+    "ok": false,
+    "parsed": null,
+    "value": "1e-3"
+   },
+   {
+    "env": "AIPERF_RESULTS_RETRY_MAX_DELAY_SECONDS",
+    "error": "ValidationError",
+    "field": "retry_max_delay_seconds",
+    "group": "results",
+    "ok": false,
+    "parsed": null,
+    "value": "nan"
+   },
+   {
+    "env": "AIPERF_RESULTS_RETRY_MAX_DELAY_SECONDS",
+    "error": "ValidationError",
+    "field": "retry_max_delay_seconds",
+    "group": "results",
+    "ok": false,
+    "parsed": null,
+    "value": "inf"
+   },
+   {
+    "env": "AIPERF_RESULTS_RETRY_MAX_DELAY_SECONDS",
+    "error": "ValidationError",
+    "field": "retry_max_delay_seconds",
+    "group": "results",
+    "ok": false,
+    "parsed": null,
+    "value": "-inf"
+   },
+   {
+    "env": "AIPERF_RESULTS_RETRY_MAX_DELAY_SECONDS",
+    "error": "ValidationError",
+    "field": "retry_max_delay_seconds",
+    "group": "results",
+    "ok": false,
+    "parsed": null,
+    "value": " 1.5 "
+   },
+   {
+    "env": "AIPERF_RESULTS_RETRY_MAX_DELAY_SECONDS",
+    "error": null,
+    "field": "retry_max_delay_seconds",
+    "group": "results",
+    "ok": true,
+    "parsed": 10.5,
+    "value": "1_0.5"
+   },
+   {
+    "env": "AIPERF_RESULTS_RETRY_MAX_DELAY_SECONDS",
+    "error": "ValidationError",
+    "field": "retry_max_delay_seconds",
+    "group": "results",
+    "ok": false,
+    "parsed": null,
+    "value": ""
+   },
+   {
+    "env": "AIPERF_RESULTS_RETRY_BACKOFF_MULTIPLIER",
+    "error": "ValidationError",
+    "field": "retry_backoff_multiplier",
+    "group": "results",
+    "ok": false,
+    "parsed": null,
+    "value": "0"
+   },
+   {
+    "env": "AIPERF_RESULTS_RETRY_BACKOFF_MULTIPLIER",
+    "error": "ValidationError",
+    "field": "retry_backoff_multiplier",
+    "group": "results",
+    "ok": false,
+    "parsed": null,
+    "value": "-1"
+   },
+   {
+    "env": "AIPERF_RESULTS_RETRY_BACKOFF_MULTIPLIER",
+    "error": null,
+    "field": "retry_backoff_multiplier",
+    "group": "results",
+    "ok": true,
+    "parsed": 1.5,
+    "value": "1.5"
+   },
+   {
+    "env": "AIPERF_RESULTS_RETRY_BACKOFF_MULTIPLIER",
+    "error": "ValidationError",
+    "field": "retry_backoff_multiplier",
+    "group": "results",
+    "ok": false,
+    "parsed": null,
+    "value": "1e-3"
+   },
+   {
+    "env": "AIPERF_RESULTS_RETRY_BACKOFF_MULTIPLIER",
+    "error": "ValidationError",
+    "field": "retry_backoff_multiplier",
+    "group": "results",
+    "ok": false,
+    "parsed": null,
+    "value": "nan"
+   },
+   {
+    "env": "AIPERF_RESULTS_RETRY_BACKOFF_MULTIPLIER",
+    "error": "ValidationError",
+    "field": "retry_backoff_multiplier",
+    "group": "results",
+    "ok": false,
+    "parsed": null,
+    "value": "inf"
+   },
+   {
+    "env": "AIPERF_RESULTS_RETRY_BACKOFF_MULTIPLIER",
+    "error": "ValidationError",
+    "field": "retry_backoff_multiplier",
+    "group": "results",
+    "ok": false,
+    "parsed": null,
+    "value": "-inf"
+   },
+   {
+    "env": "AIPERF_RESULTS_RETRY_BACKOFF_MULTIPLIER",
+    "error": null,
+    "field": "retry_backoff_multiplier",
+    "group": "results",
+    "ok": true,
+    "parsed": 1.5,
+    "value": " 1.5 "
+   },
+   {
+    "env": "AIPERF_RESULTS_RETRY_BACKOFF_MULTIPLIER",
+    "error": "ValidationError",
+    "field": "retry_backoff_multiplier",
+    "group": "results",
+    "ok": false,
+    "parsed": null,
+    "value": "1_0.5"
+   },
+   {
+    "env": "AIPERF_RESULTS_RETRY_BACKOFF_MULTIPLIER",
+    "error": "ValidationError",
+    "field": "retry_backoff_multiplier",
+    "group": "results",
+    "ok": false,
+    "parsed": null,
+    "value": ""
+   },
+   {
+    "env": "AIPERF_RESULTS_CLEANUP_INTERVAL_SECONDS",
+    "error": "ValidationError",
+    "field": "cleanup_interval_seconds",
+    "group": "results",
+    "ok": false,
+    "parsed": null,
+    "value": "0"
+   },
+   {
+    "env": "AIPERF_RESULTS_CLEANUP_INTERVAL_SECONDS",
+    "error": "ValidationError",
+    "field": "cleanup_interval_seconds",
+    "group": "results",
+    "ok": false,
+    "parsed": null,
+    "value": "-1"
+   },
+   {
+    "env": "AIPERF_RESULTS_CLEANUP_INTERVAL_SECONDS",
+    "error": null,
+    "field": "cleanup_interval_seconds",
+    "group": "results",
+    "ok": true,
+    "parsed": 1.5,
+    "value": "1.5"
+   },
+   {
+    "env": "AIPERF_RESULTS_CLEANUP_INTERVAL_SECONDS",
+    "error": null,
+    "field": "cleanup_interval_seconds",
+    "group": "results",
+    "ok": true,
+    "parsed": 0.001,
+    "value": "1e-3"
+   },
+   {
+    "env": "AIPERF_RESULTS_CLEANUP_INTERVAL_SECONDS",
+    "error": "ValidationError",
+    "field": "cleanup_interval_seconds",
+    "group": "results",
+    "ok": false,
+    "parsed": null,
+    "value": "nan"
+   },
+   {
+    "env": "AIPERF_RESULTS_CLEANUP_INTERVAL_SECONDS",
+    "error": "ValidationError",
+    "field": "cleanup_interval_seconds",
+    "group": "results",
+    "ok": false,
+    "parsed": null,
+    "value": "inf"
+   },
+   {
+    "env": "AIPERF_RESULTS_CLEANUP_INTERVAL_SECONDS",
+    "error": "ValidationError",
+    "field": "cleanup_interval_seconds",
+    "group": "results",
+    "ok": false,
+    "parsed": null,
+    "value": "-inf"
+   },
+   {
+    "env": "AIPERF_RESULTS_CLEANUP_INTERVAL_SECONDS",
+    "error": null,
+    "field": "cleanup_interval_seconds",
+    "group": "results",
+    "ok": true,
+    "parsed": 1.5,
+    "value": " 1.5 "
+   },
+   {
+    "env": "AIPERF_RESULTS_CLEANUP_INTERVAL_SECONDS",
+    "error": null,
+    "field": "cleanup_interval_seconds",
+    "group": "results",
+    "ok": true,
+    "parsed": 10.5,
+    "value": "1_0.5"
+   },
+   {
+    "env": "AIPERF_RESULTS_CLEANUP_INTERVAL_SECONDS",
+    "error": "ValidationError",
+    "field": "cleanup_interval_seconds",
+    "group": "results",
+    "ok": false,
+    "parsed": null,
+    "value": ""
+   },
+   {
+    "env": "AIPERF_RESULTS_CLEANUP_INITIAL_DELAY_SECONDS",
+    "error": null,
+    "field": "cleanup_initial_delay_seconds",
+    "group": "results",
+    "ok": true,
+    "parsed": 0.0,
+    "value": "0"
+   },
+   {
+    "env": "AIPERF_RESULTS_CLEANUP_INITIAL_DELAY_SECONDS",
+    "error": "ValidationError",
+    "field": "cleanup_initial_delay_seconds",
+    "group": "results",
+    "ok": false,
+    "parsed": null,
+    "value": "-1"
+   },
+   {
+    "env": "AIPERF_RESULTS_CLEANUP_INITIAL_DELAY_SECONDS",
+    "error": null,
+    "field": "cleanup_initial_delay_seconds",
+    "group": "results",
+    "ok": true,
+    "parsed": 1.5,
+    "value": "1.5"
+   },
+   {
+    "env": "AIPERF_RESULTS_CLEANUP_INITIAL_DELAY_SECONDS",
+    "error": null,
+    "field": "cleanup_initial_delay_seconds",
+    "group": "results",
+    "ok": true,
+    "parsed": 0.001,
+    "value": "1e-3"
+   },
+   {
+    "env": "AIPERF_RESULTS_CLEANUP_INITIAL_DELAY_SECONDS",
+    "error": "ValidationError",
+    "field": "cleanup_initial_delay_seconds",
+    "group": "results",
+    "ok": false,
+    "parsed": null,
+    "value": "nan"
+   },
+   {
+    "env": "AIPERF_RESULTS_CLEANUP_INITIAL_DELAY_SECONDS",
+    "error": "ValidationError",
+    "field": "cleanup_initial_delay_seconds",
+    "group": "results",
+    "ok": false,
+    "parsed": null,
+    "value": "inf"
+   },
+   {
+    "env": "AIPERF_RESULTS_CLEANUP_INITIAL_DELAY_SECONDS",
+    "error": "ValidationError",
+    "field": "cleanup_initial_delay_seconds",
+    "group": "results",
+    "ok": false,
+    "parsed": null,
+    "value": "-inf"
+   },
+   {
+    "env": "AIPERF_RESULTS_CLEANUP_INITIAL_DELAY_SECONDS",
+    "error": null,
+    "field": "cleanup_initial_delay_seconds",
+    "group": "results",
+    "ok": true,
+    "parsed": 1.5,
+    "value": " 1.5 "
+   },
+   {
+    "env": "AIPERF_RESULTS_CLEANUP_INITIAL_DELAY_SECONDS",
+    "error": null,
+    "field": "cleanup_initial_delay_seconds",
+    "group": "results",
+    "ok": true,
+    "parsed": 10.5,
+    "value": "1_0.5"
+   },
+   {
+    "env": "AIPERF_RESULTS_CLEANUP_INITIAL_DELAY_SECONDS",
+    "error": "ValidationError",
+    "field": "cleanup_initial_delay_seconds",
+    "group": "results",
+    "ok": false,
+    "parsed": null,
+    "value": ""
+   },
+   {
+    "env": "AIPERF_RESULTS_CLEANUP_IDLE_SECONDS",
+    "error": null,
+    "field": "cleanup_idle_seconds",
+    "group": "results",
+    "ok": true,
+    "parsed": 0.0,
+    "value": "0"
+   },
+   {
+    "env": "AIPERF_RESULTS_CLEANUP_IDLE_SECONDS",
+    "error": "ValidationError",
+    "field": "cleanup_idle_seconds",
+    "group": "results",
+    "ok": false,
+    "parsed": null,
+    "value": "-1"
+   },
+   {
+    "env": "AIPERF_RESULTS_CLEANUP_IDLE_SECONDS",
+    "error": null,
+    "field": "cleanup_idle_seconds",
+    "group": "results",
+    "ok": true,
+    "parsed": 1.5,
+    "value": "1.5"
+   },
+   {
+    "env": "AIPERF_RESULTS_CLEANUP_IDLE_SECONDS",
+    "error": null,
+    "field": "cleanup_idle_seconds",
+    "group": "results",
+    "ok": true,
+    "parsed": 0.001,
+    "value": "1e-3"
+   },
+   {
+    "env": "AIPERF_RESULTS_CLEANUP_IDLE_SECONDS",
+    "error": "ValidationError",
+    "field": "cleanup_idle_seconds",
+    "group": "results",
+    "ok": false,
+    "parsed": null,
+    "value": "nan"
+   },
+   {
+    "env": "AIPERF_RESULTS_CLEANUP_IDLE_SECONDS",
+    "error": "ValidationError",
+    "field": "cleanup_idle_seconds",
+    "group": "results",
+    "ok": false,
+    "parsed": null,
+    "value": "inf"
+   },
+   {
+    "env": "AIPERF_RESULTS_CLEANUP_IDLE_SECONDS",
+    "error": "ValidationError",
+    "field": "cleanup_idle_seconds",
+    "group": "results",
+    "ok": false,
+    "parsed": null,
+    "value": "-inf"
+   },
+   {
+    "env": "AIPERF_RESULTS_CLEANUP_IDLE_SECONDS",
+    "error": null,
+    "field": "cleanup_idle_seconds",
+    "group": "results",
+    "ok": true,
+    "parsed": 1.5,
+    "value": " 1.5 "
+   },
+   {
+    "env": "AIPERF_RESULTS_CLEANUP_IDLE_SECONDS",
+    "error": null,
+    "field": "cleanup_idle_seconds",
+    "group": "results",
+    "ok": true,
+    "parsed": 10.5,
+    "value": "1_0.5"
+   },
+   {
+    "env": "AIPERF_RESULTS_CLEANUP_IDLE_SECONDS",
+    "error": "ValidationError",
+    "field": "cleanup_idle_seconds",
+    "group": "results",
+    "ok": false,
+    "parsed": null,
+    "value": ""
+   },
+   {
+    "env": "AIPERF_RESULTS_GZIP_MINIMUM_SIZE_BYTES",
+    "error": null,
+    "field": "gzip_minimum_size_bytes",
+    "group": "results",
+    "ok": true,
+    "parsed": 0,
+    "value": "0"
+   },
+   {
+    "env": "AIPERF_RESULTS_GZIP_MINIMUM_SIZE_BYTES",
+    "error": "ValidationError",
+    "field": "gzip_minimum_size_bytes",
+    "group": "results",
+    "ok": false,
+    "parsed": null,
+    "value": "-1"
+   },
+   {
+    "env": "AIPERF_RESULTS_GZIP_MINIMUM_SIZE_BYTES",
+    "error": null,
+    "field": "gzip_minimum_size_bytes",
+    "group": "results",
+    "ok": true,
+    "parsed": 7,
+    "value": "7"
+   },
+   {
+    "env": "AIPERF_RESULTS_GZIP_MINIMUM_SIZE_BYTES",
+    "error": null,
+    "field": "gzip_minimum_size_bytes",
+    "group": "results",
+    "ok": true,
+    "parsed": 3,
+    "value": "3.0"
+   },
+   {
+    "env": "AIPERF_RESULTS_GZIP_MINIMUM_SIZE_BYTES",
+    "error": "ValidationError",
+    "field": "gzip_minimum_size_bytes",
+    "group": "results",
+    "ok": false,
+    "parsed": null,
+    "value": "3.5"
+   },
+   {
+    "env": "AIPERF_RESULTS_GZIP_MINIMUM_SIZE_BYTES",
+    "error": null,
+    "field": "gzip_minimum_size_bytes",
+    "group": "results",
+    "ok": true,
+    "parsed": 7,
+    "value": " 7 "
+   },
+   {
+    "env": "AIPERF_RESULTS_GZIP_MINIMUM_SIZE_BYTES",
+    "error": null,
+    "field": "gzip_minimum_size_bytes",
+    "group": "results",
+    "ok": true,
+    "parsed": 1000,
+    "value": "1_000"
+   },
+   {
+    "env": "AIPERF_RESULTS_GZIP_MINIMUM_SIZE_BYTES",
+    "error": "ValidationError",
+    "field": "gzip_minimum_size_bytes",
+    "group": "results",
+    "ok": false,
+    "parsed": null,
+    "value": "1e3"
+   },
+   {
+    "env": "AIPERF_RESULTS_GZIP_MINIMUM_SIZE_BYTES",
+    "error": null,
+    "field": "gzip_minimum_size_bytes",
+    "group": "results",
+    "ok": true,
+    "parsed": 7,
+    "value": "+7"
+   },
+   {
+    "env": "AIPERF_RESULTS_GZIP_MINIMUM_SIZE_BYTES",
+    "error": "ValidationError",
+    "field": "gzip_minimum_size_bytes",
+    "group": "results",
+    "ok": false,
+    "parsed": null,
+    "value": ""
+   },
+   {
+    "env": "AIPERF_RESULTS_TTL_DAYS",
+    "error": null,
+    "field": "ttl_days",
+    "group": "results",
+    "ok": true,
+    "parsed": 0,
+    "value": "0"
+   },
+   {
+    "env": "AIPERF_RESULTS_TTL_DAYS",
+    "error": "ValidationError",
+    "field": "ttl_days",
+    "group": "results",
+    "ok": false,
+    "parsed": null,
+    "value": "-1"
+   },
+   {
+    "env": "AIPERF_RESULTS_TTL_DAYS",
+    "error": null,
+    "field": "ttl_days",
+    "group": "results",
+    "ok": true,
+    "parsed": 7,
+    "value": "7"
+   },
+   {
+    "env": "AIPERF_RESULTS_TTL_DAYS",
+    "error": null,
+    "field": "ttl_days",
+    "group": "results",
+    "ok": true,
+    "parsed": 3,
+    "value": "3.0"
+   },
+   {
+    "env": "AIPERF_RESULTS_TTL_DAYS",
+    "error": "ValidationError",
+    "field": "ttl_days",
+    "group": "results",
+    "ok": false,
+    "parsed": null,
+    "value": "3.5"
+   },
+   {
+    "env": "AIPERF_RESULTS_TTL_DAYS",
+    "error": null,
+    "field": "ttl_days",
+    "group": "results",
+    "ok": true,
+    "parsed": 7,
+    "value": " 7 "
+   },
+   {
+    "env": "AIPERF_RESULTS_TTL_DAYS",
+    "error": null,
+    "field": "ttl_days",
+    "group": "results",
+    "ok": true,
+    "parsed": 1000,
+    "value": "1_000"
+   },
+   {
+    "env": "AIPERF_RESULTS_TTL_DAYS",
+    "error": "ValidationError",
+    "field": "ttl_days",
+    "group": "results",
+    "ok": false,
+    "parsed": null,
+    "value": "1e3"
+   },
+   {
+    "env": "AIPERF_RESULTS_TTL_DAYS",
+    "error": null,
+    "field": "ttl_days",
+    "group": "results",
+    "ok": true,
+    "parsed": 7,
+    "value": "+7"
+   },
+   {
+    "env": "AIPERF_RESULTS_TTL_DAYS",
+    "error": "ValidationError",
+    "field": "ttl_days",
+    "group": "results",
+    "ok": false,
+    "parsed": null,
+    "value": ""
+   },
+   {
+    "env": "AIPERF_RESULTS_COMPRESS_ON_DISK",
+    "error": null,
+    "field": "compress_on_disk",
+    "group": "results",
+    "ok": true,
+    "parsed": true,
+    "value": "true"
+   },
+   {
+    "env": "AIPERF_RESULTS_COMPRESS_ON_DISK",
+    "error": null,
+    "field": "compress_on_disk",
+    "group": "results",
+    "ok": true,
+    "parsed": true,
+    "value": "TRUE"
+   },
+   {
+    "env": "AIPERF_RESULTS_COMPRESS_ON_DISK",
+    "error": null,
+    "field": "compress_on_disk",
+    "group": "results",
+    "ok": true,
+    "parsed": true,
+    "value": "t"
+   },
+   {
+    "env": "AIPERF_RESULTS_COMPRESS_ON_DISK",
+    "error": null,
+    "field": "compress_on_disk",
+    "group": "results",
+    "ok": true,
+    "parsed": true,
+    "value": "yes"
+   },
+   {
+    "env": "AIPERF_RESULTS_COMPRESS_ON_DISK",
+    "error": null,
+    "field": "compress_on_disk",
+    "group": "results",
+    "ok": true,
+    "parsed": true,
+    "value": "1"
+   },
+   {
+    "env": "AIPERF_RESULTS_COMPRESS_ON_DISK",
+    "error": null,
+    "field": "compress_on_disk",
+    "group": "results",
+    "ok": true,
+    "parsed": true,
+    "value": "on"
+   },
+   {
+    "env": "AIPERF_RESULTS_COMPRESS_ON_DISK",
+    "error": null,
+    "field": "compress_on_disk",
+    "group": "results",
+    "ok": true,
+    "parsed": false,
+    "value": "0"
+   },
+   {
+    "env": "AIPERF_RESULTS_COMPRESS_ON_DISK",
+    "error": null,
+    "field": "compress_on_disk",
+    "group": "results",
+    "ok": true,
+    "parsed": false,
+    "value": "false"
+   },
+   {
+    "env": "AIPERF_RESULTS_COMPRESS_ON_DISK",
+    "error": null,
+    "field": "compress_on_disk",
+    "group": "results",
+    "ok": true,
+    "parsed": false,
+    "value": "off"
+   },
+   {
+    "env": "AIPERF_RESULTS_COMPRESS_ON_DISK",
+    "error": "ValidationError",
+    "field": "compress_on_disk",
+    "group": "results",
+    "ok": false,
+    "parsed": null,
+    "value": "maybe"
+   },
+   {
+    "env": "AIPERF_RESULTS_COMPRESS_ON_DISK",
+    "error": "ValidationError",
+    "field": "compress_on_disk",
+    "group": "results",
+    "ok": false,
+    "parsed": null,
+    "value": ""
+   },
+   {
+    "env": "AIPERF_RESULTS_RETAIN_RUNS",
+    "error": "ValidationError",
+    "field": "retain_runs",
+    "group": "results",
+    "ok": false,
+    "parsed": null,
+    "value": "0"
+   },
+   {
+    "env": "AIPERF_RESULTS_RETAIN_RUNS",
+    "error": "ValidationError",
+    "field": "retain_runs",
+    "group": "results",
+    "ok": false,
+    "parsed": null,
+    "value": "-1"
+   },
+   {
+    "env": "AIPERF_RESULTS_RETAIN_RUNS",
+    "error": null,
+    "field": "retain_runs",
+    "group": "results",
+    "ok": true,
+    "parsed": 7,
+    "value": "7"
+   },
+   {
+    "env": "AIPERF_RESULTS_RETAIN_RUNS",
+    "error": null,
+    "field": "retain_runs",
+    "group": "results",
+    "ok": true,
+    "parsed": 3,
+    "value": "3.0"
+   },
+   {
+    "env": "AIPERF_RESULTS_RETAIN_RUNS",
+    "error": "ValidationError",
+    "field": "retain_runs",
+    "group": "results",
+    "ok": false,
+    "parsed": null,
+    "value": "3.5"
+   },
+   {
+    "env": "AIPERF_RESULTS_RETAIN_RUNS",
+    "error": null,
+    "field": "retain_runs",
+    "group": "results",
+    "ok": true,
+    "parsed": 7,
+    "value": " 7 "
+   },
+   {
+    "env": "AIPERF_RESULTS_RETAIN_RUNS",
+    "error": null,
+    "field": "retain_runs",
+    "group": "results",
+    "ok": true,
+    "parsed": 1000,
+    "value": "1_000"
+   },
+   {
+    "env": "AIPERF_RESULTS_RETAIN_RUNS",
+    "error": "ValidationError",
+    "field": "retain_runs",
+    "group": "results",
+    "ok": false,
+    "parsed": null,
+    "value": "1e3"
+   },
+   {
+    "env": "AIPERF_RESULTS_RETAIN_RUNS",
+    "error": null,
+    "field": "retain_runs",
+    "group": "results",
+    "ok": true,
+    "parsed": 7,
+    "value": "+7"
+   },
+   {
+    "env": "AIPERF_RESULTS_RETAIN_RUNS",
+    "error": "ValidationError",
+    "field": "retain_runs",
+    "group": "results",
+    "ok": false,
+    "parsed": null,
+    "value": ""
+   },
+   {
+    "env": "AIPERF_RESULTS_RETAIN_DAYS",
+    "error": null,
+    "field": "retain_days",
+    "group": "results",
+    "ok": true,
+    "parsed": 0,
+    "value": "0"
+   },
+   {
+    "env": "AIPERF_RESULTS_RETAIN_DAYS",
+    "error": "ValidationError",
+    "field": "retain_days",
+    "group": "results",
+    "ok": false,
+    "parsed": null,
+    "value": "-1"
+   },
+   {
+    "env": "AIPERF_RESULTS_RETAIN_DAYS",
+    "error": null,
+    "field": "retain_days",
+    "group": "results",
+    "ok": true,
+    "parsed": 7,
+    "value": "7"
+   },
+   {
+    "env": "AIPERF_RESULTS_RETAIN_DAYS",
+    "error": null,
+    "field": "retain_days",
+    "group": "results",
+    "ok": true,
+    "parsed": 3,
+    "value": "3.0"
+   },
+   {
+    "env": "AIPERF_RESULTS_RETAIN_DAYS",
+    "error": "ValidationError",
+    "field": "retain_days",
+    "group": "results",
+    "ok": false,
+    "parsed": null,
+    "value": "3.5"
+   },
+   {
+    "env": "AIPERF_RESULTS_RETAIN_DAYS",
+    "error": null,
+    "field": "retain_days",
+    "group": "results",
+    "ok": true,
+    "parsed": 7,
+    "value": " 7 "
+   },
+   {
+    "env": "AIPERF_RESULTS_RETAIN_DAYS",
+    "error": null,
+    "field": "retain_days",
+    "group": "results",
+    "ok": true,
+    "parsed": 1000,
+    "value": "1_000"
+   },
+   {
+    "env": "AIPERF_RESULTS_RETAIN_DAYS",
+    "error": "ValidationError",
+    "field": "retain_days",
+    "group": "results",
+    "ok": false,
+    "parsed": null,
+    "value": "1e3"
+   },
+   {
+    "env": "AIPERF_RESULTS_RETAIN_DAYS",
+    "error": null,
+    "field": "retain_days",
+    "group": "results",
+    "ok": true,
+    "parsed": 7,
+    "value": "+7"
+   },
+   {
+    "env": "AIPERF_RESULTS_RETAIN_DAYS",
+    "error": "ValidationError",
+    "field": "retain_days",
+    "group": "results",
+    "ok": false,
+    "parsed": null,
+    "value": ""
+   },
+   {
+    "env": "AIPERF_RESULTS_TRANSIENT_FETCH_RETRY_BUDGET_SEC",
+    "error": null,
+    "field": "transient_fetch_retry_budget_sec",
+    "group": "results",
+    "ok": true,
+    "parsed": 0.0,
+    "value": "0"
+   },
+   {
+    "env": "AIPERF_RESULTS_TRANSIENT_FETCH_RETRY_BUDGET_SEC",
+    "error": "ValidationError",
+    "field": "transient_fetch_retry_budget_sec",
+    "group": "results",
+    "ok": false,
+    "parsed": null,
+    "value": "-1"
+   },
+   {
+    "env": "AIPERF_RESULTS_TRANSIENT_FETCH_RETRY_BUDGET_SEC",
+    "error": null,
+    "field": "transient_fetch_retry_budget_sec",
+    "group": "results",
+    "ok": true,
+    "parsed": 1.5,
+    "value": "1.5"
+   },
+   {
+    "env": "AIPERF_RESULTS_TRANSIENT_FETCH_RETRY_BUDGET_SEC",
+    "error": null,
+    "field": "transient_fetch_retry_budget_sec",
+    "group": "results",
+    "ok": true,
+    "parsed": 0.001,
+    "value": "1e-3"
+   },
+   {
+    "env": "AIPERF_RESULTS_TRANSIENT_FETCH_RETRY_BUDGET_SEC",
+    "error": "ValidationError",
+    "field": "transient_fetch_retry_budget_sec",
+    "group": "results",
+    "ok": false,
+    "parsed": null,
+    "value": "nan"
+   },
+   {
+    "env": "AIPERF_RESULTS_TRANSIENT_FETCH_RETRY_BUDGET_SEC",
+    "error": "ValidationError",
+    "field": "transient_fetch_retry_budget_sec",
+    "group": "results",
+    "ok": false,
+    "parsed": null,
+    "value": "inf"
+   },
+   {
+    "env": "AIPERF_RESULTS_TRANSIENT_FETCH_RETRY_BUDGET_SEC",
+    "error": "ValidationError",
+    "field": "transient_fetch_retry_budget_sec",
+    "group": "results",
+    "ok": false,
+    "parsed": null,
+    "value": "-inf"
+   },
+   {
+    "env": "AIPERF_RESULTS_TRANSIENT_FETCH_RETRY_BUDGET_SEC",
+    "error": null,
+    "field": "transient_fetch_retry_budget_sec",
+    "group": "results",
+    "ok": true,
+    "parsed": 1.5,
+    "value": " 1.5 "
+   },
+   {
+    "env": "AIPERF_RESULTS_TRANSIENT_FETCH_RETRY_BUDGET_SEC",
+    "error": null,
+    "field": "transient_fetch_retry_budget_sec",
+    "group": "results",
+    "ok": true,
+    "parsed": 10.5,
+    "value": "1_0.5"
+   },
+   {
+    "env": "AIPERF_RESULTS_TRANSIENT_FETCH_RETRY_BUDGET_SEC",
+    "error": "ValidationError",
+    "field": "transient_fetch_retry_budget_sec",
+    "group": "results",
+    "ok": false,
+    "parsed": null,
+    "value": ""
+   },
+   {
+    "env": "AIPERF_RESULTS_TRANSIENT_FETCH_RETRY_DELAY_SEC",
+    "error": "ValidationError",
+    "field": "transient_fetch_retry_delay_sec",
+    "group": "results",
+    "ok": false,
+    "parsed": null,
+    "value": "0"
+   },
+   {
+    "env": "AIPERF_RESULTS_TRANSIENT_FETCH_RETRY_DELAY_SEC",
+    "error": "ValidationError",
+    "field": "transient_fetch_retry_delay_sec",
+    "group": "results",
+    "ok": false,
+    "parsed": null,
+    "value": "-1"
+   },
+   {
+    "env": "AIPERF_RESULTS_TRANSIENT_FETCH_RETRY_DELAY_SEC",
+    "error": null,
+    "field": "transient_fetch_retry_delay_sec",
+    "group": "results",
+    "ok": true,
+    "parsed": 1.5,
+    "value": "1.5"
+   },
+   {
+    "env": "AIPERF_RESULTS_TRANSIENT_FETCH_RETRY_DELAY_SEC",
+    "error": "ValidationError",
+    "field": "transient_fetch_retry_delay_sec",
+    "group": "results",
+    "ok": false,
+    "parsed": null,
+    "value": "1e-3"
+   },
+   {
+    "env": "AIPERF_RESULTS_TRANSIENT_FETCH_RETRY_DELAY_SEC",
+    "error": "ValidationError",
+    "field": "transient_fetch_retry_delay_sec",
+    "group": "results",
+    "ok": false,
+    "parsed": null,
+    "value": "nan"
+   },
+   {
+    "env": "AIPERF_RESULTS_TRANSIENT_FETCH_RETRY_DELAY_SEC",
+    "error": "ValidationError",
+    "field": "transient_fetch_retry_delay_sec",
+    "group": "results",
+    "ok": false,
+    "parsed": null,
+    "value": "inf"
+   },
+   {
+    "env": "AIPERF_RESULTS_TRANSIENT_FETCH_RETRY_DELAY_SEC",
+    "error": "ValidationError",
+    "field": "transient_fetch_retry_delay_sec",
+    "group": "results",
+    "ok": false,
+    "parsed": null,
+    "value": "-inf"
+   },
+   {
+    "env": "AIPERF_RESULTS_TRANSIENT_FETCH_RETRY_DELAY_SEC",
+    "error": null,
+    "field": "transient_fetch_retry_delay_sec",
+    "group": "results",
+    "ok": true,
+    "parsed": 1.5,
+    "value": " 1.5 "
+   },
+   {
+    "env": "AIPERF_RESULTS_TRANSIENT_FETCH_RETRY_DELAY_SEC",
+    "error": null,
+    "field": "transient_fetch_retry_delay_sec",
+    "group": "results",
+    "ok": true,
+    "parsed": 10.5,
+    "value": "1_0.5"
+   },
+   {
+    "env": "AIPERF_RESULTS_TRANSIENT_FETCH_RETRY_DELAY_SEC",
+    "error": "ValidationError",
+    "field": "transient_fetch_retry_delay_sec",
+    "group": "results",
+    "ok": false,
+    "parsed": null,
+    "value": ""
+   },
+   {
+    "env": "AIPERF_RESULTS_PHASE_SETTLE_ATTEMPTS",
+    "error": null,
+    "field": "phase_settle_attempts",
+    "group": "results",
+    "ok": true,
+    "parsed": 0,
+    "value": "0"
+   },
+   {
+    "env": "AIPERF_RESULTS_PHASE_SETTLE_ATTEMPTS",
+    "error": "ValidationError",
+    "field": "phase_settle_attempts",
+    "group": "results",
+    "ok": false,
+    "parsed": null,
+    "value": "-1"
+   },
+   {
+    "env": "AIPERF_RESULTS_PHASE_SETTLE_ATTEMPTS",
+    "error": null,
+    "field": "phase_settle_attempts",
+    "group": "results",
+    "ok": true,
+    "parsed": 7,
+    "value": "7"
+   },
+   {
+    "env": "AIPERF_RESULTS_PHASE_SETTLE_ATTEMPTS",
+    "error": null,
+    "field": "phase_settle_attempts",
+    "group": "results",
+    "ok": true,
+    "parsed": 3,
+    "value": "3.0"
+   },
+   {
+    "env": "AIPERF_RESULTS_PHASE_SETTLE_ATTEMPTS",
+    "error": "ValidationError",
+    "field": "phase_settle_attempts",
+    "group": "results",
+    "ok": false,
+    "parsed": null,
+    "value": "3.5"
+   },
+   {
+    "env": "AIPERF_RESULTS_PHASE_SETTLE_ATTEMPTS",
+    "error": null,
+    "field": "phase_settle_attempts",
+    "group": "results",
+    "ok": true,
+    "parsed": 7,
+    "value": " 7 "
+   },
+   {
+    "env": "AIPERF_RESULTS_PHASE_SETTLE_ATTEMPTS",
+    "error": "ValidationError",
+    "field": "phase_settle_attempts",
+    "group": "results",
+    "ok": false,
+    "parsed": null,
+    "value": "1_000"
+   },
+   {
+    "env": "AIPERF_RESULTS_PHASE_SETTLE_ATTEMPTS",
+    "error": "ValidationError",
+    "field": "phase_settle_attempts",
+    "group": "results",
+    "ok": false,
+    "parsed": null,
+    "value": "1e3"
+   },
+   {
+    "env": "AIPERF_RESULTS_PHASE_SETTLE_ATTEMPTS",
+    "error": null,
+    "field": "phase_settle_attempts",
+    "group": "results",
+    "ok": true,
+    "parsed": 7,
+    "value": "+7"
+   },
+   {
+    "env": "AIPERF_RESULTS_PHASE_SETTLE_ATTEMPTS",
+    "error": "ValidationError",
+    "field": "phase_settle_attempts",
+    "group": "results",
+    "ok": false,
+    "parsed": null,
+    "value": ""
+   },
+   {
+    "env": "AIPERF_RESULTS_PHASE_SETTLE_DELAY_SEC",
+    "error": "ValidationError",
+    "field": "phase_settle_delay_sec",
+    "group": "results",
+    "ok": false,
+    "parsed": null,
+    "value": "0"
+   },
+   {
+    "env": "AIPERF_RESULTS_PHASE_SETTLE_DELAY_SEC",
+    "error": "ValidationError",
+    "field": "phase_settle_delay_sec",
+    "group": "results",
+    "ok": false,
+    "parsed": null,
+    "value": "-1"
+   },
+   {
+    "env": "AIPERF_RESULTS_PHASE_SETTLE_DELAY_SEC",
+    "error": null,
+    "field": "phase_settle_delay_sec",
+    "group": "results",
+    "ok": true,
+    "parsed": 1.5,
+    "value": "1.5"
+   },
+   {
+    "env": "AIPERF_RESULTS_PHASE_SETTLE_DELAY_SEC",
+    "error": "ValidationError",
+    "field": "phase_settle_delay_sec",
+    "group": "results",
+    "ok": false,
+    "parsed": null,
+    "value": "1e-3"
+   },
+   {
+    "env": "AIPERF_RESULTS_PHASE_SETTLE_DELAY_SEC",
+    "error": "ValidationError",
+    "field": "phase_settle_delay_sec",
+    "group": "results",
+    "ok": false,
+    "parsed": null,
+    "value": "nan"
+   },
+   {
+    "env": "AIPERF_RESULTS_PHASE_SETTLE_DELAY_SEC",
+    "error": "ValidationError",
+    "field": "phase_settle_delay_sec",
+    "group": "results",
+    "ok": false,
+    "parsed": null,
+    "value": "inf"
+   },
+   {
+    "env": "AIPERF_RESULTS_PHASE_SETTLE_DELAY_SEC",
+    "error": "ValidationError",
+    "field": "phase_settle_delay_sec",
+    "group": "results",
+    "ok": false,
+    "parsed": null,
+    "value": "-inf"
+   },
+   {
+    "env": "AIPERF_RESULTS_PHASE_SETTLE_DELAY_SEC",
+    "error": null,
+    "field": "phase_settle_delay_sec",
+    "group": "results",
+    "ok": true,
+    "parsed": 1.5,
+    "value": " 1.5 "
+   },
+   {
+    "env": "AIPERF_RESULTS_PHASE_SETTLE_DELAY_SEC",
+    "error": null,
+    "field": "phase_settle_delay_sec",
+    "group": "results",
+    "ok": true,
+    "parsed": 10.5,
+    "value": "1_0.5"
+   },
+   {
+    "env": "AIPERF_RESULTS_PHASE_SETTLE_DELAY_SEC",
+    "error": "ValidationError",
+    "field": "phase_settle_delay_sec",
+    "group": "results",
+    "ok": false,
+    "parsed": null,
+    "value": ""
+   },
+   {
+    "env": "AIPERF_JOB_TIMEOUT_SECONDS",
+    "error": null,
+    "field": "job_timeout_seconds",
+    "group": "operatorenvironment",
+    "ok": true,
+    "parsed": 0.0,
+    "value": "0"
+   },
+   {
+    "env": "AIPERF_JOB_TIMEOUT_SECONDS",
+    "error": "ValidationError",
+    "field": "job_timeout_seconds",
+    "group": "operatorenvironment",
+    "ok": false,
+    "parsed": null,
+    "value": "-1"
+   },
+   {
+    "env": "AIPERF_JOB_TIMEOUT_SECONDS",
+    "error": null,
+    "field": "job_timeout_seconds",
+    "group": "operatorenvironment",
+    "ok": true,
+    "parsed": 1.5,
+    "value": "1.5"
+   },
+   {
+    "env": "AIPERF_JOB_TIMEOUT_SECONDS",
+    "error": null,
+    "field": "job_timeout_seconds",
+    "group": "operatorenvironment",
+    "ok": true,
+    "parsed": 0.001,
+    "value": "1e-3"
+   },
+   {
+    "env": "AIPERF_JOB_TIMEOUT_SECONDS",
+    "error": "ValidationError",
+    "field": "job_timeout_seconds",
+    "group": "operatorenvironment",
+    "ok": false,
+    "parsed": null,
+    "value": "nan"
+   },
+   {
+    "env": "AIPERF_JOB_TIMEOUT_SECONDS",
+    "error": null,
+    "field": "job_timeout_seconds",
+    "group": "operatorenvironment",
+    "ok": true,
+    "parsed": "+inf",
+    "value": "inf"
+   },
+   {
+    "env": "AIPERF_JOB_TIMEOUT_SECONDS",
+    "error": "ValidationError",
+    "field": "job_timeout_seconds",
+    "group": "operatorenvironment",
+    "ok": false,
+    "parsed": null,
+    "value": "-inf"
+   },
+   {
+    "env": "AIPERF_JOB_TIMEOUT_SECONDS",
+    "error": null,
+    "field": "job_timeout_seconds",
+    "group": "operatorenvironment",
+    "ok": true,
+    "parsed": 1.5,
+    "value": " 1.5 "
+   },
+   {
+    "env": "AIPERF_JOB_TIMEOUT_SECONDS",
+    "error": null,
+    "field": "job_timeout_seconds",
+    "group": "operatorenvironment",
+    "ok": true,
+    "parsed": 10.5,
+    "value": "1_0.5"
+   },
+   {
+    "env": "AIPERF_JOB_TIMEOUT_SECONDS",
+    "error": "ValidationError",
+    "field": "job_timeout_seconds",
+    "group": "operatorenvironment",
+    "ok": false,
+    "parsed": null,
+    "value": ""
+   },
+   {
+    "env": "AIPERF_POD_RESTART_THRESHOLD",
+    "error": null,
+    "field": "pod_restart_threshold",
+    "group": "operatorenvironment",
+    "ok": true,
+    "parsed": 0,
+    "value": "0"
+   },
+   {
+    "env": "AIPERF_POD_RESTART_THRESHOLD",
+    "error": "ValidationError",
+    "field": "pod_restart_threshold",
+    "group": "operatorenvironment",
+    "ok": false,
+    "parsed": null,
+    "value": "-1"
+   },
+   {
+    "env": "AIPERF_POD_RESTART_THRESHOLD",
+    "error": null,
+    "field": "pod_restart_threshold",
+    "group": "operatorenvironment",
+    "ok": true,
+    "parsed": 7,
+    "value": "7"
+   },
+   {
+    "env": "AIPERF_POD_RESTART_THRESHOLD",
+    "error": null,
+    "field": "pod_restart_threshold",
+    "group": "operatorenvironment",
+    "ok": true,
+    "parsed": 3,
+    "value": "3.0"
+   },
+   {
+    "env": "AIPERF_POD_RESTART_THRESHOLD",
+    "error": "ValidationError",
+    "field": "pod_restart_threshold",
+    "group": "operatorenvironment",
+    "ok": false,
+    "parsed": null,
+    "value": "3.5"
+   },
+   {
+    "env": "AIPERF_POD_RESTART_THRESHOLD",
+    "error": null,
+    "field": "pod_restart_threshold",
+    "group": "operatorenvironment",
+    "ok": true,
+    "parsed": 7,
+    "value": " 7 "
+   },
+   {
+    "env": "AIPERF_POD_RESTART_THRESHOLD",
+    "error": "ValidationError",
+    "field": "pod_restart_threshold",
+    "group": "operatorenvironment",
+    "ok": false,
+    "parsed": null,
+    "value": "1_000"
+   },
+   {
+    "env": "AIPERF_POD_RESTART_THRESHOLD",
+    "error": "ValidationError",
+    "field": "pod_restart_threshold",
+    "group": "operatorenvironment",
+    "ok": false,
+    "parsed": null,
+    "value": "1e3"
+   },
+   {
+    "env": "AIPERF_POD_RESTART_THRESHOLD",
+    "error": null,
+    "field": "pod_restart_threshold",
+    "group": "operatorenvironment",
+    "ok": true,
+    "parsed": 7,
+    "value": "+7"
+   },
+   {
+    "env": "AIPERF_POD_RESTART_THRESHOLD",
+    "error": "ValidationError",
+    "field": "pod_restart_threshold",
+    "group": "operatorenvironment",
+    "ok": false,
+    "parsed": null,
+    "value": ""
+   },
+   {
+    "env": "AIPERF_METRICS_PORT",
+    "error": null,
+    "field": "metrics_port",
+    "group": "operatorenvironment",
+    "ok": true,
+    "parsed": 0,
+    "value": "0"
+   },
+   {
+    "env": "AIPERF_METRICS_PORT",
+    "error": "ValidationError",
+    "field": "metrics_port",
+    "group": "operatorenvironment",
+    "ok": false,
+    "parsed": null,
+    "value": "-1"
+   },
+   {
+    "env": "AIPERF_METRICS_PORT",
+    "error": null,
+    "field": "metrics_port",
+    "group": "operatorenvironment",
+    "ok": true,
+    "parsed": 7,
+    "value": "7"
+   },
+   {
+    "env": "AIPERF_METRICS_PORT",
+    "error": null,
+    "field": "metrics_port",
+    "group": "operatorenvironment",
+    "ok": true,
+    "parsed": 3,
+    "value": "3.0"
+   },
+   {
+    "env": "AIPERF_METRICS_PORT",
+    "error": "ValidationError",
+    "field": "metrics_port",
+    "group": "operatorenvironment",
+    "ok": false,
+    "parsed": null,
+    "value": "3.5"
+   },
+   {
+    "env": "AIPERF_METRICS_PORT",
+    "error": null,
+    "field": "metrics_port",
+    "group": "operatorenvironment",
+    "ok": true,
+    "parsed": 7,
+    "value": " 7 "
+   },
+   {
+    "env": "AIPERF_METRICS_PORT",
+    "error": null,
+    "field": "metrics_port",
+    "group": "operatorenvironment",
+    "ok": true,
+    "parsed": 1000,
+    "value": "1_000"
+   },
+   {
+    "env": "AIPERF_METRICS_PORT",
+    "error": "ValidationError",
+    "field": "metrics_port",
+    "group": "operatorenvironment",
+    "ok": false,
+    "parsed": null,
+    "value": "1e3"
+   },
+   {
+    "env": "AIPERF_METRICS_PORT",
+    "error": null,
+    "field": "metrics_port",
+    "group": "operatorenvironment",
+    "ok": true,
+    "parsed": 7,
+    "value": "+7"
+   },
+   {
+    "env": "AIPERF_METRICS_PORT",
+    "error": "ValidationError",
+    "field": "metrics_port",
+    "group": "operatorenvironment",
+    "ok": false,
+    "parsed": null,
+    "value": ""
+   },
+   {
+    "env": "AIPERF_ENDPOINT_CHECK_TIMEOUT",
+    "error": "ValidationError",
+    "field": "endpoint_check_timeout",
+    "group": "operatorenvironment",
+    "ok": false,
+    "parsed": null,
+    "value": "0"
+   },
+   {
+    "env": "AIPERF_ENDPOINT_CHECK_TIMEOUT",
+    "error": "ValidationError",
+    "field": "endpoint_check_timeout",
+    "group": "operatorenvironment",
+    "ok": false,
+    "parsed": null,
+    "value": "-1"
+   },
+   {
+    "env": "AIPERF_ENDPOINT_CHECK_TIMEOUT",
+    "error": null,
+    "field": "endpoint_check_timeout",
+    "group": "operatorenvironment",
+    "ok": true,
+    "parsed": 1.5,
+    "value": "1.5"
+   },
+   {
+    "env": "AIPERF_ENDPOINT_CHECK_TIMEOUT",
+    "error": null,
+    "field": "endpoint_check_timeout",
+    "group": "operatorenvironment",
+    "ok": true,
+    "parsed": 0.001,
+    "value": "1e-3"
+   },
+   {
+    "env": "AIPERF_ENDPOINT_CHECK_TIMEOUT",
+    "error": "ValidationError",
+    "field": "endpoint_check_timeout",
+    "group": "operatorenvironment",
+    "ok": false,
+    "parsed": null,
+    "value": "nan"
+   },
+   {
+    "env": "AIPERF_ENDPOINT_CHECK_TIMEOUT",
+    "error": "ValidationError",
+    "field": "endpoint_check_timeout",
+    "group": "operatorenvironment",
+    "ok": false,
+    "parsed": null,
+    "value": "inf"
+   },
+   {
+    "env": "AIPERF_ENDPOINT_CHECK_TIMEOUT",
+    "error": "ValidationError",
+    "field": "endpoint_check_timeout",
+    "group": "operatorenvironment",
+    "ok": false,
+    "parsed": null,
+    "value": "-inf"
+   },
+   {
+    "env": "AIPERF_ENDPOINT_CHECK_TIMEOUT",
+    "error": null,
+    "field": "endpoint_check_timeout",
+    "group": "operatorenvironment",
+    "ok": true,
+    "parsed": 1.5,
+    "value": " 1.5 "
+   },
+   {
+    "env": "AIPERF_ENDPOINT_CHECK_TIMEOUT",
+    "error": null,
+    "field": "endpoint_check_timeout",
+    "group": "operatorenvironment",
+    "ok": true,
+    "parsed": 10.5,
+    "value": "1_0.5"
+   },
+   {
+    "env": "AIPERF_ENDPOINT_CHECK_TIMEOUT",
+    "error": "ValidationError",
+    "field": "endpoint_check_timeout",
+    "group": "operatorenvironment",
+    "ok": false,
+    "parsed": null,
+    "value": ""
+   },
+   {
+    "env": "AIPERF_ENDPOINT_CHECK_DNS_RETRIES",
+    "error": "ValidationError",
+    "field": "endpoint_check_dns_retries",
+    "group": "operatorenvironment",
+    "ok": false,
+    "parsed": null,
+    "value": "0"
+   },
+   {
+    "env": "AIPERF_ENDPOINT_CHECK_DNS_RETRIES",
+    "error": "ValidationError",
+    "field": "endpoint_check_dns_retries",
+    "group": "operatorenvironment",
+    "ok": false,
+    "parsed": null,
+    "value": "-1"
+   },
+   {
+    "env": "AIPERF_ENDPOINT_CHECK_DNS_RETRIES",
+    "error": null,
+    "field": "endpoint_check_dns_retries",
+    "group": "operatorenvironment",
+    "ok": true,
+    "parsed": 7,
+    "value": "7"
+   },
+   {
+    "env": "AIPERF_ENDPOINT_CHECK_DNS_RETRIES",
+    "error": null,
+    "field": "endpoint_check_dns_retries",
+    "group": "operatorenvironment",
+    "ok": true,
+    "parsed": 3,
+    "value": "3.0"
+   },
+   {
+    "env": "AIPERF_ENDPOINT_CHECK_DNS_RETRIES",
+    "error": "ValidationError",
+    "field": "endpoint_check_dns_retries",
+    "group": "operatorenvironment",
+    "ok": false,
+    "parsed": null,
+    "value": "3.5"
+   },
+   {
+    "env": "AIPERF_ENDPOINT_CHECK_DNS_RETRIES",
+    "error": null,
+    "field": "endpoint_check_dns_retries",
+    "group": "operatorenvironment",
+    "ok": true,
+    "parsed": 7,
+    "value": " 7 "
+   },
+   {
+    "env": "AIPERF_ENDPOINT_CHECK_DNS_RETRIES",
+    "error": "ValidationError",
+    "field": "endpoint_check_dns_retries",
+    "group": "operatorenvironment",
+    "ok": false,
+    "parsed": null,
+    "value": "1_000"
+   },
+   {
+    "env": "AIPERF_ENDPOINT_CHECK_DNS_RETRIES",
+    "error": "ValidationError",
+    "field": "endpoint_check_dns_retries",
+    "group": "operatorenvironment",
+    "ok": false,
+    "parsed": null,
+    "value": "1e3"
+   },
+   {
+    "env": "AIPERF_ENDPOINT_CHECK_DNS_RETRIES",
+    "error": null,
+    "field": "endpoint_check_dns_retries",
+    "group": "operatorenvironment",
+    "ok": true,
+    "parsed": 7,
+    "value": "+7"
+   },
+   {
+    "env": "AIPERF_ENDPOINT_CHECK_DNS_RETRIES",
+    "error": "ValidationError",
+    "field": "endpoint_check_dns_retries",
+    "group": "operatorenvironment",
+    "ok": false,
+    "parsed": null,
+    "value": ""
+   },
+   {
+    "env": "AIPERF_ENDPOINT_CHECK_DNS_RETRY_DELAY",
+    "error": "ValidationError",
+    "field": "endpoint_check_dns_retry_delay",
+    "group": "operatorenvironment",
+    "ok": false,
+    "parsed": null,
+    "value": "0"
+   },
+   {
+    "env": "AIPERF_ENDPOINT_CHECK_DNS_RETRY_DELAY",
+    "error": "ValidationError",
+    "field": "endpoint_check_dns_retry_delay",
+    "group": "operatorenvironment",
+    "ok": false,
+    "parsed": null,
+    "value": "-1"
+   },
+   {
+    "env": "AIPERF_ENDPOINT_CHECK_DNS_RETRY_DELAY",
+    "error": null,
+    "field": "endpoint_check_dns_retry_delay",
+    "group": "operatorenvironment",
+    "ok": true,
+    "parsed": 1.5,
+    "value": "1.5"
+   },
+   {
+    "env": "AIPERF_ENDPOINT_CHECK_DNS_RETRY_DELAY",
+    "error": "ValidationError",
+    "field": "endpoint_check_dns_retry_delay",
+    "group": "operatorenvironment",
+    "ok": false,
+    "parsed": null,
+    "value": "1e-3"
+   },
+   {
+    "env": "AIPERF_ENDPOINT_CHECK_DNS_RETRY_DELAY",
+    "error": "ValidationError",
+    "field": "endpoint_check_dns_retry_delay",
+    "group": "operatorenvironment",
+    "ok": false,
+    "parsed": null,
+    "value": "nan"
+   },
+   {
+    "env": "AIPERF_ENDPOINT_CHECK_DNS_RETRY_DELAY",
+    "error": "ValidationError",
+    "field": "endpoint_check_dns_retry_delay",
+    "group": "operatorenvironment",
+    "ok": false,
+    "parsed": null,
+    "value": "inf"
+   },
+   {
+    "env": "AIPERF_ENDPOINT_CHECK_DNS_RETRY_DELAY",
+    "error": "ValidationError",
+    "field": "endpoint_check_dns_retry_delay",
+    "group": "operatorenvironment",
+    "ok": false,
+    "parsed": null,
+    "value": "-inf"
+   },
+   {
+    "env": "AIPERF_ENDPOINT_CHECK_DNS_RETRY_DELAY",
+    "error": null,
+    "field": "endpoint_check_dns_retry_delay",
+    "group": "operatorenvironment",
+    "ok": true,
+    "parsed": 1.5,
+    "value": " 1.5 "
+   },
+   {
+    "env": "AIPERF_ENDPOINT_CHECK_DNS_RETRY_DELAY",
+    "error": null,
+    "field": "endpoint_check_dns_retry_delay",
+    "group": "operatorenvironment",
+    "ok": true,
+    "parsed": 10.5,
+    "value": "1_0.5"
+   },
+   {
+    "env": "AIPERF_ENDPOINT_CHECK_DNS_RETRY_DELAY",
+    "error": "ValidationError",
+    "field": "endpoint_check_dns_retry_delay",
+    "group": "operatorenvironment",
+    "ok": false,
+    "parsed": null,
+    "value": ""
+   },
+   {
+    "env": "AIPERF_PREFLIGHT_TIMEOUT",
+    "error": "ValidationError",
+    "field": "preflight_timeout",
+    "group": "operatorenvironment",
+    "ok": false,
+    "parsed": null,
+    "value": "0"
+   },
+   {
+    "env": "AIPERF_PREFLIGHT_TIMEOUT",
+    "error": "ValidationError",
+    "field": "preflight_timeout",
+    "group": "operatorenvironment",
+    "ok": false,
+    "parsed": null,
+    "value": "-1"
+   },
+   {
+    "env": "AIPERF_PREFLIGHT_TIMEOUT",
+    "error": null,
+    "field": "preflight_timeout",
+    "group": "operatorenvironment",
+    "ok": true,
+    "parsed": 1.5,
+    "value": "1.5"
+   },
+   {
+    "env": "AIPERF_PREFLIGHT_TIMEOUT",
+    "error": null,
+    "field": "preflight_timeout",
+    "group": "operatorenvironment",
+    "ok": true,
+    "parsed": 0.001,
+    "value": "1e-3"
+   },
+   {
+    "env": "AIPERF_PREFLIGHT_TIMEOUT",
+    "error": "ValidationError",
+    "field": "preflight_timeout",
+    "group": "operatorenvironment",
+    "ok": false,
+    "parsed": null,
+    "value": "nan"
+   },
+   {
+    "env": "AIPERF_PREFLIGHT_TIMEOUT",
+    "error": "ValidationError",
+    "field": "preflight_timeout",
+    "group": "operatorenvironment",
+    "ok": false,
+    "parsed": null,
+    "value": "inf"
+   },
+   {
+    "env": "AIPERF_PREFLIGHT_TIMEOUT",
+    "error": "ValidationError",
+    "field": "preflight_timeout",
+    "group": "operatorenvironment",
+    "ok": false,
+    "parsed": null,
+    "value": "-inf"
+   },
+   {
+    "env": "AIPERF_PREFLIGHT_TIMEOUT",
+    "error": null,
+    "field": "preflight_timeout",
+    "group": "operatorenvironment",
+    "ok": true,
+    "parsed": 1.5,
+    "value": " 1.5 "
+   },
+   {
+    "env": "AIPERF_PREFLIGHT_TIMEOUT",
+    "error": null,
+    "field": "preflight_timeout",
+    "group": "operatorenvironment",
+    "ok": true,
+    "parsed": 10.5,
+    "value": "1_0.5"
+   },
+   {
+    "env": "AIPERF_PREFLIGHT_TIMEOUT",
+    "error": "ValidationError",
+    "field": "preflight_timeout",
+    "group": "operatorenvironment",
+    "ok": false,
+    "parsed": null,
+    "value": ""
+   },
+   {
+    "env": "AIPERF_CLIENT_CACHE_MAX_ENTRIES",
+    "error": "ValidationError",
+    "field": "client_cache_max_entries",
+    "group": "operatorenvironment",
+    "ok": false,
+    "parsed": null,
+    "value": "0"
+   },
+   {
+    "env": "AIPERF_CLIENT_CACHE_MAX_ENTRIES",
+    "error": "ValidationError",
+    "field": "client_cache_max_entries",
+    "group": "operatorenvironment",
+    "ok": false,
+    "parsed": null,
+    "value": "-1"
+   },
+   {
+    "env": "AIPERF_CLIENT_CACHE_MAX_ENTRIES",
+    "error": null,
+    "field": "client_cache_max_entries",
+    "group": "operatorenvironment",
+    "ok": true,
+    "parsed": 7,
+    "value": "7"
+   },
+   {
+    "env": "AIPERF_CLIENT_CACHE_MAX_ENTRIES",
+    "error": null,
+    "field": "client_cache_max_entries",
+    "group": "operatorenvironment",
+    "ok": true,
+    "parsed": 3,
+    "value": "3.0"
+   },
+   {
+    "env": "AIPERF_CLIENT_CACHE_MAX_ENTRIES",
+    "error": "ValidationError",
+    "field": "client_cache_max_entries",
+    "group": "operatorenvironment",
+    "ok": false,
+    "parsed": null,
+    "value": "3.5"
+   },
+   {
+    "env": "AIPERF_CLIENT_CACHE_MAX_ENTRIES",
+    "error": null,
+    "field": "client_cache_max_entries",
+    "group": "operatorenvironment",
+    "ok": true,
+    "parsed": 7,
+    "value": " 7 "
+   },
+   {
+    "env": "AIPERF_CLIENT_CACHE_MAX_ENTRIES",
+    "error": null,
+    "field": "client_cache_max_entries",
+    "group": "operatorenvironment",
+    "ok": true,
+    "parsed": 1000,
+    "value": "1_000"
+   },
+   {
+    "env": "AIPERF_CLIENT_CACHE_MAX_ENTRIES",
+    "error": "ValidationError",
+    "field": "client_cache_max_entries",
+    "group": "operatorenvironment",
+    "ok": false,
+    "parsed": null,
+    "value": "1e3"
+   },
+   {
+    "env": "AIPERF_CLIENT_CACHE_MAX_ENTRIES",
+    "error": null,
+    "field": "client_cache_max_entries",
+    "group": "operatorenvironment",
+    "ok": true,
+    "parsed": 7,
+    "value": "+7"
+   },
+   {
+    "env": "AIPERF_CLIENT_CACHE_MAX_ENTRIES",
+    "error": "ValidationError",
+    "field": "client_cache_max_entries",
+    "group": "operatorenvironment",
+    "ok": false,
+    "parsed": null,
+    "value": ""
+   },
+   {
+    "env": "AIPERF_COMPLETION_CLAIM_TRUST_WINDOW_SECONDS",
+    "error": "ValidationError",
+    "field": "completion_claim_trust_window_seconds",
+    "group": "operatorenvironment",
+    "ok": false,
+    "parsed": null,
+    "value": "0"
+   },
+   {
+    "env": "AIPERF_COMPLETION_CLAIM_TRUST_WINDOW_SECONDS",
+    "error": "ValidationError",
+    "field": "completion_claim_trust_window_seconds",
+    "group": "operatorenvironment",
+    "ok": false,
+    "parsed": null,
+    "value": "-1"
+   },
+   {
+    "env": "AIPERF_COMPLETION_CLAIM_TRUST_WINDOW_SECONDS",
+    "error": null,
+    "field": "completion_claim_trust_window_seconds",
+    "group": "operatorenvironment",
+    "ok": true,
+    "parsed": 1.5,
+    "value": "1.5"
+   },
+   {
+    "env": "AIPERF_COMPLETION_CLAIM_TRUST_WINDOW_SECONDS",
+    "error": null,
+    "field": "completion_claim_trust_window_seconds",
+    "group": "operatorenvironment",
+    "ok": true,
+    "parsed": 0.001,
+    "value": "1e-3"
+   },
+   {
+    "env": "AIPERF_COMPLETION_CLAIM_TRUST_WINDOW_SECONDS",
+    "error": "ValidationError",
+    "field": "completion_claim_trust_window_seconds",
+    "group": "operatorenvironment",
+    "ok": false,
+    "parsed": null,
+    "value": "nan"
+   },
+   {
+    "env": "AIPERF_COMPLETION_CLAIM_TRUST_WINDOW_SECONDS",
+    "error": null,
+    "field": "completion_claim_trust_window_seconds",
+    "group": "operatorenvironment",
+    "ok": true,
+    "parsed": "+inf",
+    "value": "inf"
+   },
+   {
+    "env": "AIPERF_COMPLETION_CLAIM_TRUST_WINDOW_SECONDS",
+    "error": "ValidationError",
+    "field": "completion_claim_trust_window_seconds",
+    "group": "operatorenvironment",
+    "ok": false,
+    "parsed": null,
+    "value": "-inf"
+   },
+   {
+    "env": "AIPERF_COMPLETION_CLAIM_TRUST_WINDOW_SECONDS",
+    "error": null,
+    "field": "completion_claim_trust_window_seconds",
+    "group": "operatorenvironment",
+    "ok": true,
+    "parsed": 1.5,
+    "value": " 1.5 "
+   },
+   {
+    "env": "AIPERF_COMPLETION_CLAIM_TRUST_WINDOW_SECONDS",
+    "error": null,
+    "field": "completion_claim_trust_window_seconds",
+    "group": "operatorenvironment",
+    "ok": true,
+    "parsed": 10.5,
+    "value": "1_0.5"
+   },
+   {
+    "env": "AIPERF_COMPLETION_CLAIM_TRUST_WINDOW_SECONDS",
+    "error": "ValidationError",
+    "field": "completion_claim_trust_window_seconds",
+    "group": "operatorenvironment",
+    "ok": false,
+    "parsed": null,
+    "value": ""
+   },
+   {
+    "env": "AIPERF_CONFIGMAP_PROPAGATION_DELAY_SECONDS",
+    "error": null,
+    "field": "configmap_propagation_delay_seconds",
+    "group": "operatorenvironment",
+    "ok": true,
+    "parsed": 0.0,
+    "value": "0"
+   },
+   {
+    "env": "AIPERF_CONFIGMAP_PROPAGATION_DELAY_SECONDS",
+    "error": "ValidationError",
+    "field": "configmap_propagation_delay_seconds",
+    "group": "operatorenvironment",
+    "ok": false,
+    "parsed": null,
+    "value": "-1"
+   },
+   {
+    "env": "AIPERF_CONFIGMAP_PROPAGATION_DELAY_SECONDS",
+    "error": null,
+    "field": "configmap_propagation_delay_seconds",
+    "group": "operatorenvironment",
+    "ok": true,
+    "parsed": 1.5,
+    "value": "1.5"
+   },
+   {
+    "env": "AIPERF_CONFIGMAP_PROPAGATION_DELAY_SECONDS",
+    "error": null,
+    "field": "configmap_propagation_delay_seconds",
+    "group": "operatorenvironment",
+    "ok": true,
+    "parsed": 0.001,
+    "value": "1e-3"
+   },
+   {
+    "env": "AIPERF_CONFIGMAP_PROPAGATION_DELAY_SECONDS",
+    "error": "ValidationError",
+    "field": "configmap_propagation_delay_seconds",
+    "group": "operatorenvironment",
+    "ok": false,
+    "parsed": null,
+    "value": "nan"
+   },
+   {
+    "env": "AIPERF_CONFIGMAP_PROPAGATION_DELAY_SECONDS",
+    "error": "ValidationError",
+    "field": "configmap_propagation_delay_seconds",
+    "group": "operatorenvironment",
+    "ok": false,
+    "parsed": null,
+    "value": "inf"
+   },
+   {
+    "env": "AIPERF_CONFIGMAP_PROPAGATION_DELAY_SECONDS",
+    "error": "ValidationError",
+    "field": "configmap_propagation_delay_seconds",
+    "group": "operatorenvironment",
+    "ok": false,
+    "parsed": null,
+    "value": "-inf"
+   },
+   {
+    "env": "AIPERF_CONFIGMAP_PROPAGATION_DELAY_SECONDS",
+    "error": null,
+    "field": "configmap_propagation_delay_seconds",
+    "group": "operatorenvironment",
+    "ok": true,
+    "parsed": 1.5,
+    "value": " 1.5 "
+   },
+   {
+    "env": "AIPERF_CONFIGMAP_PROPAGATION_DELAY_SECONDS",
+    "error": null,
+    "field": "configmap_propagation_delay_seconds",
+    "group": "operatorenvironment",
+    "ok": true,
+    "parsed": 10.5,
+    "value": "1_0.5"
+   },
+   {
+    "env": "AIPERF_CONFIGMAP_PROPAGATION_DELAY_SECONDS",
+    "error": "ValidationError",
+    "field": "configmap_propagation_delay_seconds",
+    "group": "operatorenvironment",
+    "ok": false,
+    "parsed": null,
+    "value": ""
+   },
+   {
+    "env": "AIPERF_MUTATING_ROUTES_ENABLED",
+    "error": null,
+    "field": "mutating_routes_enabled",
+    "group": "operatorenvironment",
+    "ok": true,
+    "parsed": true,
+    "value": "true"
+   },
+   {
+    "env": "AIPERF_MUTATING_ROUTES_ENABLED",
+    "error": null,
+    "field": "mutating_routes_enabled",
+    "group": "operatorenvironment",
+    "ok": true,
+    "parsed": true,
+    "value": "TRUE"
+   },
+   {
+    "env": "AIPERF_MUTATING_ROUTES_ENABLED",
+    "error": null,
+    "field": "mutating_routes_enabled",
+    "group": "operatorenvironment",
+    "ok": true,
+    "parsed": true,
+    "value": "t"
+   },
+   {
+    "env": "AIPERF_MUTATING_ROUTES_ENABLED",
+    "error": null,
+    "field": "mutating_routes_enabled",
+    "group": "operatorenvironment",
+    "ok": true,
+    "parsed": true,
+    "value": "yes"
+   },
+   {
+    "env": "AIPERF_MUTATING_ROUTES_ENABLED",
+    "error": null,
+    "field": "mutating_routes_enabled",
+    "group": "operatorenvironment",
+    "ok": true,
+    "parsed": true,
+    "value": "1"
+   },
+   {
+    "env": "AIPERF_MUTATING_ROUTES_ENABLED",
+    "error": null,
+    "field": "mutating_routes_enabled",
+    "group": "operatorenvironment",
+    "ok": true,
+    "parsed": true,
+    "value": "on"
+   },
+   {
+    "env": "AIPERF_MUTATING_ROUTES_ENABLED",
+    "error": null,
+    "field": "mutating_routes_enabled",
+    "group": "operatorenvironment",
+    "ok": true,
+    "parsed": false,
+    "value": "0"
+   },
+   {
+    "env": "AIPERF_MUTATING_ROUTES_ENABLED",
+    "error": null,
+    "field": "mutating_routes_enabled",
+    "group": "operatorenvironment",
+    "ok": true,
+    "parsed": false,
+    "value": "false"
+   },
+   {
+    "env": "AIPERF_MUTATING_ROUTES_ENABLED",
+    "error": null,
+    "field": "mutating_routes_enabled",
+    "group": "operatorenvironment",
+    "ok": true,
+    "parsed": false,
+    "value": "off"
+   },
+   {
+    "env": "AIPERF_MUTATING_ROUTES_ENABLED",
+    "error": "ValidationError",
+    "field": "mutating_routes_enabled",
+    "group": "operatorenvironment",
+    "ok": false,
+    "parsed": null,
+    "value": "maybe"
+   },
+   {
+    "env": "AIPERF_MUTATING_ROUTES_ENABLED",
+    "error": "ValidationError",
+    "field": "mutating_routes_enabled",
+    "group": "operatorenvironment",
+    "ok": false,
+    "parsed": null,
+    "value": ""
+   },
+   {
+    "env": "AIPERF_MUTATING_ROUTES_TOKEN",
+    "error": null,
+    "field": "mutating_routes_token",
+    "group": "operatorenvironment",
+    "ok": true,
+    "parsed": "",
+    "value": ""
+   },
+   {
+    "env": "AIPERF_MUTATING_ROUTES_TOKEN",
+    "error": null,
+    "field": "mutating_routes_token",
+    "group": "operatorenvironment",
+    "ok": true,
+    "parsed": "x",
+    "value": "x"
+   },
+   {
+    "env": "AIPERF_CLUSTER_NAME",
+    "error": null,
+    "field": "cluster_name",
+    "group": "operatorenvironment",
+    "ok": true,
+    "parsed": "",
+    "value": ""
+   },
+   {
+    "env": "AIPERF_CLUSTER_NAME",
+    "error": null,
+    "field": "cluster_name",
+    "group": "operatorenvironment",
+    "ok": true,
+    "parsed": "x",
+    "value": "x"
+   }
+  ],
+  "special": [
+   {
+    "error": null,
+    "id": "unknown_root_setting_is_ignored",
+    "ok": true,
+    "pairs": [
+     [
+      "AIPERF_TOTALLY_UNKNOWN_SETTING",
+      "1"
+     ]
+    ],
+    "parsed": {
+     "ADMISSION": {
+      "CERT_FILE": null,
+      "ENABLED": false,
+      "KEY_FILE": null,
+      "PORT": 8443,
+      "VALIDATE_TIMEOUT_SECONDS": 5.0
+     },
+     "CLIENT_CACHE_MAX_ENTRIES": 200,
+     "CLUSTER_NAME": "",
+     "COMPLETION_CLAIM_TRUST_WINDOW_SECONDS": 900.0,
+     "CONFIGMAP_PROPAGATION_DELAY_SECONDS": 10.0,
+     "DASHBOARD": {
+      "PORT": 0,
+      "PROXY_ENABLED": false,
+      "PROXY_MAX_BODY_BYTES": 33554432
+     },
+     "ENDPOINT_CHECK_DNS_RETRIES": 3,
+     "ENDPOINT_CHECK_DNS_RETRY_DELAY": 5.0,
+     "ENDPOINT_CHECK_TIMEOUT": 10.0,
+     "EVAL": {
+      "SLOT_REGISTRY": []
+     },
+     "JOB_TIMEOUT_SECONDS": 0.0,
+     "METRICS_PORT": 9090,
+     "MONITOR": {
+      "INITIAL_DELAY": 5.0,
+      "INTERVAL": 10.0,
+      "MISSING_JOBSET_SETTLE_DELAY_SECONDS": 2.0
+     },
+     "MUTATING_ROUTES_ENABLED": false,
+     "MUTATING_ROUTES_TOKEN": "",
+     "POD_RESTART_THRESHOLD": 3,
+     "PREFLIGHT_TIMEOUT": 30.0,
+     "PROGRESS": {
+      "BACKOFF_MULTIPLIER": 2.0,
+      "INITIAL_BACKOFF_SEC": 0.5,
+      "MAX_RETRIES": 3,
+      "REQUEST_TIMEOUT_SECONDS": 10.0
+     },
+     "RECONCILE": {
+      "CONFLICT_RETRY_DELAY_SECONDS": 1.0,
+      "CREATE_HARVEST_RETRY_DELAY_SECONDS": 30.0,
+      "EVENT_RETRY_DELAY_SECONDS": 5.0,
+      "PERSISTENCE_RETRY_DELAY_SECONDS": 10.0,
+      "STATE_RETRY_DELAY_SECONDS": 15.0,
+      "TTL_DELETE_RETRY_DELAY_SECONDS": 60.0
+     },
+     "RESULTS": {
+      "CLEANUP_IDLE_SECONDS": 3600.0,
+      "CLEANUP_INITIAL_DELAY_SECONDS": 3600.0,
+      "CLEANUP_INTERVAL_SECONDS": 86400.0,
+      "COMPRESS_ON_DISK": true,
+      "DIR": "/data",
+      "DOWNLOAD_MAX_CONCURRENCY": 5,
+      "DOWNLOAD_TIMEOUT_SECONDS": 300.0,
+      "GZIP_MINIMUM_SIZE_BYTES": 500,
+      "K8S_INIT_TIMEOUT_SEC": 10.0,
+      "MAX_RETRIES": 5,
+      "PHASE_SETTLE_ATTEMPTS": 3,
+      "PHASE_SETTLE_DELAY_SEC": 2.0,
+      "RETAIN_DAYS": 0,
+      "RETAIN_RUNS": 10,
+      "RETRY_BACKOFF_MULTIPLIER": 2.0,
+      "RETRY_DELAY": 2.0,
+      "RETRY_MAX_DELAY_SECONDS": 30.0,
+      "SERVER_PORT": 8081,
+      "TRANSIENT_FETCH_RETRY_BUDGET_SEC": 60.0,
+      "TRANSIENT_FETCH_RETRY_DELAY_SEC": 5.0,
+      "TTL_DAYS": 30
+     },
+     "SERVICE": {
+      "BASE_URL": "http://aiperf-operator.aiperf-system:8081"
+     }
+    }
+   },
+   {
+    "error": null,
+    "id": "unprefixed_variable_is_ignored",
+    "ok": true,
+    "pairs": [
+     [
+      "NOT_AIPERF_SETTING",
+      "1"
+     ]
+    ],
+    "parsed": {
+     "ADMISSION": {
+      "CERT_FILE": null,
+      "ENABLED": false,
+      "KEY_FILE": null,
+      "PORT": 8443,
+      "VALIDATE_TIMEOUT_SECONDS": 5.0
+     },
+     "CLIENT_CACHE_MAX_ENTRIES": 200,
+     "CLUSTER_NAME": "",
+     "COMPLETION_CLAIM_TRUST_WINDOW_SECONDS": 900.0,
+     "CONFIGMAP_PROPAGATION_DELAY_SECONDS": 10.0,
+     "DASHBOARD": {
+      "PORT": 0,
+      "PROXY_ENABLED": false,
+      "PROXY_MAX_BODY_BYTES": 33554432
+     },
+     "ENDPOINT_CHECK_DNS_RETRIES": 3,
+     "ENDPOINT_CHECK_DNS_RETRY_DELAY": 5.0,
+     "ENDPOINT_CHECK_TIMEOUT": 10.0,
+     "EVAL": {
+      "SLOT_REGISTRY": []
+     },
+     "JOB_TIMEOUT_SECONDS": 0.0,
+     "METRICS_PORT": 9090,
+     "MONITOR": {
+      "INITIAL_DELAY": 5.0,
+      "INTERVAL": 10.0,
+      "MISSING_JOBSET_SETTLE_DELAY_SECONDS": 2.0
+     },
+     "MUTATING_ROUTES_ENABLED": false,
+     "MUTATING_ROUTES_TOKEN": "",
+     "POD_RESTART_THRESHOLD": 3,
+     "PREFLIGHT_TIMEOUT": 30.0,
+     "PROGRESS": {
+      "BACKOFF_MULTIPLIER": 2.0,
+      "INITIAL_BACKOFF_SEC": 0.5,
+      "MAX_RETRIES": 3,
+      "REQUEST_TIMEOUT_SECONDS": 10.0
+     },
+     "RECONCILE": {
+      "CONFLICT_RETRY_DELAY_SECONDS": 1.0,
+      "CREATE_HARVEST_RETRY_DELAY_SECONDS": 30.0,
+      "EVENT_RETRY_DELAY_SECONDS": 5.0,
+      "PERSISTENCE_RETRY_DELAY_SECONDS": 10.0,
+      "STATE_RETRY_DELAY_SECONDS": 15.0,
+      "TTL_DELETE_RETRY_DELAY_SECONDS": 60.0
+     },
+     "RESULTS": {
+      "CLEANUP_IDLE_SECONDS": 3600.0,
+      "CLEANUP_INITIAL_DELAY_SECONDS": 3600.0,
+      "CLEANUP_INTERVAL_SECONDS": 86400.0,
+      "COMPRESS_ON_DISK": true,
+      "DIR": "/data",
+      "DOWNLOAD_MAX_CONCURRENCY": 5,
+      "DOWNLOAD_TIMEOUT_SECONDS": 300.0,
+      "GZIP_MINIMUM_SIZE_BYTES": 500,
+      "K8S_INIT_TIMEOUT_SEC": 10.0,
+      "MAX_RETRIES": 5,
+      "PHASE_SETTLE_ATTEMPTS": 3,
+      "PHASE_SETTLE_DELAY_SEC": 2.0,
+      "RETAIN_DAYS": 0,
+      "RETAIN_RUNS": 10,
+      "RETRY_BACKOFF_MULTIPLIER": 2.0,
+      "RETRY_DELAY": 2.0,
+      "RETRY_MAX_DELAY_SECONDS": 30.0,
+      "SERVER_PORT": 8081,
+      "TRANSIENT_FETCH_RETRY_BUDGET_SEC": 60.0,
+      "TRANSIENT_FETCH_RETRY_DELAY_SEC": 5.0,
+      "TTL_DAYS": 30
+     },
+     "SERVICE": {
+      "BASE_URL": "http://aiperf-operator.aiperf-system:8081"
+     }
+    }
+   },
+   {
+    "error": null,
+    "id": "mutating_routes_prefixed_wins",
+    "ok": true,
+    "pairs": [
+     [
+      "AIPERF_MUTATING_ROUTES_ENABLED",
+      "false"
+     ],
+     [
+      "AIPERF_OPERATOR_MUTATING_ROUTES_ENABLED",
+      "true"
+     ],
+     [
+      "AIPERF_MUTATING_ROUTES_TOKEN",
+      "bare"
+     ],
+     [
+      "AIPERF_OPERATOR_MUTATING_ROUTES_TOKEN",
+      "prefixed"
+     ]
+    ],
+    "parsed": {
+     "ADMISSION": {
+      "CERT_FILE": null,
+      "ENABLED": false,
+      "KEY_FILE": null,
+      "PORT": 8443,
+      "VALIDATE_TIMEOUT_SECONDS": 5.0
+     },
+     "CLIENT_CACHE_MAX_ENTRIES": 200,
+     "CLUSTER_NAME": "",
+     "COMPLETION_CLAIM_TRUST_WINDOW_SECONDS": 900.0,
+     "CONFIGMAP_PROPAGATION_DELAY_SECONDS": 10.0,
+     "DASHBOARD": {
+      "PORT": 0,
+      "PROXY_ENABLED": false,
+      "PROXY_MAX_BODY_BYTES": 33554432
+     },
+     "ENDPOINT_CHECK_DNS_RETRIES": 3,
+     "ENDPOINT_CHECK_DNS_RETRY_DELAY": 5.0,
+     "ENDPOINT_CHECK_TIMEOUT": 10.0,
+     "EVAL": {
+      "SLOT_REGISTRY": []
+     },
+     "JOB_TIMEOUT_SECONDS": 0.0,
+     "METRICS_PORT": 9090,
+     "MONITOR": {
+      "INITIAL_DELAY": 5.0,
+      "INTERVAL": 10.0,
+      "MISSING_JOBSET_SETTLE_DELAY_SECONDS": 2.0
+     },
+     "MUTATING_ROUTES_ENABLED": true,
+     "MUTATING_ROUTES_TOKEN": "prefixed",
+     "POD_RESTART_THRESHOLD": 3,
+     "PREFLIGHT_TIMEOUT": 30.0,
+     "PROGRESS": {
+      "BACKOFF_MULTIPLIER": 2.0,
+      "INITIAL_BACKOFF_SEC": 0.5,
+      "MAX_RETRIES": 3,
+      "REQUEST_TIMEOUT_SECONDS": 10.0
+     },
+     "RECONCILE": {
+      "CONFLICT_RETRY_DELAY_SECONDS": 1.0,
+      "CREATE_HARVEST_RETRY_DELAY_SECONDS": 30.0,
+      "EVENT_RETRY_DELAY_SECONDS": 5.0,
+      "PERSISTENCE_RETRY_DELAY_SECONDS": 10.0,
+      "STATE_RETRY_DELAY_SECONDS": 15.0,
+      "TTL_DELETE_RETRY_DELAY_SECONDS": 60.0
+     },
+     "RESULTS": {
+      "CLEANUP_IDLE_SECONDS": 3600.0,
+      "CLEANUP_INITIAL_DELAY_SECONDS": 3600.0,
+      "CLEANUP_INTERVAL_SECONDS": 86400.0,
+      "COMPRESS_ON_DISK": true,
+      "DIR": "/data",
+      "DOWNLOAD_MAX_CONCURRENCY": 5,
+      "DOWNLOAD_TIMEOUT_SECONDS": 300.0,
+      "GZIP_MINIMUM_SIZE_BYTES": 500,
+      "K8S_INIT_TIMEOUT_SEC": 10.0,
+      "MAX_RETRIES": 5,
+      "PHASE_SETTLE_ATTEMPTS": 3,
+      "PHASE_SETTLE_DELAY_SEC": 2.0,
+      "RETAIN_DAYS": 0,
+      "RETAIN_RUNS": 10,
+      "RETRY_BACKOFF_MULTIPLIER": 2.0,
+      "RETRY_DELAY": 2.0,
+      "RETRY_MAX_DELAY_SECONDS": 30.0,
+      "SERVER_PORT": 8081,
+      "TRANSIENT_FETCH_RETRY_BUDGET_SEC": 60.0,
+      "TRANSIENT_FETCH_RETRY_DELAY_SEC": 5.0,
+      "TTL_DAYS": 30
+     },
+     "SERVICE": {
+      "BASE_URL": "http://aiperf-operator.aiperf-system:8081"
+     }
+    }
+   },
+   {
+    "error": null,
+    "id": "mutating_routes_bare_alias_alone",
+    "ok": true,
+    "pairs": [
+     [
+      "AIPERF_MUTATING_ROUTES_ENABLED",
+      "true"
+     ],
+     [
+      "AIPERF_MUTATING_ROUTES_TOKEN",
+      "bare"
+     ]
+    ],
+    "parsed": {
+     "ADMISSION": {
+      "CERT_FILE": null,
+      "ENABLED": false,
+      "KEY_FILE": null,
+      "PORT": 8443,
+      "VALIDATE_TIMEOUT_SECONDS": 5.0
+     },
+     "CLIENT_CACHE_MAX_ENTRIES": 200,
+     "CLUSTER_NAME": "",
+     "COMPLETION_CLAIM_TRUST_WINDOW_SECONDS": 900.0,
+     "CONFIGMAP_PROPAGATION_DELAY_SECONDS": 10.0,
+     "DASHBOARD": {
+      "PORT": 0,
+      "PROXY_ENABLED": false,
+      "PROXY_MAX_BODY_BYTES": 33554432
+     },
+     "ENDPOINT_CHECK_DNS_RETRIES": 3,
+     "ENDPOINT_CHECK_DNS_RETRY_DELAY": 5.0,
+     "ENDPOINT_CHECK_TIMEOUT": 10.0,
+     "EVAL": {
+      "SLOT_REGISTRY": []
+     },
+     "JOB_TIMEOUT_SECONDS": 0.0,
+     "METRICS_PORT": 9090,
+     "MONITOR": {
+      "INITIAL_DELAY": 5.0,
+      "INTERVAL": 10.0,
+      "MISSING_JOBSET_SETTLE_DELAY_SECONDS": 2.0
+     },
+     "MUTATING_ROUTES_ENABLED": true,
+     "MUTATING_ROUTES_TOKEN": "bare",
+     "POD_RESTART_THRESHOLD": 3,
+     "PREFLIGHT_TIMEOUT": 30.0,
+     "PROGRESS": {
+      "BACKOFF_MULTIPLIER": 2.0,
+      "INITIAL_BACKOFF_SEC": 0.5,
+      "MAX_RETRIES": 3,
+      "REQUEST_TIMEOUT_SECONDS": 10.0
+     },
+     "RECONCILE": {
+      "CONFLICT_RETRY_DELAY_SECONDS": 1.0,
+      "CREATE_HARVEST_RETRY_DELAY_SECONDS": 30.0,
+      "EVENT_RETRY_DELAY_SECONDS": 5.0,
+      "PERSISTENCE_RETRY_DELAY_SECONDS": 10.0,
+      "STATE_RETRY_DELAY_SECONDS": 15.0,
+      "TTL_DELETE_RETRY_DELAY_SECONDS": 60.0
+     },
+     "RESULTS": {
+      "CLEANUP_IDLE_SECONDS": 3600.0,
+      "CLEANUP_INITIAL_DELAY_SECONDS": 3600.0,
+      "CLEANUP_INTERVAL_SECONDS": 86400.0,
+      "COMPRESS_ON_DISK": true,
+      "DIR": "/data",
+      "DOWNLOAD_MAX_CONCURRENCY": 5,
+      "DOWNLOAD_TIMEOUT_SECONDS": 300.0,
+      "GZIP_MINIMUM_SIZE_BYTES": 500,
+      "K8S_INIT_TIMEOUT_SEC": 10.0,
+      "MAX_RETRIES": 5,
+      "PHASE_SETTLE_ATTEMPTS": 3,
+      "PHASE_SETTLE_DELAY_SEC": 2.0,
+      "RETAIN_DAYS": 0,
+      "RETAIN_RUNS": 10,
+      "RETRY_BACKOFF_MULTIPLIER": 2.0,
+      "RETRY_DELAY": 2.0,
+      "RETRY_MAX_DELAY_SECONDS": 30.0,
+      "SERVER_PORT": 8081,
+      "TRANSIENT_FETCH_RETRY_BUDGET_SEC": 60.0,
+      "TRANSIENT_FETCH_RETRY_DELAY_SEC": 5.0,
+      "TTL_DAYS": 30
+     },
+     "SERVICE": {
+      "BASE_URL": "http://aiperf-operator.aiperf-system:8081"
+     }
+    }
+   },
+   {
+    "error": "ValidationError",
+    "id": "retry_ceiling_below_delay_is_refused",
+    "ok": false,
+    "pairs": [
+     [
+      "AIPERF_RESULTS_RETRY_DELAY",
+      "5"
+     ],
+     [
+      "AIPERF_RESULTS_RETRY_MAX_DELAY_SECONDS",
+      "4"
+     ]
+    ],
+    "parsed": null
+   },
+   {
+    "error": null,
+    "id": "retry_ceiling_equal_to_delay_is_accepted",
+    "ok": true,
+    "pairs": [
+     [
+      "AIPERF_RESULTS_RETRY_DELAY",
+      "5"
+     ],
+     [
+      "AIPERF_RESULTS_RETRY_MAX_DELAY_SECONDS",
+      "5"
+     ]
+    ],
+    "parsed": {
+     "CLEANUP_IDLE_SECONDS": 3600.0,
+     "CLEANUP_INITIAL_DELAY_SECONDS": 3600.0,
+     "CLEANUP_INTERVAL_SECONDS": 86400.0,
+     "COMPRESS_ON_DISK": true,
+     "DIR": "/data",
+     "DOWNLOAD_MAX_CONCURRENCY": 5,
+     "DOWNLOAD_TIMEOUT_SECONDS": 300.0,
+     "GZIP_MINIMUM_SIZE_BYTES": 500,
+     "K8S_INIT_TIMEOUT_SEC": 10.0,
+     "MAX_RETRIES": 5,
+     "PHASE_SETTLE_ATTEMPTS": 3,
+     "PHASE_SETTLE_DELAY_SEC": 2.0,
+     "RETAIN_DAYS": 0,
+     "RETAIN_RUNS": 10,
+     "RETRY_BACKOFF_MULTIPLIER": 2.0,
+     "RETRY_DELAY": 5.0,
+     "RETRY_MAX_DELAY_SECONDS": 5.0,
+     "SERVER_PORT": 8081,
+     "TRANSIENT_FETCH_RETRY_BUDGET_SEC": 60.0,
+     "TRANSIENT_FETCH_RETRY_DELAY_SEC": 5.0,
+     "TTL_DAYS": 30
+    }
+   },
+   {
+    "error": "ValidationError",
+    "id": "eval_duplicate_control_namespace_is_refused",
+    "ok": false,
+    "pairs": [
+     [
+      "AIPERF_OPERATOR_EVAL_SLOT_REGISTRY",
+      "[{\"name\": \"slot-a\", \"controlNamespace\": \"ctl-a\", \"submissionNamespaces\": [\"bench-a\"]}, {\"name\": \"slot-b\", \"controlNamespace\": \"ctl-a\", \"submissionNamespaces\": [\"bench-b\"]}]"
+     ]
+    ],
+    "parsed": null
+   },
+   {
+    "error": null,
+    "id": "eval_distinct_control_namespaces_are_accepted",
+    "ok": true,
+    "pairs": [
+     [
+      "AIPERF_OPERATOR_EVAL_SLOT_REGISTRY",
+      "[{\"name\": \"slot-a\", \"controlNamespace\": \"ctl-a\", \"submissionNamespaces\": [\"bench-a\"]}, {\"name\": \"slot-b\", \"controlNamespace\": \"ctl-b\", \"submissionNamespaces\": [\"bench-b\"]}]"
+     ]
+    ],
+    "parsed": {
+     "SLOT_REGISTRY": [
+      {
+       "control_namespace": "ctl-a",
+       "name": "slot-a",
+       "submission_namespaces": [
+        "bench-a"
+       ]
+      },
+      {
+       "control_namespace": "ctl-b",
+       "name": "slot-b",
+       "submission_namespaces": [
+        "bench-b"
+       ]
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "names": [
+  {
+   "id": "jobset",
+   "samples": [
+    {
+     "input": "bench",
+     "value": "aiperf-bench"
+    },
+    {
+     "input": "sw-1",
+     "value": "aiperf-sw-1"
+    }
+   ],
+   "source": "src/aiperf/operator/handlers/create.py",
+   "template": "aiperf-{name}"
+  },
+  {
+   "id": "config_map",
+   "samples": [
+    {
+     "input": "bench",
+     "value": "aiperf-bench-config"
+    },
+    {
+     "input": "sw-1",
+     "value": "aiperf-sw-1-config"
+    }
+   ],
+   "source": "src/aiperf/operator/handlers/create.py",
+   "template": "aiperf-{name}-config"
+  },
+  {
+   "id": "sweep_jobset",
+   "samples": [
+    {
+     "input": "bench",
+     "value": "aiperf-bench"
+    },
+    {
+     "input": "sw-1",
+     "value": "aiperf-sw-1"
+    }
+   ],
+   "source": "src/aiperf/operator/handlers/sweep/create.py",
+   "template": "aiperf-{name}"
+  },
+  {
+   "id": "sweep_sa",
+   "samples": [
+    {
+     "input": "bench",
+     "value": "aiperf-sweep-controller-bench"
+    },
+    {
+     "input": "sw-1",
+     "value": "aiperf-sweep-controller-sw-1"
+    }
+   ],
+   "source": "src/aiperf/operator/handlers/sweep/create.py",
+   "template": "aiperf-sweep-controller-{name}"
+  }
+ ],
+ "phase_coercion": [
+  {
+   "input": "Running",
+   "value": "Running"
+  },
+  {
+   "input": "RUNNING",
+   "value": "Running"
+  },
+  {
+   "input": "completed",
+   "value": "Completed"
+  },
+  {
+   "input": "bogus",
+   "value": "Pending"
+  },
+  {
+   "input": "",
+   "value": "Pending"
+  }
+ ],
+ "phases": [
+  {
+   "is_terminal": false,
+   "member": "PENDING",
+   "value": "Pending"
+  },
+  {
+   "is_terminal": false,
+   "member": "QUEUED",
+   "value": "Queued"
+  },
+  {
+   "is_terminal": false,
+   "member": "INITIALIZING",
+   "value": "Initializing"
+  },
+  {
+   "is_terminal": false,
+   "member": "RUNNING",
+   "value": "Running"
+  },
+  {
+   "is_terminal": true,
+   "member": "COMPLETED",
+   "value": "Completed"
+  },
+  {
+   "is_terminal": true,
+   "member": "FAILED",
+   "value": "Failed"
+  },
+  {
+   "is_terminal": true,
+   "member": "CANCELLED",
+   "value": "Cancelled"
+  }
+ ],
+ "progress_annotations": {
+  "percent": "aiperf.nvidia.com/progress-percent",
+  "phase": "aiperf.nvidia.com/progress-phase",
+  "requests": "aiperf.nvidia.com/progress-requests",
+  "status": "aiperf.nvidia.com/progress-status",
+  "system_state": "aiperf.nvidia.com/system-state"
+ },
+ "provenance": {
+  "pydantic": "2.13.4",
+  "pydantic_settings": "2.15.0",
+  "python": "3.13.18",
+  "revision": "final-python-kopf-operator",
+  "source": "python-kopf-operator"
+ },
+ "redaction": {
+  "endpoint_input": {
+   "benchmark": {
+    "endpoint": {
+     "apiKey": "sk-synthetic",
+     "api_key": "sk-synthetic-2",
+     "headers": {
+      "Authorization": "Bearer synthetic",
+      "Content-Type": "application/json",
+      "X-Acme-Token": "synthetic"
+     },
+     "urls": [
+      "https://user:pass@host/v1?api_key=sk-synthetic"
+     ]
+    }
+   }
+  },
+  "endpoint_redacted": {
+   "benchmark": {
+    "endpoint": {
+     "apiKey": "<redacted>",
+     "api_key": "<redacted>",
+     "headers": {
+      "Authorization": "<redacted>",
+      "Content-Type": "application/json",
+      "X-Acme-Token": "<redacted>"
+     },
+     "urls": [
+      "https://<redacted>@host/v1?api_key=<redacted>"
+     ]
+    }
+   }
+  },
+  "headers": {
+   "Accept": "synthetic-secret-value",
+   "Authorization": "<redacted>",
+   "Content-Type": "synthetic-secret-value",
+   "X-Acme-Token": "<redacted>",
+   "X-Api-Key": "<redacted>",
+   "X-Tenant-Secret": "<redacted>",
+   "aeg-sas-key": "<redacted>",
+   "api-key": "<redacted>",
+   "authorization": "<redacted>",
+   "cookie": "<redacted>",
+   "ocp-apim-subscription-key": "<redacted>",
+   "proxy-authorization": "<redacted>",
+   "set-cookie": "<redacted>",
+   "x-access-token": "<redacted>",
+   "x-amz-security-token": "<redacted>",
+   "x-api-key": "<redacted>",
+   "x-auth-token": "<redacted>",
+   "x-csrf-token": "<redacted>",
+   "x-functions-key": "<redacted>",
+   "x-goog-api-key": "<redacted>",
+   "x-session-token": "<redacted>",
+   "x-xsrf-token": "<redacted>"
+  },
+  "inline_input": {
+   "inlineRecords": {
+    "digest": "sha256:0",
+    "json": "[]"
+   },
+   "keep": 1
+  },
+  "inline_omitted": {
+   "inlineRecords": "omitted-non-replayable",
+   "keep": 1
+  },
+  "inline_records_omitted": "omitted-non-replayable",
+  "redacted_value": "<redacted>",
+  "urls": {
+   "http://host:8000/v1?api_key=sk-synthetic&rows=10": "http://host:8000/v1?api_key=<redacted>&rows=10",
+   "https://host/path@segment?email=a@b.com": "https://host/path@segment?email=a@b.com",
+   "https://host/v1/completions": "https://host/v1/completions",
+   "https://host/v1?token=abc&Authorization=Bearer%20x": "https://host/v1?token=<redacted>&Authorization=Bearer%20x",
+   "https://user:pass@host:8000/v1/completions": "https://<redacted>@host:8000/v1/completions",
+   "postgresql://mlflow:secret@db:5432/mlflow": "postgresql://<redacted>@db:5432/mlflow",
+   "user:pass@host:1234": "<redacted>@host:1234"
+  }
+ }
+}

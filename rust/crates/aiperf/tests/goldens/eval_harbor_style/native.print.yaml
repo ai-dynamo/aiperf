@@ -1,0 +1,52 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+# Synthesized by aiperf eval run; immutable dataset lock.
+# Native agent scores are relative evidence, not Harbor/leaderboard-comparable.
+# Executable dataset lock SHA-256: 2b052a59f27cec81d8f56dc8de2528e3b0b343db7be284c18c76873c611e6b33
+schema: aiperf.eval/1
+dataset:
+  kind: harbor
+  lock: dataset.lock.json
+  repositories: {}
+  fetch: true
+  max_source_bytes: 18446744073709551615
+  max_source_entries: 18446744073709551615
+  tasks:
+  - swe-fixture
+endpoint_profiles:
+  default:
+    type: chat
+    urls:
+    - http://localhost:8000/v1
+    model: hosted_vllm/org/model
+    streaming: true
+    api_key_env: null
+    extra: null
+agent:
+  kind: native
+  preset: aiperf-shell-v1
+  limits:
+    model_calls: null
+    wall_time_seconds: null
+    command_timeout_seconds: null
+    context_tokens: null
+  sampling:
+    temperature: 0.7
+    max_output_tokens: 4096
+sandbox:
+  verify: authored
+  verifier_egress: authored
+  source_cache: /cache/eval
+run:
+  repetitions: 1
+  order: interleaved
+  seed: 0
+  retry:
+    max_trials: 1
+    model_call_max_attempts: 3
+  concurrency:
+    trials: 4
+    verifiers: auto
+    docker_ops: 8
+capture:
+  raw: false

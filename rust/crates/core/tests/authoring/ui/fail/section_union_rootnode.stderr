@@ -1,0 +1,5 @@
+error: the section key `limits` declares `union = bool_or` on a RootNode-shape owner; the union applies onto an `Option` resolved section, which a RootNode config/CLI replacement-root pair is not
+  --> tests/authoring/ui/fail/section_union_rootnode.rs:13:19
+   |
+13 |     section(key = "limits", union = bool_or);
+   |                   ^^^^^^^^

@@ -1,0 +1,18 @@
+$ aiperf eval dataset --help
+exit: Some(0)
+--- stdout
+Discover, download, lock or inspect Harbor datasets (never runs a task)
+
+Usage: aiperf eval dataset <COMMAND>
+
+Commands:
+  list      Discover visible Harbor Hub datasets without downloading task content
+  info      Resolve Hub metadata and immutable source identities without task execution
+  download  Download selected Hub task sources and publish an immutable executable lock
+  lock      Resolve a pinned registry release into a new dataset lock; an existing path is never replaced
+  acquire   Re-acquire every locked source and re-verify its identity, or stage private source-only trees
+  inspect   Validate a dataset lock offline without Git, optionally with a staged source artifact
+
+Options:
+  -h, --help  Print help
+--- stderr

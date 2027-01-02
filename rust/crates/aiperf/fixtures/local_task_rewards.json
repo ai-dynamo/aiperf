@@ -1,0 +1,12 @@
+{
+  "schema": "aiperf.local-task-rewards/1",
+  "baseline_sha": "2e22e81750f3cb920b4f536632ddaec7da9c97d0",
+  "binary_sha256": "84116b306527f4622c288f495ce601b40927eb0f0ca4be5c1725080045e47b4a",
+  "fixture": "crates/aiperf/fixtures/local_task",
+  "revision": "1b04ff6f77bd0ceec79925a6d9f7877eefe3f139",
+  "fixture_revision": "42fe48cf7183b3c2ba98eb6f71d7e244a4e643ba",
+  "command": ["/bin/sh", "-c", "printf result > /work/result.txt"],
+  "local_reward": 1.0,
+  "git_reward": 1.0,
+  "installed_reward": 1.0
+}

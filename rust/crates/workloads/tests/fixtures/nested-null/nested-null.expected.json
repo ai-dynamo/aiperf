@@ -1,0 +1,24 @@
+[
+  {
+    "metadata": {
+      "nested": {
+        "required_id": 7
+      }
+    },
+    "text": "hello",
+    "turns": [
+      {
+        "role": "user"
+      },
+      {
+        "content": "kept"
+      },
+      null
+    ]
+  },
+  {
+    "optional_top": "present",
+    "text": "world",
+    "turns": []
+  }
+]

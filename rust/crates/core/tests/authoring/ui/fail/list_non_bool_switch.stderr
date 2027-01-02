@@ -1,0 +1,5 @@
+error: cli `optional_value` and `switch` shapes require a bool field
+ --> tests/authoring/ui/fail/list_non_bool_switch.rs:9:25
+  |
+9 |     #[option(cli(long = "count", shape = switch, help = "Count"))]
+  |                         ^^^^^^^

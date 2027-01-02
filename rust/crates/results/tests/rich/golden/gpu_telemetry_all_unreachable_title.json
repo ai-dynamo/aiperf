@@ -1,0 +1,877 @@
+{
+ "schema": "aiperf.console-golden/1",
+ "oracle": "62510dc2b2d86a2d7a07be1a4eacdefb03369f89",
+ "rich": "14.1.0",
+ "scenario": "gpu_telemetry_all_unreachable_title",
+ "description": "GPUTelemetryConsoleExporter._create_summary_header bold red branch: 0 successful endpoints but GPU data present (summary lists none as successful).",
+ "document": {
+  "schema": "aiperf.console-document/1",
+  "prints": [
+   {
+    "objects": [
+     {
+      "type": "str",
+      "markup": "\n"
+     }
+    ],
+    "sep": " ",
+    "end": "\n",
+    "style": null,
+    "justify": null,
+    "overflow": null,
+    "no_wrap": null,
+    "emoji": null,
+    "markup": null,
+    "highlight": null,
+    "width": null,
+    "height": null,
+    "crop": true,
+    "soft_wrap": null,
+    "new_line_start": false
+   },
+   {
+    "objects": [
+     {
+      "type": "group",
+      "renderables": [
+       {
+        "type": "table",
+        "title": {
+         "type": "str",
+         "markup": "AIPerf | GPU Telemetry Summary\n[bold red]0/1 telemetry sources reachable[/bold red]\n[red]• localhost:9400 ✘ (unreachable)[/red]\n\nlocalhost:9400 | GPU 0 | NVIDIA H100 80GB HBM3"
+        },
+        "caption": null,
+        "title_style": "italic",
+        "caption_style": null,
+        "title_justify": "center",
+        "caption_justify": "center",
+        "box": "HEAVY_HEAD",
+        "safe_box": null,
+        "show_header": true,
+        "show_footer": false,
+        "show_edge": true,
+        "show_lines": false,
+        "leading": 0,
+        "header_style": "table.header",
+        "footer_style": "table.footer",
+        "border_style": null,
+        "style": "none",
+        "row_styles": [],
+        "pad_edge": true,
+        "expand": false,
+        "width": null,
+        "min_width": null,
+        "padding": [
+         0,
+         1,
+         0,
+         1
+        ],
+        "collapse_padding": false,
+        "highlight": false,
+        "columns": [
+         {
+          "header": {
+           "type": "str",
+           "markup": "Metric"
+          },
+          "footer": {
+           "type": "str",
+           "markup": ""
+          },
+          "justify": "right",
+          "vertical": "top",
+          "overflow": "ellipsis",
+          "width": null,
+          "min_width": null,
+          "max_width": null,
+          "ratio": null,
+          "no_wrap": false,
+          "style": "cyan",
+          "header_style": "",
+          "footer_style": "",
+          "highlight": false
+         },
+         {
+          "header": {
+           "type": "str",
+           "markup": "avg"
+          },
+          "footer": {
+           "type": "str",
+           "markup": ""
+          },
+          "justify": "right",
+          "vertical": "top",
+          "overflow": "ellipsis",
+          "width": null,
+          "min_width": null,
+          "max_width": null,
+          "ratio": null,
+          "no_wrap": false,
+          "style": "green",
+          "header_style": "",
+          "footer_style": "",
+          "highlight": false
+         },
+         {
+          "header": {
+           "type": "str",
+           "markup": "min"
+          },
+          "footer": {
+           "type": "str",
+           "markup": ""
+          },
+          "justify": "right",
+          "vertical": "top",
+          "overflow": "ellipsis",
+          "width": null,
+          "min_width": null,
+          "max_width": null,
+          "ratio": null,
+          "no_wrap": false,
+          "style": "green",
+          "header_style": "",
+          "footer_style": "",
+          "highlight": false
+         },
+         {
+          "header": {
+           "type": "str",
+           "markup": "max"
+          },
+          "footer": {
+           "type": "str",
+           "markup": ""
+          },
+          "justify": "right",
+          "vertical": "top",
+          "overflow": "ellipsis",
+          "width": null,
+          "min_width": null,
+          "max_width": null,
+          "ratio": null,
+          "no_wrap": false,
+          "style": "green",
+          "header_style": "",
+          "footer_style": "",
+          "highlight": false
+         },
+         {
+          "header": {
+           "type": "str",
+           "markup": "p99"
+          },
+          "footer": {
+           "type": "str",
+           "markup": ""
+          },
+          "justify": "right",
+          "vertical": "top",
+          "overflow": "ellipsis",
+          "width": null,
+          "min_width": null,
+          "max_width": null,
+          "ratio": null,
+          "no_wrap": false,
+          "style": "green",
+          "header_style": "",
+          "footer_style": "",
+          "highlight": false
+         },
+         {
+          "header": {
+           "type": "str",
+           "markup": "p90"
+          },
+          "footer": {
+           "type": "str",
+           "markup": ""
+          },
+          "justify": "right",
+          "vertical": "top",
+          "overflow": "ellipsis",
+          "width": null,
+          "min_width": null,
+          "max_width": null,
+          "ratio": null,
+          "no_wrap": false,
+          "style": "green",
+          "header_style": "",
+          "footer_style": "",
+          "highlight": false
+         },
+         {
+          "header": {
+           "type": "str",
+           "markup": "p50"
+          },
+          "footer": {
+           "type": "str",
+           "markup": ""
+          },
+          "justify": "right",
+          "vertical": "top",
+          "overflow": "ellipsis",
+          "width": null,
+          "min_width": null,
+          "max_width": null,
+          "ratio": null,
+          "no_wrap": false,
+          "style": "green",
+          "header_style": "",
+          "footer_style": "",
+          "highlight": false
+         },
+         {
+          "header": {
+           "type": "str",
+           "markup": "std"
+          },
+          "footer": {
+           "type": "str",
+           "markup": ""
+          },
+          "justify": "right",
+          "vertical": "top",
+          "overflow": "ellipsis",
+          "width": null,
+          "min_width": null,
+          "max_width": null,
+          "ratio": null,
+          "no_wrap": false,
+          "style": "green",
+          "header_style": "",
+          "footer_style": "",
+          "highlight": false
+         }
+        ],
+        "rows": [
+         {
+          "cells": [
+           {
+            "type": "str",
+            "markup": "NVIDIA GPU Power Usage (W)"
+           },
+           {
+            "type": "str",
+            "markup": "61.23"
+           },
+           {
+            "type": "str",
+            "markup": "12.50"
+           },
+           {
+            "type": "str",
+            "markup": "99.00"
+           },
+           {
+            "type": "str",
+            "markup": "98.50"
+           },
+           {
+            "type": "str",
+            "markup": "91.25"
+           },
+           {
+            "type": "str",
+            "markup": "63.00"
+           },
+           {
+            "type": "str",
+            "markup": "14.88"
+           }
+          ],
+          "style": null,
+          "end_section": false
+         },
+         {
+          "cells": [
+           {
+            "type": "str",
+            "markup": "NVIDIA Energy Consumption (MJ)"
+           },
+           {
+            "type": "str",
+            "markup": "1.69"
+           },
+           {
+            "type": "str",
+            "markup": "1.34"
+           },
+           {
+            "type": "str",
+            "markup": "2.06"
+           },
+           {
+            "type": "str",
+            "markup": "2.04"
+           },
+           {
+            "type": "str",
+            "markup": "1.99"
+           },
+           {
+            "type": "str",
+            "markup": "1.67"
+           },
+           {
+            "type": "str",
+            "markup": "0.16"
+           }
+          ],
+          "style": null,
+          "end_section": false
+         },
+         {
+          "cells": [
+           {
+            "type": "str",
+            "markup": "NVIDIA GPU Utilization (%)"
+           },
+           {
+            "type": "str",
+            "markup": "106.55"
+           },
+           {
+            "type": "str",
+            "markup": "21.75"
+           },
+           {
+            "type": "str",
+            "markup": "172.26"
+           },
+           {
+            "type": "str",
+            "markup": "171.39"
+           },
+           {
+            "type": "str",
+            "markup": "158.78"
+           },
+           {
+            "type": "str",
+            "markup": "109.62"
+           },
+           {
+            "type": "str",
+            "markup": "25.88"
+           }
+          ],
+          "style": null,
+          "end_section": false
+         },
+         {
+          "cells": [
+           {
+            "type": "str",
+            "markup": "NVIDIA Memory Utilization (%)"
+           },
+           {
+            "type": "str",
+            "markup": "129.20"
+           },
+           {
+            "type": "str",
+            "markup": "26.38"
+           },
+           {
+            "type": "str",
+            "markup": "208.89"
+           },
+           {
+            "type": "str",
+            "markup": "207.83"
+           },
+           {
+            "type": "str",
+            "markup": "192.54"
+           },
+           {
+            "type": "str",
+            "markup": "132.93"
+           },
+           {
+            "type": "str",
+            "markup": "31.39"
+           }
+          ],
+          "style": null,
+          "end_section": false
+         },
+         {
+          "cells": [
+           {
+            "type": "str",
+            "markup": "NVIDIA GPU Memory Used (GB)"
+           },
+           {
+            "type": "str",
+            "markup": "151.86"
+           },
+           {
+            "type": "str",
+            "markup": "31.00"
+           },
+           {
+            "type": "str",
+            "markup": "245.52"
+           },
+           {
+            "type": "str",
+            "markup": "244.28"
+           },
+           {
+            "type": "str",
+            "markup": "226.30"
+           },
+           {
+            "type": "str",
+            "markup": "156.24"
+           },
+           {
+            "type": "str",
+            "markup": "36.89"
+           }
+          ],
+          "style": null,
+          "end_section": false
+         },
+         {
+          "cells": [
+           {
+            "type": "str",
+            "markup": "NVIDIA GPU Temperature (°C)"
+           },
+           {
+            "type": "str",
+            "markup": "174.52"
+           },
+           {
+            "type": "str",
+            "markup": "35.62"
+           },
+           {
+            "type": "str",
+            "markup": "282.15"
+           },
+           {
+            "type": "str",
+            "markup": "280.73"
+           },
+           {
+            "type": "str",
+            "markup": "260.06"
+           },
+           {
+            "type": "str",
+            "markup": "179.55"
+           },
+           {
+            "type": "str",
+            "markup": "42.39"
+           }
+          ],
+          "style": null,
+          "end_section": false
+         },
+         {
+          "cells": [
+           {
+            "type": "str",
+            "markup": "NVIDIA SM Utilization (%)"
+           },
+           {
+            "type": "str",
+            "markup": "197.17"
+           },
+           {
+            "type": "str",
+            "markup": "40.25"
+           },
+           {
+            "type": "str",
+            "markup": "318.78"
+           },
+           {
+            "type": "str",
+            "markup": "317.17"
+           },
+           {
+            "type": "str",
+            "markup": "293.82"
+           },
+           {
+            "type": "str",
+            "markup": "202.86"
+           },
+           {
+            "type": "str",
+            "markup": "47.90"
+           }
+          ],
+          "style": null,
+          "end_section": false
+         },
+         {
+          "cells": [
+           {
+            "type": "str",
+            "markup": "NVIDIA Decoder Utilization (%)"
+           },
+           {
+            "type": "str",
+            "markup": "N/A"
+           },
+           {
+            "type": "str",
+            "markup": "N/A"
+           },
+           {
+            "type": "str",
+            "markup": "N/A"
+           },
+           {
+            "type": "str",
+            "markup": "N/A"
+           },
+           {
+            "type": "str",
+            "markup": "N/A"
+           },
+           {
+            "type": "str",
+            "markup": "N/A"
+           },
+           {
+            "type": "str",
+            "markup": "N/A"
+           }
+          ],
+          "style": null,
+          "end_section": false
+         },
+         {
+          "cells": [
+           {
+            "type": "str",
+            "markup": "NVIDIA Encoder Utilization (%)"
+           },
+           {
+            "type": "str",
+            "markup": "242.49"
+           },
+           {
+            "type": "str",
+            "markup": "49.50"
+           },
+           {
+            "type": "str",
+            "markup": "392.04"
+           },
+           {
+            "type": "str",
+            "markup": "390.06"
+           },
+           {
+            "type": "str",
+            "markup": "361.35"
+           },
+           {
+            "type": "str",
+            "markup": "249.48"
+           },
+           {
+            "type": "str",
+            "markup": "58.91"
+           }
+          ],
+          "style": null,
+          "end_section": false
+         },
+         {
+          "cells": [
+           {
+            "type": "str",
+            "markup": "NVIDIA JPEG Utilization (%)"
+           },
+           {
+            "type": "str",
+            "markup": "265.14"
+           },
+           {
+            "type": "str",
+            "markup": "54.12"
+           },
+           {
+            "type": "str",
+            "markup": "428.67"
+           },
+           {
+            "type": "str",
+            "markup": "426.50"
+           },
+           {
+            "type": "str",
+            "markup": "395.11"
+           },
+           {
+            "type": "str",
+            "markup": "272.79"
+           },
+           {
+            "type": "str",
+            "markup": "64.41"
+           }
+          ],
+          "style": null,
+          "end_section": false
+         },
+         {
+          "cells": [
+           {
+            "type": "str",
+            "markup": "NVIDIA XID Errors (count)"
+           },
+           {
+            "type": "str",
+            "markup": "0.00"
+           },
+           {
+            "type": "str",
+            "markup": "0.00"
+           },
+           {
+            "type": "str",
+            "markup": "0.00"
+           },
+           {
+            "type": "str",
+            "markup": "0.00"
+           },
+           {
+            "type": "str",
+            "markup": "0.00"
+           },
+           {
+            "type": "str",
+            "markup": "0.00"
+           },
+           {
+            "type": "str",
+            "markup": "0.00"
+           }
+          ],
+          "style": null,
+          "end_section": false
+         },
+         {
+          "cells": [
+           {
+            "type": "str",
+            "markup": "NVIDIA Power Violation (us)"
+           },
+           {
+            "type": "str",
+            "markup": "1.27e+07"
+           },
+           {
+            "type": "str",
+            "markup": "0.00"
+           },
+           {
+            "type": "str",
+            "markup": "4.56e+07"
+           },
+           {
+            "type": "str",
+            "markup": "8.90e+06"
+           },
+           {
+            "type": "str",
+            "markup": "5.00e+06"
+           },
+           {
+            "type": "str",
+            "markup": "2.00e+06"
+           },
+           {
+            "type": "str",
+            "markup": "1.50e+06"
+           }
+          ],
+          "style": null,
+          "end_section": false
+         }
+        ]
+       }
+      ],
+      "fit": true
+     }
+    ],
+    "sep": " ",
+    "end": "\n",
+    "style": null,
+    "justify": null,
+    "overflow": null,
+    "no_wrap": null,
+    "emoji": null,
+    "markup": null,
+    "highlight": null,
+    "width": null,
+    "height": null,
+    "crop": true,
+    "soft_wrap": null,
+    "new_line_start": false
+   }
+  ]
+ },
+ "renders": [
+  {
+   "width": 100,
+   "mode": "ansi",
+   "console": {
+    "force_terminal": true,
+    "width": 100,
+    "_environ": {
+     "TERM": "xterm",
+     "COLUMNS": "100"
+    }
+   },
+   "color_system": "standard",
+   "output": "\n\n\u001b[3m                                   AIPerf | GPU Telemetry Summary                                   \u001b[0m\n\u001b[3m                                  \u001b[0m\u001b[1;3;31m0/1 telemetry sources reachable\u001b[0m\u001b[3m                                   \u001b[0m\n\u001b[3m                                  \u001b[0m\u001b[3;31m• localhost:9400 ✘ (unreachable)\u001b[0m\u001b[3m                                  \u001b[0m\n\u001b[3m                                                                                                    \u001b[0m\n\u001b[3m                           localhost:9400 | GPU 0 | NVIDIA H100 80GB HBM3                           \u001b[0m\n┏━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┓\n┃\u001b[1m \u001b[0m\u001b[1m                Metric\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m     avg\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m  min\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m     max\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m     p99\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m     p90\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m     p50\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m     std\u001b[0m\u001b[1m \u001b[0m┃\n┡━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━┩\n│\u001b[36m \u001b[0m\u001b[36mNVIDIA GPU Power Usage\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   61.23\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m12.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   99.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   98.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   91.25\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   63.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   14.88\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m                   (W)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m       \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m         NVIDIA Energy\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    1.69\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m 1.34\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    2.06\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    2.04\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    1.99\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    1.67\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.16\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m      Consumption (MJ)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m       \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36mNVIDIA GPU Utilization\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  106.55\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m21.75\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  172.26\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  171.39\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  158.78\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  109.62\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   25.88\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m                   (%)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m       \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m         NVIDIA Memory\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  129.20\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m26.38\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  208.89\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  207.83\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  192.54\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  132.93\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   31.39\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m       Utilization (%)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m       \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36mNVIDIA GPU Memory Used\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  151.86\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m31.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  245.52\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  244.28\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  226.30\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  156.24\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   36.89\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m                  (GB)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m       \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36mNVIDIA GPU Temperature\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  174.52\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m35.62\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  282.15\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  280.73\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  260.06\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  179.55\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   42.39\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m                  (°C)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m       \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m NVIDIA SM Utilization\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  197.17\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m40.25\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  318.78\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  317.17\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  293.82\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  202.86\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   47.90\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m                   (%)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m       \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m        NVIDIA Decoder\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     N/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  N/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     N/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     N/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     N/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     N/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     N/A\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m       Utilization (%)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m       \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m        NVIDIA Encoder\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  242.49\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m49.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  392.04\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  390.06\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  361.35\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  249.48\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   58.91\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m       Utilization (%)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m       \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m           NVIDIA JPEG\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  265.14\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m54.12\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  428.67\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  426.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  395.11\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  272.79\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   64.41\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m       Utilization (%)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m       \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m     NVIDIA XID Errors\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m 0.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.00\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m               (count)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m       \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36mNVIDIA Power Violation\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m1.27e+07\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m 0.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m4.56e+07\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m8.90e+06\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m5.00e+06\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m2.00e+06\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m1.50e+06\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m                  (us)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m       \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\u001b[32m          \u001b[0m│\n└────────────────────────┴──────────┴───────┴──────────┴──────────┴──────────┴──────────┴──────────┘\n"
+  },
+  {
+   "width": 120,
+   "mode": "ansi",
+   "console": {
+    "force_terminal": true,
+    "width": 120,
+    "_environ": {
+     "TERM": "xterm",
+     "COLUMNS": "120"
+    }
+   },
+   "color_system": "standard",
+   "output": "\n\n\u001b[3m                                       AIPerf | GPU Telemetry Summary                                       \u001b[0m\n\u001b[3m                                      \u001b[0m\u001b[1;3;31m0/1 telemetry sources reachable\u001b[0m\u001b[3m                                       \u001b[0m\n\u001b[3m                                      \u001b[0m\u001b[3;31m• localhost:9400 ✘ (unreachable)\u001b[0m\u001b[3m                                      \u001b[0m\n\u001b[3m                                                                                                            \u001b[0m\n\u001b[3m                               localhost:9400 | GPU 0 | NVIDIA H100 80GB HBM3                               \u001b[0m\n┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┓\n┃\u001b[1m \u001b[0m\u001b[1m                        Metric\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m     avg\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m  min\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m     max\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m     p99\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m     p90\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m     p50\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m     std\u001b[0m\u001b[1m \u001b[0m┃\n┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━┩\n│\u001b[36m \u001b[0m\u001b[36m    NVIDIA GPU Power Usage (W)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   61.23\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m12.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   99.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   98.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   91.25\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   63.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   14.88\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36mNVIDIA Energy Consumption (MJ)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    1.69\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m 1.34\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    2.06\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    2.04\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    1.99\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    1.67\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.16\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m    NVIDIA GPU Utilization (%)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  106.55\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m21.75\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  172.26\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  171.39\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  158.78\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  109.62\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   25.88\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m NVIDIA Memory Utilization (%)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  129.20\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m26.38\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  208.89\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  207.83\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  192.54\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  132.93\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   31.39\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m   NVIDIA GPU Memory Used (GB)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  151.86\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m31.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  245.52\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  244.28\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  226.30\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  156.24\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   36.89\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m   NVIDIA GPU Temperature (°C)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  174.52\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m35.62\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  282.15\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  280.73\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  260.06\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  179.55\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   42.39\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m     NVIDIA SM Utilization (%)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  197.17\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m40.25\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  318.78\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  317.17\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  293.82\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  202.86\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   47.90\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36mNVIDIA Decoder Utilization (%)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     N/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  N/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     N/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     N/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     N/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     N/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     N/A\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36mNVIDIA Encoder Utilization (%)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  242.49\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m49.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  392.04\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  390.06\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  361.35\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  249.48\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   58.91\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m   NVIDIA JPEG Utilization (%)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  265.14\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m54.12\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  428.67\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  426.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  395.11\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  272.79\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   64.41\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m     NVIDIA XID Errors (count)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m 0.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.00\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m   NVIDIA Power Violation (us)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m1.27e+07\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m 0.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m4.56e+07\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m8.90e+06\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m5.00e+06\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m2.00e+06\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m1.50e+06\u001b[0m\u001b[32m \u001b[0m│\n└────────────────────────────────┴──────────┴───────┴──────────┴──────────┴──────────┴──────────┴──────────┘\n"
+  },
+  {
+   "width": 160,
+   "mode": "ansi",
+   "console": {
+    "force_terminal": true,
+    "width": 160,
+    "_environ": {
+     "TERM": "xterm",
+     "COLUMNS": "160"
+    }
+   },
+   "color_system": "standard",
+   "output": "\n\n\u001b[3m                                       AIPerf | GPU Telemetry Summary                                       \u001b[0m\n\u001b[3m                                      \u001b[0m\u001b[1;3;31m0/1 telemetry sources reachable\u001b[0m\u001b[3m                                       \u001b[0m\n\u001b[3m                                      \u001b[0m\u001b[3;31m• localhost:9400 ✘ (unreachable)\u001b[0m\u001b[3m                                      \u001b[0m\n\u001b[3m                                                                                                            \u001b[0m\n\u001b[3m                               localhost:9400 | GPU 0 | NVIDIA H100 80GB HBM3                               \u001b[0m\n┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┓\n┃\u001b[1m \u001b[0m\u001b[1m                        Metric\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m     avg\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m  min\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m     max\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m     p99\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m     p90\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m     p50\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m     std\u001b[0m\u001b[1m \u001b[0m┃\n┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━┩\n│\u001b[36m \u001b[0m\u001b[36m    NVIDIA GPU Power Usage (W)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   61.23\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m12.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   99.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   98.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   91.25\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   63.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   14.88\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36mNVIDIA Energy Consumption (MJ)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    1.69\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m 1.34\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    2.06\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    2.04\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    1.99\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    1.67\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.16\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m    NVIDIA GPU Utilization (%)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  106.55\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m21.75\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  172.26\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  171.39\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  158.78\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  109.62\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   25.88\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m NVIDIA Memory Utilization (%)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  129.20\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m26.38\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  208.89\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  207.83\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  192.54\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  132.93\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   31.39\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m   NVIDIA GPU Memory Used (GB)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  151.86\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m31.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  245.52\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  244.28\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  226.30\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  156.24\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   36.89\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m   NVIDIA GPU Temperature (°C)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  174.52\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m35.62\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  282.15\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  280.73\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  260.06\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  179.55\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   42.39\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m     NVIDIA SM Utilization (%)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  197.17\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m40.25\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  318.78\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  317.17\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  293.82\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  202.86\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   47.90\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36mNVIDIA Decoder Utilization (%)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     N/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  N/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     N/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     N/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     N/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     N/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     N/A\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36mNVIDIA Encoder Utilization (%)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  242.49\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m49.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  392.04\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  390.06\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  361.35\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  249.48\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   58.91\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m   NVIDIA JPEG Utilization (%)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  265.14\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m54.12\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  428.67\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  426.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  395.11\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  272.79\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   64.41\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m     NVIDIA XID Errors (count)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m 0.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.00\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m   NVIDIA Power Violation (us)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m1.27e+07\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m 0.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m4.56e+07\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m8.90e+06\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m5.00e+06\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m2.00e+06\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m1.50e+06\u001b[0m\u001b[32m \u001b[0m│\n└────────────────────────────────┴──────────┴───────┴──────────┴──────────┴──────────┴──────────┴──────────┘\n"
+  },
+  {
+   "width": 200,
+   "mode": "ansi",
+   "console": {
+    "force_terminal": true,
+    "width": 200,
+    "_environ": {
+     "TERM": "xterm",
+     "COLUMNS": "200"
+    }
+   },
+   "color_system": "standard",
+   "output": "\n\n\u001b[3m                                       AIPerf | GPU Telemetry Summary                                       \u001b[0m\n\u001b[3m                                      \u001b[0m\u001b[1;3;31m0/1 telemetry sources reachable\u001b[0m\u001b[3m                                       \u001b[0m\n\u001b[3m                                      \u001b[0m\u001b[3;31m• localhost:9400 ✘ (unreachable)\u001b[0m\u001b[3m                                      \u001b[0m\n\u001b[3m                                                                                                            \u001b[0m\n\u001b[3m                               localhost:9400 | GPU 0 | NVIDIA H100 80GB HBM3                               \u001b[0m\n┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┓\n┃\u001b[1m \u001b[0m\u001b[1m                        Metric\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m     avg\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m  min\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m     max\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m     p99\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m     p90\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m     p50\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m     std\u001b[0m\u001b[1m \u001b[0m┃\n┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━┩\n│\u001b[36m \u001b[0m\u001b[36m    NVIDIA GPU Power Usage (W)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   61.23\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m12.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   99.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   98.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   91.25\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   63.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   14.88\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36mNVIDIA Energy Consumption (MJ)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    1.69\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m 1.34\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    2.06\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    2.04\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    1.99\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    1.67\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.16\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m    NVIDIA GPU Utilization (%)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  106.55\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m21.75\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  172.26\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  171.39\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  158.78\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  109.62\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   25.88\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m NVIDIA Memory Utilization (%)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  129.20\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m26.38\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  208.89\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  207.83\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  192.54\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  132.93\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   31.39\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m   NVIDIA GPU Memory Used (GB)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  151.86\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m31.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  245.52\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  244.28\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  226.30\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  156.24\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   36.89\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m   NVIDIA GPU Temperature (°C)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  174.52\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m35.62\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  282.15\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  280.73\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  260.06\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  179.55\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   42.39\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m     NVIDIA SM Utilization (%)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  197.17\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m40.25\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  318.78\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  317.17\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  293.82\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  202.86\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   47.90\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36mNVIDIA Decoder Utilization (%)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     N/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  N/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     N/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     N/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     N/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     N/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     N/A\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36mNVIDIA Encoder Utilization (%)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  242.49\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m49.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  392.04\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  390.06\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  361.35\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  249.48\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   58.91\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m   NVIDIA JPEG Utilization (%)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  265.14\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m54.12\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  428.67\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  426.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  395.11\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  272.79\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   64.41\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m     NVIDIA XID Errors (count)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m 0.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.00\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m   NVIDIA Power Violation (us)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m1.27e+07\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m 0.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m4.56e+07\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m8.90e+06\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m5.00e+06\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m2.00e+06\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m1.50e+06\u001b[0m\u001b[32m \u001b[0m│\n└────────────────────────────────┴──────────┴───────┴──────────┴──────────┴──────────┴──────────┴──────────┘\n"
+  },
+  {
+   "width": 240,
+   "mode": "ansi",
+   "console": {
+    "force_terminal": true,
+    "width": 240,
+    "_environ": {
+     "TERM": "xterm",
+     "COLUMNS": "240"
+    }
+   },
+   "color_system": "standard",
+   "output": "\n\n\u001b[3m                                       AIPerf | GPU Telemetry Summary                                       \u001b[0m\n\u001b[3m                                      \u001b[0m\u001b[1;3;31m0/1 telemetry sources reachable\u001b[0m\u001b[3m                                       \u001b[0m\n\u001b[3m                                      \u001b[0m\u001b[3;31m• localhost:9400 ✘ (unreachable)\u001b[0m\u001b[3m                                      \u001b[0m\n\u001b[3m                                                                                                            \u001b[0m\n\u001b[3m                               localhost:9400 | GPU 0 | NVIDIA H100 80GB HBM3                               \u001b[0m\n┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┓\n┃\u001b[1m \u001b[0m\u001b[1m                        Metric\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m     avg\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m  min\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m     max\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m     p99\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m     p90\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m     p50\u001b[0m\u001b[1m \u001b[0m┃\u001b[1m \u001b[0m\u001b[1m     std\u001b[0m\u001b[1m \u001b[0m┃\n┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━┩\n│\u001b[36m \u001b[0m\u001b[36m    NVIDIA GPU Power Usage (W)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   61.23\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m12.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   99.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   98.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   91.25\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   63.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   14.88\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36mNVIDIA Energy Consumption (MJ)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    1.69\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m 1.34\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    2.06\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    2.04\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    1.99\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    1.67\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.16\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m    NVIDIA GPU Utilization (%)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  106.55\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m21.75\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  172.26\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  171.39\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  158.78\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  109.62\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   25.88\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m NVIDIA Memory Utilization (%)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  129.20\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m26.38\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  208.89\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  207.83\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  192.54\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  132.93\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   31.39\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m   NVIDIA GPU Memory Used (GB)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  151.86\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m31.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  245.52\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  244.28\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  226.30\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  156.24\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   36.89\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m   NVIDIA GPU Temperature (°C)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  174.52\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m35.62\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  282.15\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  280.73\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  260.06\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  179.55\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   42.39\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m     NVIDIA SM Utilization (%)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  197.17\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m40.25\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  318.78\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  317.17\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  293.82\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  202.86\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   47.90\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36mNVIDIA Decoder Utilization (%)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     N/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  N/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     N/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     N/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     N/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     N/A\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m     N/A\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36mNVIDIA Encoder Utilization (%)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  242.49\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m49.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  392.04\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  390.06\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  361.35\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  249.48\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   58.91\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m   NVIDIA JPEG Utilization (%)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  265.14\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m54.12\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  428.67\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  426.50\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  395.11\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m  272.79\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m   64.41\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m     NVIDIA XID Errors (count)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m 0.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m    0.00\u001b[0m\u001b[32m \u001b[0m│\n│\u001b[36m \u001b[0m\u001b[36m   NVIDIA Power Violation (us)\u001b[0m\u001b[36m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m1.27e+07\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m 0.00\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m4.56e+07\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m8.90e+06\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m5.00e+06\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m2.00e+06\u001b[0m\u001b[32m \u001b[0m│\u001b[32m \u001b[0m\u001b[32m1.50e+06\u001b[0m\u001b[32m \u001b[0m│\n└────────────────────────────────┴──────────┴───────┴──────────┴──────────┴──────────┴──────────┴──────────┘\n"
+  },
+  {
+   "width": 100,
+   "mode": "plain",
+   "console": {
+    "record": true,
+    "force_terminal": true,
+    "width": 100,
+    "_environ": {
+     "TERM": "xterm",
+     "COLUMNS": "100"
+    }
+   },
+   "color_system": "standard",
+   "output": "\n\n                                   AIPerf | GPU Telemetry Summary                                   \n                                  0/1 telemetry sources reachable                                   \n                                  • localhost:9400 ✘ (unreachable)                                  \n                                                                                                    \n                           localhost:9400 | GPU 0 | NVIDIA H100 80GB HBM3                           \n┏━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┓\n┃                 Metric ┃      avg ┃   min ┃      max ┃      p99 ┃      p90 ┃      p50 ┃      std ┃\n┡━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━┩\n│ NVIDIA GPU Power Usage │    61.23 │ 12.50 │    99.00 │    98.50 │    91.25 │    63.00 │    14.88 │\n│                    (W) │          │       │          │          │          │          │          │\n│          NVIDIA Energy │     1.69 │  1.34 │     2.06 │     2.04 │     1.99 │     1.67 │     0.16 │\n│       Consumption (MJ) │          │       │          │          │          │          │          │\n│ NVIDIA GPU Utilization │   106.55 │ 21.75 │   172.26 │   171.39 │   158.78 │   109.62 │    25.88 │\n│                    (%) │          │       │          │          │          │          │          │\n│          NVIDIA Memory │   129.20 │ 26.38 │   208.89 │   207.83 │   192.54 │   132.93 │    31.39 │\n│        Utilization (%) │          │       │          │          │          │          │          │\n│ NVIDIA GPU Memory Used │   151.86 │ 31.00 │   245.52 │   244.28 │   226.30 │   156.24 │    36.89 │\n│                   (GB) │          │       │          │          │          │          │          │\n│ NVIDIA GPU Temperature │   174.52 │ 35.62 │   282.15 │   280.73 │   260.06 │   179.55 │    42.39 │\n│                   (°C) │          │       │          │          │          │          │          │\n│  NVIDIA SM Utilization │   197.17 │ 40.25 │   318.78 │   317.17 │   293.82 │   202.86 │    47.90 │\n│                    (%) │          │       │          │          │          │          │          │\n│         NVIDIA Decoder │      N/A │   N/A │      N/A │      N/A │      N/A │      N/A │      N/A │\n│        Utilization (%) │          │       │          │          │          │          │          │\n│         NVIDIA Encoder │   242.49 │ 49.50 │   392.04 │   390.06 │   361.35 │   249.48 │    58.91 │\n│        Utilization (%) │          │       │          │          │          │          │          │\n│            NVIDIA JPEG │   265.14 │ 54.12 │   428.67 │   426.50 │   395.11 │   272.79 │    64.41 │\n│        Utilization (%) │          │       │          │          │          │          │          │\n│      NVIDIA XID Errors │     0.00 │  0.00 │     0.00 │     0.00 │     0.00 │     0.00 │     0.00 │\n│                (count) │          │       │          │          │          │          │          │\n│ NVIDIA Power Violation │ 1.27e+07 │  0.00 │ 4.56e+07 │ 8.90e+06 │ 5.00e+06 │ 2.00e+06 │ 1.50e+06 │\n│                   (us) │          │       │          │          │          │          │          │\n└────────────────────────┴──────────┴───────┴──────────┴──────────┴──────────┴──────────┴──────────┘\n"
+  },
+  {
+   "width": 120,
+   "mode": "plain",
+   "console": {
+    "record": true,
+    "force_terminal": true,
+    "width": 120,
+    "_environ": {
+     "TERM": "xterm",
+     "COLUMNS": "120"
+    }
+   },
+   "color_system": "standard",
+   "output": "\n\n                                       AIPerf | GPU Telemetry Summary                                       \n                                      0/1 telemetry sources reachable                                       \n                                      • localhost:9400 ✘ (unreachable)                                      \n                                                                                                            \n                               localhost:9400 | GPU 0 | NVIDIA H100 80GB HBM3                               \n┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┓\n┃                         Metric ┃      avg ┃   min ┃      max ┃      p99 ┃      p90 ┃      p50 ┃      std ┃\n┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━┩\n│     NVIDIA GPU Power Usage (W) │    61.23 │ 12.50 │    99.00 │    98.50 │    91.25 │    63.00 │    14.88 │\n│ NVIDIA Energy Consumption (MJ) │     1.69 │  1.34 │     2.06 │     2.04 │     1.99 │     1.67 │     0.16 │\n│     NVIDIA GPU Utilization (%) │   106.55 │ 21.75 │   172.26 │   171.39 │   158.78 │   109.62 │    25.88 │\n│  NVIDIA Memory Utilization (%) │   129.20 │ 26.38 │   208.89 │   207.83 │   192.54 │   132.93 │    31.39 │\n│    NVIDIA GPU Memory Used (GB) │   151.86 │ 31.00 │   245.52 │   244.28 │   226.30 │   156.24 │    36.89 │\n│    NVIDIA GPU Temperature (°C) │   174.52 │ 35.62 │   282.15 │   280.73 │   260.06 │   179.55 │    42.39 │\n│      NVIDIA SM Utilization (%) │   197.17 │ 40.25 │   318.78 │   317.17 │   293.82 │   202.86 │    47.90 │\n│ NVIDIA Decoder Utilization (%) │      N/A │   N/A │      N/A │      N/A │      N/A │      N/A │      N/A │\n│ NVIDIA Encoder Utilization (%) │   242.49 │ 49.50 │   392.04 │   390.06 │   361.35 │   249.48 │    58.91 │\n│    NVIDIA JPEG Utilization (%) │   265.14 │ 54.12 │   428.67 │   426.50 │   395.11 │   272.79 │    64.41 │\n│      NVIDIA XID Errors (count) │     0.00 │  0.00 │     0.00 │     0.00 │     0.00 │     0.00 │     0.00 │\n│    NVIDIA Power Violation (us) │ 1.27e+07 │  0.00 │ 4.56e+07 │ 8.90e+06 │ 5.00e+06 │ 2.00e+06 │ 1.50e+06 │\n└────────────────────────────────┴──────────┴───────┴──────────┴──────────┴──────────┴──────────┴──────────┘\n"
+  },
+  {
+   "width": 160,
+   "mode": "plain",
+   "console": {
+    "record": true,
+    "force_terminal": true,
+    "width": 160,
+    "_environ": {
+     "TERM": "xterm",
+     "COLUMNS": "160"
+    }
+   },
+   "color_system": "standard",
+   "output": "\n\n                                       AIPerf | GPU Telemetry Summary                                       \n                                      0/1 telemetry sources reachable                                       \n                                      • localhost:9400 ✘ (unreachable)                                      \n                                                                                                            \n                               localhost:9400 | GPU 0 | NVIDIA H100 80GB HBM3                               \n┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┓\n┃                         Metric ┃      avg ┃   min ┃      max ┃      p99 ┃      p90 ┃      p50 ┃      std ┃\n┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━┩\n│     NVIDIA GPU Power Usage (W) │    61.23 │ 12.50 │    99.00 │    98.50 │    91.25 │    63.00 │    14.88 │\n│ NVIDIA Energy Consumption (MJ) │     1.69 │  1.34 │     2.06 │     2.04 │     1.99 │     1.67 │     0.16 │\n│     NVIDIA GPU Utilization (%) │   106.55 │ 21.75 │   172.26 │   171.39 │   158.78 │   109.62 │    25.88 │\n│  NVIDIA Memory Utilization (%) │   129.20 │ 26.38 │   208.89 │   207.83 │   192.54 │   132.93 │    31.39 │\n│    NVIDIA GPU Memory Used (GB) │   151.86 │ 31.00 │   245.52 │   244.28 │   226.30 │   156.24 │    36.89 │\n│    NVIDIA GPU Temperature (°C) │   174.52 │ 35.62 │   282.15 │   280.73 │   260.06 │   179.55 │    42.39 │\n│      NVIDIA SM Utilization (%) │   197.17 │ 40.25 │   318.78 │   317.17 │   293.82 │   202.86 │    47.90 │\n│ NVIDIA Decoder Utilization (%) │      N/A │   N/A │      N/A │      N/A │      N/A │      N/A │      N/A │\n│ NVIDIA Encoder Utilization (%) │   242.49 │ 49.50 │   392.04 │   390.06 │   361.35 │   249.48 │    58.91 │\n│    NVIDIA JPEG Utilization (%) │   265.14 │ 54.12 │   428.67 │   426.50 │   395.11 │   272.79 │    64.41 │\n│      NVIDIA XID Errors (count) │     0.00 │  0.00 │     0.00 │     0.00 │     0.00 │     0.00 │     0.00 │\n│    NVIDIA Power Violation (us) │ 1.27e+07 │  0.00 │ 4.56e+07 │ 8.90e+06 │ 5.00e+06 │ 2.00e+06 │ 1.50e+06 │\n└────────────────────────────────┴──────────┴───────┴──────────┴──────────┴──────────┴──────────┴──────────┘\n"
+  },
+  {
+   "width": 200,
+   "mode": "plain",
+   "console": {
+    "record": true,
+    "force_terminal": true,
+    "width": 200,
+    "_environ": {
+     "TERM": "xterm",
+     "COLUMNS": "200"
+    }
+   },
+   "color_system": "standard",
+   "output": "\n\n                                       AIPerf | GPU Telemetry Summary                                       \n                                      0/1 telemetry sources reachable                                       \n                                      • localhost:9400 ✘ (unreachable)                                      \n                                                                                                            \n                               localhost:9400 | GPU 0 | NVIDIA H100 80GB HBM3                               \n┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┓\n┃                         Metric ┃      avg ┃   min ┃      max ┃      p99 ┃      p90 ┃      p50 ┃      std ┃\n┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━┩\n│     NVIDIA GPU Power Usage (W) │    61.23 │ 12.50 │    99.00 │    98.50 │    91.25 │    63.00 │    14.88 │\n│ NVIDIA Energy Consumption (MJ) │     1.69 │  1.34 │     2.06 │     2.04 │     1.99 │     1.67 │     0.16 │\n│     NVIDIA GPU Utilization (%) │   106.55 │ 21.75 │   172.26 │   171.39 │   158.78 │   109.62 │    25.88 │\n│  NVIDIA Memory Utilization (%) │   129.20 │ 26.38 │   208.89 │   207.83 │   192.54 │   132.93 │    31.39 │\n│    NVIDIA GPU Memory Used (GB) │   151.86 │ 31.00 │   245.52 │   244.28 │   226.30 │   156.24 │    36.89 │\n│    NVIDIA GPU Temperature (°C) │   174.52 │ 35.62 │   282.15 │   280.73 │   260.06 │   179.55 │    42.39 │\n│      NVIDIA SM Utilization (%) │   197.17 │ 40.25 │   318.78 │   317.17 │   293.82 │   202.86 │    47.90 │\n│ NVIDIA Decoder Utilization (%) │      N/A │   N/A │      N/A │      N/A │      N/A │      N/A │      N/A │\n│ NVIDIA Encoder Utilization (%) │   242.49 │ 49.50 │   392.04 │   390.06 │   361.35 │   249.48 │    58.91 │\n│    NVIDIA JPEG Utilization (%) │   265.14 │ 54.12 │   428.67 │   426.50 │   395.11 │   272.79 │    64.41 │\n│      NVIDIA XID Errors (count) │     0.00 │  0.00 │     0.00 │     0.00 │     0.00 │     0.00 │     0.00 │\n│    NVIDIA Power Violation (us) │ 1.27e+07 │  0.00 │ 4.56e+07 │ 8.90e+06 │ 5.00e+06 │ 2.00e+06 │ 1.50e+06 │\n└────────────────────────────────┴──────────┴───────┴──────────┴──────────┴──────────┴──────────┴──────────┘\n"
+  },
+  {
+   "width": 240,
+   "mode": "plain",
+   "console": {
+    "record": true,
+    "force_terminal": true,
+    "width": 240,
+    "_environ": {
+     "TERM": "xterm",
+     "COLUMNS": "240"
+    }
+   },
+   "color_system": "standard",
+   "output": "\n\n                                       AIPerf | GPU Telemetry Summary                                       \n                                      0/1 telemetry sources reachable                                       \n                                      • localhost:9400 ✘ (unreachable)                                      \n                                                                                                            \n                               localhost:9400 | GPU 0 | NVIDIA H100 80GB HBM3                               \n┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┓\n┃                         Metric ┃      avg ┃   min ┃      max ┃      p99 ┃      p90 ┃      p50 ┃      std ┃\n┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━┩\n│     NVIDIA GPU Power Usage (W) │    61.23 │ 12.50 │    99.00 │    98.50 │    91.25 │    63.00 │    14.88 │\n│ NVIDIA Energy Consumption (MJ) │     1.69 │  1.34 │     2.06 │     2.04 │     1.99 │     1.67 │     0.16 │\n│     NVIDIA GPU Utilization (%) │   106.55 │ 21.75 │   172.26 │   171.39 │   158.78 │   109.62 │    25.88 │\n│  NVIDIA Memory Utilization (%) │   129.20 │ 26.38 │   208.89 │   207.83 │   192.54 │   132.93 │    31.39 │\n│    NVIDIA GPU Memory Used (GB) │   151.86 │ 31.00 │   245.52 │   244.28 │   226.30 │   156.24 │    36.89 │\n│    NVIDIA GPU Temperature (°C) │   174.52 │ 35.62 │   282.15 │   280.73 │   260.06 │   179.55 │    42.39 │\n│      NVIDIA SM Utilization (%) │   197.17 │ 40.25 │   318.78 │   317.17 │   293.82 │   202.86 │    47.90 │\n│ NVIDIA Decoder Utilization (%) │      N/A │   N/A │      N/A │      N/A │      N/A │      N/A │      N/A │\n│ NVIDIA Encoder Utilization (%) │   242.49 │ 49.50 │   392.04 │   390.06 │   361.35 │   249.48 │    58.91 │\n│    NVIDIA JPEG Utilization (%) │   265.14 │ 54.12 │   428.67 │   426.50 │   395.11 │   272.79 │    64.41 │\n│      NVIDIA XID Errors (count) │     0.00 │  0.00 │     0.00 │     0.00 │     0.00 │     0.00 │     0.00 │\n│    NVIDIA Power Violation (us) │ 1.27e+07 │  0.00 │ 4.56e+07 │ 8.90e+06 │ 5.00e+06 │ 2.00e+06 │ 1.50e+06 │\n└────────────────────────────────┴──────────┴───────┴──────────┴──────────┴──────────┴──────────┴──────────┘\n"
+  }
+ ]
+}

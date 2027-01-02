@@ -1,0 +1,5 @@
+error: cli `heading` must not be empty; every visible flag needs a help group
+ --> tests/authoring/ui/fail/list_empty_heading.rs:9:60
+  |
+9 |     #[option(cli(long = "cache", help = "Cache", heading = " "))]
+  |                                                            ^^^

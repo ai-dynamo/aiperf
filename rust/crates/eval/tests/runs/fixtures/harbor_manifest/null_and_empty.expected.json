@@ -1,0 +1,29 @@
+[
+  {
+    "source": "/old",
+    "destination": "artifacts/old",
+    "type": "file",
+    "status": "ok",
+    "service": null,
+    "exclude": null
+  },
+  {
+    "source": "/old",
+    "destination": "artifacts/old",
+    "type": "file",
+    "status": "ok",
+    "service": "main",
+    "exclude": []
+  },
+  {
+    "source": "/new/\u03b1",
+    "destination": "artifacts/new",
+    "type": "directory",
+    "status": "ok",
+    "service": "main",
+    "exclude": [
+      "*.\u96ea",
+      "[[:alpha:]]"
+    ]
+  }
+]

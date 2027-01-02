@@ -1,0 +1,5 @@
+error: `cli_switch_help` must not be empty; the generated switch flag needs user-facing help text
+  --> tests/authoring/ui/fail/cli_switch_empty_help.rs:17:27
+   |
+17 |         cli_switch_help = "",
+   |                           ^^

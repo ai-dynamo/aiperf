@@ -1,0 +1,61 @@
+{
+  "protocol_version": 2,
+  "event": "live_metrics",
+  "sequence": 5,
+  "benchmark_id": "bm-fixture-1",
+  "scope": {
+    "kind": "phase",
+    "phase_index": 1,
+    "phase_name": "profiling"
+  },
+  "revision": 2,
+  "observed_at_ns": 1700000010000000000,
+  "coverage": {
+    "worker_groups_observed": 1,
+    "worker_groups_expected": 1,
+    "stale_worker_groups": []
+  },
+  "metrics": [
+    {
+      "tag": "time_to_first_token",
+      "header": "Time to First Token",
+      "unit": "ms",
+      "avg": 12.5,
+      "min": 10.0,
+      "max": 20.0,
+      "p1": 10.1,
+      "p5": 10.5,
+      "p10": 11.0,
+      "p25": 11.5,
+      "p50": 12.0,
+      "p75": 16.0,
+      "p90": 18.0,
+      "p95": 19.0,
+      "p99": 19.9,
+      "std": 2.5,
+      "count": 98,
+      "sum": 1225.0
+    },
+    {
+      "tag": "request_count",
+      "header": "Request Count",
+      "unit": "requests",
+      "avg": 98.0,
+      "min": null,
+      "max": null,
+      "p1": null,
+      "p5": null,
+      "p10": null,
+      "p25": null,
+      "p50": null,
+      "p75": null,
+      "p90": null,
+      "p95": null,
+      "p99": null,
+      "std": null,
+      "count": null,
+      "sum": null,
+      "current": null
+    }
+  ]
+}

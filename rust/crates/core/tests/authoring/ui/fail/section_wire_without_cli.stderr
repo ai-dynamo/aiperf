@@ -1,0 +1,5 @@
+error: the section key `alpha` declares `wire = ...` but carries no CLI surface; the wire struct names the CLI overlay construction's payload
+  --> tests/authoring/ui/fail/section_wire_without_cli.rs:14:58
+   |
+14 |     section(key = "alpha", union = bool_or, wire = some::WireStruct);
+   |                                                          ^^^^^^^^^^

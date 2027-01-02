@@ -1,0 +1,5 @@
+error: canonical option `flag` declares `label` on a section member; the section fold does not consume this hook
+  --> tests/authoring/ui/fail/section_member_label.rs:10:5
+   |
+10 |     flag: f64;
+   |     ^^^^

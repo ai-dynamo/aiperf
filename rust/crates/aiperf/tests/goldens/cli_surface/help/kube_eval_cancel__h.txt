@@ -1,0 +1,17 @@
+$ aiperf kube eval cancel -h
+exit: Some(0)
+--- stdout
+Request sticky cancellation without deleting control or task resources
+
+Usage: aiperf kube eval cancel [OPTIONS] --kube-context <CONTEXT> --namespace <NAMESPACE> <NAME>
+
+Arguments:
+  <NAME>  AIPerfEval name, not a benchmark job or sweep
+
+Options:
+      --kubeconfig <KUBECONFIG>  Explicit kubeconfig file (otherwise the standard kubeconfig is read)
+      --kube-context <CONTEXT>   Exact kubeconfig context; never the ambient current-context
+  -n, --namespace <NAMESPACE>    Explicit submission namespace; never a kubeconfig default
+      --uid <UID>                Refuse a replacement CR instead of observing its new incarnation
+  -h, --help                     Print help
+--- stderr

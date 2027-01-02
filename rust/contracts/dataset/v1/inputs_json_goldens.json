@@ -1,0 +1,210 @@
+{
+  "version": 1,
+  "oracle_revision": "62510dc2b2d86a2d7a07be1a4eacdefb03369f89",
+  "boundary": "actual detector and InputsJsonPayloadLoader; no profile execution",
+  "cases": [
+    {
+      "name": "two_sessions",
+      "filename": "two_sessions.json",
+      "bytes_base64": "eyJkYXRhIjogW3sic2Vzc2lvbl9pZCI6ICJzMSIsICJwYXlsb2FkcyI6IFt7Im1vZGVsIjogIm9wZW5haS9ncHQtb3NzLTEyMGIiLCAibWVzc2FnZXMiOiBbeyJyb2xlIjogInVzZXIiLCAiY29udGVudCI6ICJzMSBmaXJzdCBxdWVzdGlvbiJ9XSwgIm1heF90b2tlbnMiOiAxNn0sIHsibW9kZWwiOiAib3BlbmFpL2dwdC1vc3MtMTIwYiIsICJtZXNzYWdlcyI6IFt7InJvbGUiOiAidXNlciIsICJjb250ZW50IjogInMxIGZvbGxvdy11cCJ9XSwgIm1heF90b2tlbnMiOiAxNn1dfSwgeyJzZXNzaW9uX2lkIjogInMyIiwgInBheWxvYWRzIjogW3sibW9kZWwiOiAib3BlbmFpL2dwdC1vc3MtMTIwYiIsICJtZXNzYWdlcyI6IFt7InJvbGUiOiAidXNlciIsICJjb250ZW50IjogInMyIG9ubHkgcXVlc3Rpb24ifV0sICJtYXhfdG9rZW5zIjogMTZ9XX1dfQ==",
+      "detected": "inputs_json",
+      "accepted": true,
+      "sessions": [
+        {
+          "session_id": "s1",
+          "turns": [
+            {
+              "model": "openai/gpt-oss-120b",
+              "messages": [
+                {
+                  "role": "user",
+                  "content": "s1 first question"
+                }
+              ],
+              "max_tokens": 16
+            },
+            {
+              "model": "openai/gpt-oss-120b",
+              "messages": [
+                {
+                  "role": "user",
+                  "content": "s1 follow-up"
+                }
+              ],
+              "max_tokens": 16
+            }
+          ]
+        },
+        {
+          "session_id": "s2",
+          "turns": [
+            {
+              "model": "openai/gpt-oss-120b",
+              "messages": [
+                {
+                  "role": "user",
+                  "content": "s2 only question"
+                }
+              ],
+              "max_tokens": 16
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "pretty_printed",
+      "filename": "pretty.json",
+      "bytes_base64": "ewogICJkYXRhIjogWwogICAgewogICAgICAic2Vzc2lvbl9pZCI6ICJzMSIsCiAgICAgICJwYXlsb2FkcyI6IFsKICAgICAgICB7CiAgICAgICAgICAibW9kZWwiOiAib3BlbmFpL2dwdC1vc3MtMTIwYiIsCiAgICAgICAgICAibWVzc2FnZXMiOiBbCiAgICAgICAgICAgIHsKICAgICAgICAgICAgICAicm9sZSI6ICJ1c2VyIiwKICAgICAgICAgICAgICAiY29udGVudCI6ICJzMSBmaXJzdCBxdWVzdGlvbiIKICAgICAgICAgICAgfQogICAgICAgICAgXSwKICAgICAgICAgICJtYXhfdG9rZW5zIjogMTYKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJtb2RlbCI6ICJvcGVuYWkvZ3B0LW9zcy0xMjBiIiwKICAgICAgICAgICJtZXNzYWdlcyI6IFsKICAgICAgICAgICAgewogICAgICAgICAgICAgICJyb2xlIjogInVzZXIiLAogICAgICAgICAgICAgICJjb250ZW50IjogInMxIGZvbGxvdy11cCIKICAgICAgICAgICAgfQogICAgICAgICAgXSwKICAgICAgICAgICJtYXhfdG9rZW5zIjogMTYKICAgICAgICB9CiAgICAgIF0KICAgIH0sCiAgICB7CiAgICAgICJzZXNzaW9uX2lkIjogInMyIiwKICAgICAgInBheWxvYWRzIjogWwogICAgICAgIHsKICAgICAgICAgICJtb2RlbCI6ICJvcGVuYWkvZ3B0LW9zcy0xMjBiIiwKICAgICAgICAgICJtZXNzYWdlcyI6IFsKICAgICAgICAgICAgewogICAgICAgICAgICAgICJyb2xlIjogInVzZXIiLAogICAgICAgICAgICAgICJjb250ZW50IjogInMyIG9ubHkgcXVlc3Rpb24iCiAgICAgICAgICAgIH0KICAgICAgICAgIF0sCiAgICAgICAgICAibWF4X3Rva2VucyI6IDE2CiAgICAgICAgfQogICAgICBdCiAgICB9CiAgXQp9",
+      "detected": "inputs_json",
+      "accepted": true,
+      "sessions": [
+        {
+          "session_id": "s1",
+          "turns": [
+            {
+              "model": "openai/gpt-oss-120b",
+              "messages": [
+                {
+                  "role": "user",
+                  "content": "s1 first question"
+                }
+              ],
+              "max_tokens": 16
+            },
+            {
+              "model": "openai/gpt-oss-120b",
+              "messages": [
+                {
+                  "role": "user",
+                  "content": "s1 follow-up"
+                }
+              ],
+              "max_tokens": 16
+            }
+          ]
+        },
+        {
+          "session_id": "s2",
+          "turns": [
+            {
+              "model": "openai/gpt-oss-120b",
+              "messages": [
+                {
+                  "role": "user",
+                  "content": "s2 only question"
+                }
+              ],
+              "max_tokens": 16
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "duplicate_session_id",
+      "filename": "duplicate.json",
+      "bytes_base64": "eyJkYXRhIjogW3sic2Vzc2lvbl9pZCI6ICJzMSIsICJwYXlsb2FkcyI6IFt7ImEiOiAxfV19LCB7InNlc3Npb25faWQiOiAiczEiLCAicGF5bG9hZHMiOiBbeyJiIjogMn1dfV19",
+      "detected": "inputs_json",
+      "accepted": false,
+      "error_type": "ValueError"
+    },
+    {
+      "name": "missing_session_id",
+      "filename": "missing_session_id.json",
+      "bytes_base64": "eyJkYXRhIjogW3sicGF5bG9hZHMiOiBbeyJhIjogMX1dfV19",
+      "detected": "inputs_json",
+      "accepted": false,
+      "error_type": "ValueError"
+    },
+    {
+      "name": "missing_payloads",
+      "filename": "missing_payloads.json",
+      "bytes_base64": "eyJkYXRhIjogW3sic2Vzc2lvbl9pZCI6ICJzMSJ9XX0=",
+      "detected": null,
+      "accepted": false,
+      "error_type": "ValueError"
+    },
+    {
+      "name": "empty_payloads",
+      "filename": "empty_payloads.json",
+      "bytes_base64": "eyJkYXRhIjogW3sic2Vzc2lvbl9pZCI6ICJzMSIsICJwYXlsb2FkcyI6IFtdfV19",
+      "detected": "inputs_json",
+      "accepted": false,
+      "error_type": "ValidationError"
+    },
+    {
+      "name": "empty_session_id",
+      "filename": "empty_session_id.json",
+      "bytes_base64": "eyJkYXRhIjogW3sic2Vzc2lvbl9pZCI6ICIiLCAicGF5bG9hZHMiOiBbeyJhIjogMX1dfV19",
+      "detected": "inputs_json",
+      "accepted": true,
+      "sessions": [
+        {
+          "session_id": "",
+          "turns": [
+            {
+              "a": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "entry_not_object",
+      "filename": "entry_not_object.json",
+      "bytes_base64": "eyJkYXRhIjogWyJub3BlIl19",
+      "detected": null,
+      "accepted": false,
+      "error_type": "ValueError"
+    },
+    {
+      "name": "payload_not_object",
+      "filename": "payload_not_object.json",
+      "bytes_base64": "eyJkYXRhIjogW3sic2Vzc2lvbl9pZCI6ICJzMSIsICJwYXlsb2FkcyI6IFsieCJdfV19",
+      "detected": "inputs_json",
+      "accepted": false,
+      "error_type": "ValidationError"
+    },
+    {
+      "name": "payloads_not_list",
+      "filename": "payloads_not_list.json",
+      "bytes_base64": "eyJkYXRhIjogW3sic2Vzc2lvbl9pZCI6ICJzMSIsICJwYXlsb2FkcyI6IHsiYSI6IDF9fV19",
+      "detected": null,
+      "accepted": false,
+      "error_type": "ValidationError"
+    },
+    {
+      "name": "data_missing",
+      "filename": "data_missing.json",
+      "bytes_base64": "eyJtZXRhZGF0YSI6IHt9fQ==",
+      "detected": null,
+      "accepted": false,
+      "error_type": "KeyError"
+    },
+    {
+      "name": "data_empty",
+      "filename": "data_empty.json",
+      "bytes_base64": "eyJkYXRhIjogW119",
+      "detected": null,
+      "accepted": true,
+      "sessions": []
+    },
+    {
+      "name": "nan_payload",
+      "filename": "nan_payload.json",
+      "bytes_base64": "eyJkYXRhIjogW3sic2Vzc2lvbl9pZCI6ICJzMSIsICJwYXlsb2FkcyI6IFt7IngiOiBOYU59XX1dfQ==",
+      "detected": null,
+      "accepted": false,
+      "error_type": "JSONDecodeError"
+    },
+    {
+      "name": "not_json",
+      "filename": "not_json.json",
+      "bytes_base64": "dGhpcyBpcyBub3QganNvbiBhdCBhbGw=",
+      "detected": null,
+      "accepted": false,
+      "error_type": "JSONDecodeError"
+    }
+  ]
+}

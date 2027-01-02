@@ -1,0 +1,5 @@
+error: canonical option `tracking_uri` declares `transform` with a cli `pack` or `construct`, which bypasses the transform on the CLI surface
+  --> tests/authoring/ui/fail/transform_with_pack.rs:23:21
+   |
+23 |         transform = transform_trim,
+   |                     ^^^^^^^^^^^^^^

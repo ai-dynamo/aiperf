@@ -1,0 +1,1 @@
+{"anyOf":[{"$ref":"#/$defs/AccuracyConfig"},{"type":"null"}],"default":null,"description":"Accuracy benchmarking configuration. When set, enables accuracy evaluation alongside performance profiling."}

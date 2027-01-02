@@ -1,0 +1,905 @@
+{
+ "oracle_revision": "62510dc2b2d86a2d7a07be1a4eacdefb03369f89",
+ "purpose": "Speed-bench-report CLI-surface battery: pinned-oracle vs native captures, paths normalized to @FIX@.",
+ "authored_regressions": [
+  {
+   "id": "non-finite-server-ratio",
+   "evidence_status": "authored expectations; UNEXECUTED; not an oracle/native capture",
+   "fixture": {
+    "model": "m",
+    "selector": "speed_bench_coding",
+    "accepted_total": 1e300,
+    "drafts_total": 1e-300
+   },
+   "argv": ["@FIX@/overflow", "--source", "server", "--format", "both", "--output", "@OUT@/report.csv"],
+   "oracle_source_behavior": "Pinned _overall/build_report retains inf; command exits 0 and emits inf cells.",
+   "native_expected": {
+    "exit": 0,
+    "csv": "Model,coding,Overall\r\nm,,\r\n",
+    "table_model_row_tokens": ["m", "-", "-"],
+    "stderr_contains_once": "Warning: @FIX@/overflow: category coding: non-finite value suppressed; Overall covers finite categories only",
+    "stdout_order": ["table", "CSV written to @OUT@/report.csv"]
+   },
+   "intentional_difference": "Native emitted numbers must be finite. Suppress unrepresentable cells with a warning, without changing the successful exit contract.",
+   "regression": "crates/aiperf/tests/integration/speed_bench.rs::non_finite_server_cell_preserves_success_and_both_output_order"
+  }
+ ],
+ "rows": [
+  {
+   "id": "help",
+   "argv": [
+    "--help"
+   ],
+   "oracle": {
+    "exit": 0,
+    "stdout": "Usage: aiperf speed-bench-report [OPTIONS] PATHS\n\nAssemble SPEED-Bench aiperf results into a matrix report.                       \n\nPoint this command at one or more aiperf profile output directories. A single   \nrun over an aggregate SPEED-Bench split (speed_bench_qualitative) already       \ncarries every category, and each of its per-request records is stamped with the \ncategory it came from, so one run produces the whole matrix. Runs over a single \ncategory still work and contribute one column each.\n\n╭─ Parameters ─────────────────────────────────────────────────────────────────╮\n│ *  PATHS --paths --empty-paths  Run directories or parent directories        │\n│                                 containing run subdirectories. [required]    │\n│    --output                     Output CSV file path. Defaults to            │\n│                                 ./speed_bench_report.csv. [default:          │\n│                                 speed_bench_report.csv]                      │\n│    --format                     Output format - 'csv', 'table', or 'both'.   │\n│                                 Defaults to 'both'. [choices: csv, table,    │\n│                                 both] [default: both]                        │\n│    --metric                     Which metric to report - 'accept_length',    │\n│                                 'accept_rate', or 'throughput'. Defaults to  │\n│                                 'accept_length'. [choices: accept_length,    │\n│                                 accept_rate, throughput] [default:           │\n│                                 accept_length]                               │\n│    --source                     Where acceptance numbers come from -         │\n│                                 'records' (per-request                       │\n│                                 profile_export.jsonl), 'summary' (the same   │\n│                                 per-request data reduced to run-level        │\n│                                 scalars in profile_export_aiperf.json, the   │\n│                                 only source left at --export-level summary), │\n│                                 'server' (Prometheus scrape in               │\n│                                 server_metrics_export.json), or 'auto' to    │\n│                                 try them in that order. Only 'records' can   │\n│                                 split one run into per-category columns;     │\n│                                 only 'server' reads server-side data.        │\n│                                 Defaults to 'auto'. [choices: auto, records, │\n│                                 summary, server] [default: auto]             │\n╰──────────────────────────────────────────────────────────────────────────────╯\n",
+    "stderr": "",
+    "csv": null
+   },
+   "native": {
+    "exit": 0,
+    "stdout": "Build a SPEED-Bench report from aiperf run directories\n\nUsage: aiperf speed-bench-report [OPTIONS] [PATHS]...\n\nArguments:\n  [PATHS]...  Run directories (or parent directories) to scan; also bindable by name: --paths PATH (one value per occurrence, repeatable, = form accepted, a JSON list of strings contributes every element) or --empty-paths (explicit empty list, =true/=false accepted); named and positional forms do not mix\n\nOptions:\n      --output <PATH>    CSV output path [default: speed_bench_report.csv]\n      --format <FORMAT>  Output format: csv, table, or both [default: both]\n      --metric <METRIC>  Metric to report: accept_length, accept_rate, or throughput [default: accept_length]\n      --source <SOURCE>  Acceptance evidence source: auto, records, summary, or server [default: auto]\n  -h, --help             Print help\n",
+    "stderr": "",
+    "csv": null
+   }
+  },
+  {
+   "id": "noargs",
+   "argv": [],
+   "oracle": {
+    "exit": 1,
+    "stdout": "",
+    "stderr": "╭─ Error ──────────────────────────────────────────────────────────────────────╮\n│ Command \"speed-bench-report\" parameter --paths requires an argument.         │\n╰──────────────────────────────────────────────────────────────────────────────╯\n",
+    "csv": null
+   },
+   "native": {
+    "exit": 2,
+    "stdout": "",
+    "stderr": "aiperf: speed-bench-report requires at least one run directory\n",
+    "csv": null
+   }
+  },
+  {
+   "id": "nonexistent",
+   "argv": [
+    "/nonexistent-dir-xyz"
+   ],
+   "oracle": {
+    "exit": 1,
+    "stdout": "",
+    "stderr": "Warning: /nonexistent-dir-xyz is not a directory, skipping\nError: no aiperf run directories found.\n",
+    "csv": null
+   },
+   "native": {
+    "exit": 1,
+    "stdout": "",
+    "stderr": "Warning: /nonexistent-dir-xyz is not a directory, skipping\nError: no aiperf run directories found under /nonexistent-dir-xyz.\n",
+    "csv": null
+   }
+  },
+  {
+   "id": "unknown-flag",
+   "argv": [
+    "@FIX@/agg",
+    "--bogus"
+   ],
+   "oracle": {
+    "exit": 1,
+    "stdout": "",
+    "stderr": "╭─ Error ──────────────────────────────────────────────────────────────────────╮\n│ Unknown option: --bogus.                                                     │\n╰──────────────────────────────────────────────────────────────────────────────╯\n",
+    "csv": null
+   },
+   "native": {
+    "exit": 2,
+    "stdout": "",
+    "stderr": "aiperf: error: unexpected argument '--bogus' found\n\n  tip: to pass '--bogus' as a value, use '-- --bogus'\n\nUsage: aiperf speed-bench-report <PATHS>...\n\nFor more information, try '--help'.\n",
+    "csv": null
+   }
+  },
+  {
+   "id": "default",
+   "argv": [
+    "@FIX@/agg"
+   ],
+   "oracle": {
+    "exit": 0,
+    "stdout": "Found 1 run directories.\n             Acceptance Length Report             \n┏━━━━━━━━┳━━━━━━━━┳━━━━━━┳━━━━━━━━━━━━━┳━━━━━━━━━┓\n┃ Model  ┃ coding ┃ math ┃ qualitative ┃ Overall ┃\n┡━━━━━━━━╇━━━━━━━━╇━━━━━━╇━━━━━━━━━━━━━╇━━━━━━━━━┩\n│ modelA │   2.33 │ 1.33 │        1.00 │    1.56 │\n└────────┴────────┴──────┴─────────────┴─────────┘\nCSV written to speed_bench_report.csv\n",
+    "stderr": "Warning: @FIX@/agg: skipped 1 malformed acceptance record(s); reported values cover the remainder\n@FIX@/agg: acceptance from records\n",
+    "csv": "Model,coding,math,qualitative,Overall\r\nmodelA,2.33,1.33,1.00,1.56\r\n"
+   },
+   "native": {
+    "exit": 0,
+    "stdout": "Found 1 run directories.\n   Model    coding      math  qualitative   Overall\n--------  --------  --------  -----------  --------\n  modelA      2.33      1.33         1.00      1.56\nCSV written to speed_bench_report.csv\n",
+    "stderr": "Warning: @FIX@/agg: skipped 1 malformed acceptance record(s); reported values cover the remainder\n@FIX@/agg: acceptance from records\n",
+    "csv": "Model,coding,math,qualitative,Overall\r\nmodelA,2.33,1.33,1.00,1.56\r\n"
+   }
+  },
+  {
+   "id": "fmt-csv",
+   "argv": [
+    "@FIX@/agg",
+    "--format",
+    "csv",
+    "--output",
+    "out.csv"
+   ],
+   "oracle": {
+    "exit": 0,
+    "stdout": "Found 1 run directories.\nCSV written to out.csv\n",
+    "stderr": "Warning: @FIX@/agg: skipped 1 malformed acceptance record(s); reported values cover the remainder\n@FIX@/agg: acceptance from records\n",
+    "csv": "Model,coding,math,qualitative,Overall\r\nmodelA,2.33,1.33,1.00,1.56\r\n"
+   },
+   "native": {
+    "exit": 0,
+    "stdout": "Found 1 run directories.\nCSV written to out.csv\n",
+    "stderr": "Warning: @FIX@/agg: skipped 1 malformed acceptance record(s); reported values cover the remainder\n@FIX@/agg: acceptance from records\n",
+    "csv": "Model,coding,math,qualitative,Overall\r\nmodelA,2.33,1.33,1.00,1.56\r\n"
+   }
+  },
+  {
+   "id": "fmt-table",
+   "argv": [
+    "@FIX@/agg",
+    "--format",
+    "table"
+   ],
+   "oracle": {
+    "exit": 0,
+    "stdout": "Found 1 run directories.\n             Acceptance Length Report             \n┏━━━━━━━━┳━━━━━━━━┳━━━━━━┳━━━━━━━━━━━━━┳━━━━━━━━━┓\n┃ Model  ┃ coding ┃ math ┃ qualitative ┃ Overall ┃\n┡━━━━━━━━╇━━━━━━━━╇━━━━━━╇━━━━━━━━━━━━━╇━━━━━━━━━┩\n│ modelA │   2.33 │ 1.33 │        1.00 │    1.56 │\n└────────┴────────┴──────┴─────────────┴─────────┘\n",
+    "stderr": "Warning: @FIX@/agg: skipped 1 malformed acceptance record(s); reported values cover the remainder\n@FIX@/agg: acceptance from records\n",
+    "csv": null
+   },
+   "native": {
+    "exit": 0,
+    "stdout": "Found 1 run directories.\n   Model    coding      math  qualitative   Overall\n--------  --------  --------  -----------  --------\n  modelA      2.33      1.33         1.00      1.56\n",
+    "stderr": "Warning: @FIX@/agg: skipped 1 malformed acceptance record(s); reported values cover the remainder\n@FIX@/agg: acceptance from records\n",
+    "csv": null
+   }
+  },
+  {
+   "id": "metric-rate",
+   "argv": [
+    "@FIX@/agg",
+    "--metric",
+    "accept_rate",
+    "--format",
+    "csv",
+    "--output",
+    "out.csv"
+   ],
+   "oracle": {
+    "exit": 0,
+    "stdout": "Found 1 run directories.\nCSV written to out.csv\n",
+    "stderr": "Warning: @FIX@/agg: skipped 1 malformed acceptance record(s); reported values cover the remainder\n@FIX@/agg: acceptance from records\n",
+    "csv": "Model,coding,math,qualitative,Overall\r\nmodelA,0.67,0.17,0.00,0.28\r\n"
+   },
+   "native": {
+    "exit": 0,
+    "stdout": "Found 1 run directories.\nCSV written to out.csv\n",
+    "stderr": "Warning: @FIX@/agg: skipped 1 malformed acceptance record(s); reported values cover the remainder\n@FIX@/agg: acceptance from records\n",
+    "csv": "Model,coding,math,qualitative,Overall\r\nmodelA,0.67,0.17,0.00,0.28\r\n"
+   }
+  },
+  {
+   "id": "metric-tput",
+   "argv": [
+    "@FIX@/agg",
+    "--metric",
+    "throughput",
+    "--format",
+    "csv",
+    "--output",
+    "out.csv"
+   ],
+   "oracle": {
+    "exit": 0,
+    "stdout": "Found 1 run directories.\nCSV written to out.csv\n",
+    "stderr": "",
+    "csv": "Model,qualitative,Overall\r\nmodelA,123.50,123.50\r\n"
+   },
+   "native": {
+    "exit": 0,
+    "stdout": "Found 1 run directories.\nCSV written to out.csv\n",
+    "stderr": "",
+    "csv": "Model,qualitative,Overall\r\nmodelA,123.50,123.50\r\n"
+   }
+  },
+  {
+   "id": "src-records",
+   "argv": [
+    "@FIX@/agg",
+    "--source",
+    "records",
+    "--format",
+    "csv",
+    "--output",
+    "out.csv"
+   ],
+   "oracle": {
+    "exit": 0,
+    "stdout": "Found 1 run directories.\nCSV written to out.csv\n",
+    "stderr": "Warning: @FIX@/agg: skipped 1 malformed acceptance record(s); reported values cover the remainder\n",
+    "csv": "Model,coding,math,qualitative,Overall\r\nmodelA,2.33,1.33,1.00,1.56\r\n"
+   },
+   "native": {
+    "exit": 0,
+    "stdout": "Found 1 run directories.\nCSV written to out.csv\n",
+    "stderr": "Warning: @FIX@/agg: skipped 1 malformed acceptance record(s); reported values cover the remainder\n",
+    "csv": "Model,coding,math,qualitative,Overall\r\nmodelA,2.33,1.33,1.00,1.56\r\n"
+   }
+  },
+  {
+   "id": "src-summary",
+   "argv": [
+    "@FIX@/agg",
+    "--source",
+    "summary",
+    "--format",
+    "csv",
+    "--output",
+    "out.csv"
+   ],
+   "oracle": {
+    "exit": 1,
+    "stdout": "Found 1 run directories.\n",
+    "stderr": "Error: no SPEED-Bench results extracted.\n",
+    "csv": null
+   },
+   "native": {
+    "exit": 1,
+    "stdout": "Found 1 run directories.\n",
+    "stderr": "Error: no SPEED-Bench results extracted.\n",
+    "csv": null
+   }
+  },
+  {
+   "id": "src-server",
+   "argv": [
+    "@FIX@/agg",
+    "--source",
+    "server",
+    "--format",
+    "csv",
+    "--output",
+    "out.csv"
+   ],
+   "oracle": {
+    "exit": 0,
+    "stdout": "Found 1 run directories.\nCSV written to out.csv\n",
+    "stderr": "",
+    "csv": "Model,qualitative,Overall\r\nmodelA,3.50,3.50\r\n"
+   },
+   "native": {
+    "exit": 0,
+    "stdout": "Found 1 run directories.\nCSV written to out.csv\n",
+    "stderr": "",
+    "csv": "Model,qualitative,Overall\r\nmodelA,3.50,3.50\r\n"
+   }
+  },
+  {
+   "id": "eq-form",
+   "argv": [
+    "@FIX@/agg",
+    "--format=csv"
+   ],
+   "oracle": {
+    "exit": 0,
+    "stdout": "Found 1 run directories.\nCSV written to speed_bench_report.csv\n",
+    "stderr": "Warning: @FIX@/agg: skipped 1 malformed acceptance record(s); reported values cover the remainder\n@FIX@/agg: acceptance from records\n",
+    "csv": "Model,coding,math,qualitative,Overall\r\nmodelA,2.33,1.33,1.00,1.56\r\n"
+   },
+   "native": {
+    "exit": 0,
+    "stdout": "Found 1 run directories.\nCSV written to speed_bench_report.csv\n",
+    "stderr": "Warning: @FIX@/agg: skipped 1 malformed acceptance record(s); reported values cover the remainder\n@FIX@/agg: acceptance from records\n",
+    "csv": "Model,coding,math,qualitative,Overall\r\nmodelA,2.33,1.33,1.00,1.56\r\n"
+   }
+  },
+  {
+   "id": "paths-flag",
+   "argv": [
+    "--paths",
+    "@FIX@/agg",
+    "--format",
+    "csv",
+    "--output",
+    "out.csv"
+   ],
+   "oracle": {
+    "exit": 0,
+    "stdout": "Found 1 run directories.\nCSV written to out.csv\n",
+    "stderr": "Warning: @FIX@/agg: skipped 1 malformed acceptance record(s); reported values cover the remainder\n@FIX@/agg: acceptance from records\n",
+    "csv": "Model,coding,math,qualitative,Overall\r\nmodelA,2.33,1.33,1.00,1.56\r\n"
+   },
+   "native": {
+    "exit": 0,
+    "stdout": "Found 1 run directories.\nCSV written to out.csv\n",
+    "stderr": "Warning: @FIX@/agg: skipped 1 malformed acceptance record(s); reported values cover the remainder\n@FIX@/agg: acceptance from records\n",
+    "csv": "Model,coding,math,qualitative,Overall\r\nmodelA,2.33,1.33,1.00,1.56\r\n"
+   }
+  },
+  {
+   "id": "empty-paths",
+   "argv": [
+    "--empty-paths"
+   ],
+   "oracle": {
+    "exit": 1,
+    "stdout": "",
+    "stderr": "Error: no aiperf run directories found.\n",
+    "csv": null
+   },
+   "native": {
+    "exit": 1,
+    "stdout": "",
+    "stderr": "Error: no aiperf run directories found.\n",
+    "csv": null
+   }
+  },
+  {
+   "id": "repeated-flag",
+   "argv": [
+    "@FIX@/agg",
+    "--format",
+    "csv",
+    "--format",
+    "table"
+   ],
+   "oracle": {
+    "exit": 1,
+    "stdout": "",
+    "stderr": "╭─ Error ──────────────────────────────────────────────────────────────────────╮\n│ Parameter --format specified multiple times.                                 │\n╰──────────────────────────────────────────────────────────────────────────────╯\n",
+    "csv": null
+   },
+   "native": {
+    "exit": 2,
+    "stdout": "",
+    "stderr": "aiperf: error: the argument '--format <FORMAT>' cannot be used multiple times\n\nUsage: aiperf speed-bench-report [OPTIONS] [PATHS]...\n\nFor more information, try '--help'.\n",
+    "csv": null
+   }
+  },
+  {
+   "id": "single-run",
+   "argv": [
+    "@FIX@/single",
+    "--format",
+    "csv",
+    "--output",
+    "out.csv"
+   ],
+   "oracle": {
+    "exit": 0,
+    "stdout": "Found 1 run directories.\nCSV written to out.csv\n",
+    "stderr": "@FIX@/single: acceptance from records\n",
+    "csv": "Model,coding,Overall\r\nmodelB,2.00,2.00\r\n"
+   },
+   "native": {
+    "exit": 0,
+    "stdout": "Found 1 run directories.\nCSV written to out.csv\n",
+    "stderr": "@FIX@/single: acceptance from records\n",
+    "csv": "Model,coding,Overall\r\nmodelB,2.00,2.00\r\n"
+   }
+  },
+  {
+   "id": "summary-run",
+   "argv": [
+    "@FIX@/summary",
+    "--format",
+    "csv",
+    "--output",
+    "out.csv"
+   ],
+   "oracle": {
+    "exit": 0,
+    "stdout": "Found 1 run directories.\nCSV written to out.csv\n",
+    "stderr": "@FIX@/summary: acceptance from summary\n",
+    "csv": "Model,math,Overall\r\nmodelC,2.75,2.75\r\n"
+   },
+   "native": {
+    "exit": 0,
+    "stdout": "Found 1 run directories.\nCSV written to out.csv\n",
+    "stderr": "@FIX@/summary: acceptance from summary\n",
+    "csv": "Model,math,Overall\r\nmodelC,2.75,2.75\r\n"
+   }
+  },
+  {
+   "id": "server-run",
+   "argv": [
+    "@FIX@/serveronly",
+    "--source",
+    "server",
+    "--format",
+    "csv",
+    "--output",
+    "out.csv"
+   ],
+   "oracle": {
+    "exit": 0,
+    "stdout": "Found 1 run directories.\nCSV written to out.csv\n",
+    "stderr": "",
+    "csv": "Model,coding,Overall\r\nmodelD,4.50,4.50\r\n"
+   },
+   "native": {
+    "exit": 0,
+    "stdout": "Found 1 run directories.\nCSV written to out.csv\n",
+    "stderr": "",
+    "csv": "Model,coding,Overall\r\nmodelD,4.50,4.50\r\n"
+   }
+  },
+  {
+   "id": "parent-scan",
+   "argv": [
+    "@FIX@",
+    "--format",
+    "csv",
+    "--output",
+    "out.csv"
+   ],
+   "oracle": {
+    "exit": 0,
+    "stdout": "Found 4 run directories.\nCSV written to out.csv\n",
+    "stderr": "Warning: @FIX@/agg: skipped 1 malformed acceptance record(s); reported values cover the remainder\n@FIX@/agg: acceptance from records\n@FIX@/serveronly: acceptance from server\n@FIX@/single: acceptance from records\n@FIX@/summary: acceptance from summary\n",
+    "csv": "Model,coding,math,qualitative,Overall\r\nmodelA,2.33,1.33,1.00,1.56\r\nmodelB,2.00,,,2.00\r\nmodelC,,2.75,,2.75\r\nmodelD,4.50,,,4.50\r\n"
+   },
+   "native": {
+    "exit": 0,
+    "stdout": "Found 4 run directories.\nCSV written to out.csv\n",
+    "stderr": "Warning: @FIX@/agg: skipped 1 malformed acceptance record(s); reported values cover the remainder\n@FIX@/agg: acceptance from records\n@FIX@/serveronly: acceptance from server\n@FIX@/single: acceptance from records\n@FIX@/summary: acceptance from summary\n",
+    "csv": "Model,coding,math,qualitative,Overall\r\nmodelA,2.33,1.33,1.00,1.56\r\nmodelB,2.00,,,2.00\r\nmodelC,,2.75,,2.75\r\nmodelD,4.50,,,4.50\r\n"
+   }
+  },
+  {
+   "id": "dashdash",
+   "argv": [
+    "@FIX@/agg",
+    "--",
+    "--format",
+    "csv"
+   ],
+   "oracle": {
+    "exit": 0,
+    "stdout": "Found 1 run directories.\n             Acceptance Length Report             \n┏━━━━━━━━┳━━━━━━━━┳━━━━━━┳━━━━━━━━━━━━━┳━━━━━━━━━┓\n┃ Model  ┃ coding ┃ math ┃ qualitative ┃ Overall ┃\n┡━━━━━━━━╇━━━━━━━━╇━━━━━━╇━━━━━━━━━━━━━╇━━━━━━━━━┩\n│ modelA │   2.33 │ 1.33 │        1.00 │    1.56 │\n└────────┴────────┴──────┴─────────────┴─────────┘\nCSV written to speed_bench_report.csv\n",
+    "stderr": "Warning: --format is not a directory, skipping\nWarning: csv is not a directory, skipping\nWarning: @FIX@/agg: skipped 1 malformed acceptance record(s); reported values cover the remainder\n@FIX@/agg: acceptance from records\n",
+    "csv": "Model,coding,math,qualitative,Overall\r\nmodelA,2.33,1.33,1.00,1.56\r\n"
+   },
+   "native": {
+    "exit": 0,
+    "stdout": "Found 1 run directories.\n   Model    coding      math  qualitative   Overall\n--------  --------  --------  -----------  --------\n  modelA      2.33      1.33         1.00      1.56\nCSV written to speed_bench_report.csv\n",
+    "stderr": "Warning: --format is not a directory, skipping\nWarning: csv is not a directory, skipping\nWarning: @FIX@/agg: skipped 1 malformed acceptance record(s); reported values cover the remainder\n@FIX@/agg: acceptance from records\n",
+    "csv": "Model,coding,math,qualitative,Overall\r\nmodelA,2.33,1.33,1.00,1.56\r\n"
+   }
+  },
+  {
+   "id": "paths-eq-form",
+   "argv": [
+    "--paths=@FIX@/agg",
+    "--format=csv"
+   ],
+   "oracle": {
+    "exit": 0,
+    "stdout": "Found 1 run directories.\nCSV written to speed_bench_report.csv\n",
+    "stderr": "Warning: @FIX@/agg: skipped 1 malformed acceptance record(s); reported values cover the remainder\n@FIX@/agg: acceptance from records\n",
+    "csv": "Model,coding,math,qualitative,Overall\r\nmodelA,2.33,1.33,1.00,1.56\r\n"
+   },
+   "native": {
+    "exit": 0,
+    "stdout": "Found 1 run directories.\nCSV written to speed_bench_report.csv\n",
+    "stderr": "Warning: @FIX@/agg: skipped 1 malformed acceptance record(s); reported values cover the remainder\n@FIX@/agg: acceptance from records\n",
+    "csv": "Model,coding,math,qualitative,Overall\r\nmodelA,2.33,1.33,1.00,1.56\r\n"
+   }
+  },
+  {
+   "id": "paths-repeated",
+   "argv": [
+    "--paths",
+    "@FIX@/single",
+    "--paths",
+    "@FIX@/agg",
+    "--format",
+    "csv",
+    "--output",
+    "out.csv"
+   ],
+   "oracle": {
+    "exit": 0,
+    "stdout": "Found 2 run directories.\nCSV written to out.csv\n",
+    "stderr": "@FIX@/single: acceptance from records\nWarning: @FIX@/agg: skipped 1 malformed acceptance record(s); reported values cover the remainder\n@FIX@/agg: acceptance from records\n",
+    "csv": "Model,coding,math,qualitative,Overall\r\nmodelA,2.33,1.33,1.00,1.56\r\nmodelB,2.00,,,2.00\r\n"
+   },
+   "native": {
+    "exit": 0,
+    "stdout": "Found 2 run directories.\nCSV written to out.csv\n",
+    "stderr": "@FIX@/single: acceptance from records\nWarning: @FIX@/agg: skipped 1 malformed acceptance record(s); reported values cover the remainder\n@FIX@/agg: acceptance from records\n",
+    "csv": "Model,coding,math,qualitative,Overall\r\nmodelA,2.33,1.33,1.00,1.56\r\nmodelB,2.00,,,2.00\r\n"
+   }
+  },
+  {
+   "id": "paths-mixed",
+   "argv": [
+    "agg",
+    "--paths",
+    "single",
+    "--format",
+    "csv"
+   ],
+   "oracle": {
+    "exit": 1,
+    "stdout": "",
+    "stderr": "╭─ Error ──────────────────────────────────────────────────────────────────────╮\n│ Unused Tokens: ['agg'].                                                      │\n╰──────────────────────────────────────────────────────────────────────────────╯\n",
+    "csv": null
+   },
+   "native": {
+    "exit": 2,
+    "stdout": "",
+    "stderr": "aiperf: PATHS given both positionally and via --paths\n",
+    "csv": null
+   }
+  },
+  {
+   "id": "empty-paths-conflict",
+   "argv": [
+    "agg",
+    "--empty-paths"
+   ],
+   "oracle": {
+    "exit": 1,
+    "stdout": "",
+    "stderr": "╭─ Error ──────────────────────────────────────────────────────────────────────╮\n│ Unused Tokens: ['agg'].                                                      │\n╰──────────────────────────────────────────────────────────────────────────────╯\n",
+    "csv": null
+   },
+   "native": {
+    "exit": 2,
+    "stdout": "",
+    "stderr": "aiperf: an empty PATHS binding (--empty-paths or --paths=[]) cannot be combined with PATHS values\n",
+    "csv": null
+   }
+  },
+  {
+   "id": "paths-multi-value",
+   "argv": [
+    "--paths",
+    "agg",
+    "single"
+   ],
+   "oracle": {
+    "exit": 1,
+    "stdout": "",
+    "stderr": "╭─ Error ──────────────────────────────────────────────────────────────────────╮\n│ Unused Tokens: ['single'].                                                   │\n╰──────────────────────────────────────────────────────────────────────────────╯\n",
+    "csv": null
+   },
+   "native": {
+    "exit": 2,
+    "stdout": "",
+    "stderr": "aiperf: PATHS given both positionally and via --paths\n",
+    "csv": null
+   }
+  },
+  {
+   "id": "paths-trailing-empty",
+   "argv": [
+    "--paths",
+    "@FIX@/agg",
+    "--paths"
+   ],
+   "oracle": {
+    "exit": 1,
+    "stdout": "",
+    "stderr": "╭─ Error ──────────────────────────────────────────────────────────────────────╮\n│ Command \"speed-bench-report\" parameter --paths requires an argument.         │\n╰──────────────────────────────────────────────────────────────────────────────╯\n",
+    "csv": null
+   },
+   "native": {
+    "exit": 2,
+    "stdout": "",
+    "stderr": "aiperf: --paths requires a value for each occurrence\n",
+    "csv": null
+   }
+  },
+  {
+   "id": "paths-hyphen-value",
+   "argv": [
+    "--paths",
+    "-1"
+   ],
+   "oracle": {
+    "exit": 1,
+    "stdout": "",
+    "stderr": "Warning: -1 is not a directory, skipping\nError: no aiperf run directories found.\n",
+    "csv": null
+   },
+   "native": {
+    "exit": 1,
+    "stdout": "",
+    "stderr": "Warning: -1 is not a directory, skipping\nError: no aiperf run directories found under -1.\n",
+    "csv": null
+   }
+  },
+  {
+   "id": "paths-json-list",
+   "argv": [
+    "--paths=[\"@FIX@/agg\",\"@FIX@/single\"]",
+    "--format",
+    "csv",
+    "--output",
+    "out.csv"
+   ],
+   "oracle": {
+    "exit": 0,
+    "stdout": "Found 2 run directories.\nCSV written to out.csv\n",
+    "stderr": "Warning: @FIX@/agg: skipped 1 malformed acceptance record(s); reported values cover the remainder\n@FIX@/agg: acceptance from records\n@FIX@/single: acceptance from records\n",
+    "csv": "Model,coding,math,qualitative,Overall\r\nmodelA,2.33,1.33,1.00,1.56\r\nmodelB,2.00,,,2.00\r\n"
+   },
+   "native": {
+    "exit": 0,
+    "stdout": "Found 2 run directories.\nCSV written to out.csv\n",
+    "stderr": "Warning: @FIX@/agg: skipped 1 malformed acceptance record(s); reported values cover the remainder\n@FIX@/agg: acceptance from records\n@FIX@/single: acceptance from records\n",
+    "csv": "Model,coding,math,qualitative,Overall\r\nmodelA,2.33,1.33,1.00,1.56\r\nmodelB,2.00,,,2.00\r\n"
+   }
+  },
+  {
+   "id": "empty-paths-eq-true",
+   "argv": [
+    "--empty-paths=true"
+   ],
+   "oracle": {
+    "exit": 1,
+    "stdout": "",
+    "stderr": "Error: no aiperf run directories found.\n",
+    "csv": null
+   },
+   "native": {
+    "exit": 1,
+    "stdout": "",
+    "stderr": "Error: no aiperf run directories found.\n",
+    "csv": null
+   }
+  },
+  {
+   "id": "empty-paths-eq-false",
+   "argv": [
+    "--empty-paths=false",
+    "@FIX@/agg",
+    "--format",
+    "csv",
+    "--output",
+    "out.csv"
+   ],
+   "oracle": {
+    "exit": 0,
+    "stdout": "Found 1 run directories.\nCSV written to out.csv\n",
+    "stderr": "Warning: @FIX@/agg: skipped 1 malformed acceptance record(s); reported values cover the remainder\n@FIX@/agg: acceptance from records\n",
+    "csv": "Model,coding,math,qualitative,Overall\r\nmodelA,2.33,1.33,1.00,1.56\r\n"
+   },
+   "native": {
+    "exit": 0,
+    "stdout": "Found 1 run directories.\nCSV written to out.csv\n",
+    "stderr": "Warning: @FIX@/agg: skipped 1 malformed acceptance record(s); reported values cover the remainder\n@FIX@/agg: acceptance from records\n",
+    "csv": "Model,coding,math,qualitative,Overall\r\nmodelA,2.33,1.33,1.00,1.56\r\n"
+   }
+  },
+  {
+   "id": "paths-json-empty",
+   "argv": [
+    "--paths=[]"
+   ],
+   "oracle": {
+    "exit": 1,
+    "stdout": "",
+    "stderr": "Error: no aiperf run directories found.\n",
+    "csv": null
+   },
+   "native": {
+    "exit": 1,
+    "stdout": "",
+    "stderr": "Error: no aiperf run directories found.\n",
+    "csv": null
+   }
+  },
+  {
+   "id": "paths-json-malformed",
+   "argv": [
+    "--paths=[bad"
+   ],
+   "oracle": {
+    "exit": 1,
+    "stdout": "",
+    "stderr": "╭─ Error ──────────────────────────────────────────────────────────────────────╮\n│ Invalid value for --paths: JSONDecodeError:                                  │\n│     [bad                                                                     │\n│      ^                                                                       │\n│ Expecting value: line 1 column 2 (char 1)                                    │\n╰──────────────────────────────────────────────────────────────────────────────╯\n",
+    "csv": null
+   },
+   "native": {
+    "exit": 2,
+    "stdout": "",
+    "stderr": "aiperf: --paths value \"[bad\" starts with '[' but is not a valid JSON list\n",
+    "csv": null
+   }
+  },
+  {
+   "id": "paths-json-numbers",
+   "argv": [
+    "--paths=[1,2]"
+   ],
+   "oracle": {
+    "exit": 1,
+    "stdout": "",
+    "stderr": "Warning: 1 is not a directory, skipping\nWarning: 2 is not a directory, skipping\nError: no aiperf run directories found.\n",
+    "csv": null
+   },
+   "native": {
+    "exit": 1,
+    "stdout": "",
+    "stderr": "Warning: 1 is not a directory, skipping\nWarning: 2 is not a directory, skipping\nError: no aiperf run directories found under 1, 2.\n",
+    "csv": null
+   }
+  },
+  {
+   "id": "paths-hyphen-scientific",
+   "argv": [
+    "--paths",
+    "-1e3"
+   ],
+   "oracle": {
+    "exit": 1,
+    "stdout": "",
+    "stderr": "Warning: -1e3 is not a directory, skipping\nError: no aiperf run directories found.\n",
+    "csv": null
+   },
+   "native": {
+    "exit": 1,
+    "stdout": "",
+    "stderr": "Warning: -1e3 is not a directory, skipping\nError: no aiperf run directories found under -1e3.\n",
+    "csv": null
+   }
+  },
+  {
+   "id": "paths-hyphen-hex",
+   "argv": [
+    "--paths",
+    "-0x10"
+   ],
+   "oracle": {
+    "exit": 1,
+    "stdout": "",
+    "stderr": "Warning: -0x10 is not a directory, skipping\nError: no aiperf run directories found.\n",
+    "csv": null
+   },
+   "native": {
+    "exit": 1,
+    "stdout": "",
+    "stderr": "Warning: -0x10 is not a directory, skipping\nError: no aiperf run directories found under -0x10.\n",
+    "csv": null
+   }
+  },
+  {
+   "id": "paths-hyphen-slice",
+   "argv": [
+    "--paths",
+    "-2:"
+   ],
+   "oracle": {
+    "exit": 1,
+    "stdout": "",
+    "stderr": "Warning: -2: is not a directory, skipping\nError: no aiperf run directories found.\n",
+    "csv": null
+   },
+   "native": {
+    "exit": 1,
+    "stdout": "",
+    "stderr": "Warning: -2: is not a directory, skipping\nError: no aiperf run directories found under -2:.\n",
+    "csv": null
+   }
+  },
+  {
+   "id": "paths-range-rejected",
+   "argv": [
+    "--paths",
+    "-1..2"
+   ],
+   "oracle": {
+    "exit": 1,
+    "stdout": "",
+    "stderr": "╭─ Error ──────────────────────────────────────────────────────────────────────╮\n│ Command \"speed-bench-report\" parameter --paths requires an argument.         │\n╰──────────────────────────────────────────────────────────────────────────────╯\n",
+    "csv": null
+   },
+   "native": {
+    "exit": 2,
+    "stdout": "",
+    "stderr": "aiperf: --paths requires a value for each occurrence\n",
+    "csv": null
+   }
+  },
+  {
+   "id": "empty-paths-eq-True",
+   "argv": [
+    "--empty-paths=True"
+   ],
+   "oracle": {
+    "exit": 1,
+    "stdout": "",
+    "stderr": "Error: no aiperf run directories found.\n",
+    "csv": null
+   },
+   "native": {
+    "exit": 1,
+    "stdout": "",
+    "stderr": "Error: no aiperf run directories found.\n",
+    "csv": null
+   }
+  },
+  {
+   "id": "empty-paths-eq-1",
+   "argv": [
+    "--empty-paths=1"
+   ],
+   "oracle": {
+    "exit": 1,
+    "stdout": "",
+    "stderr": "Error: no aiperf run directories found.\n",
+    "csv": null
+   },
+   "native": {
+    "exit": 1,
+    "stdout": "",
+    "stderr": "Error: no aiperf run directories found.\n",
+    "csv": null
+   }
+  },
+  {
+   "id": "empty-paths-eq-yes",
+   "argv": [
+    "--empty-paths=yes"
+   ],
+   "oracle": {
+    "exit": 1,
+    "stdout": "",
+    "stderr": "Error: no aiperf run directories found.\n",
+    "csv": null
+   },
+   "native": {
+    "exit": 1,
+    "stdout": "",
+    "stderr": "Error: no aiperf run directories found.\n",
+    "csv": null
+   }
+  },
+  {
+   "id": "empty-paths-eq-False",
+   "argv": [
+    "--empty-paths=False",
+    "@FIX@/agg",
+    "--format",
+    "csv",
+    "--output",
+    "out.csv"
+   ],
+   "oracle": {
+    "exit": 0,
+    "stdout": "Found 1 run directories.\nCSV written to out.csv\n",
+    "stderr": "Warning: @FIX@/agg: skipped 1 malformed acceptance record(s); reported values cover the remainder\n@FIX@/agg: acceptance from records\n",
+    "csv": "Model,coding,math,qualitative,Overall\r\nmodelA,2.33,1.33,1.00,1.56\r\n"
+   },
+   "native": {
+    "exit": 0,
+    "stdout": "Found 1 run directories.\nCSV written to out.csv\n",
+    "stderr": "Warning: @FIX@/agg: skipped 1 malformed acceptance record(s); reported values cover the remainder\n@FIX@/agg: acceptance from records\n",
+    "csv": "Model,coding,math,qualitative,Overall\r\nmodelA,2.33,1.33,1.00,1.56\r\n"
+   }
+  },
+  {
+   "id": "empty-paths-bad-value",
+   "argv": [
+    "--empty-paths=maybe"
+   ],
+   "oracle": {
+    "exit": 1,
+    "stdout": "",
+    "stderr": "╭─ Error ──────────────────────────────────────────────────────────────────────╮\n│ Invalid value for --empty-paths: unable to convert \"maybe\" into bool.        │\n╰──────────────────────────────────────────────────────────────────────────────╯\n",
+    "csv": null
+   },
+   "native": {
+    "exit": 2,
+    "stdout": "",
+    "stderr": "aiperf: --empty-paths value \"maybe\" is not a boolean spelling (true/false, yes/no, 1/0, t/f, y/n)\n",
+    "csv": null
+   }
+  }
+ ]
+}

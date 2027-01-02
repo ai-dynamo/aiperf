@@ -1,0 +1,1838 @@
+{
+  "cases": [
+    {
+      "case_id": "a-future-spawn-completed",
+      "conversations": [
+        {
+          "parent_conversation_id": null,
+          "session_id": "root-a",
+          "turns": [
+            {
+              "join_prerequisite": [],
+              "spawn_branch": [
+                {
+                  "background": false,
+                  "branch_id": "root-a:0",
+                  "child_session_ids": [
+                    "child-a"
+                  ],
+                  "mode_fork": true,
+                  "source_order": 0,
+                  "start_timestamp_ms": 150
+                }
+              ],
+              "timestamp_ms": 0
+            },
+            {
+              "join_prerequisite": [],
+              "spawn_branch": [],
+              "timestamp_ms": 100
+            }
+          ]
+        },
+        {
+          "parent_conversation_id": "root-a",
+          "session_id": "child-a",
+          "turns": [
+            {
+              "join_prerequisite": [],
+              "spawn_branch": [],
+              "timestamp_ms": 200
+            },
+            {
+              "join_prerequisite": [],
+              "spawn_branch": [],
+              "timestamp_ms": 300
+            }
+          ]
+        }
+      ],
+      "description": "Witness A: branch start 150 > t*=50 but declaring turn 0 completed (root next 1 > spawn 0) so the branch is admitted; child live next 0 offset 150. No join declared so memberships stay empty.",
+      "expected": {
+        "replay_resume_boundaries": [
+          {
+            "conversation_id": "root-a",
+            "next_turn_index": 1
+          }
+        ],
+        "states": [
+          {
+            "agent_depth": 0,
+            "branch_id": null,
+            "branch_mode": "fork",
+            "conversation_id": "root-a",
+            "join_gate_memberships": [],
+            "join_target_turn_index": null,
+            "next_dispatch_offset_ms": 50.0,
+            "next_turn_index": 1,
+            "parent_correlation_id_is_null": true,
+            "root_correlation_id_is_null": false,
+            "waiting_on_children": false
+          },
+          {
+            "agent_depth": 1,
+            "branch_id": "root-a:0",
+            "branch_mode": "fork",
+            "conversation_id": "child-a",
+            "join_gate_memberships": [],
+            "join_target_turn_index": null,
+            "next_dispatch_offset_ms": 150.0,
+            "next_turn_index": 0,
+            "parent_correlation_id_is_null": false,
+            "root_correlation_id_is_null": false,
+            "waiting_on_children": false
+          }
+        ],
+        "t_star_ms": 50.0
+      },
+      "root_id": "root-a",
+      "t_star_ms": 50.0
+    },
+    {
+      "case_id": "b1-future-spawn-incomplete",
+      "conversations": [
+        {
+          "parent_conversation_id": null,
+          "session_id": "root-b1",
+          "turns": [
+            {
+              "join_prerequisite": [],
+              "spawn_branch": [],
+              "timestamp_ms": 0
+            },
+            {
+              "join_prerequisite": [],
+              "spawn_branch": [
+                {
+                  "background": false,
+                  "branch_id": "root-b1:1",
+                  "child_session_ids": [
+                    "child-b1"
+                  ],
+                  "mode_fork": true,
+                  "source_order": 0,
+                  "start_timestamp_ms": 150
+                }
+              ],
+              "timestamp_ms": 100
+            }
+          ]
+        },
+        {
+          "parent_conversation_id": "root-b1",
+          "session_id": "child-b1",
+          "turns": [
+            {
+              "join_prerequisite": [],
+              "spawn_branch": [],
+              "timestamp_ms": 200
+            },
+            {
+              "join_prerequisite": [],
+              "spawn_branch": [],
+              "timestamp_ms": 300
+            }
+          ]
+        }
+      ],
+      "description": "Witness B: same branch as A but declared on turn 1 (timestamp 100 > t*=50), spawn turn not completed, so the whole branch is excluded; states contain only the root.",
+      "expected": {
+        "replay_resume_boundaries": [
+          {
+            "conversation_id": "root-b1",
+            "next_turn_index": 1
+          }
+        ],
+        "states": [
+          {
+            "agent_depth": 0,
+            "branch_id": null,
+            "branch_mode": "fork",
+            "conversation_id": "root-b1",
+            "join_gate_memberships": [],
+            "join_target_turn_index": null,
+            "next_dispatch_offset_ms": 50.0,
+            "next_turn_index": 1,
+            "parent_correlation_id_is_null": true,
+            "root_correlation_id_is_null": false,
+            "waiting_on_children": false
+          }
+        ],
+        "t_star_ms": 50.0
+      },
+      "root_id": "root-b1",
+      "t_star_ms": 50.0
+    },
+    {
+      "case_id": "b2-future-spawn-equality",
+      "conversations": [
+        {
+          "parent_conversation_id": null,
+          "session_id": "root-b2",
+          "turns": [
+            {
+              "join_prerequisite": [],
+              "spawn_branch": [],
+              "timestamp_ms": 0
+            },
+            {
+              "join_prerequisite": [],
+              "spawn_branch": [
+                {
+                  "background": false,
+                  "branch_id": "root-b2:1",
+                  "child_session_ids": [
+                    "child-b2"
+                  ],
+                  "mode_fork": true,
+                  "source_order": 0,
+                  "start_timestamp_ms": 150
+                }
+              ],
+              "timestamp_ms": 100
+            }
+          ]
+        },
+        {
+          "parent_conversation_id": "root-b2",
+          "session_id": "child-b2",
+          "turns": [
+            {
+              "join_prerequisite": [],
+              "spawn_branch": [],
+              "timestamp_ms": 200
+            },
+            {
+              "join_prerequisite": [],
+              "spawn_branch": [],
+              "timestamp_ms": 300
+            }
+          ]
+        }
+      ],
+      "description": "Witness B equality boundary: t* == declaring turn timestamp (100). root_next == spawning turn index (1 <= 1) still counts as not completed, so the branch stays excluded.",
+      "expected": {
+        "replay_resume_boundaries": [
+          {
+            "conversation_id": "root-b2",
+            "next_turn_index": 1
+          }
+        ],
+        "states": [
+          {
+            "agent_depth": 0,
+            "branch_id": null,
+            "branch_mode": "fork",
+            "conversation_id": "root-b2",
+            "join_gate_memberships": [],
+            "join_target_turn_index": null,
+            "next_dispatch_offset_ms": 0.0,
+            "next_turn_index": 1,
+            "parent_correlation_id_is_null": true,
+            "root_correlation_id_is_null": false,
+            "waiting_on_children": false
+          }
+        ],
+        "t_star_ms": 100.0
+      },
+      "root_id": "root-b2",
+      "t_star_ms": 100.0
+    },
+    {
+      "case_id": "c-rootless-background-spawn",
+      "conversations": [
+        {
+          "parent_conversation_id": null,
+          "session_id": "root-c",
+          "turns": [
+            {
+              "join_prerequisite": [],
+              "spawn_branch": [
+                {
+                  "background": true,
+                  "branch_id": "root-c:0",
+                  "child_session_ids": [
+                    "child-c"
+                  ],
+                  "mode_fork": false,
+                  "source_order": 0,
+                  "start_timestamp_ms": 150
+                }
+              ],
+              "timestamp_ms": 0
+            },
+            {
+              "join_prerequisite": [],
+              "spawn_branch": [],
+              "timestamp_ms": 100
+            }
+          ]
+        },
+        {
+          "parent_conversation_id": "root-c",
+          "session_id": "child-c",
+          "turns": [
+            {
+              "join_prerequisite": [],
+              "spawn_branch": [],
+              "timestamp_ms": 200
+            },
+            {
+              "join_prerequisite": [],
+              "spawn_branch": [],
+              "timestamp_ms": 300
+            }
+          ]
+        }
+      ],
+      "description": "Witness C: t*=150 exhausts the root (no turn >= 150) so there is no root state; background SPAWN branch start 150 admitted (start == t* passes the strict < guard); child live next 0 offset 50; background means no join so memberships are empty and branch_id is still reported.",
+      "expected": {
+        "replay_resume_boundaries": [
+          {
+            "conversation_id": "root-c",
+            "next_turn_index": 2
+          }
+        ],
+        "states": [
+          {
+            "agent_depth": 1,
+            "branch_id": "root-c:0",
+            "branch_mode": "spawn",
+            "conversation_id": "child-c",
+            "join_gate_memberships": [],
+            "join_target_turn_index": null,
+            "next_dispatch_offset_ms": 50.0,
+            "next_turn_index": 0,
+            "parent_correlation_id_is_null": false,
+            "root_correlation_id_is_null": false,
+            "waiting_on_children": false
+          }
+        ],
+        "t_star_ms": 150.0
+      },
+      "root_id": "root-c",
+      "t_star_ms": 150.0
+    },
+    {
+      "case_id": "d-waiting-first-join",
+      "conversations": [
+        {
+          "parent_conversation_id": null,
+          "session_id": "root-d",
+          "turns": [
+            {
+              "join_prerequisite": [],
+              "spawn_branch": [
+                {
+                  "background": false,
+                  "branch_id": "root-d:0",
+                  "child_session_ids": [
+                    "child-d"
+                  ],
+                  "mode_fork": true,
+                  "source_order": 0,
+                  "start_timestamp_ms": 10
+                }
+              ],
+              "timestamp_ms": 0
+            },
+            {
+              "join_prerequisite": [
+                {
+                  "branch_id": "root-d:0",
+                  "child_session_ids": [
+                    "child-d"
+                  ]
+                }
+              ],
+              "spawn_branch": [],
+              "timestamp_ms": 50
+            },
+            {
+              "join_prerequisite": [],
+              "spawn_branch": [],
+              "timestamp_ms": 100
+            },
+            {
+              "join_prerequisite": [
+                {
+                  "branch_id": "root-d:0",
+                  "child_session_ids": [
+                    "child-d"
+                  ]
+                }
+              ],
+              "spawn_branch": [],
+              "timestamp_ms": 200
+            }
+          ]
+        },
+        {
+          "parent_conversation_id": "root-d",
+          "session_id": "child-d",
+          "turns": [
+            {
+              "join_prerequisite": [],
+              "spawn_branch": [],
+              "timestamp_ms": 10
+            },
+            {
+              "join_prerequisite": [],
+              "spawn_branch": [],
+              "timestamp_ms": 90
+            },
+            {
+              "join_prerequisite": [],
+              "spawn_branch": [],
+              "timestamp_ms": 300
+            }
+          ]
+        }
+      ],
+      "description": "Witnesses D+F1: two SPAWN_JOIN prereqs for the same branch (turns 1 and 3); the first join wins. root next is the join turn so root is waiting with join_target 1; child mid-flight next 1 offset 40 with membership [[root-d:0, 1]].",
+      "expected": {
+        "replay_resume_boundaries": [
+          {
+            "conversation_id": "child-d",
+            "next_turn_index": 1
+          },
+          {
+            "conversation_id": "root-d",
+            "next_turn_index": 1
+          }
+        ],
+        "states": [
+          {
+            "agent_depth": 0,
+            "branch_id": null,
+            "branch_mode": "fork",
+            "conversation_id": "root-d",
+            "join_gate_memberships": [],
+            "join_target_turn_index": 1,
+            "next_dispatch_offset_ms": 0.0,
+            "next_turn_index": 1,
+            "parent_correlation_id_is_null": true,
+            "root_correlation_id_is_null": false,
+            "waiting_on_children": true
+          },
+          {
+            "agent_depth": 1,
+            "branch_id": "root-d:0",
+            "branch_mode": "fork",
+            "conversation_id": "child-d",
+            "join_gate_memberships": [
+              [
+                "root-d:0",
+                1
+              ]
+            ],
+            "join_target_turn_index": 1,
+            "next_dispatch_offset_ms": 40.0,
+            "next_turn_index": 1,
+            "parent_correlation_id_is_null": false,
+            "root_correlation_id_is_null": false,
+            "waiting_on_children": false
+          }
+        ],
+        "t_star_ms": 50.0
+      },
+      "root_id": "root-d",
+      "t_star_ms": 50.0
+    },
+    {
+      "case_id": "e-completed-child-no-waiting",
+      "conversations": [
+        {
+          "parent_conversation_id": null,
+          "session_id": "root-e",
+          "turns": [
+            {
+              "join_prerequisite": [],
+              "spawn_branch": [
+                {
+                  "background": false,
+                  "branch_id": "root-e:0",
+                  "child_session_ids": [
+                    "child-e"
+                  ],
+                  "mode_fork": true,
+                  "source_order": 0,
+                  "start_timestamp_ms": 10
+                }
+              ],
+              "timestamp_ms": 0
+            },
+            {
+              "join_prerequisite": [
+                {
+                  "branch_id": "root-e:0",
+                  "child_session_ids": [
+                    "child-e"
+                  ]
+                }
+              ],
+              "spawn_branch": [],
+              "timestamp_ms": 50
+            },
+            {
+              "join_prerequisite": [],
+              "spawn_branch": [],
+              "timestamp_ms": 100
+            }
+          ]
+        },
+        {
+          "parent_conversation_id": "root-e",
+          "session_id": "child-e",
+          "turns": [
+            {
+              "join_prerequisite": [],
+              "spawn_branch": [],
+              "timestamp_ms": 10
+            },
+            {
+              "join_prerequisite": [],
+              "spawn_branch": [],
+              "timestamp_ms": 20
+            }
+          ]
+        }
+      ],
+      "description": "Witness E: child fully past at t* (both turns < 50) so it is excluded from states; pending join targets only fill when a branch admits live children, so the root at the join turn is NOT waiting. Completed child still appears in replay_resume_boundaries with prefix 2.",
+      "expected": {
+        "replay_resume_boundaries": [
+          {
+            "conversation_id": "child-e",
+            "next_turn_index": 2
+          },
+          {
+            "conversation_id": "root-e",
+            "next_turn_index": 1
+          }
+        ],
+        "states": [
+          {
+            "agent_depth": 0,
+            "branch_id": null,
+            "branch_mode": "fork",
+            "conversation_id": "root-e",
+            "join_gate_memberships": [],
+            "join_target_turn_index": null,
+            "next_dispatch_offset_ms": 0.0,
+            "next_turn_index": 1,
+            "parent_correlation_id_is_null": true,
+            "root_correlation_id_is_null": false,
+            "waiting_on_children": false
+          }
+        ],
+        "t_star_ms": 50.0
+      },
+      "root_id": "root-e",
+      "t_star_ms": 50.0
+    },
+    {
+      "case_id": "g-repeated-child",
+      "conversations": [
+        {
+          "parent_conversation_id": null,
+          "session_id": "root-g",
+          "turns": [
+            {
+              "join_prerequisite": [],
+              "spawn_branch": [
+                {
+                  "background": false,
+                  "branch_id": "root-g:0a",
+                  "child_session_ids": [
+                    "child-g",
+                    "child-g"
+                  ],
+                  "mode_fork": true,
+                  "source_order": 0,
+                  "start_timestamp_ms": 10
+                },
+                {
+                  "background": false,
+                  "branch_id": "root-g:0b",
+                  "child_session_ids": [
+                    "child-g"
+                  ],
+                  "mode_fork": true,
+                  "source_order": 1,
+                  "start_timestamp_ms": 10
+                }
+              ],
+              "timestamp_ms": 0
+            },
+            {
+              "join_prerequisite": [
+                {
+                  "branch_id": "root-g:0a",
+                  "child_session_ids": [
+                    "child-g",
+                    "child-g"
+                  ]
+                }
+              ],
+              "spawn_branch": [],
+              "timestamp_ms": 150
+            },
+            {
+              "join_prerequisite": [
+                {
+                  "branch_id": "root-g:0b",
+                  "child_session_ids": [
+                    "child-g"
+                  ]
+                }
+              ],
+              "spawn_branch": [],
+              "timestamp_ms": 250
+            }
+          ]
+        },
+        {
+          "parent_conversation_id": "root-g",
+          "session_id": "child-g",
+          "turns": [
+            {
+              "join_prerequisite": [],
+              "spawn_branch": [],
+              "timestamp_ms": 20
+            },
+            {
+              "join_prerequisite": [],
+              "spawn_branch": [],
+              "timestamp_ms": 120
+            }
+          ]
+        }
+      ],
+      "description": "Same child template listed twice in one branch and again in a second branch: three live occurrences in member order (root, b1 child, b1 child, b2 child), each with its branch's membership. Root next 1 waits on the first join.",
+      "expected": {
+        "replay_resume_boundaries": [
+          {
+            "conversation_id": "child-g",
+            "next_turn_index": 1
+          },
+          {
+            "conversation_id": "root-g",
+            "next_turn_index": 1
+          }
+        ],
+        "states": [
+          {
+            "agent_depth": 0,
+            "branch_id": null,
+            "branch_mode": "fork",
+            "conversation_id": "root-g",
+            "join_gate_memberships": [],
+            "join_target_turn_index": 1,
+            "next_dispatch_offset_ms": 50.0,
+            "next_turn_index": 1,
+            "parent_correlation_id_is_null": true,
+            "root_correlation_id_is_null": false,
+            "waiting_on_children": true
+          },
+          {
+            "agent_depth": 1,
+            "branch_id": "root-g:0a",
+            "branch_mode": "fork",
+            "conversation_id": "child-g",
+            "join_gate_memberships": [
+              [
+                "root-g:0a",
+                1
+              ]
+            ],
+            "join_target_turn_index": 1,
+            "next_dispatch_offset_ms": 20.0,
+            "next_turn_index": 1,
+            "parent_correlation_id_is_null": false,
+            "root_correlation_id_is_null": false,
+            "waiting_on_children": false
+          },
+          {
+            "agent_depth": 1,
+            "branch_id": "root-g:0a",
+            "branch_mode": "fork",
+            "conversation_id": "child-g",
+            "join_gate_memberships": [
+              [
+                "root-g:0a",
+                1
+              ]
+            ],
+            "join_target_turn_index": 1,
+            "next_dispatch_offset_ms": 20.0,
+            "next_turn_index": 1,
+            "parent_correlation_id_is_null": false,
+            "root_correlation_id_is_null": false,
+            "waiting_on_children": false
+          },
+          {
+            "agent_depth": 1,
+            "branch_id": "root-g:0b",
+            "branch_mode": "fork",
+            "conversation_id": "child-g",
+            "join_gate_memberships": [
+              [
+                "root-g:0b",
+                2
+              ]
+            ],
+            "join_target_turn_index": 2,
+            "next_dispatch_offset_ms": 20.0,
+            "next_turn_index": 1,
+            "parent_correlation_id_is_null": false,
+            "root_correlation_id_is_null": false,
+            "waiting_on_children": false
+          }
+        ],
+        "t_star_ms": 100.0
+      },
+      "root_id": "root-g",
+      "t_star_ms": 100.0
+    },
+    {
+      "case_id": "h-branch-source-order",
+      "conversations": [
+        {
+          "parent_conversation_id": null,
+          "session_id": "root-h",
+          "turns": [
+            {
+              "join_prerequisite": [],
+              "spawn_branch": [
+                {
+                  "background": false,
+                  "branch_id": "root-h:zb",
+                  "child_session_ids": [
+                    "z-child-h"
+                  ],
+                  "mode_fork": true,
+                  "source_order": 0,
+                  "start_timestamp_ms": 10
+                },
+                {
+                  "background": false,
+                  "branch_id": "root-h:ab",
+                  "child_session_ids": [
+                    "a-child-h"
+                  ],
+                  "mode_fork": true,
+                  "source_order": 1,
+                  "start_timestamp_ms": 10
+                }
+              ],
+              "timestamp_ms": 0
+            },
+            {
+              "join_prerequisite": [],
+              "spawn_branch": [],
+              "timestamp_ms": 100
+            },
+            {
+              "join_prerequisite": [],
+              "spawn_branch": [],
+              "timestamp_ms": 200
+            }
+          ]
+        },
+        {
+          "parent_conversation_id": "root-h",
+          "session_id": "z-child-h",
+          "turns": [
+            {
+              "join_prerequisite": [],
+              "spawn_branch": [],
+              "timestamp_ms": 10
+            },
+            {
+              "join_prerequisite": [],
+              "spawn_branch": [],
+              "timestamp_ms": 300
+            }
+          ]
+        },
+        {
+          "parent_conversation_id": "root-h",
+          "session_id": "a-child-h",
+          "turns": [
+            {
+              "join_prerequisite": [],
+              "spawn_branch": [],
+              "timestamp_ms": 20
+            },
+            {
+              "join_prerequisite": [],
+              "spawn_branch": [],
+              "timestamp_ms": 400
+            }
+          ]
+        }
+      ],
+      "description": "Witness F2: branch list order is [zb, ab] (reverse lexical). States must follow source branch order root, z-child-h, a-child-h while replay_resume_boundaries use the oracle's sorted() template order a-child-h, root-h, z-child-h.",
+      "expected": {
+        "replay_resume_boundaries": [
+          {
+            "conversation_id": "a-child-h",
+            "next_turn_index": 1
+          },
+          {
+            "conversation_id": "root-h",
+            "next_turn_index": 1
+          },
+          {
+            "conversation_id": "z-child-h",
+            "next_turn_index": 1
+          }
+        ],
+        "states": [
+          {
+            "agent_depth": 0,
+            "branch_id": null,
+            "branch_mode": "fork",
+            "conversation_id": "root-h",
+            "join_gate_memberships": [],
+            "join_target_turn_index": null,
+            "next_dispatch_offset_ms": 50.0,
+            "next_turn_index": 1,
+            "parent_correlation_id_is_null": true,
+            "root_correlation_id_is_null": false,
+            "waiting_on_children": false
+          },
+          {
+            "agent_depth": 1,
+            "branch_id": "root-h:zb",
+            "branch_mode": "fork",
+            "conversation_id": "z-child-h",
+            "join_gate_memberships": [],
+            "join_target_turn_index": null,
+            "next_dispatch_offset_ms": 250.0,
+            "next_turn_index": 1,
+            "parent_correlation_id_is_null": false,
+            "root_correlation_id_is_null": false,
+            "waiting_on_children": false
+          },
+          {
+            "agent_depth": 1,
+            "branch_id": "root-h:ab",
+            "branch_mode": "fork",
+            "conversation_id": "a-child-h",
+            "join_gate_memberships": [],
+            "join_target_turn_index": null,
+            "next_dispatch_offset_ms": 350.0,
+            "next_turn_index": 1,
+            "parent_correlation_id_is_null": false,
+            "root_correlation_id_is_null": false,
+            "waiting_on_children": false
+          }
+        ],
+        "t_star_ms": 50.0
+      },
+      "root_id": "root-h",
+      "t_star_ms": 50.0
+    },
+    {
+      "case_id": "i-nonmonotonic-timestamps",
+      "conversations": [
+        {
+          "parent_conversation_id": null,
+          "session_id": "root-i",
+          "turns": [
+            {
+              "join_prerequisite": [],
+              "spawn_branch": [
+                {
+                  "background": false,
+                  "branch_id": "root-i:0",
+                  "child_session_ids": [
+                    "child-i"
+                  ],
+                  "mode_fork": true,
+                  "source_order": 0,
+                  "start_timestamp_ms": 10
+                }
+              ],
+              "timestamp_ms": 300
+            },
+            {
+              "join_prerequisite": [],
+              "spawn_branch": [],
+              "timestamp_ms": 100
+            },
+            {
+              "join_prerequisite": [],
+              "spawn_branch": [],
+              "timestamp_ms": 200
+            }
+          ]
+        },
+        {
+          "parent_conversation_id": "root-i",
+          "session_id": "child-i",
+          "turns": [
+            {
+              "join_prerequisite": [],
+              "spawn_branch": [],
+              "timestamp_ms": 400
+            },
+            {
+              "join_prerequisite": [],
+              "spawn_branch": [],
+              "timestamp_ms": 50
+            },
+            {
+              "join_prerequisite": [],
+              "spawn_branch": [],
+              "timestamp_ms": 250
+            }
+          ]
+        }
+      ],
+      "description": "Non-monotonic turn timestamps: root [300,100,200] at t*=150 resolves to FIRST index with ts >= t* (index 0, offset 150) even though index 2 also qualifies. Child [400,50,250] likewise resolves to index 0. Both completed prefixes are 0 so boundaries are empty.",
+      "expected": {
+        "replay_resume_boundaries": [],
+        "states": [
+          {
+            "agent_depth": 0,
+            "branch_id": null,
+            "branch_mode": "fork",
+            "conversation_id": "root-i",
+            "join_gate_memberships": [],
+            "join_target_turn_index": null,
+            "next_dispatch_offset_ms": 150.0,
+            "next_turn_index": 0,
+            "parent_correlation_id_is_null": true,
+            "root_correlation_id_is_null": false,
+            "waiting_on_children": false
+          },
+          {
+            "agent_depth": 1,
+            "branch_id": "root-i:0",
+            "branch_mode": "fork",
+            "conversation_id": "child-i",
+            "join_gate_memberships": [],
+            "join_target_turn_index": null,
+            "next_dispatch_offset_ms": 250.0,
+            "next_turn_index": 0,
+            "parent_correlation_id_is_null": false,
+            "root_correlation_id_is_null": false,
+            "waiting_on_children": false
+          }
+        ],
+        "t_star_ms": 150.0
+      },
+      "root_id": "root-i",
+      "t_star_ms": 150.0
+    },
+    {
+      "case_id": "j-missing-child-metadata",
+      "conversations": [
+        {
+          "parent_conversation_id": null,
+          "session_id": "root-j",
+          "turns": [
+            {
+              "join_prerequisite": [],
+              "spawn_branch": [
+                {
+                  "background": false,
+                  "branch_id": "root-j:0",
+                  "child_session_ids": [
+                    "child-j-real",
+                    "child-j-ghost"
+                  ],
+                  "mode_fork": true,
+                  "source_order": 0,
+                  "start_timestamp_ms": 10
+                }
+              ],
+              "timestamp_ms": 0
+            },
+            {
+              "join_prerequisite": [
+                {
+                  "branch_id": "root-j:0",
+                  "child_session_ids": [
+                    "child-j-real",
+                    "child-j-ghost"
+                  ]
+                }
+              ],
+              "spawn_branch": [],
+              "timestamp_ms": 100
+            },
+            {
+              "join_prerequisite": [],
+              "spawn_branch": [],
+              "timestamp_ms": 200
+            }
+          ]
+        },
+        {
+          "parent_conversation_id": "root-j",
+          "session_id": "child-j-real",
+          "turns": [
+            {
+              "join_prerequisite": [],
+              "spawn_branch": [],
+              "timestamp_ms": 50
+            },
+            {
+              "join_prerequisite": [],
+              "spawn_branch": [],
+              "timestamp_ms": 500
+            }
+          ]
+        }
+      ],
+      "description": "Branch lists a real child and a ghost child with no metadata: the ghost is skipped in states and in replay_resume_boundaries (reachable set includes it but the lookup miss drops it). Root waits on the join with only the real child live.",
+      "expected": {
+        "replay_resume_boundaries": [
+          {
+            "conversation_id": "child-j-real",
+            "next_turn_index": 1
+          },
+          {
+            "conversation_id": "root-j",
+            "next_turn_index": 1
+          }
+        ],
+        "states": [
+          {
+            "agent_depth": 0,
+            "branch_id": null,
+            "branch_mode": "fork",
+            "conversation_id": "root-j",
+            "join_gate_memberships": [],
+            "join_target_turn_index": 1,
+            "next_dispatch_offset_ms": 0.0,
+            "next_turn_index": 1,
+            "parent_correlation_id_is_null": true,
+            "root_correlation_id_is_null": false,
+            "waiting_on_children": true
+          },
+          {
+            "agent_depth": 1,
+            "branch_id": "root-j:0",
+            "branch_mode": "fork",
+            "conversation_id": "child-j-real",
+            "join_gate_memberships": [
+              [
+                "root-j:0",
+                1
+              ]
+            ],
+            "join_target_turn_index": 1,
+            "next_dispatch_offset_ms": 400.0,
+            "next_turn_index": 1,
+            "parent_correlation_id_is_null": false,
+            "root_correlation_id_is_null": false,
+            "waiting_on_children": false
+          }
+        ],
+        "t_star_ms": 100.0
+      },
+      "root_id": "root-j",
+      "t_star_ms": 100.0
+    },
+    {
+      "case_id": "k-depth-coercion-child0",
+      "conversations": [
+        {
+          "parent_conversation_id": null,
+          "session_id": "root-k",
+          "turns": [
+            {
+              "join_prerequisite": [],
+              "spawn_branch": [
+                {
+                  "background": false,
+                  "branch_id": "root-k:0",
+                  "child_session_ids": [
+                    "child-k-d0"
+                  ],
+                  "mode_fork": true,
+                  "source_order": 0,
+                  "start_timestamp_ms": 10
+                }
+              ],
+              "timestamp_ms": 0
+            },
+            {
+              "join_prerequisite": [],
+              "spawn_branch": [],
+              "timestamp_ms": 100
+            },
+            {
+              "join_prerequisite": [],
+              "spawn_branch": [],
+              "timestamp_ms": 200
+            }
+          ]
+        },
+        {
+          "parent_conversation_id": "root-k",
+          "session_id": "child-k-d0",
+          "turns": [
+            {
+              "join_prerequisite": [],
+              "spawn_branch": [],
+              "timestamp_ms": 20
+            },
+            {
+              "join_prerequisite": [],
+              "spawn_branch": [],
+              "timestamp_ms": 120
+            }
+          ]
+        }
+      ],
+      "description": "Child authored with agent_depth 0: oracle getattr(child,'agent_depth',1) or 1 coerces to 1, matching the native WEKA loader's direct-child depth 1. Native-comparable pin.",
+      "expected": {
+        "replay_resume_boundaries": [
+          {
+            "conversation_id": "child-k-d0",
+            "next_turn_index": 1
+          },
+          {
+            "conversation_id": "root-k",
+            "next_turn_index": 1
+          }
+        ],
+        "states": [
+          {
+            "agent_depth": 0,
+            "branch_id": null,
+            "branch_mode": "fork",
+            "conversation_id": "root-k",
+            "join_gate_memberships": [],
+            "join_target_turn_index": null,
+            "next_dispatch_offset_ms": 50.0,
+            "next_turn_index": 1,
+            "parent_correlation_id_is_null": true,
+            "root_correlation_id_is_null": false,
+            "waiting_on_children": false
+          },
+          {
+            "agent_depth": 1,
+            "branch_id": "root-k:0",
+            "branch_mode": "fork",
+            "conversation_id": "child-k-d0",
+            "join_gate_memberships": [],
+            "join_target_turn_index": null,
+            "next_dispatch_offset_ms": 70.0,
+            "next_turn_index": 1,
+            "parent_correlation_id_is_null": false,
+            "root_correlation_id_is_null": false,
+            "waiting_on_children": false
+          }
+        ],
+        "t_star_ms": 50.0
+      },
+      "root_id": "root-k",
+      "t_star_ms": 50.0
+    },
+    {
+      "case_id": "m-empty-none",
+      "conversations": [
+        {
+          "parent_conversation_id": null,
+          "session_id": "root-m",
+          "turns": [
+            {
+              "join_prerequisite": [],
+              "spawn_branch": [
+                {
+                  "background": false,
+                  "branch_id": "root-m:0",
+                  "child_session_ids": [
+                    "child-m"
+                  ],
+                  "mode_fork": true,
+                  "source_order": 0,
+                  "start_timestamp_ms": 10
+                }
+              ],
+              "timestamp_ms": 0
+            },
+            {
+              "join_prerequisite": [],
+              "spawn_branch": [],
+              "timestamp_ms": 100
+            }
+          ]
+        },
+        {
+          "parent_conversation_id": "root-m",
+          "session_id": "child-m",
+          "turns": [
+            {
+              "join_prerequisite": [],
+              "spawn_branch": [],
+              "timestamp_ms": 20
+            },
+            {
+              "join_prerequisite": [],
+              "spawn_branch": [],
+              "timestamp_ms": 80
+            }
+          ]
+        }
+      ],
+      "description": "Root and only child both complete before t*=500: no states at all, so _snapshot_for returns None. Result must stay JSON null.",
+      "expected": null,
+      "root_id": "root-m",
+      "t_star_ms": 500.0
+    },
+    {
+      "case_id": "n-zero-boundary-exclusion",
+      "conversations": [
+        {
+          "parent_conversation_id": null,
+          "session_id": "root-n",
+          "turns": [
+            {
+              "join_prerequisite": [],
+              "spawn_branch": [
+                {
+                  "background": false,
+                  "branch_id": "root-n:0",
+                  "child_session_ids": [
+                    "child-n"
+                  ],
+                  "mode_fork": true,
+                  "source_order": 0,
+                  "start_timestamp_ms": 10
+                }
+              ],
+              "timestamp_ms": 0
+            },
+            {
+              "join_prerequisite": [],
+              "spawn_branch": [],
+              "timestamp_ms": 100
+            },
+            {
+              "join_prerequisite": [],
+              "spawn_branch": [],
+              "timestamp_ms": 200
+            }
+          ]
+        },
+        {
+          "parent_conversation_id": "root-n",
+          "session_id": "child-n",
+          "turns": [
+            {
+              "join_prerequisite": [],
+              "spawn_branch": [],
+              "timestamp_ms": 400
+            },
+            {
+              "join_prerequisite": [],
+              "spawn_branch": [],
+              "timestamp_ms": 500
+            }
+          ]
+        }
+      ],
+      "description": "Child admitted in states at next 0 (first turn 400 > t*=150; branch start 10 passes the guard) but its completed prefix is 0 so the oracle EXCLUDES it from replay_resume_boundaries; only the root's positive prefix 2 is recorded. Pins the positive-boundary filter.",
+      "expected": {
+        "replay_resume_boundaries": [
+          {
+            "conversation_id": "root-n",
+            "next_turn_index": 2
+          }
+        ],
+        "states": [
+          {
+            "agent_depth": 0,
+            "branch_id": null,
+            "branch_mode": "fork",
+            "conversation_id": "root-n",
+            "join_gate_memberships": [],
+            "join_target_turn_index": null,
+            "next_dispatch_offset_ms": 50.0,
+            "next_turn_index": 2,
+            "parent_correlation_id_is_null": true,
+            "root_correlation_id_is_null": false,
+            "waiting_on_children": false
+          },
+          {
+            "agent_depth": 1,
+            "branch_id": "root-n:0",
+            "branch_mode": "fork",
+            "conversation_id": "child-n",
+            "join_gate_memberships": [],
+            "join_target_turn_index": null,
+            "next_dispatch_offset_ms": 250.0,
+            "next_turn_index": 0,
+            "parent_correlation_id_is_null": false,
+            "root_correlation_id_is_null": false,
+            "waiting_on_children": false
+          }
+        ],
+        "t_star_ms": 150.0
+      },
+      "root_id": "root-n",
+      "t_star_ms": 150.0
+    },
+    {
+      "case_id": "o-timestamp-ties",
+      "conversations": [
+        {
+          "parent_conversation_id": null,
+          "session_id": "root-o",
+          "turns": [
+            {
+              "join_prerequisite": [],
+              "spawn_branch": [
+                {
+                  "background": false,
+                  "branch_id": "root-o:0",
+                  "child_session_ids": [
+                    "child-o"
+                  ],
+                  "mode_fork": true,
+                  "source_order": 0,
+                  "start_timestamp_ms": 10
+                }
+              ],
+              "timestamp_ms": 100
+            },
+            {
+              "join_prerequisite": [],
+              "spawn_branch": [],
+              "timestamp_ms": 100
+            },
+            {
+              "join_prerequisite": [],
+              "spawn_branch": [],
+              "timestamp_ms": 300
+            }
+          ]
+        },
+        {
+          "parent_conversation_id": "root-o",
+          "session_id": "child-o",
+          "turns": [
+            {
+              "join_prerequisite": [],
+              "spawn_branch": [],
+              "timestamp_ms": 80
+            },
+            {
+              "join_prerequisite": [],
+              "spawn_branch": [],
+              "timestamp_ms": 150
+            },
+            {
+              "join_prerequisite": [],
+              "spawn_branch": [],
+              "timestamp_ms": 150
+            }
+          ]
+        }
+      ],
+      "description": "Timestamp ties: root [100,100,300] at t*=100 resolves to index 0 (first >= t* wins, offset 0.0); child [80,150,150] resolves to index 1 not 2. Root completed prefix 0 is excluded from boundaries; child prefix 1 is recorded.",
+      "expected": {
+        "replay_resume_boundaries": [
+          {
+            "conversation_id": "child-o",
+            "next_turn_index": 1
+          }
+        ],
+        "states": [
+          {
+            "agent_depth": 0,
+            "branch_id": null,
+            "branch_mode": "fork",
+            "conversation_id": "root-o",
+            "join_gate_memberships": [],
+            "join_target_turn_index": null,
+            "next_dispatch_offset_ms": 0.0,
+            "next_turn_index": 0,
+            "parent_correlation_id_is_null": true,
+            "root_correlation_id_is_null": false,
+            "waiting_on_children": false
+          },
+          {
+            "agent_depth": 1,
+            "branch_id": "root-o:0",
+            "branch_mode": "fork",
+            "conversation_id": "child-o",
+            "join_gate_memberships": [],
+            "join_target_turn_index": null,
+            "next_dispatch_offset_ms": 50.0,
+            "next_turn_index": 1,
+            "parent_correlation_id_is_null": false,
+            "root_correlation_id_is_null": false,
+            "waiting_on_children": false
+          }
+        ],
+        "t_star_ms": 100.0
+      },
+      "root_id": "root-o",
+      "t_star_ms": 100.0
+    },
+    {
+      "case_id": "q1-absent-start-admitted",
+      "conversations": [
+        {
+          "parent_conversation_id": null,
+          "session_id": "root-q1",
+          "turns": [
+            {
+              "join_prerequisite": [],
+              "spawn_branch": [
+                {
+                  "background": false,
+                  "branch_id": "root-q1:0",
+                  "child_session_ids": [
+                    "child-q1-a",
+                    "child-q1-b"
+                  ],
+                  "mode_fork": true,
+                  "source_order": 0,
+                  "start_timestamp_ms": null
+                }
+              ],
+              "timestamp_ms": 0
+            },
+            {
+              "join_prerequisite": [],
+              "spawn_branch": [],
+              "timestamp_ms": 100
+            },
+            {
+              "join_prerequisite": [],
+              "spawn_branch": [],
+              "timestamp_ms": 200
+            },
+            {
+              "join_prerequisite": [],
+              "spawn_branch": [],
+              "timestamp_ms": 300
+            }
+          ]
+        },
+        {
+          "parent_conversation_id": "root-q1",
+          "session_id": "child-q1-a",
+          "turns": [
+            {
+              "join_prerequisite": [],
+              "spawn_branch": [],
+              "timestamp_ms": 250
+            },
+            {
+              "join_prerequisite": [],
+              "spawn_branch": [],
+              "timestamp_ms": 350
+            }
+          ]
+        },
+        {
+          "parent_conversation_id": "root-q1",
+          "session_id": "child-q1-b",
+          "turns": [
+            {
+              "join_prerequisite": [],
+              "spawn_branch": [],
+              "timestamp_ms": 280
+            },
+            {
+              "join_prerequisite": [],
+              "spawn_branch": [],
+              "timestamp_ms": 380
+            }
+          ]
+        }
+      ],
+      "description": "Branch start_timestamp_ms omitted: _branch_runtimes resolves start to min(child first finite timestamps) = 250 > t*=100, entering the future guard, but declaring turn 0 is completed (root next 1 > spawn 0) so the branch is admitted. Children live at next 0 with offsets 150/180. Pins the min-of-children start-resolution path.",
+      "expected": {
+        "replay_resume_boundaries": [
+          {
+            "conversation_id": "root-q1",
+            "next_turn_index": 1
+          }
+        ],
+        "states": [
+          {
+            "agent_depth": 0,
+            "branch_id": null,
+            "branch_mode": "fork",
+            "conversation_id": "root-q1",
+            "join_gate_memberships": [],
+            "join_target_turn_index": null,
+            "next_dispatch_offset_ms": 0.0,
+            "next_turn_index": 1,
+            "parent_correlation_id_is_null": true,
+            "root_correlation_id_is_null": false,
+            "waiting_on_children": false
+          },
+          {
+            "agent_depth": 1,
+            "branch_id": "root-q1:0",
+            "branch_mode": "fork",
+            "conversation_id": "child-q1-a",
+            "join_gate_memberships": [],
+            "join_target_turn_index": null,
+            "next_dispatch_offset_ms": 150.0,
+            "next_turn_index": 0,
+            "parent_correlation_id_is_null": false,
+            "root_correlation_id_is_null": false,
+            "waiting_on_children": false
+          },
+          {
+            "agent_depth": 1,
+            "branch_id": "root-q1:0",
+            "branch_mode": "fork",
+            "conversation_id": "child-q1-b",
+            "join_gate_memberships": [],
+            "join_target_turn_index": null,
+            "next_dispatch_offset_ms": 180.0,
+            "next_turn_index": 0,
+            "parent_correlation_id_is_null": false,
+            "root_correlation_id_is_null": false,
+            "waiting_on_children": false
+          }
+        ],
+        "t_star_ms": 100.0
+      },
+      "root_id": "root-q1",
+      "t_star_ms": 100.0
+    },
+    {
+      "case_id": "q2-absent-start-skipped",
+      "conversations": [
+        {
+          "parent_conversation_id": null,
+          "session_id": "root-q2",
+          "turns": [
+            {
+              "join_prerequisite": [],
+              "spawn_branch": [],
+              "timestamp_ms": 0
+            },
+            {
+              "join_prerequisite": [],
+              "spawn_branch": [],
+              "timestamp_ms": 100
+            },
+            {
+              "join_prerequisite": [],
+              "spawn_branch": [
+                {
+                  "background": false,
+                  "branch_id": "root-q2:2",
+                  "child_session_ids": [
+                    "child-q2"
+                  ],
+                  "mode_fork": true,
+                  "source_order": 0,
+                  "start_timestamp_ms": null
+                }
+              ],
+              "timestamp_ms": 200
+            },
+            {
+              "join_prerequisite": [],
+              "spawn_branch": [],
+              "timestamp_ms": 300
+            }
+          ]
+        },
+        {
+          "parent_conversation_id": "root-q2",
+          "session_id": "child-q2",
+          "turns": [
+            {
+              "join_prerequisite": [],
+              "spawn_branch": [],
+              "timestamp_ms": 250
+            },
+            {
+              "join_prerequisite": [],
+              "spawn_branch": [],
+              "timestamp_ms": 350
+            }
+          ]
+        }
+      ],
+      "description": "Same absent-start shape but declared on turn 2 (timestamp 200 > t*=100): resolved start 250 > t* AND spawn turn not completed, so the whole branch is excluded; states contain only the root. Contrast with q1 isolates the spawn-completion override.",
+      "expected": {
+        "replay_resume_boundaries": [
+          {
+            "conversation_id": "root-q2",
+            "next_turn_index": 1
+          }
+        ],
+        "states": [
+          {
+            "agent_depth": 0,
+            "branch_id": null,
+            "branch_mode": "fork",
+            "conversation_id": "root-q2",
+            "join_gate_memberships": [],
+            "join_target_turn_index": null,
+            "next_dispatch_offset_ms": 0.0,
+            "next_turn_index": 1,
+            "parent_correlation_id_is_null": true,
+            "root_correlation_id_is_null": false,
+            "waiting_on_children": false
+          }
+        ],
+        "t_star_ms": 100.0
+      },
+      "root_id": "root-q2",
+      "t_star_ms": 100.0
+    },
+    {
+      "case_id": "r-none-first-timestamp-child",
+      "conversations": [
+        {
+          "parent_conversation_id": null,
+          "session_id": "root-r",
+          "turns": [
+            {
+              "join_prerequisite": [],
+              "spawn_branch": [
+                {
+                  "background": false,
+                  "branch_id": "root-r:0",
+                  "child_session_ids": [
+                    "child-r"
+                  ],
+                  "mode_fork": true,
+                  "source_order": 0,
+                  "start_timestamp_ms": null
+                }
+              ],
+              "timestamp_ms": 0
+            },
+            {
+              "join_prerequisite": [],
+              "spawn_branch": [],
+              "timestamp_ms": 100
+            },
+            {
+              "join_prerequisite": [],
+              "spawn_branch": [],
+              "timestamp_ms": 200
+            }
+          ]
+        },
+        {
+          "parent_conversation_id": "root-r",
+          "session_id": "child-r",
+          "turns": [
+            {
+              "join_prerequisite": [],
+              "spawn_branch": [],
+              "timestamp_ms": null
+            },
+            {
+              "join_prerequisite": [],
+              "spawn_branch": [],
+              "timestamp_ms": 500
+            }
+          ]
+        }
+      ],
+      "description": "Only child has a null first-turn timestamp: start resolution finds no finite child start so start stays None; the per-child conservative guard (trajectory_source.py:743-746) cannot fire because first_ts is None, so the child is admitted at next 1 offset 400. Pins the vacuous-guard admission path.",
+      "expected": {
+        "replay_resume_boundaries": [
+          {
+            "conversation_id": "child-r",
+            "next_turn_index": 1
+          },
+          {
+            "conversation_id": "root-r",
+            "next_turn_index": 1
+          }
+        ],
+        "states": [
+          {
+            "agent_depth": 0,
+            "branch_id": null,
+            "branch_mode": "fork",
+            "conversation_id": "root-r",
+            "join_gate_memberships": [],
+            "join_target_turn_index": null,
+            "next_dispatch_offset_ms": 0.0,
+            "next_turn_index": 1,
+            "parent_correlation_id_is_null": true,
+            "root_correlation_id_is_null": false,
+            "waiting_on_children": false
+          },
+          {
+            "agent_depth": 1,
+            "branch_id": "root-r:0",
+            "branch_mode": "fork",
+            "conversation_id": "child-r",
+            "join_gate_memberships": [],
+            "join_target_turn_index": null,
+            "next_dispatch_offset_ms": 400.0,
+            "next_turn_index": 1,
+            "parent_correlation_id_is_null": false,
+            "root_correlation_id_is_null": false,
+            "waiting_on_children": false
+          }
+        ],
+        "t_star_ms": 100.0
+      },
+      "root_id": "root-r",
+      "t_star_ms": 100.0
+    },
+    {
+      "case_id": "s-nonfinite-timestamp-filtered",
+      "description": "Non-finite timestamps (1e999 -> +inf) are accepted by actual model ingress but filtered by _as_timestamp_ms: root [0, +inf, 200] at t*=50 resolves to index 2 (the inf turn is invisible); child [+inf, 300] with explicit start 10 resolves to index 1 offset 250, and the inf first turn contributes nothing to start resolution. Pins finite-filter parity against the native is_finite() guards.",
+      "expected": {
+        "replay_resume_boundaries": [
+          {
+            "conversation_id": "child-s",
+            "next_turn_index": 1
+          },
+          {
+            "conversation_id": "root-s",
+            "next_turn_index": 2
+          }
+        ],
+        "states": [
+          {
+            "agent_depth": 0,
+            "branch_id": null,
+            "branch_mode": "fork",
+            "conversation_id": "root-s",
+            "join_gate_memberships": [],
+            "join_target_turn_index": null,
+            "next_dispatch_offset_ms": 150.0,
+            "next_turn_index": 2,
+            "parent_correlation_id_is_null": true,
+            "root_correlation_id_is_null": false,
+            "waiting_on_children": false
+          },
+          {
+            "agent_depth": 1,
+            "branch_id": "root-s:0",
+            "branch_mode": "fork",
+            "conversation_id": "child-s",
+            "join_gate_memberships": [],
+            "join_target_turn_index": null,
+            "next_dispatch_offset_ms": 250.0,
+            "next_turn_index": 1,
+            "parent_correlation_id_is_null": false,
+            "root_correlation_id_is_null": false,
+            "waiting_on_children": false
+          }
+        ],
+        "t_star_ms": 50.0
+      },
+      "input_in_rust_source": true,
+      "input_note": "Authored 1e999 inputs decode to Python +inf and cannot pass serde_json; the Rust test constructs genuine f64::INFINITY timestamp_ms values in source so the native is_finite guards perform the filtering. No JSON nulling/coercion.",
+      "root_id": "root-s",
+      "t_star_ms": 50.0
+    }
+  ],
+  "description": "Exact pinned-oracle parity fixture for CanonicalTraceIndex::snapshot_at. Inputs are the authored probe cases re-expressed in the native WEKA ReconstructedConversation shape; expected blocks are copied verbatim from the actual returned oracle probe outputs (real-class _snapshot_for execution). Comparison covers ALL non-UUID snapshot observables: exact member order, conversation ids, next turn indices, bit-exact dispatch offsets, agent depth, waiting flags, join targets, branch identity via input source ordinals, join membership sequences, nullness bits, and positive replay resume boundaries (native zero-valued completed prefixes are a representational superset, projected away explicitly).",
+  "format_version": 1,
+  "oracle_only_observations": [
+    {
+      "case_id": "k2-depth-two-child-ORACLE-ONLY",
+      "note": "ORACLE-ONLY unsupported-domain observation: child authored agent_depth 2 passes through the oracle verbatim (no coercion of nonzero). The native WEKA ReconstructedConversation domain has no agent_depth field (root 0 / direct child 1 only); a native mismatch here signals a source-model boundary to disclose, never a normalized pass.",
+      "observed": {
+        "replay_resume_boundaries": [
+          {
+            "conversation_id": "child-k2-d2",
+            "next_turn_index": 1
+          },
+          {
+            "conversation_id": "root-k2",
+            "next_turn_index": 1
+          }
+        ],
+        "states": [
+          {
+            "agent_depth": 0,
+            "branch_id": null,
+            "branch_mode": "fork",
+            "conversation_id": "root-k2",
+            "join_gate_memberships": [],
+            "join_target_turn_index": null,
+            "next_dispatch_offset_ms": 50.0,
+            "next_turn_index": 1,
+            "parent_correlation_id_is_null": true,
+            "root_correlation_id_is_null": false,
+            "waiting_on_children": false
+          },
+          {
+            "agent_depth": 2,
+            "branch_id": "root-k2:0",
+            "branch_mode": "fork",
+            "conversation_id": "child-k2-d2",
+            "join_gate_memberships": [],
+            "join_target_turn_index": null,
+            "next_dispatch_offset_ms": 70.0,
+            "next_turn_index": 1,
+            "parent_correlation_id_is_null": false,
+            "root_correlation_id_is_null": false,
+            "waiting_on_children": false
+          }
+        ],
+        "t_star_ms": 50.0
+      }
+    },
+    {
+      "case_id": "l-root-depth-three-ORACLE-ONLY",
+      "note": "ORACLE-ONLY unsupported-domain observation: root authored agent_depth 3 passes through verbatim (oracle uses getattr(root,'agent_depth',0) with no coercion). Native hardcodes root depth 0 from the WEKA domain; disclose, do not normalize.",
+      "observed": {
+        "replay_resume_boundaries": [
+          {
+            "conversation_id": "root-l",
+            "next_turn_index": 1
+          }
+        ],
+        "states": [
+          {
+            "agent_depth": 3,
+            "branch_id": null,
+            "branch_mode": "fork",
+            "conversation_id": "root-l",
+            "join_gate_memberships": [],
+            "join_target_turn_index": null,
+            "next_dispatch_offset_ms": 50.0,
+            "next_turn_index": 1,
+            "parent_correlation_id_is_null": true,
+            "root_correlation_id_is_null": false,
+            "waiting_on_children": false
+          }
+        ],
+        "t_star_ms": 50.0
+      }
+    }
+  ],
+  "provenance": {
+    "evidence_root": "private run dir scripts/snapshot_probe/ under 1792463542155096337-agentx-fresh-cpu-oracle-parity",
+    "oracle_distribution": "agentx-harness 1.0.12",
+    "oracle_git_head": "e4bb2f835ffedbbe6b76252ea5c93caec68c5faf",
+    "oracle_python": "3.11.17",
+    "oracle_tag": "agentx-v1.0.12",
+    "probe": "run_snapshot_probe.py (real-class TrajectorySource.__new__ harness)",
+    "probe_inputs_sha256": {
+      "cases-supplement.json": "2a70d329a06b1c758c6b7287aa3c59361244615f004b3281076b8ca3a550d913",
+      "cases.json": "7f1977fbb50c0373f1e85ddd48328e588c85b057059912f2ef15dfe01b7599f1"
+    },
+    "probe_outputs_sha256": {
+      "oracle_snapshot_results.json": "a746ca7ab6e5fe58fd452d3855d2db3faa4bd6f59df56f62082cfd0a79257352",
+      "oracle_snapshot_results_supplement.json": "3adf88d2f6fa1b76d487965adbae39c9ae078f9e199487c7485b990a55edc206"
+    },
+    "remote_receipts": [
+      "logs/1c4463-returned-probe.log",
+      "logs/fe7524-returned-probe.log"
+    ]
+  }
+}

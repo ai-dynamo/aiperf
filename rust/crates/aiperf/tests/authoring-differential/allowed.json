@@ -1,0 +1,8 @@
+{
+ "f43ada05ee8d7fb7ce78d79bff268de144a6b539b08a37706770b2f3677e718b": {
+  "digests": [
+   "7c49e3ba4db20ac41a588a70843a5e028eed024f20569dfe4fb75a65eaedca53"
+  ],
+  "reason": "dispatch-modes surfaces: the --dispatch CLI parser uses the same no-trim normalize_ident rule as the YAML deserializer, so the padded spelling ['--dispatch',' Centralized '] is a validation error instead of a successful compile"
+ }
+}

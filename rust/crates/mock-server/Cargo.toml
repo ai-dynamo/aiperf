@@ -1,0 +1,125 @@
+# SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+
+[package]
+name = "aiperf-mock-server"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+description = "High-throughput OpenAI-compatible mock inference server for AIPerf integration tests and benchmarks."
+autotests = false
+
+[[bin]]
+name = "aiperf-mock-server"
+path = "src/main.rs"
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+# The shared terminal-color policy (`CLICOLOR_FORCE` / `NO_COLOR` / `CLICOLOR` /
+# `TERM` precedence, as in the command host), byte-exact CPython float text for
+# the node-exporter renderer, and the KServe OIP v2 / Riva / SGLang gRPC
+# protocol messages. Using `aiperf-core` directly rather than `aiperf-engine`
+# keeps unrelated runtime features out of this binary. `hub-download`:
+# `--record-requests` tokenizes with the configured Hugging Face tokenizer.
+aiperf-core = { workspace = true, features = ["grpc-kserve", "grpc-riva", "grpc-sglang", "hub-download"] }
+anyhow.workspace = true
+async-stream.workspace = true
+axum = { workspace = true, features = ["macros", "multipart", "ws"] }
+base64.workspace = true
+blake2.workspace = true
+blake3.workspace = true
+bytes.workspace = true
+clap = { workspace = true, features = ["derive", "env"] }
+dashmap.workspace = true
+# OpenAI/Anthropic protocol vocabulary. The request DTOs in `src/models.rs`
+# extend it with mock-only seams rather than restating the shapes it owns.
+dynamo-protocols.workspace = true
+# Preserve multer's declared-charset/BOM/replacement text decoding after the
+# bounded reader takes over collection of multipart text fields.
+encoding_rs.workspace = true
+futures.workspace = true
+http.workspace = true
+# Drains fetched response bodies (`BodyExt::collect`) and supplies the empty
+# request body for content-URL GETs.
+http-body-util.workspace = true
+# HTTP/1.1 request framing for the alternative hand-rolled engines (--blocking,
+# --uring). Small and already present transitively via hyper.
+httparse.workspace = true
+hyper = { workspace = true, features = ["server", "http1", "http2"] }
+# `client-legacy` adds the pooled HTTP client used by `--fetch-content-urls` to
+# GET `image_url`/`video_url` targets; the rest drives the listener stack.
+hyper-util = { workspace = true, features = ["server", "client-legacy", "http1", "http2", "tokio"] }
+libc.workspace = true
+md-5.workspace = true
+# Global allocator for the `aiperf-mock-server` binary. Under saturating load
+# the request hot path is allocation-heavy (per-request request-id/model/content
+# strings, response buffers, hyper framing) across all worker threads; profiling
+# showed glibc malloc's arena locking as ~28% of server CPU. mimalloc's
+# per-thread heaps remove that contention. Matches the main `aiperf` binary.
+mimalloc.workspace = true
+mime.workspace = true
+num_cpus.workspace = true
+once_cell.workspace = true
+parking_lot.workspace = true
+prometheus.workspace = true
+prost.workspace = true
+rcgen = { workspace = true, features = ["default"] }
+# Credential-backed bridge client; redirects and ambient proxies are disabled.
+reqwest = { workspace = true, features = ["json", "stream", "rustls-tls"] }
+# TLS/HTTPS + grpcs listener stack. rustls (aws-lc-rs provider, selected
+# explicitly to match AIPerf's HTTP client in
+# `aiperf_core::transport_http_wire::client::connection`) + tokio-rustls for the
+# accept loop; rustls-pemfile parses `--tls-cert`/`--tls-key` PEM; rcgen mints
+# an in-memory self-signed cert for `--tls-self-signed`.
+rustls.workspace = true
+rustls-pemfile.workspace = true
+serde.workspace = true
+# `preserve_order` is declared here, not inherited through the feature graph:
+# the `--record-requests` JSONL/summary byte shape follows insertion order and
+# must not depend on another crate's features.
+serde_json = { workspace = true, features = ["preserve_order"] }
+serde_path_to_error.workspace = true
+socket2 = { workspace = true, features = ["all"] }
+tokio.workspace = true
+tokio-rustls = { workspace = true, features = ["default"] }
+tokio-tungstenite = { workspace = true, features = ["handshake"] }
+# Native KServe OIP v2 gRPC target. The `server` feature adds tonic's h2/hyper
+# server plane on top of the workspace's client-only feature set; the KServe
+# prost message types are reused from `aiperf_core::grpc_protocols::kserve`.
+tonic = { workspace = true, features = ["server"] }
+tower = { workspace = true, features = ["util"] }
+tracing.workspace = true
+tracing-subscriber = { workspace = true, features = ["env-filter"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+# io_uring thread-per-core engine (`--uring`), gated so the default build keeps
+# only the tokio/hyper stack. monoio brings the Linux-only io_uring driver and
+# must not enter non-Linux target graphs when all workspace features are built.
+monoio = { workspace = true, features = ["iouring"], optional = true }
+
+[features]
+default = []
+uring = ["dep:monoio"]
+
+[dev-dependencies]
+aiperf-core = { workspace = true, features = ["test-util"] }
+aiperf-test-support = { workspace = true, features = ["tracing"] }
+futures.workspace = true
+tokio = { workspace = true, features = ["full", "test-util"] }
+tokio-tungstenite.workspace = true
+
+[[example]]
+name = "loadgen"
+path = "examples/loadgen.rs"
+
+[[test]]
+name = "integration"
+path = "tests/integration.rs"
+
+[lints]
+workspace = true

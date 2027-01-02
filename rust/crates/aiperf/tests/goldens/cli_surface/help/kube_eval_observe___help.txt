@@ -1,0 +1,18 @@
+$ aiperf kube eval observe --help
+exit: Some(0)
+--- stdout
+Observe the same CR until results seal, resources release, intervention is needed, or timeout
+
+Usage: aiperf kube eval observe [OPTIONS] --kube-context <CONTEXT> --namespace <NAMESPACE> <NAME>
+
+Arguments:
+  <NAME>  AIPerfEval name, not a benchmark job or sweep
+
+Options:
+      --kubeconfig <KUBECONFIG>  Explicit kubeconfig file (otherwise the standard kubeconfig is read)
+      --kube-context <CONTEXT>   Exact kubeconfig context; never the ambient current-context
+  -n, --namespace <NAMESPACE>    Explicit submission namespace; never a kubeconfig default
+      --uid <UID>                Refuse a replacement CR instead of observing its new incarnation
+      --timeout <TIMEOUT>        Maximum observation time; expiry is not cancellation or termination evidence [default: 300]
+  -h, --help                     Print help
+--- stderr

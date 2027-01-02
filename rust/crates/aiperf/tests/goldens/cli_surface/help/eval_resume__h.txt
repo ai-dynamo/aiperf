@@ -1,0 +1,23 @@
+$ aiperf eval resume -h
+exit: Some(0)
+--- stdout
+Resume an interrupted eval run from its journal
+
+Usage: aiperf eval resume [OPTIONS] <RUN_DIR>
+
+Arguments:
+  <RUN_DIR>  The eval run directory (`plan.json` + `journal.jsonl`)
+
+Options:
+  -h, --help  Print help (see more with '--help')
+
+Presentation:
+  -q, --quiet            Show only the final summary (the same as `--ui none`)
+      --ui <UI>          UI mode: dashboard (a full-screen eval run dashboard on a TTY, falling back to simple otherwise), simple (progress lines), or none; default dashboard on a TTY, simple otherwise [alias: --ui-type]
+      --web              Serve a read-only local web view of an eval run, logging its URL on stderr (a console log line, so the log level can filter it). Composes with --ui: the viewer never affects execution, and closing the tab never cancels the run. Multi-trial eval runs and single-trial terminal (externally driven) runs attach live; every other single-trial route refuses --web (the ordinary external and native direct routes have no live adapter, and the retained re-emission/regrade fast paths execute no run). The viewer serves until the run completes; reopen a finished run with `aiperf eval view RUN_DIR`
+      --web-host <HOST>  Host the `--web` viewer binds; loopback by default. Any other host exposes the run's evidence on that interface — the viewer has no TLS, authentication, or tenant isolation. A wildcard address (0.0.0.0) answers on every interface: the viewer then admits any literal address as its Host, never a name [default: 127.0.0.1]
+      --web-port <PORT>  Port the `--web` viewer binds; 0 (the default) asks the OS for an ephemeral port. A port already in use refuses the run [default: 0]
+
+Example: aiperf eval resume jobs/my-run
+This resumes the eval run journal, not an agent conversation. Source acquisition uses the recorded configuration; shortcut-only --offline/--cache-dir acquisition controls are not accepted here.
+--- stderr

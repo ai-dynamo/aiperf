@@ -1,0 +1,165 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "RunTerminalV2",
+  "description": "Terminal envelope. Committed cancelled partial reports retain report_path and summary_observation; signal exit status is 130 or 143 and is not a wire field.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "protocol_version",
+    "event",
+    "sequence",
+    "outcome",
+    "success"
+  ],
+  "properties": {
+    "protocol_version": {
+      "const": 2
+    },
+    "event": {
+      "const": "run_terminal"
+    },
+    "sequence": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "benchmark_id": {
+      "type": "string"
+    },
+    "outcome": {
+      "enum": [
+        "succeeded",
+        "failed",
+        "cancelled"
+      ]
+    },
+    "success": {
+      "type": "boolean"
+    },
+    "report_path": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "summary_observation": {
+      "type": "object",
+      "required": [
+        "metrics"
+      ],
+      "properties": {
+        "metrics": {
+          "type": "object"
+        },
+        "submission": {
+          "type": "object"
+        },
+        "dataset_provenance": {}
+      },
+      "additionalProperties": false
+    },
+    "stage": {
+      "enum": [
+        "protocol",
+        "validation",
+        "preparation",
+        "execution",
+        "reporting"
+      ]
+    },
+    "errors": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "message"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "diagnostic_artifacts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "kind",
+          "relative_path",
+          "content_hash"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "relative_path": {
+            "type": "string"
+          },
+          "content_hash": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "run_metadata": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "outcome": {
+            "const": "succeeded"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "success": {
+            "const": true
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "success": {
+            "const": false
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "outcome": {
+            "const": "cancelled"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "stage"
+        ],
+        "properties": {
+          "stage": {
+            "const": "execution"
+          }
+        }
+      }
+    }
+  ]
+}

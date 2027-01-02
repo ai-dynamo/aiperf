@@ -1,0 +1,32 @@
+{
+  "protocol_version": 2,
+  "event": "gpu_telemetry",
+  "sequence": 7,
+  "benchmark_id": "bm-fixture-1",
+  "revision": 1,
+  "observed_at_ns": 1700000010000000000,
+  "gpus": [
+    {
+      "endpoint": "http://localhost:9400/metrics",
+      "gpu_index": 0,
+      "gpu_uuid": "GPU-00000000-0000-0000-0000-000000000000",
+      "model": "NVIDIA H100 80GB HBM3",
+      "metrics": [
+        {
+          "tag": "gpu_power_usage",
+          "name": "GPU Power Usage",
+          "unit": "W",
+          "current": 350.0,
+          "avg": 340.0,
+          "min": 300.0,
+          "max": 360.0,
+          "p99": 359.0,
+          "p90": 355.0,
+          "p50": 341.0,
+          "std": 12.0
+        }
+      ]
+    }
+  ],
+  "omitted_gpus": 0
+}

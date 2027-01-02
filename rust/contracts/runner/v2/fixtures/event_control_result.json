@@ -1,0 +1,12 @@
+{
+  "protocol_version": 2,
+  "event": "control_result",
+  "sequence": 5,
+  "benchmark_id": "bm-fixture-1",
+  "command_id": "cmd-fixture-1",
+  "command": {
+    "type": "cancel"
+  },
+  "outcome": "rejected",
+  "reason": "terminal_started"
+}

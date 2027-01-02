@@ -1,0 +1,1 @@
+{"$ref":"#/$defs/MetricsConfig","description":"Metrics aggregation configuration for benchmark summaries."}

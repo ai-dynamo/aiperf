@@ -1,0 +1,27 @@
+{
+  "protocol_version": 2,
+  "event": "run_terminal",
+  "sequence": 7,
+  "benchmark_id": "bm-fixture-1",
+  "outcome": "failed",
+  "success": false,
+  "report_path": null,
+  "stage": "execution",
+  "errors": [
+    {
+      "code": "endpoint_unreachable",
+      "message": "connection refused",
+      "path": "endpoint.url"
+    }
+  ],
+  "diagnostic_artifacts": [
+    {
+      "kind": "worker_log",
+      "relative_path": "diagnostics/worker-0.log",
+      "content_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000"
+    }
+  ],
+  "run_metadata": {
+    "engine_version": "0.1.0"
+  }
+}

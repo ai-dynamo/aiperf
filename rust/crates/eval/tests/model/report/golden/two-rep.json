@@ -1,0 +1,141 @@
+{
+  "schema_version": "1.0",
+  "eval_run_id": "eval-run-1",
+  "public_plan_digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "rows": [
+    {
+      "task_id": "task-1",
+      "task_ordinal": 1,
+      "repetition_ordinal": 1,
+      "result_mode": "live_agent_evaluation",
+      "authority": "aiperf_verified",
+      "selected_trial_ordinal": 2,
+      "trials": [
+        {
+          "trial_ordinal": 1,
+          "execution": "failed",
+          "integrity": "invalid_environment",
+          "quality_kind": "not_applicable",
+          "cause": "container_lost",
+          "evidence_claims": [],
+          "selected": false
+        },
+        {
+          "trial_ordinal": 2,
+          "retry_of_trial_ordinal": 1,
+          "execution": "completed",
+          "integrity": "valid",
+          "quality_kind": "verified_score",
+          "selected_score": 0.0,
+          "evidence_claims": [
+            {
+              "kind": "verifier_result",
+              "health": "healthy",
+              "required_for_quality": true,
+              "producer": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+              "digest": "1111111111111111111111111111111111111111111111111111111111111111"
+            }
+          ],
+          "selected": true
+        }
+      ]
+    },
+    {
+      "task_id": "task-1",
+      "task_ordinal": 1,
+      "repetition_ordinal": 2,
+      "result_mode": "live_agent_evaluation",
+      "authority": "aiperf_verified",
+      "selected_trial_ordinal": 1,
+      "trials": [
+        {
+          "trial_ordinal": 1,
+          "execution": "completed",
+          "integrity": "valid",
+          "quality_kind": "verified_score",
+          "selected_score": 1.0,
+          "evidence_claims": [
+            {
+              "kind": "verifier_result",
+              "health": "healthy",
+              "required_for_quality": true,
+              "producer": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+              "digest": "1111111111111111111111111111111111111111111111111111111111111111"
+            }
+          ],
+          "selected": true
+        }
+      ]
+    }
+  ],
+  "segments": [
+    {
+      "result_mode": "live_agent_evaluation",
+      "authority": "aiperf_verified",
+      "agent_identity": {
+        "kind": "native",
+        "dialect": "responses",
+        "live_policy_digest": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+        "aiperf_version": "0.13.0"
+      },
+      "score_metric": "reward",
+      "pass_predicate": {
+        "kind": "equals",
+        "value": 1.0
+      },
+      "denominator_policy": "model_attributable_v1",
+      "coverage": {
+        "requested": 2,
+        "started": 2,
+        "terminal": 2,
+        "scored": 2,
+        "valid_unscored": 0,
+        "valid_not_applicable": 0,
+        "excluded_trials": 1,
+        "retries": 1,
+        "missing": 0
+      },
+      "excluded_causes": [
+        {
+          "cause": "container_lost",
+          "count": 1
+        }
+      ],
+      "evidence_health": [
+        {
+          "health": "healthy",
+          "count": 2
+        }
+      ],
+      "score": {
+        "n": 2,
+        "mean": 0.5,
+        "min": 0.0,
+        "max": 1.0,
+        "sample_sd": 0.7071067811865476,
+        "standard_error": 0.5,
+        "confidence_interval": {
+          "method": "student_t",
+          "level": 0.95,
+          "low": -5.853102368087335,
+          "high": 6.853102368087335
+        },
+        "contributing_trials": [
+          "task-1:rep-0001:trial-0002",
+          "task-1:rep-0002:trial-0001"
+        ]
+      },
+      "pass": {
+        "passes": 1,
+        "eligible": 2,
+        "rate": 0.5,
+        "confidence_interval": {
+          "method": "wilson_score",
+          "level": 0.95,
+          "low": 0.09453120573423071,
+          "high": 0.9054687942657693
+        }
+      }
+    }
+  ]
+}

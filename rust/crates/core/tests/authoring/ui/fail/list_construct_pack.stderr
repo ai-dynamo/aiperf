@@ -1,0 +1,5 @@
+error: cli `construct` replaces value construction; drop `pack`
+ --> tests/authoring/ui/fail/list_construct_pack.rs:9:25
+  |
+9 |     #[option(cli(long = "count", construct = build, pack = pack, help = "Count"))]
+  |                         ^^^^^^^

@@ -1,0 +1,23 @@
+{
+  "protocol_version": 2,
+  "event": "metrics_snapshot",
+  "sequence": 4,
+  "benchmark_id": "bm-fixture-1",
+  "scope": {
+    "kind": "phase",
+    "phase_index": 1,
+    "phase_name": "profiling"
+  },
+  "revision": 2,
+  "observed_at_ns": 1700000000600000000,
+  "coverage": {
+    "worker_groups_observed": 2,
+    "worker_groups_expected": 3,
+    "stale_worker_groups": [2]
+  },
+  "metrics": {
+    "request_count": 128.0,
+    "ttft_ms_p50": 42.5,
+    "itl_ms_p99": null
+  }
+}

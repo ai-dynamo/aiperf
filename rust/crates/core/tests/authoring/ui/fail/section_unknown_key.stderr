@@ -1,0 +1,5 @@
+error: the section key `ghost` matches no option's dotted `yaml(canonical = ...)` prefix in this block
+  --> tests/authoring/ui/fail/section_unknown_key.rs:14:19
+   |
+14 |     section(key = "ghost");
+   |                   ^^^^^^^

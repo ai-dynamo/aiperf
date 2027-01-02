@@ -1,0 +1,14 @@
+$ aiperf metrics --help
+exit: Some(0)
+--- stdout
+List and describe metric definitions
+
+Usage: aiperf metrics <COMMAND> [ARGS...]
+
+Commands:
+  list      List every registered metric definition
+  describe  Print one metric definition's fields
+
+Options:
+  -h, --help  Print help
+--- stderr

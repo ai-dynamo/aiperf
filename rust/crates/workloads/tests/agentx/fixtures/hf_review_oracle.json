@@ -1,0 +1,6237 @@
+{
+  "provenance": {
+    "executable": "<oracle-root>/python",
+    "python": "3.11.15 (main, Mar  3 2026, 14:59:53) [Clang 21.1.4 ]",
+    "machine": "x86_64",
+    "datasets": "5.1.0",
+    "pandas": "2.3.3",
+    "pyarrow": "26.0.0",
+    "modules": [
+      {
+        "name": "datasets.packaged_modules.json.json",
+        "sha256": "f2f8af4534e712b1a2c13de9c78a22d999f03193a0536919ea8b92fe9d02382d"
+      },
+      {
+        "name": "datasets.utils.json",
+        "sha256": "672f9785287c4f3cf65c55007d2e95c1276f8b47b90be4fb8ce8dc775db41fed"
+      },
+      {
+        "name": "datasets.features.features",
+        "sha256": "506b2cba5298ad26aa1076ee9f12752acf5299c1e91bc3225de067d65ae979da"
+      },
+      {
+        "name": "datasets.table",
+        "sha256": "5311276789fcea7a7b7d34aa7360e607faac327da458f5bd7e70e59204a23a16"
+      },
+      {
+        "name": "pandas._libs.json",
+        "sha256": "3452ba3e867e018f7b24fad709fbeeeb7f8f427fb32c610919c429c4fd206232"
+      }
+    ],
+    "generator_sha256": "cea967210ed705ea72fefe951bb090c72970cc7a913c82565aec2f5f76b29630",
+    "pydantic": "2.14.1",
+    "weka_model_sha256": "e64c1474f9148c8a53a1a54ab5f99af5b9718908ab975ebda887d19f672d19d0",
+    "scope": "Actual JSON builder inference/generation/casts and designated WekaTrace.model_validate for thirteen independent review controls; fabricated bytes; no source corpus or benchmark RAW read"
+  },
+  "cases": [
+    {
+      "label": "weka_review_late_integer_string",
+      "chunk_bytes": 1,
+      "source": "{\"id\":\"hf-numeric\",\"models\":[\"m\"],\"block_size\":64,\"hash_id_scope\":\"local\",\"requests\":[{\"type\":\"n\",\"t\":0,\"model\":\"m\",\"in\":128,\"out\":1,\"hash_ids\":[10,11]}]}\n{\"id\":\"second\",\"models\":[\"m\"],\"block_size\":64,\"hash_id_scope\":\"local\",\"requests\":[{\"type\":\"n\",\"t\":1,\"model\":\"m\",\"in\":\"128\",\"out\":1,\"hash_ids\":[10,11]}]}\n",
+      "batches": [
+        {
+          "key": "(0, 0)",
+          "encoding_paths": [],
+          "scalar_facts": [
+            {
+              "path": [
+                0,
+                "id"
+              ],
+              "kind": "str",
+              "value": "hf-numeric"
+            },
+            {
+              "path": [
+                0,
+                "models",
+                0
+              ],
+              "kind": "str",
+              "value": "m"
+            },
+            {
+              "path": [
+                0,
+                "block_size"
+              ],
+              "kind": "int",
+              "value": 64
+            },
+            {
+              "path": [
+                0,
+                "hash_id_scope"
+              ],
+              "kind": "str",
+              "value": "local"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "type"
+              ],
+              "kind": "str",
+              "value": "n"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "t"
+              ],
+              "kind": "int",
+              "value": 0
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "model"
+              ],
+              "kind": "str",
+              "value": "m"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "in"
+              ],
+              "kind": "int",
+              "value": 128
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "out"
+              ],
+              "kind": "int",
+              "value": 1
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "hash_ids",
+                0
+              ],
+              "kind": "int",
+              "value": 10
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "hash_ids",
+                1
+              ],
+              "kind": "int",
+              "value": 11
+            }
+          ],
+          "weka_scalar_facts": [
+            {
+              "path": [
+                0,
+                "id"
+              ],
+              "kind": "str",
+              "value": "hf-numeric"
+            },
+            {
+              "path": [
+                0,
+                "models",
+                0
+              ],
+              "kind": "str",
+              "value": "m"
+            },
+            {
+              "path": [
+                0,
+                "block_size"
+              ],
+              "kind": "int",
+              "value": 64
+            },
+            {
+              "path": [
+                0,
+                "hash_id_scope"
+              ],
+              "kind": "str",
+              "value": "local"
+            },
+            {
+              "path": [
+                0,
+                "tool_tokens"
+              ],
+              "kind": "int",
+              "value": 0
+            },
+            {
+              "path": [
+                0,
+                "system_tokens"
+              ],
+              "kind": "int",
+              "value": 0
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "t"
+              ],
+              "kind": "float",
+              "bits": "0000000000000000"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "type"
+              ],
+              "kind": "str",
+              "value": "n"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "model"
+              ],
+              "kind": "str",
+              "value": "m"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "in"
+              ],
+              "kind": "int",
+              "value": 128
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "out"
+              ],
+              "kind": "int",
+              "value": 1
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "hash_ids",
+                0
+              ],
+              "kind": "int",
+              "value": 10
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "hash_ids",
+                1
+              ],
+              "kind": "int",
+              "value": 11
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "stop"
+              ],
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "api_time"
+              ],
+              "kind": "NoneType",
+              "value": null
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "think_time"
+              ],
+              "kind": "NoneType",
+              "value": null
+            },
+            {
+              "path": [
+                0,
+                "totals"
+              ],
+              "kind": "NoneType",
+              "value": null
+            }
+          ]
+        },
+        {
+          "key": "(0, 1)",
+          "encoding_paths": [],
+          "scalar_facts": [
+            {
+              "path": [
+                0,
+                "id"
+              ],
+              "kind": "str",
+              "value": "second"
+            },
+            {
+              "path": [
+                0,
+                "models",
+                0
+              ],
+              "kind": "str",
+              "value": "m"
+            },
+            {
+              "path": [
+                0,
+                "block_size"
+              ],
+              "kind": "int",
+              "value": 64
+            },
+            {
+              "path": [
+                0,
+                "hash_id_scope"
+              ],
+              "kind": "str",
+              "value": "local"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "type"
+              ],
+              "kind": "str",
+              "value": "n"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "t"
+              ],
+              "kind": "int",
+              "value": 1
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "model"
+              ],
+              "kind": "str",
+              "value": "m"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "in"
+              ],
+              "kind": "int",
+              "value": 128
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "out"
+              ],
+              "kind": "int",
+              "value": 1
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "hash_ids",
+                0
+              ],
+              "kind": "int",
+              "value": 10
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "hash_ids",
+                1
+              ],
+              "kind": "int",
+              "value": 11
+            }
+          ],
+          "weka_scalar_facts": [
+            {
+              "path": [
+                0,
+                "id"
+              ],
+              "kind": "str",
+              "value": "second"
+            },
+            {
+              "path": [
+                0,
+                "models",
+                0
+              ],
+              "kind": "str",
+              "value": "m"
+            },
+            {
+              "path": [
+                0,
+                "block_size"
+              ],
+              "kind": "int",
+              "value": 64
+            },
+            {
+              "path": [
+                0,
+                "hash_id_scope"
+              ],
+              "kind": "str",
+              "value": "local"
+            },
+            {
+              "path": [
+                0,
+                "tool_tokens"
+              ],
+              "kind": "int",
+              "value": 0
+            },
+            {
+              "path": [
+                0,
+                "system_tokens"
+              ],
+              "kind": "int",
+              "value": 0
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "t"
+              ],
+              "kind": "float",
+              "bits": "3ff0000000000000"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "type"
+              ],
+              "kind": "str",
+              "value": "n"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "model"
+              ],
+              "kind": "str",
+              "value": "m"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "in"
+              ],
+              "kind": "int",
+              "value": 128
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "out"
+              ],
+              "kind": "int",
+              "value": 1
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "hash_ids",
+                0
+              ],
+              "kind": "int",
+              "value": 10
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "hash_ids",
+                1
+              ],
+              "kind": "int",
+              "value": 11
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "stop"
+              ],
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "api_time"
+              ],
+              "kind": "NoneType",
+              "value": null
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "think_time"
+              ],
+              "kind": "NoneType",
+              "value": null
+            },
+            {
+              "path": [
+                0,
+                "totals"
+              ],
+              "kind": "NoneType",
+              "value": null
+            }
+          ]
+        }
+      ],
+      "frozen_features": {
+        "id": {
+          "dtype": "string",
+          "_type": "Value"
+        },
+        "models": {
+          "feature": {
+            "dtype": "string",
+            "_type": "Value"
+          },
+          "_type": "List"
+        },
+        "block_size": {
+          "dtype": "int64",
+          "_type": "Value"
+        },
+        "hash_id_scope": {
+          "dtype": "string",
+          "_type": "Value"
+        },
+        "requests": {
+          "feature": {
+            "type": {
+              "dtype": "string",
+              "_type": "Value"
+            },
+            "t": {
+              "dtype": "int64",
+              "_type": "Value"
+            },
+            "model": {
+              "dtype": "string",
+              "_type": "Value"
+            },
+            "in": {
+              "dtype": "int64",
+              "_type": "Value"
+            },
+            "out": {
+              "dtype": "int64",
+              "_type": "Value"
+            },
+            "hash_ids": {
+              "feature": {
+                "dtype": "int64",
+                "_type": "Value"
+              },
+              "_type": "List"
+            }
+          },
+          "_type": "List"
+        }
+      },
+      "inference_encoding_paths": []
+    },
+    {
+      "label": "weka_review_json_requests_string",
+      "chunk_bytes": 1024,
+      "source": "{\"id\":\"hf-numeric\",\"models\":[\"m\"],\"block_size\":64,\"hash_id_scope\":\"local\",\"requests\":[{\"type\":\"n\",\"t\":3.139,\"model\":\"m\",\"in\":128,\"out\":1,\"hash_ids\":[10,11]}]}\n{\"id\":\"second\",\"models\":[\"m\"],\"block_size\":64,\"hash_id_scope\":\"local\",\"requests\":\"[{\\\"type\\\":\\\"n\\\",\\\"t\\\":0.12345678901234566,\\\"model\\\":\\\"m\\\",\\\"in\\\":128,\\\"out\\\":1,\\\"hash_ids\\\":[10,11]}]\"}\n",
+      "batches": [
+        {
+          "key": "(0, 0)",
+          "encoding_paths": [
+            [
+              "requests"
+            ]
+          ],
+          "scalar_facts": [
+            {
+              "path": [
+                0,
+                "id"
+              ],
+              "kind": "str",
+              "value": "hf-numeric"
+            },
+            {
+              "path": [
+                0,
+                "models",
+                0
+              ],
+              "kind": "str",
+              "value": "m"
+            },
+            {
+              "path": [
+                0,
+                "block_size"
+              ],
+              "kind": "int",
+              "value": 64
+            },
+            {
+              "path": [
+                0,
+                "hash_id_scope"
+              ],
+              "kind": "str",
+              "value": "local"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "type"
+              ],
+              "kind": "str",
+              "value": "n"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "t"
+              ],
+              "kind": "float",
+              "bits": "40091cac083126ea"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "model"
+              ],
+              "kind": "str",
+              "value": "m"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "in"
+              ],
+              "kind": "int",
+              "value": 128
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "out"
+              ],
+              "kind": "int",
+              "value": 1
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "hash_ids",
+                0
+              ],
+              "kind": "int",
+              "value": 10
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "hash_ids",
+                1
+              ],
+              "kind": "int",
+              "value": 11
+            },
+            {
+              "path": [
+                1,
+                "id"
+              ],
+              "kind": "str",
+              "value": "second"
+            },
+            {
+              "path": [
+                1,
+                "models",
+                0
+              ],
+              "kind": "str",
+              "value": "m"
+            },
+            {
+              "path": [
+                1,
+                "block_size"
+              ],
+              "kind": "int",
+              "value": 64
+            },
+            {
+              "path": [
+                1,
+                "hash_id_scope"
+              ],
+              "kind": "str",
+              "value": "local"
+            },
+            {
+              "path": [
+                1,
+                "requests",
+                0,
+                "type"
+              ],
+              "kind": "str",
+              "value": "n"
+            },
+            {
+              "path": [
+                1,
+                "requests",
+                0,
+                "t"
+              ],
+              "kind": "float",
+              "bits": "3fbf9add3746f62f"
+            },
+            {
+              "path": [
+                1,
+                "requests",
+                0,
+                "model"
+              ],
+              "kind": "str",
+              "value": "m"
+            },
+            {
+              "path": [
+                1,
+                "requests",
+                0,
+                "in"
+              ],
+              "kind": "int",
+              "value": 128
+            },
+            {
+              "path": [
+                1,
+                "requests",
+                0,
+                "out"
+              ],
+              "kind": "int",
+              "value": 1
+            },
+            {
+              "path": [
+                1,
+                "requests",
+                0,
+                "hash_ids",
+                0
+              ],
+              "kind": "int",
+              "value": 10
+            },
+            {
+              "path": [
+                1,
+                "requests",
+                0,
+                "hash_ids",
+                1
+              ],
+              "kind": "int",
+              "value": 11
+            }
+          ],
+          "weka_scalar_facts": [
+            {
+              "path": [
+                0,
+                "id"
+              ],
+              "kind": "str",
+              "value": "hf-numeric"
+            },
+            {
+              "path": [
+                0,
+                "models",
+                0
+              ],
+              "kind": "str",
+              "value": "m"
+            },
+            {
+              "path": [
+                0,
+                "block_size"
+              ],
+              "kind": "int",
+              "value": 64
+            },
+            {
+              "path": [
+                0,
+                "hash_id_scope"
+              ],
+              "kind": "str",
+              "value": "local"
+            },
+            {
+              "path": [
+                0,
+                "tool_tokens"
+              ],
+              "kind": "int",
+              "value": 0
+            },
+            {
+              "path": [
+                0,
+                "system_tokens"
+              ],
+              "kind": "int",
+              "value": 0
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "t"
+              ],
+              "kind": "float",
+              "bits": "40091cac083126ea"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "type"
+              ],
+              "kind": "str",
+              "value": "n"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "model"
+              ],
+              "kind": "str",
+              "value": "m"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "in"
+              ],
+              "kind": "int",
+              "value": 128
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "out"
+              ],
+              "kind": "int",
+              "value": 1
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "hash_ids",
+                0
+              ],
+              "kind": "int",
+              "value": 10
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "hash_ids",
+                1
+              ],
+              "kind": "int",
+              "value": 11
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "stop"
+              ],
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "api_time"
+              ],
+              "kind": "NoneType",
+              "value": null
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "think_time"
+              ],
+              "kind": "NoneType",
+              "value": null
+            },
+            {
+              "path": [
+                0,
+                "totals"
+              ],
+              "kind": "NoneType",
+              "value": null
+            },
+            {
+              "path": [
+                1,
+                "id"
+              ],
+              "kind": "str",
+              "value": "second"
+            },
+            {
+              "path": [
+                1,
+                "models",
+                0
+              ],
+              "kind": "str",
+              "value": "m"
+            },
+            {
+              "path": [
+                1,
+                "block_size"
+              ],
+              "kind": "int",
+              "value": 64
+            },
+            {
+              "path": [
+                1,
+                "hash_id_scope"
+              ],
+              "kind": "str",
+              "value": "local"
+            },
+            {
+              "path": [
+                1,
+                "tool_tokens"
+              ],
+              "kind": "int",
+              "value": 0
+            },
+            {
+              "path": [
+                1,
+                "system_tokens"
+              ],
+              "kind": "int",
+              "value": 0
+            },
+            {
+              "path": [
+                1,
+                "requests",
+                0,
+                "t"
+              ],
+              "kind": "float",
+              "bits": "3fbf9add3746f62f"
+            },
+            {
+              "path": [
+                1,
+                "requests",
+                0,
+                "type"
+              ],
+              "kind": "str",
+              "value": "n"
+            },
+            {
+              "path": [
+                1,
+                "requests",
+                0,
+                "model"
+              ],
+              "kind": "str",
+              "value": "m"
+            },
+            {
+              "path": [
+                1,
+                "requests",
+                0,
+                "in"
+              ],
+              "kind": "int",
+              "value": 128
+            },
+            {
+              "path": [
+                1,
+                "requests",
+                0,
+                "out"
+              ],
+              "kind": "int",
+              "value": 1
+            },
+            {
+              "path": [
+                1,
+                "requests",
+                0,
+                "hash_ids",
+                0
+              ],
+              "kind": "int",
+              "value": 10
+            },
+            {
+              "path": [
+                1,
+                "requests",
+                0,
+                "hash_ids",
+                1
+              ],
+              "kind": "int",
+              "value": 11
+            },
+            {
+              "path": [
+                1,
+                "requests",
+                0,
+                "stop"
+              ],
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "path": [
+                1,
+                "requests",
+                0,
+                "api_time"
+              ],
+              "kind": "NoneType",
+              "value": null
+            },
+            {
+              "path": [
+                1,
+                "requests",
+                0,
+                "think_time"
+              ],
+              "kind": "NoneType",
+              "value": null
+            },
+            {
+              "path": [
+                1,
+                "totals"
+              ],
+              "kind": "NoneType",
+              "value": null
+            }
+          ]
+        }
+      ],
+      "frozen_features": {
+        "id": {
+          "dtype": "string",
+          "_type": "Value"
+        },
+        "models": {
+          "feature": {
+            "dtype": "string",
+            "_type": "Value"
+          },
+          "_type": "List"
+        },
+        "block_size": {
+          "dtype": "int64",
+          "_type": "Value"
+        },
+        "hash_id_scope": {
+          "dtype": "string",
+          "_type": "Value"
+        },
+        "requests": {
+          "_type": "Json"
+        }
+      },
+      "inference_encoding_paths": [
+        [
+          "requests"
+        ]
+      ]
+    },
+    {
+      "label": "weka_review_json_request_item_string",
+      "chunk_bytes": 1024,
+      "source": "{\"id\":\"hf-numeric\",\"models\":[\"m\"],\"block_size\":64,\"hash_id_scope\":\"local\",\"requests\":[{\"type\":\"n\",\"t\":3.139,\"model\":\"m\",\"in\":128,\"out\":1,\"hash_ids\":[10,11]}]}\n{\"id\":\"second\",\"models\":[\"m\"],\"block_size\":64,\"hash_id_scope\":\"local\",\"requests\":[\"{\\\"type\\\":\\\"n\\\",\\\"t\\\":0.12345678901234566,\\\"model\\\":\\\"m\\\",\\\"in\\\":128,\\\"out\\\":1,\\\"hash_ids\\\":[10,11]}\"]}\n",
+      "batches": [
+        {
+          "key": "(0, 0)",
+          "encoding_paths": [
+            [
+              "requests",
+              0
+            ]
+          ],
+          "scalar_facts": [
+            {
+              "path": [
+                0,
+                "id"
+              ],
+              "kind": "str",
+              "value": "hf-numeric"
+            },
+            {
+              "path": [
+                0,
+                "models",
+                0
+              ],
+              "kind": "str",
+              "value": "m"
+            },
+            {
+              "path": [
+                0,
+                "block_size"
+              ],
+              "kind": "int",
+              "value": 64
+            },
+            {
+              "path": [
+                0,
+                "hash_id_scope"
+              ],
+              "kind": "str",
+              "value": "local"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "type"
+              ],
+              "kind": "str",
+              "value": "n"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "t"
+              ],
+              "kind": "float",
+              "bits": "40091cac083126ea"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "model"
+              ],
+              "kind": "str",
+              "value": "m"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "in"
+              ],
+              "kind": "int",
+              "value": 128
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "out"
+              ],
+              "kind": "int",
+              "value": 1
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "hash_ids",
+                0
+              ],
+              "kind": "int",
+              "value": 10
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "hash_ids",
+                1
+              ],
+              "kind": "int",
+              "value": 11
+            },
+            {
+              "path": [
+                1,
+                "id"
+              ],
+              "kind": "str",
+              "value": "second"
+            },
+            {
+              "path": [
+                1,
+                "models",
+                0
+              ],
+              "kind": "str",
+              "value": "m"
+            },
+            {
+              "path": [
+                1,
+                "block_size"
+              ],
+              "kind": "int",
+              "value": 64
+            },
+            {
+              "path": [
+                1,
+                "hash_id_scope"
+              ],
+              "kind": "str",
+              "value": "local"
+            },
+            {
+              "path": [
+                1,
+                "requests",
+                0,
+                "type"
+              ],
+              "kind": "str",
+              "value": "n"
+            },
+            {
+              "path": [
+                1,
+                "requests",
+                0,
+                "t"
+              ],
+              "kind": "float",
+              "bits": "3fbf9add3746f62f"
+            },
+            {
+              "path": [
+                1,
+                "requests",
+                0,
+                "model"
+              ],
+              "kind": "str",
+              "value": "m"
+            },
+            {
+              "path": [
+                1,
+                "requests",
+                0,
+                "in"
+              ],
+              "kind": "int",
+              "value": 128
+            },
+            {
+              "path": [
+                1,
+                "requests",
+                0,
+                "out"
+              ],
+              "kind": "int",
+              "value": 1
+            },
+            {
+              "path": [
+                1,
+                "requests",
+                0,
+                "hash_ids",
+                0
+              ],
+              "kind": "int",
+              "value": 10
+            },
+            {
+              "path": [
+                1,
+                "requests",
+                0,
+                "hash_ids",
+                1
+              ],
+              "kind": "int",
+              "value": 11
+            }
+          ],
+          "weka_scalar_facts": [
+            {
+              "path": [
+                0,
+                "id"
+              ],
+              "kind": "str",
+              "value": "hf-numeric"
+            },
+            {
+              "path": [
+                0,
+                "models",
+                0
+              ],
+              "kind": "str",
+              "value": "m"
+            },
+            {
+              "path": [
+                0,
+                "block_size"
+              ],
+              "kind": "int",
+              "value": 64
+            },
+            {
+              "path": [
+                0,
+                "hash_id_scope"
+              ],
+              "kind": "str",
+              "value": "local"
+            },
+            {
+              "path": [
+                0,
+                "tool_tokens"
+              ],
+              "kind": "int",
+              "value": 0
+            },
+            {
+              "path": [
+                0,
+                "system_tokens"
+              ],
+              "kind": "int",
+              "value": 0
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "t"
+              ],
+              "kind": "float",
+              "bits": "40091cac083126ea"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "type"
+              ],
+              "kind": "str",
+              "value": "n"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "model"
+              ],
+              "kind": "str",
+              "value": "m"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "in"
+              ],
+              "kind": "int",
+              "value": 128
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "out"
+              ],
+              "kind": "int",
+              "value": 1
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "hash_ids",
+                0
+              ],
+              "kind": "int",
+              "value": 10
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "hash_ids",
+                1
+              ],
+              "kind": "int",
+              "value": 11
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "stop"
+              ],
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "api_time"
+              ],
+              "kind": "NoneType",
+              "value": null
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "think_time"
+              ],
+              "kind": "NoneType",
+              "value": null
+            },
+            {
+              "path": [
+                0,
+                "totals"
+              ],
+              "kind": "NoneType",
+              "value": null
+            },
+            {
+              "path": [
+                1,
+                "id"
+              ],
+              "kind": "str",
+              "value": "second"
+            },
+            {
+              "path": [
+                1,
+                "models",
+                0
+              ],
+              "kind": "str",
+              "value": "m"
+            },
+            {
+              "path": [
+                1,
+                "block_size"
+              ],
+              "kind": "int",
+              "value": 64
+            },
+            {
+              "path": [
+                1,
+                "hash_id_scope"
+              ],
+              "kind": "str",
+              "value": "local"
+            },
+            {
+              "path": [
+                1,
+                "tool_tokens"
+              ],
+              "kind": "int",
+              "value": 0
+            },
+            {
+              "path": [
+                1,
+                "system_tokens"
+              ],
+              "kind": "int",
+              "value": 0
+            },
+            {
+              "path": [
+                1,
+                "requests",
+                0,
+                "t"
+              ],
+              "kind": "float",
+              "bits": "3fbf9add3746f62f"
+            },
+            {
+              "path": [
+                1,
+                "requests",
+                0,
+                "type"
+              ],
+              "kind": "str",
+              "value": "n"
+            },
+            {
+              "path": [
+                1,
+                "requests",
+                0,
+                "model"
+              ],
+              "kind": "str",
+              "value": "m"
+            },
+            {
+              "path": [
+                1,
+                "requests",
+                0,
+                "in"
+              ],
+              "kind": "int",
+              "value": 128
+            },
+            {
+              "path": [
+                1,
+                "requests",
+                0,
+                "out"
+              ],
+              "kind": "int",
+              "value": 1
+            },
+            {
+              "path": [
+                1,
+                "requests",
+                0,
+                "hash_ids",
+                0
+              ],
+              "kind": "int",
+              "value": 10
+            },
+            {
+              "path": [
+                1,
+                "requests",
+                0,
+                "hash_ids",
+                1
+              ],
+              "kind": "int",
+              "value": 11
+            },
+            {
+              "path": [
+                1,
+                "requests",
+                0,
+                "stop"
+              ],
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "path": [
+                1,
+                "requests",
+                0,
+                "api_time"
+              ],
+              "kind": "NoneType",
+              "value": null
+            },
+            {
+              "path": [
+                1,
+                "requests",
+                0,
+                "think_time"
+              ],
+              "kind": "NoneType",
+              "value": null
+            },
+            {
+              "path": [
+                1,
+                "totals"
+              ],
+              "kind": "NoneType",
+              "value": null
+            }
+          ]
+        }
+      ],
+      "frozen_features": {
+        "id": {
+          "dtype": "string",
+          "_type": "Value"
+        },
+        "models": {
+          "feature": {
+            "dtype": "string",
+            "_type": "Value"
+          },
+          "_type": "List"
+        },
+        "block_size": {
+          "dtype": "int64",
+          "_type": "Value"
+        },
+        "hash_id_scope": {
+          "dtype": "string",
+          "_type": "Value"
+        },
+        "requests": {
+          "feature": {
+            "_type": "Json"
+          },
+          "_type": "List"
+        }
+      },
+      "inference_encoding_paths": [
+        [
+          "requests",
+          0
+        ]
+      ]
+    },
+    {
+      "label": "weka_review_wide_quoted_leaf",
+      "chunk_bytes": 1024,
+      "source": "{\"id\":\"hf-numeric\",\"models\":[\"m\"],\"block_size\":64,\"hash_id_scope\":\"local\",\"requests\":[{\"type\":\"n\",\"t\":0.1,\"model\":\"m\",\"in\":128,\"out\":1,\"hash_ids\":[10,11]},{\"type\":\"n\",\"t\":\"18446744073709551616\",\"model\":\"m\",\"in\":128,\"out\":1,\"hash_ids\":[10,11]}]}\n",
+      "batches": [
+        {
+          "key": "(0, 0)",
+          "encoding_paths": [
+            [
+              "requests",
+              0,
+              "t"
+            ]
+          ],
+          "scalar_facts": [
+            {
+              "path": [
+                0,
+                "id"
+              ],
+              "kind": "str",
+              "value": "hf-numeric"
+            },
+            {
+              "path": [
+                0,
+                "models",
+                0
+              ],
+              "kind": "str",
+              "value": "m"
+            },
+            {
+              "path": [
+                0,
+                "block_size"
+              ],
+              "kind": "int",
+              "value": 64
+            },
+            {
+              "path": [
+                0,
+                "hash_id_scope"
+              ],
+              "kind": "str",
+              "value": "local"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "type"
+              ],
+              "kind": "str",
+              "value": "n"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "t"
+              ],
+              "kind": "float",
+              "bits": "3fb999999999999a"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "model"
+              ],
+              "kind": "str",
+              "value": "m"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "in"
+              ],
+              "kind": "int",
+              "value": 128
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "out"
+              ],
+              "kind": "int",
+              "value": 1
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "hash_ids",
+                0
+              ],
+              "kind": "int",
+              "value": 10
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "hash_ids",
+                1
+              ],
+              "kind": "int",
+              "value": 11
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                1,
+                "type"
+              ],
+              "kind": "str",
+              "value": "n"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                1,
+                "t"
+              ],
+              "kind": "str",
+              "value": "18446744073709551616"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                1,
+                "model"
+              ],
+              "kind": "str",
+              "value": "m"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                1,
+                "in"
+              ],
+              "kind": "int",
+              "value": 128
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                1,
+                "out"
+              ],
+              "kind": "int",
+              "value": 1
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                1,
+                "hash_ids",
+                0
+              ],
+              "kind": "int",
+              "value": 10
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                1,
+                "hash_ids",
+                1
+              ],
+              "kind": "int",
+              "value": 11
+            }
+          ],
+          "weka_scalar_facts": [
+            {
+              "path": [
+                0,
+                "id"
+              ],
+              "kind": "str",
+              "value": "hf-numeric"
+            },
+            {
+              "path": [
+                0,
+                "models",
+                0
+              ],
+              "kind": "str",
+              "value": "m"
+            },
+            {
+              "path": [
+                0,
+                "block_size"
+              ],
+              "kind": "int",
+              "value": 64
+            },
+            {
+              "path": [
+                0,
+                "hash_id_scope"
+              ],
+              "kind": "str",
+              "value": "local"
+            },
+            {
+              "path": [
+                0,
+                "tool_tokens"
+              ],
+              "kind": "int",
+              "value": 0
+            },
+            {
+              "path": [
+                0,
+                "system_tokens"
+              ],
+              "kind": "int",
+              "value": 0
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "t"
+              ],
+              "kind": "float",
+              "bits": "3fb999999999999a"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "type"
+              ],
+              "kind": "str",
+              "value": "n"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "model"
+              ],
+              "kind": "str",
+              "value": "m"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "in"
+              ],
+              "kind": "int",
+              "value": 128
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "out"
+              ],
+              "kind": "int",
+              "value": 1
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "hash_ids",
+                0
+              ],
+              "kind": "int",
+              "value": 10
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "hash_ids",
+                1
+              ],
+              "kind": "int",
+              "value": 11
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "stop"
+              ],
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "api_time"
+              ],
+              "kind": "NoneType",
+              "value": null
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "think_time"
+              ],
+              "kind": "NoneType",
+              "value": null
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                1,
+                "t"
+              ],
+              "kind": "float",
+              "bits": "43f0000000000000"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                1,
+                "type"
+              ],
+              "kind": "str",
+              "value": "n"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                1,
+                "model"
+              ],
+              "kind": "str",
+              "value": "m"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                1,
+                "in"
+              ],
+              "kind": "int",
+              "value": 128
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                1,
+                "out"
+              ],
+              "kind": "int",
+              "value": 1
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                1,
+                "hash_ids",
+                0
+              ],
+              "kind": "int",
+              "value": 10
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                1,
+                "hash_ids",
+                1
+              ],
+              "kind": "int",
+              "value": 11
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                1,
+                "stop"
+              ],
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                1,
+                "api_time"
+              ],
+              "kind": "NoneType",
+              "value": null
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                1,
+                "think_time"
+              ],
+              "kind": "NoneType",
+              "value": null
+            },
+            {
+              "path": [
+                0,
+                "totals"
+              ],
+              "kind": "NoneType",
+              "value": null
+            }
+          ]
+        }
+      ],
+      "frozen_features": {
+        "id": {
+          "dtype": "string",
+          "_type": "Value"
+        },
+        "models": {
+          "feature": {
+            "dtype": "string",
+            "_type": "Value"
+          },
+          "_type": "List"
+        },
+        "block_size": {
+          "dtype": "int64",
+          "_type": "Value"
+        },
+        "hash_id_scope": {
+          "dtype": "string",
+          "_type": "Value"
+        },
+        "requests": {
+          "feature": {
+            "type": {
+              "dtype": "string",
+              "_type": "Value"
+            },
+            "t": {
+              "_type": "Json"
+            },
+            "model": {
+              "dtype": "string",
+              "_type": "Value"
+            },
+            "in": {
+              "dtype": "int64",
+              "_type": "Value"
+            },
+            "out": {
+              "dtype": "int64",
+              "_type": "Value"
+            },
+            "hash_ids": {
+              "feature": {
+                "dtype": "int64",
+                "_type": "Value"
+              },
+              "_type": "List"
+            }
+          },
+          "_type": "List"
+        }
+      },
+      "inference_encoding_paths": [
+        [
+          "requests",
+          0,
+          "t"
+        ]
+      ]
+    },
+    {
+      "label": "weka_review_optional_nan",
+      "chunk_bytes": 1024,
+      "source": "{\"id\":\"hf-numeric\",\"models\":[\"m\"],\"block_size\":64,\"hash_id_scope\":\"local\",\"requests\":[{\"type\":\"n\",\"t\":0,\"model\":\"m\",\"in\":128,\"out\":1,\"hash_ids\":[10,11],\"api_time\":0.1},{\"type\":\"n\",\"t\":0,\"model\":\"m\",\"in\":128,\"out\":1,\"hash_ids\":[10,11],\"api_time\":\"NaN\"}]}\n",
+      "batches": [
+        {
+          "key": "(0, 0)",
+          "encoding_paths": [
+            [
+              "requests",
+              0,
+              "api_time"
+            ]
+          ],
+          "scalar_facts": [
+            {
+              "path": [
+                0,
+                "id"
+              ],
+              "kind": "str",
+              "value": "hf-numeric"
+            },
+            {
+              "path": [
+                0,
+                "models",
+                0
+              ],
+              "kind": "str",
+              "value": "m"
+            },
+            {
+              "path": [
+                0,
+                "block_size"
+              ],
+              "kind": "int",
+              "value": 64
+            },
+            {
+              "path": [
+                0,
+                "hash_id_scope"
+              ],
+              "kind": "str",
+              "value": "local"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "type"
+              ],
+              "kind": "str",
+              "value": "n"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "t"
+              ],
+              "kind": "int",
+              "value": 0
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "model"
+              ],
+              "kind": "str",
+              "value": "m"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "in"
+              ],
+              "kind": "int",
+              "value": 128
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "out"
+              ],
+              "kind": "int",
+              "value": 1
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "hash_ids",
+                0
+              ],
+              "kind": "int",
+              "value": 10
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "hash_ids",
+                1
+              ],
+              "kind": "int",
+              "value": 11
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "api_time"
+              ],
+              "kind": "float",
+              "bits": "3fb999999999999a"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                1,
+                "type"
+              ],
+              "kind": "str",
+              "value": "n"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                1,
+                "t"
+              ],
+              "kind": "int",
+              "value": 0
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                1,
+                "model"
+              ],
+              "kind": "str",
+              "value": "m"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                1,
+                "in"
+              ],
+              "kind": "int",
+              "value": 128
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                1,
+                "out"
+              ],
+              "kind": "int",
+              "value": 1
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                1,
+                "hash_ids",
+                0
+              ],
+              "kind": "int",
+              "value": 10
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                1,
+                "hash_ids",
+                1
+              ],
+              "kind": "int",
+              "value": 11
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                1,
+                "api_time"
+              ],
+              "kind": "NoneType",
+              "value": null
+            }
+          ],
+          "weka_scalar_facts": [
+            {
+              "path": [
+                0,
+                "id"
+              ],
+              "kind": "str",
+              "value": "hf-numeric"
+            },
+            {
+              "path": [
+                0,
+                "models",
+                0
+              ],
+              "kind": "str",
+              "value": "m"
+            },
+            {
+              "path": [
+                0,
+                "block_size"
+              ],
+              "kind": "int",
+              "value": 64
+            },
+            {
+              "path": [
+                0,
+                "hash_id_scope"
+              ],
+              "kind": "str",
+              "value": "local"
+            },
+            {
+              "path": [
+                0,
+                "tool_tokens"
+              ],
+              "kind": "int",
+              "value": 0
+            },
+            {
+              "path": [
+                0,
+                "system_tokens"
+              ],
+              "kind": "int",
+              "value": 0
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "t"
+              ],
+              "kind": "float",
+              "bits": "0000000000000000"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "type"
+              ],
+              "kind": "str",
+              "value": "n"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "model"
+              ],
+              "kind": "str",
+              "value": "m"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "in"
+              ],
+              "kind": "int",
+              "value": 128
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "out"
+              ],
+              "kind": "int",
+              "value": 1
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "hash_ids",
+                0
+              ],
+              "kind": "int",
+              "value": 10
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "hash_ids",
+                1
+              ],
+              "kind": "int",
+              "value": 11
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "stop"
+              ],
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "api_time"
+              ],
+              "kind": "float",
+              "bits": "3fb999999999999a"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "think_time"
+              ],
+              "kind": "NoneType",
+              "value": null
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                1,
+                "t"
+              ],
+              "kind": "float",
+              "bits": "0000000000000000"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                1,
+                "type"
+              ],
+              "kind": "str",
+              "value": "n"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                1,
+                "model"
+              ],
+              "kind": "str",
+              "value": "m"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                1,
+                "in"
+              ],
+              "kind": "int",
+              "value": 128
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                1,
+                "out"
+              ],
+              "kind": "int",
+              "value": 1
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                1,
+                "hash_ids",
+                0
+              ],
+              "kind": "int",
+              "value": 10
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                1,
+                "hash_ids",
+                1
+              ],
+              "kind": "int",
+              "value": 11
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                1,
+                "stop"
+              ],
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                1,
+                "api_time"
+              ],
+              "kind": "NoneType",
+              "value": null
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                1,
+                "think_time"
+              ],
+              "kind": "NoneType",
+              "value": null
+            },
+            {
+              "path": [
+                0,
+                "totals"
+              ],
+              "kind": "NoneType",
+              "value": null
+            }
+          ]
+        }
+      ],
+      "frozen_features": {
+        "id": {
+          "dtype": "string",
+          "_type": "Value"
+        },
+        "models": {
+          "feature": {
+            "dtype": "string",
+            "_type": "Value"
+          },
+          "_type": "List"
+        },
+        "block_size": {
+          "dtype": "int64",
+          "_type": "Value"
+        },
+        "hash_id_scope": {
+          "dtype": "string",
+          "_type": "Value"
+        },
+        "requests": {
+          "feature": {
+            "type": {
+              "dtype": "string",
+              "_type": "Value"
+            },
+            "t": {
+              "dtype": "int64",
+              "_type": "Value"
+            },
+            "model": {
+              "dtype": "string",
+              "_type": "Value"
+            },
+            "in": {
+              "dtype": "int64",
+              "_type": "Value"
+            },
+            "out": {
+              "dtype": "int64",
+              "_type": "Value"
+            },
+            "hash_ids": {
+              "feature": {
+                "dtype": "int64",
+                "_type": "Value"
+              },
+              "_type": "List"
+            },
+            "api_time": {
+              "_type": "Json"
+            }
+          },
+          "_type": "List"
+        }
+      },
+      "inference_encoding_paths": [
+        [
+          "requests",
+          0,
+          "api_time"
+        ]
+      ]
+    },
+    {
+      "label": "weka_review_incomplete_exponent",
+      "chunk_bytes": 1024,
+      "source": "{\"id\":\"hf-numeric\",\"models\":[\"m\"],\"block_size\":64,\"hash_id_scope\":\"local\",\"requests\":[{\"type\":\"n\",\"t\":0.1,\"model\":\"m\",\"in\":128,\"out\":1,\"hash_ids\":[10,11]},{\"type\":\"n\",\"t\":\"1e\",\"model\":\"m\",\"in\":128,\"out\":1,\"hash_ids\":[10,11]}]}\n",
+      "batches": [
+        {
+          "key": "(0, 0)",
+          "encoding_paths": [
+            [
+              "requests",
+              0,
+              "t"
+            ]
+          ],
+          "scalar_facts": [
+            {
+              "path": [
+                0,
+                "id"
+              ],
+              "kind": "str",
+              "value": "hf-numeric"
+            },
+            {
+              "path": [
+                0,
+                "models",
+                0
+              ],
+              "kind": "str",
+              "value": "m"
+            },
+            {
+              "path": [
+                0,
+                "block_size"
+              ],
+              "kind": "int",
+              "value": 64
+            },
+            {
+              "path": [
+                0,
+                "hash_id_scope"
+              ],
+              "kind": "str",
+              "value": "local"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "type"
+              ],
+              "kind": "str",
+              "value": "n"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "t"
+              ],
+              "kind": "float",
+              "bits": "3fb999999999999a"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "model"
+              ],
+              "kind": "str",
+              "value": "m"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "in"
+              ],
+              "kind": "int",
+              "value": 128
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "out"
+              ],
+              "kind": "int",
+              "value": 1
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "hash_ids",
+                0
+              ],
+              "kind": "int",
+              "value": 10
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "hash_ids",
+                1
+              ],
+              "kind": "int",
+              "value": 11
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                1,
+                "type"
+              ],
+              "kind": "str",
+              "value": "n"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                1,
+                "t"
+              ],
+              "kind": "float",
+              "bits": "3ff0000000000000"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                1,
+                "model"
+              ],
+              "kind": "str",
+              "value": "m"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                1,
+                "in"
+              ],
+              "kind": "int",
+              "value": 128
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                1,
+                "out"
+              ],
+              "kind": "int",
+              "value": 1
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                1,
+                "hash_ids",
+                0
+              ],
+              "kind": "int",
+              "value": 10
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                1,
+                "hash_ids",
+                1
+              ],
+              "kind": "int",
+              "value": 11
+            }
+          ],
+          "weka_scalar_facts": [
+            {
+              "path": [
+                0,
+                "id"
+              ],
+              "kind": "str",
+              "value": "hf-numeric"
+            },
+            {
+              "path": [
+                0,
+                "models",
+                0
+              ],
+              "kind": "str",
+              "value": "m"
+            },
+            {
+              "path": [
+                0,
+                "block_size"
+              ],
+              "kind": "int",
+              "value": 64
+            },
+            {
+              "path": [
+                0,
+                "hash_id_scope"
+              ],
+              "kind": "str",
+              "value": "local"
+            },
+            {
+              "path": [
+                0,
+                "tool_tokens"
+              ],
+              "kind": "int",
+              "value": 0
+            },
+            {
+              "path": [
+                0,
+                "system_tokens"
+              ],
+              "kind": "int",
+              "value": 0
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "t"
+              ],
+              "kind": "float",
+              "bits": "3fb999999999999a"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "type"
+              ],
+              "kind": "str",
+              "value": "n"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "model"
+              ],
+              "kind": "str",
+              "value": "m"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "in"
+              ],
+              "kind": "int",
+              "value": 128
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "out"
+              ],
+              "kind": "int",
+              "value": 1
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "hash_ids",
+                0
+              ],
+              "kind": "int",
+              "value": 10
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "hash_ids",
+                1
+              ],
+              "kind": "int",
+              "value": 11
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "stop"
+              ],
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "api_time"
+              ],
+              "kind": "NoneType",
+              "value": null
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "think_time"
+              ],
+              "kind": "NoneType",
+              "value": null
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                1,
+                "t"
+              ],
+              "kind": "float",
+              "bits": "3ff0000000000000"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                1,
+                "type"
+              ],
+              "kind": "str",
+              "value": "n"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                1,
+                "model"
+              ],
+              "kind": "str",
+              "value": "m"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                1,
+                "in"
+              ],
+              "kind": "int",
+              "value": 128
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                1,
+                "out"
+              ],
+              "kind": "int",
+              "value": 1
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                1,
+                "hash_ids",
+                0
+              ],
+              "kind": "int",
+              "value": 10
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                1,
+                "hash_ids",
+                1
+              ],
+              "kind": "int",
+              "value": 11
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                1,
+                "stop"
+              ],
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                1,
+                "api_time"
+              ],
+              "kind": "NoneType",
+              "value": null
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                1,
+                "think_time"
+              ],
+              "kind": "NoneType",
+              "value": null
+            },
+            {
+              "path": [
+                0,
+                "totals"
+              ],
+              "kind": "NoneType",
+              "value": null
+            }
+          ]
+        }
+      ],
+      "frozen_features": {
+        "id": {
+          "dtype": "string",
+          "_type": "Value"
+        },
+        "models": {
+          "feature": {
+            "dtype": "string",
+            "_type": "Value"
+          },
+          "_type": "List"
+        },
+        "block_size": {
+          "dtype": "int64",
+          "_type": "Value"
+        },
+        "hash_id_scope": {
+          "dtype": "string",
+          "_type": "Value"
+        },
+        "requests": {
+          "feature": {
+            "type": {
+              "dtype": "string",
+              "_type": "Value"
+            },
+            "t": {
+              "_type": "Json"
+            },
+            "model": {
+              "dtype": "string",
+              "_type": "Value"
+            },
+            "in": {
+              "dtype": "int64",
+              "_type": "Value"
+            },
+            "out": {
+              "dtype": "int64",
+              "_type": "Value"
+            },
+            "hash_ids": {
+              "feature": {
+                "dtype": "int64",
+                "_type": "Value"
+              },
+              "_type": "List"
+            }
+          },
+          "_type": "List"
+        }
+      },
+      "inference_encoding_paths": [
+        [
+          "requests",
+          0,
+          "t"
+        ]
+      ]
+    },
+    {
+      "label": "weka_review_leading_zero",
+      "chunk_bytes": 1024,
+      "source": "{\"id\":\"hf-numeric\",\"models\":[\"m\"],\"block_size\":64,\"hash_id_scope\":\"local\",\"requests\":[{\"type\":\"n\",\"t\":0.1,\"model\":\"m\",\"in\":128,\"out\":1,\"hash_ids\":[10,11]},{\"type\":\"n\",\"t\":\"01\",\"model\":\"m\",\"in\":128,\"out\":1,\"hash_ids\":[10,11]}]}\n",
+      "batches": [
+        {
+          "key": "(0, 0)",
+          "encoding_paths": [
+            [
+              "requests",
+              0,
+              "t"
+            ]
+          ],
+          "scalar_facts": [
+            {
+              "path": [
+                0,
+                "id"
+              ],
+              "kind": "str",
+              "value": "hf-numeric"
+            },
+            {
+              "path": [
+                0,
+                "models",
+                0
+              ],
+              "kind": "str",
+              "value": "m"
+            },
+            {
+              "path": [
+                0,
+                "block_size"
+              ],
+              "kind": "int",
+              "value": 64
+            },
+            {
+              "path": [
+                0,
+                "hash_id_scope"
+              ],
+              "kind": "str",
+              "value": "local"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "type"
+              ],
+              "kind": "str",
+              "value": "n"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "t"
+              ],
+              "kind": "float",
+              "bits": "3fb999999999999a"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "model"
+              ],
+              "kind": "str",
+              "value": "m"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "in"
+              ],
+              "kind": "int",
+              "value": 128
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "out"
+              ],
+              "kind": "int",
+              "value": 1
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "hash_ids",
+                0
+              ],
+              "kind": "int",
+              "value": 10
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "hash_ids",
+                1
+              ],
+              "kind": "int",
+              "value": 11
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                1,
+                "type"
+              ],
+              "kind": "str",
+              "value": "n"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                1,
+                "t"
+              ],
+              "kind": "int",
+              "value": 1
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                1,
+                "model"
+              ],
+              "kind": "str",
+              "value": "m"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                1,
+                "in"
+              ],
+              "kind": "int",
+              "value": 128
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                1,
+                "out"
+              ],
+              "kind": "int",
+              "value": 1
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                1,
+                "hash_ids",
+                0
+              ],
+              "kind": "int",
+              "value": 10
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                1,
+                "hash_ids",
+                1
+              ],
+              "kind": "int",
+              "value": 11
+            }
+          ],
+          "weka_scalar_facts": [
+            {
+              "path": [
+                0,
+                "id"
+              ],
+              "kind": "str",
+              "value": "hf-numeric"
+            },
+            {
+              "path": [
+                0,
+                "models",
+                0
+              ],
+              "kind": "str",
+              "value": "m"
+            },
+            {
+              "path": [
+                0,
+                "block_size"
+              ],
+              "kind": "int",
+              "value": 64
+            },
+            {
+              "path": [
+                0,
+                "hash_id_scope"
+              ],
+              "kind": "str",
+              "value": "local"
+            },
+            {
+              "path": [
+                0,
+                "tool_tokens"
+              ],
+              "kind": "int",
+              "value": 0
+            },
+            {
+              "path": [
+                0,
+                "system_tokens"
+              ],
+              "kind": "int",
+              "value": 0
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "t"
+              ],
+              "kind": "float",
+              "bits": "3fb999999999999a"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "type"
+              ],
+              "kind": "str",
+              "value": "n"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "model"
+              ],
+              "kind": "str",
+              "value": "m"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "in"
+              ],
+              "kind": "int",
+              "value": 128
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "out"
+              ],
+              "kind": "int",
+              "value": 1
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "hash_ids",
+                0
+              ],
+              "kind": "int",
+              "value": 10
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "hash_ids",
+                1
+              ],
+              "kind": "int",
+              "value": 11
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "stop"
+              ],
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "api_time"
+              ],
+              "kind": "NoneType",
+              "value": null
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "think_time"
+              ],
+              "kind": "NoneType",
+              "value": null
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                1,
+                "t"
+              ],
+              "kind": "float",
+              "bits": "3ff0000000000000"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                1,
+                "type"
+              ],
+              "kind": "str",
+              "value": "n"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                1,
+                "model"
+              ],
+              "kind": "str",
+              "value": "m"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                1,
+                "in"
+              ],
+              "kind": "int",
+              "value": 128
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                1,
+                "out"
+              ],
+              "kind": "int",
+              "value": 1
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                1,
+                "hash_ids",
+                0
+              ],
+              "kind": "int",
+              "value": 10
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                1,
+                "hash_ids",
+                1
+              ],
+              "kind": "int",
+              "value": 11
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                1,
+                "stop"
+              ],
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                1,
+                "api_time"
+              ],
+              "kind": "NoneType",
+              "value": null
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                1,
+                "think_time"
+              ],
+              "kind": "NoneType",
+              "value": null
+            },
+            {
+              "path": [
+                0,
+                "totals"
+              ],
+              "kind": "NoneType",
+              "value": null
+            }
+          ]
+        }
+      ],
+      "frozen_features": {
+        "id": {
+          "dtype": "string",
+          "_type": "Value"
+        },
+        "models": {
+          "feature": {
+            "dtype": "string",
+            "_type": "Value"
+          },
+          "_type": "List"
+        },
+        "block_size": {
+          "dtype": "int64",
+          "_type": "Value"
+        },
+        "hash_id_scope": {
+          "dtype": "string",
+          "_type": "Value"
+        },
+        "requests": {
+          "feature": {
+            "type": {
+              "dtype": "string",
+              "_type": "Value"
+            },
+            "t": {
+              "_type": "Json"
+            },
+            "model": {
+              "dtype": "string",
+              "_type": "Value"
+            },
+            "in": {
+              "dtype": "int64",
+              "_type": "Value"
+            },
+            "out": {
+              "dtype": "int64",
+              "_type": "Value"
+            },
+            "hash_ids": {
+              "feature": {
+                "dtype": "int64",
+                "_type": "Value"
+              },
+              "_type": "List"
+            }
+          },
+          "_type": "List"
+        }
+      },
+      "inference_encoding_paths": [
+        [
+          "requests",
+          0,
+          "t"
+        ]
+      ]
+    },
+    {
+      "label": "weka_review_multiline",
+      "chunk_bytes": 1024,
+      "source": "{\n  \"id\": \"hf-numeric\",\n  \"models\": [\n    \"m\"\n  ],\n  \"block_size\": 64,\n  \"hash_id_scope\": \"local\",\n  \"requests\": [\n    {\n      \"type\": \"n\",\n      \"t\": 3.139,\n      \"model\": \"m\",\n      \"in\": 128,\n      \"out\": 1,\n      \"hash_ids\": [\n        10,\n        11\n      ]\n    }\n  ]\n}\n",
+      "batches": [
+        {
+          "key": "(0, 0)",
+          "encoding_paths": [],
+          "scalar_facts": [
+            {
+              "path": [
+                0,
+                "id"
+              ],
+              "kind": "str",
+              "value": "hf-numeric"
+            },
+            {
+              "path": [
+                0,
+                "models",
+                0
+              ],
+              "kind": "str",
+              "value": "m"
+            },
+            {
+              "path": [
+                0,
+                "block_size"
+              ],
+              "kind": "int",
+              "value": 64
+            },
+            {
+              "path": [
+                0,
+                "hash_id_scope"
+              ],
+              "kind": "str",
+              "value": "local"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "type"
+              ],
+              "kind": "str",
+              "value": "n"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "t"
+              ],
+              "kind": "float",
+              "bits": "40091cac083126e9"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "model"
+              ],
+              "kind": "str",
+              "value": "m"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "in"
+              ],
+              "kind": "int",
+              "value": 128
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "out"
+              ],
+              "kind": "int",
+              "value": 1
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "hash_ids",
+                0
+              ],
+              "kind": "int",
+              "value": 10
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "hash_ids",
+                1
+              ],
+              "kind": "int",
+              "value": 11
+            }
+          ],
+          "weka_scalar_facts": [
+            {
+              "path": [
+                0,
+                "id"
+              ],
+              "kind": "str",
+              "value": "hf-numeric"
+            },
+            {
+              "path": [
+                0,
+                "models",
+                0
+              ],
+              "kind": "str",
+              "value": "m"
+            },
+            {
+              "path": [
+                0,
+                "block_size"
+              ],
+              "kind": "int",
+              "value": 64
+            },
+            {
+              "path": [
+                0,
+                "hash_id_scope"
+              ],
+              "kind": "str",
+              "value": "local"
+            },
+            {
+              "path": [
+                0,
+                "tool_tokens"
+              ],
+              "kind": "int",
+              "value": 0
+            },
+            {
+              "path": [
+                0,
+                "system_tokens"
+              ],
+              "kind": "int",
+              "value": 0
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "t"
+              ],
+              "kind": "float",
+              "bits": "40091cac083126e9"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "type"
+              ],
+              "kind": "str",
+              "value": "n"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "model"
+              ],
+              "kind": "str",
+              "value": "m"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "in"
+              ],
+              "kind": "int",
+              "value": 128
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "out"
+              ],
+              "kind": "int",
+              "value": 1
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "hash_ids",
+                0
+              ],
+              "kind": "int",
+              "value": 10
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "hash_ids",
+                1
+              ],
+              "kind": "int",
+              "value": 11
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "stop"
+              ],
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "api_time"
+              ],
+              "kind": "NoneType",
+              "value": null
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "think_time"
+              ],
+              "kind": "NoneType",
+              "value": null
+            },
+            {
+              "path": [
+                0,
+                "totals"
+              ],
+              "kind": "NoneType",
+              "value": null
+            }
+          ]
+        }
+      ],
+      "frozen_features": {
+        "id": {
+          "dtype": "string",
+          "_type": "Value"
+        },
+        "models": {
+          "feature": {
+            "dtype": "string",
+            "_type": "Value"
+          },
+          "_type": "List"
+        },
+        "block_size": {
+          "dtype": "int64",
+          "_type": "Value"
+        },
+        "hash_id_scope": {
+          "dtype": "string",
+          "_type": "Value"
+        },
+        "requests": {
+          "feature": {
+            "type": {
+              "dtype": "string",
+              "_type": "Value"
+            },
+            "t": {
+              "dtype": "float64",
+              "_type": "Value"
+            },
+            "model": {
+              "dtype": "string",
+              "_type": "Value"
+            },
+            "in": {
+              "dtype": "int64",
+              "_type": "Value"
+            },
+            "out": {
+              "dtype": "int64",
+              "_type": "Value"
+            },
+            "hash_ids": {
+              "feature": {
+                "dtype": "int64",
+                "_type": "Value"
+              },
+              "_type": "List"
+            }
+          },
+          "_type": "List"
+        }
+      },
+      "inference_encoding_paths": []
+    },
+    {
+      "label": "weka_review_safe_float_cast",
+      "chunk_bytes": 1,
+      "source": "{\"id\":\"hf-numeric\",\"models\":[\"m\"],\"block_size\":64,\"hash_id_scope\":\"local\",\"requests\":[{\"type\":\"n\",\"t\":0.1,\"model\":\"m\",\"in\":128,\"out\":1,\"hash_ids\":[10,11]}]}\n{\"id\":\"second\",\"models\":[\"m\"],\"block_size\":64,\"hash_id_scope\":\"local\",\"requests\":[{\"type\":\"n\",\"t\":9007199254740993,\"model\":\"m\",\"in\":128,\"out\":1,\"hash_ids\":[10,11]}]}\n",
+      "batches": [
+        {
+          "key": "(0, 0)",
+          "encoding_paths": [],
+          "scalar_facts": [
+            {
+              "path": [
+                0,
+                "id"
+              ],
+              "kind": "str",
+              "value": "hf-numeric"
+            },
+            {
+              "path": [
+                0,
+                "models",
+                0
+              ],
+              "kind": "str",
+              "value": "m"
+            },
+            {
+              "path": [
+                0,
+                "block_size"
+              ],
+              "kind": "int",
+              "value": 64
+            },
+            {
+              "path": [
+                0,
+                "hash_id_scope"
+              ],
+              "kind": "str",
+              "value": "local"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "type"
+              ],
+              "kind": "str",
+              "value": "n"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "t"
+              ],
+              "kind": "float",
+              "bits": "3fb999999999999a"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "model"
+              ],
+              "kind": "str",
+              "value": "m"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "in"
+              ],
+              "kind": "int",
+              "value": 128
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "out"
+              ],
+              "kind": "int",
+              "value": 1
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "hash_ids",
+                0
+              ],
+              "kind": "int",
+              "value": 10
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "hash_ids",
+                1
+              ],
+              "kind": "int",
+              "value": 11
+            }
+          ],
+          "weka_scalar_facts": [
+            {
+              "path": [
+                0,
+                "id"
+              ],
+              "kind": "str",
+              "value": "hf-numeric"
+            },
+            {
+              "path": [
+                0,
+                "models",
+                0
+              ],
+              "kind": "str",
+              "value": "m"
+            },
+            {
+              "path": [
+                0,
+                "block_size"
+              ],
+              "kind": "int",
+              "value": 64
+            },
+            {
+              "path": [
+                0,
+                "hash_id_scope"
+              ],
+              "kind": "str",
+              "value": "local"
+            },
+            {
+              "path": [
+                0,
+                "tool_tokens"
+              ],
+              "kind": "int",
+              "value": 0
+            },
+            {
+              "path": [
+                0,
+                "system_tokens"
+              ],
+              "kind": "int",
+              "value": 0
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "t"
+              ],
+              "kind": "float",
+              "bits": "3fb999999999999a"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "type"
+              ],
+              "kind": "str",
+              "value": "n"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "model"
+              ],
+              "kind": "str",
+              "value": "m"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "in"
+              ],
+              "kind": "int",
+              "value": 128
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "out"
+              ],
+              "kind": "int",
+              "value": 1
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "hash_ids",
+                0
+              ],
+              "kind": "int",
+              "value": 10
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "hash_ids",
+                1
+              ],
+              "kind": "int",
+              "value": 11
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "stop"
+              ],
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "api_time"
+              ],
+              "kind": "NoneType",
+              "value": null
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "think_time"
+              ],
+              "kind": "NoneType",
+              "value": null
+            },
+            {
+              "path": [
+                0,
+                "totals"
+              ],
+              "kind": "NoneType",
+              "value": null
+            }
+          ]
+        }
+      ],
+      "frozen_features": {
+        "id": {
+          "dtype": "string",
+          "_type": "Value"
+        },
+        "models": {
+          "feature": {
+            "dtype": "string",
+            "_type": "Value"
+          },
+          "_type": "List"
+        },
+        "block_size": {
+          "dtype": "int64",
+          "_type": "Value"
+        },
+        "hash_id_scope": {
+          "dtype": "string",
+          "_type": "Value"
+        },
+        "requests": {
+          "feature": {
+            "type": {
+              "dtype": "string",
+              "_type": "Value"
+            },
+            "t": {
+              "dtype": "float64",
+              "_type": "Value"
+            },
+            "model": {
+              "dtype": "string",
+              "_type": "Value"
+            },
+            "in": {
+              "dtype": "int64",
+              "_type": "Value"
+            },
+            "out": {
+              "dtype": "int64",
+              "_type": "Value"
+            },
+            "hash_ids": {
+              "feature": {
+                "dtype": "int64",
+                "_type": "Value"
+              },
+              "_type": "List"
+            }
+          },
+          "_type": "List"
+        }
+      },
+      "inference_encoding_paths": [],
+      "generation_error": {
+        "type": "ArrowInvalid",
+        "message": "Integer value 9007199254740993 not in range: -9007199254740992 to 9007199254740992"
+      }
+    },
+    {
+      "label": "weka_review_blank_line_conflict",
+      "chunk_bytes": 1024,
+      "source": "{\"id\":\"hf-numeric\",\"models\":[\"m\"],\"block_size\":64,\"hash_id_scope\":\"local\",\"requests\":[{\"type\":\"n\",\"t\":0.1,\"model\":\"m\",\"in\":128,\"out\":1,\"hash_ids\":[10,11]},{\"type\":\"n\",\"t\":\"1.0\",\"model\":\"m\",\"in\":128,\"out\":1,\"hash_ids\":[10,11]}]}\n\n",
+      "batches": [],
+      "inference_error": {
+        "type": "ValueError",
+        "message": "Expected object or value"
+      }
+    },
+    {
+      "label": "weka_review_permissive_container_exponent",
+      "chunk_bytes": 1024,
+      "source": "{\"id\":\"hf-numeric\",\"models\":[\"m\"],\"block_size\":64,\"hash_id_scope\":\"local\",\"requests\":[{\"type\":\"n\",\"t\":3.139,\"model\":\"m\",\"in\":128,\"out\":1,\"hash_ids\":[10,11]}]}\n{\"id\":\"second\",\"models\":[\"m\"],\"block_size\":64,\"hash_id_scope\":\"local\",\"requests\":[\"{\\\"type\\\":\\\"n\\\",\\\"t\\\":1e,\\\"model\\\":\\\"m\\\",\\\"in\\\":128,\\\"out\\\":1,\\\"hash_ids\\\":[10,11]}\"]}\n",
+      "batches": [
+        {
+          "key": "(0, 0)",
+          "encoding_paths": [
+            [
+              "requests",
+              0
+            ]
+          ],
+          "scalar_facts": [
+            {
+              "path": [
+                0,
+                "id"
+              ],
+              "kind": "str",
+              "value": "hf-numeric"
+            },
+            {
+              "path": [
+                0,
+                "models",
+                0
+              ],
+              "kind": "str",
+              "value": "m"
+            },
+            {
+              "path": [
+                0,
+                "block_size"
+              ],
+              "kind": "int",
+              "value": 64
+            },
+            {
+              "path": [
+                0,
+                "hash_id_scope"
+              ],
+              "kind": "str",
+              "value": "local"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "type"
+              ],
+              "kind": "str",
+              "value": "n"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "t"
+              ],
+              "kind": "float",
+              "bits": "40091cac083126ea"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "model"
+              ],
+              "kind": "str",
+              "value": "m"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "in"
+              ],
+              "kind": "int",
+              "value": 128
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "out"
+              ],
+              "kind": "int",
+              "value": 1
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "hash_ids",
+                0
+              ],
+              "kind": "int",
+              "value": 10
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "hash_ids",
+                1
+              ],
+              "kind": "int",
+              "value": 11
+            },
+            {
+              "path": [
+                1,
+                "id"
+              ],
+              "kind": "str",
+              "value": "second"
+            },
+            {
+              "path": [
+                1,
+                "models",
+                0
+              ],
+              "kind": "str",
+              "value": "m"
+            },
+            {
+              "path": [
+                1,
+                "block_size"
+              ],
+              "kind": "int",
+              "value": 64
+            },
+            {
+              "path": [
+                1,
+                "hash_id_scope"
+              ],
+              "kind": "str",
+              "value": "local"
+            },
+            {
+              "path": [
+                1,
+                "requests",
+                0,
+                "type"
+              ],
+              "kind": "str",
+              "value": "n"
+            },
+            {
+              "path": [
+                1,
+                "requests",
+                0,
+                "t"
+              ],
+              "kind": "float",
+              "bits": "3ff0000000000000"
+            },
+            {
+              "path": [
+                1,
+                "requests",
+                0,
+                "model"
+              ],
+              "kind": "str",
+              "value": "m"
+            },
+            {
+              "path": [
+                1,
+                "requests",
+                0,
+                "in"
+              ],
+              "kind": "int",
+              "value": 128
+            },
+            {
+              "path": [
+                1,
+                "requests",
+                0,
+                "out"
+              ],
+              "kind": "int",
+              "value": 1
+            },
+            {
+              "path": [
+                1,
+                "requests",
+                0,
+                "hash_ids",
+                0
+              ],
+              "kind": "int",
+              "value": 10
+            },
+            {
+              "path": [
+                1,
+                "requests",
+                0,
+                "hash_ids",
+                1
+              ],
+              "kind": "int",
+              "value": 11
+            }
+          ],
+          "weka_scalar_facts": [
+            {
+              "path": [
+                0,
+                "id"
+              ],
+              "kind": "str",
+              "value": "hf-numeric"
+            },
+            {
+              "path": [
+                0,
+                "models",
+                0
+              ],
+              "kind": "str",
+              "value": "m"
+            },
+            {
+              "path": [
+                0,
+                "block_size"
+              ],
+              "kind": "int",
+              "value": 64
+            },
+            {
+              "path": [
+                0,
+                "hash_id_scope"
+              ],
+              "kind": "str",
+              "value": "local"
+            },
+            {
+              "path": [
+                0,
+                "tool_tokens"
+              ],
+              "kind": "int",
+              "value": 0
+            },
+            {
+              "path": [
+                0,
+                "system_tokens"
+              ],
+              "kind": "int",
+              "value": 0
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "t"
+              ],
+              "kind": "float",
+              "bits": "40091cac083126ea"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "type"
+              ],
+              "kind": "str",
+              "value": "n"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "model"
+              ],
+              "kind": "str",
+              "value": "m"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "in"
+              ],
+              "kind": "int",
+              "value": 128
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "out"
+              ],
+              "kind": "int",
+              "value": 1
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "hash_ids",
+                0
+              ],
+              "kind": "int",
+              "value": 10
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "hash_ids",
+                1
+              ],
+              "kind": "int",
+              "value": 11
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "stop"
+              ],
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "api_time"
+              ],
+              "kind": "NoneType",
+              "value": null
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "think_time"
+              ],
+              "kind": "NoneType",
+              "value": null
+            },
+            {
+              "path": [
+                0,
+                "totals"
+              ],
+              "kind": "NoneType",
+              "value": null
+            },
+            {
+              "path": [
+                1,
+                "id"
+              ],
+              "kind": "str",
+              "value": "second"
+            },
+            {
+              "path": [
+                1,
+                "models",
+                0
+              ],
+              "kind": "str",
+              "value": "m"
+            },
+            {
+              "path": [
+                1,
+                "block_size"
+              ],
+              "kind": "int",
+              "value": 64
+            },
+            {
+              "path": [
+                1,
+                "hash_id_scope"
+              ],
+              "kind": "str",
+              "value": "local"
+            },
+            {
+              "path": [
+                1,
+                "tool_tokens"
+              ],
+              "kind": "int",
+              "value": 0
+            },
+            {
+              "path": [
+                1,
+                "system_tokens"
+              ],
+              "kind": "int",
+              "value": 0
+            },
+            {
+              "path": [
+                1,
+                "requests",
+                0,
+                "t"
+              ],
+              "kind": "float",
+              "bits": "3ff0000000000000"
+            },
+            {
+              "path": [
+                1,
+                "requests",
+                0,
+                "type"
+              ],
+              "kind": "str",
+              "value": "n"
+            },
+            {
+              "path": [
+                1,
+                "requests",
+                0,
+                "model"
+              ],
+              "kind": "str",
+              "value": "m"
+            },
+            {
+              "path": [
+                1,
+                "requests",
+                0,
+                "in"
+              ],
+              "kind": "int",
+              "value": 128
+            },
+            {
+              "path": [
+                1,
+                "requests",
+                0,
+                "out"
+              ],
+              "kind": "int",
+              "value": 1
+            },
+            {
+              "path": [
+                1,
+                "requests",
+                0,
+                "hash_ids",
+                0
+              ],
+              "kind": "int",
+              "value": 10
+            },
+            {
+              "path": [
+                1,
+                "requests",
+                0,
+                "hash_ids",
+                1
+              ],
+              "kind": "int",
+              "value": 11
+            },
+            {
+              "path": [
+                1,
+                "requests",
+                0,
+                "stop"
+              ],
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "path": [
+                1,
+                "requests",
+                0,
+                "api_time"
+              ],
+              "kind": "NoneType",
+              "value": null
+            },
+            {
+              "path": [
+                1,
+                "requests",
+                0,
+                "think_time"
+              ],
+              "kind": "NoneType",
+              "value": null
+            },
+            {
+              "path": [
+                1,
+                "totals"
+              ],
+              "kind": "NoneType",
+              "value": null
+            }
+          ]
+        }
+      ],
+      "frozen_features": {
+        "id": {
+          "dtype": "string",
+          "_type": "Value"
+        },
+        "models": {
+          "feature": {
+            "dtype": "string",
+            "_type": "Value"
+          },
+          "_type": "List"
+        },
+        "block_size": {
+          "dtype": "int64",
+          "_type": "Value"
+        },
+        "hash_id_scope": {
+          "dtype": "string",
+          "_type": "Value"
+        },
+        "requests": {
+          "feature": {
+            "_type": "Json"
+          },
+          "_type": "List"
+        }
+      },
+      "inference_encoding_paths": [
+        [
+          "requests",
+          0
+        ]
+      ]
+    },
+    {
+      "label": "weka_review_permissive_container_null",
+      "chunk_bytes": 1024,
+      "source": "{\"id\":\"hf-numeric\",\"models\":[\"m\"],\"block_size\":64,\"hash_id_scope\":\"local\",\"requests\":[{\"type\":\"n\",\"t\":3.139,\"model\":\"m\",\"in\":128,\"out\":1,\"hash_ids\":[10,11]}]}\n{\"id\":\"second\",\"models\":[\"m\"],\"block_size\":64,\"hash_id_scope\":\"local\",\"requests\":[\"{\\\"type\\\":\\\"n\\\",\\\"t\\\":0,\\\"model\\\":\\\"m\\\",\\\"in\\\":128,\\\"out\\\":1,\\\"hash_ids\\\":[10,11],\\\"api_time\\\":NaN}\"]}\n",
+      "batches": [
+        {
+          "key": "(0, 0)",
+          "encoding_paths": [
+            [
+              "requests",
+              0
+            ]
+          ],
+          "scalar_facts": [
+            {
+              "path": [
+                0,
+                "id"
+              ],
+              "kind": "str",
+              "value": "hf-numeric"
+            },
+            {
+              "path": [
+                0,
+                "models",
+                0
+              ],
+              "kind": "str",
+              "value": "m"
+            },
+            {
+              "path": [
+                0,
+                "block_size"
+              ],
+              "kind": "int",
+              "value": 64
+            },
+            {
+              "path": [
+                0,
+                "hash_id_scope"
+              ],
+              "kind": "str",
+              "value": "local"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "type"
+              ],
+              "kind": "str",
+              "value": "n"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "t"
+              ],
+              "kind": "float",
+              "bits": "40091cac083126ea"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "model"
+              ],
+              "kind": "str",
+              "value": "m"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "in"
+              ],
+              "kind": "int",
+              "value": 128
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "out"
+              ],
+              "kind": "int",
+              "value": 1
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "hash_ids",
+                0
+              ],
+              "kind": "int",
+              "value": 10
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "hash_ids",
+                1
+              ],
+              "kind": "int",
+              "value": 11
+            },
+            {
+              "path": [
+                1,
+                "id"
+              ],
+              "kind": "str",
+              "value": "second"
+            },
+            {
+              "path": [
+                1,
+                "models",
+                0
+              ],
+              "kind": "str",
+              "value": "m"
+            },
+            {
+              "path": [
+                1,
+                "block_size"
+              ],
+              "kind": "int",
+              "value": 64
+            },
+            {
+              "path": [
+                1,
+                "hash_id_scope"
+              ],
+              "kind": "str",
+              "value": "local"
+            },
+            {
+              "path": [
+                1,
+                "requests",
+                0,
+                "type"
+              ],
+              "kind": "str",
+              "value": "n"
+            },
+            {
+              "path": [
+                1,
+                "requests",
+                0,
+                "t"
+              ],
+              "kind": "int",
+              "value": 0
+            },
+            {
+              "path": [
+                1,
+                "requests",
+                0,
+                "model"
+              ],
+              "kind": "str",
+              "value": "m"
+            },
+            {
+              "path": [
+                1,
+                "requests",
+                0,
+                "in"
+              ],
+              "kind": "int",
+              "value": 128
+            },
+            {
+              "path": [
+                1,
+                "requests",
+                0,
+                "out"
+              ],
+              "kind": "int",
+              "value": 1
+            },
+            {
+              "path": [
+                1,
+                "requests",
+                0,
+                "hash_ids",
+                0
+              ],
+              "kind": "int",
+              "value": 10
+            },
+            {
+              "path": [
+                1,
+                "requests",
+                0,
+                "hash_ids",
+                1
+              ],
+              "kind": "int",
+              "value": 11
+            },
+            {
+              "path": [
+                1,
+                "requests",
+                0,
+                "api_time"
+              ],
+              "kind": "NoneType",
+              "value": null
+            }
+          ],
+          "weka_scalar_facts": [
+            {
+              "path": [
+                0,
+                "id"
+              ],
+              "kind": "str",
+              "value": "hf-numeric"
+            },
+            {
+              "path": [
+                0,
+                "models",
+                0
+              ],
+              "kind": "str",
+              "value": "m"
+            },
+            {
+              "path": [
+                0,
+                "block_size"
+              ],
+              "kind": "int",
+              "value": 64
+            },
+            {
+              "path": [
+                0,
+                "hash_id_scope"
+              ],
+              "kind": "str",
+              "value": "local"
+            },
+            {
+              "path": [
+                0,
+                "tool_tokens"
+              ],
+              "kind": "int",
+              "value": 0
+            },
+            {
+              "path": [
+                0,
+                "system_tokens"
+              ],
+              "kind": "int",
+              "value": 0
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "t"
+              ],
+              "kind": "float",
+              "bits": "40091cac083126ea"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "type"
+              ],
+              "kind": "str",
+              "value": "n"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "model"
+              ],
+              "kind": "str",
+              "value": "m"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "in"
+              ],
+              "kind": "int",
+              "value": 128
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "out"
+              ],
+              "kind": "int",
+              "value": 1
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "hash_ids",
+                0
+              ],
+              "kind": "int",
+              "value": 10
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "hash_ids",
+                1
+              ],
+              "kind": "int",
+              "value": 11
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "stop"
+              ],
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "api_time"
+              ],
+              "kind": "NoneType",
+              "value": null
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "think_time"
+              ],
+              "kind": "NoneType",
+              "value": null
+            },
+            {
+              "path": [
+                0,
+                "totals"
+              ],
+              "kind": "NoneType",
+              "value": null
+            },
+            {
+              "path": [
+                1,
+                "id"
+              ],
+              "kind": "str",
+              "value": "second"
+            },
+            {
+              "path": [
+                1,
+                "models",
+                0
+              ],
+              "kind": "str",
+              "value": "m"
+            },
+            {
+              "path": [
+                1,
+                "block_size"
+              ],
+              "kind": "int",
+              "value": 64
+            },
+            {
+              "path": [
+                1,
+                "hash_id_scope"
+              ],
+              "kind": "str",
+              "value": "local"
+            },
+            {
+              "path": [
+                1,
+                "tool_tokens"
+              ],
+              "kind": "int",
+              "value": 0
+            },
+            {
+              "path": [
+                1,
+                "system_tokens"
+              ],
+              "kind": "int",
+              "value": 0
+            },
+            {
+              "path": [
+                1,
+                "requests",
+                0,
+                "t"
+              ],
+              "kind": "float",
+              "bits": "0000000000000000"
+            },
+            {
+              "path": [
+                1,
+                "requests",
+                0,
+                "type"
+              ],
+              "kind": "str",
+              "value": "n"
+            },
+            {
+              "path": [
+                1,
+                "requests",
+                0,
+                "model"
+              ],
+              "kind": "str",
+              "value": "m"
+            },
+            {
+              "path": [
+                1,
+                "requests",
+                0,
+                "in"
+              ],
+              "kind": "int",
+              "value": 128
+            },
+            {
+              "path": [
+                1,
+                "requests",
+                0,
+                "out"
+              ],
+              "kind": "int",
+              "value": 1
+            },
+            {
+              "path": [
+                1,
+                "requests",
+                0,
+                "hash_ids",
+                0
+              ],
+              "kind": "int",
+              "value": 10
+            },
+            {
+              "path": [
+                1,
+                "requests",
+                0,
+                "hash_ids",
+                1
+              ],
+              "kind": "int",
+              "value": 11
+            },
+            {
+              "path": [
+                1,
+                "requests",
+                0,
+                "stop"
+              ],
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "path": [
+                1,
+                "requests",
+                0,
+                "api_time"
+              ],
+              "kind": "NoneType",
+              "value": null
+            },
+            {
+              "path": [
+                1,
+                "requests",
+                0,
+                "think_time"
+              ],
+              "kind": "NoneType",
+              "value": null
+            },
+            {
+              "path": [
+                1,
+                "totals"
+              ],
+              "kind": "NoneType",
+              "value": null
+            }
+          ]
+        }
+      ],
+      "frozen_features": {
+        "id": {
+          "dtype": "string",
+          "_type": "Value"
+        },
+        "models": {
+          "feature": {
+            "dtype": "string",
+            "_type": "Value"
+          },
+          "_type": "List"
+        },
+        "block_size": {
+          "dtype": "int64",
+          "_type": "Value"
+        },
+        "hash_id_scope": {
+          "dtype": "string",
+          "_type": "Value"
+        },
+        "requests": {
+          "feature": {
+            "_type": "Json"
+          },
+          "_type": "List"
+        }
+      },
+      "inference_encoding_paths": [
+        [
+          "requests",
+          0
+        ]
+      ]
+    },
+    {
+      "label": "weka_review_wrapped_unsigned_body",
+      "chunk_bytes": 1024,
+      "source": "{\"id\":\"hf-numeric\",\"models\":[\"m\"],\"block_size\":64,\"hash_id_scope\":\"local\",\"requests\":[{\"type\":\"n\",\"t\":0.1,\"model\":\"m\",\"in\":128,\"out\":1,\"hash_ids\":[30000000000000000000]},{\"type\":\"s\",\"t\":0.2,\"model\":\"m\",\"in\":128,\"out\":1,\"hash_ids\":[10,11],\"ttft\":0.01}]}\n",
+      "batches": [
+        {
+          "key": "(0, 0)",
+          "encoding_paths": [
+            [
+              "requests",
+              0
+            ]
+          ],
+          "scalar_facts": [
+            {
+              "path": [
+                0,
+                "id"
+              ],
+              "kind": "str",
+              "value": "hf-numeric"
+            },
+            {
+              "path": [
+                0,
+                "models",
+                0
+              ],
+              "kind": "str",
+              "value": "m"
+            },
+            {
+              "path": [
+                0,
+                "block_size"
+              ],
+              "kind": "int",
+              "value": 64
+            },
+            {
+              "path": [
+                0,
+                "hash_id_scope"
+              ],
+              "kind": "str",
+              "value": "local"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "type"
+              ],
+              "kind": "str",
+              "value": "n"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "t"
+              ],
+              "kind": "float",
+              "bits": "3fb999999999999a"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "model"
+              ],
+              "kind": "str",
+              "value": "m"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "in"
+              ],
+              "kind": "int",
+              "value": 128
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "out"
+              ],
+              "kind": "int",
+              "value": 1
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "hash_ids",
+                0
+              ],
+              "kind": "int",
+              "value": 11553255926290448384
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                1,
+                "type"
+              ],
+              "kind": "str",
+              "value": "s"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                1,
+                "t"
+              ],
+              "kind": "float",
+              "bits": "3fc999999999999a"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                1,
+                "model"
+              ],
+              "kind": "str",
+              "value": "m"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                1,
+                "in"
+              ],
+              "kind": "int",
+              "value": 128
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                1,
+                "out"
+              ],
+              "kind": "int",
+              "value": 1
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                1,
+                "hash_ids",
+                0
+              ],
+              "kind": "int",
+              "value": 10
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                1,
+                "hash_ids",
+                1
+              ],
+              "kind": "int",
+              "value": 11
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                1,
+                "ttft"
+              ],
+              "kind": "float",
+              "bits": "3f847ae147ae147b"
+            }
+          ],
+          "weka_scalar_facts": [
+            {
+              "path": [
+                0,
+                "id"
+              ],
+              "kind": "str",
+              "value": "hf-numeric"
+            },
+            {
+              "path": [
+                0,
+                "models",
+                0
+              ],
+              "kind": "str",
+              "value": "m"
+            },
+            {
+              "path": [
+                0,
+                "block_size"
+              ],
+              "kind": "int",
+              "value": 64
+            },
+            {
+              "path": [
+                0,
+                "hash_id_scope"
+              ],
+              "kind": "str",
+              "value": "local"
+            },
+            {
+              "path": [
+                0,
+                "tool_tokens"
+              ],
+              "kind": "int",
+              "value": 0
+            },
+            {
+              "path": [
+                0,
+                "system_tokens"
+              ],
+              "kind": "int",
+              "value": 0
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "t"
+              ],
+              "kind": "float",
+              "bits": "3fb999999999999a"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "type"
+              ],
+              "kind": "str",
+              "value": "n"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "model"
+              ],
+              "kind": "str",
+              "value": "m"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "in"
+              ],
+              "kind": "int",
+              "value": 128
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "out"
+              ],
+              "kind": "int",
+              "value": 1
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "hash_ids",
+                0
+              ],
+              "kind": "int",
+              "value": 11553255926290448384
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "stop"
+              ],
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "api_time"
+              ],
+              "kind": "NoneType",
+              "value": null
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                0,
+                "think_time"
+              ],
+              "kind": "NoneType",
+              "value": null
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                1,
+                "t"
+              ],
+              "kind": "float",
+              "bits": "3fc999999999999a"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                1,
+                "type"
+              ],
+              "kind": "str",
+              "value": "s"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                1,
+                "model"
+              ],
+              "kind": "str",
+              "value": "m"
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                1,
+                "in"
+              ],
+              "kind": "int",
+              "value": 128
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                1,
+                "out"
+              ],
+              "kind": "int",
+              "value": 1
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                1,
+                "hash_ids",
+                0
+              ],
+              "kind": "int",
+              "value": 10
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                1,
+                "hash_ids",
+                1
+              ],
+              "kind": "int",
+              "value": 11
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                1,
+                "stop"
+              ],
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                1,
+                "api_time"
+              ],
+              "kind": "NoneType",
+              "value": null
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                1,
+                "think_time"
+              ],
+              "kind": "NoneType",
+              "value": null
+            },
+            {
+              "path": [
+                0,
+                "requests",
+                1,
+                "ttft"
+              ],
+              "kind": "float",
+              "bits": "3f847ae147ae147b"
+            },
+            {
+              "path": [
+                0,
+                "totals"
+              ],
+              "kind": "NoneType",
+              "value": null
+            }
+          ]
+        }
+      ],
+      "frozen_features": {
+        "id": {
+          "dtype": "string",
+          "_type": "Value"
+        },
+        "models": {
+          "feature": {
+            "dtype": "string",
+            "_type": "Value"
+          },
+          "_type": "List"
+        },
+        "block_size": {
+          "dtype": "int64",
+          "_type": "Value"
+        },
+        "hash_id_scope": {
+          "dtype": "string",
+          "_type": "Value"
+        },
+        "requests": {
+          "feature": {
+            "_type": "Json"
+          },
+          "_type": "List"
+        }
+      },
+      "inference_encoding_paths": [
+        [
+          "requests",
+          0
+        ]
+      ]
+    }
+  ]
+}

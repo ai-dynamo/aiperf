@@ -1,0 +1,28 @@
+{
+  "metadata": {
+    "name": "aiperf-sweep-controller-sweep1",
+    "namespace": "ns",
+    "ownerReferences": [
+      {
+        "apiVersion": "aiperf.nvidia.com/v1alpha1",
+        "blockOwnerDeletion": true,
+        "controller": true,
+        "kind": "AIPerfSweep",
+        "name": "sweep1",
+        "uid": "suid"
+      }
+    ]
+  },
+  "roleRef": {
+    "apiGroup": "rbac.authorization.k8s.io",
+    "kind": "Role",
+    "name": "aiperf-sweep-controller-sweep1"
+  },
+  "subjects": [
+    {
+      "kind": "ServiceAccount",
+      "name": "aiperf-sweep-controller-sweep1",
+      "namespace": "ns"
+    }
+  ]
+}

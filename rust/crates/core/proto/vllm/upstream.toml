@@ -1,0 +1,21 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+
+# These sources are exact copies of the Rust frontend protobuf schema from the
+# named immutable vLLM revision. `descriptor_sha256` pins the complete
+# FileDescriptorSet emitted by the crate's pinned protox compiler, including
+# imported descriptors. Update the revision, source URLs, source hashes, and
+# descriptor hash together after independently verifying a new upstream.
+repository = "https://github.com/vllm-project/vllm"
+revision = "e30bf70c5dfb90fd9b31a8f4692b49df9b223704"
+descriptor_sha256 = "43c883fc578367362b3850c748aeda23adb10f33c972a2c0a3486d12e0d2ee4a"
+
+[[schema]]
+path = "control.proto"
+source = "https://raw.githubusercontent.com/vllm-project/vllm/e30bf70c5dfb90fd9b31a8f4692b49df9b223704/rust/proto/control.proto"
+sha256 = "219297a28bc59092f7eeb89be2e1e423f6efc6a837ed6d8159afaa17a04604d8"
+
+[[schema]]
+path = "inference.proto"
+source = "https://raw.githubusercontent.com/vllm-project/vllm/e30bf70c5dfb90fd9b31a8f4692b49df9b223704/rust/proto/inference.proto"
+sha256 = "8ccf86bcaa66588008716a43f7eeb073fdf07cb9c77f8b0c41e502ddb8b339c1"

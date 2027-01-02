@@ -1,0 +1,7 @@
+{
+  "protocol_version": 2,
+  "event": "run_started",
+  "sequence": 0,
+  "benchmark_id": "bm-fixture-1",
+  "started_at_ns": 1700000000000000000
+}

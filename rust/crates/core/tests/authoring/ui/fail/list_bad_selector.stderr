@@ -1,0 +1,5 @@
+error: cli `selector` must name an item of this owner: `profiling`/`warmup` for phases, `only` for datasets
+ --> tests/authoring/ui/fail/list_bad_selector.rs:9:45
+  |
+9 |     #[option(cli(long = "count", selector = only, help = "Count"), validate = accept, absence = derived(lower), auto = forbidden)]
+  |                                             ^^^^

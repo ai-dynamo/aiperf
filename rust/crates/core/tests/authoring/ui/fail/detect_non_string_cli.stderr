@@ -1,0 +1,5 @@
+error: canonical option `timeout_seconds` declares `auto = detect("endpoint_urls")` on the `endpoint` owner's CLI surface without `construct`; the generated token mapping requires a plain `String` fragment field
+  --> tests/authoring/ui/fail/detect_non_string_cli.rs:16:20
+   |
+16 |             long = "request-timeout-seconds",
+   |                    ^^^^^^^^^^^^^^^^^^^^^^^^^

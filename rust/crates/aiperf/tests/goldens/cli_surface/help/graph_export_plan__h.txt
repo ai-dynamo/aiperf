@@ -1,0 +1,14 @@
+$ aiperf graph export-plan -h
+exit: Some(0)
+--- stdout
+Export a generated-agent profile's plan (summary and per-tree rows)
+
+Usage: aiperf graph export-plan --output <OUTPUT> <PROFILE>
+
+Arguments:
+  <PROFILE>  Existing local generated-agent profile (TOML)
+
+Options:
+      --output <OUTPUT>  Directory receiving `plan-summary.json` and `trees.jsonl`. Created if missing; the two files are written create-new, so a directory that already holds an export is refused rather than overwritten
+  -h, --help             Print help
+--- stderr

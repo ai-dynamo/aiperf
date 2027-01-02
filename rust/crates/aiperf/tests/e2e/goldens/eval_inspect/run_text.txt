@@ -1,0 +1,36 @@
+eval inspect
+sensitivity: sensitive
+trial: echo/instruction/rep-0/trial-0
+trajectory_sha256: 691ab4c3c7ad1d5a04184411cedbd9b272f2a6177551b0417117bf20a8126c61
+records: 6
+sealed: yes (unkeyed)
+sessions: 1
+model_calls: 1 completed, 0 failed, 0 format errors
+tool_calls: 1
+tokens: 10 in (4 cached) / 5 out
+stop: submitted
+wall_time_ns: 5000
+
+model_call_timing (trajectory_clock; event settlement, not request latency; first-token records carry the client-observed arrival):
+path [] call 0 event_settlement_ns=1000 tool_call_id=call-fixture-1
+
+timeline:
+seq  offset_ns       path      kind                   summary
+0    0               []        started                session CANARYSESSION-d6e7f809-never-share started; program aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa; model-call limit 4
+1    1000            []        model_call_planned     call 0 planned: 1 new messages, max 16 output tokens
+    appended[0] (46 bytes):
+        user prompt: CANARYPROMPT-7f6e5d4c-never-share
+    sampling (19 bytes):
+        {"temperature":0.7}
+2    2000            []        model_call_completed   call 0 completed: tool_calls; 10 in (4 cached) / 5 out tokens, 1 tool calls
+    message (51 bytes):
+        assistant reply: CANARYMESSAGE-1a2b3c4d-never-share
+    tool_calls[0].args (41 bytes):
+        {"text":"CANARYARG-5e6f7081-never-share"}
+3    3000            []        tool_call_planned      tool CANARYTOOL-a1b2c3d4-never-share (call-fixture-1) planned
+    args (41 bytes):
+        {"text":"CANARYARG-5e6f7081-never-share"}
+4    4000            []        tool_call_completed    tool (call-fixture-1) {"exited":{"code":0}} in 1000 ns; 20 raw bytes
+    output (46 bytes):
+        tool output: CANARYRESULT-92a3b4c5-never-share
+5    5000            []        stopped                stopped: submitted; wall 5000 ns; 10 in (4 cached) / 5 out tokens

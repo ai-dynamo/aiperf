@@ -1,0 +1,1664 @@
+{
+  "version": 2,
+  "oracle": {
+    "repo": "ai-dynamo/aiperf",
+    "revision": "ea6756d17143497478de1490844f06a883451f1d"
+  },
+  "cases": [
+    {
+      "name": "basic_two_messages",
+      "wire": [
+        "data: a\n\ndata: b\n\n"
+      ],
+      "expect": {
+        "messages": [
+          {
+            "fields": [
+              [
+                "data",
+                "a"
+              ]
+            ],
+            "data": "a"
+          },
+          {
+            "fields": [
+              [
+                "data",
+                "b"
+              ]
+            ],
+            "data": "b"
+          }
+        ],
+        "error": null
+      }
+    },
+    {
+      "name": "crlf_delimiter",
+      "wire": [
+        "data: a\r\n\r\n"
+      ],
+      "expect": {
+        "messages": [
+          {
+            "fields": [
+              [
+                "data",
+                "a"
+              ]
+            ],
+            "data": "a"
+          }
+        ],
+        "error": null
+      }
+    },
+    {
+      "name": "delimiter_split_across_chunks",
+      "wire": [
+        "data: a\n",
+        "\ndata: b\n\n"
+      ],
+      "expect": {
+        "messages": [
+          {
+            "fields": [
+              [
+                "data",
+                "a"
+              ]
+            ],
+            "data": "a"
+          },
+          {
+            "fields": [
+              [
+                "data",
+                "b"
+              ]
+            ],
+            "data": "b"
+          }
+        ],
+        "error": null
+      }
+    },
+    {
+      "name": "crlf_delimiter_split_across_three_chunks",
+      "wire": [
+        "data: a\r",
+        "\n\r",
+        "\n"
+      ],
+      "expect": {
+        "messages": [
+          {
+            "fields": [
+              [
+                "data",
+                "a"
+              ]
+            ],
+            "data": "a"
+          }
+        ],
+        "error": null
+      }
+    },
+    {
+      "name": "trailing_flush_without_final_delimiter",
+      "wire": [
+        "data: a\n\ndata: b"
+      ],
+      "expect": {
+        "messages": [
+          {
+            "fields": [
+              [
+                "data",
+                "a"
+              ]
+            ],
+            "data": "a"
+          },
+          {
+            "fields": [
+              [
+                "data",
+                "b"
+              ]
+            ],
+            "data": "b"
+          }
+        ],
+        "error": null
+      }
+    },
+    {
+      "name": "trailing_exotic_whitespace_tail_delivered_as_value",
+      "wire": [
+        "data: a\n\n\u001c"
+      ],
+      "expect": {
+        "messages": [
+          {
+            "fields": [
+              [
+                "data",
+                "a"
+              ]
+            ],
+            "data": "a"
+          },
+          {
+            "fields": [
+              [
+                "\u001c",
+                null
+              ]
+            ],
+            "data": null
+          }
+        ],
+        "error": null
+      }
+    },
+    {
+      "name": "empty_messages_skipped",
+      "wire": [
+        "\n\ndata: a\n\n\n\n"
+      ],
+      "expect": {
+        "messages": [
+          {
+            "fields": [
+              [
+                "data",
+                "a"
+              ]
+            ],
+            "data": "a"
+          }
+        ],
+        "error": null
+      }
+    },
+    {
+      "name": "spaces_only_message_skipped",
+      "wire": [
+        "   \n\n"
+      ],
+      "expect": {
+        "messages": [],
+        "error": null
+      }
+    },
+    {
+      "name": "control_chars_1c_1f_only_message_delivered",
+      "wire": [
+        "\u001c\u001f\n\n"
+      ],
+      "expect": {
+        "messages": [
+          {
+            "fields": [
+              [
+                "\u001c\u001f",
+                null
+              ]
+            ],
+            "data": null
+          }
+        ],
+        "error": null
+      }
+    },
+    {
+      "name": "done_midstream_does_not_end_the_stream",
+      "wire": [
+        "data: a\n\ndata: [DONE]\n\ndata: c\n\n"
+      ],
+      "expect": {
+        "messages": [
+          {
+            "fields": [
+              [
+                "data",
+                "a"
+              ]
+            ],
+            "data": "a"
+          },
+          {
+            "fields": [
+              [
+                "data",
+                "[DONE]"
+              ]
+            ],
+            "data": null
+          },
+          {
+            "fields": [
+              [
+                "data",
+                "c"
+              ]
+            ],
+            "data": "c"
+          }
+        ],
+        "error": null
+      }
+    },
+    {
+      "name": "multi_data_fields_newline_joined_skipping_empty",
+      "wire": [
+        "data: line1\ndata: line2\ndata: \ndata: line3\n\n"
+      ],
+      "expect": {
+        "messages": [
+          {
+            "fields": [
+              [
+                "data",
+                "line1"
+              ],
+              [
+                "data",
+                "line2"
+              ],
+              [
+                "data",
+                ""
+              ],
+              [
+                "data",
+                "line3"
+              ]
+            ],
+            "data": "line1\nline2\nline3"
+          }
+        ],
+        "error": null
+      }
+    },
+    {
+      "name": "single_data_field",
+      "wire": [
+        "data: {\"a\":1}\n\n"
+      ],
+      "expect": {
+        "messages": [
+          {
+            "fields": [
+              [
+                "data",
+                "{\"a\":1}"
+              ]
+            ],
+            "data": "{\"a\":1}"
+          }
+        ],
+        "error": null
+      }
+    },
+    {
+      "name": "colon_less_field_has_no_value",
+      "wire": [
+        "data\n\n"
+      ],
+      "expect": {
+        "messages": [
+          {
+            "fields": [
+              [
+                "data",
+                null
+              ]
+            ],
+            "data": null
+          }
+        ],
+        "error": null
+      }
+    },
+    {
+      "name": "empty_name_field_is_comment",
+      "wire": [
+        ": hello\n\n"
+      ],
+      "expect": {
+        "messages": [
+          {
+            "fields": [
+              [
+                "comment",
+                "hello"
+              ]
+            ],
+            "data": null
+          }
+        ],
+        "error": null
+      }
+    },
+    {
+      "name": "value_split_at_first_colon_only",
+      "wire": [
+        "data: http://x:80/y\n\n"
+      ],
+      "expect": {
+        "messages": [
+          {
+            "fields": [
+              [
+                "data",
+                "http://x:80/y"
+              ]
+            ],
+            "data": "http://x:80/y"
+          }
+        ],
+        "error": null
+      }
+    },
+    {
+      "name": "field_whitespace_trimmed",
+      "wire": [
+        "data:   spaced   \n\n"
+      ],
+      "expect": {
+        "messages": [
+          {
+            "fields": [
+              [
+                "data",
+                "spaced"
+              ]
+            ],
+            "data": "spaced"
+          }
+        ],
+        "error": null
+      }
+    },
+    {
+      "name": "unicode_whitespace_kept_in_value",
+      "wire": [
+        "data: \u00c2\u00a0x\u00c2\u00a0\n\n"
+      ],
+      "expect": {
+        "messages": [
+          {
+            "fields": [
+              [
+                "data",
+                "\u00a0x\u00a0"
+              ]
+            ],
+            "data": "\u00a0x\u00a0"
+          }
+        ],
+        "error": null
+      }
+    },
+    {
+      "name": "control_chars_1c_1f_kept_in_value",
+      "wire": [
+        "data: \u001cx\u001f\n\n"
+      ],
+      "expect": {
+        "messages": [
+          {
+            "fields": [
+              [
+                "data",
+                "\u001cx\u001f"
+              ]
+            ],
+            "data": "\u001cx\u001f"
+          }
+        ],
+        "error": null
+      }
+    },
+    {
+      "name": "data_with_empty_value",
+      "wire": [
+        "data:\n\n"
+      ],
+      "expect": {
+        "messages": [
+          {
+            "fields": [
+              [
+                "data",
+                ""
+              ]
+            ],
+            "data": null
+          }
+        ],
+        "error": null
+      }
+    },
+    {
+      "name": "lone_colon_is_empty_comment",
+      "wire": [
+        ":\n\n"
+      ],
+      "expect": {
+        "messages": [
+          {
+            "fields": [
+              [
+                "comment",
+                ""
+              ]
+            ],
+            "data": null
+          }
+        ],
+        "error": null
+      }
+    },
+    {
+      "name": "leading_space_before_field_name",
+      "wire": [
+        " data: a\n\n"
+      ],
+      "expect": {
+        "messages": [
+          {
+            "fields": [
+              [
+                "data",
+                "a"
+              ]
+            ],
+            "data": "a"
+          }
+        ],
+        "error": null
+      }
+    },
+    {
+      "name": "field_names_are_case_sensitive",
+      "wire": [
+        "Data: a\n\nEVENT: message\n\n"
+      ],
+      "expect": {
+        "messages": [
+          {
+            "fields": [
+              [
+                "Data",
+                "a"
+              ]
+            ],
+            "data": null
+          },
+          {
+            "fields": [
+              [
+                "EVENT",
+                "message"
+              ]
+            ],
+            "data": null
+          }
+        ],
+        "error": null
+      }
+    },
+    {
+      "name": "id_and_retry_fields",
+      "wire": [
+        "id: 7\nretry: 100\ndata: a\n\n"
+      ],
+      "expect": {
+        "messages": [
+          {
+            "fields": [
+              [
+                "id",
+                "7"
+              ],
+              [
+                "retry",
+                "100"
+              ],
+              [
+                "data",
+                "a"
+              ]
+            ],
+            "data": "a"
+          }
+        ],
+        "error": null
+      }
+    },
+    {
+      "name": "event_only_message_has_no_data",
+      "wire": [
+        "event: message\n\n"
+      ],
+      "expect": {
+        "messages": [
+          {
+            "fields": [
+              [
+                "event",
+                "message"
+              ]
+            ],
+            "data": null
+          }
+        ],
+        "error": null
+      }
+    },
+    {
+      "name": "done_sentinel_is_not_a_json_candidate",
+      "wire": [
+        "data: [DONE]\n\n"
+      ],
+      "expect": {
+        "messages": [
+          {
+            "fields": [
+              [
+                "data",
+                "[DONE]"
+              ]
+            ],
+            "data": null
+          }
+        ],
+        "error": null
+      }
+    },
+    {
+      "name": "unterminated_json_continuation_escaped_newline",
+      "wire": [
+        "data: {\"x\":\n1}\n\n"
+      ],
+      "expect": {
+        "messages": [
+          {
+            "fields": [
+              [
+                "data",
+                "{\"x\":\\n1}"
+              ]
+            ],
+            "data": "{\"x\":\\n1}"
+          }
+        ],
+        "error": null
+      }
+    },
+    {
+      "name": "continuation_not_triggered_by_data_line",
+      "wire": [
+        "data: {\"x\":\ndata: 1}\n\n"
+      ],
+      "expect": {
+        "messages": [
+          {
+            "fields": [
+              [
+                "data",
+                "{\"x\":"
+              ],
+              [
+                "data",
+                "1}"
+              ]
+            ],
+            "data": "{\"x\":\n1}"
+          }
+        ],
+        "error": null
+      }
+    },
+    {
+      "name": "continuation_not_triggered_when_json_terminated",
+      "wire": [
+        "data: {\"x\":1}\n2\n\n"
+      ],
+      "expect": {
+        "messages": [
+          {
+            "fields": [
+              [
+                "data",
+                "{\"x\":1}"
+              ],
+              [
+                "2",
+                null
+              ]
+            ],
+            "data": "{\"x\":1}"
+          }
+        ],
+        "error": null
+      }
+    },
+    {
+      "name": "lone_cr_inside_message_splits",
+      "wire": [
+        "data: a\rdata: b\n\n"
+      ],
+      "expect": {
+        "messages": [
+          {
+            "fields": [
+              [
+                "data",
+                "a"
+              ],
+              [
+                "data",
+                "b"
+              ]
+            ],
+            "data": "a\nb"
+          }
+        ],
+        "error": null
+      }
+    },
+    {
+      "name": "crlf_inside_message_splits",
+      "wire": [
+        "data: a\r\ndata: b\n\n"
+      ],
+      "expect": {
+        "messages": [
+          {
+            "fields": [
+              [
+                "data",
+                "a"
+              ],
+              [
+                "data",
+                "b"
+              ]
+            ],
+            "data": "a\nb"
+          }
+        ],
+        "error": null
+      }
+    },
+    {
+      "name": "lone_cr_with_newline_splits",
+      "wire": [
+        "data: a\rdata: b\ndata: c\n\n"
+      ],
+      "expect": {
+        "messages": [
+          {
+            "fields": [
+              [
+                "data",
+                "a"
+              ],
+              [
+                "data",
+                "b"
+              ],
+              [
+                "data",
+                "c"
+              ]
+            ],
+            "data": "a\nb\nc"
+          }
+        ],
+        "error": null
+      }
+    },
+    {
+      "name": "vertical_tab_kept_inline_when_newline_present",
+      "wire": [
+        "data: a\u000bdata: b\ndata: c\n\n"
+      ],
+      "expect": {
+        "messages": [
+          {
+            "fields": [
+              [
+                "data",
+                "a\u000bdata: b"
+              ],
+              [
+                "data",
+                "c"
+              ]
+            ],
+            "data": "a\u000bdata: b\nc"
+          }
+        ],
+        "error": null
+      }
+    },
+    {
+      "name": "form_feed_kept_inline_when_newline_present",
+      "wire": [
+        "data: a\fdata: b\ndata: c\n\n"
+      ],
+      "expect": {
+        "messages": [
+          {
+            "fields": [
+              [
+                "data",
+                "a\fdata: b"
+              ],
+              [
+                "data",
+                "c"
+              ]
+            ],
+            "data": "a\fdata: b\nc"
+          }
+        ],
+        "error": null
+      }
+    },
+    {
+      "name": "file_separator_1c_kept_inline_when_newline_present",
+      "wire": [
+        "data: a\u001cdata: b\ndata: c\n\n"
+      ],
+      "expect": {
+        "messages": [
+          {
+            "fields": [
+              [
+                "data",
+                "a\u001cdata: b"
+              ],
+              [
+                "data",
+                "c"
+              ]
+            ],
+            "data": "a\u001cdata: b\nc"
+          }
+        ],
+        "error": null
+      }
+    },
+    {
+      "name": "record_separator_1e_kept_inline_when_newline_present",
+      "wire": [
+        "data: a\u001edata: b\ndata: c\n\n"
+      ],
+      "expect": {
+        "messages": [
+          {
+            "fields": [
+              [
+                "data",
+                "a\u001edata: b"
+              ],
+              [
+                "data",
+                "c"
+              ]
+            ],
+            "data": "a\u001edata: b\nc"
+          }
+        ],
+        "error": null
+      }
+    },
+    {
+      "name": "group_separator_1d_kept_inline_when_newline_present",
+      "wire": [
+        "data: a\u001ddata: b\ndata: c\n\n"
+      ],
+      "expect": {
+        "messages": [
+          {
+            "fields": [
+              [
+                "data",
+                "a\u001ddata: b"
+              ],
+              [
+                "data",
+                "c"
+              ]
+            ],
+            "data": "a\u001ddata: b\nc"
+          }
+        ],
+        "error": null
+      }
+    },
+    {
+      "name": "nel_85_kept_inline_when_newline_present",
+      "wire": [
+        "data: a\u00c2\u0085data: b\ndata: c\n\n"
+      ],
+      "expect": {
+        "messages": [
+          {
+            "fields": [
+              [
+                "data",
+                "a\u0085data: b"
+              ],
+              [
+                "data",
+                "c"
+              ]
+            ],
+            "data": "a\u0085data: b\nc"
+          }
+        ],
+        "error": null
+      }
+    },
+    {
+      "name": "u2028_kept_inline_when_newline_present",
+      "wire": [
+        "data: a\u00e2\u0080\u00a8data: b\ndata: c\n\n"
+      ],
+      "expect": {
+        "messages": [
+          {
+            "fields": [
+              [
+                "data",
+                "a\u2028data: b"
+              ],
+              [
+                "data",
+                "c"
+              ]
+            ],
+            "data": "a\u2028data: b\nc"
+          }
+        ],
+        "error": null
+      }
+    },
+    {
+      "name": "u2029_kept_inline_when_newline_present",
+      "wire": [
+        "data: a\u00e2\u0080\u00a9data: b\ndata: c\n\n"
+      ],
+      "expect": {
+        "messages": [
+          {
+            "fields": [
+              [
+                "data",
+                "a\u2029data: b"
+              ],
+              [
+                "data",
+                "c"
+              ]
+            ],
+            "data": "a\u2029data: b\nc"
+          }
+        ],
+        "error": null
+      }
+    },
+    {
+      "name": "vertical_tab_kept_inline_by_fast_path",
+      "wire": [
+        "data: a\u000bdata: b\n\n"
+      ],
+      "expect": {
+        "messages": [
+          {
+            "fields": [
+              [
+                "data",
+                "a\u000bdata: b"
+              ]
+            ],
+            "data": "a\u000bdata: b"
+          }
+        ],
+        "error": null
+      }
+    },
+    {
+      "name": "u2028_kept_inline_by_fast_path",
+      "wire": [
+        "data: a\u00e2\u0080\u00a8data: b\n\n"
+      ],
+      "expect": {
+        "messages": [
+          {
+            "fields": [
+              [
+                "data",
+                "a\u2028data: b"
+              ]
+            ],
+            "data": "a\u2028data: b"
+          }
+        ],
+        "error": null
+      }
+    },
+    {
+      "name": "u2028_inside_json_kept_unescaped",
+      "wire": [
+        "data: {\"x\":\"a\u00e2\u0080\u00a8b\"}\ndata: y\n\n"
+      ],
+      "expect": {
+        "messages": [
+          {
+            "fields": [
+              [
+                "data",
+                "{\"x\":\"a\u2028b\"}"
+              ],
+              [
+                "data",
+                "y"
+              ]
+            ],
+            "data": "{\"x\":\"a\u2028b\"}\ny"
+          }
+        ],
+        "error": null
+      }
+    },
+    {
+      "name": "lone_cr_inside_json_rewritten_to_escaped_newline",
+      "wire": [
+        "data: {\"x\":\"a\rb\"}\n\n"
+      ],
+      "expect": {
+        "messages": [
+          {
+            "fields": [
+              [
+                "data",
+                "{\"x\":\"a\\nb\"}"
+              ]
+            ],
+            "data": "{\"x\":\"a\\nb\"}"
+          }
+        ],
+        "error": null
+      }
+    },
+    {
+      "name": "u2028_inside_json_kept_by_fast_path",
+      "wire": [
+        "data: {\"x\":\"a\u00e2\u0080\u00a8b\"}\n\n"
+      ],
+      "expect": {
+        "messages": [
+          {
+            "fields": [
+              [
+                "data",
+                "{\"x\":\"a\u2028b\"}"
+              ]
+            ],
+            "data": "{\"x\":\"a\u2028b\"}"
+          }
+        ],
+        "error": null
+      }
+    },
+    {
+      "name": "utf8_code_point_split_across_chunks",
+      "wire": [
+        "data: \u00e2",
+        "\u0082\u00ac\n\n"
+      ],
+      "expect": {
+        "messages": [
+          {
+            "fields": [
+              [
+                "data",
+                "\u20ac"
+              ]
+            ],
+            "data": "\u20ac"
+          }
+        ],
+        "error": null
+      }
+    },
+    {
+      "name": "invalid_utf8_single_byte_replaced",
+      "wire": [
+        "data: \u00ff\n\n"
+      ],
+      "expect": {
+        "messages": [
+          {
+            "fields": [
+              [
+                "data",
+                "\ufffd"
+              ]
+            ],
+            "data": "\ufffd"
+          }
+        ],
+        "error": null
+      }
+    },
+    {
+      "name": "invalid_utf8_two_bad_bytes_two_replacements",
+      "wire": [
+        "data: \u00ff\u00fe\n\n"
+      ],
+      "expect": {
+        "messages": [
+          {
+            "fields": [
+              [
+                "data",
+                "\ufffd\ufffd"
+              ]
+            ],
+            "data": "\ufffd\ufffd"
+          }
+        ],
+        "error": null
+      }
+    },
+    {
+      "name": "invalid_utf8_lone_continuation_bytes",
+      "wire": [
+        "data: \u0082\u00ac\n\n"
+      ],
+      "expect": {
+        "messages": [
+          {
+            "fields": [
+              [
+                "data",
+                "\ufffd\ufffd"
+              ]
+            ],
+            "data": "\ufffd\ufffd"
+          }
+        ],
+        "error": null
+      }
+    },
+    {
+      "name": "invalid_utf8_overlong_sequence",
+      "wire": [
+        "data: \u00c0\u00af\n\n"
+      ],
+      "expect": {
+        "messages": [
+          {
+            "fields": [
+              [
+                "data",
+                "\ufffd\ufffd"
+              ]
+            ],
+            "data": "\ufffd\ufffd"
+          }
+        ],
+        "error": null
+      }
+    },
+    {
+      "name": "invalid_utf8_truncated_sequence_single_replacement",
+      "wire": [
+        "data: \u00e2\u0082 \n\n"
+      ],
+      "expect": {
+        "messages": [
+          {
+            "fields": [
+              [
+                "data",
+                "\ufffd"
+              ]
+            ],
+            "data": "\ufffd"
+          }
+        ],
+        "error": null
+      }
+    },
+    {
+      "name": "error_event_with_comment",
+      "wire": [
+        "event: error\n: boom\n\n"
+      ],
+      "expect": {
+        "messages": [],
+        "error": {
+          "type": "SSEResponseError",
+          "code": 502,
+          "message": "Error occurred in SSE response: boom"
+        }
+      }
+    },
+    {
+      "name": "error_event_case_insensitive_match",
+      "wire": [
+        "EVENT: ERROR\n: boom\n\n"
+      ],
+      "expect": {
+        "messages": [],
+        "error": {
+          "type": "SSEResponseError",
+          "code": 502,
+          "message": "Error occurred in SSE response: boom"
+        }
+      }
+    },
+    {
+      "name": "error_event_empty_name_comment_no_space",
+      "wire": [
+        "event: error\n:boom\n\n"
+      ],
+      "expect": {
+        "messages": [],
+        "error": {
+          "type": "SSEResponseError",
+          "code": 502,
+          "message": "Error occurred in SSE response: boom"
+        }
+      }
+    },
+    {
+      "name": "error_event_literal_comment_field_name",
+      "wire": [
+        "event: error\ncomment: boom\n\n"
+      ],
+      "expect": {
+        "messages": [],
+        "error": {
+          "type": "SSEResponseError",
+          "code": 502,
+          "message": "Error occurred in SSE response: boom"
+        }
+      }
+    },
+    {
+      "name": "single_data_structured_error_envelope",
+      "wire": [
+        "data: {\"error\":{\"message\":\"Internal server error\",\"code\":500}}\n\n"
+      ],
+      "expect": {
+        "messages": [],
+        "error": {
+          "type": "SSEResponseError",
+          "code": 500,
+          "message": "Error occurred in SSE response: Internal server error"
+        }
+      }
+    },
+    {
+      "name": "midstream_structured_error_envelope_then_done",
+      "wire": [
+        "data: {\"choices\":[{\"delta\":{\"content\":\"Hello\"}}]}\n\ndata: {\"error\":{\"message\":\"Harmony parser error\",\"code\":500}}\n\ndata: [DONE]\n\n"
+      ],
+      "expect": {
+        "messages": [
+          {
+            "fields": [
+              [
+                "data",
+                "{\"choices\":[{\"delta\":{\"content\":\"Hello\"}}]}"
+              ]
+            ],
+            "data": "{\"choices\":[{\"delta\":{\"content\":\"Hello\"}}]}"
+          }
+        ],
+        "error": {
+          "type": "SSEResponseError",
+          "code": 500,
+          "message": "Error occurred in SSE response: Harmony parser error"
+        }
+      }
+    },
+    {
+      "name": "single_data_structured_error_string",
+      "wire": [
+        "data: {\"error\":\"Rate limit exceeded\"}\n\n"
+      ],
+      "expect": {
+        "messages": [],
+        "error": {
+          "type": "SSEResponseError",
+          "code": 502,
+          "message": "Error occurred in SSE response: Rate limit exceeded"
+        }
+      }
+    },
+    {
+      "name": "single_data_structured_error_code_below_range",
+      "wire": [
+        "data: {\"error\":{\"message\":\"Redirect loop\",\"code\":399}}\n\n"
+      ],
+      "expect": {
+        "messages": [],
+        "error": {
+          "type": "SSEResponseError",
+          "code": 502,
+          "message": "Error occurred in SSE response: Redirect loop"
+        }
+      }
+    },
+    {
+      "name": "single_data_error_null_is_not_an_error",
+      "wire": [
+        "data: {\"error\": null}\n\n"
+      ],
+      "expect": {
+        "messages": [
+          {
+            "fields": [
+              [
+                "data",
+                "{\"error\": null}"
+              ]
+            ],
+            "data": "{\"error\": null}"
+          }
+        ],
+        "error": null
+      }
+    },
+    {
+      "name": "single_data_error_false_is_not_an_error",
+      "wire": [
+        "data: {\"error\": false}\n\n"
+      ],
+      "expect": {
+        "messages": [
+          {
+            "fields": [
+              [
+                "data",
+                "{\"error\": false}"
+              ]
+            ],
+            "data": "{\"error\": false}"
+          }
+        ],
+        "error": null
+      }
+    },
+    {
+      "name": "single_data_error_empty_string_is_not_an_error",
+      "wire": [
+        "data: {\"error\": \"\"}\n\n"
+      ],
+      "expect": {
+        "messages": [
+          {
+            "fields": [
+              [
+                "data",
+                "{\"error\": \"\"}"
+              ]
+            ],
+            "data": "{\"error\": \"\"}"
+          }
+        ],
+        "error": null
+      }
+    },
+    {
+      "name": "error_event_fallback_embeds_message",
+      "wire": [
+        "event: error\ndata: {\"reason\":\"boom\"}\n\n"
+      ],
+      "expect": {
+        "messages": [],
+        "error": {
+          "type": "SSEResponseError",
+          "code": 502,
+          "message": "Error occurred in SSE response: Unknown error in SSE response: SSEMessage(perf_ns=N, packets=[SSEField(name='event', value='error'), SSEField(name='data', value='{\"reason\":\"boom\"}')])"
+        }
+      }
+    },
+    {
+      "name": "error_event_comment_field_name_case_sensitive",
+      "wire": [
+        "event: error\nComment: boom\n\n"
+      ],
+      "expect": {
+        "messages": [],
+        "error": {
+          "type": "SSEResponseError",
+          "code": 502,
+          "message": "Error occurred in SSE response: Unknown error in SSE response: SSEMessage(perf_ns=N, packets=[SSEField(name='event', value='error'), SSEField(name='Comment', value='boom')])"
+        }
+      }
+    },
+    {
+      "name": "messages_before_error_delivered_then_raise",
+      "wire": [
+        "data: a\n\nevent: error\n: boom\n\ndata: c\n\n"
+      ],
+      "expect": {
+        "messages": [
+          {
+            "fields": [
+              [
+                "data",
+                "a"
+              ]
+            ],
+            "data": "a"
+          }
+        ],
+        "error": {
+          "type": "SSEResponseError",
+          "code": 502,
+          "message": "Error occurred in SSE response: boom"
+        }
+      }
+    },
+    {
+      "name": "single_data_field_value_error_is_not_an_error_event",
+      "wire": [
+        "data: error\n\n"
+      ],
+      "expect": {
+        "messages": [
+          {
+            "fields": [
+              [
+                "data",
+                "error"
+              ]
+            ],
+            "data": "error"
+          }
+        ],
+        "error": null
+      }
+    },
+    {
+      "name": "split_multi_data_structured_error_envelope",
+      "wire": [
+        "event: message\ndata: {\"error\":\ndata: {\"message\":\"Service unavailable\",\"code\":503}}\n\n"
+      ],
+      "expect": {
+        "messages": [],
+        "error": {
+          "type": "SSEResponseError",
+          "code": 503,
+          "message": "Error occurred in SSE response: Service unavailable"
+        }
+      }
+    },
+    {
+      "name": "error_event_comment_precedence_over_structured_data",
+      "wire": [
+        "event: error\n: named boom\ndata: {\"error\":{\"message\":\"Overloaded\",\"code\":429}}\n\n"
+      ],
+      "expect": {
+        "messages": [],
+        "error": {
+          "type": "SSEResponseError",
+          "code": 502,
+          "message": "Error occurred in SSE response: named boom"
+        }
+      }
+    },
+    {
+      "name": "single_data_error_empty_object_is_not_an_error",
+      "wire": [
+        "data: {\"error\": {}}\n\n"
+      ],
+      "expect": {
+        "messages": [
+          {
+            "fields": [
+              [
+                "data",
+                "{\"error\": {}}"
+              ]
+            ],
+            "data": "{\"error\": {}}"
+          }
+        ],
+        "error": null
+      }
+    },
+    {
+      "name": "single_data_error_empty_list_is_not_an_error",
+      "wire": [
+        "data: {\"error\": []}\n\n"
+      ],
+      "expect": {
+        "messages": [
+          {
+            "fields": [
+              [
+                "data",
+                "{\"error\": []}"
+              ]
+            ],
+            "data": "{\"error\": []}"
+          }
+        ],
+        "error": null
+      }
+    },
+    {
+      "name": "single_data_error_zero_is_not_an_error",
+      "wire": [
+        "data: {\"error\": 0}\n\n"
+      ],
+      "expect": {
+        "messages": [
+          {
+            "fields": [
+              [
+                "data",
+                "{\"error\": 0}"
+              ]
+            ],
+            "data": "{\"error\": 0}"
+          }
+        ],
+        "error": null
+      }
+    },
+    {
+      "name": "single_data_error_fallback_preserves_insertion_order",
+      "wire": [
+        "data: {\"error\":{\"z\":1,\"a\":2}}\n\n"
+      ],
+      "expect": {
+        "messages": [],
+        "error": {
+          "type": "SSEResponseError",
+          "code": 502,
+          "message": "Error occurred in SSE response: {\"z\":1,\"a\":2}"
+        }
+      }
+    },
+    {
+      "name": "single_data_error_fallback_duplicate_key_first_position",
+      "wire": [
+        "data: {\"error\":{\"b\":1,\"a\":2,\"b\":3}}\n\n"
+      ],
+      "expect": {
+        "messages": [],
+        "error": {
+          "type": "SSEResponseError",
+          "code": 502,
+          "message": "Error occurred in SSE response: {\"b\":3,\"a\":2}"
+        }
+      }
+    },
+    {
+      "name": "error_event_fallback_escapes_nonprintable_chars",
+      "wire": [
+        "event: error\nx-mark: a\u00c2\u00adb\u00e2\u0080\u008bc\u00e2\u0080\u0080d\u00ee\u0080\u0080e\u00ef\u00bf\u00bff\n\n"
+      ],
+      "expect": {
+        "messages": [],
+        "error": {
+          "type": "SSEResponseError",
+          "code": 502,
+          "message": "Error occurred in SSE response: Unknown error in SSE response: SSEMessage(perf_ns=N, packets=[SSEField(name='event', value='error'), SSEField(name='x-mark', value='a\\xadb\\u200bc\\u2000d\\ue000e\\ufffff')])"
+        }
+      }
+    },
+    {
+      "name": "deep_error_value_126_classifies",
+      "wire": [
+        "data: {\"error\":[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[1]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]}\n\n"
+      ],
+      "expect": {
+        "messages": [],
+        "error": {
+          "type": "SSEResponseError",
+          "code": 502,
+          "message": "Error occurred in SSE response: [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[1]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]"
+        }
+      }
+    },
+    {
+      "name": "deep_error_value_127_classifies",
+      "wire": [
+        "data: {\"error\":[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[1]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]}\n\n"
+      ],
+      "expect": {
+        "messages": [],
+        "error": {
+          "type": "SSEResponseError",
+          "code": 502,
+          "message": "Error occurred in SSE response: [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[1]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]"
+        }
+      }
+    },
+    {
+      "name": "deep_error_value_254_classifies",
+      "wire": [
+        "data: {\"error\":[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[1]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]}\n\n"
+      ],
+      "expect": {
+        "messages": [],
+        "error": {
+          "type": "SSEResponseError",
+          "code": 502,
+          "message": "Error occurred in SSE response: [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[1]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]"
+        }
+      }
+    },
+    {
+      "name": "deep_error_value_255_recursion_limit",
+      "wire": [
+        "data: {\"error\":[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[1]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]}\n\n"
+      ],
+      "expect": {
+        "messages": [],
+        "error": {
+          "type": "TypeError",
+          "code": null,
+          "message": "Recursion limit reached"
+        }
+      }
+    },
+    {
+      "name": "deep_error_value_1024_is_not_an_error",
+      "wire": [
+        "data: {\"error\":[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[1]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]}\n\n"
+      ],
+      "expect": {
+        "messages": [
+          {
+            "fields": [
+              [
+                "data",
+                "{\"error\":[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[1]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]}"
+              ]
+            ],
+            "data": "{\"error\":[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[1]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]}"
+          }
+        ],
+        "error": null
+      }
+    },
+    {
+      "name": "deep_envelope_with_trailing_garbage_is_not_an_error",
+      "wire": [
+        "data: {\"error\":[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[1]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]} trailing\n\n"
+      ],
+      "expect": {
+        "messages": [
+          {
+            "fields": [
+              [
+                "data",
+                "{\"error\":[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[1]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]} trailing"
+              ]
+            ],
+            "data": "{\"error\":[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[1]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]} trailing"
+          }
+        ],
+        "error": null
+      }
+    },
+    {
+      "name": "joined_deep_envelope_trailing_second_data_line_is_not_an_error",
+      "wire": [
+        "data: {\"error\":[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[1]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]\ndata: } trailing\n\n"
+      ],
+      "expect": {
+        "messages": [
+          {
+            "fields": [
+              [
+                "data",
+                "{\"error\":[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[1]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]"
+              ],
+              [
+                "data",
+                "} trailing"
+              ]
+            ],
+            "data": "{\"error\":[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[1]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]\n} trailing"
+          }
+        ],
+        "error": null
+      }
+    },
+    {
+      "name": "single_data_error_fallback_float_spelling",
+      "wire": [
+        "data: {\"error\":12345678901234567.0}\n\n"
+      ],
+      "expect": {
+        "messages": [],
+        "error": {
+          "type": "SSEResponseError",
+          "code": 502,
+          "message": "Error occurred in SSE response: 1.2345678901234568e+16"
+        }
+      }
+    }
+  ]
+}

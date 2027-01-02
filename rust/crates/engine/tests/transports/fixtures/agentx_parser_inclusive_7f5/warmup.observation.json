@@ -1,0 +1,45 @@
+{
+  "phase": "warmup",
+  "phase_index": null,
+  "population": "parser-inclusive-integer-errors",
+  "record_order": [
+    "parser-exception",
+    "success-usage",
+    "parser-exception-warmup-repeat-1",
+    "usage-only-zero",
+    "parser-exception-warmup-repeat-2"
+  ],
+  "artifact": "parser-inclusive-integer-errors/warmup-root/artifacts/profile_export_aiperf.json",
+  "artifact_sha256": "37eaac9d1cf5f59d70fad7cf86a4dc37054370d0db7fef2e8bf1a6c1aa1150ca",
+  "successes": 1,
+  "errors": 4,
+  "error_summary": [
+    {
+      "error_details": {
+        "code": null,
+        "type": "AttributeError",
+        "message": "AttributeError(\"'int' object has no attribute 'get'\")",
+        "cause": null,
+        "cause_chain": [
+          "AttributeError"
+        ],
+        "details": null
+      },
+      "count": 3
+    },
+    {
+      "error_details": {
+        "code": null,
+        "type": "InvalidInferenceResultError",
+        "message": "InvalidInferenceResultError('Invalid inference result: No responses with actual content were received from the server (only usage/metadata, null/empty data, or [DONE] markers)')",
+        "cause": null,
+        "cause_chain": [
+          "InvalidInferenceResultError"
+        ],
+        "details": null
+      },
+      "count": 1
+    }
+  ],
+  "scope": "actual phase components; constructed unindexed phase envelope; NOT ExporterManager/controller lifecycle"
+}

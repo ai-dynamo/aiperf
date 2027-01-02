@@ -1,0 +1,447 @@
+{
+  "oracle_revision": "62510dc2b2d86a2d7a07be1a4eacdefb03369f89",
+  "runner": "CPython oracle environment with metadata overlay; see owning accuracy specification",
+  "python_executable": "<oracle-root>/python",
+  "oracle_checkout": "<oracle-root>/62510dc2b2d86a2d7a07be1a4eacdefb03369f89",
+  "python_version": "3.12.14 (main, Aug 25 2026, 03:41:50) [GCC 12.2.0]",
+  "dependency_versions": {
+    "pydantic": "2.14.1",
+    "lighteval": "0.13.0",
+    "sympy": "1.14.0",
+    "latex2sympy2-extended": "1.0.6"
+  },
+  "scope": "GPQA-Diamond loader finite golden: prompt bytes, gold letters, task label, metadata, pathological-row behavior, 40-key gold distribution, and a three-class grading bind. Finite captured vectors, not a general equivalence proof.",
+  "loader": {
+    "cases": [
+      {
+        "id": "basic",
+        "rows": [
+          {
+            "Question": "What is 2+2?",
+            "Correct Answer": "4",
+            "Incorrect Answer 1": "3",
+            "Incorrect Answer 2": "5",
+            "Incorrect Answer 3": "6",
+            "High-level domain": "Physics",
+            "Subdomain": "Mechanics"
+          }
+        ],
+        "problems": [
+          {
+            "prompt": "Answer the following multiple choice question. The last line of your response should be of the following format: 'Answer: $LETTER' (without quotes) where LETTER is one of ABCD. Think step by step before answering.\n\nWhat is 2+2?\n\nA) 4\nB) 3\nC) 5\nD) 6",
+            "ground_truth": "A",
+            "task": "gpqa_diamond",
+            "metadata": {
+              "domain": "Physics",
+              "subdomain": "Mechanics",
+              "generation_size": 32768
+            },
+            "raw_messages": [
+              {
+                "role": "user",
+                "content": "Answer the following multiple choice question. The last line of your response should be of the following format: 'Answer: $LETTER' (without quotes) where LETTER is one of ABCD. Think step by step before answering.\n\nWhat is 2+2?\n\nA) 4\nB) 3\nC) 5\nD) 6"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "two-rows-preserve-order",
+        "rows": [
+          {
+            "Question": "First question?",
+            "Correct Answer": "alpha",
+            "Incorrect Answer 1": "b1",
+            "Incorrect Answer 2": "c1",
+            "Incorrect Answer 3": "d1",
+            "High-level domain": "Chemistry",
+            "Subdomain": "Mechanics"
+          },
+          {
+            "Question": "Second question?",
+            "Correct Answer": "beta",
+            "Incorrect Answer 1": "b2",
+            "Incorrect Answer 2": "c2",
+            "Incorrect Answer 3": "d2",
+            "High-level domain": "Biology",
+            "Subdomain": "Mechanics"
+          }
+        ],
+        "problems": [
+          {
+            "prompt": "Answer the following multiple choice question. The last line of your response should be of the following format: 'Answer: $LETTER' (without quotes) where LETTER is one of ABCD. Think step by step before answering.\n\nFirst question?\n\nA) alpha\nB) b1\nC) c1\nD) d1",
+            "ground_truth": "A",
+            "task": "gpqa_diamond",
+            "metadata": {
+              "domain": "Chemistry",
+              "subdomain": "Mechanics",
+              "generation_size": 32768
+            },
+            "raw_messages": [
+              {
+                "role": "user",
+                "content": "Answer the following multiple choice question. The last line of your response should be of the following format: 'Answer: $LETTER' (without quotes) where LETTER is one of ABCD. Think step by step before answering.\n\nFirst question?\n\nA) alpha\nB) b1\nC) c1\nD) d1"
+              }
+            ]
+          },
+          {
+            "prompt": "Answer the following multiple choice question. The last line of your response should be of the following format: 'Answer: $LETTER' (without quotes) where LETTER is one of ABCD. Think step by step before answering.\n\nSecond question?\n\nA) d2\nB) c2\nC) beta\nD) b2",
+            "ground_truth": "C",
+            "task": "gpqa_diamond",
+            "metadata": {
+              "domain": "Biology",
+              "subdomain": "Mechanics",
+              "generation_size": 32768
+            },
+            "raw_messages": [
+              {
+                "role": "user",
+                "content": "Answer the following multiple choice question. The last line of your response should be of the following format: 'Answer: $LETTER' (without quotes) where LETTER is one of ABCD. Think step by step before answering.\n\nSecond question?\n\nA) d2\nB) c2\nC) beta\nD) b2"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "missing-subdomain",
+        "rows": [
+          {
+            "Question": "Q?",
+            "Correct Answer": "W",
+            "Incorrect Answer 1": "X",
+            "Incorrect Answer 2": "Y",
+            "Incorrect Answer 3": "Z",
+            "High-level domain": "Physics"
+          }
+        ],
+        "problems": [
+          {
+            "prompt": "Answer the following multiple choice question. The last line of your response should be of the following format: 'Answer: $LETTER' (without quotes) where LETTER is one of ABCD. Think step by step before answering.\n\nQ?\n\nA) X\nB) Z\nC) W\nD) Y",
+            "ground_truth": "C",
+            "task": "gpqa_diamond",
+            "metadata": {
+              "domain": "Physics",
+              "subdomain": "",
+              "generation_size": 32768
+            },
+            "raw_messages": [
+              {
+                "role": "user",
+                "content": "Answer the following multiple choice question. The last line of your response should be of the following format: 'Answer: $LETTER' (without quotes) where LETTER is one of ABCD. Think step by step before answering.\n\nQ?\n\nA) X\nB) Z\nC) W\nD) Y"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "missing-domain",
+        "rows": [
+          {
+            "Question": "Q?",
+            "Correct Answer": "W",
+            "Incorrect Answer 1": "X",
+            "Incorrect Answer 2": "Y",
+            "Incorrect Answer 3": "Z",
+            "Subdomain": "Mechanics"
+          }
+        ],
+        "problems": [
+          {
+            "prompt": "Answer the following multiple choice question. The last line of your response should be of the following format: 'Answer: $LETTER' (without quotes) where LETTER is one of ABCD. Think step by step before answering.\n\nQ?\n\nA) X\nB) Z\nC) W\nD) Y",
+            "ground_truth": "C",
+            "task": "gpqa_diamond",
+            "metadata": {
+              "domain": "",
+              "subdomain": "Mechanics",
+              "generation_size": 32768
+            },
+            "raw_messages": [
+              {
+                "role": "user",
+                "content": "Answer the following multiple choice question. The last line of your response should be of the following format: 'Answer: $LETTER' (without quotes) where LETTER is one of ABCD. Think step by step before answering.\n\nQ?\n\nA) X\nB) Z\nC) W\nD) Y"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "unicode-question",
+        "rows": [
+          {
+            "Question": "∮ E·dl = ? over the surface",
+            "Correct Answer": "flux",
+            "Incorrect Answer 1": "mass",
+            "Incorrect Answer 2": "charge",
+            "Incorrect Answer 3": "spin",
+            "High-level domain": "Physics",
+            "Subdomain": "Mechanics"
+          }
+        ],
+        "problems": [
+          {
+            "prompt": "Answer the following multiple choice question. The last line of your response should be of the following format: 'Answer: $LETTER' (without quotes) where LETTER is one of ABCD. Think step by step before answering.\n\n∮ E·dl = ? over the surface\n\nA) spin\nB) mass\nC) charge\nD) flux",
+            "ground_truth": "D",
+            "task": "gpqa_diamond",
+            "metadata": {
+              "domain": "Physics",
+              "subdomain": "Mechanics",
+              "generation_size": 32768
+            },
+            "raw_messages": [
+              {
+                "role": "user",
+                "content": "Answer the following multiple choice question. The last line of your response should be of the following format: 'Answer: $LETTER' (without quotes) where LETTER is one of ABCD. Think step by step before answering.\n\n∮ E·dl = ? over the surface\n\nA) spin\nB) mass\nC) charge\nD) flux"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "duplicate-identity-answers",
+        "rows": [
+          {
+            "Question": "Duplicate answer text?",
+            "Correct Answer": "same",
+            "Incorrect Answer 1": "same",
+            "Incorrect Answer 2": "other",
+            "Incorrect Answer 3": "third",
+            "High-level domain": "Physics",
+            "Subdomain": "Mechanics"
+          }
+        ],
+        "problems": [
+          {
+            "prompt": "Answer the following multiple choice question. The last line of your response should be of the following format: 'Answer: $LETTER' (without quotes) where LETTER is one of ABCD. Think step by step before answering.\n\nDuplicate answer text?\n\nA) same\nB) same\nC) other\nD) third",
+            "ground_truth": "A",
+            "task": "gpqa_diamond",
+            "metadata": {
+              "domain": "Physics",
+              "subdomain": "Mechanics",
+              "generation_size": 32768
+            },
+            "raw_messages": [
+              {
+                "role": "user",
+                "content": "Answer the following multiple choice question. The last line of your response should be of the following format: 'Answer: $LETTER' (without quotes) where LETTER is one of ABCD. Think step by step before answering.\n\nDuplicate answer text?\n\nA) same\nB) same\nC) other\nD) third"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "empty-correct-answer",
+        "rows": [
+          {
+            "Question": "Empty gold?",
+            "Correct Answer": "",
+            "Incorrect Answer 1": "3",
+            "Incorrect Answer 2": "5",
+            "Incorrect Answer 3": "6",
+            "High-level domain": "Physics",
+            "Subdomain": "Mechanics"
+          }
+        ],
+        "problems": [
+          {
+            "prompt": "Answer the following multiple choice question. The last line of your response should be of the following format: 'Answer: $LETTER' (without quotes) where LETTER is one of ABCD. Think step by step before answering.\n\nEmpty gold?\n\nA) 3\nB) 6\nC) \nD) 5",
+            "ground_truth": "C",
+            "task": "gpqa_diamond",
+            "metadata": {
+              "domain": "Physics",
+              "subdomain": "Mechanics",
+              "generation_size": 32768
+            },
+            "raw_messages": [
+              {
+                "role": "user",
+                "content": "Answer the following multiple choice question. The last line of your response should be of the following format: 'Answer: $LETTER' (without quotes) where LETTER is one of ABCD. Think step by step before answering.\n\nEmpty gold?\n\nA) 3\nB) 6\nC) \nD) 5"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "multiline-fields",
+        "rows": [
+          {
+            "Question": "Line one\nLine two?",
+            "Correct Answer": "A1\nA2",
+            "Incorrect Answer 1": "B1\nB2",
+            "Incorrect Answer 2": "C1",
+            "Incorrect Answer 3": "D1",
+            "High-level domain": "Physics",
+            "Subdomain": "Mechanics"
+          }
+        ],
+        "problems": [
+          {
+            "prompt": "Answer the following multiple choice question. The last line of your response should be of the following format: 'Answer: $LETTER' (without quotes) where LETTER is one of ABCD. Think step by step before answering.\n\nLine one\nLine two?\n\nA) B1\nB2\nB) A1\nA2\nC) C1\nD) D1",
+            "ground_truth": "B",
+            "task": "gpqa_diamond",
+            "metadata": {
+              "domain": "Physics",
+              "subdomain": "Mechanics",
+              "generation_size": 32768
+            },
+            "raw_messages": [
+              {
+                "role": "user",
+                "content": "Answer the following multiple choice question. The last line of your response should be of the following format: 'Answer: $LETTER' (without quotes) where LETTER is one of ABCD. Think step by step before answering.\n\nLine one\nLine two?\n\nA) B1\nB2\nB) A1\nA2\nC) C1\nD) D1"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "long-question",
+        "rows": [
+          {
+            "Question": "Q lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum ?",
+            "Correct Answer": "4",
+            "Incorrect Answer 1": "3",
+            "Incorrect Answer 2": "5",
+            "Incorrect Answer 3": "6",
+            "High-level domain": "Physics",
+            "Subdomain": "Mechanics"
+          }
+        ],
+        "problems": [
+          {
+            "prompt": "Answer the following multiple choice question. The last line of your response should be of the following format: 'Answer: $LETTER' (without quotes) where LETTER is one of ABCD. Think step by step before answering.\n\nQ lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum ?\n\nA) 3\nB) 5\nC) 4\nD) 6",
+            "ground_truth": "C",
+            "task": "gpqa_diamond",
+            "metadata": {
+              "domain": "Physics",
+              "subdomain": "Mechanics",
+              "generation_size": 32768
+            },
+            "raw_messages": [
+              {
+                "role": "user",
+                "content": "Answer the following multiple choice question. The last line of your response should be of the following format: 'Answer: $LETTER' (without quotes) where LETTER is one of ABCD. Think step by step before answering.\n\nQ lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum ?\n\nA) 3\nB) 5\nC) 4\nD) 6"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "missing-question",
+        "rows": [
+          {
+            "Correct Answer": "4",
+            "Incorrect Answer 1": "3",
+            "Incorrect Answer 2": "5",
+            "Incorrect Answer 3": "6",
+            "High-level domain": "Physics",
+            "Subdomain": "Mechanics"
+          }
+        ],
+        "error": {
+          "type": "KeyError",
+          "message": "'Question'"
+        }
+      },
+      {
+        "id": "missing-incorrect-3",
+        "rows": [
+          {
+            "Question": "Q?",
+            "Correct Answer": "4",
+            "Incorrect Answer 1": "3",
+            "Incorrect Answer 2": "5",
+            "High-level domain": "Physics",
+            "Subdomain": "Mechanics"
+          }
+        ],
+        "error": {
+          "type": "KeyError",
+          "message": "'Incorrect Answer 3'"
+        }
+      }
+    ],
+    "empty_dataset": [],
+    "gold_distribution": {
+      "q-0": "A",
+      "q-1": "A",
+      "q-2": "C",
+      "q-3": "C",
+      "q-4": "B",
+      "q-5": "D",
+      "q-6": "C",
+      "q-7": "C",
+      "q-8": "D",
+      "q-9": "A",
+      "q-10": "D",
+      "q-11": "D",
+      "q-12": "C",
+      "q-13": "C",
+      "q-14": "B",
+      "q-15": "B",
+      "q-16": "C",
+      "q-17": "A",
+      "q-18": "C",
+      "q-19": "A",
+      "q-20": "C",
+      "q-21": "C",
+      "q-22": "B",
+      "q-23": "B",
+      "q-24": "B",
+      "q-25": "B",
+      "q-26": "A",
+      "q-27": "D",
+      "q-28": "B",
+      "q-29": "D",
+      "q-30": "B",
+      "q-31": "B",
+      "q-32": "A",
+      "q-33": "A",
+      "q-34": "A",
+      "q-35": "C",
+      "q-36": "C",
+      "q-37": "B",
+      "q-38": "B",
+      "q-39": "B"
+    }
+  },
+  "grading": [
+    {
+      "id": "grade-correct",
+      "response": "Answer: A",
+      "ground_truth": "A",
+      "result": {
+        "correct": true,
+        "unparsed": false,
+        "confidence": 1.0,
+        "extracted": "Answer: A",
+        "ground_truth": "A",
+        "reasoning": "lighteval LightevalGPQAGrader: score=1.0 (threshold 0.5)"
+      }
+    },
+    {
+      "id": "grade-wrong-letter",
+      "response": "Answer: A",
+      "ground_truth": "D",
+      "result": {
+        "correct": false,
+        "unparsed": false,
+        "confidence": 0.0,
+        "extracted": "Answer: A",
+        "ground_truth": "D",
+        "reasoning": "lighteval LightevalGPQAGrader: score=0.0 (threshold 0.5)"
+      }
+    },
+    {
+      "id": "grade-crlf-extraction-failure",
+      "response": "Answer: A\r\n",
+      "ground_truth": "A",
+      "result": {
+        "correct": false,
+        "unparsed": false,
+        "confidence": 0.0,
+        "extracted": "Answer: A",
+        "ground_truth": "A",
+        "reasoning": "lighteval LightevalGPQAGrader: score=0.0 (threshold 0.5)"
+      }
+    }
+  ]
+}

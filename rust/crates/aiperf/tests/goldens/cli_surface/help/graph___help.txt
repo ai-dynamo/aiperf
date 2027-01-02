@@ -1,0 +1,16 @@
+$ aiperf graph --help
+exit: Some(0)
+--- stdout
+Usage: aiperf graph <COMMAND>
+
+Commands:
+  validate     Validate a graph input after lowering it once
+  explain      Explain a graph input after lowering it once
+  visualize    Visualize a graph input after lowering it once
+  export-plan  Export a generated-agent profile's plan (summary and per-tree rows)
+
+Options:
+  -h, --help  Print help
+
+Supported built-in graph formats: dag_jsonl, conditional_graph, weka_trace, dynamo_trace, aiperf_trace, tracelab, agent_recording, otel_genai, generated_agent, agentic_mooncake, applied_compute_agentic
+--- stderr

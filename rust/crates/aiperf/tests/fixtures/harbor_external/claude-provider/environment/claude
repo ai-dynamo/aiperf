@@ -1,0 +1,27 @@
+#!/bin/sh
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+
+# A fake Claude Code CLI for the provider e2e proof. It reads the task
+# instruction from stdin (delivered by the harness), proves the
+# ANTHROPIC_* environment reached the container, emits a small stream-json
+# transcript to stdout (the retained agent transcript), and writes the answer
+# into the frozen work tree so the separate verifier can author the reward.
+set -eu
+
+if [ "${1:-}" = --version ]; then
+    printf '%s\n' '2.1.0 (Claude Code)'
+    exit 0
+fi
+
+instruction=$(cat)
+[ -n "$instruction" ] || { echo "instruction stdin missing" >&2; exit 2; }
+[ -z "${AIPERF_INSTRUCTION+x}" ] || { echo "instruction environment leaked" >&2; exit 2; }
+[ -n "${ANTHROPIC_BASE_URL:-}" ] || { echo "ANTHROPIC_BASE_URL missing" >&2; exit 2; }
+[ -n "${ANTHROPIC_MODEL:-}" ] || { echo "ANTHROPIC_MODEL missing" >&2; exit 2; }
+
+printf '%s\n' '{"type":"system","subtype":"init","session_id":"provider-proof"}'
+printf '%s\n' '{"type":"assistant","message":{"content":[{"type":"text","text":"writing the answer"}]}}'
+printf '%s\n' '{"type":"result","subtype":"success","usage":{"input_tokens":3,"output_tokens":1}}'
+
+printf 'CLAUDE_PROOF_OK' > /testbed/claude-answer.txt

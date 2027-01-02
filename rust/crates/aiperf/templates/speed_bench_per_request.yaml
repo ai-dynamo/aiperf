@@ -1,0 +1,86 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+# yaml-language-server: $schema=https://raw.githubusercontent.com/ai-dynamo/aiperf/main/rust/contracts/config/v2/aiperf-config.schema.json
+# @template
+# title: SPEED-Bench Per-Category Matrix in One Run
+# description: One run over all 11 qualitative SPEED-Bench categories, split per category from per-request spec-decode records.
+# category: Datasets
+# tags: speed-bench, speculative-decoding, per-request-metrics, acceptance-length
+# difficulty: beginner
+# features: aggregate public dataset, per-request spec-decode metrics, records export
+#
+# SPEED-Bench Per-Category Matrix in One Run
+# ==========================================
+# The recommended SPEED-Bench workflow with per-request acceptance. A single
+# run over the aggregate `speed_bench_qualitative` public dataset covers all 11 categories at once:
+# each request carries its row's category into the per-request records, and
+# each response carries its own speculative-decoding acceptance, so
+# `aiperf speed-bench-report` can rebuild the per-category matrix afterwards.
+#
+# Requires vLLM started with `--per-request-spec-decode-metrics summary`
+# (or `detailed`). For SGLang v0.5.19+, enable `return_spec_tokens_details`
+# below instead. Connect directly to the engine. If response details are
+# unavailable, use `speed_bench_sweep` with server scraping enabled; server
+# metrics require one run per category.
+#
+# Run:
+#   aiperf profile --config speed_bench_per_request.yaml
+#   aiperf speed-bench-report ./artifacts/speed_bench_per_request
+#
+# For the entropy-tier matrix at a fixed ISL, point the dataset at a throughput
+# split instead (`speed_bench_throughput_1k`); the report then produces
+# low_entropy / mixed / high_entropy columns.
+
+schemaVersion: "2.0"
+
+randomSeed: 42
+
+benchmark:
+  model: ${MODEL_NAME:meta-llama/Llama-3.1-8B-Instruct}
+
+  endpoint:
+    url: ${INFERENCE_URL:http://localhost:8000/v1/chat/completions}
+    type: chat
+    streaming: true
+    timeout: 600.0
+    # PublicDataset has no `prompts:` block, so OSL caps and sampling params
+    # ride on the request body via `extra` instead. Greedy decoding keeps
+    # acceptance comparable with published numbers. Drop `temperature` for
+    # reasoning models and follow the model card instead.
+    extra:
+      # SGLang v0.5.19+ only: uncomment to request acceptance details.
+      # return_spec_tokens_details: true
+      temperature: 0
+      max_completion_tokens: 4096
+
+  datasets:
+    - name: main
+      type: public
+      dataset: speed_bench_qualitative
+
+  phases:
+    - name: warmup
+      type: concurrency
+      excludeFromResults: true
+      requests: 50
+      concurrency: 8
+
+    - name: profiling
+      type: concurrency
+      # Stop on sessions, not requests: the split holds 880 conversations but
+      # multi-turn rows expand into ~1,140 requests, so a request-count of 880
+      # would stop partway through the file and silently drop whole categories.
+      # Sessions run each conversation exactly once regardless of its turn count.
+      sessions: 880
+      concurrency: 16
+
+  # Acceptance rides the responses, so the Prometheus scrape adds nothing here.
+  serverMetrics:
+    enabled: false
+
+  artifacts:
+    dir: ./artifacts/speed_bench_per_request
+    summary: [json]
+    # Required: the per-request trace is what carries the category labels and
+    # the acceptance records the report groups by.
+    records: [jsonl]

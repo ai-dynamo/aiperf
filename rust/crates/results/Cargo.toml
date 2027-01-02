@@ -1,0 +1,217 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+
+[package]
+name = "aiperf-results"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+description = "What happened and how it is recorded: request records, metric computation and aggregation, telemetry collection, accuracy grading, playback, the results layout, report I/O, console rendering and the export sinks."
+autotests = false
+autobenches = false
+
+[features]
+# Every feature is opt-in; only composition roots select them.
+default = []
+# The OTLP live metrics sink (`export::otel`): its HTTP/1-2 client, TLS stack
+# and protobuf encoding compile only when a composition root selects it.
+otel = [
+    "dep:crossbeam-queue",
+    "dep:http-body-util",
+    "dep:hyper",
+    "dep:hyper-util",
+    "dep:percent-encoding",
+    "dep:prost",
+    "dep:rustls",
+    "dep:tokio-rustls",
+    "dep:webpki-roots",
+]
+# The MLflow run sink (`export::mlflow`): its HTTP client and upload queue.
+mlflow = ["dep:crossbeam-queue", "dep:hyper"]
+# The Weights & Biases sink (`export::wandb`): its HTTP clients, protobuf
+# encoding and run-file digests.
+wandb = [
+    "dep:hyper",
+    "dep:md-5",
+    "dep:percent-encoding",
+    "dep:prost",
+    "dep:rand",
+    "dep:reqwest",
+    "dep:serde_yaml",
+]
+# Test-only surface for this crate's own suites and its dependents' tests.
+# Enabled only from dev-dependency tables.
+test-util = []
+# Live telemetry collection: the server-metrics HTTP fetcher, the GPU telemetry
+# collector and the vendor polling worker. Decoding, accumulation and the
+# telemetry vocabulary compile without it.
+live-telemetry = []
+# Native NVML telemetry (`gpu_telemetry::nvml`), dynamically linked through
+# `nvml-wrapper`. A build without it drops the `Nvml` source registration; a
+# config that selects it fails closed at construction rather than at compile
+# time.
+nvml = ["live-telemetry", "dep:nvml-wrapper", "dep:nvml-wrapper-sys"]
+# Native AMD SMI telemetry (`gpu_telemetry::amdsmi`), loaded at runtime through
+# `libloading` (no AMD SDK link-time dependency). A build without it drops the
+# `AmdSmi` source registration; a config that selects it fails closed at
+# construction.
+amdsmi = ["live-telemetry", "dep:libloading"]
+# Default-off prototype: the standalone mathlex LaTeX parsing + symcas exact
+# symbolic algebra probe, measured against pinned math-grader corpora. Not wired
+# into any production grader or evaluator path.
+prototype-mathlex-symcas = ["dep:mathlex", "dep:symcas"]
+# The SQLite-backed server-metrics history (`server_metrics::history::sqlite`).
+# Default-off: `rusqlite` is a denied family of the external AISim closure
+# (`tools/denied_crates.py`), so a library build without this feature keeps the
+# in-memory history, and a request for storage-backed history fails closed with
+# `ServerMetricsHistoryError::StorageUnavailable`. The `aiperf` binary selects it
+# in `default` and `full` through `aiperf-engine/server-metrics-storage`.
+server-metrics-storage = ["dep:rusqlite"]
+
+[[test]]
+name = "integration"
+path = "tests/integration.rs"
+# No self dev-dependency: it would link a second copy of this library into the
+# lib unit-test binary and duplicate every `linkme` registry. The integration
+# target names the feature instead, the same way `aiperf-workloads` does.
+required-features = ["test-util"]
+
+[lints]
+workspace = true
+
+[dependencies]
+aiperf-core.workspace = true
+anyhow.workspace = true
+# `records`: the per-record Parquet artifact is always written.
+arrow.workspace = true
+async-trait.workspace = true
+base64.workspace = true
+blake3 = { workspace = true, features = ["rayon"] }
+bytes.workspace = true
+chrono.workspace = true
+crc32fast.workspace = true
+crossbeam-queue = { workspace = true, optional = true }
+csv.workspace = true
+fancy-regex.workspace = true
+flate2.workspace = true
+hmac.workspace = true
+http-body-util = { workspace = true, optional = true }
+hyper = { workspace = true, features = ["client", "http1", "http2"], optional = true }
+hyper-util = { workspace = true, features = ["tokio"], optional = true }
+indexmap.workspace = true
+libc.workspace = true
+libloading = { workspace = true, optional = true }
+linkme.workspace = true
+mathlex = { workspace = true, optional = true }
+md-5 = { workspace = true, optional = true }
+nvml-wrapper = { workspace = true, optional = true }
+nvml-wrapper-sys = { workspace = true, optional = true }
+parking_lot.workspace = true
+parquet.workspace = true
+percent-encoding = { workspace = true, optional = true }
+prost = { workspace = true, optional = true }
+rand = { workspace = true, optional = true }
+rayon.workspace = true
+regex.workspace = true
+reqwest = { workspace = true, features = ["blocking", "json", "rustls-tls"], optional = true }
+rmp-serde.workspace = true
+rusqlite = { workspace = true, optional = true }
+rustc-hash.workspace = true
+rustls = { workspace = true, optional = true }
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true, features = ["preserve_order", "float_roundtrip", "raw_value"] }
+serde_path_to_error.workspace = true
+serde_yaml = { workspace = true, optional = true }
+sha2.workspace = true
+symcas = { workspace = true, optional = true }
+tempfile.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+tokio-rustls = { workspace = true, features = ["default"], optional = true }
+tracing.workspace = true
+url.workspace = true
+uuid = { workspace = true, features = ["serde"] }
+webpki-roots = { workspace = true, optional = true }
+
+[dev-dependencies]
+aiperf-core = { workspace = true, features = ["test-util"] }
+aiperf-test-support = { workspace = true, features = ["tracing"] }
+bytes.workspace = true
+filetime.workspace = true
+libc.workspace = true
+opentelemetry-proto = { workspace = true, features = ["gen-tonic-messages", "metrics"] }
+rmp-serde.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+tempfile.workspace = true
+tokio.workspace = true
+tracing-subscriber.workspace = true
+
+[[bench]]
+name = "metrics_ragged_gather"
+path = "benches/metrics/ragged_gather.rs"
+harness = false
+
+[[bench]]
+name = "metrics_exact_sort"
+path = "benches/metrics/exact_sort.rs"
+harness = false
+
+[[bench]]
+name = "metrics_retained_icl"
+path = "benches/metrics/retained_icl.rs"
+harness = false
+
+[[bench]]
+name = "metrics_metric_projection"
+path = "benches/metrics/metric_projection.rs"
+harness = false
+
+[[bench]]
+name = "metrics_accumulation_pass"
+path = "benches/metrics/accumulation_pass.rs"
+harness = false
+
+[[bench]]
+name = "gpu_telemetry_live_merge"
+path = "benches/gpu_telemetry/live_merge.rs"
+harness = false
+
+[target.'cfg(unix)'.dependencies]
+libc.workspace = true
+
+[[bench]]
+name = "records_exporter_capture"
+path = "benches/records/exporter_capture.rs"
+harness = false
+
+[[bench]]
+name = "records_records_export_pass"
+path = "benches/records/records_export_pass.rs"
+harness = false
+
+[[bench]]
+name = "records_fold_reuse_pass"
+path = "benches/records/fold_reuse_pass.rs"
+harness = false
+
+[target.'cfg(target_os = "linux")'.dependencies]
+libc.workspace = true
+
+[[example]]
+name = "accuracy_graders_mathlex_symcas_probe"
+path = "examples/accuracy_graders/mathlex_symcas_probe.rs"
+required-features = ["prototype-mathlex-symcas"]
+
+[[example]]
+name = "accuracy_graders_parity_probe"
+path = "examples/accuracy_graders/parity_probe.rs"
+
+[[bench]]
+name = "export_parquet_export_alloc"
+path = "benches/export_parquet/export_alloc.rs"
+harness = false

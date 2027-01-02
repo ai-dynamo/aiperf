@@ -1,0 +1,347 @@
+{
+  "python": "3.13.12",
+  "tarfile_sha256": "e741d0f405b82bdb99f3c9f3604add700d47a1a5ec819b237c1f488259e1f005",
+  "cpython_source_revision": "1cbe481834751b0125e006042ffbd8cd5eaec8a8",
+  "oracle": "actual tarfile.extractall(filter=data) private temp directories; incidental unset/symlink timestamps intentionally absent",
+  "cases": [
+    {
+      "name": "directory_fixup_after_children",
+      "recipe": [
+        {
+          "path": ".",
+          "kind": "directory",
+          "pax_mtime": "1700000000.5",
+          "body": ""
+        },
+        {
+          "path": "a",
+          "kind": "file",
+          "pax_mtime": "-0.000000001",
+          "body": "A"
+        },
+        {
+          "path": "b",
+          "kind": "file",
+          "pax_mtime": "1700000000.123456789",
+          "body": "B"
+        }
+      ],
+      "error": null,
+      "observed": [
+        {
+          "path": ".",
+          "kind": "directory",
+          "same_inode_as": ".",
+          "mtime_ns": 1700000000500000000
+        },
+        {
+          "path": "a",
+          "kind": "file",
+          "same_inode_as": "a",
+          "contents": "A",
+          "mtime_ns": -1
+        },
+        {
+          "path": "b",
+          "kind": "file",
+          "same_inode_as": "b",
+          "contents": "B",
+          "mtime_ns": 1700000000123456716
+        }
+      ]
+    },
+    {
+      "name": "symlink_nan_timestamp_is_not_converted",
+      "recipe": [
+        {
+          "path": ".",
+          "kind": "directory",
+          "pax_mtime": "1",
+          "body": ""
+        },
+        {
+          "path": "file",
+          "kind": "file",
+          "pax_mtime": "2.5",
+          "body": "A"
+        },
+        {
+          "path": "sym",
+          "kind": "symlink",
+          "pax_mtime": "nan",
+          "body": "file"
+        }
+      ],
+      "error": null,
+      "observed": [
+        {
+          "path": ".",
+          "kind": "directory",
+          "same_inode_as": ".",
+          "mtime_ns": 1000000000
+        },
+        {
+          "path": "file",
+          "kind": "file",
+          "same_inode_as": "file",
+          "contents": "A",
+          "mtime_ns": 2500000000
+        },
+        {
+          "path": "sym",
+          "kind": "symlink",
+          "same_inode_as": "sym",
+          "target": "file"
+        }
+      ]
+    },
+    {
+      "name": "hardlink_timestamp_updates_both_aliases",
+      "recipe": [
+        {
+          "path": ".",
+          "kind": "directory",
+          "pax_mtime": "1",
+          "body": ""
+        },
+        {
+          "path": "file",
+          "kind": "file",
+          "pax_mtime": "2.5",
+          "body": "A"
+        },
+        {
+          "path": "alias",
+          "kind": "hardlink",
+          "pax_mtime": "3.123456789",
+          "body": "file"
+        }
+      ],
+      "error": null,
+      "observed": [
+        {
+          "path": ".",
+          "kind": "directory",
+          "same_inode_as": ".",
+          "mtime_ns": 1000000000
+        },
+        {
+          "path": "file",
+          "kind": "file",
+          "same_inode_as": "file",
+          "contents": "A",
+          "mtime_ns": 3123456789
+        },
+        {
+          "path": "alias",
+          "kind": "hardlink",
+          "same_inode_as": "file",
+          "contents": "A",
+          "mtime_ns": 3123456789
+        }
+      ]
+    },
+    {
+      "name": "hardlink_to_symlink_timestamp_follows_contained_target",
+      "recipe": [
+        {
+          "path": ".",
+          "kind": "directory",
+          "pax_mtime": "1",
+          "body": ""
+        },
+        {
+          "path": "file",
+          "kind": "file",
+          "pax_mtime": "2.5",
+          "body": "A"
+        },
+        {
+          "path": "sym",
+          "kind": "symlink",
+          "pax_mtime": "nan",
+          "body": "file"
+        },
+        {
+          "path": "alias",
+          "kind": "hardlink",
+          "pax_mtime": "3.123456789",
+          "body": "sym"
+        }
+      ],
+      "error": null,
+      "observed": [
+        {
+          "path": ".",
+          "kind": "directory",
+          "same_inode_as": ".",
+          "mtime_ns": 1000000000
+        },
+        {
+          "path": "file",
+          "kind": "file",
+          "same_inode_as": "file",
+          "contents": "A",
+          "mtime_ns": 3123456789
+        },
+        {
+          "path": "sym",
+          "kind": "symlink",
+          "same_inode_as": "sym",
+          "target": "file"
+        },
+        {
+          "path": "alias",
+          "kind": "hardlink",
+          "same_inode_as": "sym",
+          "target": "file"
+        }
+      ]
+    },
+    {
+      "name": "file_nan_leaves_written_prefix",
+      "recipe": [
+        {
+          "path": ".",
+          "kind": "directory",
+          "pax_mtime": "1",
+          "body": ""
+        },
+        {
+          "path": "before",
+          "kind": "file",
+          "pax_mtime": "2",
+          "body": "A"
+        },
+        {
+          "path": "bad",
+          "kind": "file",
+          "pax_mtime": "nan",
+          "body": "B"
+        },
+        {
+          "path": "after",
+          "kind": "file",
+          "pax_mtime": "3",
+          "body": "C"
+        }
+      ],
+      "error": "ValueError",
+      "observed": [
+        {
+          "path": ".",
+          "kind": "directory",
+          "same_inode_as": "."
+        },
+        {
+          "path": "before",
+          "kind": "file",
+          "same_inode_as": "before",
+          "contents": "A",
+          "mtime_ns": 2000000000
+        },
+        {
+          "path": "bad",
+          "kind": "file",
+          "same_inode_as": "bad",
+          "contents": "B"
+        }
+      ]
+    },
+    {
+      "name": "file_inf_leaves_written_prefix",
+      "recipe": [
+        {
+          "path": ".",
+          "kind": "directory",
+          "pax_mtime": "1",
+          "body": ""
+        },
+        {
+          "path": "before",
+          "kind": "file",
+          "pax_mtime": "2",
+          "body": "A"
+        },
+        {
+          "path": "bad",
+          "kind": "file",
+          "pax_mtime": "inf",
+          "body": "B"
+        },
+        {
+          "path": "after",
+          "kind": "file",
+          "pax_mtime": "3",
+          "body": "C"
+        }
+      ],
+      "error": "OverflowError",
+      "observed": [
+        {
+          "path": ".",
+          "kind": "directory",
+          "same_inode_as": "."
+        },
+        {
+          "path": "before",
+          "kind": "file",
+          "same_inode_as": "before",
+          "contents": "A",
+          "mtime_ns": 2000000000
+        },
+        {
+          "path": "bad",
+          "kind": "file",
+          "same_inode_as": "bad",
+          "contents": "B"
+        }
+      ]
+    },
+    {
+      "name": "directory_nan_fails_only_after_all_children",
+      "recipe": [
+        {
+          "path": ".",
+          "kind": "directory",
+          "pax_mtime": "nan",
+          "body": ""
+        },
+        {
+          "path": "a",
+          "kind": "file",
+          "pax_mtime": "2",
+          "body": "A"
+        },
+        {
+          "path": "b",
+          "kind": "file",
+          "pax_mtime": "3",
+          "body": "B"
+        }
+      ],
+      "error": "ValueError",
+      "observed": [
+        {
+          "path": ".",
+          "kind": "directory",
+          "same_inode_as": "."
+        },
+        {
+          "path": "a",
+          "kind": "file",
+          "same_inode_as": "a",
+          "contents": "A",
+          "mtime_ns": 2000000000
+        },
+        {
+          "path": "b",
+          "kind": "file",
+          "same_inode_as": "b",
+          "contents": "B",
+          "mtime_ns": 3000000000
+        }
+      ]
+    }
+  ]
+}

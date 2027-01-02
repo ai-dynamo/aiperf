@@ -1,0 +1,14 @@
+# Exact pin: keep pip-licenses itself reproducible, since pip-licenses
+# releases have changed output shape and crashed within a minor series.
+# 6.0.1 is the minimum acceptable version: 6.0.0 fixed non-deterministic ordering of multi-source
+# license results and 6.0.1 keeps multi-license order stable. The attribution
+# generator strips the license-file text 6.x appends to the License field.
+# 6.0.2 crashes with `KeyError: 'license_file'` under `--with-license-file`
+# (piplicenses/output/tables.py _format_legacy_license_scalar_field);
+# re-evaluate before bumping.
+pip-licenses==6.0.1
+# Transitive deps are pinned too: an upstream release of any of them can break
+# the attribution stage the same way a pip-licenses release did. Resolved with
+# `uv pip compile` for Python 3.13; refresh together with the pip-licenses pin.
+prettytable==3.19.0
+wcwidth==0.9.6

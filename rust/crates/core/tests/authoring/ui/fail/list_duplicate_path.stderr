@@ -1,0 +1,5 @@
+error: duplicate list option key `path`
+ --> tests/authoring/ui/fail/list_duplicate_path.rs:9:87
+  |
+9 |     #[option(cli(long = "count", selector = profiling, help = "Count"), path = "one", path = "two", validate = accept, absence = deri...
+  |                                                                                       ^^^^

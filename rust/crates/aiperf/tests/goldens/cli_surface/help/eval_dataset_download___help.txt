@@ -1,0 +1,28 @@
+$ aiperf eval dataset download --help
+exit: Some(0)
+--- stdout
+Download selected Hub task sources and publish an immutable executable lock
+
+Usage: aiperf eval dataset download [OPTIONS] <DATASET>
+
+Arguments:
+  <DATASET>  Harbor NAME[@VERSION] or org/name[@TAG|REVISION|sha256:DIGEST]
+
+Options:
+      --cache-dir <CACHE_DIR>
+          Eval cache root; defaults to the user eval cache
+      --offline
+          Reuse only this exact selector's validated snapshot without network access
+  -o, --output <OUTPUT>
+          Export selected task trees, dataset files and an immutable lock to a new directory
+  -i, --include-task-name <INCLUDE_TASK_NAME>
+          Include task-name fnmatch globs, in registry order
+  -x, --exclude-task-name <EXCLUDE_TASK_NAME>
+          Exclude globs after includes
+  -l, --n-tasks <N_TASKS>
+          Download only the first N filtered tasks
+      --sample <SAMPLE>
+          Deterministic metadata-derived sample after filters
+  -h, --help
+          Print help
+--- stderr

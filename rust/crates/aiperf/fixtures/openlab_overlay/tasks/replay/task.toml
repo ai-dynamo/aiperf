@@ -1,0 +1,21 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES.
+# SPDX-License-Identifier: Apache-2.0
+
+schema_version = "1.1"
+artifacts = []
+
+[task]
+name = "openlab/fixture-recorded-replay"
+
+[environment]
+workdir = "/workspace"
+network = "no-network"
+
+[agent]
+network = "no-network"
+
+[native_graph]
+profile = "native_graph"
+program = "agent_graph.json"
+model_bindings = "models.toml"
+adapter_manifest = "adapters.toml"

@@ -1,0 +1,14 @@
+$ aiperf eval eligibility -h
+exit: Some(0)
+--- stdout
+Run each selected task's reference solution in Docker through the trial lifecycle and write eligibility.json
+
+Usage: aiperf eval eligibility [OPTIONS] <CONFIG>
+
+Arguments:
+  <CONFIG>  An eval document selecting Docker and dataset.kind: harbor or openlab
+
+Options:
+  -o, --output <OUTPUT>  The eligibility document (Protected); reused when its key matches [default: eligibility.json]
+  -h, --help             Print help
+--- stderr

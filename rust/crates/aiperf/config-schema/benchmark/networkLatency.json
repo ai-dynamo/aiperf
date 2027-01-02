@@ -1,0 +1,1 @@
+{"$ref":"#/$defs/NetworkLatencyConfig","description":"Network latency calibration configuration. Probes the endpoint RTT during profiling and subtracts the mean from latency metrics, emitted as separate network_adjusted_* metrics. Disabled by default."}

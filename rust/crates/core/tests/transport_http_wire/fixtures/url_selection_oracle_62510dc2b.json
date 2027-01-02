@@ -1,0 +1,342 @@
+{
+  "oracle": {
+    "repository": "ai-dynamo/aiperf",
+    "revision": "62510dc2b2d86a2d7a07be1a4eacdefb03369f89",
+    "runner": "Real AioHttpTransport.get_url + BaseTransport.build_url composition and _same_origin over literal inputs"
+  },
+  "origin_cases": [
+    {
+      "input": {
+        "reference": "https://h:8443/y",
+        "url": "https://h:8443/x"
+      },
+      "name": "identical",
+      "outcome": true
+    },
+    {
+      "input": {
+        "reference": "https://h:443",
+        "url": "https://h"
+      },
+      "name": "default_port_normalized",
+      "outcome": true
+    },
+    {
+      "input": {
+        "reference": "https://h:443",
+        "url": "http://h:443"
+      },
+      "name": "scheme_mismatch_same_port",
+      "outcome": false
+    },
+    {
+      "input": {
+        "reference": "https://h:8443",
+        "url": "https://h:443"
+      },
+      "name": "explicit_default_port_vs_other",
+      "outcome": false
+    },
+    {
+      "input": {
+        "reference": "http://h:80",
+        "url": "http://h:notaport/x"
+      },
+      "name": "unparseable_port_is_foreign",
+      "outcome": false
+    },
+    {
+      "input": {
+        "reference": "http://h:bad2",
+        "url": "http://h:bad"
+      },
+      "name": "both_unparseable_not_same",
+      "outcome": false
+    },
+    {
+      "input": {
+        "reference": "other-relative",
+        "url": "no-scheme-path"
+      },
+      "name": "relative_urls_compare_equal",
+      "outcome": true
+    },
+    {
+      "input": {
+        "reference": "https://h",
+        "url": "https://u:p@h:443/x"
+      },
+      "name": "userinfo_stripped_to_host",
+      "outcome": true
+    },
+    {
+      "input": {
+        "reference": "http://h",
+        "url": "http://h:0/x"
+      },
+      "name": "port_zero_is_default_on_oracle",
+      "outcome": true
+    }
+  ],
+  "url_cases": [
+    {
+      "input": {
+        "base_urls": [
+          "http://host:8000"
+        ],
+        "custom_endpoint": null,
+        "endpoint_params": null,
+        "endpoint_type": "chat",
+        "streaming": false,
+        "url_index": null
+      },
+      "name": "plain",
+      "outcome": "http://host:8000/v1/chat/completions"
+    },
+    {
+      "input": {
+        "base_urls": [
+          "localhost:8000"
+        ],
+        "custom_endpoint": null,
+        "endpoint_params": null,
+        "endpoint_type": "chat",
+        "streaming": false,
+        "url_index": null
+      },
+      "name": "scheme_less_base",
+      "outcome": "http://localhost:8000/v1/chat/completions"
+    },
+    {
+      "input": {
+        "base_urls": [
+          "HTTP://host:8000/v1"
+        ],
+        "custom_endpoint": null,
+        "endpoint_params": null,
+        "endpoint_type": "chat",
+        "streaming": false,
+        "url_index": null
+      },
+      "name": "uppercase_scheme_kept",
+      "outcome": "http://host:8000/v1/chat/completions"
+    },
+    {
+      "input": {
+        "base_urls": [
+          "http://host/v1"
+        ],
+        "custom_endpoint": null,
+        "endpoint_params": null,
+        "endpoint_type": "chat",
+        "streaming": false,
+        "url_index": null
+      },
+      "name": "v1_overlap_deduped",
+      "outcome": "http://host/v1/chat/completions"
+    },
+    {
+      "input": {
+        "base_urls": [
+          "http://host:8000/"
+        ],
+        "custom_endpoint": null,
+        "endpoint_params": null,
+        "endpoint_type": "chat",
+        "streaming": false,
+        "url_index": null
+      },
+      "name": "trailing_slash_base",
+      "outcome": "http://host:8000/v1/chat/completions"
+    },
+    {
+      "input": {
+        "base_urls": [
+          "http://host:8000"
+        ],
+        "custom_endpoint": "/v1/custom",
+        "endpoint_params": null,
+        "endpoint_type": "chat",
+        "streaming": false,
+        "url_index": null
+      },
+      "name": "custom_endpoint_set",
+      "outcome": "http://host:8000/v1/custom"
+    },
+    {
+      "input": {
+        "base_urls": [
+          "http://host:8000"
+        ],
+        "custom_endpoint": "",
+        "endpoint_params": null,
+        "endpoint_type": "chat",
+        "streaming": false,
+        "url_index": null
+      },
+      "name": "custom_endpoint_empty_appends_nothing",
+      "outcome": "http://host:8000"
+    },
+    {
+      "input": {
+        "base_urls": [
+          "http://host/base"
+        ],
+        "custom_endpoint": "/extra",
+        "endpoint_params": null,
+        "endpoint_type": "chat",
+        "streaming": false,
+        "url_index": null
+      },
+      "name": "custom_endpoint_leading_slash_stripped",
+      "outcome": "http://host/base/extra"
+    },
+    {
+      "input": {
+        "base_urls": [
+          "http://host:8000"
+        ],
+        "custom_endpoint": null,
+        "endpoint_params": null,
+        "endpoint_type": "chat",
+        "streaming": true,
+        "url_index": null
+      },
+      "name": "streaming_path_selected",
+      "outcome": "http://host:8000/v1/chat/completions"
+    },
+    {
+      "input": {
+        "base_urls": [
+          "http://host:8000/base?a=1#frag"
+        ],
+        "custom_endpoint": null,
+        "endpoint_params": null,
+        "endpoint_type": "chat",
+        "streaming": false,
+        "url_index": null
+      },
+      "name": "base_query_fragment_preserved",
+      "outcome": "http://host:8000/base/v1/chat/completions?a=1#frag"
+    },
+    {
+      "input": {
+        "base_urls": [
+          "http://a:8000",
+          "http://b:8000"
+        ],
+        "custom_endpoint": null,
+        "endpoint_params": null,
+        "endpoint_type": "chat",
+        "streaming": false,
+        "url_index": 1
+      },
+      "name": "multi_url_index_selected",
+      "outcome": "http://b:8000/v1/chat/completions"
+    },
+    {
+      "input": {
+        "base_urls": [
+          "http://host:8000"
+        ],
+        "custom_endpoint": null,
+        "endpoint_params": {
+          "key": "value"
+        },
+        "endpoint_type": "chat",
+        "streaming": false,
+        "url_index": null
+      },
+      "name": "endpoint_params_merged",
+      "outcome": "http://host:8000/v1/chat/completions?key=value"
+    },
+    {
+      "input": {
+        "base_urls": [
+          "http://host:8000/x?k=base"
+        ],
+        "custom_endpoint": null,
+        "endpoint_params": {
+          "k": "override"
+        },
+        "endpoint_type": "chat",
+        "streaming": false,
+        "url_index": null
+      },
+      "name": "endpoint_params_override_base_query",
+      "outcome": "http://host:8000/x/v1/chat/completions?k=override"
+    },
+    {
+      "input": {
+        "base_urls": [
+          "http://host/x?k=1&k=2"
+        ],
+        "custom_endpoint": null,
+        "endpoint_params": null,
+        "endpoint_type": "chat",
+        "streaming": false,
+        "url_index": null
+      },
+      "name": "base_multi_value_query_first_wins",
+      "outcome": "http://host/x/v1/chat/completions?k=1"
+    },
+    {
+      "input": {
+        "base_urls": [
+          "http://host/x?k="
+        ],
+        "custom_endpoint": null,
+        "endpoint_params": null,
+        "endpoint_type": "chat",
+        "streaming": false,
+        "url_index": null
+      },
+      "name": "blank_query_value_kept",
+      "outcome": "http://host/x/v1/chat/completions?k="
+    },
+    {
+      "input": {
+        "base_urls": [
+          "http://host/x"
+        ],
+        "custom_endpoint": null,
+        "endpoint_params": {
+          "q": "a b"
+        },
+        "endpoint_type": "chat",
+        "streaming": false,
+        "url_index": null
+      },
+      "name": "query_space_percent_encoding",
+      "outcome": "http://host/x/v1/chat/completions?q=a+b"
+    },
+    {
+      "input": {
+        "base_urls": [
+          "http://host:8000"
+        ],
+        "custom_endpoint": null,
+        "endpoint_params": null,
+        "endpoint_type": "huggingface_generate",
+        "streaming": false,
+        "url_index": null
+      },
+      "name": "hf_generate_nonstreaming_path",
+      "outcome": "http://host:8000/generate"
+    },
+    {
+      "input": {
+        "base_urls": [
+          "http://host:8000"
+        ],
+        "custom_endpoint": null,
+        "endpoint_params": null,
+        "endpoint_type": "huggingface_generate",
+        "streaming": true,
+        "url_index": null
+      },
+      "name": "hf_generate_streaming_path_selected",
+      "outcome": "http://host:8000/generate_stream"
+    }
+  ]
+}

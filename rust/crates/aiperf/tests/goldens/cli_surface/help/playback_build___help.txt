@@ -1,0 +1,12 @@
+$ aiperf playback build --help
+exit: Some(0)
+--- stdout
+Render a deterministic self-contained HTML page
+
+Usage: aiperf playback build --input <DIR> --output <FILE>
+
+Options:
+      --input <DIR>    Local bundle directory
+      --output <FILE>  Output HTML file (atomically replaced; must not resolve inside the bundle)
+  -h, --help           Print help
+--- stderr

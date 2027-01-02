@@ -1,0 +1,9 @@
+$ aiperf kube show -h
+exit: Some(0)
+--- stdout
+Usage: aiperf kube show [OPTIONS]
+
+Options:
+  -f, --path <AIPerfJob.yaml>  AIPerfJob YAML file to decode and print (credential headers are redacted; benign headers stay visible)
+  -h, --help                   Print help
+--- stderr

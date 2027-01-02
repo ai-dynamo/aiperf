@@ -1,0 +1,5 @@
+error: canonical option `alpha_name` declares `absence = required` outside an `apply = manual` section; serde's own missing-field rejection is expressible only where hand consumption reads the section struct
+  --> tests/authoring/ui/fail/section_required_generated.rs:27:5
+   |
+27 |     alpha_name: String;
+   |     ^^^^^^^^^^

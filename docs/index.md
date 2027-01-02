@@ -12,6 +12,8 @@ AIPerf is a package for performance testing AI models.
 
 - Explore the documentation using the navigation menu.
 - See the Development page for contributing and setup instructions.
+- An experimental native (Rust) build of AIPerf is documented separately under
+  [Native AIPerf (Experimental)](rust/index.md).
 
 ## Quick Start
 

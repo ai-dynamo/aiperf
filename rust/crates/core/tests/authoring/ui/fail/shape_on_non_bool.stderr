@@ -1,0 +1,5 @@
+error: canonical option `timeout_seconds` declares cli shape `optional_value`, which is restricted to `bool` options
+  --> tests/authoring/ui/fail/shape_on_non_bool.rs:15:20
+   |
+15 |             long = "request-timeout-seconds",
+   |                    ^^^^^^^^^^^^^^^^^^^^^^^^^

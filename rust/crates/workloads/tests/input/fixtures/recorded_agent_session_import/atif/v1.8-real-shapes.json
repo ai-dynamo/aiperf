@@ -1,0 +1,29 @@
+{
+  "schema_version": "ATIF-v1.8",
+  "session_id": "atif-real-shapes",
+  "continued_trajectory_ref": "trajectory.cont-1.json",
+  "agent": {
+    "name": "fixture-agent",
+    "version": "1",
+    "model_name": "fixture-model"
+  },
+  "steps": [
+    {"step_id": 1, "source": "user", "message": "Solve the task.", "is_copied_context": true},
+    {"step_id": 2, "source": "agent", "message": "I will inspect first.", "is_copied_context": true,
+     "tool_calls": [{"tool_call_id": "call_inspect_1", "function_name": "inspect", "arguments": {"path": "/app"}}],
+     "observation": {"results": [{"source_call_id": "call_inspect_1", "content": "listed"}]}},
+    {"step_id": 3, "source": "agent", "message": "Continuing the handoff.",
+     "observation": {"results": [
+       {"content": "Terminal output the model saw"},
+       {"subagent_trajectory_ref": [{"trajectory_path": "trajectory.summarization-1-summary.json"}]}
+     ]}},
+    {"step_id": 4, "source": "system", "message": "Performed context summarization and handoff to continue task.",
+     "observation": {"results": [{"subagent_trajectory_ref": [{"trajectory_path": "trajectory.summarization-1-questions.json"}]}]},
+     "extra": {"context_management": {"type": "compaction", "boundary": "replace"}}},
+    {"step_id": 5, "source": "user", "message": "Here are the answers the other agent provided.\n\nAnswer summary.\n\nContinue working on this task from where the previous agent left off."},
+    {"step_id": 6, "source": "agent", "message": "", "llm_call_count": 1,
+     "tool_calls": [{"tool_call_id": "call_write_1", "function_name": "write", "arguments": {"path": "/app/hello.txt", "content": "hi"}}],
+     "observation": {"results": [{"source_call_id": "call_write_1", "content": "written"}]},
+     "metrics": {"prompt_tokens": 100, "completion_tokens": 12}}
+  ]
+}

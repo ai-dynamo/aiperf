@@ -1,0 +1,153 @@
+{
+  "response_text": "whyhellobash{\"cmd\":\"true\"}",
+  "content": "hellobash{\"cmd\":\"true\"}",
+  "reasoning": "why",
+  "metric_record": {
+    "request_index": 0,
+    "global_dispatch_index": null,
+    "correlation_id": "00000000-0000-0000-0000-000000000754",
+    "session_num": 0,
+    "turn_index": 0,
+    "worker_id": null,
+    "worker_assignment_index": null,
+    "conversation_id": null,
+    "dimensions": {
+      "endpoint_url": null,
+      "model": null
+    },
+    "transport": {
+      "actual_route": null,
+      "fallback_reason": null
+    },
+    "phase": "profiling",
+    "phase_index": null,
+    "phase_name": null,
+    "phase_kind": null,
+    "profiling_index": null,
+    "start_ns": 0,
+    "end_ns": 7000000,
+    "last_content_ns": 4000000,
+    "admit_ns": 0,
+    "credit_drop_ns": 0,
+    "first_token_ns": 2000000,
+    "second_token_ns": 3000000,
+    "first_output_token_ns": 2000000,
+    "last_token_ns": 4000000,
+    "token_frame_count": 3,
+    "gaps_ns": [
+      1000000,
+      1000000
+    ],
+    "errored": false,
+    "canceled": false,
+    "error_details": null,
+    "tokens": {
+      "input": 2,
+      "client_input": 2,
+      "output": null,
+      "reasoning": null,
+      "requested_output": 2,
+      "first_content_chunk_tokens": null,
+      "output_token_ids_count": null,
+      "server_error_input": null,
+      "uses_server_counts": false,
+      "first_content_chunk_explicit_empty": false
+    },
+    "usage": {
+      "prompt_tokens": 2,
+      "completion_tokens": 3,
+      "total_tokens": null,
+      "reasoning_tokens": null,
+      "prompt_audio_tokens": null,
+      "completion_audio_tokens": null,
+      "accepted_prediction_tokens": null,
+      "rejected_prediction_tokens": null,
+      "prompt_cache_read_tokens": null,
+      "prompt_cache_write_tokens": null,
+      "prompt_cache_miss_tokens": null,
+      "tool_use_prompt_tokens": null,
+      "prompt_audio_seconds": null
+    },
+    "http": {
+      "stream_setup_ns": 0,
+      "last_response_ns": 7000000,
+      "blocked_ns": 0,
+      "dns_lookup_ns": 0,
+      "connecting_ns": null,
+      "sending_ns": 0,
+      "waiting_ns": 1000000,
+      "receiving_ns": 6000000,
+      "duration_ns": 7000000,
+      "connection_reused": false,
+      "data_sent_bytes": 140,
+      "data_received_bytes": 850,
+      "chunks_sent": 1,
+      "chunks_received": 7,
+      "agentx_metadata_end_offset_ns": 7000000
+    },
+    "audio_duration_s": null,
+    "num_images": null,
+    "video_inference_seconds": null,
+    "video_peak_memory_mb": null,
+    "tool_call_count": null,
+    "tool_payload_tokens": null,
+    "metric_overrides": [],
+    "spec_decode_acceptance": null,
+    "spec_decode_zero_step": false,
+    "load_report": null,
+    "is_prewarm": false,
+    "context_overflow": false,
+    "source_kind": null,
+    "context_overflow_skip": false,
+    "agent_depth": 0,
+    "parent_correlation_id": null,
+    "root_correlation_id": null,
+    "synthesized_pre_transport": false,
+    "trace_data": null,
+    "unabsorbed_abort": false,
+    "replay_source": null,
+    "cache_bust_marker": null,
+    "cache_bust_target": null,
+    "cancellation_observed_ns": null,
+    "agent": null,
+    "produces_tokens": true,
+    "outside_slice": false,
+    "slice_lane": null,
+    "asked_for_one_token": false
+  },
+  "raw_record": {
+    "start_ns": 0,
+    "end_ns": 7000000,
+    "status": 200,
+    "responses": [
+      {
+        "perf_ns": 1000000,
+        "data": "{\"id\":\"golden\",\"object\":\"chat.completion.chunk\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\"}}]}"
+      },
+      {
+        "perf_ns": 2000000,
+        "data": "{\"id\":\"golden\",\"object\":\"chat.completion.chunk\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"hello\",\"reasoning_content\":\"why\"}}]}"
+      },
+      {
+        "perf_ns": 3000000,
+        "data": "{\"id\":\"golden\",\"object\":\"chat.completion.chunk\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"id\":\"call-1\",\"type\":\"function\",\"function\":{\"name\":\"bash\",\"arguments\":\"{\\\"cmd\\\":\"}}]}}]}"
+      },
+      {
+        "perf_ns": 4000000,
+        "data": "{\"id\":\"golden\",\"object\":\"chat.completion.chunk\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"\\\"true\\\"}\"}}]}}]}"
+      },
+      {
+        "perf_ns": 5000000,
+        "data": "{\"id\":\"golden\",\"object\":\"chat.completion.chunk\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"tool_calls\"}]}"
+      },
+      {
+        "perf_ns": 6000000,
+        "data": "{\"id\":\"golden\",\"object\":\"chat.completion.chunk\",\"choices\":[],\"usage\":{\"prompt_tokens\":2,\"completion_tokens\":3}}"
+      },
+      {
+        "perf_ns": 7000000,
+        "data": null
+      }
+    ]
+  }
+}

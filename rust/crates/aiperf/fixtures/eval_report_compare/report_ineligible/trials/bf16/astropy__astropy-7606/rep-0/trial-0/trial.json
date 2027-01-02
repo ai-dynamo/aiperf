@@ -1,0 +1,20 @@
+{
+  "task_id": "astropy__astropy-7606",
+  "repetition_index": 0,
+  "trial_index": 0,
+  "stop": {
+    "limit": {
+      "limit": "model_calls"
+    }
+  },
+  "counters": {
+    "model_calls": 3,
+    "tool_calls": 2,
+    "uncached_input_tokens": 300,
+    "cached_input_tokens": 0,
+    "output_tokens": 60,
+    "format_errors": 2
+  },
+  "ledger": null,
+  "trajectory": null
+}

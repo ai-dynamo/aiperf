@@ -1,0 +1,5 @@
+error: canonical option `label` declares `fold_into` on a non-bool declaration; the fold merges authored bools
+  --> tests/authoring/ui/fail/fold_into_non_bool_leaf.rs:40:5
+   |
+40 |     label: String;
+   |     ^^^^^

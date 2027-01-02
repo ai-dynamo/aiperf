@@ -1,0 +1,22 @@
+{
+  "schema_version": "ATIF-v1.8",
+  "session_id": "atif-tools-session",
+  "agent": {
+    "name": "fixture-agent",
+    "version": "1",
+    "model_name": "fixture-model",
+    "tool_definitions": [
+      {"type": "function", "function": {"name": "lookup", "description": "Read a value", "parameters": {"type": "object", "properties": {"key": {"type": "string"}}}}}
+    ]
+  },
+  "steps": [
+    {"step_id": 1, "source": "system", "message": "Follow the task."},
+    {"step_id": 2, "source": "user", "message": "Read a value."},
+    {"step_id": 3, "source": "agent", "message": "", "llm_call_count": 1,
+     "tool_calls": [{"tool_call_id": "call_lookup_1", "function_name": "lookup", "arguments": {"key": "answer"}}],
+     "observation": {"results": [{"source_call_id": "call_lookup_1", "content": "42"}]}},
+    {"step_id": 4, "source": "agent", "message": "Environment note", "llm_call_count": 0},
+    {"step_id": 5, "source": "user", "message": "Use that value."},
+    {"step_id": 6, "source": "agent", "message": "The value is 42.", "llm_call_count": 1}
+  ]
+}

@@ -1,0 +1,5 @@
+$ aiperf profile --stream maybe
+exit: Some(2)
+--- stdout
+--- stderr
+aiperf: error: --stream values must be default, metrics, timing, or none

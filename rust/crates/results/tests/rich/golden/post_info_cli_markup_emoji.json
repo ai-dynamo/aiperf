@@ -1,0 +1,413 @@
+{
+ "schema": "aiperf.console-golden/1",
+ "oracle": "62510dc2b2d86a2d7a07be1a4eacdefb03369f89",
+ "rich": "14.1.0",
+ "scenario": "post_info_cli_markup_emoji",
+ "description": "SystemController._print_post_benchmark_info_and_metrics (aiperf/controller/system_controller.py) with export_data/export_console stubbed out and Console() patched to the render console: console.print(), _print_cli_command, _print_benchmark_duration, _print_exported_file_infos (real ExporterManager.get_exported_file_infos over the DATA_EXPORTER plugins), _print_log_file_info, _print_degraded_producers, the cancelled line, trailing console.print(). cli_command is BenchmarkRun.cli_command from its default_factory aiperf/common/redact.py:build_cli_command over sys.argv (see crates/aiperf/src/summary/cli_command_cases.json). CLI command whose argv contains rich markup ('[bold]..[/bold]', an unclosed '[red]'), emoji shortcodes (':rocket:', ':thumbs_up:', ':b:'), unicode, an embedded newline and tab, a redacted Authorization header and a credentialed URL: the command is interpolated unescaped into '[italic]{cli_command}[/italic]', so rich interprets the markup/emoji.",
+ "document": {
+  "schema": "aiperf.console-document/1",
+  "prints": [
+   {
+    "objects": [],
+    "sep": " ",
+    "end": "\n",
+    "style": null,
+    "justify": null,
+    "overflow": null,
+    "no_wrap": null,
+    "emoji": null,
+    "markup": null,
+    "highlight": null,
+    "width": null,
+    "height": null,
+    "crop": true,
+    "soft_wrap": null,
+    "new_line_start": false
+   },
+   {
+    "objects": [
+     {
+      "type": "str",
+      "markup": "[bold green]CLI Command:[/bold green] [italic]aiperf profile --model 'gpt2' --system-prompt '[bold]not bold[/bold] [red]x' --user-prompt ':rocket: :thumbs_up: max_tokens:b:256' --note '日本語のテスト 🚀 café\tline1\nline2' --url 'https://<redacted>@host:443/v1?api_key=<redacted>&x=1' --header '<redacted>' --request-rate 2.5[/italic]"
+     }
+    ],
+    "sep": " ",
+    "end": "\n",
+    "style": null,
+    "justify": null,
+    "overflow": null,
+    "no_wrap": null,
+    "emoji": null,
+    "markup": null,
+    "highlight": null,
+    "width": null,
+    "height": null,
+    "crop": true,
+    "soft_wrap": null,
+    "new_line_start": false
+   },
+   {
+    "objects": [
+     {
+      "type": "str",
+      "markup": "[bold green]Benchmark Duration[/bold green]: 293.09 sec"
+     }
+    ],
+    "sep": " ",
+    "end": "\n",
+    "style": null,
+    "justify": null,
+    "overflow": null,
+    "no_wrap": null,
+    "emoji": null,
+    "markup": null,
+    "highlight": null,
+    "width": null,
+    "height": null,
+    "crop": true,
+    "soft_wrap": null,
+    "new_line_start": false
+   },
+   {
+    "objects": [
+     {
+      "type": "str",
+      "markup": "[bold green]CSV Export[/bold green]: [cyan]/workspace/artifacts/meta-llama_Llama-3.1-8B-Instruct-openai-chat-concurrency8/profile_export_aiperf.csv[/cyan]"
+     }
+    ],
+    "sep": " ",
+    "end": "\n",
+    "style": null,
+    "justify": null,
+    "overflow": null,
+    "no_wrap": null,
+    "emoji": null,
+    "markup": null,
+    "highlight": null,
+    "width": null,
+    "height": null,
+    "crop": true,
+    "soft_wrap": null,
+    "new_line_start": false
+   },
+   {
+    "objects": [
+     {
+      "type": "str",
+      "markup": "[bold green]JSON Export[/bold green]: [cyan]/workspace/artifacts/meta-llama_Llama-3.1-8B-Instruct-openai-chat-concurrency8/profile_export_aiperf.json[/cyan]"
+     }
+    ],
+    "sep": " ",
+    "end": "\n",
+    "style": null,
+    "justify": null,
+    "overflow": null,
+    "no_wrap": null,
+    "emoji": null,
+    "markup": null,
+    "highlight": null,
+    "width": null,
+    "height": null,
+    "crop": true,
+    "soft_wrap": null,
+    "new_line_start": false
+   },
+   {
+    "objects": [
+     {
+      "type": "str",
+      "markup": "[bold green]Log File:[/bold green] [cyan]/workspace/artifacts/meta-llama_Llama-3.1-8B-Instruct-openai-chat-concurrency8/logs/aiperf.log[/cyan]"
+     }
+    ],
+    "sep": " ",
+    "end": "\n",
+    "style": null,
+    "justify": null,
+    "overflow": null,
+    "no_wrap": null,
+    "emoji": null,
+    "markup": null,
+    "highlight": null,
+    "width": null,
+    "height": null,
+    "crop": true,
+    "soft_wrap": null,
+    "new_line_start": false
+   },
+   {
+    "objects": [],
+    "sep": " ",
+    "end": "\n",
+    "style": null,
+    "justify": null,
+    "overflow": null,
+    "no_wrap": null,
+    "emoji": null,
+    "markup": null,
+    "highlight": null,
+    "width": null,
+    "height": null,
+    "crop": true,
+    "soft_wrap": null,
+    "new_line_start": false
+   }
+  ]
+ },
+ "renders": [
+  {
+   "width": 100,
+   "mode": "ansi",
+   "console": {
+    "force_terminal": true,
+    "width": 100,
+    "_environ": {
+     "TERM": "xterm",
+     "COLUMNS": "100"
+    }
+   },
+   "color_system": "standard",
+   "output": "\n\u001b[1;32mCLI Command:\u001b[0m \u001b[3maiperf profile --model \u001b[0m\u001b[3;32m'gpt2'\u001b[0m\u001b[3m --system-prompt \u001b[0m\u001b[3;32m'\u001b[0m\u001b[1;3;32mnot bold\u001b[0m\u001b[3;32m \u001b[0m\u001b[3;31mx'\u001b[0m\u001b[3;31m --user-prompt \u001b[0m\u001b[3;31m'🚀 👍 \u001b[0m\n\u001b[3;31mmax_tokens🅱256'\u001b[0m\u001b[3;31m --note '日本語のテスト 🚀 café     \u001b[0m\u001b[3;31mline1\u001b[0m\n\u001b[3;31mline2' --url \u001b[0m\u001b[3;31m'https://\u001b[0m\u001b[3;31m<\u001b[0m\u001b[3;31mredacted\u001b[0m\u001b[3;31m>@host:443/v1?\u001b[0m\u001b[3;31mapi_key\u001b[0m\u001b[3;31m=<redacted>&\u001b[0m\u001b[3;31mx\u001b[0m\u001b[3;31m=\u001b[0m\u001b[3;31m1\u001b[0m\u001b[3;31m'\u001b[0m\u001b[3;31m --header \u001b[0m\u001b[3;31m'<redacted\u001b[0m\u001b[3;31m>\u001b[0m\u001b[3;31m'\u001b[0m\u001b[3;31m \u001b[0m\n\u001b[3;31m--request-rate \u001b[0m\u001b[1;3;31m2.5\u001b[0m\n\u001b[1;32mBenchmark Duration\u001b[0m: \u001b[1;36m293.09\u001b[0m sec\n\u001b[1;32mCSV Export\u001b[0m: \n\u001b[36m/workspace/artifacts/meta-llama_Llama-3.1-8B-Instruct-openai-chat-concurrency8/\u001b[0m\u001b[36mprofile_export_aiperf\u001b[0m\n\u001b[36m.csv\u001b[0m\n\u001b[1;32mJSON Export\u001b[0m: \n\u001b[36m/workspace/artifacts/meta-llama_Llama-3.1-8B-Instruct-openai-chat-concurrency8/\u001b[0m\u001b[36mprofile_export_aiperf\u001b[0m\n\u001b[36m.json\u001b[0m\n\u001b[1;32mLog File:\u001b[0m \n\u001b[36m/workspace/artifacts/meta-llama_Llama-3.1-8B-Instruct-openai-chat-concurrency8/logs/\u001b[0m\u001b[36maiperf.log\u001b[0m\n\n"
+  },
+  {
+   "width": 120,
+   "mode": "ansi",
+   "console": {
+    "force_terminal": true,
+    "width": 120,
+    "_environ": {
+     "TERM": "xterm",
+     "COLUMNS": "120"
+    }
+   },
+   "color_system": "standard",
+   "output": "\n\u001b[1;32mCLI Command:\u001b[0m \u001b[3maiperf profile --model \u001b[0m\u001b[3;32m'gpt2'\u001b[0m\u001b[3m --system-prompt \u001b[0m\u001b[3;32m'\u001b[0m\u001b[1;3;32mnot bold\u001b[0m\u001b[3;32m \u001b[0m\u001b[3;31mx'\u001b[0m\u001b[3;31m --user-prompt \u001b[0m\u001b[3;31m'🚀 👍 max_tokens🅱256'\u001b[0m\u001b[3;31m --note \u001b[0m\n\u001b[3;31m'日本語のテスト 🚀 café     \u001b[0m\u001b[3;31mline1\u001b[0m\n\u001b[3;31mline2' --url \u001b[0m\u001b[3;31m'https://\u001b[0m\u001b[3;31m<\u001b[0m\u001b[3;31mredacted\u001b[0m\u001b[3;31m>@host:443/v1?\u001b[0m\u001b[3;31mapi_key\u001b[0m\u001b[3;31m=<redacted>&\u001b[0m\u001b[3;31mx\u001b[0m\u001b[3;31m=\u001b[0m\u001b[3;31m1\u001b[0m\u001b[3;31m'\u001b[0m\u001b[3;31m --header \u001b[0m\u001b[3;31m'<redacted\u001b[0m\u001b[3;31m>\u001b[0m\u001b[3;31m'\u001b[0m\u001b[3;31m --request-rate \u001b[0m\u001b[1;3;31m2.5\u001b[0m\n\u001b[1;32mBenchmark Duration\u001b[0m: \u001b[1;36m293.09\u001b[0m sec\n\u001b[1;32mCSV Export\u001b[0m: \u001b[36m/workspace/artifacts/meta-llama_Llama-3.1-8B-Instruct-openai-chat-concurrency8/\u001b[0m\u001b[36mprofile_export_aiperf.csv\u001b[0m\n\u001b[1;32mJSON Export\u001b[0m: \u001b[36m/workspace/artifacts/meta-llama_Llama-3.1-8B-Instruct-openai-chat-concurrency8/\u001b[0m\u001b[36mprofile_export_aiperf.json\u001b[0m\n\u001b[1;32mLog File:\u001b[0m \u001b[36m/workspace/artifacts/meta-llama_Llama-3.1-8B-Instruct-openai-chat-concurrency8/logs/\u001b[0m\u001b[36maiperf.log\u001b[0m\n\n"
+  },
+  {
+   "width": 160,
+   "mode": "ansi",
+   "console": {
+    "force_terminal": true,
+    "width": 160,
+    "_environ": {
+     "TERM": "xterm",
+     "COLUMNS": "160"
+    }
+   },
+   "color_system": "standard",
+   "output": "\n\u001b[1;32mCLI Command:\u001b[0m \u001b[3maiperf profile --model \u001b[0m\u001b[3;32m'gpt2'\u001b[0m\u001b[3m --system-prompt \u001b[0m\u001b[3;32m'\u001b[0m\u001b[1;3;32mnot bold\u001b[0m\u001b[3;32m \u001b[0m\u001b[3;31mx'\u001b[0m\u001b[3;31m --user-prompt \u001b[0m\u001b[3;31m'🚀 👍 max_tokens🅱256'\u001b[0m\u001b[3;31m --note '日本語のテスト 🚀 café     \u001b[0m\u001b[3;31mline1\u001b[0m\n\u001b[3;31mline2' --url \u001b[0m\u001b[3;31m'https://\u001b[0m\u001b[3;31m<\u001b[0m\u001b[3;31mredacted\u001b[0m\u001b[3;31m>@host:443/v1?\u001b[0m\u001b[3;31mapi_key\u001b[0m\u001b[3;31m=<redacted>&\u001b[0m\u001b[3;31mx\u001b[0m\u001b[3;31m=\u001b[0m\u001b[3;31m1\u001b[0m\u001b[3;31m'\u001b[0m\u001b[3;31m --header \u001b[0m\u001b[3;31m'<redacted\u001b[0m\u001b[3;31m>\u001b[0m\u001b[3;31m'\u001b[0m\u001b[3;31m --request-rate \u001b[0m\u001b[1;3;31m2.5\u001b[0m\n\u001b[1;32mBenchmark Duration\u001b[0m: \u001b[1;36m293.09\u001b[0m sec\n\u001b[1;32mCSV Export\u001b[0m: \u001b[36m/workspace/artifacts/meta-llama_Llama-3.1-8B-Instruct-openai-chat-concurrency8/\u001b[0m\u001b[36mprofile_export_aiperf.csv\u001b[0m\n\u001b[1;32mJSON Export\u001b[0m: \u001b[36m/workspace/artifacts/meta-llama_Llama-3.1-8B-Instruct-openai-chat-concurrency8/\u001b[0m\u001b[36mprofile_export_aiperf.json\u001b[0m\n\u001b[1;32mLog File:\u001b[0m \u001b[36m/workspace/artifacts/meta-llama_Llama-3.1-8B-Instruct-openai-chat-concurrency8/logs/\u001b[0m\u001b[36maiperf.log\u001b[0m\n\n"
+  },
+  {
+   "width": 200,
+   "mode": "ansi",
+   "console": {
+    "force_terminal": true,
+    "width": 200,
+    "_environ": {
+     "TERM": "xterm",
+     "COLUMNS": "200"
+    }
+   },
+   "color_system": "standard",
+   "output": "\n\u001b[1;32mCLI Command:\u001b[0m \u001b[3maiperf profile --model \u001b[0m\u001b[3;32m'gpt2'\u001b[0m\u001b[3m --system-prompt \u001b[0m\u001b[3;32m'\u001b[0m\u001b[1;3;32mnot bold\u001b[0m\u001b[3;32m \u001b[0m\u001b[3;31mx'\u001b[0m\u001b[3;31m --user-prompt \u001b[0m\u001b[3;31m'🚀 👍 max_tokens🅱256'\u001b[0m\u001b[3;31m --note '日本語のテスト 🚀 café     \u001b[0m\u001b[3;31mline1\u001b[0m\n\u001b[3;31mline2' --url \u001b[0m\u001b[3;31m'https://\u001b[0m\u001b[3;31m<\u001b[0m\u001b[3;31mredacted\u001b[0m\u001b[3;31m>@host:443/v1?\u001b[0m\u001b[3;31mapi_key\u001b[0m\u001b[3;31m=<redacted>&\u001b[0m\u001b[3;31mx\u001b[0m\u001b[3;31m=\u001b[0m\u001b[3;31m1\u001b[0m\u001b[3;31m'\u001b[0m\u001b[3;31m --header \u001b[0m\u001b[3;31m'<redacted\u001b[0m\u001b[3;31m>\u001b[0m\u001b[3;31m'\u001b[0m\u001b[3;31m --request-rate \u001b[0m\u001b[1;3;31m2.5\u001b[0m\n\u001b[1;32mBenchmark Duration\u001b[0m: \u001b[1;36m293.09\u001b[0m sec\n\u001b[1;32mCSV Export\u001b[0m: \u001b[36m/workspace/artifacts/meta-llama_Llama-3.1-8B-Instruct-openai-chat-concurrency8/\u001b[0m\u001b[36mprofile_export_aiperf.csv\u001b[0m\n\u001b[1;32mJSON Export\u001b[0m: \u001b[36m/workspace/artifacts/meta-llama_Llama-3.1-8B-Instruct-openai-chat-concurrency8/\u001b[0m\u001b[36mprofile_export_aiperf.json\u001b[0m\n\u001b[1;32mLog File:\u001b[0m \u001b[36m/workspace/artifacts/meta-llama_Llama-3.1-8B-Instruct-openai-chat-concurrency8/logs/\u001b[0m\u001b[36maiperf.log\u001b[0m\n\n"
+  },
+  {
+   "width": 240,
+   "mode": "ansi",
+   "console": {
+    "force_terminal": true,
+    "width": 240,
+    "_environ": {
+     "TERM": "xterm",
+     "COLUMNS": "240"
+    }
+   },
+   "color_system": "standard",
+   "output": "\n\u001b[1;32mCLI Command:\u001b[0m \u001b[3maiperf profile --model \u001b[0m\u001b[3;32m'gpt2'\u001b[0m\u001b[3m --system-prompt \u001b[0m\u001b[3;32m'\u001b[0m\u001b[1;3;32mnot bold\u001b[0m\u001b[3;32m \u001b[0m\u001b[3;31mx'\u001b[0m\u001b[3;31m --user-prompt \u001b[0m\u001b[3;31m'🚀 👍 max_tokens🅱256'\u001b[0m\u001b[3;31m --note '日本語のテスト 🚀 café     \u001b[0m\u001b[3;31mline1\u001b[0m\n\u001b[3;31mline2' --url \u001b[0m\u001b[3;31m'https://\u001b[0m\u001b[3;31m<\u001b[0m\u001b[3;31mredacted\u001b[0m\u001b[3;31m>@host:443/v1?\u001b[0m\u001b[3;31mapi_key\u001b[0m\u001b[3;31m=<redacted>&\u001b[0m\u001b[3;31mx\u001b[0m\u001b[3;31m=\u001b[0m\u001b[3;31m1\u001b[0m\u001b[3;31m'\u001b[0m\u001b[3;31m --header \u001b[0m\u001b[3;31m'<redacted\u001b[0m\u001b[3;31m>\u001b[0m\u001b[3;31m'\u001b[0m\u001b[3;31m --request-rate \u001b[0m\u001b[1;3;31m2.5\u001b[0m\n\u001b[1;32mBenchmark Duration\u001b[0m: \u001b[1;36m293.09\u001b[0m sec\n\u001b[1;32mCSV Export\u001b[0m: \u001b[36m/workspace/artifacts/meta-llama_Llama-3.1-8B-Instruct-openai-chat-concurrency8/\u001b[0m\u001b[36mprofile_export_aiperf.csv\u001b[0m\n\u001b[1;32mJSON Export\u001b[0m: \u001b[36m/workspace/artifacts/meta-llama_Llama-3.1-8B-Instruct-openai-chat-concurrency8/\u001b[0m\u001b[36mprofile_export_aiperf.json\u001b[0m\n\u001b[1;32mLog File:\u001b[0m \u001b[36m/workspace/artifacts/meta-llama_Llama-3.1-8B-Instruct-openai-chat-concurrency8/logs/\u001b[0m\u001b[36maiperf.log\u001b[0m\n\n"
+  },
+  {
+   "width": 100,
+   "mode": "plain",
+   "console": {
+    "record": true,
+    "force_terminal": true,
+    "width": 100,
+    "_environ": {
+     "TERM": "xterm",
+     "COLUMNS": "100"
+    }
+   },
+   "color_system": "standard",
+   "output": "\nCLI Command: aiperf profile --model 'gpt2' --system-prompt 'not bold x' --user-prompt '🚀 👍 \nmax_tokens🅱256' --note '日本語のテスト 🚀 café     line1\nline2' --url 'https://<redacted>@host:443/v1?api_key=<redacted>&x=1' --header '<redacted>' \n--request-rate 2.5\nBenchmark Duration: 293.09 sec\nCSV Export: \n/workspace/artifacts/meta-llama_Llama-3.1-8B-Instruct-openai-chat-concurrency8/profile_export_aiperf\n.csv\nJSON Export: \n/workspace/artifacts/meta-llama_Llama-3.1-8B-Instruct-openai-chat-concurrency8/profile_export_aiperf\n.json\nLog File: \n/workspace/artifacts/meta-llama_Llama-3.1-8B-Instruct-openai-chat-concurrency8/logs/aiperf.log\n\n"
+  },
+  {
+   "width": 120,
+   "mode": "plain",
+   "console": {
+    "record": true,
+    "force_terminal": true,
+    "width": 120,
+    "_environ": {
+     "TERM": "xterm",
+     "COLUMNS": "120"
+    }
+   },
+   "color_system": "standard",
+   "output": "\nCLI Command: aiperf profile --model 'gpt2' --system-prompt 'not bold x' --user-prompt '🚀 👍 max_tokens🅱256' --note \n'日本語のテスト 🚀 café     line1\nline2' --url 'https://<redacted>@host:443/v1?api_key=<redacted>&x=1' --header '<redacted>' --request-rate 2.5\nBenchmark Duration: 293.09 sec\nCSV Export: /workspace/artifacts/meta-llama_Llama-3.1-8B-Instruct-openai-chat-concurrency8/profile_export_aiperf.csv\nJSON Export: /workspace/artifacts/meta-llama_Llama-3.1-8B-Instruct-openai-chat-concurrency8/profile_export_aiperf.json\nLog File: /workspace/artifacts/meta-llama_Llama-3.1-8B-Instruct-openai-chat-concurrency8/logs/aiperf.log\n\n"
+  },
+  {
+   "width": 160,
+   "mode": "plain",
+   "console": {
+    "record": true,
+    "force_terminal": true,
+    "width": 160,
+    "_environ": {
+     "TERM": "xterm",
+     "COLUMNS": "160"
+    }
+   },
+   "color_system": "standard",
+   "output": "\nCLI Command: aiperf profile --model 'gpt2' --system-prompt 'not bold x' --user-prompt '🚀 👍 max_tokens🅱256' --note '日本語のテスト 🚀 café     line1\nline2' --url 'https://<redacted>@host:443/v1?api_key=<redacted>&x=1' --header '<redacted>' --request-rate 2.5\nBenchmark Duration: 293.09 sec\nCSV Export: /workspace/artifacts/meta-llama_Llama-3.1-8B-Instruct-openai-chat-concurrency8/profile_export_aiperf.csv\nJSON Export: /workspace/artifacts/meta-llama_Llama-3.1-8B-Instruct-openai-chat-concurrency8/profile_export_aiperf.json\nLog File: /workspace/artifacts/meta-llama_Llama-3.1-8B-Instruct-openai-chat-concurrency8/logs/aiperf.log\n\n"
+  },
+  {
+   "width": 200,
+   "mode": "plain",
+   "console": {
+    "record": true,
+    "force_terminal": true,
+    "width": 200,
+    "_environ": {
+     "TERM": "xterm",
+     "COLUMNS": "200"
+    }
+   },
+   "color_system": "standard",
+   "output": "\nCLI Command: aiperf profile --model 'gpt2' --system-prompt 'not bold x' --user-prompt '🚀 👍 max_tokens🅱256' --note '日本語のテスト 🚀 café     line1\nline2' --url 'https://<redacted>@host:443/v1?api_key=<redacted>&x=1' --header '<redacted>' --request-rate 2.5\nBenchmark Duration: 293.09 sec\nCSV Export: /workspace/artifacts/meta-llama_Llama-3.1-8B-Instruct-openai-chat-concurrency8/profile_export_aiperf.csv\nJSON Export: /workspace/artifacts/meta-llama_Llama-3.1-8B-Instruct-openai-chat-concurrency8/profile_export_aiperf.json\nLog File: /workspace/artifacts/meta-llama_Llama-3.1-8B-Instruct-openai-chat-concurrency8/logs/aiperf.log\n\n"
+  },
+  {
+   "width": 240,
+   "mode": "plain",
+   "console": {
+    "record": true,
+    "force_terminal": true,
+    "width": 240,
+    "_environ": {
+     "TERM": "xterm",
+     "COLUMNS": "240"
+    }
+   },
+   "color_system": "standard",
+   "output": "\nCLI Command: aiperf profile --model 'gpt2' --system-prompt 'not bold x' --user-prompt '🚀 👍 max_tokens🅱256' --note '日本語のテスト 🚀 café     line1\nline2' --url 'https://<redacted>@host:443/v1?api_key=<redacted>&x=1' --header '<redacted>' --request-rate 2.5\nBenchmark Duration: 293.09 sec\nCSV Export: /workspace/artifacts/meta-llama_Llama-3.1-8B-Instruct-openai-chat-concurrency8/profile_export_aiperf.csv\nJSON Export: /workspace/artifacts/meta-llama_Llama-3.1-8B-Instruct-openai-chat-concurrency8/profile_export_aiperf.json\nLog File: /workspace/artifacts/meta-llama_Llama-3.1-8B-Instruct-openai-chat-concurrency8/logs/aiperf.log\n\n"
+  },
+  {
+   "width": 100,
+   "mode": "ansi_truecolor",
+   "console": {
+    "force_terminal": true,
+    "width": 100,
+    "color_system": "truecolor",
+    "_environ": {}
+   },
+   "color_system": "truecolor",
+   "output": "\n\u001b[1;32mCLI Command:\u001b[0m \u001b[3maiperf profile --model \u001b[0m\u001b[3;32m'gpt2'\u001b[0m\u001b[3m --system-prompt \u001b[0m\u001b[3;32m'\u001b[0m\u001b[1;3;32mnot bold\u001b[0m\u001b[3;32m \u001b[0m\u001b[3;31mx'\u001b[0m\u001b[3;31m --user-prompt \u001b[0m\u001b[3;31m'🚀 👍 \u001b[0m\n\u001b[3;31mmax_tokens🅱256'\u001b[0m\u001b[3;31m --note '日本語のテスト 🚀 café     \u001b[0m\u001b[3;31mline1\u001b[0m\n\u001b[3;31mline2' --url \u001b[0m\u001b[3;31m'https://\u001b[0m\u001b[3;31m<\u001b[0m\u001b[3;31mredacted\u001b[0m\u001b[3;31m>@host:443/v1?\u001b[0m\u001b[3;31mapi_key\u001b[0m\u001b[3;31m=<redacted>&\u001b[0m\u001b[3;31mx\u001b[0m\u001b[3;31m=\u001b[0m\u001b[3;31m1\u001b[0m\u001b[3;31m'\u001b[0m\u001b[3;31m --header \u001b[0m\u001b[3;31m'<redacted\u001b[0m\u001b[3;31m>\u001b[0m\u001b[3;31m'\u001b[0m\u001b[3;31m \u001b[0m\n\u001b[3;31m--request-rate \u001b[0m\u001b[1;3;31m2.5\u001b[0m\n\u001b[1;32mBenchmark Duration\u001b[0m: \u001b[1;36m293.09\u001b[0m sec\n\u001b[1;32mCSV Export\u001b[0m: \n\u001b[36m/workspace/artifacts/meta-llama_Llama-3.1-8B-Instruct-openai-chat-concurrency8/\u001b[0m\u001b[36mprofile_export_aiperf\u001b[0m\n\u001b[36m.csv\u001b[0m\n\u001b[1;32mJSON Export\u001b[0m: \n\u001b[36m/workspace/artifacts/meta-llama_Llama-3.1-8B-Instruct-openai-chat-concurrency8/\u001b[0m\u001b[36mprofile_export_aiperf\u001b[0m\n\u001b[36m.json\u001b[0m\n\u001b[1;32mLog File:\u001b[0m \n\u001b[36m/workspace/artifacts/meta-llama_Llama-3.1-8B-Instruct-openai-chat-concurrency8/logs/\u001b[0m\u001b[36maiperf.log\u001b[0m\n\n"
+  },
+  {
+   "width": 120,
+   "mode": "ansi_truecolor",
+   "console": {
+    "force_terminal": true,
+    "width": 120,
+    "color_system": "truecolor",
+    "_environ": {}
+   },
+   "color_system": "truecolor",
+   "output": "\n\u001b[1;32mCLI Command:\u001b[0m \u001b[3maiperf profile --model \u001b[0m\u001b[3;32m'gpt2'\u001b[0m\u001b[3m --system-prompt \u001b[0m\u001b[3;32m'\u001b[0m\u001b[1;3;32mnot bold\u001b[0m\u001b[3;32m \u001b[0m\u001b[3;31mx'\u001b[0m\u001b[3;31m --user-prompt \u001b[0m\u001b[3;31m'🚀 👍 max_tokens🅱256'\u001b[0m\u001b[3;31m --note \u001b[0m\n\u001b[3;31m'日本語のテスト 🚀 café     \u001b[0m\u001b[3;31mline1\u001b[0m\n\u001b[3;31mline2' --url \u001b[0m\u001b[3;31m'https://\u001b[0m\u001b[3;31m<\u001b[0m\u001b[3;31mredacted\u001b[0m\u001b[3;31m>@host:443/v1?\u001b[0m\u001b[3;31mapi_key\u001b[0m\u001b[3;31m=<redacted>&\u001b[0m\u001b[3;31mx\u001b[0m\u001b[3;31m=\u001b[0m\u001b[3;31m1\u001b[0m\u001b[3;31m'\u001b[0m\u001b[3;31m --header \u001b[0m\u001b[3;31m'<redacted\u001b[0m\u001b[3;31m>\u001b[0m\u001b[3;31m'\u001b[0m\u001b[3;31m --request-rate \u001b[0m\u001b[1;3;31m2.5\u001b[0m\n\u001b[1;32mBenchmark Duration\u001b[0m: \u001b[1;36m293.09\u001b[0m sec\n\u001b[1;32mCSV Export\u001b[0m: \u001b[36m/workspace/artifacts/meta-llama_Llama-3.1-8B-Instruct-openai-chat-concurrency8/\u001b[0m\u001b[36mprofile_export_aiperf.csv\u001b[0m\n\u001b[1;32mJSON Export\u001b[0m: \u001b[36m/workspace/artifacts/meta-llama_Llama-3.1-8B-Instruct-openai-chat-concurrency8/\u001b[0m\u001b[36mprofile_export_aiperf.json\u001b[0m\n\u001b[1;32mLog File:\u001b[0m \u001b[36m/workspace/artifacts/meta-llama_Llama-3.1-8B-Instruct-openai-chat-concurrency8/logs/\u001b[0m\u001b[36maiperf.log\u001b[0m\n\n"
+  },
+  {
+   "width": 160,
+   "mode": "ansi_truecolor",
+   "console": {
+    "force_terminal": true,
+    "width": 160,
+    "color_system": "truecolor",
+    "_environ": {}
+   },
+   "color_system": "truecolor",
+   "output": "\n\u001b[1;32mCLI Command:\u001b[0m \u001b[3maiperf profile --model \u001b[0m\u001b[3;32m'gpt2'\u001b[0m\u001b[3m --system-prompt \u001b[0m\u001b[3;32m'\u001b[0m\u001b[1;3;32mnot bold\u001b[0m\u001b[3;32m \u001b[0m\u001b[3;31mx'\u001b[0m\u001b[3;31m --user-prompt \u001b[0m\u001b[3;31m'🚀 👍 max_tokens🅱256'\u001b[0m\u001b[3;31m --note '日本語のテスト 🚀 café     \u001b[0m\u001b[3;31mline1\u001b[0m\n\u001b[3;31mline2' --url \u001b[0m\u001b[3;31m'https://\u001b[0m\u001b[3;31m<\u001b[0m\u001b[3;31mredacted\u001b[0m\u001b[3;31m>@host:443/v1?\u001b[0m\u001b[3;31mapi_key\u001b[0m\u001b[3;31m=<redacted>&\u001b[0m\u001b[3;31mx\u001b[0m\u001b[3;31m=\u001b[0m\u001b[3;31m1\u001b[0m\u001b[3;31m'\u001b[0m\u001b[3;31m --header \u001b[0m\u001b[3;31m'<redacted\u001b[0m\u001b[3;31m>\u001b[0m\u001b[3;31m'\u001b[0m\u001b[3;31m --request-rate \u001b[0m\u001b[1;3;31m2.5\u001b[0m\n\u001b[1;32mBenchmark Duration\u001b[0m: \u001b[1;36m293.09\u001b[0m sec\n\u001b[1;32mCSV Export\u001b[0m: \u001b[36m/workspace/artifacts/meta-llama_Llama-3.1-8B-Instruct-openai-chat-concurrency8/\u001b[0m\u001b[36mprofile_export_aiperf.csv\u001b[0m\n\u001b[1;32mJSON Export\u001b[0m: \u001b[36m/workspace/artifacts/meta-llama_Llama-3.1-8B-Instruct-openai-chat-concurrency8/\u001b[0m\u001b[36mprofile_export_aiperf.json\u001b[0m\n\u001b[1;32mLog File:\u001b[0m \u001b[36m/workspace/artifacts/meta-llama_Llama-3.1-8B-Instruct-openai-chat-concurrency8/logs/\u001b[0m\u001b[36maiperf.log\u001b[0m\n\n"
+  },
+  {
+   "width": 200,
+   "mode": "ansi_truecolor",
+   "console": {
+    "force_terminal": true,
+    "width": 200,
+    "color_system": "truecolor",
+    "_environ": {}
+   },
+   "color_system": "truecolor",
+   "output": "\n\u001b[1;32mCLI Command:\u001b[0m \u001b[3maiperf profile --model \u001b[0m\u001b[3;32m'gpt2'\u001b[0m\u001b[3m --system-prompt \u001b[0m\u001b[3;32m'\u001b[0m\u001b[1;3;32mnot bold\u001b[0m\u001b[3;32m \u001b[0m\u001b[3;31mx'\u001b[0m\u001b[3;31m --user-prompt \u001b[0m\u001b[3;31m'🚀 👍 max_tokens🅱256'\u001b[0m\u001b[3;31m --note '日本語のテスト 🚀 café     \u001b[0m\u001b[3;31mline1\u001b[0m\n\u001b[3;31mline2' --url \u001b[0m\u001b[3;31m'https://\u001b[0m\u001b[3;31m<\u001b[0m\u001b[3;31mredacted\u001b[0m\u001b[3;31m>@host:443/v1?\u001b[0m\u001b[3;31mapi_key\u001b[0m\u001b[3;31m=<redacted>&\u001b[0m\u001b[3;31mx\u001b[0m\u001b[3;31m=\u001b[0m\u001b[3;31m1\u001b[0m\u001b[3;31m'\u001b[0m\u001b[3;31m --header \u001b[0m\u001b[3;31m'<redacted\u001b[0m\u001b[3;31m>\u001b[0m\u001b[3;31m'\u001b[0m\u001b[3;31m --request-rate \u001b[0m\u001b[1;3;31m2.5\u001b[0m\n\u001b[1;32mBenchmark Duration\u001b[0m: \u001b[1;36m293.09\u001b[0m sec\n\u001b[1;32mCSV Export\u001b[0m: \u001b[36m/workspace/artifacts/meta-llama_Llama-3.1-8B-Instruct-openai-chat-concurrency8/\u001b[0m\u001b[36mprofile_export_aiperf.csv\u001b[0m\n\u001b[1;32mJSON Export\u001b[0m: \u001b[36m/workspace/artifacts/meta-llama_Llama-3.1-8B-Instruct-openai-chat-concurrency8/\u001b[0m\u001b[36mprofile_export_aiperf.json\u001b[0m\n\u001b[1;32mLog File:\u001b[0m \u001b[36m/workspace/artifacts/meta-llama_Llama-3.1-8B-Instruct-openai-chat-concurrency8/logs/\u001b[0m\u001b[36maiperf.log\u001b[0m\n\n"
+  },
+  {
+   "width": 240,
+   "mode": "ansi_truecolor",
+   "console": {
+    "force_terminal": true,
+    "width": 240,
+    "color_system": "truecolor",
+    "_environ": {}
+   },
+   "color_system": "truecolor",
+   "output": "\n\u001b[1;32mCLI Command:\u001b[0m \u001b[3maiperf profile --model \u001b[0m\u001b[3;32m'gpt2'\u001b[0m\u001b[3m --system-prompt \u001b[0m\u001b[3;32m'\u001b[0m\u001b[1;3;32mnot bold\u001b[0m\u001b[3;32m \u001b[0m\u001b[3;31mx'\u001b[0m\u001b[3;31m --user-prompt \u001b[0m\u001b[3;31m'🚀 👍 max_tokens🅱256'\u001b[0m\u001b[3;31m --note '日本語のテスト 🚀 café     \u001b[0m\u001b[3;31mline1\u001b[0m\n\u001b[3;31mline2' --url \u001b[0m\u001b[3;31m'https://\u001b[0m\u001b[3;31m<\u001b[0m\u001b[3;31mredacted\u001b[0m\u001b[3;31m>@host:443/v1?\u001b[0m\u001b[3;31mapi_key\u001b[0m\u001b[3;31m=<redacted>&\u001b[0m\u001b[3;31mx\u001b[0m\u001b[3;31m=\u001b[0m\u001b[3;31m1\u001b[0m\u001b[3;31m'\u001b[0m\u001b[3;31m --header \u001b[0m\u001b[3;31m'<redacted\u001b[0m\u001b[3;31m>\u001b[0m\u001b[3;31m'\u001b[0m\u001b[3;31m --request-rate \u001b[0m\u001b[1;3;31m2.5\u001b[0m\n\u001b[1;32mBenchmark Duration\u001b[0m: \u001b[1;36m293.09\u001b[0m sec\n\u001b[1;32mCSV Export\u001b[0m: \u001b[36m/workspace/artifacts/meta-llama_Llama-3.1-8B-Instruct-openai-chat-concurrency8/\u001b[0m\u001b[36mprofile_export_aiperf.csv\u001b[0m\n\u001b[1;32mJSON Export\u001b[0m: \u001b[36m/workspace/artifacts/meta-llama_Llama-3.1-8B-Instruct-openai-chat-concurrency8/\u001b[0m\u001b[36mprofile_export_aiperf.json\u001b[0m\n\u001b[1;32mLog File:\u001b[0m \u001b[36m/workspace/artifacts/meta-llama_Llama-3.1-8B-Instruct-openai-chat-concurrency8/logs/\u001b[0m\u001b[36maiperf.log\u001b[0m\n\n"
+  },
+  {
+   "width": 100,
+   "mode": "nontty",
+   "console": {
+    "width": 100,
+    "_environ": {}
+   },
+   "color_system": null,
+   "output": "\nCLI Command: aiperf profile --model 'gpt2' --system-prompt 'not bold x' --user-prompt '🚀 👍 \nmax_tokens🅱256' --note '日本語のテスト 🚀 café     line1\nline2' --url 'https://<redacted>@host:443/v1?api_key=<redacted>&x=1' --header '<redacted>' \n--request-rate 2.5\nBenchmark Duration: 293.09 sec\nCSV Export: \n/workspace/artifacts/meta-llama_Llama-3.1-8B-Instruct-openai-chat-concurrency8/profile_export_aiperf\n.csv\nJSON Export: \n/workspace/artifacts/meta-llama_Llama-3.1-8B-Instruct-openai-chat-concurrency8/profile_export_aiperf\n.json\nLog File: \n/workspace/artifacts/meta-llama_Llama-3.1-8B-Instruct-openai-chat-concurrency8/logs/aiperf.log\n\n"
+  },
+  {
+   "width": 120,
+   "mode": "nontty",
+   "console": {
+    "width": 120,
+    "_environ": {}
+   },
+   "color_system": null,
+   "output": "\nCLI Command: aiperf profile --model 'gpt2' --system-prompt 'not bold x' --user-prompt '🚀 👍 max_tokens🅱256' --note \n'日本語のテスト 🚀 café     line1\nline2' --url 'https://<redacted>@host:443/v1?api_key=<redacted>&x=1' --header '<redacted>' --request-rate 2.5\nBenchmark Duration: 293.09 sec\nCSV Export: /workspace/artifacts/meta-llama_Llama-3.1-8B-Instruct-openai-chat-concurrency8/profile_export_aiperf.csv\nJSON Export: /workspace/artifacts/meta-llama_Llama-3.1-8B-Instruct-openai-chat-concurrency8/profile_export_aiperf.json\nLog File: /workspace/artifacts/meta-llama_Llama-3.1-8B-Instruct-openai-chat-concurrency8/logs/aiperf.log\n\n"
+  },
+  {
+   "width": 160,
+   "mode": "nontty",
+   "console": {
+    "width": 160,
+    "_environ": {}
+   },
+   "color_system": null,
+   "output": "\nCLI Command: aiperf profile --model 'gpt2' --system-prompt 'not bold x' --user-prompt '🚀 👍 max_tokens🅱256' --note '日本語のテスト 🚀 café     line1\nline2' --url 'https://<redacted>@host:443/v1?api_key=<redacted>&x=1' --header '<redacted>' --request-rate 2.5\nBenchmark Duration: 293.09 sec\nCSV Export: /workspace/artifacts/meta-llama_Llama-3.1-8B-Instruct-openai-chat-concurrency8/profile_export_aiperf.csv\nJSON Export: /workspace/artifacts/meta-llama_Llama-3.1-8B-Instruct-openai-chat-concurrency8/profile_export_aiperf.json\nLog File: /workspace/artifacts/meta-llama_Llama-3.1-8B-Instruct-openai-chat-concurrency8/logs/aiperf.log\n\n"
+  },
+  {
+   "width": 200,
+   "mode": "nontty",
+   "console": {
+    "width": 200,
+    "_environ": {}
+   },
+   "color_system": null,
+   "output": "\nCLI Command: aiperf profile --model 'gpt2' --system-prompt 'not bold x' --user-prompt '🚀 👍 max_tokens🅱256' --note '日本語のテスト 🚀 café     line1\nline2' --url 'https://<redacted>@host:443/v1?api_key=<redacted>&x=1' --header '<redacted>' --request-rate 2.5\nBenchmark Duration: 293.09 sec\nCSV Export: /workspace/artifacts/meta-llama_Llama-3.1-8B-Instruct-openai-chat-concurrency8/profile_export_aiperf.csv\nJSON Export: /workspace/artifacts/meta-llama_Llama-3.1-8B-Instruct-openai-chat-concurrency8/profile_export_aiperf.json\nLog File: /workspace/artifacts/meta-llama_Llama-3.1-8B-Instruct-openai-chat-concurrency8/logs/aiperf.log\n\n"
+  },
+  {
+   "width": 240,
+   "mode": "nontty",
+   "console": {
+    "width": 240,
+    "_environ": {}
+   },
+   "color_system": null,
+   "output": "\nCLI Command: aiperf profile --model 'gpt2' --system-prompt 'not bold x' --user-prompt '🚀 👍 max_tokens🅱256' --note '日本語のテスト 🚀 café     line1\nline2' --url 'https://<redacted>@host:443/v1?api_key=<redacted>&x=1' --header '<redacted>' --request-rate 2.5\nBenchmark Duration: 293.09 sec\nCSV Export: /workspace/artifacts/meta-llama_Llama-3.1-8B-Instruct-openai-chat-concurrency8/profile_export_aiperf.csv\nJSON Export: /workspace/artifacts/meta-llama_Llama-3.1-8B-Instruct-openai-chat-concurrency8/profile_export_aiperf.json\nLog File: /workspace/artifacts/meta-llama_Llama-3.1-8B-Instruct-openai-chat-concurrency8/logs/aiperf.log\n\n"
+  }
+ ]
+}

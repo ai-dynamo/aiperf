@@ -1,0 +1,25 @@
+$ aiperf eval export --help
+exit: Some(0)
+--- stdout
+Export an eval run directory: `--format atif` writes the labelled ATIF trajectory projection (Sensitive); `--format harbor` writes the public Harbor-format report projection
+
+Usage: aiperf eval export [OPTIONS] --format <FORMAT> <DIR>
+
+Arguments:
+  <DIR>
+          The eval run directory written by `aiperf eval run` (the atif projection exports a single-trial run)
+
+Options:
+      --format <FORMAT>
+          The export format
+
+          Possible values:
+          - atif:   Lossy, labelled ATIF v1.8 projection of the trial trajectory
+          - harbor: The public Harbor-format projection of the run's report rows
+
+  -o <OUTPUT>
+          Destination (default `<DIR>/exports/atif.json` for atif, `<DIR>/exports/harbor/` for harbor). The write is create-new and no-follow: an existing path or a symlink fails without writing, and the parent directory must already exist
+
+  -h, --help
+          Print help (see a summary with '-h')
+--- stderr

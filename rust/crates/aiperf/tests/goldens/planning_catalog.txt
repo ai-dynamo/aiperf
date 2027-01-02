@@ -1,0 +1,169 @@
+endpoint audio_transcription: ok title="NVIDIA AIPerf | Audio Transcription Metrics" formats="<unset>" plan=9f03b9d77416cb5e2e541a04ac0bd16232c1ca35c853d78989645f0b1ec0ef0c
+endpoint chat: ok title="NVIDIA AIPerf | LLM Metrics" formats="<unset>" plan=4c65e74c73991e54cf659b7e13323c6c206ca4e8480d75a86e5c579959c6351b
+endpoint chat_embeddings: ok title="NVIDIA AIPerf | Embeddings Metrics" formats="<unset>" plan=43aafbf24a5fcd5fa443535f6a312b5c9824563381bb9f90e3842c7535384714
+endpoint cohere_rankings: ok title="NVIDIA AIPerf | Ranking Metrics" formats="<unset>" plan=53b096c5c3646efe8d13835ebad6f276c63ae3ce418436f35d2381e55524238e
+endpoint completions: ok title="NVIDIA AIPerf | LLM Metrics" formats="<unset>" plan=4e0bf764e6ac61c7f4feae46fb29f6e8d5862f84455bae87415f4f21e222401a
+endpoint embeddings: ok title="NVIDIA AIPerf | Embeddings Metrics" formats="<unset>" plan=70c41b530b33c770ace583e546eb325ca9bbe78c0a2a609135b3981c4029f59d
+endpoint hf_tei_rankings: ok title="NVIDIA AIPerf | Ranking Metrics" formats="<unset>" plan=4d550f8a7301f46498b5666bcfa37c584659e0c2ae00e99e2b3dc86eaea62517
+endpoint huggingface_generate: ok title="NVIDIA AIPerf | LLM Metrics" formats="<unset>" plan=80645afdbabd0c483e1912a31559370deb9241905ed42bda82f0fd98bb7db0e5
+endpoint image_edit: ok title="NVIDIA AIPerf | Image Edit Metrics" formats="<unset>" plan=5e4d5cd896902857d35cbc40480870e8242f2947b9eaa5e4f5003d5647c68740
+endpoint image_generation: ok title="NVIDIA AIPerf | Image Generation Metrics" formats="<unset>" plan=fdfd87c87a89785bdf5e3d601076aeeefeca5414ac547dacf5a219c0befa7e4c
+endpoint image_retrieval: ok title="NVIDIA AIPerf | Image Retrieval Metrics" formats="<unset>" plan=7bb49a281082ad159e90b11b25405e031e04f47e387fa3fdeef09b5a1ef2f3c4
+endpoint kserve_chat: ok title="NVIDIA AIPerf | LLM Metrics" formats="<unset>" plan=8855695be2c880d1d1add9ff2f8b7b60d71976daafbd77b37e15f25b5fe02cee
+endpoint kserve_completions: ok title="NVIDIA AIPerf | LLM Metrics" formats="<unset>" plan=1b0802f9947b5239a731d239b8454615b3dd0d8e4983453594dda16d98beb478
+endpoint kserve_embeddings: ok title="NVIDIA AIPerf | Embeddings Metrics" formats="<unset>" plan=3ef6c8972ebb2a839fd27239106a3cea3200e72df170a54c4c5c235d8406b29d
+endpoint kserve_v1_predict: ok title="NVIDIA AIPerf | KServe V1 Metrics" formats="<unset>" plan=a90f83eb9b0961762831ec59e8c9bf40deed4c70eb7cd8dd3bf5eac6c877071c
+endpoint kserve_v2_embeddings: ok title="NVIDIA AIPerf | KServe V2 Embeddings Metrics" formats="<unset>" plan=2a8b55c04068b7107ff64fbd19b6116ba91b9cf07195f1754093c035c1c95832
+endpoint kserve_v2_images: ok title="NVIDIA AIPerf | KServe V2 Image Generation Metrics" formats="<unset>" plan=e4930fcf698266b26354d5432e0e5fb0abfc4eadd4eaa1060ccd5cd45bfa7381
+endpoint kserve_v2_infer: ok title="NVIDIA AIPerf | KServe V2 Metrics" formats="<unset>" plan=683f36a48a6944dfb91e8fb08f5b3be169e5a82ebbaf98b76de00acb683f2717
+endpoint kserve_v2_rankings: ok title="NVIDIA AIPerf | KServe V2 Rankings Metrics" formats="<unset>" plan=bd4f2f4a81c1fb177f578decdf74309fc2542ce0dc9a575acfa47bc14b2abf01
+endpoint kserve_v2_vlm: ok title="NVIDIA AIPerf | KServe V2 VLM Metrics" formats="<unset>" plan=dde37fc74ba776f5df627c23297ac0c5cc5cf1f79c0c12edcfce0115b39f6fd9
+endpoint messages: ok title="NVIDIA AIPerf | LLM Metrics" formats="<unset>" plan=fb7d9ffb0cedde1a87937490bdb9c0611219a9964529ef8f8362b107733f84ed
+endpoint nim_embeddings: ok title="NVIDIA AIPerf | NIM Embeddings Metrics" formats="<unset>" plan=9f84153843ff9a71ec7f59505c0f292b1ac121597a8ebf829ebb0096360442e4
+endpoint nim_rankings: ok title="NVIDIA AIPerf | Rankings Metrics" formats="<unset>" plan=f843e95efaea010444e0930ad693f813d0c84d43a63d0f7b8b1ae21dd26d2f6e
+endpoint nvext_token_data: ok title="NVIDIA AIPerf | LLM Metrics" formats="<unset>" plan=019bcc6c2f7f01eaeff3a6b9fb06ec3ef0d24d4accae4274f23e628c1bce7b93
+endpoint ollama_chat: ok title="NVIDIA AIPerf | LLM Metrics" formats="<unset>" plan=3a571ff6d279a4851ee2353619b739586649e3f319f682dcb2e81b11dc5defb2
+endpoint ollama_embed: ok title="NVIDIA AIPerf | Embeddings Metrics" formats="<unset>" plan=0fef48c719f8c437e19fc0a12bfed5cdb7811a6252f5cf3a82d2b6a82c90d4e8
+endpoint ollama_embeddings: ok title="NVIDIA AIPerf | Embeddings Metrics" formats="<unset>" plan=06bd1e2a3a3f12313b750630f27d49ecd0abab1463573c8f9c23bd79b8f343ff
+endpoint ollama_generate: ok title="NVIDIA AIPerf | LLM Metrics" formats="<unset>" plan=c881cafb141a304c069025ad941d14fc6ac3b003d6faf4d9a9aefeaf544c5621
+endpoint raw: ok title="NVIDIA AIPerf | LLM Metrics" formats="<unset>" plan=c4df70f0313f8b48910ecc7f4d06f923f4889e8c9c610b130ddb69f111d89c40
+endpoint realtime: ok title="NVIDIA AIPerf | LLM Metrics" formats="<unset>" plan=1a7fafdeb5dce7e21fcf1c34cb6f759815e5200509663c48ef4e39724122747b
+endpoint responses: ok title="NVIDIA AIPerf | LLM Metrics" formats="<unset>" plan=d6a145ec8db3c17c0ad0e98f427563bbff4f18431223a88695d4089570c4e65c
+endpoint riva_analyze_entities: ok title="NVIDIA AIPerf | Riva Analyze Entities Metrics" formats="<unset>" plan=8f491f63046c25eb331f0fc1d199c652710d5dc683c25c73c0063292e72004e0
+endpoint riva_analyze_intent: ok title="NVIDIA AIPerf | Riva Analyze Intent Metrics" formats="<unset>" plan=a1327124e56e1c2309d208494cf10eb42ae31c2fc1235de06ae8c3ccdb7b169f
+endpoint riva_asr: ok title="NVIDIA AIPerf | Riva ASR Metrics" formats="<unset>" plan=f925b3e4a1179d21e7342350a0697d2ab701381aaa345b2dc0bb715a9bd61a2f
+endpoint riva_natural_query: ok title="NVIDIA AIPerf | Riva Natural Query Metrics" formats="<unset>" plan=47eb96984a5cfd2e7d16f3277df8f8eaf683de23f288b56813144976cac0761e
+endpoint riva_punctuate_text: ok title="NVIDIA AIPerf | Riva Punctuate Text Metrics" formats="<unset>" plan=8158734b7daf5c879e1b2643efd02fa5924f272d23e13546ef2b49ed0dd56724
+endpoint riva_text_classify: ok title="NVIDIA AIPerf | Riva Text Classification Metrics" formats="<unset>" plan=a00f262f954c158260c85ca31e817492b75244520916e4a8048393f5ace184ae
+endpoint riva_token_classify: ok title="NVIDIA AIPerf | Riva Token Classification Metrics" formats="<unset>" plan=94feeb97702ce255d1374561b33ace07a00d734f4d044191d348b6a17dc0cb07
+endpoint riva_transform_text: ok title="NVIDIA AIPerf | Riva Text Transform Metrics" formats="<unset>" plan=fe8ed9fbabbd380752aea62e35e49c9e6c64d33494738208f10c73bb53a72b55
+endpoint riva_tts: ok title="NVIDIA AIPerf | Riva TTS Metrics" formats="<unset>" plan=3738b806748ad4992fa11ed39aae9af3b8b34f73f4ca4cb166763f9d650db604
+endpoint sglang_generate: ok title="NVIDIA AIPerf | LLM Metrics" formats="<unset>" plan=bcf7729143509238c44b2e4102354ea868ffddc3aa3d977df336d7c1e0f0d2c8
+endpoint sglang_runtime_v1_generate: ok title="NVIDIA AIPerf | LLM Metrics" formats="<unset>" plan=9039974bf9b6cc6c8426e165584495d255cda426f13034e2ef8be6131f4cff1b
+endpoint sglang_runtime_v1_text_generate: ok title="NVIDIA AIPerf | LLM Metrics" formats="<unset>" plan=a0ae85dbd198fc0eb7287d83b7e8ebdeec00c3fc87bd3d914342fa560a8d5463
+endpoint solido_rag: ok title="NVIDIA AIPerf | SOLIDO RAG Metrics" formats="<unset>" plan=39eb79458cae9f8be359cb08e03e477983e5a59f9dc0407dbd266421f16aa8d2
+endpoint template: ok title="NVIDIA AIPerf | LLM Metrics" formats="<unset>" plan=c9c57234d6b951669a66e7a4407724ebfeacd4eb9263d3c75ad972baf036a61b
+endpoint video_generation: ok title="NVIDIA AIPerf | Video Generation Metrics" formats="<unset>" plan=e6b4a5dcb8cc9c113c591f51572efa870ba2b43fb7c8cb963779ffa35f9ac8bb
+endpoint vllm_generate: ok title="NVIDIA AIPerf | LLM Metrics" formats="<unset>" plan=27340688602c2722cf1cc3ac269b455e7f767ca0de7d62da7eede4179eea8477
+endpoint vllm_grpc_generate: ok title="NVIDIA AIPerf | LLM Metrics" formats="<unset>" plan=85da57630435a0bd6a1c84ba65c095beb3b4b6b0d58a7ed0cc8f87358a869d0d
+accuracy list: aime, aime24, aime25, bigbench, gpqa-diamond, gsm8k, hellaswag, lcb-codegeneration, math-500, mmlu, mmlu-pro
+accuracy aime: ok title="NVIDIA AIPerf | LLM Metrics" formats="<unset>" plan=da9e12ec15e7efff872018e3125189fc73f1bdebfeef6500f09c2ff39842b617
+accuracy aime24: ok title="NVIDIA AIPerf | LLM Metrics" formats="<unset>" plan=e75ed018aa98eba5fc98ffb7f4babba75f42e1e7c5859ca9b197c0d2654d819a
+accuracy aime25: ok title="NVIDIA AIPerf | LLM Metrics" formats="<unset>" plan=6a677af38cf6bfa2a5bc261dccbe4e5f947c3486e09b9c213d11bccd14e56506
+accuracy bigbench: ok title="NVIDIA AIPerf | LLM Metrics" formats="<unset>" plan=8f7b9390cd740d1c00b7c987f194f9c91e6bf39b7cb0892c895d7eab11915fe1
+accuracy gpqa-diamond: ok title="NVIDIA AIPerf | LLM Metrics" formats="<unset>" plan=0252e2f924ffe0c70ecc38c043ebd1f258b10d9e9bcc72c24382f3cd8d902b08
+accuracy gsm8k: ok title="NVIDIA AIPerf | LLM Metrics" formats="<unset>" plan=a2edff65a1c479b6b65d55b13deba144fff51db6b7af34f0a6450a341f0e23a3
+accuracy hellaswag: ok title="NVIDIA AIPerf | LLM Metrics" formats="<unset>" plan=757988f96ecfaa14e5e68648bf84bdd3969169b09b82f11084762e80abac5f82
+accuracy lcb-codegeneration: ok title="NVIDIA AIPerf | LLM Metrics" formats="<unset>" plan=aabd8bcacdf6fc1d42c774a6db4ea9154b74d6f4b2c778c14dfdfec496df05f4
+accuracy math-500: ok title="NVIDIA AIPerf | LLM Metrics" formats="<unset>" plan=f9c626780782716cea6690ebc61bf4afc9328bc656ce64b81e31fee4d7d4d66d
+accuracy mmlu: ok title="NVIDIA AIPerf | LLM Metrics" formats="<unset>" plan=e3634cf991577eac9284e7e298228cff6eca48a59b5e070267409f86244ea78e
+accuracy mmlu-pro: ok title="NVIDIA AIPerf | LLM Metrics" formats="<unset>" plan=c8487afa80dbaf3ff5093a2ed5acd4a279552857c37d5ee4a7404dad1b4bedd1
+format <auto> file: ok title="NVIDIA AIPerf | LLM Metrics" formats="<unset>" plan=9ee8d0f264cbbd3374d411805892940f96003b3a5cbec00e70a9c5cca62e7a13
+format <auto> fixed-schedule: ok title="NVIDIA AIPerf | LLM Metrics" formats="<unset>" plan=1bfe46e517ce4f0e5d441e0fc0f4a74cce532f8242e4dd439e0645a1b58e0bd8
+format <auto> parquet: ok title="NVIDIA AIPerf | LLM Metrics" formats="<unset>" plan=90add7a92436dbaaa19c82eb23d0a573ca4d6949e33788f2f720f510a224f116
+format accuracy file: ok title="NVIDIA AIPerf | LLM Metrics" formats="accuracy" plan=5cc805fc259d5a6dd7447640af291d4704c711f129f0e6c714fd59b3c0cdf4f5
+format accuracy fixed-schedule: ok title="NVIDIA AIPerf | LLM Metrics" formats="accuracy" plan=529f5fb0e8c4629ba8c6af3c1bd0144ce99f1828b3b9923d087ce969e0f0bfb6
+format accuracy parquet: ok title="NVIDIA AIPerf | LLM Metrics" formats="accuracy" plan=027cf929650e8a0a34422957d10ebd5601e6117156a79e97a841570d811675dd
+format bailian_trace file: ok title="NVIDIA AIPerf | LLM Metrics" formats="bailian_trace" plan=bf757d0b0dedf0b8018535402b093b734e7d282c420af3603d4184c0d0055e80
+format bailian_trace fixed-schedule: ok title="NVIDIA AIPerf | LLM Metrics" formats="bailian_trace" plan=bf757d0b0dedf0b8018535402b093b734e7d282c420af3603d4184c0d0055e80
+format bailian_trace parquet: ok title="NVIDIA AIPerf | LLM Metrics" formats="bailian_trace" plan=c3574668e1eacb4ecb235e06f25e99d2b66e3c60982a3aeb661d6ac0917bad91
+format baseten_trace file: ok title="NVIDIA AIPerf | LLM Metrics" formats="baseten_trace" plan=0931c98c86453a8abe76bf1db1bc9833f68a54bf29d89c0a5281ed3e111e1fbb
+format baseten_trace fixed-schedule: ok title="NVIDIA AIPerf | LLM Metrics" formats="baseten_trace" plan=0931c98c86453a8abe76bf1db1bc9833f68a54bf29d89c0a5281ed3e111e1fbb
+format baseten_trace parquet: ok title="NVIDIA AIPerf | LLM Metrics" formats="baseten_trace" plan=ddfc29b2af72787073a03971fd3536aee0c6cb962973b8bd35c4b137d7227e88
+format burst_gpt_trace file: ok title="NVIDIA AIPerf | LLM Metrics" formats="burst_gpt_trace" plan=6852ea4847441a4e5ec72b76265424bfb054d5b8ca5631f24621ed7439226ae7
+format burst_gpt_trace fixed-schedule: ok title="NVIDIA AIPerf | LLM Metrics" formats="burst_gpt_trace" plan=6852ea4847441a4e5ec72b76265424bfb054d5b8ca5631f24621ed7439226ae7
+format burst_gpt_trace parquet: error="validate dataset format against local Parquet input: invalid dataset: Dataset format 'burst_gpt_trace' does not read parquet files; convert the data to JSONL or choose a format that reads parquet"
+format exgentic file: ok title="NVIDIA AIPerf | LLM Metrics" formats="exgentic" plan=6401932a10566697c43bbbe562caea5ee054ccafb0ca2924366947fcffe720c5
+format exgentic fixed-schedule: ok title="NVIDIA AIPerf | LLM Metrics" formats="exgentic" plan=4a6708eb1b1dff29fd0c9e022a906e913e66a11a75236ebee18f3caf9ed02d5b
+format exgentic parquet: ok title="NVIDIA AIPerf | LLM Metrics" formats="exgentic" plan=2589323405f25e138e24d1ee33339d09896129996fa394c38d0ca87aa9ab9168
+format exgentic_v2 file: ok title="NVIDIA AIPerf | LLM Metrics" formats="exgentic_v2" plan=0af77b29b4989cd6581f8fed54f76e3f2585704e5930f6549a2f59d2c2bbb894
+format exgentic_v2 fixed-schedule: ok title="NVIDIA AIPerf | LLM Metrics" formats="exgentic_v2" plan=8fcb7e843c11161482d404713e6335e712d0a59d000bdf0e4c905741b1a3dddd
+format exgentic_v2 parquet: ok title="NVIDIA AIPerf | LLM Metrics" formats="exgentic_v2" plan=bbd692d93811907ad9f9ab06afd79b1a5c89028dd5f98d6021bda4aceb37200d
+format h_cua_perf file: ok title="NVIDIA AIPerf | LLM Metrics" formats="h_cua_perf" plan=42e83ebb52f1cd54a91d54072616dfea274ec01469d2ae56b1bfc589ed603207
+format h_cua_perf fixed-schedule: ok title="NVIDIA AIPerf | LLM Metrics" formats="h_cua_perf" plan=42e83ebb52f1cd54a91d54072616dfea274ec01469d2ae56b1bfc589ed603207
+format h_cua_perf parquet: error="validate dataset format against local Parquet input: invalid dataset: Dataset format 'h_cua_perf' does not read parquet files; convert the data to JSONL or choose a format that reads parquet"
+format hf file: ok title="NVIDIA AIPerf | LLM Metrics" formats="hf" plan=e8b892431c90882173dd2edd59f37e8a97bc27c259765449c13d2b161b853b6c
+format hf fixed-schedule: ok title="NVIDIA AIPerf | LLM Metrics" formats="hf" plan=2e8cdf4f8e6961573933821c6ee290940afc1925f50434a46fa6fa5469f6a9db
+format hf parquet: ok title="NVIDIA AIPerf | LLM Metrics" formats="hf" plan=816129301560814fb4b46ef439c3f381dc05cc979aed3f9d646d04993aa453ac
+format hf_asr file: ok title="NVIDIA AIPerf | LLM Metrics" formats="hf_asr" plan=776d685e4face5f5542e3a806df1a683227b9802db0b2cdcc4aedf762b4f5c58
+format hf_asr fixed-schedule: ok title="NVIDIA AIPerf | LLM Metrics" formats="hf_asr" plan=f8307975e238a424603afe74643298060cecfbe12d0f2fc577cd222e8b5220d7
+format hf_asr parquet: ok title="NVIDIA AIPerf | LLM Metrics" formats="hf_asr" plan=be7d47758daea85d66196ddd5c2f9edc6a0f97249fbe22f31012c1d7fa7e1c03
+format hf_conversation file: ok title="NVIDIA AIPerf | LLM Metrics" formats="hf_conversation" plan=80036501741a3f34c88808fef6f95a8f6db86a0fc490ad39e6a48bb5889db242
+format hf_conversation fixed-schedule: ok title="NVIDIA AIPerf | LLM Metrics" formats="hf_conversation" plan=7d009695c7af1244b33e18174c81634feb2b4c9d4ec9696544e048455ad01959
+format hf_conversation parquet: ok title="NVIDIA AIPerf | LLM Metrics" formats="hf_conversation" plan=7a3db22b5ee66b29ff5226a008a2023a82eb009cf2866e1875f6974d1f226835
+format hf_instruction_response file: ok title="NVIDIA AIPerf | LLM Metrics" formats="hf_instruction_response" plan=f4c2edb627d7ab3efe2d43cef50b97b92b7d068c063fed6c958992edc93fb168
+format hf_instruction_response fixed-schedule: ok title="NVIDIA AIPerf | LLM Metrics" formats="hf_instruction_response" plan=6dc348c4a42d37d17f92b9a4800d088bf340c0e09432fc29c0966afcb703cd23
+format hf_instruction_response parquet: ok title="NVIDIA AIPerf | LLM Metrics" formats="hf_instruction_response" plan=d3e7580dcd14e6e51b1d848f9f8e31fdb0f6552c01e5e6d971df9db996b4f4ae
+format inputs_json file: ok title="NVIDIA AIPerf | LLM Metrics" formats="inputs_json" plan=b0a954c17633e3028183a5265de0a0b3c7426c9e51ce5d5dd641cca6de895d48
+format inputs_json fixed-schedule: ok title="NVIDIA AIPerf | LLM Metrics" formats="inputs_json" plan=d077df869a83e8552cf6304a70637b200f9292cbae35ca08f00259699f70925a
+format inputs_json parquet: error="validate dataset format against local Parquet input: invalid dataset: Dataset format 'inputs_json' does not read parquet files; convert the data to JSONL or choose a format that reads parquet"
+format mmvu file: ok title="NVIDIA AIPerf | LLM Metrics" formats="mmvu" plan=3664b08a275aeab553b8a5d0efd82d817833f8381265cb9d9266ff3a71fd3468
+format mmvu fixed-schedule: ok title="NVIDIA AIPerf | LLM Metrics" formats="mmvu" plan=1cfe9d23ba42eea348df47c385d2992d30e0fc99ec5097c8649695a9fe470d45
+format mmvu parquet: ok title="NVIDIA AIPerf | LLM Metrics" formats="mmvu" plan=06c6a5c4203d3ed1bb6c924b82a83fa8ab1bb58faad3c30188447f3e732b4ff4
+format mooncake_hf file: error="validate canonical benchmark configuration: mooncake_hf has no recorded timing; use concurrency or request-rate, not --fixed-schedule"
+format mooncake_hf fixed-schedule: error="validate canonical benchmark configuration: mooncake_hf has no recorded timing; use concurrency or request-rate, not --fixed-schedule"
+format mooncake_hf parquet: error="validate dataset format against local Parquet input: invalid dataset: Dataset format 'mooncake_hf' does not read parquet files; convert the data to JSONL or choose a format that reads parquet"
+format mooncake_trace file: ok title="NVIDIA AIPerf | LLM Metrics" formats="mooncake_trace" plan=a5ad7fd6c8b100288d28e6c27273b45f3f18c9fe373cb7621c6b97c6438bf1f8
+format mooncake_trace fixed-schedule: ok title="NVIDIA AIPerf | LLM Metrics" formats="mooncake_trace" plan=a5ad7fd6c8b100288d28e6c27273b45f3f18c9fe373cb7621c6b97c6438bf1f8
+format mooncake_trace parquet: error="validate dataset format against local Parquet input: invalid dataset: Dataset format 'mooncake_trace' does not read parquet files; convert the data to JSONL or choose a format that reads parquet"
+format mt_bench file: ok title="NVIDIA AIPerf | LLM Metrics" formats="mt_bench" plan=60ed6fd530f8b58d42a7b874ba8e1f018467511c46e2e55e340577bdbb4fdecc
+format mt_bench fixed-schedule: ok title="NVIDIA AIPerf | LLM Metrics" formats="mt_bench" plan=a05d9de30187733ecde0810c6fed2305c002b9b2d63fdd4e809e0019d666ad29
+format mt_bench parquet: ok title="NVIDIA AIPerf | LLM Metrics" formats="mt_bench" plan=37d3880a1c7f71b02e84ae6ea5e40afd84f427857580e20ea618b9d94dbe5924
+format multi_turn file: ok title="NVIDIA AIPerf | LLM Metrics" formats="multi_turn" plan=8157111021d164a558766d70fec07af4bdf34bfdffff0018b7755b27f25559af
+format multi_turn fixed-schedule: ok title="NVIDIA AIPerf | LLM Metrics" formats="multi_turn" plan=0ea77dae7e7460dd718840f87c191c534072ad67054a474f257aceede67fba09
+format multi_turn parquet: ok title="NVIDIA AIPerf | LLM Metrics" formats="multi_turn" plan=1a8c21c2f010a7df47e5f0b4fe4288a60010b857fef90ecc1bf13c9f603c5b27
+format random_pool file: ok title="NVIDIA AIPerf | LLM Metrics" formats="random_pool" plan=14ff85dc3d6ed42a0365c5dc77410188e7ddc70dc8eedcc76336ec413a081bef
+format random_pool fixed-schedule: ok title="NVIDIA AIPerf | LLM Metrics" formats="random_pool" plan=5972ad159e272c5a1354c0da20792569bebe9edf49525b70036ff000baa3370b
+format random_pool parquet: error="validate dataset format against local Parquet input: invalid dataset: Dataset format 'random_pool' does not read parquet files; convert the data to JSONL or choose a format that reads parquet"
+format raw_payload file: ok title="NVIDIA AIPerf | LLM Metrics" formats="raw_payload" plan=b2125b333fc003f67f784ba509c0c2d1131b9b0a810005304548f2dbc72dc121
+format raw_payload fixed-schedule: ok title="NVIDIA AIPerf | LLM Metrics" formats="raw_payload" plan=de1e74425626ed361be47e5b4e0b4d414ba02dc63254674b08cb97427bfbe2ea
+format raw_payload parquet: error="validate dataset format against local Parquet input: invalid dataset: Dataset format 'raw_payload' does not read parquet files; convert the data to JSONL or choose a format that reads parquet"
+format sagemaker_data_capture file: ok title="NVIDIA AIPerf | LLM Metrics" formats="sagemaker_data_capture" plan=f12bf0f3ed092ec935d5769946fead50cc27bd1c6a43cefba9aa74adcc03566e
+format sagemaker_data_capture fixed-schedule: ok title="NVIDIA AIPerf | LLM Metrics" formats="sagemaker_data_capture" plan=f12bf0f3ed092ec935d5769946fead50cc27bd1c6a43cefba9aa74adcc03566e
+format sagemaker_data_capture parquet: error="validate dataset format against local Parquet input: invalid dataset: Dataset format 'sagemaker_data_capture' does not read parquet files; convert the data to JSONL or choose a format that reads parquet"
+format sharegpt file: ok title="NVIDIA AIPerf | LLM Metrics" formats="sharegpt" plan=1ded2a953f4fa7a5a63c39895a304454a0c578794cb066b12620ba5bc2359ec8
+format sharegpt fixed-schedule: ok title="NVIDIA AIPerf | LLM Metrics" formats="sharegpt" plan=197bde36f39ffbdda4251251a3353c648c9f971bf1ae9b1e3faedd0b6e162b55
+format sharegpt parquet: ok title="NVIDIA AIPerf | LLM Metrics" formats="sharegpt" plan=c3c7c7768275f59936d5c8de4c384f7357d64976d51621be5ed5af8cd1b2ec31
+format single_turn file: ok title="NVIDIA AIPerf | LLM Metrics" formats="single_turn" plan=84e09e342edfbe0d6e38d0e7d1c3542705055049f82f0bc606427f948e916d55
+format single_turn fixed-schedule: ok title="NVIDIA AIPerf | LLM Metrics" formats="single_turn" plan=289318fa31a2160ca4d2cdaf5cab4b002a3ae102a4ed5e847c8f9b836fdbfe7e
+format single_turn parquet: ok title="NVIDIA AIPerf | LLM Metrics" formats="single_turn" plan=17ee69990cc2f6d97a9ef2309cc2c50f048ba07db5483c34ac61d135c696ebfc
+format spec_bench file: ok title="NVIDIA AIPerf | LLM Metrics" formats="spec_bench" plan=ce24523a38068fa365e82e9c7176528bc5f20e68eb31e80d7be277d7bc20354c
+format spec_bench fixed-schedule: ok title="NVIDIA AIPerf | LLM Metrics" formats="spec_bench" plan=18911014a5c98e265629437596fb6d5e143d4d5dc6544bdc92f98c13415b4974
+format spec_bench parquet: ok title="NVIDIA AIPerf | LLM Metrics" formats="spec_bench" plan=49807752bc83578698bbe1ad15a6917fa2819dbb0a54f55ec7ed5b4f9e698c2f
+format speed_bench file: ok title="NVIDIA AIPerf | LLM Metrics" formats="speed_bench" plan=e2bbf57bd3b5be47823ef77e032bbcc4089748224625d89ae5370a35d61b472c
+format speed_bench fixed-schedule: ok title="NVIDIA AIPerf | LLM Metrics" formats="speed_bench" plan=de7208e32e02659f096c35467ee408bd9bebb3b456389cc7a748ad0514df5cb6
+format speed_bench parquet: ok title="NVIDIA AIPerf | LLM Metrics" formats="speed_bench" plan=c7d2418f92b820af2bf1a2d868768352f6c468df6c8512103d42ade8b7d85854
+format speed_bench_qualitative file: ok title="NVIDIA AIPerf | LLM Metrics" formats="speed_bench_qualitative" plan=01e9e377915178cd227a495c287fa1e48680940e5f67b4fc10adec6c7a1bd2a6
+format speed_bench_qualitative fixed-schedule: ok title="NVIDIA AIPerf | LLM Metrics" formats="speed_bench_qualitative" plan=477dfd98f924f79adbd3bbacf4925dc43bf24db6b8655b3312b476e4ccbac32f
+format speed_bench_qualitative parquet: ok title="NVIDIA AIPerf | LLM Metrics" formats="speed_bench_qualitative" plan=0b5a45c9fbce94bbe29177f7d506ce75f8329498e997d58f7b3034e9100cbaca
+format speed_bench_throughput_100k file: ok title="NVIDIA AIPerf | LLM Metrics" formats="speed_bench_throughput_100k" plan=50b3bc7bbf4b1fac21d7de35e6f401e5695f625a8729cec550be2611d651554e
+format speed_bench_throughput_100k fixed-schedule: ok title="NVIDIA AIPerf | LLM Metrics" formats="speed_bench_throughput_100k" plan=22e06a90b0a4c415c62431905eb8032a5c3a7da396143f295dccc36c5992d34e
+format speed_bench_throughput_100k parquet: ok title="NVIDIA AIPerf | LLM Metrics" formats="speed_bench_throughput_100k" plan=83333e453a1b0c4454ee22ce8bb29d091ed03e823bcfe1c49d9ac3213fd97696
+format speed_bench_throughput_16k file: ok title="NVIDIA AIPerf | LLM Metrics" formats="speed_bench_throughput_16k" plan=087676e2835d37dd8439322736094b2939db8b9d012e44a6f67bf23c8d7ffdac
+format speed_bench_throughput_16k fixed-schedule: ok title="NVIDIA AIPerf | LLM Metrics" formats="speed_bench_throughput_16k" plan=7abc47b71fc9ecd464a3dacb46bd6130a2d37740fec49cfd778b9118ead7836c
+format speed_bench_throughput_16k parquet: ok title="NVIDIA AIPerf | LLM Metrics" formats="speed_bench_throughput_16k" plan=f83338ac32c29551995a7f21f4bf5f8448797fe99655d5aeda53ed56b2b6e946
+format speed_bench_throughput_1k file: ok title="NVIDIA AIPerf | LLM Metrics" formats="speed_bench_throughput_1k" plan=72031f5b6328dd0a093904550836f1aeb641090795ce85eae14200d8bbef2ddb
+format speed_bench_throughput_1k fixed-schedule: ok title="NVIDIA AIPerf | LLM Metrics" formats="speed_bench_throughput_1k" plan=6ee70d24335442dfb1d77a87212eda4ca210439e242ed2bfeccc0c6054e421d1
+format speed_bench_throughput_1k parquet: ok title="NVIDIA AIPerf | LLM Metrics" formats="speed_bench_throughput_1k" plan=29cd092c7d8365e967032550f55b72805bf791ef6832482cdbd1346650f22770
+format speed_bench_throughput_2k file: ok title="NVIDIA AIPerf | LLM Metrics" formats="speed_bench_throughput_2k" plan=03236432f81b3f67942142eca79a8c4adb349e9f77e2449479ad883bf1c81890
+format speed_bench_throughput_2k fixed-schedule: ok title="NVIDIA AIPerf | LLM Metrics" formats="speed_bench_throughput_2k" plan=3c9931dc2d00f4a6616d24d83fbd443a5ab0b91c701feac17dac2755421ae215
+format speed_bench_throughput_2k parquet: ok title="NVIDIA AIPerf | LLM Metrics" formats="speed_bench_throughput_2k" plan=5c3b05fc1726282fa43c31c0f51b20424ffe91c470bc73e677f94752b031e1c7
+format speed_bench_throughput_32k file: ok title="NVIDIA AIPerf | LLM Metrics" formats="speed_bench_throughput_32k" plan=a25d4d1d9df9ccd301121538f8527f3266b61f144a2a808b564859bc9a168730
+format speed_bench_throughput_32k fixed-schedule: ok title="NVIDIA AIPerf | LLM Metrics" formats="speed_bench_throughput_32k" plan=b9de8c558bd90850ad365928447ecaaca9a94eba52bb3c035f48375acdcc5fb2
+format speed_bench_throughput_32k parquet: ok title="NVIDIA AIPerf | LLM Metrics" formats="speed_bench_throughput_32k" plan=098710c139f21b43f369db8d3eb612cb9a076573b6ca585fff64ae2c22cff196
+format speed_bench_throughput_8k file: ok title="NVIDIA AIPerf | LLM Metrics" formats="speed_bench_throughput_8k" plan=a0fadc215c6ed533eff8cf447cb0acc04c3580b85e7e13b3e46671470f0c4fb6
+format speed_bench_throughput_8k fixed-schedule: ok title="NVIDIA AIPerf | LLM Metrics" formats="speed_bench_throughput_8k" plan=f939503a31d94be6cd5a5eb8b49ea6fa4f54f6e726b1c7cebb38faf59dad6375
+format speed_bench_throughput_8k parquet: ok title="NVIDIA AIPerf | LLM Metrics" formats="speed_bench_throughput_8k" plan=ef866a607508cca75576166a8d163a613a635d295b68f59d094c2e694b2586e5
+format synthetic file: error="native profile does not support this --custom-dataset-type 'synthetic'; graph input formats may also be given via --graph-format; valid types: accuracy, agent_recording, agentic_mooncake, aiperf_trace, applied_compute_agentic, bailian_trace, baseten_trace, burst_gpt_trace, conditional_graph, dag_jsonl, dynamo_trace, exgentic, exgentic_v2, generated_agent, h_cua_perf, hf, hf_asr, hf_conversation, hf_instruction_response, inputs_json, mmvu, mooncake_hf, mooncake_trace, mt_bench, multi_turn, otel_genai, random_pool, raw_payload, sagemaker_data_capture, sharegpt, single_turn, spec_bench, speed_bench, speed_bench_qualitative, speed_bench_throughput_100k, speed_bench_throughput_16k, speed_bench_throughput_1k, speed_bench_throughput_2k, speed_bench_throughput_32k, speed_bench_throughput_8k, tracelab, weka_trace"
+format synthetic fixed-schedule: error="native profile does not support this --custom-dataset-type 'synthetic'; graph input formats may also be given via --graph-format; valid types: accuracy, agent_recording, agentic_mooncake, aiperf_trace, applied_compute_agentic, bailian_trace, baseten_trace, burst_gpt_trace, conditional_graph, dag_jsonl, dynamo_trace, exgentic, exgentic_v2, generated_agent, h_cua_perf, hf, hf_asr, hf_conversation, hf_instruction_response, inputs_json, mmvu, mooncake_hf, mooncake_trace, mt_bench, multi_turn, otel_genai, random_pool, raw_payload, sagemaker_data_capture, sharegpt, single_turn, spec_bench, speed_bench, speed_bench_qualitative, speed_bench_throughput_100k, speed_bench_throughput_16k, speed_bench_throughput_1k, speed_bench_throughput_2k, speed_bench_throughput_32k, speed_bench_throughput_8k, tracelab, weka_trace"
+format synthetic parquet: error="native profile does not support this --custom-dataset-type 'synthetic'; graph input formats may also be given via --graph-format; valid types: accuracy, agent_recording, agentic_mooncake, aiperf_trace, applied_compute_agentic, bailian_trace, baseten_trace, burst_gpt_trace, conditional_graph, dag_jsonl, dynamo_trace, exgentic, exgentic_v2, generated_agent, h_cua_perf, hf, hf_asr, hf_conversation, hf_instruction_response, inputs_json, mmvu, mooncake_hf, mooncake_trace, mt_bench, multi_turn, otel_genai, random_pool, raw_payload, sagemaker_data_capture, sharegpt, single_turn, spec_bench, speed_bench, speed_bench_qualitative, speed_bench_throughput_100k, speed_bench_throughput_16k, speed_bench_throughput_1k, speed_bench_throughput_2k, speed_bench_throughput_32k, speed_bench_throughput_8k, tracelab, weka_trace"
+format synthetic_rankings file: error="native profile does not support this --custom-dataset-type 'synthetic_rankings'; graph input formats may also be given via --graph-format; valid types: accuracy, agent_recording, agentic_mooncake, aiperf_trace, applied_compute_agentic, bailian_trace, baseten_trace, burst_gpt_trace, conditional_graph, dag_jsonl, dynamo_trace, exgentic, exgentic_v2, generated_agent, h_cua_perf, hf, hf_asr, hf_conversation, hf_instruction_response, inputs_json, mmvu, mooncake_hf, mooncake_trace, mt_bench, multi_turn, otel_genai, random_pool, raw_payload, sagemaker_data_capture, sharegpt, single_turn, spec_bench, speed_bench, speed_bench_qualitative, speed_bench_throughput_100k, speed_bench_throughput_16k, speed_bench_throughput_1k, speed_bench_throughput_2k, speed_bench_throughput_32k, speed_bench_throughput_8k, tracelab, weka_trace"
+format synthetic_rankings fixed-schedule: error="native profile does not support this --custom-dataset-type 'synthetic_rankings'; graph input formats may also be given via --graph-format; valid types: accuracy, agent_recording, agentic_mooncake, aiperf_trace, applied_compute_agentic, bailian_trace, baseten_trace, burst_gpt_trace, conditional_graph, dag_jsonl, dynamo_trace, exgentic, exgentic_v2, generated_agent, h_cua_perf, hf, hf_asr, hf_conversation, hf_instruction_response, inputs_json, mmvu, mooncake_hf, mooncake_trace, mt_bench, multi_turn, otel_genai, random_pool, raw_payload, sagemaker_data_capture, sharegpt, single_turn, spec_bench, speed_bench, speed_bench_qualitative, speed_bench_throughput_100k, speed_bench_throughput_16k, speed_bench_throughput_1k, speed_bench_throughput_2k, speed_bench_throughput_32k, speed_bench_throughput_8k, tracelab, weka_trace"
+format synthetic_rankings parquet: error="native profile does not support this --custom-dataset-type 'synthetic_rankings'; graph input formats may also be given via --graph-format; valid types: accuracy, agent_recording, agentic_mooncake, aiperf_trace, applied_compute_agentic, bailian_trace, baseten_trace, burst_gpt_trace, conditional_graph, dag_jsonl, dynamo_trace, exgentic, exgentic_v2, generated_agent, h_cua_perf, hf, hf_asr, hf_conversation, hf_instruction_response, inputs_json, mmvu, mooncake_hf, mooncake_trace, mt_bench, multi_turn, otel_genai, random_pool, raw_payload, sagemaker_data_capture, sharegpt, single_turn, spec_bench, speed_bench, speed_bench_qualitative, speed_bench_throughput_100k, speed_bench_throughput_16k, speed_bench_throughput_1k, speed_bench_throughput_2k, speed_bench_throughput_32k, speed_bench_throughput_8k, tracelab, weka_trace"
+format not_a_format parquet (yaml): error="validate canonical registry options: dataset.format is incompatible with dataset_format not_a_format (rule dataset_format.selected.v1): selected dataset format is not composed in this runner"
+dry-run-clock "sim": ok title="NVIDIA AIPerf | LLM Metrics" formats="<unset>" plan=68628c3fae28d9807618a0bfcd40dbab7b2a61d641682e556fabd04e5415bfc3
+dry-run-clock "real": ok title="NVIDIA AIPerf | LLM Metrics" formats="<unset>" plan=5b1507a6e30b86dc18702aebcf69aac74423d00d1f6396569df28de2f73b43a2
+dry-run-clock "bogus": error="--dry-run-clock must be `sim` or `real`; got `bogus`"
+dry-run-clock "Sim": error="--dry-run-clock must be `sim` or `real`; got `Sim`"
+dry-run-clock "REAL": error="--dry-run-clock must be `sim` or `real`; got `REAL`"
+dry-run-clock "": error="--dry-run-clock must be `sim` or `real`; got ``"

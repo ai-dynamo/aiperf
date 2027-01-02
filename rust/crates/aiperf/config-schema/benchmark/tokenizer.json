@@ -1,0 +1,1 @@
+{"anyOf":[{"$ref":"#/$defs/TokenizerConfig"},{"type":"null"}],"default":null,"description":"Tokenizer configuration for token counting. Used for ISL/OSL enforcement and accurate metrics. If not specified, uses the first model name."}

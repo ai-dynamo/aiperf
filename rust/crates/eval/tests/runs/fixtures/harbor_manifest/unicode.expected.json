@@ -1,0 +1,25 @@
+[
+  {
+    "source": "/caf\u00e9/\u007f/\ud83d\ude80",
+    "destination": "artifacts/old",
+    "type": "file",
+    "status": "ok",
+    "service": null,
+    "exclude": [
+      "a\\b",
+      "quote\"",
+      "\t\n\b\f\r"
+    ]
+  },
+  {
+    "source": "/new/\u03b1",
+    "destination": "artifacts/new",
+    "type": "directory",
+    "status": "ok",
+    "service": "main",
+    "exclude": [
+      "*.\u96ea",
+      "[[:alpha:]]"
+    ]
+  }
+]

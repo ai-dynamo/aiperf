@@ -1,0 +1,11 @@
+$ aiperf playback verify --help
+exit: Some(0)
+--- stdout
+Validate the bundle and print a short human summary
+
+Usage: aiperf playback verify --input <DIR>
+
+Options:
+      --input <DIR>  Local bundle directory
+  -h, --help         Print help
+--- stderr

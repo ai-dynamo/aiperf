@@ -1,0 +1,1 @@
+{"anyOf":[{"type":"boolean"},{"type":"null"}],"default":null,"description":"AGENTIC_REPLAY only: opt-in finite replay. Each selected root runs once at its recorded turn 0, no drained lane is recycled, and the phase ends after every selected tree drains. Cannot be combined with an authored sessions, requests, or duration cutoff.","title":"Finitereplay"}
