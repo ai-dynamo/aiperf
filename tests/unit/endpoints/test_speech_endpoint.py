@@ -196,6 +196,7 @@ def test_wav_accepts_complete_trailing_chunk(endpoint: SpeechEndpoint) -> None:
         param(wav_with_trailing(b"JUNK" + (100).to_bytes(4, "little")), "audio/wav", id="truncated-trailing-chunk"),
         param(wav_with_trailing(b"JUNK"), "audio/wav", id="truncated-trailing-header"),
         param(wav_with_trailing(b"JUNK" + (3).to_bytes(4, "little") + b"abc"), "audio/wav", id="missing-trailing-padding"),
+        param(wav_body()[:32] + b"\x00\x00" + wav_body()[34:], "audio/wav", id="inconsistent-block-align"),
         param(b"\xff\xfe", "audio/mpeg", id="compressed"),
     ],
 )  # fmt: skip

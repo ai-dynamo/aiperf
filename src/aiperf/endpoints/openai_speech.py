@@ -80,9 +80,10 @@ class SpeechEndpoint(BaseEndpoint):
         """Check the declared container and sample counts before trusting duration."""
         if len(body) < 12 or int.from_bytes(body[4:8], "little") + 8 != len(body):
             return None
-        data_bytes = SpeechEndpoint._wav_data_length(body)
-        if data_bytes is None:
+        chunks = SpeechEndpoint._wav_chunk_fields(body)
+        if chunks is None:
             return None
+        data_bytes, block_align = chunks
         try:
             with wave.open(io.BytesIO(body), "rb") as wav:
                 frames = wav.getnframes()
@@ -92,6 +93,7 @@ class SpeechEndpoint(BaseEndpoint):
                 if (
                     frames <= 0
                     or sample_rate <= 0
+                    or block_align != frame_bytes
                     or data_bytes % frame_bytes
                     or len(wav.readframes(frames + 1)) != frames * frame_bytes
                 ):
@@ -103,20 +105,26 @@ class SpeechEndpoint(BaseEndpoint):
             return None
 
     @staticmethod
-    def _wav_data_length(body: bytes) -> int | None:
-        """Return the declared data-chunk length, or None if any chunk is incomplete.
+    def _wav_chunk_fields(body: bytes) -> tuple[int, int] | None:
+        """Return the declared data length and block align, or None if incomplete.
 
         ``wave`` rounds the declared length down to whole frames, reads what is
         available and ignores everything after the data chunk, so a truncated
-        response could otherwise pass as a shorter complete file.
+        response could otherwise pass as a shorter complete file. It also
+        ignores the block align field.
         """
         offset = 12
         data_bytes = None
+        block_align = None
         while offset < len(body):
             if offset + 8 > len(body):
                 return None
             size = int.from_bytes(body[offset + 4 : offset + 8], "little")
             if data_bytes is None and body[offset : offset + 4] == b"data":
                 data_bytes = size
+            elif block_align is None and body[offset : offset + 4] == b"fmt ":
+                block_align = int.from_bytes(body[offset + 20 : offset + 22], "little")
             offset += 8 + size + (size & 1)
-        return data_bytes if offset == len(body) else None
+        if offset != len(body) or data_bytes is None or block_align is None:
+            return None
+        return data_bytes, block_align
