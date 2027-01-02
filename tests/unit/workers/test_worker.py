@@ -389,6 +389,28 @@ class TestWorkerRequestLatency:
             == expected
         )
 
+    async def test_inter_token_latency_ignores_later_cumulative_usage(
+        self, mock_worker: Worker, sample_credit_context: CreditContext
+    ) -> None:
+        mock_worker.run.cfg.endpoint.use_server_token_count = True
+        mock_worker.run.cfg.endpoint.per_chunk_usage = True
+        record = RequestRecord(start_perf_ns=100, responses=[])
+        responses = [
+            ParsedResponse(perf_ns=120, data=TextResponseData(text="a")),
+            ParsedResponse(
+                perf_ns=160,
+                data=TextResponseData(text="bc"),
+                usage={"completion_tokens": 3},
+            ),
+            ParsedResponse(perf_ns=200, data=TextResponseData(text="def")),
+            ParsedResponse(perf_ns=210, data=None, usage={"completion_tokens": 6}),
+        ]
+
+        mock_worker._populate_response_metrics(sample_credit_context, record, responses)
+
+        # The count of three includes tokens after TTFT. Fall back to one.
+        assert sample_credit_context.inter_token_latency_ns == 80 / (6 - 1)
+
     async def test_inter_token_latency_uses_output_sequence_length(
         self: "TestWorkerRequestLatency",
         monkeypatch: pytest.MonkeyPatch,

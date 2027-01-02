@@ -2283,7 +2283,11 @@ class Worker(BaseComponentService, ProcessHealthMixin):
         parsed_responses: list[ParsedResponse] | None = None,
         output_sequence_length: int | None = None,
     ) -> float | None:
-        """Return ITL using the records-pipeline output sequence formula."""
+        """Return ITL using the records-pipeline output sequence formula.
+
+        If supplied, ``content_perf_ns`` must contain the timestamps of the
+        responses with data in ``parsed_responses``, in order.
+        """
         if parsed_responses is None:
             parsed_responses = self.inference_client.endpoint.extract_response_data(
                 record
@@ -2307,9 +2311,7 @@ class Worker(BaseComponentService, ProcessHealthMixin):
         if request_latency_ns < 0 or ttft_ns < 0:
             return None
         # The chunk that sets TTFT is outside the decode interval.
-        first = next((r for r in parsed_responses if r.data), None)
-        if first is None:
-            return None
+        first = next(r for r in parsed_responses if r.data)
         first_tokens = 1
         if is_explicit_empty_chunk(first):
             first_tokens = 0
