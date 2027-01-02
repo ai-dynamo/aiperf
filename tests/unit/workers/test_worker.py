@@ -349,6 +349,68 @@ class TestWorkerRequestLatency:
 
         assert mock_worker._request_latency_ns_for_record(record) is None
 
+    @pytest.mark.parametrize(
+        ("per_chunk", "text", "first_tokens", "expected"),
+        [
+            param(True, "abc", 3, 40, id="bundled-first-chunk"),
+            param(False, "abc", 3, 24, id="unsolicited-usage"),
+            param(False, "", None, 20, id="empty-without-usage"),
+            param(True, "", 0, 20, id="empty-with-usage"),
+            param(True, "abc", None, 24, id="missing-first-usage"),
+            param(True, "abc", 0, 24, id="lagging-usage"),
+            param(True, "abc", 6, 24, id="no-decode-tokens"),
+            param(True, "abc", 7, 24, id="excess-usage"),
+        ],
+    )  # fmt: skip
+    async def test_inter_token_latency_accounts_for_first_content_chunk(
+        self,
+        mock_worker: Worker,
+        per_chunk: bool,
+        text: str,
+        first_tokens: int | None,
+        expected: int,
+    ) -> None:
+        mock_worker.run.cfg.endpoint.use_server_token_count = True
+        mock_worker.run.cfg.endpoint.per_chunk_usage = per_chunk
+        usage = None if first_tokens is None else {"completion_tokens": first_tokens}
+        responses = [
+            ParsedResponse(perf_ns=110, data=None),
+            ParsedResponse(perf_ns=120, data=TextResponseData(text=text), usage=usage),
+            ParsedResponse(perf_ns=240, data=TextResponseData(text="end")),
+            ParsedResponse(perf_ns=260, data=None, usage={"completion_tokens": 6}),
+        ]
+
+        # Only the 120 ns between the first and last content chunks is decode time.
+        record = RequestRecord(start_perf_ns=100, responses=[])
+        assert (
+            mock_worker._inter_token_latency_ns_for_record(
+                record, parsed_responses=responses
+            )
+            == expected
+        )
+
+    async def test_inter_token_latency_ignores_later_cumulative_usage(
+        self, mock_worker: Worker, sample_credit_context: CreditContext
+    ) -> None:
+        mock_worker.run.cfg.endpoint.use_server_token_count = True
+        mock_worker.run.cfg.endpoint.per_chunk_usage = True
+        record = RequestRecord(start_perf_ns=100, responses=[])
+        responses = [
+            ParsedResponse(perf_ns=120, data=TextResponseData(text="a")),
+            ParsedResponse(
+                perf_ns=160,
+                data=TextResponseData(text="bc"),
+                usage={"completion_tokens": 3},
+            ),
+            ParsedResponse(perf_ns=200, data=TextResponseData(text="def")),
+            ParsedResponse(perf_ns=210, data=None, usage={"completion_tokens": 6}),
+        ]
+
+        mock_worker._populate_response_metrics(sample_credit_context, record, responses)
+
+        # The count of three includes tokens after TTFT. Fall back to one.
+        assert sample_credit_context.inter_token_latency_ns == 80 / (6 - 1)
+
     async def test_inter_token_latency_uses_output_sequence_length(
         self: "TestWorkerRequestLatency",
         monkeypatch: pytest.MonkeyPatch,
