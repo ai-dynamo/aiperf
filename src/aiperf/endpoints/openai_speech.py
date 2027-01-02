@@ -58,11 +58,10 @@ class SpeechEndpoint(BaseEndpoint):
         if not body:
             return None
         is_wav = body[:4] == b"RIFF" and body[8:12] == b"WAVE"
-        if content_type in _WAV_TYPES or (
-            content_type == "application/octet-stream" and is_wav
-        ):
+        is_raw = content_type in {"audio/pcm", "application/octet-stream"}
+        if content_type in _WAV_TYPES or (is_raw and is_wav):
             audio = self._parse_wav(body)
-        elif content_type in {"audio/pcm", "application/octet-stream"}:
+        elif is_raw:
             pcm = self.model_endpoint.endpoint.pcm_output
             if pcm is None or len(body) % (2 * pcm.channels):
                 return None

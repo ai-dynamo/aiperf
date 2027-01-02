@@ -147,6 +147,18 @@ def test_wav_uses_header_metadata(
     assert adapter.validate_json(adapter.dump_json(result.data)) == result.data
 
 
+@pytest.mark.parametrize("content_type", ["audio/pcm", "application/octet-stream"])
+def test_wav_signature_overrides_raw_content_type(
+    endpoint: SpeechEndpoint, content_type: str
+) -> None:
+    """A WAV body labeled as raw audio is measured from its own header."""
+    result = endpoint.parse_response(
+        BinaryResponse(perf_ns=123, raw_bytes=wav_body(), content_type=content_type)
+    )
+    assert result is not None
+    assert result.data == AudioResponseData(frames=320, sample_rate=16000, channels=1)
+
+
 def test_pcm_counts_complete_stereo_frames(endpoint: SpeechEndpoint) -> None:
     """Two channels double bytes per frame, not the duration."""
     endpoint.model_endpoint.endpoint.pcm_output = PCMOutputConfig(
